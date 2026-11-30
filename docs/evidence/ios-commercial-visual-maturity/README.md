@@ -3,7 +3,7 @@ slug: /evidence/ios-commercial-visual-maturity
 title: iOS commercial visual maturity evidence
 type: report
 status: active
-updated: "2026-11-19"
+updated: "2026-11-30"
 owner: "@wyz541"
 keywords:
   - iOS
@@ -73,3 +73,48 @@ The 2026-11-24 pass reproduced a blocking compact-width layout at Accessibility 
 - Full iOS suite: 25 tests passed, 2 live-only tests skipped, 0 failures.
 - `make swift-test`: 66 tests passed, 3 live-only tests skipped, 0 failures.
 - `./scripts/check-r0.sh`: passed.
+
+## People Schedule floating add button clearance
+
+Issue #176 reported that the compact iOS floating add button covers the last
+person card. The report came from the #108 delivery, which listed the overlap as
+out of scope.
+
+On `main` @ `76b26a9` the overlap no longer reproduces with Demo data on iPhone
+17e, iPhone 18 Pro and iPhone 18 Pro Max, at standard text and at Accessibility
+XXXL, in Light and Dark Mode. Two later changes supply the bottom space:
+`eff0d60` added an 88pt inset at the end of the compact list, and `1ed0dcb`
+made the planner reserve 76pt (132pt at accessibility sizes) below the content
+and show the button at every compact text size.
+
+The measured assertion was checked against the defect before being accepted:
+with both insets removed, `testCompactScheduleLastCardClearsFloatingAddButton`
+and `testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize` fail
+with `Last schedule card schedule-task-task-tomorrow overlaps the floating add
+button` (card bottom 787pt, button top 720pt). The two "Before" files below are
+the screenshots from that run. They reproduce the symptom and are a diagnostic,
+not a shipped state.
+
+The delivered change replaces the two literals with
+`FloatingAddButtonMetrics.clearance` (48pt diameter + 2 x 20pt margin = 88pt),
+so the clearance follows the button geometry, and adds `UI-PPL-039` plus the two
+UI tests as the regression guard. Geometry is unchanged: after the change the
+list, cards and button sit at the same positions as on `main`.
+
+| File | Environment | SHA-256 |
+| --- | --- | --- |
+| `fab-overlap-before-no-inset-2026-11-30.png` | Before, diagnostic. iPhone 18 Pro Simulator; iOS 27.0; portrait; standard text; Light Mode; Demo data; both bottom insets removed | `8a60cac45ea0bb82d9c5c03010c59f8a0a58838e88fc690218172dda4e11a0b3` |
+| `fab-overlap-before-no-inset-axxxl-2026-11-30.png` | Before, diagnostic. Same environment at Accessibility XXXL | `02c7035720a8fca4e684c9944882d7c61f509cbaa6f58311d8f48772dbf75bc6` |
+| `fab-clearance-main-76b26a9-2026-11-30.png` | Reference. `main` @ `76b26a9`; same environment; standard text; Light Mode; list scrolled to the end | `5d0ac265a425e7de24d1bbab74ab3d046ef2d4d2a5dd20d405ac2ae9df24f53b` |
+| `fab-clearance-after-2026-11-30.png` | After. Branch `issue/176-schedule-fab-inset`; same environment; standard text; Light Mode | `d1e86c9da49f6512ce2fb6b6060a5b90332a4cbb14cabd4b38394faec530fd67` |
+| `fab-clearance-after-axxxl-2026-11-30.png` | After. Same environment at Accessibility XXXL | `4e0b9580f6b1f1e293e3fb8c56ab77492091bdfe16952b7f9f45a655bb0dd5d9` |
+| `fab-clearance-after-dark-2026-11-30.png` | After. Same environment; Dark Mode; standard text | `ff9d3afac41a88e65cdf8f9c0ac32a1b9e69938e37d235398e8c7f173102bb20` |
+| `fab-clearance-after-dark-axxxl-2026-11-30.png` | After. Same environment; Dark Mode; Accessibility XXXL | `1b11eb1887dd882fc436b6cb6a4ff711cf03821b25c42d4ddba12053a56f8934` |
+
+### Verification
+
+- `testCompactScheduleLastCardClearsFloatingAddButton`: passed. Standard text.
+- `testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize`: passed.
+- Both tests also passed on `main` @ `76b26a9`, on iPhone 17e and iPhone 18 Pro Max. The defect is therefore not reproducible in the recorded environment.
+- With both bottom insets removed, both tests fail. The screenshot named `fab-overlap-before-no-inset-*.png` is that failing run.
+- Regression tests for the surrounding schedule behavior passed: `testCoreActionsMeetMinimumTouchTargets`, `testPeopleScheduleIsDefaultViewAndCoreControlsWork`, `testPeopleScheduleAccessibilityAudit`, `testAccessibilityTextSizeKeepsCoreActionsAvailable`, `testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch`, `testWeekStripChipSwitchesShownWeek`.

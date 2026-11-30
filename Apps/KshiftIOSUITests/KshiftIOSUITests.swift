@@ -372,6 +372,63 @@ final class KshiftIOSUITests: XCTestCase {
         XCTAssertTrue(currentWeekChip.isSelected, app.debugDescription)
     }
 
+    func testCompactScheduleLastCardClearsFloatingAddButton() throws {
+        let app = launchPlannerWithDefaultView()
+        assertLastScheduleCardClearsFloatingAddButton(in: app, screenshotName: "Schedule bottom - standard text")
+    }
+
+    func testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize() throws {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launch()
+        assertLastScheduleCardClearsFloatingAddButton(in: app, screenshotName: "Schedule bottom - Accessibility XXXL")
+    }
+
+    private func assertLastScheduleCardClearsFloatingAddButton(
+        in app: XCUIApplication,
+        screenshotName: String
+    ) {
+        let scheduleRows = app.scrollViews.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "人员排期")
+        ).firstMatch
+        XCTAssertTrue(scheduleRows.waitForExistence(timeout: 8), app.debugDescription)
+        let addTask = element(in: app, identifier: "add-task", labelContains: "添加任务")
+        XCTAssertTrue(addTask.waitForExistence(timeout: 5), app.debugDescription)
+
+        for _ in 0..<8 {
+            scheduleRows.swipeUp()
+        }
+
+        // The last visible element of the list is either the final person
+        // header (collapsed or empty section) or a task capsule inside it.
+        let rowElements = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@",
+                "schedule-person-",
+                "schedule-task-task"
+            )
+        ).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+        let lastRowElement = rowElements.max { $0.frame.maxY < $1.frame.maxY }
+        XCTAssertNotNil(lastRowElement, app.debugDescription)
+        attachScreenshot(app, named: screenshotName)
+        guard let lastRowElement else { return }
+
+        // The card adds 8pt padding below its last element; the whole card must
+        // end above the floating add button.
+        XCTAssertLessThanOrEqual(
+            lastRowElement.frame.maxY + 8,
+            addTask.frame.minY,
+            "Last schedule card \(lastRowElement.identifier) overlaps the floating add button"
+        )
+        XCTAssertGreaterThanOrEqual(addTask.frame.width, 44 - 0.01)
+        XCTAssertGreaterThanOrEqual(addTask.frame.height, 44 - 0.01)
+    }
+
     func testPeopleScheduleStatusControlOpensNativeMenu() throws {
         let app = launchPlannerWithDefaultView()
         let status = app.buttons["schedule-status-task-launch-brief"].firstMatch
