@@ -82,10 +82,16 @@ out of scope.
 
 On `main` @ `76b26a9` the overlap no longer reproduces with Demo data on iPhone
 17e, iPhone 18 Pro and iPhone 18 Pro Max, at standard text and at Accessibility
-XXXL, in Light and Dark Mode. Two later changes supply the bottom space:
-`eff0d60` added an 88pt inset at the end of the compact list, and `1ed0dcb`
-made the planner reserve 76pt (132pt at accessibility sizes) below the content
-and show the button at every compact text size.
+XXXL, in Light and Dark Mode. Two insets supply the bottom space. The 88pt
+inset at the end of the compact list dates from `f62bfa6` (#42 work, merged by
+#68); `eff0d60` (#108) only moved it from the scroll content to the inner
+`LazyVStack`. The planner's 76pt reserve below the content dates from `72460f3`
+(#42, merged by #57); `1ed0dcb` (#133) raised it to 132pt at accessibility
+sizes and showed the button at every compact text size. Both insets were
+therefore already present when #108 recorded the overlap at standard text, so
+these commits do not explain why the overlap stopped reproducing. The
+environment of the #108 observation is not recorded and the cause remains
+unknown.
 
 The measured assertion was checked against the defect before being accepted:
 with both insets removed, `testCompactScheduleLastCardClearsFloatingAddButton`
