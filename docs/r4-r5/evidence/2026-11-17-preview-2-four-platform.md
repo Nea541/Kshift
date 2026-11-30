@@ -26,7 +26,7 @@ description: "记录 v0.1.0-preview.2 四平台 Draft prepare、byte verificatio
 | --- | --- |
 | [Issue #97](https://github.com/wyz541/Kshift/issues/97) | Task 范围、非目标，以及 2026-11-17、2026-11-18 的完成评论 |
 | [Acceptance #98](https://github.com/wyz541/Kshift/issues/98) | 验收矩阵、环境、平台 digest、阻断问题和结论 |
-| [PR #99](https://github.com/wyz541/Kshift/pull/99) | `release_notes_commit` 输入、`release/notes/v0.1.0-preview.2.md` 和 CI 重试；合并 commit `b2cdea6f02cb8ac5877bda12d1352300e6be2972` |
+| [PR #99](https://github.com/wyz541/Kshift/pull/99) | `release_notes_commit` 输入、`release/notes/v0.1.0-preview.2.md` 和 PostgreSQL CI 安装步骤的网络重试；合并 commit `b2cdea6f02cb8ac5877bda12d1352300e6be2972` |
 | [#9 评论](https://github.com/wyz541/Kshift/issues/9#issuecomment-6948896716) | Preview 2 Promote 完成摘要和剩余阻断 |
 
 ## Runs
@@ -92,9 +92,9 @@ digest 原文见 #98 的 “Platform digests” 段。
 - iOS 分发签名和 TestFlight。
 - 干净主机和实体设备的安装、升级和回滚。
 - 开发机之外的加密备份、职责分离和 R3 最终签收。
-- Windows 平台不在本 Preview 范围。
-
 上述未覆盖项来自 #97 非目标、#98 “阻断问题” 和 “Scope boundary”，以及 #9 关闭评论。
+
+已覆盖平台只有上面列出的四个；#97、#98 和 PR #99 没有记录 Windows 资产，因此本文不对 Windows 作任何结论。
 
 ## 后续状态
 

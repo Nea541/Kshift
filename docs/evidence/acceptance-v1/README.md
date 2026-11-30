@@ -23,7 +23,7 @@ description: 记录 Kshift v1 构建、自动门禁、人工检查和最终验�
 >
 > - #42 已于 2026-11-17 关闭。`@wyz541` 确认视觉验收通过，PR #68 合并为 `f3c7fe4`。见 [#42 关闭记录](https://github.com/wyz541/Kshift/issues/42#issuecomment-6942130272)。
 > - #9 已于 2026-11-18 关闭。关闭范围是 R4-R5 实现和 Preview 交付；Stable 签名、干净主机安装、离机加密备份、职责分离等门禁未转为通过，转入后续跟踪。见 [#9 关闭评论](https://github.com/wyz541/Kshift/issues/9#issuecomment-6968282956)。
-> - #39 已于 2026-11-24 关闭。最终自动化验收记录见 [#39 评论](https://github.com/wyz541/Kshift/issues/39#issuecomment-7126497720)。
+> - #39 已于 2026-11-24 关闭。最终自动化验收记录见 [#39 评论](https://github.com/wyz541/Kshift/issues/39#issuecomment-7126497720)；开发者最终签收记录在 [#39 正文](https://github.com/wyz541/Kshift/issues/39) 的结论段：“`@wyz541` 已于 2026-11-24 完成最终开发者签收”。
 > - `v0.1.0` Stable（#139）和 `v0.2.0` Stable（#167）已于 2026-11-27 发布。
 
 ## 构建身份
@@ -165,7 +165,7 @@ Live P0 的 37 个步骤见 [macos-p0-report.json](data/macos-p0-report.json)。
 | --- | --- | --- | --- |
 | #42 | Open | 人员排期任务条视觉验收不通过，等待重设计 | 2026-11-17 关闭，见 [关闭记录](https://github.com/wyz541/Kshift/issues/42#issuecomment-6942130272) |
 | #9 | Open | R4-R5 交付和最终 Release 验收未完成 | 2026-11-18 关闭，见 [关闭评论](https://github.com/wyz541/Kshift/issues/9#issuecomment-6968282956) |
-| 开发者人工签收 | 未完成 | 本记录是 AI 辅助验收，不替代开发者最终结论 | #39 于 2026-11-24 关闭 |
+| 开发者人工签收 | 未完成 | 本记录是 AI 辅助验收，不替代开发者最终结论 | #39 正文记录 `@wyz541` 于 2026-11-24 完成最终签收；#39 同日关闭 |
 
 Issue #42 要求重新设计人员排期任务条，并由所有者完成视觉复验。Issue #9 的已记录外部前置项包括签名和分发决策、30 分钟负载、真实 launchd 重启、远端 Release、不可变发布和干净机器安装证据。
 
