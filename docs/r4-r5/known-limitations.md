@@ -3,7 +3,7 @@ slug: "/docs/r4-r5/known-limitations"
 title: "R4/R5 已知限制"
 type: "reference"
 status: "review"
-updated: "2026-11-27"
+updated: "2026-11-30"
 keywords:
   - 已知限制
   - 发布门禁
@@ -15,7 +15,8 @@ description: "列出 R4/R5 基座尚未完成的产品和发布能力。"
 
 结论：当前代码是 R4/R5 基座，不是完整产品发布。
 
-- R1 和 R2 已有测试；R3 和完整发布验收尚未完成。
+- R1、R2 和 R3 已有测试。`v0.1.0` Stable（#139）和 `v0.2.0` Stable（#167）已完成 candidate、Draft、same-Draft Promote 和发布验收。v1 开发者验收 #39 已于 2026-11-24 关闭。
+- 已发布的 Stable 不覆盖下列未完成项：干净外部 Mac 的 Gatekeeper 验收、系统 LaunchDaemon 和 root 安装、开发机之外的加密备份、月度恢复演练、独立 release manager approval 和 Stable 同名资产上传。
 - 100 个持久 gRPC 客户端和 64 个并发事件流已通过 30 分钟 loopback 容量测试。该测试不替代 release TLS bundle 或独立 server 安装包证据。
 - Kshift server release bundle 已有用户 LaunchAgent 崩溃重启证据；系统 LaunchDaemon 和 root 安装尚未运行。
 - macOS Stable DMG/ZIP 的安装、升级、卸载和回滚已通过；干净外部 Mac 的 Gatekeeper 验收尚未生成。

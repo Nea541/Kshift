@@ -3,7 +3,7 @@ slug: "/docs/r4-r5"
 title: "R4/R5 文档入口"
 type: "reference"
 status: "review"
-updated: "2026-11-13"
+updated: "2026-11-30"
 keywords:
   - R4
   - R5
@@ -29,5 +29,6 @@ description: "提供 R4/R5 基座的验收、运维、发布和回滚入口。"
 | [evidence/2026-11-16-draft-promote.md](evidence/2026-11-16-draft-promote.md) | Preview Draft、byte verification 和 same-Draft Promote 证据 |
 | [evidence/2026-11-16-platform-candidates.md](evidence/2026-11-16-platform-candidates.md) | Server、macOS、iOS 和 source 同源 Preview candidate 证据 |
 | [evidence/2026-11-16-release-protection.md](evidence/2026-11-16-release-protection.md) | Release environment、tag protection 和 immutable releases 证据 |
+| [evidence/2026-11-17-preview-2-four-platform.md](evidence/2026-11-17-preview-2-four-platform.md) | 四平台 `v0.1.0-preview.2` Draft、attestation 和 same-Draft Promote 证据 |
 | [evidence/2026-11-14-launchd-restart.md](evidence/2026-11-14-launchd-restart.md) | Kshift server LaunchAgent 重启证据 |
 | [evidence/2026-11-14-preview-lifecycle.md](evidence/2026-11-14-preview-lifecycle.md) | iOS Simulator 和 macOS preview lifecycle 证据 |

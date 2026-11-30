@@ -1,0 +1,130 @@
+{
+  "auditRoot": "/Users/wyz/repo/_worktrees/Kshift/issue-174-stale-status-docs",
+  "mainWorktree": "/Users/wyz/repo/Kshift",
+  "originMainCommit": "76b26a9df9f8a1c828683286dd5b1efd93ee00e3",
+  "readOnly": true,
+  "remote": "origin",
+  "schemaVersion": 1,
+  "summary": {
+    "active": 1,
+    "cleanupCandidates": 0,
+    "dirty": 2,
+    "expectedTaskWorktrees": null,
+    "manualReview": 2,
+    "registeredWorktrees": 4,
+    "taskWorktreeCountMatches": true,
+    "taskWorktrees": 3,
+    "unmerged": 0
+  },
+  "worktrees": [
+    {
+      "branch": "main",
+      "branchRef": "refs/heads/main",
+      "commitsAheadOfOriginMain": 0,
+      "commitsBehindOriginMain": 0,
+      "detached": false,
+      "dirty": false,
+      "displayPath": "~/repo/Kshift",
+      "disposition": "retain",
+      "head": "76b26a9df9f8a1c828683286dd5b1efd93ee00e3",
+      "isCurrent": false,
+      "issueHints": [],
+      "locked": false,
+      "mergedToOriginMain": true,
+      "path": "/Users/wyz/repo/Kshift",
+      "prunable": false,
+      "reasons": [],
+      "remoteBranch": "refs/remotes/origin/main",
+      "remoteBranchExists": true,
+      "role": "main",
+      "statusEntries": [],
+      "unpushedCommits": 0
+    },
+    {
+      "branch": "issue/174-stale-status-docs",
+      "branchRef": "refs/heads/issue/174-stale-status-docs",
+      "commitsAheadOfOriginMain": 0,
+      "commitsBehindOriginMain": 0,
+      "detached": false,
+      "dirty": false,
+      "displayPath": "~/repo/_worktrees/Kshift/issue-174-stale-status-docs",
+      "disposition": "active",
+      "head": "76b26a9df9f8a1c828683286dd5b1efd93ee00e3",
+      "isCurrent": true,
+      "issueHints": [
+        174
+      ],
+      "locked": false,
+      "mergedToOriginMain": true,
+      "path": "/Users/wyz/repo/_worktrees/Kshift/issue-174-stale-status-docs",
+      "prunable": false,
+      "reasons": [
+        "current-worktree"
+      ],
+      "remoteBranch": "refs/remotes/origin/issue/174-stale-status-docs",
+      "remoteBranchExists": false,
+      "role": "task",
+      "statusEntries": [],
+      "unpushedCommits": 0
+    },
+    {
+      "branch": "issue/175-windows-ci-toolchain",
+      "branchRef": "refs/heads/issue/175-windows-ci-toolchain",
+      "commitsAheadOfOriginMain": 0,
+      "commitsBehindOriginMain": 0,
+      "detached": false,
+      "dirty": true,
+      "displayPath": "~/repo/_worktrees/Kshift/issue-175-windows-ci-toolchain",
+      "disposition": "manual-review",
+      "head": "76b26a9df9f8a1c828683286dd5b1efd93ee00e3",
+      "isCurrent": false,
+      "issueHints": [
+        175
+      ],
+      "locked": false,
+      "mergedToOriginMain": true,
+      "path": "/Users/wyz/repo/_worktrees/Kshift/issue-175-windows-ci-toolchain",
+      "prunable": false,
+      "reasons": [
+        "uncommitted-changes"
+      ],
+      "remoteBranch": "refs/remotes/origin/issue/175-windows-ci-toolchain",
+      "remoteBranchExists": false,
+      "role": "task",
+      "statusEntries": [
+        " M .github/workflows/windows-client.yml",
+        " M .github/workflows/windows-gpui-spike.yml"
+      ],
+      "unpushedCommits": 0
+    },
+    {
+      "branch": "issue/176-schedule-fab-inset",
+      "branchRef": "refs/heads/issue/176-schedule-fab-inset",
+      "commitsAheadOfOriginMain": 0,
+      "commitsBehindOriginMain": 0,
+      "detached": false,
+      "dirty": true,
+      "displayPath": "~/repo/_worktrees/Kshift/issue-176-schedule-fab-inset",
+      "disposition": "manual-review",
+      "head": "76b26a9df9f8a1c828683286dd5b1efd93ee00e3",
+      "isCurrent": false,
+      "issueHints": [
+        176
+      ],
+      "locked": false,
+      "mergedToOriginMain": true,
+      "path": "/Users/wyz/repo/_worktrees/Kshift/issue-176-schedule-fab-inset",
+      "prunable": false,
+      "reasons": [
+        "uncommitted-changes"
+      ],
+      "remoteBranch": "refs/remotes/origin/issue/176-schedule-fab-inset",
+      "remoteBranchExists": false,
+      "role": "task",
+      "statusEntries": [
+        " M Kshift.xcodeproj/project.pbxproj"
+      ],
+      "unpushedCommits": 0
+    }
+  ]
+}
