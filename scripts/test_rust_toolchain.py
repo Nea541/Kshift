@@ -163,7 +163,7 @@ class ToolchainTests(unittest.TestCase):
         )
         self.assertEqual(
             [line.split(":", 2)[:2] for line in violations(self.root)],
-            [["scripts/probe.ps1", number] for number in ("1", "3", "6")],
+            [["scripts/probe.ps1", number] for number in ("1", "3", "5", "6")],
         )
 
     def test_static_guard_distinguishes_bash_nested_execution_from_printed_text(self):
@@ -242,6 +242,52 @@ class ToolchainTests(unittest.TestCase):
         self.assertEqual(
             [line.split(":", 2)[:2] for line in violations(self.root)],
             [["project.yml", number] for number in ("3", "13")],
+        )
+
+    def test_static_guard_tracks_nested_comments_and_make_shell_calls(self):
+        (self.root / "scripts/nested.sh").write_text(
+            'printf \'%s\\n\' "$(printf \'%s\' "tag # literal"; cargo +stable --version)"\n'
+            'set -- cargo +stable --version\n'
+            'env WORKSPACE=/tmp cargo +stable --version\n'
+            'printf \'%s\\n\' "tag # literal"; cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        (self.root / "Makefile").write_text(
+            '$(info $(shell cargo +stable $(CARGO_FLAGS)))\n'
+            '$(info literal cargo +stable --version)\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["Makefile", "1"], ["scripts/nested.sh", "1"], ["scripts/nested.sh", "3"],
+             ["scripts/nested.sh", "4"]],
+        )
+
+    def test_static_guard_keeps_multiline_quote_state_across_lines(self):
+        (self.root / "scripts/multiline.sh").write_text(
+            'printf \'%s\\n\' \'tag\n'
+            'cargo +stable --version\n'
+            'literal\'\n'
+            'echo "tag\n'
+            'cargo +stable --version\n'
+            'literal"\n'
+            'echo "tag\n'
+            '$(cargo +stable --version) literal"\n',
+            encoding="utf-8",
+        )
+        (self.root / "project.yml").write_text(
+            'steps:\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            "      $warning = @'\n"
+            '      cargo +stable --version\n'
+            "      '@\n"
+            '      cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["project.yml", "7"], ["scripts/multiline.sh", "8"]],
         )
 
     def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):

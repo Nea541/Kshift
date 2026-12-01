@@ -16,162 +16,234 @@ TOOLCHAIN_PATH = re.compile(rf"(?<![\w.-])toolchains[/\\](?:{MOVING}|{VERSION})(
 RUSTUP_ASSIGNMENT = re.compile(rf"\bRUSTUP_TOOLCHAIN\s*=\s*{SELECTOR}(?![\w.])")
 ACTION_REF = re.compile(r"\bdtolnay/rust-toolchain@(?![0-9a-f]{40}(?![\w-]))")
 PROXIES = {"cargo", "rustc", "rustfmt", "clippy-driver"}
-OUTPUT_COMMANDS = {"echo", "printf", "print", "warn", "warning"} | {
-    f"write-{name}" for name in ("debug", "error", "host", "information", "output", "verbose", "warning")
-}
 RUSTUP_COMMANDS = (("run",), ("default",), ("install",), ("toolchain", "install"), ("override", "set"))
 YAML_HELPER = Path(__file__).with_name("rust_toolchain_yaml.rb")
 
 
-def without_comment(line, continuation, powershell, in_block):
-    # Preserve code on either side of a PowerShell block comment.
-    code = []
-    quote = None
-    i = 0
-    while i < len(line):
-        char = line[i]
-        if in_block:
-            close = line.find("#>", i)
-            if close == -1:
-                break
-            i = close + 2
-            in_block = False
-            continue
-        if char == continuation and quote != "'" and i + 1 < len(line):
-            code.append(line[i:i + 2])
-            i += 2
-            continue
-        if quote is not None:
-            if char == quote:
-                quote = None
-        elif char in ("'", '"'):
-            quote = char
-        elif powershell and line.startswith("<#", i):
-            in_block = True
-            code.append(" ")
-            i += 2
-            continue
-        elif char == "#" and (i == 0 or line[i - 1].isspace() or line[i - 1] in ";|&()"):
-            break
-        code.append(char)
-        i += 1
-    return "".join(code), in_block, quote != "'" and i == len(line)
+class ShellFrame:
+    def __init__(self, kind):
+        self.kind = kind
+        self.quote = None
+        self.words = []
+        self.word = None
+        self.word_line = None
+        self.command_line = None
+        self.escaped_dollar = False
 
 
-def logical_lines(lines, powershell):
-    """Keep the first source line of each command when removing continuations."""
-    in_block = False
-    start = None
-    pending = []
-    continuation = "`" if powershell else "\\"
-    for number, line in lines:
-        code, in_block, can_continue = without_comment(line, continuation, powershell, in_block)
-        if start is None:
-            start = number
-        if can_continue and (len(code) - len(code.rstrip(continuation))) % 2:
-            pending.append(code[:-1])
-        else:
-            pending.append(code)
-            if any(part.strip() for part in pending):
-                yield start, "".join(pending)
-            start, pending = None, []
-    if any(part.strip() for part in pending):
-        yield start, "".join(pending)
+class ShellParser:
+    """Tokenize the executable portions of literal shell snippets."""
 
+    CONTROL_WORDS = {
+        "!", "case", "coproc", "do", "done", "elif", "else", "esac", "fi",
+        "for", "function", "if", "in", "select", "then", "until", "while", "{", "}",
+    }
+    ASSIGNMENT = re.compile(r"^(?:\$env:)?[A-Za-z_][A-Za-z0-9_]*=")
+    WRAPPERS = {"builtin", "command", "env", "exec", "nice", "nohup", "stdbuf", "sudo", "time", "xargs"}
+    WRAPPER_OPTIONS_WITH_VALUE = {
+        "builtin": set(),
+        "command": set(),
+        "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+        "exec": {"-a"},
+        "nice": {"-n", "--adjustment"},
+        "nohup": set(),
+        "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+        "sudo": {
+            "-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt",
+            "-C", "--close-from", "-T", "--command-timeout", "-r", "--role",
+            "-t", "--type", "-D", "--chdir", "-R", "--chroot",
+        },
+        "time": {"-f", "--format", "-o", "--output"},
+        "xargs": {
+            "-a", "--arg-file", "-d", "--delimiter", "-E", "-e", "-I", "-i",
+            "-L", "-l", "-n", "--max-args", "-P", "--max-procs", "-s", "--max-chars",
+        },
+    }
 
-class ShellWords:
-    """Walk literal words, parsing executable groups independently of their outer command."""
-
-    def __init__(self, text, powershell):
-        self.text = text
-        self.pos = 0
+    def __init__(self, powershell):
         self.powershell = powershell
         self.escape = "`" if powershell else "\\"
+        self.frames = [ShellFrame("root")]
+        self.here_string = None
+        self.in_block_comment = False
         self.commands = []
 
-    def peek(self):
-        return self.text[self.pos:self.pos + 1]
+    def _ensure_word(self, frame, line):
+        if frame.word is None:
+            frame.word = []
+            frame.word_line = line
+        if frame.command_line is None:
+            frame.command_line = line
 
-    def take(self):
-        char = self.peek()
-        self.pos += 1
-        return char
+    def _append(self, frame, text, line):
+        self._ensure_word(frame, line)
+        frame.word.append(text)
 
-    def substitution(self, stop=None):
-        if self.text.startswith("$(", self.pos):
-            self.pos += 2
-            self.scan(stop=")")
-            return True
-        if not self.powershell and self.peek() == "`" and stop != "`":
-            self.pos += 1
-            self.scan(stop="`")
-            return True
-        return False
+    def _end_word(self, frame):
+        if frame.word is not None:
+            frame.words.append("".join(frame.word))
+            frame.word = None
+            frame.word_line = None
 
-    def quoted(self):
-        quote = self.take()
-        literal = []
-        while self.peek():
-            if self.peek() == quote:
-                self.take()
-                if not self.powershell or self.peek() != quote:
+    def _finish_command(self, frame):
+        self._end_word(frame)
+        if frame.words:
+            self.commands.append((frame.command_line, frame.words))
+        frame.words = []
+        frame.command_line = None
+
+    def _open_substitution(self, kind, line):
+        parent = self.frames[-1]
+        self._append(parent, "<dynamic>", line)
+        self.frames.append(ShellFrame(kind))
+
+    def _close_substitution(self, line):
+        frame = self.frames.pop()
+        self._finish_command(frame)
+        if frame.kind == "paren":
+            self._append(self.frames[-1], "<expression>", line)
+
+    def _start_here_string(self, delimiter):
+        self._end_word(self.frames[-1])
+        self.here_string = delimiter
+
+    def _quoted(self, frame, line, char, i):
+        quote = frame.quote
+        if char == quote:
+            if self.powershell and i + 1 < len(line) and line[i + 1] == quote:
+                self._append(frame, quote, line)
+                return i + 2
+            frame.quote = None
+            return i + 1
+        if char == self.escape and i + 1 < len(line):
+            self._append(frame, line[i + 1], line)
+            return i + 2
+        if char == "$" and i + 1 < len(line) and line[i + 1] == "(":
+            self._open_substitution("substitution", line)
+            return i + 2
+        if not self.powershell and char == "`":
+            self._open_substitution("backtick", line)
+            return i + 1
+        self._append(frame, char, line)
+        return i + 1
+
+    def feed(self, lines):
+        for number, line in lines:
+            if self.here_string is not None:
+                closing = "'@" if self.here_string == "'" else '"@'
+                if re.fullmatch(rf"\s*{re.escape(closing)}\s*", line):
+                    self.here_string = None
+                    self._finish_command(self.frames[-1])
+                continue
+
+            frame = self.frames[-1]
+            i = 0
+            continued = False
+            while i < len(line):
+                frame = self.frames[-1]
+                char = line[i]
+
+                if self.in_block_comment:
+                    close = line.find("#>", i)
+                    if close == -1:
+                        break
+                    i = close + 2
+                    self.in_block_comment = False
+                    continue
+
+                if frame.quote is not None:
+                    if frame.quote == "'":
+                        if char == "'":
+                            if self.powershell and i + 1 < len(line) and line[i + 1] == "'":
+                                self._append(frame, "'", line)
+                                i += 2
+                            else:
+                                frame.quote = None
+                                i += 1
+                        else:
+                            self._append(frame, char, line)
+                            i += 1
+                    else:
+                        i = self._quoted(frame, line, char, i)
+                    continue
+
+                if frame.escaped_dollar and char != "(":
+                    frame.escaped_dollar = False
+                if char == self.escape:
+                    if i + 1 == len(line):
+                        continued = True
+                        i += 1
+                    else:
+                        self._append(frame, line[i + 1], line)
+                        frame.escaped_dollar = line[i + 1] == "$"
+                        i += 2
+                    continue
+                if frame.escaped_dollar:
+                    frame.escaped_dollar = False
+                    if not self.powershell:
+                        self._append(frame, char, line)
+                        i += 1
+                        continue
+
+                if self.powershell and line.startswith("<#", i):
+                    self.in_block_comment = True
+                    i += 2
+                    continue
+                if (self.powershell and char == "@" and i + 1 < len(line)
+                        and line[i + 1] in ("'", '"') and not line[i + 2:].strip()):
+                    self._start_here_string(line[i + 1])
+                    i = len(line)
                     break
-                literal.append(self.take())  # PowerShell doubles quotes inside a quoted word.
-            elif quote == '"' and self.peek() == self.escape:
-                self.take()
-                if self.powershell or self.peek() in ('"', '$', '`', '\\'):
-                    literal.append(self.take())
-                else:
-                    literal.append(self.escape)
-            elif quote == '"' and self.substitution():
-                literal.append("<dynamic>")
-            else:
-                literal.append(self.take())
-        return "".join(literal)
+                if char == "#" and frame.word is None:
+                    break
+                if char in ("'", '"'):
+                    self._ensure_word(frame, number)
+                    frame.quote = char
+                    i += 1
+                    continue
+                if char == "$" and i + 1 < len(line) and line[i + 1] == "(":
+                    self._open_substitution("substitution", number)
+                    i += 2
+                    continue
+                if not self.powershell and char == "`":
+                    if frame.kind == "backtick":
+                        frame.quote = None
+                        self._finish_command(frame)
+                        self.frames.pop()
+                    else:
+                        self._open_substitution("backtick", number)
+                    i += 1
+                    continue
+                if char == "(":
+                    self.frames.append(ShellFrame("paren"))
+                    i += 1
+                    continue
+                if char == ")" and frame.kind in {"substitution", "paren"}:
+                    self._close_substitution(number)
+                    i += 1
+                    continue
+                if char.isspace():
+                    self._end_word(frame)
+                    i += 1
+                    continue
+                if char in ";|&)":
+                    self._finish_command(frame)
+                    i += 1
+                    continue
+                self._append(frame, char, number)
+                i += 1
 
-    def word(self, stop):
-        parts = []
-        while (char := self.peek()) and char != stop and not char.isspace():
-            if self.substitution(stop):
-                parts.append("<dynamic>")
-            elif char in ";|&()":
-                break
-            elif char in "'\"":
-                parts.append(self.quoted())
-            elif char == self.escape:
-                self.take()
-                escaped = self.take()
-                parts.append(escaped)
-                # An escaped dollar does not start a substitution. Keep the
-                # following parenthesis in the same literal word so a message
-                # such as `Write-Warning literal:`$(cargo +stable)` is not
-                # mistaken for an executed expression.
-                if escaped == "$" and self.peek() == "(":
-                    parts.append(self.take())
-            else:
-                parts.append(self.take())
-        return "".join(parts)
+            if continued:
+                continue
+            frame = self.frames[-1]
+            if frame.quote is not None:
+                self._append(frame, "\n", number)
+            elif not self.in_block_comment and self.here_string is None:
+                self._finish_command(frame)
 
-    def scan(self, stop=None):
-        words = []
-        while (char := self.peek()) and char != stop:
-            if char == "(":
-                self.take()
-                self.scan(stop=")")
-                words.append("<expression>")
-            elif char in ";|&)":
-                self.take()
-                if words:
-                    self.commands.append(words)
-                    words = []
-            elif char.isspace():
-                self.take()
-            else:
-                words.append(self.word(stop))
-        if words:
-            self.commands.append(words)
-        if stop is not None and self.peek() == stop:
-            self.take()
+        while len(self.frames) > 1:
+            self._close_substitution(self.frames[-1].word_line or 1)
+        self._finish_command(self.frames[0])
         return self.commands
 
 
@@ -179,19 +251,43 @@ def command_name(word):
     return re.split(r"[/\\]", word.lstrip("@+-"))[-1].lower().removesuffix(".exe")
 
 
-def selects_toolchain(words):
-    # Do not inspect output arguments as commands; their executable substitutions
-    # were returned separately by the lexer. Still scan any preceding assignments.
-    index = 0
-    while index < len(words) and (words[index] in {"then", "do", "else"} or "=" in words[index]):
-        index += 1
-    if index < len(words) and command_name(words[index]) in OUTPUT_COMMANDS:
-        words = words[:index]
-    if RUSTUP_ASSIGNMENT.search(" ".join(words)) or any(TOOLCHAIN_PATH.search(word) for word in words):
-        return True
-    for index, word in enumerate(words):
-        name = command_name(word)
-        args = words[index + 1:]
+def _assignment_selects_toolchain(word):
+    return bool(RUSTUP_ASSIGNMENT.search(word) or TOOLCHAIN_PATH.search(word))
+
+
+def _next_wrapper_command(words, start, options_with_value, disabled_options=None):
+    disabled_options = disabled_options or set()
+    i = start
+    while i < len(words):
+        word = words[i]
+        if word == "--":
+            return i + 1 if i + 1 < len(words) else None
+        if word in disabled_options:
+            return None
+        if word.startswith("-"):
+            option = word.split("=", 1)[0]
+            i += 2 if option in options_with_value and "=" not in word else 1
+            continue
+        return i
+    return None
+
+
+def _command_selects_toolchain(words):
+    if words and words[0] in {"case", "for", "function", "select"}:
+        return False
+    i = 0
+    while i < len(words):
+        while i < len(words) and (words[i] in ShellParser.CONTROL_WORDS or ShellParser.ASSIGNMENT.match(words[i])):
+            if ShellParser.ASSIGNMENT.match(words[i]) and _assignment_selects_toolchain(words[i]):
+                return True
+            i += 1
+        if i >= len(words):
+            return False
+
+        name = command_name(words[i])
+        args = words[i + 1:]
+        if TOOLCHAIN_PATH.search(words[i]):
+            return True
         if name in PROXIES and args and args[0].startswith("+") and SELECTED.fullmatch(args[0][1:]):
             return True
         if name == "rustup" and args:
@@ -205,14 +301,68 @@ def selects_toolchain(words):
                         return True
                     if option == "--toolchain" and position + 1 < len(args) and SELECTED.fullmatch(args[position + 1]):
                         return True
+        if name in {"export", "readonly"}:
+            return any(_assignment_selects_toolchain(word) for word in words[i + 1:])
+        if name in {"bash", "dash", "sh", "zsh"}:
+            for position, option in enumerate(args):
+                if option == "-c" and position + 1 < len(args):
+                    nested = ShellParser(False).feed([(1, args[position + 1])])
+                    return any(_command_selects_toolchain(command) for _, command in nested)
+        if name == "eval":
+            nested = ShellParser(False).feed([(1, " ".join(args))])
+            return any(_command_selects_toolchain(command) for _, command in nested)
+        if name == "find":
+            for position, option in enumerate(args):
+                if option in {"-exec", "-execdir"} and position + 1 < len(args):
+                    return _command_selects_toolchain(args[position + 1:])
+            return False
+        if name not in ShellParser.WRAPPERS:
+            return False
+
+        disabled = {"-v", "-V"} if name == "command" else set()
+        next_index = _next_wrapper_command(
+            words, i + 1, ShellParser.WRAPPER_OPTIONS_WITH_VALUE[name], disabled,
+        )
+        if next_index is None:
+            return False
+        if name == "env":
+            while next_index < len(words) and ShellParser.ASSIGNMENT.match(words[next_index]):
+                if _assignment_selects_toolchain(words[next_index]):
+                    return True
+                next_index += 1
+        if next_index >= len(words):
+            return False
+        i = next_index
     return False
 
 
+def _make_function_calls(code, name):
+    pattern = re.compile(rf"\$\(\s*{re.escape(name)}\b")
+    for match in pattern.finditer(code):
+        depth = 1
+        i = match.end()
+        while i < len(code):
+            if code[i] == "(":
+                depth += 1
+            elif code[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    yield code[match.end():i].strip()
+                    break
+            i += 1
+
+
 def selector_in_command(code, powershell, makefile=False):
-    if makefile and re.match(r"\s*\$\((?:info|warning)\s", code):
-        # GNU Make diagnostics print literal backticks; only $(shell ...) executes.
-        return any(selector_in_command(body, False) for body in re.findall(r"\$\(shell\s+([^()]*)\)", code))
-    return any(selects_toolchain(words) for words in ShellWords(code, powershell).scan())
+    if makefile:
+        shell_bodies = list(_make_function_calls(code, "shell"))
+        if any(selector_in_command(body, False) for body in shell_bodies):
+            return True
+        if re.match(r"\s*\$\((?:info|warning)\s", code):
+            # GNU Make diagnostics print literal text; only $(shell ...) executes.
+            return False
+        if TOOLCHAIN_PATH.search(code) or RUSTUP_ASSIGNMENT.search(code):
+            return True
+    return any(_command_selects_toolchain(words) for _, words in ShellParser(powershell).feed([(1, code)]))
 
 
 def yaml_records(paths):
@@ -232,9 +382,9 @@ def yaml_violations(records):
         if "shell" in record:
             shell = record["shell"].split()
             powershell = bool(shell and command_name(shell[0]) in {"pwsh", "powershell"})
-            for number, code in logical_lines(record["lines"], powershell):
-                if selector_in_command(code, powershell):
-                    yield number, code.strip()
+            for number, words in ShellParser(powershell).feed(record["lines"]):
+                if _command_selects_toolchain(words):
+                    yield number, " ".join(words)
         else:
             key, value = record["key"], record["value"].strip()
             if ((key in {"RUSTUP_TOOLCHAIN", "toolchain"} and SELECTED.fullmatch(value.strip("'\"")))
@@ -257,8 +407,12 @@ def violations(root):
         else:
             powershell = path.suffix == ".ps1"
             lines = enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-            found = ((number, code.strip()) for number, code in logical_lines(lines, powershell)
-                     if selector_in_command(code, powershell, makefile=path.name == "Makefile"))
+            if path.name == "Makefile":
+                found = ((number, code.strip()) for number, code in lines
+                         if selector_in_command(code, False, makefile=True))
+            else:
+                found = ((number, " ".join(words)) for number, words in ShellParser(powershell).feed(lines)
+                         if _command_selects_toolchain(words))
         for number, code in sorted(found):
             yield f"{path.relative_to(root)}:{number}: {code}"
 
