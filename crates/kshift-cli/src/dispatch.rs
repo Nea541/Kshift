@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use contract::ParsedTaskUpdate;
 use kshift_client::KshiftClient;
 use kshift_core::{
     project_overview, project_task_mind_map, search_project_tasks, task_summary,
@@ -68,6 +69,9 @@ pub(crate) enum CallRequest {
         project_id: Uuid,
         node_limit: usize,
     },
+    TaskUpdate {
+        update: Box<ParsedTaskUpdate>,
+    },
 }
 
 pub(crate) fn prepare(
@@ -112,6 +116,21 @@ pub(crate) fn prepare(
             Ok(CallRequest::MindMapGet {
                 project_id,
                 node_limit,
+            })
+        }
+        "task.update" => {
+            let bytes = serde_json::to_vec(input).map_err(|error| {
+                CliError::usage(format!(
+                    "input does not match the capability schema: {error}"
+                ))
+            })?;
+            let update = contract::parse_task_update_json(&bytes).map_err(|error| {
+                CliError::usage(format!(
+                    "input does not match the capability schema: {error}"
+                ))
+            })?;
+            Ok(CallRequest::TaskUpdate {
+                update: Box::new(update),
             })
         }
         _ => Err(CliError::not_exposed(capability)),
@@ -171,6 +190,19 @@ pub(crate) async fn call(
                 .await?;
             let projection = project_task_mind_map(&snapshot, node_limit)?;
             to_json(projection)
+        }
+        CallRequest::TaskUpdate { update } => {
+            let task_id = update.task_id();
+            let outcome = client
+                .execute_command(update.command(), Some(deadline), cancellation)
+                .await?;
+            contract::command_outcome_value(
+                outcome.command_id,
+                outcome.revision,
+                &outcome.event,
+                Some(task_id),
+            )
+            .map_err(|error| CliError::new("protocol_error", error.to_string(), false, 8))
         }
     }
 }

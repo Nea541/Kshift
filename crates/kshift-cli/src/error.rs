@@ -66,6 +66,15 @@ impl CliError {
         )
     }
 
+    pub(crate) fn confirmation_required(capability: &str) -> Self {
+        Self::new(
+            "confirmation_required",
+            format!("write capability requires --confirm: {capability}"),
+            false,
+            2,
+        )
+    }
+
     pub(crate) fn not_found(message: impl Into<String>) -> Self {
         Self::new("not_found", message, false, 5)
     }

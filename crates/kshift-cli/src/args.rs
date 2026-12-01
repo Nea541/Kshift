@@ -7,7 +7,7 @@ use crate::CliError;
 
 pub(crate) const USAGE: &str = "\
 kshift-cli [--read-only] capabilities [--compact]
-kshift-cli [--read-only] call <capability> [--input <json> | --input-file <path>] [--deadline-ms <1..300000>]
+kshift-cli [--read-only] call <capability> [--input <json> | --input-file <path>] [--confirm] [--deadline-ms <1..300000>]
 kshift-cli --help
 kshift-cli --version";
 
@@ -25,6 +25,7 @@ pub(crate) enum Command {
     Call {
         capability: String,
         input: Option<InputSource>,
+        confirm: bool,
         deadline: Option<Duration>,
     },
     Help,
@@ -98,10 +99,19 @@ fn parse_call(args: &[String]) -> Result<Command, CliError> {
         .clone();
     let mut input = None;
     let mut input_file = None;
+    let mut confirm = false;
     let mut deadline = None;
     let mut index = 1;
     while index < args.len() {
         let option = &args[index];
+        if option == "--confirm" {
+            if confirm {
+                return Err(CliError::usage("--confirm may only be specified once"));
+            }
+            confirm = true;
+            index += 1;
+            continue;
+        }
         let value = args
             .get(index + 1)
             .ok_or_else(|| CliError::usage(format!("{option} requires a value")))?;
@@ -141,6 +151,7 @@ fn parse_call(args: &[String]) -> Result<Command, CliError> {
     Ok(Command::Call {
         capability,
         input: input.or(input_file),
+        confirm,
         deadline,
     })
 }
@@ -179,6 +190,7 @@ mod tests {
                 input: Some(InputSource::Inline(
                     r#"{"project_id":"11111111-2222-4333-8444-555555555555"}"#.to_owned()
                 )),
+                confirm: false,
                 deadline: Some(Duration::from_millis(250)),
             }
         );
@@ -196,6 +208,20 @@ mod tests {
         ])
         .unwrap_err();
         assert_eq!(error.code, "invalid_argument");
+    }
+
+    #[test]
+    fn parses_explicit_write_confirmation() {
+        let parsed = ParsedArgs::parse(vec![
+            "call".to_owned(),
+            "task.update".to_owned(),
+            "--confirm".to_owned(),
+        ])
+        .unwrap();
+        assert!(matches!(
+            parsed.command,
+            Command::Call { confirm: true, .. }
+        ));
     }
 
     #[test]

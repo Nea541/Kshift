@@ -1,10 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-//! Typed, read-only Kshift command-line adapter.
+//! Typed Kshift command-line adapter.
 //!
 //! The CLI consumes the canonical capability catalog, dispatches only through
-//! `kshift-client`, and reuses `kshift-core` read projections shared with MCP.
+//! `kshift-client`, and reuses `kshift-core` projections shared with MCP. Write
+//! capabilities require an explicit `--confirm` before network access.
 
 mod args;
 mod dispatch;

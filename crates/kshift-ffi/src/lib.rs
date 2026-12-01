@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use contract::{MAX_ATTACHMENT_BYTES, MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES};
-use domain::Change;
+use domain::CommandEnvelope;
 use kshift_client::{
     AuthToken, ClientConfig, ClientEvent, KshiftClient, ReconnectNotice, ResetNotice,
     DEFAULT_DEADLINE, MAX_RESPONSE_BYTES,
@@ -298,13 +298,14 @@ pub unsafe extern "C" fn kshift_client_execute_command(
         let bytes = unsafe { copy_slice(command_json, "command_json", MAX_COMMAND_BYTES)? };
         std::str::from_utf8(&bytes).map_err(|_| FfiError::InvalidUtf8)?;
         let command = command::command_from_json(&bytes)?;
+        let entity_id = command_entity_id(&command);
         let cancel = resolve_cancel(cancel)?;
         let outcome = slot.runtime.block_on(slot.core.execute_command(
             &command,
             Some(deadline(deadline_ms)),
             &cancel,
         ))?;
-        let bytes = command_outcome_json(&outcome)?;
+        let bytes = command_outcome_json(&outcome, entity_id)?;
         if bytes.len() > MAX_EXECUTE_BYTES {
             return Err(FfiError::MessageTooLarge {
                 field: "execute_response",
@@ -670,7 +671,7 @@ fn client_event_json(event: &ClientEvent) -> Result<Vec<u8>, FfiError> {
         ClientEvent::Snapshot(snapshot) => json!({"kind": "snapshot", "value": snapshot}),
         ClientEvent::Change(event) => json!({
             "kind": "change",
-            "value": change_event_value(event),
+            "value": contract::change_event_value(event),
         }),
         ClientEvent::ResetRequired(ResetNotice {
             project_id,
@@ -698,51 +699,26 @@ fn client_event_json(event: &ClientEvent) -> Result<Vec<u8>, FfiError> {
     serde_json::to_vec(&value).map_err(|_| FfiError::Internal)
 }
 
-fn command_outcome_json(outcome: &kshift_client::CommandOutcome) -> Result<Vec<u8>, FfiError> {
-    let value = json!({
-        "command_id": outcome.command_id,
-        "revision": outcome.revision,
-        "event": change_event_value(&outcome.event),
-    });
-    serde_json::to_vec(&value).map_err(|_| FfiError::Internal)
-}
-
-fn change_event_value(event: &domain::ChangeEvent) -> serde_json::Value {
-    let changes = event.changes.iter().map(change_json).collect::<Vec<_>>();
-    json!({
-        "project_id": event.project_id,
-        "revision": event.revision,
-        "schema_version": event.schema_version,
-        "command_id": event.command_id,
-        "occurred_at": event.occurred_at,
-        "changes": changes,
-        "change": changes.first().cloned().unwrap_or(serde_json::Value::Null),
-    })
-}
-
-fn change_json(change: &Change) -> serde_json::Value {
-    match change {
-        Change::ProjectUpserted { project } => json!({
-            "type": "project_upserted",
-            "value": {"project": project}
-        }),
-        Change::ProjectMemberUpserted { member } => json!({
-            "type": "project_member_upserted",
-            "value": {"member": member}
-        }),
-        Change::TaskCreated { task } => json!({
-            "type": "task_created",
-            "value": {"task": task}
-        }),
-        Change::TaskUpdated { task } => json!({
-            "type": "task_updated",
-            "value": {"task": task}
-        }),
-        Change::TaskDeleted { task_id } => json!({
-            "type": "task_deleted",
-            "value": {"task_id": task_id}
-        }),
+fn command_entity_id(command: &CommandEnvelope) -> Option<Uuid> {
+    match &command.command {
+        domain::Command::UpdateTask { task_id, .. }
+        | domain::Command::DeleteTask { task_id, .. } => Some(*task_id),
+        _ => None,
     }
+}
+
+fn command_outcome_json(
+    outcome: &kshift_client::CommandOutcome,
+    entity_id: Option<Uuid>,
+) -> Result<Vec<u8>, FfiError> {
+    let value = contract::command_outcome_value(
+        outcome.command_id,
+        outcome.revision,
+        &outcome.event,
+        entity_id,
+    )
+    .map_err(|error| FfiError::Client(kshift_client::ClientError::Protocol(error.to_string())))?;
+    serde_json::to_vec(&value).map_err(|_| FfiError::Internal)
 }
 
 #[cfg(test)]

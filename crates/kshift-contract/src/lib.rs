@@ -1,7 +1,13 @@
 //! Shared protobuf contract and wire/domain conversions.
 
 mod capability;
+mod command_json;
 mod plan_depth;
+
+pub use command_json::{
+    change_event_value, command_outcome_value, parse_command_json, parse_task_update_json,
+    ParsedTaskUpdate,
+};
 
 pub use capability::{
     capability_catalog, capability_catalog_json, compact_capability_catalog_json, Capability,

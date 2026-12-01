@@ -308,6 +308,59 @@ mcp_write = mcp_call("update_task", {"project_id": PROJECT_ID})
 assert mcp_write["isError"] is True
 assert mcp_write["structuredContent"]["error"]["code"] == "read_only"
 
+write_input = {
+    "client_id": "22222222-2222-4222-8222-222222222222",
+    "command_id": "33333333-3333-4333-8333-333333333333",
+    "project_id": PROJECT_ID,
+    "expected_project_revision": 1,
+    "task_id": TASK_ID,
+    "expected_entity_version": 1,
+    "patch": {"title": "Updated through CLI"},
+}
+unconfirmed = run_cli(
+    "call",
+    "task.update",
+    "--input",
+    json.dumps(write_input),
+    expect=2,
+    env=clean_env(),
+)
+assert unconfirmed["error"]["code"] == "confirmation_required"
+overview_after_unconfirmed = run_cli(
+    "call", "project.overview", "--input", json.dumps({"project_id": PROJECT_ID})
+)["result"]
+assert overview_after_unconfirmed["revision"] == 1, overview_after_unconfirmed
+
+write_result = run_cli(
+    "call",
+    "task.update",
+    "--input",
+    json.dumps(write_input),
+    "--confirm",
+)["result"]
+assert_result_schema("task.update", write_result)
+assert write_result["command_id"] == write_input["command_id"]
+assert write_result["revision"] == 2
+assert write_result["entity_version"] == 2
+assert write_result["event"]["changes"][0]["type"] == "task_updated"
+assert run_cli(
+    "call", "project.overview", "--input", json.dumps({"project_id": PROJECT_ID})
+)["result"]["revision"] == 2
+
+missing_revision = dict(write_input)
+missing_revision.pop("expected_project_revision")
+missing_revision["command_id"] = "44444444-4444-4444-8444-444444444444"
+invalid_write = run_cli(
+    "call",
+    "task.update",
+    "--input",
+    json.dumps(missing_revision),
+    "--confirm",
+    expect=2,
+    env=clean_env(),
+)
+assert invalid_write["error"]["code"] == "invalid_argument"
+
 deadline = run_cli(
     "call",
     "project.list",

@@ -111,7 +111,7 @@
     {
       "capability": "task.update",
       "state": "active",
-      "next_step": "Enable CLI write exposure and conformance evidence in #218.",
+      "next_step": "CLI write exposure is active in #218; preserve confirmation, revision, entity-version, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     }
