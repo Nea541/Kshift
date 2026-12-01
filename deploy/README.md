@@ -14,6 +14,8 @@
 | 日志目录 | `/Library/Logs/Kshift` |
 | LaunchDaemon | `/Library/LaunchDaemons/com.wyz541.kshift.*.plist` |
 
+认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。
+
 ## 安装前检查
 
 1. 创建专用服务用户 `_kshift`。服务用户的主组使用 `staff`。

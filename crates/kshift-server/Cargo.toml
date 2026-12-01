@@ -41,6 +41,9 @@ uuid.workspace = true
 urlencoding.workspace = true
 zeroize.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", features = ["fs", "process"] }
+
 [build-dependencies]
 hex.workspace = true
 sha2.workspace = true
@@ -49,3 +52,4 @@ sha2.workspace = true
 futures-util.workspace = true
 kshift-cli = { path = "../kshift-cli" }
 kshift-ffi = { path = "../kshift-ffi" }
+tempfile = "3.27.0"

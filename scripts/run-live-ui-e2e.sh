@@ -7,6 +7,7 @@ cd "$root"
 scratch_root="${KSHIFT_LIVE_UI_SCRATCH_ROOT:-$HOME/workspace/scratch/kshift-live-ui-e2e}"
 scratch="$scratch_root/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$scratch"
+scratch="$(cd "$scratch" && pwd -P)"
 
 admin_url="${KSHIFT_LIVE_UI_ADMIN_URL:-postgres://postgres:postgres@127.0.0.1:54329/postgres}"
 database_name="kshift_live_ui_$(date +%s)_$$"
