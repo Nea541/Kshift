@@ -43,6 +43,7 @@
 | R0 docs | `./scripts/check-r0.sh` | 待运行 |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | 待运行 |
 | UI capability boundaries | `./scripts/check-platform-boundaries.sh` | 待运行 |
+| PR capability evidence | `python3 scripts/check_pr_capability_evidence.py --body-file <pr-body.md>` | 待运行 |
 | Cross-adapter tests | `<命令>` | 待运行 |
 | CLI success path | `<命令与 exit code>` | 不适用或待运行 |
 
@@ -75,6 +76,7 @@
 - [ ] 合同变更兼容或已新增版本。
 - [ ] 已登记 capability id，或已写明本 PR 不涉及产品能力及原因。
 - [ ] 已记录 catalog snapshot 与实际校验结果。
+- [ ] PR 的 `## Capability 合同` 已通过自动 evidence 校验。
 - [ ] 受影响的 CLI、跨适配器和 UI mapping 证据已运行；未运行项写明原因。
 - [ ] 新增 UI-only 例外仅为纯呈现状态，且包含 owner、原因、替代验收和 180 天内复核日期。
 - [ ] 没有秘密或敏感数据。

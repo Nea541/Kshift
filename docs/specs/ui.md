@@ -76,14 +76,18 @@ flowchart TB
 ## 3.1 Capability 边界
 
 - `UI-CAP-001`：UI 只能调用 `capabilities/catalog.v1.json` 中 `exposure.ui` 为 `active` 或 `derived` 的 capability id。
-- `UI-CAP-002`：macOS、iOS 和 Windows 的实际 UI surface 必须登记在 `capabilities/ui-map.v1.json`，并通过 `./scripts/check-platform-boundaries.sh`。
+- `UI-CAP-002`：macOS、iOS 和 Windows 的实际 UI surface 必须登记在 `capabilities/ui-map.v1.json`，并通过 `./scripts/check-platform-boundaries.sh`。Platform 固定为 `shared-swiftui`（macOS/iOS）和 `windows-gpui`（Windows）。
 - `UI-CAP-003`：SwiftUI 和 Windows gpui 不得直接依赖 `kshift-client`、gRPC、HTTP、PostgreSQL、`tonic` 或 `sqlx`。业务写入只通过 `kshift-ffi` typed command。
 - `UI-CAP-004`：从已加载 snapshot 派生的搜索、详情、排序和筛选可以作为 `derived` projection 映射，但不得复制服务端权限、冲突、幂等或状态机。
 - `UI-CAP-005`：新增或改变 UI command surface 时，PR 必须先由 catalog owner 登记 capability，再同步更新 UI mapping、跨适配器测试和适用的 CLI 证据；未登记 command 不得用 UI-only 例外绕过。
-- `UI-CAP-006`：纯呈现、临时选择、布局、本地 preference 和平台系统行为可以登记为 UI-only 例外；例外必须仅出现在 `capabilities/ui-exceptions.v1.json`，且 `contains_business_state=false`。
-- `UI-CAP-007`：UI-only 例外必须有 platform、surface、kind、reason、owner、替代验收和不超过 180 天的 `review_by`。路径越界、过期或承载业务状态时，边界检查必须失败。
+- `UI-CAP-006`：纯呈现、临时选择、布局和平台系统行为可以登记为 UI-only 例外；例外必须仅出现在 `capabilities/ui-exceptions.v1.json`，且 `contains_business_state=false`。
+- `UI-CAP-007`：UI-only 例外必须有 platform、surface、kind、reason、owner、替代验收和不超过 180 天的 `review_by`。路径越界、过期、承载业务状态或包含 network/persistence marker 时，边界检查必须失败。
 - `UI-CAP-008`：mapping 的 source 和 marker 必须可被机器验证；只有说明文字、没有实际 UI source 的映射无效。
 - `UI-CAP-009`：UI 视觉不是 capability 合同。纯视觉调整不需要新增业务 capability，但必须声明无 capability 变化并运行现有边界检查。
+- `UI-CAP-010`：UI mapping 与 catalog 必须双向一致；UI-active capability 缺 mapping，或 mapping 指向非 UI-active capability，均必须失败。
+- `UI-CAP-011`：每个 platform 必须声明非空适用依赖策略；SwiftUI `TaskCommand` / `CommandEnvelope` 的真实 command call site 必须映射，未登记 command 必须失败。
+- `UI-CAP-012`：Windows mapping 的 source 必须在 `crates/kshift-windows-gpui/**` 且 marker 指向实际 gpui 调用点，不得只映射 `kshift-windows` 中的 helper。
+- `UI-CAP-013`：写能力 mapping 必须用 `adapter_evidence` 固定 shared client 与 `kshift-ffi` 的实际 command 编码位置，防止只登记 UI action 而没有可执行 adapter 路径。
 
 ## 4. 唯一日计划 UI
 

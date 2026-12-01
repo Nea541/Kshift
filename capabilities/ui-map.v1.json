@@ -25,10 +25,14 @@
         "SwiftProtobuf"
       ],
       "forbidden_swift_source_patterns": [
-        "URLSession(",
+        "URLSession",
+        "URLRequest(",
         "postgres://",
         "KSHIFT_DATABASE_URL"
-      ]
+      ],
+      "forbidden_rust_modules": [],
+      "forbidden_rust_source_patterns": [],
+      "forbidden_cargo_dependencies": []
     },
     {
       "id": "windows-gpui",
@@ -52,7 +56,8 @@
       ],
       "forbidden_rust_source_patterns": [
         "postgres://",
-        "KSHIFT_DATABASE_URL"
+        "KSHIFT_DATABASE_URL",
+        "execute_plan_depth_command"
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client",
@@ -64,10 +69,92 @@
         "sqlx",
         "postgres",
         "tokio-postgres"
-      ]
+      ],
+      "forbidden_swift_imports": [],
+      "forbidden_swift_source_patterns": []
     }
   ],
   "mappings": [
+    {
+      "id": "swiftui.plan.report",
+      "platform": "shared-swiftui",
+      "capability": "plan.report",
+      "surface": "Plan Depth report generation and export",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "fetchReport(projectID: projectID"
+      ]
+    },
+    {
+      "id": "swiftui.plan.rollback",
+      "platform": "shared-swiftui",
+      "capability": "plan.rollback",
+      "surface": "Plan Depth history rollback confirmation",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        ".rollback("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .rollback("
+        },
+        {
+          "source": "crates/kshift-contract/src/plan_depth.rs",
+          "marker": "PlanCommand::Rollback"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.plan.snapshot",
+      "platform": "shared-swiftui",
+      "capability": "plan.snapshot",
+      "surface": "Plan Depth board, gantt and history load",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "fetchPlanDepth(projectID: projectID)"
+      ]
+    },
+    {
+      "id": "swiftui.plan.task.reschedule",
+      "platform": "shared-swiftui",
+      "capability": "plan.task.reschedule",
+      "surface": "Plan Depth task reschedule action",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        ".rescheduleTask("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .rescheduleTask("
+        },
+        {
+          "source": "crates/kshift-contract/src/plan_depth.rs",
+          "marker": "PlanCommand::RescheduleTask"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.plan.task.set_status",
+      "platform": "shared-swiftui",
+      "capability": "plan.task.set_status",
+      "surface": "Plan Depth task completion toggle",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        ".setTaskStatus("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .setTaskStatus("
+        },
+        {
+          "source": "crates/kshift-contract/src/plan_depth.rs",
+          "marker": "PlanCommand::SetTaskStatus"
+        }
+      ]
+    },
     {
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
@@ -89,13 +176,63 @@
       ]
     },
     {
-      "id": "swiftui.task.search",
+      "id": "swiftui.task.batch_update",
       "platform": "shared-swiftui",
-      "capability": "task.search",
-      "surface": "Planner search and filter projection",
+      "capability": "task.batch_update",
+      "surface": "Single and multi-selection status updates",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
-        "PlannerQuery.searchKey(searchText)"
+        ".setStatus("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "private func executeBatchStatus"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "\"type\": \"batch_update_tasks\""
+        }
+      ]
+    },
+    {
+      "id": "swiftui.task.create",
+      "platform": "shared-swiftui",
+      "capability": "task.create",
+      "surface": "Task editor save for a new task",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        "command = .create("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .create(value):"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"create_task\")]"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.task.delete",
+      "platform": "shared-swiftui",
+      "capability": "task.delete",
+      "surface": "Confirmed task deletion",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        ".delete(taskID:"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .delete(taskID, expectedTaskVersion):"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"delete_task\")]"
+        }
       ]
     },
     {
@@ -109,6 +246,36 @@
       ]
     },
     {
+      "id": "swiftui.task.search",
+      "platform": "shared-swiftui",
+      "capability": "task.search",
+      "surface": "Planner search and filter projection",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        "PlannerQuery.searchKey(searchText)"
+      ]
+    },
+    {
+      "id": "swiftui.task.update.e2e-conflict",
+      "platform": "shared-swiftui",
+      "capability": "task.update",
+      "surface": "Live P0 stale-revision conflict probe",
+      "source": "Sources/KshiftUI/P0E2EProbe.swift",
+      "markers": [
+        "command: .update("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .update(value):"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"update_task\")]"
+        }
+      ]
+    },
+    {
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
@@ -116,6 +283,16 @@
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .update(value):"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"update_task\")]"
+        }
       ]
     },
     {
@@ -127,56 +304,16 @@
       "markers": [
         ".move(",
         ".reassign("
-      ]
-    },
-    {
-      "id": "swiftui.plan.snapshot",
-      "platform": "shared-swiftui",
-      "capability": "plan.snapshot",
-      "surface": "Plan Depth board, gantt and history load",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
-      "markers": [
-        "fetchPlanDepth(projectID: projectID)"
-      ]
-    },
-    {
-      "id": "swiftui.plan.task.set_status",
-      "platform": "shared-swiftui",
-      "capability": "plan.task.set_status",
-      "surface": "Plan Depth task completion toggle",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
-      "markers": [
-        ".setTaskStatus("
-      ]
-    },
-    {
-      "id": "swiftui.plan.task.reschedule",
-      "platform": "shared-swiftui",
-      "capability": "plan.task.reschedule",
-      "surface": "Plan Depth task reschedule action",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
-      "markers": [
-        ".rescheduleTask("
-      ]
-    },
-    {
-      "id": "swiftui.plan.rollback",
-      "platform": "shared-swiftui",
-      "capability": "plan.rollback",
-      "surface": "Plan Depth history rollback confirmation",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
-      "markers": [
-        ".rollback("
-      ]
-    },
-    {
-      "id": "swiftui.plan.report",
-      "platform": "shared-swiftui",
-      "capability": "plan.report",
-      "surface": "Plan Depth report generation and export",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
-      "markers": [
-        "fetchReport(projectID: projectID"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .update(value):"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"update_task\")]"
+        }
       ]
     },
     {
@@ -186,17 +323,7 @@
       "surface": "Windows planner snapshot load and post-write refresh",
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "HostClient::snapshot_json"
-      ]
-    },
-    {
-      "id": "windows.task.search",
-      "platform": "windows-gpui",
-      "capability": "task.search",
-      "surface": "Windows planner search and filter projection",
-      "source": "crates/kshift-windows/src/planner.rs",
-      "markers": [
-        "search_key(filter.query.trim())"
+        "let json = client.snapshot_json(&project_id)?;"
       ]
     },
     {
@@ -206,7 +333,17 @@
       "surface": "Windows task editor lookup from the loaded snapshot",
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "fn open_editor_by_id"
+        "this.open_editor(task_id.clone(), window, cx);"
+      ]
+    },
+    {
+      "id": "windows.task.search",
+      "platform": "windows-gpui",
+      "capability": "task.search",
+      "surface": "Windows planner search and filter projection",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
+      "markers": [
+        "let query = search.read(cx).committed();"
       ]
     },
     {
@@ -214,9 +351,15 @@
       "platform": "windows-gpui",
       "capability": "task.update",
       "surface": "Windows task editor save",
-      "source": "crates/kshift-windows/src/editing.rs",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "pub fn update_command_json"
+        "TaskDraft::update_command_json"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"update_task\")]"
+        }
       ]
     },
     {
@@ -224,9 +367,15 @@
       "platform": "windows-gpui",
       "capability": "task.update",
       "surface": "Windows board drag reassignment",
-      "source": "crates/kshift-windows/src/editing.rs",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "pub fn reassignment_command_json"
+        "TaskDraft::reassignment_command_json"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "#[serde(rename = \"update_task\")]"
+        }
       ]
     }
   ]

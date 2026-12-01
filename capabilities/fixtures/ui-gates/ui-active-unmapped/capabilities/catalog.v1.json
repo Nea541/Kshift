@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "capabilities": [
+    {
+      "id": "task.get",
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "planned",
+        "mcp": "forbidden",
+        "ui": "active"
+      }
+    },
+    {
+      "id": "task.update",
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "planned",
+        "mcp": "forbidden",
+        "ui": "active"
+      }
+    }
+  ]
+}

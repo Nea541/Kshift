@@ -40,6 +40,8 @@ python3 scripts/test_check_capability_catalog.py
 scripts/test-cli-contract.sh
 python3 scripts/check_ui_capability_boundaries.py
 python3 scripts/test_check_ui_capability_boundaries.py
+python3 scripts/check_pr_capability_evidence.py --body-file <pr-body.md>
+python3 scripts/test_check_pr_capability_evidence.py
 ./scripts/check-platform-boundaries.sh
 ```
 
@@ -55,19 +57,25 @@ python3 scripts/test_check_ui_capability_boundaries.py
 - MCP 工具名称存在于真实 dispatch match。
 - active CLI exposure 的 `cli_dispatch` 存在于 `kshift-cli` typed dispatch。
 - migration 引用的 capability 存在。
-- 每个 UI mapping 只能引用 catalog 中已登记且 `exposure.ui=active|derived` 的 capability。
+- UI mapping 与 catalog 必须双向一致：每个 mapping 只能引用已登记的 UI-active capability，每个 UI-active capability 也必须有 mapping。
 - mapping 的 platform、source 和 marker 必须存在；source 不得越出声明平台 root。
+- 写能力的 mapping 必须通过 `adapter_evidence` 同时固定 `kshift-core` / `kshift-ffi` 的实际 command adapter 调用点。
+- `shared-swiftui` 和 `windows-gpui` 固定存在；每个平台必须声明 Swift import、Rust module 和 Cargo dependency 禁止策略。
+- Windows mapping 必须指向 `crates/kshift-windows-gpui/**` 的真实 gpui call site，不得指向共享 helper。
+- SwiftUI `TaskCommand` / `CommandEnvelope` 调用面必须逐一映射到 `task.create`、`task.update`、`task.delete` 或 `task.batch_update`。
 - macOS/iOS SwiftUI 与 Windows gpui 不得直接依赖 client、gRPC、HTTP 或 DB。
-- UI-only 例外不承载业务状态，路径不越界、未过期，且有 owner、替代验收和不超过 180 天的复核日期。
+- UI-only 例外不承载业务状态或网络/持久化 marker，路径不越界、未过期，且有 owner、替代验收和不超过 180 天的复核日期。
+- PR 的 `## Capability 合同` 由 `pr-governance.yml` 自动校验 capability id、catalog snapshot、CLI 路径、跨适配器测试、UI mapping 和 UI-only 例外；不适用项必须有原因。
 
 ## UI mapping 规则
 
-- `platform` 只登记 `shared-swiftui` 和 `windows-gpui`；前者 targets 为 macOS/iOS，后者为 Windows。
+- `platform` 只登记 `shared-swiftui` 和 `windows-gpui`；前者 targets 固定为 macOS/iOS，后者固定为 Windows。
 - 每个 `mapping` 对应一个实际 UI surface，例如编辑保存、拖动、批量状态、计划深度加载或报告生成。
 - 从已加载 snapshot 派生的本地搜索和详情可以作为 `derived` capability 映射，但不得复制权限、冲突、幂等或状态机。
 - 删除 catalog 能力但保留 mapping 时，边界检查失败。
 - 未登记到 catalog 的 UI command 不得伪造 mapping；必须先由 catalog owner 登记 capability。
 - UI-only 例外只登记 `ephemeral`、`local_preference` 或 `platform_system`，不能作为缺失业务 capability 的逃生口。
+- 从 PR body 读取的 capability 证据是交付门禁；历史 PR 不批量追溯，后续 `pull_request` 事件均执行。
 
 ## 修改规则
 

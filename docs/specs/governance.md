@@ -72,6 +72,7 @@ description: 定义 Kshift 的 Issue、PR、Project、capability DoD、证据、
 - `KS-GOV-037`：新增或改变产品能力时，实现 PR 必须同步更新 catalog、受影响 adapter schema/fixture、UI mapping 和对应跨适配器测试。只更新其中一层属于未完成交付。
 - `KS-GOV-038`：UI-only 例外只允许纯呈现或平台系统状态。例外必须记录 platform、surface、kind、reason、owner、`contains_business_state=false`、替代验收和不超过 180 天的复核日期。
 - `KS-GOV-039`：Definition of Done 以可执行证据为准。模板复选框不能替代 `check-r0.sh`、`check-platform-boundaries.sh`、相关测试、CLI 成功路径和跨适配器结果。
+- `KS-GOV-040`：PR 的 `## Capability 合同` 由 `pr-governance.yml` 自动校验。Capability ID、catalog snapshot、CLI 路径、跨适配器测试、UI mapping 和 UI-only 例外不得留空；不适用项必须写明原因。门禁只对后续 `pull_request` 事件执行，不批量追溯历史 PR。
 
 ## 3. 决策流程
 
@@ -263,6 +264,7 @@ make audit-closed-issues LIMIT=100
 - [ ] 至少一个真实成功路径覆盖服务调用和适配器边界；只有类型检查或静态扫描不算端到端成功。
 - [ ] macOS、iOS SwiftUI 或 Windows gpui 受影响时，已更新 `capabilities/ui-map.v1.json`。
 - [ ] 新增 UI-only 例外通过 `schemas/ui-exceptions.schema.json` 和 `check_ui_capability_boundaries.py`。
+- [ ] PR body 已通过 `check_pr_capability_evidence.py` 的 capability 证据校验。
 - [ ] PR 已记录 Worktree、branch、文档/FAQ/Release note 影响、风险与回滚，以及未运行项原因。
 - [ ] 用户可见行为变化已附 Before/After；纯文档、检查或门禁变更写明无视觉变化。
 

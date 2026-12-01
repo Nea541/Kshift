@@ -38,6 +38,7 @@ npx --yes --package ajv-cli@5 --package ajv-formats@3 \
 
 python3 scripts/test_check_ui_capability_boundaries.py
 python3 scripts/check_ui_capability_boundaries.py
+python3 scripts/test_check_pr_capability_evidence.py
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
   ajv validate --spec=draft2019 --strict=false -c ajv-formats \

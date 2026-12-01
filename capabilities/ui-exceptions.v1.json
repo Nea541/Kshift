@@ -3,17 +3,6 @@
   "updated": "2026-12-01",
   "items": [
     {
-      "id": "ui.shared.schedule-view-preferences",
-      "platform": "shared-swiftui",
-      "surface": "Sources/KshiftUI/PlannerViewPreferences.swift",
-      "kind": "local_preference",
-      "reason": "Planner mode and sort preferences change presentation only and never mutate project or task state.",
-      "owner": "@wyz541",
-      "contains_business_state": false,
-      "verification": "swift test --filter PeopleScheduleTests",
-      "review_by": "2027-03-01"
-    },
-    {
       "id": "ui.shared.filter-popover",
       "platform": "shared-swiftui",
       "surface": "Sources/KshiftUI/FilterPopover.swift",
@@ -36,11 +25,22 @@
       "review_by": "2027-03-01"
     },
     {
-      "id": "ui.windows.view-preferences",
+      "id": "ui.shared.theme-tokens",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Theme.swift",
+      "kind": "ephemeral",
+      "reason": "Theme values affect presentation and contrast only; they do not read or persist product state.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter PeopleScheduleTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.windows.schedule-layout",
       "platform": "windows-gpui",
-      "surface": "crates/kshift-windows/src/view_preferences.rs",
-      "kind": "local_preference",
-      "reason": "The Windows view preference stores presentation choices only; task and project state remain in the shared snapshot and FFI command path.",
+      "surface": "crates/kshift-windows/src/schedule.rs",
+      "kind": "ephemeral",
+      "reason": "Windows schedule rows and lane geometry are deterministic presentation calculations over the loaded snapshot.",
       "owner": "@wyz541",
       "contains_business_state": false,
       "verification": "cargo test -p kshift-windows",

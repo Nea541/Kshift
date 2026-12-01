@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Positive and negative tests for PR capability evidence governance."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location(
+    "check_pr_capability_evidence",
+    ROOT / "scripts" / "check_pr_capability_evidence.py",
+)
+assert SPEC and SPEC.loader
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def valid_body() -> str:
+    digest = hashlib.sha256((ROOT / "capabilities/catalog.v1.json").read_bytes()).hexdigest()
+    return f"""## 结论
+
+Test PR.
+
+Part of #219
+
+## Capability 合同
+
+- Capability ID：`task.update`
+- Catalog snapshot：`capabilities/catalog.v1.json @ {digest}`
+- CLI 成功路径：`不适用；本分支不包含 CLI 实现`
+- 跨适配器测试：PASS；client、FFI、UI mapping tests
+- UI mapping：`swiftui.task.update.editor`、`windows.task.update.editor`
+- UI-only 例外：`ui.shared.filter-popover`
+
+## 验收证据
+
+| 检查 | 结果 |
+| --- | --- |
+| Capability | PASS |
+"""
+
+
+class PrCapabilityEvidenceTests(unittest.TestCase):
+    def validate(self, body: str) -> None:
+        MODULE.validate_body(ROOT, body)
+
+    def test_valid_body(self) -> None:
+        self.validate(valid_body())
+
+    def test_missing_capability_section_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "Capability 合同"):
+            self.validate("Part of #219\n\n## 验收证据\n")
+
+    def test_unknown_capability_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown capability ids"):
+            self.validate(valid_body().replace("`task.update`", "`task.unknown`", 1))
+
+    def test_not_applicable_without_reason_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "Capability ID"):
+            self.validate(valid_body().replace("`task.update`", "`不适用`", 1))
+
+    def test_catalog_hash_mismatch_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "catalog snapshot hash"):
+            self.validate(valid_body().replace(hashlib.sha256((ROOT / "capabilities/catalog.v1.json").read_bytes()).hexdigest(), "0" * 64))
+
+    def test_unknown_mapping_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown UI mapping ids"):
+            self.validate(valid_body().replace("swiftui.task.update.editor", "swiftui.not-registered"))
+
+    def test_cli_claim_without_command_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "CLI evidence"):
+            self.validate(valid_body().replace("`不适用；本分支不包含 CLI 实现`", "`已手工验证`", 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

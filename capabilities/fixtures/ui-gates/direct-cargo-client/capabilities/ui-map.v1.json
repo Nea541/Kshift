@@ -3,12 +3,40 @@
   "updated": "2026-12-01",
   "platforms": [
     {
+      "id": "shared-swiftui",
+      "targets": [
+        "macOS",
+        "iOS"
+      ],
+      "roots": [
+        "Sources/KshiftUI"
+      ],
+      "forbidden_swift_imports": [
+        "KshiftClient"
+      ],
+      "forbidden_swift_source_patterns": [
+        "URLSession",
+        "URLSession.shared"
+      ],
+      "forbidden_rust_modules": [],
+      "forbidden_rust_source_patterns": [],
+      "forbidden_cargo_dependencies": []
+    },
+    {
       "id": "windows-gpui",
       "targets": [
         "Windows"
       ],
       "roots": [
         "crates/kshift-windows-gpui"
+      ],
+      "forbidden_swift_imports": [],
+      "forbidden_swift_source_patterns": [],
+      "forbidden_rust_modules": [
+        "kshift_client"
+      ],
+      "forbidden_rust_source_patterns": [
+        "postgres://"
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client"
@@ -24,6 +52,16 @@
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
         "execute_command_json"
+      ]
+    },
+    {
+      "id": "shared.test",
+      "platform": "shared-swiftui",
+      "capability": "task.update",
+      "surface": "test surface",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        "run()"
       ]
     }
   ]

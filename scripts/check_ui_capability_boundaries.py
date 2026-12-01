@@ -17,6 +17,48 @@ UI_MAP_PATH = Path("capabilities/ui-map.v1.json")
 UI_EXCEPTIONS_PATH = Path("capabilities/ui-exceptions.v1.json")
 ACTIVE_UI_STATES = {"active", "derived"}
 EXCEPTION_KINDS = {"ephemeral", "local_preference", "platform_system"}
+PLATFORM_TARGETS = {
+    "shared-swiftui": {"macOS", "iOS"},
+    "windows-gpui": {"Windows"},
+}
+REQUIRED_DEPENDENCY_POLICIES = (
+    "forbidden_swift_imports",
+    "forbidden_rust_modules",
+    "forbidden_cargo_dependencies",
+)
+SWIFT_COMMAND_PATTERNS = {
+    "task.create": (re.compile(r"\.create\s*\("),),
+    "task.delete": (re.compile(r"\.delete\s*\(\s*taskID\s*:"),),
+    "task.batch_update": (re.compile(r"\.setStatus\s*\("),),
+    "task.update": (
+        re.compile(r"\.update\s*\("),
+        re.compile(r"\.move\s*\("),
+        re.compile(r"\.reassign\s*\("),
+    ),
+}
+EXCEPTION_FORBIDDEN_MARKERS = (
+    "URLSession",
+    "KshiftClient",
+    "kshift_client",
+    "kshift-client",
+    "GRPC",
+    "NIO",
+    "Postgres",
+    "SQLKit",
+    "SwiftProtobuf",
+    "tonic::",
+    "sqlx",
+    "postgres://",
+    "UserDefaults",
+    "FileManager",
+    "std::fs",
+    "fs::",
+    "PathBuf",
+    "executeCommand",
+    "execute_command",
+    "CommandEnvelope",
+    "TaskCommand",
+)
 
 
 class ValidationError(ValueError):
@@ -81,6 +123,10 @@ def _cargo_dependency_names(path: Path) -> set[str]:
         line = raw_line.split("#", 1)[0].strip()
         if line.startswith("[") and line.endswith("]"):
             section = line.strip("[]").strip()
+            for marker in ("dependencies.", "dev-dependencies.", "build-dependencies."):
+                if marker in section:
+                    names.add(section.rsplit(".", 1)[-1])
+                    break
             continue
         if not section.endswith("dependencies"):
             continue
@@ -93,6 +139,7 @@ def _cargo_dependency_names(path: Path) -> set[str]:
 def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str, Any]]:
     platforms = ui_map.get("platforms")
     _require(isinstance(platforms, list) and platforms, "ui-map.platforms must be non-empty")
+    _require(len(platforms) == 2, "ui-map.platforms must contain exactly two fixed platforms")
     by_id: dict[str, dict[str, Any]] = {}
     for index, platform in enumerate(platforms):
         _require(isinstance(platform, dict), f"ui-map.platforms[{index}] must be an object")
@@ -102,6 +149,14 @@ def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str
         targets = platform.get("targets")
         _require(isinstance(targets, list) and targets, f"{platform_id}: targets required")
         _require(all(isinstance(item, str) and item for item in targets), f"{platform_id}: invalid target")
+        _require(set(targets) == PLATFORM_TARGETS.get(platform_id), f"{platform_id}: invalid target set")
+        for policy in REQUIRED_DEPENDENCY_POLICIES:
+            _require(policy in platform, f"{platform_id}: dependency policy {policy} is required")
+            _require(
+                isinstance(platform[policy], list)
+                and all(isinstance(item, str) and item for item in platform[policy]),
+                f"{platform_id}: dependency policy {policy} must be a string array",
+            )
         roots = platform.get("roots")
         _require(isinstance(roots, list) and roots, f"{platform_id}: roots required")
         resolved_roots = [
@@ -110,8 +165,20 @@ def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str
         ]
         for resolved in resolved_roots:
             _require(resolved.exists(), f"{platform_id}: missing UI root {resolved.relative_to(root)}")
+        has_swift = any(
+            path for resolved in resolved_roots for path in _iter_files(resolved, {".swift"})
+        )
+        has_rust = any(
+            path for resolved in resolved_roots for path in _iter_files(resolved, {".rs"})
+        )
+        if has_swift:
+            _require(platform["forbidden_swift_imports"], f"{platform_id}: Swift import policy is empty")
+        if has_rust:
+            _require(platform["forbidden_rust_modules"], f"{platform_id}: Rust module policy is empty")
+            _require(platform["forbidden_cargo_dependencies"], f"{platform_id}: Cargo dependency policy is empty")
         platform["_resolved_roots"] = resolved_roots
         by_id[platform_id] = platform
+    _require(set(by_id) == set(PLATFORM_TARGETS), "ui-map must declare shared-swiftui and windows-gpui")
     return by_id
 
 
@@ -120,7 +187,7 @@ def validate_platform_dependencies(
 ) -> None:
     for platform_id, platform in platforms.items():
         roots = platform["_resolved_roots"]
-        forbidden_imports = set(platform.get("forbidden_swift_imports", []))
+        forbidden_imports = set(platform["forbidden_swift_imports"])
         import_pattern = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
         for ui_root in roots:
             for path in _iter_files(ui_root, {".swift"}):
@@ -136,8 +203,10 @@ def validate_platform_dependencies(
                         f"{platform_id}: {path.relative_to(root)} contains forbidden source pattern {pattern!r}",
                     )
 
-        forbidden_modules = set(platform.get("forbidden_rust_modules", []))
-        use_pattern = re.compile(r"\b(?:use|extern\s+crate)\s+([A-Za-z_][A-Za-z0-9_]*)")
+        forbidden_modules = set(platform["forbidden_rust_modules"])
+        use_pattern = re.compile(
+            r"\b(?:use|extern\s+crate)\s+::?\s*([A-Za-z_][A-Za-z0-9_]*)"
+        )
         for ui_root in roots:
             for path in _iter_files(ui_root, {".rs"}):
                 source = path.read_text(encoding="utf-8")
@@ -152,7 +221,7 @@ def validate_platform_dependencies(
                         f"{platform_id}: {path.relative_to(root)} contains forbidden source pattern {pattern!r}",
                     )
 
-        forbidden_dependencies = set(platform.get("forbidden_cargo_dependencies", []))
+        forbidden_dependencies = set(platform["forbidden_cargo_dependencies"])
         for ui_root in roots:
             for manifest in ui_root.rglob("Cargo.toml"):
                 dependencies = _cargo_dependency_names(manifest)
@@ -187,6 +256,8 @@ def validate_mappings(
     _require(isinstance(mappings, list) and mappings, "ui-map.mappings must be non-empty")
     mapping_ids: set[str] = set()
     mapped_capabilities: set[str] = set()
+    mapped_platforms: set[str] = set()
+    mapping_sources: set[tuple[str, str, str]] = set()
     for index, mapping in enumerate(mappings):
         _require(isinstance(mapping, dict), f"ui-map.mappings[{index}] must be an object")
         mapping_id = mapping.get("id")
@@ -200,11 +271,13 @@ def validate_mappings(
 
         capability_id = mapping.get("capability")
         _require(capability_id in by_id, f"{mapping_id}: unregistered capability {capability_id}")
+        capability = by_id[capability_id]
         _require(
             capability_id in ui_active,
             f"{mapping_id}: capability {capability_id} is not UI active/derived",
         )
         mapped_capabilities.add(capability_id)
+        mapped_platforms.add(platform_id)
 
         for field in ("surface",):
             _require(isinstance(mapping.get(field), str) and mapping[field], f"{mapping_id}: {field} required")
@@ -218,12 +291,66 @@ def validate_mappings(
             _is_under(source, platform["_resolved_roots"]),
             f"{mapping_id}: source is outside {platform_id} roots",
         )
+        if platform_id == "windows-gpui":
+            _require(
+                "crates/kshift-windows-gpui/" in source.as_posix(),
+                f"{mapping_id}: Windows mappings must point to a gpui call site",
+            )
         source_text = source.read_text(encoding="utf-8")
         missing = [marker for marker in markers if marker not in source_text]
         _require(not missing, f"{mapping_id}: source markers not found: {missing}")
+        adapter_evidence = mapping.get("adapter_evidence", [])
+        _require(isinstance(adapter_evidence, list), f"{mapping_id}: adapter_evidence must be an array")
+        if capability.get("effect") in {"write", "destructive"}:
+            _require(
+                bool(adapter_evidence),
+                f"{mapping_id}: write capability mapping needs adapter_evidence",
+            )
+        for index, evidence in enumerate(adapter_evidence):
+            _require(isinstance(evidence, dict), f"{mapping_id}: adapter_evidence[{index}] must be an object")
+            evidence_source = _resolve_inside(
+                root,
+                evidence.get("source"),
+                f"{mapping_id}.adapter_evidence[{index}].source",
+            )
+            _require(
+                evidence_source.exists() and evidence_source.is_file(),
+                f"{mapping_id}: adapter evidence source does not exist",
+            )
+            marker = evidence.get("marker")
+            _require(isinstance(marker, str) and marker, f"{mapping_id}: adapter evidence marker required")
+            _require(
+                marker in evidence_source.read_text(encoding="utf-8"),
+                f"{mapping_id}: adapter evidence marker not found: {marker}",
+            )
+        mapping_sources.add((platform_id, mapping["source"], capability_id))
 
+    missing_mappings = sorted(ui_active - mapped_capabilities)
+    _require(not missing_mappings, f"UI-active capabilities need mappings: {missing_mappings}")
     extra_mappings = sorted(mapped_capabilities - ui_active)
     _require(not extra_mappings, f"UI mappings require active UI exposure: {extra_mappings}")
+    for platform_id, platform in platforms.items():
+        for target in platform["targets"]:
+            _require(
+                platform_id in mapped_platforms,
+                f"{target}: platform {platform_id} needs at least one mapping",
+            )
+
+    swift_platform = platforms["shared-swiftui"]
+    for ui_root in swift_platform["_resolved_roots"]:
+        for path in _iter_files(ui_root, {".swift"}):
+            source = path.read_text(encoding="utf-8")
+            if "TaskCommand" not in source and "CommandEnvelope" not in source:
+                continue
+            relative_source = path.relative_to(root).as_posix()
+            for capability_id, patterns in SWIFT_COMMAND_PATTERNS.items():
+                if not any(pattern.search(source) for pattern in patterns):
+                    continue
+                _require(
+                    ("shared-swiftui", relative_source, capability_id) in mapping_sources,
+                    "unmapped SwiftUI command: "
+                    f"{relative_source} references {capability_id}",
+                )
 
 
 def validate_exceptions(
@@ -253,6 +380,15 @@ def validate_exceptions(
         _require(
             _is_under(surface, platform["_resolved_roots"]),
             f"{exception_id}: surface is outside {platform_id} roots",
+        )
+        surface_text = surface.read_text(encoding="utf-8")
+        forbidden_markers = [
+            marker for marker in EXCEPTION_FORBIDDEN_MARKERS if marker in surface_text
+        ]
+        _require(
+            not forbidden_markers,
+            f"{exception_id}: UI-only exception contains network/persistence/business markers "
+            f"{forbidden_markers}",
         )
 
         reason = item.get("reason")

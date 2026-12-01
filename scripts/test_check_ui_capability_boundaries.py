@@ -34,6 +34,14 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "directly imports forbidden module KshiftClient"):
             self.validate_fixture("direct-client-import")
 
+    def test_swift_urlsession_shared_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "forbidden source pattern 'URLSession'"):
+            self.validate_fixture("swift-urlsession-shared")
+
+    def test_rust_absolute_client_use_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "directly uses forbidden module kshift_client"):
+            self.validate_fixture("rust-absolute-client-use")
+
     def test_unregistered_capability_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "unregistered capability"):
             self.validate_fixture("unknown-capability")
@@ -42,13 +50,29 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "forbidden dependencies"):
             self.validate_fixture("direct-cargo-client")
 
+    def test_missing_dependency_policy_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "dependency policy forbidden_rust_modules is required"):
+            self.validate_fixture("missing-dependency-policy")
+
     def test_exposure_mapping_mismatch_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "not UI active/derived"):
             self.validate_fixture("exposure-mismatch")
 
+    def test_ui_active_capability_without_mapping_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "UI-active capabilities need mappings"):
+            self.validate_fixture("ui-active-unmapped")
+
+    def test_unmapped_swiftui_command_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "unmapped SwiftUI command"):
+            self.validate_fixture("unmapped-command")
+
     def test_expired_exception_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "review_by is expired"):
             self.validate_fixture("expired-exception")
+
+    def test_exception_with_network_marker_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "network/persistence/business markers"):
+            self.validate_fixture("exception-network-marker")
 
     def test_exception_outside_platform_root_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "surface is outside"):

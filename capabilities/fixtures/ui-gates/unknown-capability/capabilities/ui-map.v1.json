@@ -16,6 +16,29 @@
       ],
       "forbidden_swift_source_patterns": [
         "URLSession("
+      ],
+      "forbidden_rust_modules": [],
+      "forbidden_rust_source_patterns": [],
+      "forbidden_cargo_dependencies": []
+    },
+    {
+      "id": "windows-gpui",
+      "targets": [
+        "Windows"
+      ],
+      "roots": [
+        "crates/kshift-windows-gpui"
+      ],
+      "forbidden_swift_imports": [],
+      "forbidden_swift_source_patterns": [],
+      "forbidden_rust_modules": [
+        "kshift_client"
+      ],
+      "forbidden_rust_source_patterns": [
+        "postgres://"
+      ],
+      "forbidden_cargo_dependencies": [
+        "kshift-client"
       ]
     }
   ],
@@ -28,6 +51,16 @@
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "run()"
+      ]
+    },
+    {
+      "id": "windows.test",
+      "platform": "windows-gpui",
+      "capability": "task.not_registered",
+      "surface": "windows test surface",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
+      "markers": [
+        "execute_command_json"
       ]
     }
   ]
