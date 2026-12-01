@@ -282,11 +282,11 @@ public final class AppModel: ObservableObject {
     }
 
     public var filteredTasks: [TaskItem] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = PlannerQuery.searchKey(searchText)
         let filtered = tasks.filter { task in
             if !query.isEmpty {
                 let haystack = "\(task.title) \(task.notes) \(task.tags.joined(separator: " "))"
-                guard haystack.localizedCaseInsensitiveContains(query) else { return false }
+                guard PlannerQuery.matches(haystack, queryKey: query) else { return false }
             }
             if !filter.assigneeIDs.isEmpty {
                 let matches = task.assigneeIDs.isEmpty
@@ -1006,11 +1006,9 @@ public final class AppModel: ObservableObject {
                 return $0.priority.sortOrder < $1.priority.sortOrder
             }
         case .title:
-            tasks.sorted {
-                $0.title.localizedStandardCompare($1.title) == .orderedAscending
-            }
+            PlannerQuery.byTitle(tasks, title: \.title)
         case .recentlyUpdated:
-            tasks.sorted { $0.updatedAt > $1.updatedAt }
+            PlannerQuery.recentlyUpdated(tasks, timestamp: \.updatedAt)
         }
     }
 

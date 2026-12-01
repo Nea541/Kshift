@@ -178,7 +178,7 @@
       model.sortOption = .title
       let titles = model.selectedDateTasks.map(\.title)
       try require(
-        titles == titles.sorted { $0.localizedStandardCompare($1) == .orderedAscending },
+        titles == PlannerQuery.byTitle(titles, title: { $0 }),
         "sort-title",
         "Title sort order is invalid."
       )

@@ -1,14 +1,10 @@
 //! Presentation rules shared by the Windows planner views. No write validation lives here.
 
+use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Datelike, Months, NaiveDate, Utc, Weekday};
 use chrono_tz::Tz;
-use icu_casemap::CaseMapper;
-use icu_collator::{
-    options::CollatorOptions, preferences::CollationNumericOrdering, Collator, CollatorPreferences,
-};
-use icu_locale_core::Locale;
 use icu_normalizer::ComposingNormalizer;
 
 use crate::model::{Member, Priority, Status, Task};
@@ -25,6 +21,19 @@ pub enum Mode {
 
 impl Mode {
     pub const ALL: [Self; 4] = [Self::Schedule, Self::Board, Self::Calendar, Self::Table];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Schedule => "schedule",
+            Self::Board => "board",
+            Self::Calendar => "calendar",
+            Self::Table => "table",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == key)
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -92,31 +101,21 @@ pub struct Planner {
     pub selected_date: NaiveDate,
     pub filter: Filter,
     pub sort: Sort,
-    locale: Locale,
 }
 
 impl Planner {
     pub fn new(selected_date: NaiveDate) -> Self {
-        let locale = sys_locale::get_locale()
-            .and_then(|locale| locale.parse().ok())
-            .unwrap_or(Locale::UNKNOWN);
-        Self::with_locale(selected_date, locale)
-    }
-
-    fn with_locale(selected_date: NaiveDate, locale: Locale) -> Self {
         Self {
             mode: Mode::default(),
             selected_date,
             filter: Filter::default(),
             sort: Sort::default(),
-            locale,
         }
     }
 
     pub fn tasks<'a>(&self, tasks: &'a [Task]) -> ViewTasks<'a> {
         let filter = &self.filter;
-        let turkic = matches!(self.locale.id.language.as_str(), "tr" | "az");
-        let query = search_key(filter.query.trim(), turkic);
+        let query = search_key(filter.query.trim());
         // RustClient.swift assigns position from the snapshot index, not from a JSON field.
         let manual: Vec<_> = tasks
             .iter()
@@ -132,22 +131,18 @@ impl Planner {
                     && (filter.tags.is_empty()
                         || task.tags.iter().any(|tag| filter.tags.contains(tag)))
                     && (query.is_empty()
-                        || search_key(
-                            &format!(
-                                "{} {} {}",
-                                task.title,
-                                task.description_markdown,
-                                task.tags.join(" ")
-                            ),
-                            turkic,
-                        )
+                        || search_key(&format!(
+                            "{} {} {}",
+                            task.title,
+                            task.description_markdown,
+                            task.tags.join(" ")
+                        ))
                         .contains(&query))
             })
             .collect();
         ViewTasks {
             manual,
             sort: self.sort,
-            collation: self.locale.clone().into(),
             selected_date: self.selected_date,
             show_empty_unassigned: !filter.has_assignee_filter(),
         }
@@ -162,7 +157,6 @@ pub struct BoardColumn<'a> {
 pub struct ViewTasks<'a> {
     manual: Vec<&'a Task>,
     sort: Sort,
-    collation: CollatorPreferences,
     selected_date: NaiveDate,
     show_empty_unassigned: bool,
 }
@@ -172,25 +166,20 @@ impl<'a> ViewTasks<'a> {
         let mut rows = self.manual.clone();
         match self.sort {
             Sort::Manual => (),
-            Sort::Priority => rows.sort_by_key(|task| std::cmp::Reverse(task.priority)),
+            Sort::Priority => rows.sort_by_key(|task| Reverse(task.priority)),
             Sort::Title => {
-                // macOS localizedStandardCompare uses localized numeric ordering.
-                let mut prefs = self.collation;
-                prefs.numeric_ordering = Some(CollationNumericOrdering::True);
-                let collator = Collator::try_new(prefs, CollatorOptions::default()).or_else(|_| {
-                    let mut fallback = CollatorPreferences::default();
-                    fallback.numeric_ordering = prefs.numeric_ordering;
-                    Collator::try_new(fallback, CollatorOptions::default())
-                });
-                if let Ok(collator) = collator {
-                    rows.sort_by(|a, b| {
-                        collator
-                            .compare(&a.title, &b.title)
-                            .then_with(|| a.title.len().cmp(&b.title.len()))
-                    });
-                }
+                let mut keyed: Vec<_> = rows
+                    .into_iter()
+                    .map(|t| (search_key(&t.title), t))
+                    .collect();
+                keyed.sort_by(|a, b| title_order(a.0.as_bytes(), b.0.as_bytes()));
+                rows = keyed.into_iter().map(|(_, task)| task).collect();
             }
-            Sort::RecentlyUpdated => rows.sort_by(|a, b| b.updated_at.cmp(&a.updated_at)),
+            Sort::RecentlyUpdated => {
+                rows.sort_by_cached_key(|task| {
+                    Reverse(DateTime::parse_from_rfc3339(&task.updated_at).ok())
+                });
+            }
         }
         rows
     }
@@ -286,16 +275,41 @@ pub fn month_cells(date: NaiveDate, first_weekday: Weekday) -> Vec<Option<NaiveD
     cells
 }
 
-fn search_key(value: &str, turkic: bool) -> String {
+// Keep in sync with PlannerQuery.swift; both run the shared parity fixture.
+fn search_key(value: &str) -> String {
     let nfc = ComposingNormalizer::new_nfc();
-    let mapper = CaseMapper::new();
-    let value = nfc.normalize(value);
-    let folded = if turkic {
-        mapper.fold_turkic_string(&value)
-    } else {
-        mapper.fold_string(&value)
-    };
-    nfc.normalize(&folded).into_owned()
+    let lower: String = nfc
+        .normalize(value)
+        .chars()
+        .flat_map(char::to_lowercase)
+        .collect();
+    nfc.normalize(&lower).into_owned()
+}
+
+fn title_order(mut a: &[u8], mut b: &[u8]) -> Ordering {
+    while let (Some(&x), Some(&y)) = (a.first(), b.first()) {
+        if x.is_ascii_digit() && y.is_ascii_digit() {
+            let (left, rest_a) = digit_run(a);
+            let (right, rest_b) = digit_run(b);
+            let order = left.len().cmp(&right.len()).then_with(|| left.cmp(right));
+            if !order.is_eq() {
+                return order;
+            }
+            (a, b) = (rest_a, rest_b);
+        } else {
+            if x != y {
+                return x.cmp(&y);
+            }
+            (a, b) = (&a[1..], &b[1..]);
+        }
+    }
+    a.len().cmp(&b.len())
+}
+
+fn digit_run(bytes: &[u8]) -> (&[u8], &[u8]) {
+    let end = bytes.iter().take_while(|b| b.is_ascii_digit()).count();
+    let start = bytes[..end].iter().take_while(|&&b| b == b'0').count();
+    (&bytes[start..end], &bytes[end..])
 }
 
 #[cfg(test)]
@@ -326,7 +340,7 @@ mod tests {
         tasks[1].planned_on = "2026-11-25".to_owned();
         tasks[4].description_markdown = "publish this on December 1".to_owned();
         tasks[5].due_on = Some("2026-11-25".to_owned());
-        let mut planner = Planner::with_locale(date("2026-11-25"), "en-US".parse().unwrap());
+        let mut planner = Planner::new(date("2026-11-25"));
         planner.filter.assignees.insert(noah);
         planner.filter.unassigned = true;
         planner.sort = Sort::Title;
@@ -358,7 +372,7 @@ mod tests {
     #[test]
     fn filters_use_or_within_each_dimension_and_and_between_dimensions() {
         let snapshot = fixture();
-        let mut planner = Planner::with_locale(date("2026-11-25"), "en-US".parse().unwrap());
+        let mut planner = Planner::new(date("2026-11-25"));
         planner.filter.query = "  PUBLISH  ".into();
         planner
             .filter
@@ -407,7 +421,7 @@ mod tests {
         snapshot.tasks[2].title = "A task".into();
         snapshot.tasks[2].priority = Priority::Urgent;
         snapshot.tasks[2].updated_at = "2026-11-26T00:00:00Z".into();
-        let mut planner = Planner::with_locale(date("2026-11-25"), "en-US".parse().unwrap());
+        let mut planner = Planner::new(date("2026-11-25"));
         let tasks = &snapshot.tasks;
         for (sort, want) in [
             (Sort::Manual, ["Item 10", "item 2", "A task"]),
@@ -430,26 +444,62 @@ mod tests {
     }
 
     #[test]
-    fn title_and_search_use_unicode_and_the_device_locale() {
-        let mut snapshot = fixture();
-        snapshot.tasks.truncate(3);
-        snapshot.tasks[0].title = "café 10".into();
-        snapshot.tasks[1].title = "café 2".into();
-        snapshot.tasks[2].title = "Straße İstanbul".into();
-        let mut planner = Planner::with_locale(date("2026-11-25"), "tr-TR".parse().unwrap());
-        planner.filter.query = "CAFE\u{301}".into();
-        planner.sort = Sort::Title;
-        assert_eq!(
-            titles(&planner.tasks(&snapshot.tasks).table()),
-            ["café 2", "café 10"]
-        );
-        planner.filter.query = "CAFE".into();
-        assert!(planner.tasks(&snapshot.tasks).is_empty());
-        planner.filter.query = "STRASSE istanbul".into();
-        assert_eq!(
-            titles(&planner.tasks(&snapshot.tasks).table()),
-            ["Straße İstanbul"]
-        );
+    fn shared_macos_planner_queries() {
+        #[derive(serde::Deserialize)]
+        struct Search {
+            text: String,
+            query: String,
+            matches: bool,
+        }
+        #[derive(serde::Deserialize)]
+        struct Cases {
+            search: Vec<Search>,
+            titles: Vec<String>,
+            title_order: Vec<usize>,
+            timestamps: Vec<String>,
+            recent_order: Vec<usize>,
+        }
+        let cases: Cases =
+            serde_json::from_str(include_str!("../fixtures/planner-parity.json")).unwrap();
+        let mut task = fixture().tasks.remove(0);
+        task.description_markdown.clear();
+        task.tags.clear();
+        let mut planner = Planner::new(date("2026-11-25"));
+        for item in cases.search {
+            task.title = item.text;
+            planner.filter.query = item.query;
+            assert_eq!(
+                !planner.tasks(std::slice::from_ref(&task)).is_empty(),
+                item.matches,
+                "{:?} in {:?}",
+                planner.filter.query,
+                task.title
+            );
+        }
+        planner.filter.query.clear();
+        for (sort, values, expected) in [
+            (Sort::Title, cases.titles, cases.title_order),
+            (Sort::RecentlyUpdated, cases.timestamps, cases.recent_order),
+        ] {
+            planner.sort = sort;
+            let tasks: Vec<_> = values
+                .into_iter()
+                .enumerate()
+                .map(|(i, value)| Task {
+                    id: i.to_string(),
+                    title: value.clone(),
+                    updated_at: value,
+                    ..task.clone()
+                })
+                .collect();
+            let actual: Vec<usize> = planner
+                .tasks(&tasks)
+                .table()
+                .into_iter()
+                .map(|t| t.id.parse().unwrap())
+                .collect();
+            assert_eq!(actual, expected, "{sort:?}");
+        }
     }
 
     #[test]

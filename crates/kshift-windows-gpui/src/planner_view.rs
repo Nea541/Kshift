@@ -11,6 +11,28 @@ use kshift_windows::schedule;
 
 use super::{text_on, PlannerView, ACCENT, BORDER, HEADER, MUTED, PANEL, TEXT, WARNING};
 
+struct BoardDrag {
+    task_id: String,
+    title: String,
+}
+
+struct DragPreview(String);
+
+impl gpui::Render for DragPreview {
+    fn render(&mut self, _: &mut gpui::Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .max_w(px(232.))
+            .px_3()
+            .py_2()
+            .rounded_md()
+            .bg(rgb(HEADER))
+            .text_color(rgb(TEXT))
+            .text_sm()
+            .truncate()
+            .child(self.0.clone())
+    }
+}
+
 impl PlannerView {
     pub(super) fn render_planner_toolbar(&self, cx: &mut Context<Self>) -> Div {
         let mut tabs = div().flex().gap_2();
@@ -18,8 +40,7 @@ impl PlannerView {
             tabs = tabs.child(
                 control(mode.label(), mode.label(), self.planner.mode == mode).on_click(
                     cx.listener(move |this, _, _, cx| {
-                        this.planner.mode = mode;
-                        cx.notify();
+                        this.select_mode(mode, cx);
                     }),
                 ),
             );
@@ -49,62 +70,33 @@ impl PlannerView {
                     )
                     .child(control("date-today", "今天", date == self.today).on_click(
                         cx.listener(|this, _, _, cx| {
+                            this.today = this.clock.today();
                             this.planner.selected_date = this.today;
                             cx.notify();
                         }),
                     ));
         }
         let filter = &self.planner.filter;
-        let search = if filter.query.is_empty() {
-            "搜索标题、描述或标签"
-        } else {
-            &filter.query
-        };
-        actions = actions
-            .child(
-                div()
-                    .id("planner-search")
-                    .track_focus(&self.search_focus)
-                    .flex()
-                    .items_center()
-                    .w(px(214.))
-                    .min_h(px(32.))
-                    .px_2()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(BORDER))
-                    .bg(rgb(PANEL))
-                    .focus(|style| style.border_color(rgb(WARNING)))
-                    .on_mouse_down(
-                        gpui::MouseButton::Left,
-                        cx.listener(|this, _, window, _| {
-                            this.search_focus.focus(window);
-                        }),
-                    )
-                    .text_sm()
-                    .text_color(rgb(if filter.query.is_empty() { MUTED } else { TEXT }))
-                    .truncate()
-                    .child(SharedString::from(search.to_owned())),
+        actions = actions.child(self.search.clone()).child(
+            control(
+                "filters",
+                if filter.is_active() {
+                    "筛选 · 已启用"
+                } else {
+                    "筛选"
+                },
+                self.show_filters,
             )
-            .child(
-                control(
-                    "filters",
-                    if filter.is_active() {
-                        "筛选 · 已启用"
-                    } else {
-                        "筛选"
-                    },
-                    self.show_filters,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.show_filters = !this.show_filters;
-                    cx.notify();
-                })),
-            );
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.show_filters = !this.show_filters;
+                cx.notify();
+            })),
+        );
         if filter.is_active() {
             actions = actions.child(control("filters-reset", "清除条件", false).on_click(
                 cx.listener(|this, _, _, cx| {
                     this.planner.filter = Filter::default();
+                    this.search.update(cx, |input, cx| input.clear(cx));
                     cx.notify();
                 }),
             ));
@@ -262,6 +254,7 @@ impl PlannerView {
                 .member
                 .map_or("未分配", |member| member.display_name.as_str());
             let mut card_list = div()
+                .debug_selector(|| format!("board-column-{id}"))
                 .flex()
                 .flex_col()
                 .w(px(232.))
@@ -275,14 +268,31 @@ impl PlannerView {
                         .text_color(rgb(TEXT))
                         .child(format!("{title} · {} 项", column.tasks.len())),
                 );
+            if self.source.can_edit() {
+                let assignee = column.member.map(|m| m.user_id.clone());
+                card_list = card_list
+                    .drag_over::<BoardDrag>(|style, _, _, _| style.bg(rgb(HEADER)))
+                    .on_drop(cx.listener(move |this, drag: &BoardDrag, window, cx| {
+                        this.reassign_from_board(&drag.task_id, assignee.as_deref(), window, cx);
+                    }));
+            }
             if column.tasks.is_empty() {
                 card_list = card_list.child(empty("没有匹配任务"));
             }
             for task in column.tasks {
-                card_list = card_list.child(
-                    self.task_button(format!("board-{id}-{}", task.id), task, cx)
-                        .child(summary(task)),
-                );
+                let mut card = self
+                    .task_button(format!("board-{id}-{}", task.id), task, cx)
+                    .child(summary(task));
+                if self.source.can_edit() {
+                    card = card.on_drag(
+                        BoardDrag {
+                            task_id: task.id.clone(),
+                            title: task.title.clone(),
+                        },
+                        |drag, _, _, cx| cx.new(|_| DragPreview(drag.title.clone())),
+                    );
+                }
+                card_list = card_list.child(card);
             }
             columns = columns.child(card_list);
         }
@@ -454,8 +464,10 @@ fn control(
 }
 
 fn control_surface(id: impl Into<SharedString>, active: bool) -> Stateful<Div> {
+    let id = id.into();
     div()
-        .id(id.into())
+        .debug_selector(|| id.to_string())
+        .id(id)
         .focusable()
         .tab_stop(true)
         .cursor_pointer()

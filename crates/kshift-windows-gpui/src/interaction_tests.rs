@@ -1,0 +1,389 @@
+use super::*;
+use gpui::{
+    point, EntityInputHandler, Modifiers, Pixels, Point, TestAppContext, VisualTestContext,
+};
+use serde_json::{json, Value};
+use std::sync::{
+    atomic::{AtomicI64, Ordering},
+    Mutex,
+};
+
+const FIXTURE: &str = include_str!("../../kshift-windows/fixtures/snapshot.json");
+const FIRST: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+const MIA: &str = "11111111-1111-4111-8111-111111111111";
+const NOAH: &str = "22222222-2222-4222-8222-222222222222";
+const ANCHOR: &str = "2026-11-25";
+
+fn fixture(snapshot: &str) -> LoadedSnapshot {
+    LoadedSnapshot {
+        snapshot: model::parse(snapshot).unwrap(),
+        server: None,
+    }
+}
+
+fn center(cx: &mut VisualTestContext, selector: &'static str) -> Point<Pixels> {
+    cx.run_until_parked();
+    cx.debug_bounds(selector)
+        .unwrap_or_else(|| panic!("element not drawn: {selector}"))
+        .center()
+}
+
+fn click(cx: &mut VisualTestContext, selector: &'static str) {
+    let position = center(cx, selector);
+    cx.simulate_click(position, Modifiers::default());
+    cx.run_until_parked();
+}
+
+fn open(
+    cx: &mut TestAppContext,
+    loaded: LoadedSnapshot,
+    today: Option<NaiveDate>,
+    view: Option<Mode>,
+    path: Option<PathBuf>,
+) -> (Entity<PlannerView>, &mut VisualTestContext) {
+    cx.update(SearchInput::bind_keys);
+    cx.add_window_view(|window, cx| {
+        let planner =
+            PlannerView::from_loaded(loaded, today, view, path.map(ViewPreferences::new), cx);
+        planner.focus_handle.focus(window);
+        planner
+    })
+}
+
+#[gpui::test]
+fn tabs_persist_per_project_across_new_planner_sessions(cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().to_owned();
+    let date = Some(ANCHOR.parse().unwrap());
+    {
+        let (planner, cx) = open(cx, fixture(FIXTURE), date, None, Some(path.clone()));
+        assert_eq!(cx.read(|cx| planner.read(cx).planner.mode), Mode::Schedule);
+        click(cx, "日历");
+        assert_eq!(cx.read(|cx| planner.read(cx).planner.mode), Mode::Calendar);
+        cx.update(|window, _| window.remove_window());
+    }
+    let (planner, other) = open(cx, fixture(FIXTURE), date, None, Some(path.clone()));
+    assert_eq!(
+        other.read(|cx| planner.read(cx).planner.mode),
+        Mode::Calendar
+    );
+    let (planner, fixed) = open(
+        cx,
+        fixture(FIXTURE),
+        date,
+        Some(Mode::Board),
+        Some(path.clone()),
+    );
+    assert_eq!(fixed.read(|cx| planner.read(cx).planner.mode), Mode::Board);
+    let mut second: Value = serde_json::from_str(FIXTURE).unwrap();
+    second["project"]["id"] = json!("9f1c2d3e-0000-4000-8000-000000000002");
+    let second = second.to_string();
+    let (planner, second_window) = open(cx, fixture(&second), date, None, Some(path.clone()));
+    assert_eq!(
+        second_window.read(|cx| planner.read(cx).planner.mode),
+        Mode::Schedule
+    );
+    click(second_window, "表格");
+    let (planner, restored) = open(cx, fixture(&second), date, None, Some(path.clone()));
+    assert_eq!(
+        restored.read(|cx| planner.read(cx).planner.mode),
+        Mode::Table
+    );
+    let (planner, restored) = open(cx, fixture(FIXTURE), date, None, Some(path));
+    assert_eq!(
+        restored.read(|cx| planner.read(cx).planner.mode),
+        Mode::Calendar
+    );
+}
+
+#[gpui::test]
+fn ime_composition_commit_and_keyboard_selection_keep_filter_across_tabs(cx: &mut TestAppContext) {
+    let mut loaded = fixture(FIXTURE);
+    loaded.snapshot.tasks[0].title = "项目发布".into();
+    let (planner, cx) = open(
+        cx,
+        loaded,
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    // Exercise the platform IME protocol, not the clipboard. The OS-side candidate UI
+    // and physical Microsoft Pinyin candidate keys still require the desktop acceptance.
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            assert!(input.focus_handle(cx).is_focused(window));
+            input.replace_and_mark_text_in_range(None, "fa", Some(2..2), window, cx);
+            assert_eq!(input.marked_text_range(window, cx), Some(0..2));
+        })
+    });
+    assert!(cx.read(|cx| planner.read(cx).planner.filter.query.is_empty()));
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "fabu", Some(4..4), window, cx);
+            input.replace_text_in_range(None, "发布", window, cx);
+            assert!(input.marked_text_range(window, cx).is_none());
+        })
+    });
+    cx.simulate_keystrokes("shift-left");
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            let selection = input.selected_text_range(false, window, cx).unwrap();
+            assert_eq!(selection.range, 1..2);
+            assert!(selection.reversed);
+        })
+    });
+    for (tab, mode) in [
+        ("日历", Mode::Calendar),
+        ("表格", Mode::Table),
+        ("看板", Mode::Board),
+    ] {
+        click(cx, tab);
+        cx.read(|cx| {
+            let planner = planner.read(cx);
+            assert_eq!(planner.planner.mode, mode);
+            assert_eq!(planner.planner.filter.query, "发布");
+            let rows = planner.planner.tasks(&planner.tasks).table();
+            assert_eq!(
+                rows.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
+                [FIRST]
+            );
+        });
+    }
+    click(cx, "filters-reset");
+    assert!(cx.read(|cx| planner.read(cx).search.read(cx).committed().is_empty()));
+}
+
+struct StubServer {
+    state: Mutex<(Value, Vec<Value>)>,
+}
+
+impl StubServer {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            state: Mutex::new((serde_json::from_str(FIXTURE).unwrap(), Vec::new())),
+        })
+    }
+
+    fn load(self: &Arc<Self>) -> LoadedSnapshot {
+        let mut loaded = fixture(FIXTURE);
+        loaded.server = Some(ServerSession {
+            client: self.clone(),
+            project_id: loaded.snapshot.project.id.clone(),
+        });
+        loaded
+    }
+}
+
+impl PlannerClient for StubServer {
+    fn snapshot_json(&self, _: &str) -> Result<String, String> {
+        Ok(self.state.lock().unwrap().0.to_string())
+    }
+
+    fn execute_command_json(&self, command: &str) -> Result<String, String> {
+        let request: Value = serde_json::from_str(command).unwrap();
+        let mut guard = self.state.lock().unwrap();
+        let (snapshot, requests) = &mut *guard;
+        requests.push(request.clone());
+        if requests.len() == 1 {
+            snapshot["project"]["current_revision"] = json!(13);
+            snapshot["tasks"][0]["version"] = json!(4);
+            snapshot["tasks"][0]["title"] = json!("Remote edit");
+            return Err(
+                json!({"code": "conflict", "current_revision": 13, "entity_version": 4})
+                    .to_string(),
+            );
+        }
+        let rev = snapshot["project"]["current_revision"].as_u64().unwrap();
+        let version = snapshot["tasks"][0]["version"].as_u64().unwrap();
+        assert_eq!(request["expected_project_revision"], rev);
+        let fields = &request["command"]["value"];
+        assert_eq!(fields["task_id"], FIRST);
+        assert_eq!(fields["expected_entity_version"], version);
+        for (key, value) in fields.as_object().unwrap() {
+            if !matches!(key.as_str(), "expected_entity_version" | "task_id") {
+                snapshot["tasks"][0][key] = value.clone();
+            }
+        }
+        snapshot["project"]["current_revision"] = json!(rev + 1);
+        snapshot["tasks"][0]["version"] = json!(version + 1);
+        Ok(json!({"revision": rev + 1, "command_id": request["command_id"]}).to_string())
+    }
+}
+
+#[gpui::test]
+fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
+    cx: &mut TestAppContext,
+) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    for (tab, selector) in [
+        (
+            "看板",
+            "board-11111111-1111-4111-8111-111111111111-aaaaaaaa-0000-4000-8000-000000000001",
+        ),
+        ("日历", "calendar-task-aaaaaaaa-0000-4000-8000-000000000001"),
+        ("表格", "table-task-aaaaaaaa-0000-4000-8000-000000000001"),
+    ] {
+        click(cx, tab);
+        click(cx, selector);
+        assert_eq!(
+            cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().task_id.clone()),
+            FIRST
+        );
+        if tab != "表格" {
+            cx.simulate_keystrokes("escape");
+        }
+    }
+    cx.simulate_keystrokes("end x");
+    click(cx, "editor-save");
+    let draft = cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert!(matches!(editor.status, EditorStatus::Conflict(_)));
+        assert_eq!(editor.draft.title, "Ship briefx");
+        assert!(!editor.can_save());
+        editor.draft.clone()
+    });
+    click(cx, "editor-refresh");
+    cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert!(matches!(editor.status, EditorStatus::ReadyAfterRefresh(_)));
+        assert_eq!(editor.expected_project_revision, 13);
+        assert_eq!(
+            editor.draft,
+            TaskDraft {
+                expected_entity_version: 4,
+                ..draft
+            }
+        );
+    });
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert!(planner.editor.is_none());
+        assert_eq!(planner.tasks[0].title, "Ship briefx");
+        assert_eq!(planner.current_revision, 14);
+    });
+    let state = server.state.lock().unwrap();
+    assert_eq!(state.1.len(), 2);
+    assert_ne!(state.1[0]["command_id"], state.1[1]["command_id"]);
+    assert_eq!(state.1[1]["command"]["value"]["title"], "Ship briefx");
+}
+
+fn drag(cx: &mut VisualTestContext, from: &'static str, to: &'static str) {
+    let from = center(cx, from);
+    let to = center(cx, to);
+    let mods = Modifiers::default();
+    cx.simulate_mouse_move(from, None, mods);
+    cx.simulate_mouse_down(from, MouseButton::Left, mods);
+    cx.simulate_mouse_move(from + point(px(10.), px(0.)), MouseButton::Left, mods);
+    cx.simulate_mouse_move(to, MouseButton::Left, mods);
+    cx.simulate_mouse_up(to, MouseButton::Left, mods);
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
+    cx: &mut TestAppContext,
+) {
+    let server = StubServer::new();
+    let mut loaded = server.load();
+    loaded.snapshot.tasks[0]
+        .assignee_ids
+        .push("33333333-3333-4333-8333-333333333333".into());
+    let (planner, cx) = open(
+        cx,
+        loaded,
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    drag(
+        cx,
+        "board-11111111-1111-4111-8111-111111111111-aaaaaaaa-0000-4000-8000-000000000001",
+        "board-column-22222222-2222-4222-8222-222222222222",
+    );
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert_eq!(planner.tasks[0].assignee_ids[0], MIA);
+        let editor = planner.editor.as_ref().unwrap();
+        assert!(matches!(editor.status, EditorStatus::Conflict(_)));
+        assert_eq!(editor.draft.assignee_ids, [NOAH]);
+    });
+    click(cx, "editor-refresh");
+    cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert_eq!(editor.draft.assignee_ids, [NOAH]);
+        assert_eq!(editor.draft.title, "Remote edit");
+    });
+    click(cx, "editor-save");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).tasks[0].assignee_ids.clone()),
+        [NOAH]
+    );
+    drag(
+        cx,
+        "board-22222222-2222-4222-8222-222222222222-aaaaaaaa-0000-4000-8000-000000000001",
+        "board-column-unassigned",
+    );
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert!(planner.editor.is_none());
+        assert!(planner.tasks[0].assignee_ids.is_empty());
+        assert_eq!(planner.tasks[0].title, "Remote edit");
+        assert_eq!(planner.tasks[0].due_on.as_deref(), Some(ANCHOR));
+    });
+    let state = server.state.lock().unwrap();
+    assert_eq!(state.1.len(), 3);
+    for (request, assignees) in state
+        .1
+        .iter()
+        .zip([json!([NOAH]), json!([NOAH]), json!([])])
+    {
+        assert_eq!(request["command"]["type"], "update_task");
+        let fields = request["command"]["value"].as_object().unwrap();
+        assert_eq!(fields.len(), 3);
+        assert_eq!(fields["assignee_ids"], assignees);
+    }
+}
+
+#[gpui::test]
+fn calendar_today_refreshes_in_project_zone_without_moving_selection(cx: &mut TestAppContext) {
+    static CLOCK: AtomicI64 = AtomicI64::new(0);
+    fn clock() -> DateTime<Utc> {
+        DateTime::from_timestamp(CLOCK.load(Ordering::Relaxed), 0).unwrap()
+    }
+    CLOCK.store(
+        "2026-11-24T15:59:59Z"
+            .parse::<DateTime<Utc>>()
+            .unwrap()
+            .timestamp(),
+        Ordering::Relaxed,
+    );
+    let (planner, cx) = open(cx, fixture(FIXTURE), None, Some(Mode::Calendar), None);
+    let yesterday = "2026-11-24".parse().unwrap();
+    cx.update(|_, cx| {
+        planner.update(cx, |this, cx| {
+            this.clock.now = clock;
+            this.refresh_today(cx);
+            this.planner.selected_date = yesterday;
+        })
+    });
+    CLOCK.fetch_add(1, Ordering::Relaxed);
+    cx.background_executor
+        .advance_clock(Duration::from_secs(15));
+    cx.run_until_parked();
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert_eq!(planner.today, ANCHOR.parse().unwrap());
+        assert_eq!(planner.planner.selected_date, yesterday);
+    });
+    // The button reads the clock even before the next periodic repaint.
+    CLOCK.fetch_add(86_400, Ordering::Relaxed);
+    click(cx, "date-today");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).planner.selected_date),
+        "2026-11-26".parse::<NaiveDate>().unwrap()
+    );
+}

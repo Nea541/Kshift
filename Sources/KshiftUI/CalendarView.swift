@@ -10,7 +10,9 @@ struct CalendarView: View {
             VStack(spacing: 18) {
                 monthHeader
                 weekdayHeader
-                monthGrid
+                TimelineView(.periodic(from: .now, by: 15)) { _ in
+                    monthGrid
+                }
                 selectedDaySection
             }
             .padding(20)

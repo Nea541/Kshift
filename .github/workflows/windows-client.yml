@@ -93,6 +93,10 @@ jobs:
         shell: bash
         working-directory: crates/kshift-windows-gpui
         run: cargo clippy --all-targets -- -D warnings 2>&1 | tee ../../clippy-gpui.log
+      - name: Test gpui planner interactions
+        shell: bash
+        working-directory: crates/kshift-windows-gpui
+        run: cargo test --bin kshift-windows-gpui 2>&1 | tee ../../gpui-test.log
       - name: Build the gpui client
         shell: bash
         working-directory: crates/kshift-windows-gpui
@@ -158,6 +162,7 @@ jobs:
             ffi-test.log
             clippy.log
             clippy-gpui.log
+            gpui-test.log
             build.log
             window.log
             board-window.log

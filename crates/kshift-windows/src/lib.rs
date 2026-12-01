@@ -8,3 +8,4 @@ pub mod editing;
 pub mod model;
 pub mod planner;
 pub mod schedule;
+pub mod view_preferences;
