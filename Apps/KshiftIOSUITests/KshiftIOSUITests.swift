@@ -833,7 +833,11 @@ final class KshiftIOSUITests: XCTestCase {
             "task-", title + "，待处理"
         )).firstMatch
         XCTAssertTrue(taskCard.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue((taskCard.value as? String)?.contains("版本 1") == true, taskCard.debugDescription)
+        let versionFields = try XCTUnwrap(taskCard.value as? String)
+            .components(separatedBy: "，")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("版本 ") }
+        XCTAssertEqual(versionFields, ["版本 1"], taskCard.debugDescription)
         let attachment = XCTAttachment(string: app.debugDescription)
         attachment.name = "ios-mcp-ax"
         attachment.lifetime = .keepAlways
