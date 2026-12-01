@@ -156,6 +156,9 @@ impl LegacyFixture {
             sqlx::query("INSERT INTO kshift.change_event(project_id,revision,schema_version,command_id,payload,created_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$6+interval '7 days')")
                 .bind(fixture.project).bind(revision as i64).bind(SCHEMA_VERSION as i32).bind(event.command_id).bind(change_event_to_proto(&event).encode_to_vec()).bind(now).execute(pool).await.unwrap();
         }
+        let baseline_audit = Uuid::new_v4();
+        sqlx::query("INSERT INTO kshift.audit_log (id,project_id,actor_id,client_id,command_id,command_name,entity_type,entity_id,occurred_at) SELECT $1,$2,$3,$4,command_id,'create_task','task',$5,$6 FROM kshift.change_event WHERE project_id = $2 AND revision = 2")
+            .bind(baseline_audit).bind(fixture.project).bind(fixture.admin).bind(Uuid::new_v4()).bind(fixture.task).bind(now).execute(pool).await.unwrap();
         let seeded = PlanDepthSnapshot {
             project: kshift_core::PlanProject {
                 id: fixture.project.to_string(),
@@ -203,7 +206,16 @@ impl LegacyFixture {
             reschedules: vec![],
             attachments: vec![],
             attachment_links: vec![],
-            history: vec![],
+            history: vec![kshift_core::PlanHistoryEntry {
+                id: baseline_audit.to_string(),
+                revision: 2,
+                actor_id: fixture.admin.to_string(),
+                action: "create_task".into(),
+                summary: "Baseline task audit seen by the initializer".into(),
+                occurred_at: now.to_rfc3339(),
+                restored_from_revision: None,
+                content_sha256: "0".repeat(64),
+            }],
         };
         let store = PlanSnapshotStore::new(pool.clone());
         store.initialize(&seeded, fixture.admin).await.unwrap();
@@ -623,16 +635,23 @@ async fn short_outbox_page_behind_project_head_is_a_reset_without_cutover_marker
 async fn legacy_same_revision_ordinary_commit_blocks_migration_before_overwriting_status() {
     // First exercise the durable ordinary outbox; then reproduce an expired
     // outbox with only the ordinary audit evidence remaining.
-    for retain_outbox in [true, false] {
+    for (retain_outbox, backdate_audit) in [(true, false), (false, false), (false, true)] {
         let Some(f) = LegacyFixture::before_upgrade().await else {
             return;
         };
         let pool = &f.db.pool;
         let ordinary_key = Uuid::new_v4();
-        let occurred_at = Utc::now();
+        let occurred_at = if backdate_audit {
+            // Sampled by the writer before the R3 seed read, but committed
+            // after it. The expired ordinary outbox can't provide revision.
+            sqlx::query_scalar::<_, chrono::DateTime<Utc>>("SELECT created_at - interval '1 second' FROM kshift.plan_state WHERE project_id = $1 AND revision = 2")
+                .bind(f.project).fetch_one(pool).await.unwrap()
+        } else {
+            Utc::now()
+        };
         let mut tx = pool.begin().await.unwrap();
         sqlx::query(
-            "UPDATE kshift.task SET status = 'blocked', version = 2, updated_at = $2 WHERE id = $1",
+            "UPDATE kshift.task SET status = 'blocked', due_on = DATE '2026-11-15', version = 2, updated_at = $2 WHERE id = $1",
         )
         .bind(f.task)
         .bind(occurred_at)
@@ -671,7 +690,7 @@ async fn legacy_same_revision_ordinary_commit_blocks_migration_before_overwritin
                 .unwrap();
         assert_eq!(
             (status.as_str(), version, due),
-            ("blocked", 2, date("2026-11-14"))
+            ("blocked", 2, date("2026-11-15"))
         );
         let applied = sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT FROM _sqlx_migrations WHERE version=4 AND success)",

@@ -35,13 +35,22 @@ BEGIN
         SELECT FROM kshift.plan_snapshot s
         JOIN kshift.plan_state h ON h.project_id = s.project_id AND h.revision = s.revision
         JOIN kshift.audit_log a ON a.project_id = h.project_id
+        LEFT JOIN LATERAL (
+            SELECT seed.payload->'history' AS history
+            FROM kshift.plan_state seed
+            WHERE seed.project_id = h.project_id AND seed.action = 'seeded'
+              AND seed.revision < h.revision
+            ORDER BY seed.revision LIMIT 1
+        ) baseline ON true
         WHERE h.action IN ('status_changed', 'task_rescheduled', 'rollback')
-          AND (
-              a.project_revision = h.revision OR
-              a.occurred_at >= COALESCE((
-                  SELECT min(seed.created_at) FROM kshift.plan_state seed
-                  WHERE seed.project_id = h.project_id AND seed.revision < h.revision
-              ), h.created_at)
+          -- The old initializer copied these exact audit IDs from its
+          -- repeatable-read snapshot. Timestamps are sampled before commit
+          -- and cannot prove whether a missing audit row preceded that read.
+          AND NOT EXISTS (
+              SELECT FROM jsonb_array_elements(COALESCE(baseline.history, '[]'::jsonb)) entry
+              WHERE entry->>'id' = a.id::text
+                AND entry->>'actor_id' = a.actor_id::text
+                AND entry->>'action' = a.command_name
           )
     ) THEN
         RAISE EXCEPTION 'Ordinary and legacy R3 writes overlap; reconcile before migration 0004';
@@ -59,7 +68,6 @@ WITH seed AS (
     WHERE h.action = 'seeded'
       AND h.revision = (SELECT min(a.revision) FROM kshift.plan_state a WHERE a.project_id = h.project_id)
       AND NOT EXISTS (SELECT FROM kshift.change_event e WHERE e.project_id = h.project_id AND e.revision > h.revision)
-      AND NOT EXISTS (SELECT FROM kshift.audit_log a WHERE a.project_id = h.project_id AND a.occurred_at > h.created_at)
       AND NOT EXISTS (SELECT FROM kshift.task t WHERE t.project_id = h.project_id AND t.updated_at > h.created_at)
       AND (SELECT count(*) FROM kshift.plan_state a WHERE a.project_id = h.project_id
            AND a.revision > h.revision AND a.revision <= s.revision

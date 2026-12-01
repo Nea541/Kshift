@@ -49,3 +49,5 @@ description: Verification of shared task authority, linked rescheduling, read-on
 对应集成测试：`cargo test -p kshift-server --test legacy_plan_upgrade`（需 `TEST_DATABASE_URL` 指向 PostgreSQL 18 实例）。
 
 第二轮追加：已验证同一 r3 若存在旧普通 outbox 或仅保留普通审计，迁移都拒绝，原 `blocked`、旧日期和 r3 不变。若旧 R3 把普通 `None` 显示为 `Low`，可信基线仍可恢复，并保留普通 `None`。watch 用真实 Rust TLS client 验证 reset、重建 r4、应用 r5；缓存中的项目、成员和全部任务字段与重新读取的 r5 快照相同（快照专属审计和生成时间不参与增量比较）。
+
+第三轮追加：升级只接受已出现在原始 R3 seed 的普通 audit ID（并核对 actor/action），不根据事务内采样时间判断先后。夹具保留一个 seed 已见的 r2 普通审计，并复现 outbox 已清除、r3 普通审计及 `updated_at` 早于 seed、但 r3 改动在 seed 后可见的反例：迁移仍拒绝，`blocked` / `2026-11-15` / r3 不变。

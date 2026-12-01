@@ -27,8 +27,11 @@ forward the last committed R3 status and reschedule when no later ordinary
 revision authored a fork. A divergent legacy fork that cannot be safely carried
 forward fails migration; compare retained R3 and ordinary history before
 choosing a repair. An ordinary outbox row at the same revision, or evidence
-of intervening ordinary writes in retained audit, blocks cutover even when
-both heads report the same revision. Existing Done rows keep unknown completion rather than
+of an ordinary audit entry absent from the seeded R3 snapshot blocks cutover
+even when both heads report the same revision. The exact retained audit ID,
+actor and command name establish that the seed saw a write; timestamps do
+not establish commit order. Legacy audit outside that bounded snapshot that
+cannot be proven present requires manual reconciliation. Existing Done rows keep unknown completion rather than
 using `updated_at`.
 
 - **Pending legacy commands:** Before stopping the old version, let outstanding
