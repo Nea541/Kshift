@@ -59,9 +59,9 @@ func capture(_ phase: String) {
     walk(app, depth: 0)
     do {
         let data = try JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys])
-        try data.write(to: directory.appendingPathComponent("macos-\(phase)-ax.json"))
+        try data.write(to: directory.appendingPathComponent("macos-\(phase)-ax.json"), options: .atomic)
     } catch {
-        print("macOS \(phase) AX capture failed: \(error)")
+        fail("Cannot save \(phase) AX capture: \(error)")
     }
 }
 

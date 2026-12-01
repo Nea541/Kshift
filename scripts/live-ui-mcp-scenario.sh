@@ -7,6 +7,8 @@ wait_for_log() {
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
     sleep 0.2
   done
+  # The process may have written its last line just before exiting.
+  if grep -Fq -- "$pattern" "$log"; then return 0; fi
   echo "Timed out waiting for $pattern in $log" >&2
   return 1
 }
@@ -61,12 +63,17 @@ capture_macos_fixture() {
     KSHIFT_FORCE_COLOR_SCHEME="$scheme" KSHIFT_FORCE_DYNAMIC_TYPE="$size" \
     KSHIFT_CAPTURE_PNG="$output" "$mac_binary" >"$output.log" 2>&1 &
   gui_pid=$!
-  if ! wait_for_log KSHIFT_RELEASE_EVIDENCE_READY "$output.log" "$gui_pid" || [[ ! -s "$output" ]]; then
-    echo "Screenshot not captured: $output (see $output.log)" >&2
+  local failed=0
+  if ! wait_for_log KSHIFT_RELEASE_EVIDENCE_READY "$output.log" "$gui_pid"; then
+    failed=1
     kill "$gui_pid" 2>/dev/null || true
   fi
-  wait "$gui_pid" 2>/dev/null || true
+  wait "$gui_pid" || failed=1
   gui_pid=""
+  if [[ "$failed" == 1 || ! -s "$output" ]]; then
+    echo "Screenshot not captured: $output (see $output.log)" >&2
+    return 1
+  fi
 }
 
 run_live_mcp_scenario() {
@@ -102,7 +109,7 @@ run_live_mcp_scenario() {
       "$mac_binary" \
       >"$out/gui.log" 2>&1 &
     gui_pid=$!
-    "$out/drive-gui" "$gui_pid" "$title" "$out/gui.json" | tee "$out/drive.log"
+    "$out/drive-gui" "$gui_pid" "$title" "$out/gui.json" 2>&1 | tee "$out/drive.log"
     kill "$gui_pid"
     wait "$gui_pid" 2>/dev/null || true
     gui_pid=""
@@ -110,6 +117,7 @@ run_live_mcp_scenario() {
     capture_macos_fixture "$out/macos-after.png" light large
     capture_macos_fixture "$out/macos-dark.png" dark large
     capture_macos_fixture "$out/macos-large-text.png" light accessibility5
+    python3 "$root/scripts/check-live-ui-artifacts.py" macos "$out" | tee "$out/artifacts-check.json"
   fi
 
   if [[ "$platforms" != macos ]]; then
@@ -142,6 +150,7 @@ print(selected[0]["udid"])
     rm "$container/tmp/$receipt"
     xcrun xcresulttool export attachments --path "$result" --output-path "$out/attachments" \
       >"$out/attachments.log" 2>&1
+    python3 "$root/scripts/check-live-ui-artifacts.py" ios "$out" | tee "$out/artifacts-check.json"
     watch_and_mcp_after_write "$out" "$title"
   fi
   printf 'Live MCP baseline passed. Evidence: %s\n' "$scratch"

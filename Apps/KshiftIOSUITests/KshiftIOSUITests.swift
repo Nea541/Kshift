@@ -828,6 +828,12 @@ final class KshiftIOSUITests: XCTestCase {
         titleField.typeText(title)
         app.buttons["保存"].firstMatch.tap()
         assertDailyTaskCount(4, in: app)
+        let taskCard = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
+            "task-", title + "，待处理"
+        )).firstMatch
+        XCTAssertTrue(taskCard.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue((taskCard.value as? String)?.contains("版本 1") == true, taskCard.debugDescription)
         let attachment = XCTAttachment(string: app.debugDescription)
         attachment.name = "ios-mcp-ax"
         attachment.lifetime = .keepAlways
