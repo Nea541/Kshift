@@ -4,6 +4,10 @@ title: R3 GUI → 独立 MCP live 核验
 type: report
 status: review
 updated: "2026-12-02"
+keywords:
+  - live E2E
+  - 独立 MCP
+  - 计划深度
 description: 真实 macOS 与 iOS 写入、独立 MCP readback、过期冲突和预测证据。
 ---
 
