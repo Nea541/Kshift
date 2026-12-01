@@ -54,6 +54,12 @@
       "surface": "ffi",
       "direction": "output",
       "file": "plan.report.ffi.output.json"
+    },
+    {
+      "capability": "plan.report",
+      "surface": "canonical",
+      "direction": "output",
+      "file": "plan.report.canonical.output.json"
     }
   ]
 }

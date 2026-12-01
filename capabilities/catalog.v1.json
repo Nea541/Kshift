@@ -356,8 +356,7 @@
           "generated_at",
           "range",
           "tasks",
-          "statistics",
-          "html"
+          "statistics"
         ],
         "properties": {
           "source_revision": {
@@ -390,9 +389,6 @@
           },
           "statistics": {
             "type": "object"
-          },
-          "html": {
-            "type": "string"
           }
         },
         "additionalProperties": false
@@ -447,6 +443,58 @@
         },
         "mcp_tool": null,
         "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "ffi": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "source_revision",
+              "generated_at",
+              "range",
+              "tasks",
+              "statistics",
+              "html"
+            ],
+            "properties": {
+              "source_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "generated_at": {
+                "type": "string"
+              },
+              "range": {
+                "type": "object",
+                "required": [
+                  "starts_on",
+                  "ends_on"
+                ],
+                "properties": {
+                  "starts_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "ends_on": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "tasks": {
+                "type": "array"
+              },
+              "statistics": {
+                "type": "object"
+              },
+              "html": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     },
     {

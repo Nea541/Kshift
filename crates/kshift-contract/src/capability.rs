@@ -293,6 +293,24 @@ mod tests {
     }
 
     #[test]
+    fn plan_report_canonical_fixture_matches_work_report() {
+        let report: kshift_core::WorkReport = serde_json::from_str(include_str!(
+            "../../../capabilities/fixtures/plan.report.canonical.output.json"
+        ))
+        .expect("canonical report fixture should deserialize");
+        assert_eq!(report.source_revision, 5);
+        let schema = &capability_catalog()
+            .capability("plan.report")
+            .expect("plan report capability")
+            .output_schema;
+        assert!(schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| v != "html"));
+    }
+
+    #[test]
     fn compact_json_round_trips() {
         let compact = compact_capability_catalog_json();
         let decoded: CapabilityCatalog = serde_json::from_str(&compact).unwrap();
