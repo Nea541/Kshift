@@ -290,6 +290,63 @@ class ToolchainTests(unittest.TestCase):
             [["project.yml", "7"], ["scripts/multiline.sh", "8"]],
         )
 
+    def test_powershell_here_strings_only_expand_double_quoted_substitutions(self):
+        (self.root / "project.yml").write_text(
+            'steps:\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            "      $single = @'\n"
+            '      cargo +stable --version\n'
+            "      '@\n"
+            '      $double = @"\n'
+            '      $(cargo +stable --version)\n'
+            '      "@\n'
+            '      $escaped = @"\n'
+            '      `$(cargo +stable --version)\n'
+            '      "@\n'
+            '      cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["project.yml", number] for number in ("8", "13")],
+        )
+
+    def test_static_guard_checks_declarations_and_leading_redirections(self):
+        (self.root / "scripts/probe.sh").write_text(
+            'local -x RUSTUP_TOOLCHAIN=stable\n'
+            'declare -x RUSTUP_TOOLCHAIN=stable\n'
+            'typeset -x RUSTUP_TOOLCHAIN=stable\n'
+            'local cargo_bin="${CARGO_BIN:-$HOME/.rustup/toolchains/stable-aarch64/bin/cargo}"\n'
+            '"$cargo_bin" +stable --version\n'
+            '>/dev/null cargo +stable --version\n'
+            '> /dev/null cargo +stable --version\n'
+            'set -- cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["scripts/probe.sh", number] for number in ("1", "2", "3", "4", "6", "7")],
+        )
+
+    def test_makefile_logical_lines_and_comment_contexts(self):
+        (self.root / "Makefile").write_text(
+            '$(info literal) # $(shell cargo +stable --version)\n'
+            '$(info $(shell cargo \\\n'
+            '  +stable $(CARGO_FLAGS)))\n'
+            'recipe:\n'
+            '\tcargo \\\n'
+            '\t\t+stable --version\n'
+            '\techo literal # $(shell cargo +stable --version)\n'
+            '\techo literal # cargo +stable --version\n'
+            '\tprintf \'%s\' \\#; cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["Makefile", number] for number in ("2", "5", "9")],
+        )
+
     def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):
         tools = self.root / "runner-bin"
         toolchain = self.root / "custom toolchain" / "bin"

@@ -17,6 +17,7 @@ RUSTUP_ASSIGNMENT = re.compile(rf"\bRUSTUP_TOOLCHAIN\s*=\s*{SELECTOR}(?![\w.])")
 ACTION_REF = re.compile(r"\bdtolnay/rust-toolchain@(?![0-9a-f]{40}(?![\w-]))")
 PROXIES = {"cargo", "rustc", "rustfmt", "clippy-driver"}
 RUSTUP_COMMANDS = (("run",), ("default",), ("install",), ("toolchain", "install"), ("override", "set"))
+REDIRECTION = re.compile(r"^(?:\d*|&)?(?:>>?|<<?|<>|>&|<&)(.*)$")
 YAML_HELPER = Path(__file__).with_name("rust_toolchain_yaml.rb")
 
 
@@ -94,18 +95,21 @@ class ShellParser:
 
     def _open_substitution(self, kind, line):
         parent = self.frames[-1]
-        self._append(parent, "<dynamic>", line)
+        if parent.kind not in {"here_single", "here_double"}:
+            self._append(parent, "<dynamic>", line)
         self.frames.append(ShellFrame(kind))
 
     def _close_substitution(self, line):
         frame = self.frames.pop()
         self._finish_command(frame)
-        if frame.kind == "paren":
+        if frame.kind == "paren" and self.frames[-1].kind not in {"here_single", "here_double"}:
             self._append(self.frames[-1], "<expression>", line)
 
     def _start_here_string(self, delimiter):
         self._end_word(self.frames[-1])
         self.here_string = delimiter
+        kind = "here_single" if delimiter == "'" else "here_double"
+        self.frames.append(ShellFrame(kind))
 
     def _quoted(self, frame, line, char, i):
         quote = frame.quote
@@ -129,12 +133,15 @@ class ShellParser:
 
     def feed(self, lines):
         for number, line in lines:
-            if self.here_string is not None:
+            if self.here_string is not None and self.frames[-1].kind in {"here_single", "here_double"}:
                 closing = "'@" if self.here_string == "'" else '"@'
                 if re.fullmatch(rf"\s*{re.escape(closing)}\s*", line):
+                    self.frames.pop()
                     self.here_string = None
                     self._finish_command(self.frames[-1])
-                continue
+                    continue
+                if self.frames[-1].kind == "here_single":
+                    continue
 
             frame = self.frames[-1]
             i = 0
@@ -142,6 +149,16 @@ class ShellParser:
             while i < len(line):
                 frame = self.frames[-1]
                 char = line[i]
+
+                if frame.kind == "here_double":
+                    if char == self.escape and i + 1 < len(line):
+                        i += 2
+                    elif char == "$" and i + 1 < len(line) and line[i + 1] == "(":
+                        self._open_substitution("substitution", number)
+                        i += 2
+                    else:
+                        i += 1
+                    continue
 
                 if self.in_block_comment:
                     close = line.find("#>", i)
@@ -226,7 +243,9 @@ class ShellParser:
                     self._end_word(frame)
                     i += 1
                     continue
-                if char in ";|&)":
+                if char in ";|&)" and not (
+                        char == "&" and ((i + 1 < len(line) and line[i + 1] == ">")
+                                         or (i > 0 and line[i - 1] in "<>"))):
                     self._finish_command(frame)
                     i += 1
                     continue
@@ -236,9 +255,11 @@ class ShellParser:
             if continued:
                 continue
             frame = self.frames[-1]
+            if frame.kind in {"here_single", "here_double"}:
+                continue
             if frame.quote is not None:
                 self._append(frame, "\n", number)
-            elif not self.in_block_comment and self.here_string is None:
+            elif not self.in_block_comment:
                 self._finish_command(frame)
 
         while len(self.frames) > 1:
@@ -253,6 +274,13 @@ def command_name(word):
 
 def _assignment_selects_toolchain(word):
     return bool(RUSTUP_ASSIGNMENT.search(word) or TOOLCHAIN_PATH.search(word))
+
+
+def _redirection_size(words, index):
+    match = REDIRECTION.match(words[index])
+    if not match:
+        return 0
+    return 1 if match.group(1) else min(2, len(words) - index)
 
 
 def _next_wrapper_command(words, start, options_with_value, disabled_options=None):
@@ -277,10 +305,17 @@ def _command_selects_toolchain(words):
         return False
     i = 0
     while i < len(words):
-        while i < len(words) and (words[i] in ShellParser.CONTROL_WORDS or ShellParser.ASSIGNMENT.match(words[i])):
-            if ShellParser.ASSIGNMENT.match(words[i]) and _assignment_selects_toolchain(words[i]):
-                return True
-            i += 1
+        while i < len(words):
+            redirection = _redirection_size(words, i)
+            if redirection:
+                i += redirection
+                continue
+            if words[i] in ShellParser.CONTROL_WORDS or ShellParser.ASSIGNMENT.match(words[i]):
+                if ShellParser.ASSIGNMENT.match(words[i]) and _assignment_selects_toolchain(words[i]):
+                    return True
+                i += 1
+                continue
+            break
         if i >= len(words):
             return False
 
@@ -301,8 +336,12 @@ def _command_selects_toolchain(words):
                         return True
                     if option == "--toolchain" and position + 1 < len(args) and SELECTED.fullmatch(args[position + 1]):
                         return True
-        if name in {"export", "readonly"}:
-            return any(_assignment_selects_toolchain(word) for word in words[i + 1:])
+        if name in {"declare", "export", "local", "readonly", "typeset"}:
+            return any(
+                _assignment_selects_toolchain(word)
+                for word in words[i + 1:]
+                if ShellParser.ASSIGNMENT.match(word)
+            )
         if name in {"bash", "dash", "sh", "zsh"}:
             for position, option in enumerate(args):
                 if option == "-c" and position + 1 < len(args):
@@ -336,6 +375,46 @@ def _command_selects_toolchain(words):
     return False
 
 
+def _make_continues(line):
+    backslashes = len(line) - len(line.rstrip("\\"))
+    return backslashes % 2 == 1
+
+
+def _strip_make_comment(line):
+    for index, char in enumerate(line):
+        if char != "#":
+            continue
+        backslashes = 0
+        cursor = index - 1
+        while cursor >= 0 and line[cursor] == "\\":
+            backslashes += 1
+            cursor -= 1
+        if backslashes % 2 == 0:
+            return line[:index]
+    return line
+
+
+def makefile_logical_lines(lines):
+    pending = []
+    start = None
+    recipe = False
+    for number, physical in lines:
+        if start is None:
+            start = number
+            recipe = physical.startswith("\t")
+        line = physical if recipe else _strip_make_comment(physical)
+        if _make_continues(line):
+            pending.append(line[:-1])
+            continue
+        pending.append(line)
+        yield start, "".join(pending), recipe
+        pending = []
+        start = None
+        recipe = False
+    if pending:
+        yield start, "".join(pending), recipe
+
+
 def _make_function_calls(code, name):
     pattern = re.compile(rf"\$\(\s*{re.escape(name)}\b")
     for match in pattern.finditer(code):
@@ -352,8 +431,8 @@ def _make_function_calls(code, name):
             i += 1
 
 
-def selector_in_command(code, powershell, makefile=False):
-    if makefile:
+def selector_in_command(code, powershell, makefile=False, recipe=False):
+    if makefile and not recipe:
         shell_bodies = list(_make_function_calls(code, "shell"))
         if any(selector_in_command(body, False) for body in shell_bodies):
             return True
@@ -408,8 +487,8 @@ def violations(root):
             powershell = path.suffix == ".ps1"
             lines = enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
             if path.name == "Makefile":
-                found = ((number, code.strip()) for number, code in lines
-                         if selector_in_command(code, False, makefile=True))
+                found = ((number, code.strip()) for number, code, recipe in makefile_logical_lines(lines)
+                         if selector_in_command(code, False, makefile=True, recipe=recipe))
             else:
                 found = ((number, " ".join(words)) for number, words in ShellParser(powershell).feed(lines)
                          if _command_selects_toolchain(words))
