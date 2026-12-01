@@ -144,6 +144,13 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "project.create",
+      "state": "active",
+      "next_step": "Retain the shared SwiftUI custom-project creation flow and verify the UI-to-FFI boundary under capability CI.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "project.list",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",

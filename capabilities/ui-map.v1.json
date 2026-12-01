@@ -172,6 +172,30 @@
       ]
     },
     {
+      "id": "swiftui.project.create",
+      "platform": "shared-swiftui",
+      "capability": "project.create",
+      "surface": "Workspace project launcher custom project creation",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "client.createProject(name: trimmedName"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func createProject(name: String, timeZone: String)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "CommandDto::CreateProject(value)"
+        }
+      ]
+    },
+    {
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
       "capability": "project.list",
