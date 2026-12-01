@@ -144,6 +144,7 @@ macOS 和 iOS 的 Debug 与 Release 构建默认从 Kshift server 读取和更�
 ### Rust 验证
 
 在仓库根目录使用 rustup。CI、`make` 和构建脚本统一读取 [`rust-toolchain.toml`](rust-toolchain.toml)，不回退到 Rust 的 `stable` 通道。
+`./scripts/check-r0.sh` 中的工具链静态检查使用 Ruby 自带的 Psych 解析工作流 YAML；不会执行其中的脚本。
 
 ```sh
 toolchain="$(./scripts/rust-toolchain.sh channel)"

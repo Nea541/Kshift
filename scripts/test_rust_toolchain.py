@@ -44,8 +44,9 @@ class ToolchainTests(unittest.TestCase):
         workflow = self.root / ".github/workflows/build.yml"
         workflow.parent.mkdir(parents=True)
         workflow.write_text(
-            "channel: stable\nuses: dtolnay/rust-toolchain@stable\n  toolchain: 1.99.1\n"
-            "uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8\n"
+            "channel: stable\nunpinned: {uses: dtolnay/rust-toolchain@stable}\nlegacy: {toolchain: 1.99.1}\n"
+            "pinned: {uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8}\n"
+            "source:\n"
             "  toolchain: ${{ steps.toolchain.outputs.channel }}\n"
         )
         self.assertEqual(
@@ -148,6 +149,69 @@ class ToolchainTests(unittest.TestCase):
             [line.split(":", 2)[:2] for line in violations(self.root)],
             [["Makefile", "2"], ["project.yml", "7"], ["scripts/build.ps1", "5"], ["scripts/build.ps1", "6"],
              ["scripts/build.sh", "4"], ["scripts/build.sh", "5"], ["scripts/build.sh", "7"]],
+        )
+
+    def test_static_guard_distinguishes_powershell_expression_and_escaped_output(self):
+        (self.root / "scripts/probe.ps1").write_text(
+            'Write-Warning (cargo +stable --version)\n'
+            'Write-Warning "(cargo +stable --version)"\n'
+            'Write-Warning "actual: $(cargo +stable --version)"\n'
+            'Write-Warning "literal: `$(cargo +stable --version)"\n'
+            "& 'cargo' +stable --version\n"
+            "Write-Warning \"& 'cargo' +stable --version\"\n"
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["scripts/probe.ps1", number] for number in ("1", "3", "5")],
+        )
+
+    def test_static_guard_distinguishes_bash_nested_execution_from_printed_text(self):
+        (self.root / "scripts/probe.sh").write_text(
+            'printf \'%s\\n\' "$(cargo +stable --version $(printf %s --verbose))"\n'
+            'printf \'%s\\n\' "$(printf %s \'cargo +stable --version\')"\n'
+            'printf \'%s\\n\' "$(printf %s \"$(cargo +stable --version)\")"\n'
+            'printf \'%s\\n\' "literal: \\$(cargo +stable --version)"\n'
+            '"cargo" +stable --version\n'
+            'printf \'%s\\n\' \'"cargo" +stable --version\'\n'
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["scripts/probe.sh", number] for number in ("1", "3", "5")],
+        )
+
+    def test_static_guard_decodes_yaml_run_scalars_using_the_step_shell(self):
+        (self.root / "project.yml").write_text(
+            'steps:\n'
+            '  - run: |\n'
+            '      cargo `\n'
+            '        +stable --version\n'
+            '    shell: pwsh\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            '      Write-Warning "literal: `$(cargo +stable --version)"\n'
+            '      cargo `\n'
+            '        --version\n'
+            '  - shell: bash\n'
+            '    run: >-\n'
+            '      cargo\n'
+            '      +stable --version\n'
+            '  - shell: bash\n'
+            '    run: >-\n'
+            '      echo\n'
+            '      cargo +stable --version\n'
+            '  - shell: bash\n'
+            '    run: |\n'
+            '      cargo\n'
+            '      +stable --version\n'
+            '  - shell: bash\n'
+            '    run: >-\n'
+            '      cargo\n'
+            '\n'
+            '      +stable --version\n'
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["project.yml", number] for number in ("3", "13")],
         )
 
     def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):

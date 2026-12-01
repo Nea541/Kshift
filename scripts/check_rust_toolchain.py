@@ -1,41 +1,29 @@
 #!/usr/bin/env python3
 """Check literal Rust compiler selectors without evaluating build scripts."""
 
+import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 
 MOVING = r"(?:stable|beta|nightly)"
 VERSION = r"\d+\.\d+(?:\.\d+)?"
-SELECTOR = rf"(?:{MOVING}|{VERSION})(?![\w.])"
-YAML_KEY = r"(?:RUSTUP_TOOLCHAIN|toolchain)['\"]?\s*:"
-QUOTED = r"'[^']*'|\"(?:[^\"\\]|\\.)*\""
-RULES = (
-    re.compile(r"\bdtolnay/rust-toolchain@(?![0-9a-f]{40}(?![\w-]))"),
-    re.compile(rf"\b(?:{YAML_KEY}|RUSTUP_TOOLCHAIN['\"]?\s*=)\s*['\"]?{SELECTOR}"),
-    re.compile(rf"(?<![\w.-])toolchains[/\\](?:{MOVING}|{VERSION})(?=[/\\-])"),
-    re.compile(rf"\b(?:cargo|rustc|rustfmt|clippy-driver)\s+['\"]?\+{SELECTOR}"),
-    re.compile(rf"\brustup\s+(?:run|default|install|toolchain\s+install|override\s+set)\s+['\"]?{SELECTOR}"),
-    re.compile(
-        rf"\brustup\s+which\s+(?:(?:{QUOTED}|[^\s;&|()]+)\s+)?"
-        rf"--toolchain(?:\s+|=)['\"]?{SELECTOR}"
-    ),
-)
-YAML_VALUE_FOLLOWS = re.compile(rf"\s*(?:-\s+)?['\"]?{YAML_KEY}\s*(?:[|>][-+]?)?\s*")
-YAML_LITERAL_SELECTOR = re.compile(rf"\s*(['\"]?){SELECTOR}(?:-[\w.-]+)?\1\s*")
-MESSAGE_COMMAND = re.compile(
-    r"\s*(?:(?:-\s+)?run:\s*)?[@+-]*(?:(?:then|do|else)\s+)?"
-    r"(?:(?:echo|printf|print|warn|warning|(?P<ps>write-(?:debug|error|host|information|output|verbose|warning)))(?=\s|\()"
-    r"|(?P<make>\$\((?:info|warning)\s))",
-    re.IGNORECASE,
-)
-SEGMENT_TOKEN = re.compile(rf"{QUOTED}|\\.|[;&|]")
-QUOTED_TOKEN = re.compile(rf"{QUOTED}|\\.")
-SUBSTITUTION = re.compile(r"(?<!\\)\$\(([^()]*)\)|(?<!\\)`([^`]+)`")
+SELECTOR = rf"(?:{MOVING}|{VERSION})(?:-[\w.-]+)?"
+SELECTED = re.compile(SELECTOR)
+TOOLCHAIN_PATH = re.compile(rf"(?<![\w.-])toolchains[/\\](?:{MOVING}|{VERSION})(?=[/\\-])")
+RUSTUP_ASSIGNMENT = re.compile(rf"\bRUSTUP_TOOLCHAIN\s*=\s*{SELECTOR}(?![\w.])")
+ACTION_REF = re.compile(r"\bdtolnay/rust-toolchain@(?![0-9a-f]{40}(?![\w-]))")
+PROXIES = {"cargo", "rustc", "rustfmt", "clippy-driver"}
+OUTPUT_COMMANDS = {"echo", "printf", "print", "warn", "warning"} | {
+    f"write-{name}" for name in ("debug", "error", "host", "information", "output", "verbose", "warning")
+}
+RUSTUP_COMMANDS = (("run",), ("default",), ("install",), ("toolchain", "install"), ("override", "set"))
+YAML_HELPER = Path(__file__).with_name("rust_toolchain_yaml.rb")
 
 
-def without_comment(line, continuation, allow_block, in_block):
+def without_comment(line, continuation, powershell, in_block):
     # Preserve code on either side of a PowerShell block comment.
     code = []
     quote = None
@@ -58,7 +46,7 @@ def without_comment(line, continuation, allow_block, in_block):
                 quote = None
         elif char in ("'", '"'):
             quote = char
-        elif allow_block and line.startswith("<#", i):
+        elif powershell and line.startswith("<#", i):
             in_block = True
             code.append(" ")
             i += 2
@@ -67,54 +55,185 @@ def without_comment(line, continuation, allow_block, in_block):
             break
         code.append(char)
         i += 1
-    return "".join(code), in_block
+    return "".join(code), in_block, quote != "'" and i == len(line)
 
 
-def logical_lines(lines, powershell, yaml):
+def logical_lines(lines, powershell):
     """Keep the first source line of each command when removing continuations."""
     in_block = False
-    start = 1
-    pending = ""
+    start = None
+    pending = []
     continuation = "`" if powershell else "\\"
-    for number, line in enumerate(lines, 1):
-        code, in_block = without_comment(line, continuation, powershell or yaml, in_block)
-        if (len(code) - len(code.rstrip(continuation))) % 2:
-            pending += code[:-1]
+    for number, line in lines:
+        code, in_block, can_continue = without_comment(line, continuation, powershell, in_block)
+        if start is None:
+            start = number
+        if can_continue and (len(code) - len(code.rstrip(continuation))) % 2:
+            pending.append(code[:-1])
         else:
-            if (pending + code).strip():
-                yield start, pending + code
-            start = number + 1
-            pending = ""
-    if pending.strip():
-        yield start, pending
+            pending.append(code)
+            if any(part.strip() for part in pending):
+                yield start, "".join(pending)
+            start, pending = None, []
+    if any(part.strip() for part in pending):
+        yield start, "".join(pending)
 
 
-def command_segments(code):
-    start = 0
-    for match in SEGMENT_TOKEN.finditer(code):
-        if match.group() in (";", "&", "|"):
-            yield code[start:match.start()]
-            start = match.end()
-    yield code[start:]
+class ShellWords:
+    """Walk literal words, parsing executable groups independently of their outer command."""
 
+    def __init__(self, text, powershell):
+        self.text = text
+        self.pos = 0
+        self.powershell = powershell
+        self.escape = "`" if powershell else "\\"
+        self.commands = []
 
-def selector_in_command(code, powershell):
-    for segment in command_segments(code):
-        message = MESSAGE_COMMAND.match(segment)
-        if message:
-            # Output text isn't a command. Keep executable substitutions in its arguments.
-            args = segment[message.end():]
-            if message.group("make"):
-                commands = re.findall(r"\$\(shell\s+([^()]*)\)", args)
-            else:
-                args = QUOTED_TOKEN.sub(lambda m: "" if m.group().startswith("'") else m.group(), args)
-                shell_backticks = not (powershell or message.group("ps"))
-                commands = [shell or ticks for shell, ticks in SUBSTITUTION.findall(args) if shell or shell_backticks]
-        else:
-            commands = [segment]
-        if any(rule.search(command) for command in commands for rule in RULES):
+    def peek(self):
+        return self.text[self.pos:self.pos + 1]
+
+    def take(self):
+        char = self.peek()
+        self.pos += 1
+        return char
+
+    def substitution(self, stop=None):
+        if self.text.startswith("$(", self.pos):
+            self.pos += 2
+            self.scan(stop=")")
             return True
+        if not self.powershell and self.peek() == "`" and stop != "`":
+            self.pos += 1
+            self.scan(stop="`")
+            return True
+        return False
+
+    def quoted(self):
+        quote = self.take()
+        literal = []
+        while self.peek():
+            if self.peek() == quote:
+                self.take()
+                if not self.powershell or self.peek() != quote:
+                    break
+                literal.append(self.take())  # PowerShell doubles quotes inside a quoted word.
+            elif quote == '"' and self.peek() == self.escape:
+                self.take()
+                if self.powershell or self.peek() in ('"', '$', '`', '\\'):
+                    literal.append(self.take())
+                else:
+                    literal.append(self.escape)
+            elif quote == '"' and self.substitution():
+                literal.append("<dynamic>")
+            else:
+                literal.append(self.take())
+        return "".join(literal)
+
+    def word(self, stop):
+        parts = []
+        while (char := self.peek()) and char != stop and not char.isspace():
+            if self.substitution(stop):
+                parts.append("<dynamic>")
+            elif char in ";|&()":
+                break
+            elif char in "'\"":
+                parts.append(self.quoted())
+            elif char == self.escape:
+                self.take()
+                parts.append(self.take())
+            else:
+                parts.append(self.take())
+        return "".join(parts)
+
+    def scan(self, stop=None):
+        words = []
+        while (char := self.peek()) and char != stop:
+            if char == "(":
+                self.take()
+                self.scan(stop=")")
+                words.append("<expression>")
+            elif char in ";|&)":
+                self.take()
+                if words:
+                    self.commands.append(words)
+                    words = []
+            elif char.isspace():
+                self.take()
+            else:
+                words.append(self.word(stop))
+        if words:
+            self.commands.append(words)
+        if stop is not None and self.peek() == stop:
+            self.take()
+        return self.commands
+
+
+def command_name(word):
+    return re.split(r"[/\\]", word.lstrip("@+-"))[-1].lower().removesuffix(".exe")
+
+
+def selects_toolchain(words):
+    # Do not inspect output arguments as commands; their executable substitutions
+    # were returned separately by the lexer. Still scan any preceding assignments.
+    index = 0
+    while index < len(words) and (words[index] in {"then", "do", "else"} or "=" in words[index]):
+        index += 1
+    if index < len(words) and command_name(words[index]) in OUTPUT_COMMANDS:
+        words = words[:index]
+    if RUSTUP_ASSIGNMENT.search(" ".join(words)) or any(TOOLCHAIN_PATH.search(word) for word in words):
+        return True
+    for index, word in enumerate(words):
+        name = command_name(word)
+        args = words[index + 1:]
+        if name in PROXIES and args and args[0].startswith("+") and SELECTED.fullmatch(args[0][1:]):
+            return True
+        if name == "rustup" and args:
+            for prefix in RUSTUP_COMMANDS:
+                size = len(prefix)
+                if len(args) > size and tuple(args[:size]) == prefix and SELECTED.fullmatch(args[size]):
+                    return True
+            if args[0] == "which":
+                for position, option in enumerate(args[1:], 1):
+                    if option.startswith("--toolchain=") and SELECTED.fullmatch(option.split("=", 1)[1]):
+                        return True
+                    if option == "--toolchain" and position + 1 < len(args) and SELECTED.fullmatch(args[position + 1]):
+                        return True
     return False
+
+
+def selector_in_command(code, powershell, makefile=False):
+    if makefile and re.match(r"\s*\$\((?:info|warning)\s", code):
+        # GNU Make diagnostics print literal backticks; only $(shell ...) executes.
+        return any(selector_in_command(body, False) for body in re.findall(r"\$\(shell\s+([^()]*)\)", code))
+    return any(selects_toolchain(words) for words in ShellWords(code, powershell).scan())
+
+
+def yaml_records(paths):
+    if not paths:
+        return {}
+    try:
+        result = subprocess.run(["ruby", str(YAML_HELPER), *map(str, paths)], capture_output=True, text=True, check=True)
+    except FileNotFoundError as error:
+        raise ValueError("Ruby with Psych is required to decode workflow YAML") from error
+    except subprocess.CalledProcessError as error:
+        raise ValueError(error.stderr.strip() or "could not decode workflow YAML") from error
+    return json.loads(result.stdout)
+
+
+def yaml_violations(records):
+    for record in records:
+        if "shell" in record:
+            shell = record["shell"].split()
+            powershell = bool(shell and command_name(shell[0]) in {"pwsh", "powershell"})
+            for number, code in logical_lines(record["lines"], powershell):
+                if selector_in_command(code, powershell):
+                    yield number, code.strip()
+        else:
+            key, value = record["key"], record["value"].strip()
+            if ((key in {"RUSTUP_TOOLCHAIN", "toolchain"} and SELECTED.fullmatch(value.strip("'\"")))
+                    or (key == "uses" and ACTION_REF.search(value))
+                    or (key not in {"name", "description"} and TOOLCHAIN_PATH.search(value))):
+                yield record["number"], f"{key}: {value}"
 
 
 def violations(root):
@@ -124,26 +243,29 @@ def violations(root):
             path for path in (root / directory).rglob("*")
             if path.is_file() and path.suffix in {".yml", ".yaml", ".sh", ".ps1"}
         )
+    yaml = yaml_records([path for path in sorted(paths) if path.suffix in {".yml", ".yaml"}])
     for path in sorted(paths):
-        powershell = path.suffix == ".ps1"
-        yaml = path.suffix in {".yml", ".yaml"}
-        lines = list(logical_lines(path.read_text(encoding="utf-8").splitlines(), powershell, yaml))
-        for index, (number, code) in enumerate(lines):
-            if yaml and YAML_VALUE_FOLLOWS.fullmatch(code) and index + 1 < len(lines):
-                _, value = lines[index + 1]
-                indent = len(code) - len(code.lstrip())
-                if len(value) - len(value.lstrip()) > indent and YAML_LITERAL_SELECTOR.fullmatch(value):
-                    yield f"{path.relative_to(root)}:{number}: {code.strip()} {value.strip()}"
-                    continue
-            if selector_in_command(code, powershell):
-                yield f"{path.relative_to(root)}:{number}: {code.strip()}"
+        if str(path) in yaml:
+            found = yaml_violations(yaml[str(path)])
+        else:
+            powershell = path.suffix == ".ps1"
+            lines = enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            found = ((number, code.strip()) for number, code in logical_lines(lines, powershell)
+                     if selector_in_command(code, powershell, makefile=path.name == "Makefile"))
+        for number, code in sorted(found):
+            yield f"{path.relative_to(root)}:{number}: {code}"
 
 
 def main():
-    errors = list(violations(Path(__file__).resolve().parent.parent))
+    try:
+        errors = list(violations(Path(__file__).resolve().parent.parent))
+    except (OSError, ValueError) as error:
+        print(f"QA-RUST-001: {error}", file=sys.stderr)
+        return 1
     if errors:
         print("QA-RUST-001: resolve the Rust compiler from rust-toolchain.toml:", file=sys.stderr)
         print(*errors, sep="\n", file=sys.stderr)
+        print("Use ./scripts/rust-toolchain.sh run COMMAND locally or ./.github/actions/setup-rust in CI.", file=sys.stderr)
         return 1
     print("Rust toolchain selectors follow QA-RUST-001")
     return 0
