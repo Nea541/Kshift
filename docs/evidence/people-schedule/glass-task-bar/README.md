@@ -174,7 +174,7 @@ SwiftUI 无障碍审计将 `今天`、`未分配` 和 `无负责人 · 1 项任�
 
 ## 2026-12-01 补拍：筛选与排序 Popover（#103 / #179）
 
-补拍使用 `f45e32c` Debug、Demo `Launch Room`。以下是同一已实现界面的模式对照，不是新的 UI 改版或 owner 终态验收。
+三张新图各为**单次截图**（每种模式 n=1），均使用 `f45e32c` Debug、Demo `Launch Room`。以下是同一已实现界面的模式对照，不是新的 UI 改版或 owner 终态验收。
 
 | 模式 | 截图 | 采集方式 |
 | --- | --- | --- |
@@ -183,7 +183,7 @@ SwiftUI 无障碍审计将 `今天`、`未分配` 和 `无负责人 · 1 项任�
 | iOS Light | [本次截图](ios-filter-popover-light-2026-12-01.png) | iPhone 18 Pro Simulator、iOS 27.0 (24A434)；`simctl ui <id> appearance light`；XCUITest 附件 |
 | iOS Dark | [本次截图](ios-filter-popover-dark-2026-12-01.png) | 同一模拟器，`simctl ui <id> appearance dark`；XCUITest 附件 |
 
-三个新截图都显示两个活动条件、已选状态、手动排序、1 项匹配和 `完成`。iPhone 紧凑宽度下，原生适配将 Popover 显示成模态界面；截图不是 iPad 或 iPhone 实机证据。
+三个新截图都显示两个活动条件、已选状态、手动排序、1 项匹配和 `完成`；1 项是筛选后的匹配数，不能从这三张图推断未筛选任务总数。iPhone 紧凑宽度下，原生适配将 Popover 显示成模态界面；截图不是 iPad 或 iPhone 实机证据。三张新图的哈希见 [SHA256SUMS](SHA256SUMS)，从本目录运行 `shasum -a 256 -c SHA256SUMS` 可复核。
 
 iOS 两种模式分别执行 `xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,id=<id>' -derivedDataPath build/DerivedData -parallel-testing-enabled NO -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testFilterPopoverUsesCompactChipSelection -resultBundlePath <path> test`，每种模式 1 项通过、0 项失败。运行使用临时测试附件采集：在原有 `manualSort` 选中断言后、重置前，用 `XCTAttachment(screenshot: XCUIScreen.main.screenshot())` 保存整屏；不改变测试断言或应用代码。使用 `xcrun xcresulttool export attachments --path <path> --output-path <dir>` 导出，测试附件插桩未提交。
 

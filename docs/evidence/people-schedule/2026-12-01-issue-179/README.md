@@ -16,6 +16,20 @@ description: 记录第 179 号任务为人员排期补拍的拖拽、重启、�
 
 2026-12-01（Asia/Shanghai）；在 `f45e32c` Debug 上运行。macOS 是 MacBook Pro、Apple M1 Max、64 GiB、macOS 27.0.1 (26A434)；iOS 是 iPhone 18 Pro Simulator、iOS 27.0 (24A434)；Xcode / Instruments 27.2 (27B52)。交互与截图均使用本地 Demo 数据，不代表生产数据、实机测试或 owner 终态验收。
 
+## 采集样本
+
+`Launch Room` 是普通 Demo；`Issue 179 Performance` 是单独的合成大数据 Demo。下表只记录可由测试、画面、AX 或合成 fixture 确认的规模；周期任务数不是完整项目任务数。各文件可用本目录的 [SHA256SUMS](SHA256SUMS) 校验。
+
+| 文件 | 采样次数与可确认的范围 |
+| --- | --- |
+| [macOS 跨人及改期](macos-move-and-reschedule.mp4) | 普通 Demo；单次录制（n=1），同一条 `Review window` 的两次拖动；该画面所选周 6 项任务、3 行（含未分配）。 |
+| [macOS 右边缘延长](macos-resize-end.mp4) | 普通 Demo；单次录制（n=1），沿用前一段录制后的状态，验证同一周中 1 项任务的结束日。 |
+| [macOS AX 路标跳转](macos-roadmap-jump.mp4) | 普通 Demo；单次录制（n=1），1 个路标、1 个目标任务，通过 AX 激活。 |
+| [iOS 跨人拖拽](ios-reassign.mp4) | 普通 Demo；单次录制（n=1），对应 1 次 XCUITest，1 项任务从 Noah 拖到 Mia，2 个负责人组的标签变化。 |
+| iOS 重启 [前](ios-restart-before.png) / [后](ios-restart-after.png) | 普通 Demo；1 次重启测试，前后各 1 张单次截图，共两张；每次显示同一选定周 0 项任务、2 人。 |
+| iOS [Dark](ios-schedule-dark.png) / [Increase Contrast](ios-schedule-increase-contrast.png) / [Reduce Transparency](ios-schedule-reduced-transparency.png) | 普通 Demo；每种模式 1 张单次截图（每种 n=1）；所选周显示 6 项任务、3 行（含未分配）。 |
+| [macOS 性能 fixture](macos-performance-fixture.png) | 合成大数据 Demo；单次截图（n=1），50 人、30 个自然日、每人 20 项；截图本身不是性能样本。 |
+
 ## macOS：拖拽、改期和路标
 
 用 CoreGraphics 发送指针事件，用 AX 查看任务与人员行前后状态。用 `screencapture -x -C -v -V<秒数> -R299,93,1180,800 <path>` 录制应用窗口区域，转码成无音轨的 MP4。路标成功录像使用 AX `AXPress` 激活。
@@ -33,19 +47,23 @@ description: 记录第 179 号任务为人员排期补拍的拖拽、重启、�
 
 数据：50 人 × 2026 年 11 月（30 个自然日）× 每人 20 项任务，共 1,000 项。每人的任务从每月第 1–20 日依次开始，持续 1–4 日，全部归属该人员；任务在日历内有重叠。选用原生 SwiftUI 月视图、紧凑密度；[设置截图](macos-performance-fixture.png)显示 `1,000 项任务 · 50 人` 和已选 `月`。未访问网络。
 
-使用仅用于采样构建的 [Demo 数据补丁](perf-fixture.patch)，由环境变量 `KSHIFT_179_PERF_FIXTURE=1` 启用；没有提交产品改动。复现时对 `f45e32c` 临时应用补丁、在固定 `build/DerivedData` 构建，使用 `KSHIFT_DEMO_MODE=1 KSHIFT_NOW=2026-11-01T04:00:00Z KSHIFT_RESET_PLANNER_VIEW_STATE=1` 加上该变量启动，点击 `月`，等视图稳定后 attach：
+使用仅用于采样构建的 [Demo 数据补丁](perf-fixture.patch)，由环境变量 `KSHIFT_179_PERF_FIXTURE=1` 启用；没有提交产品改动。复现时对 `f45e32c` 临时应用补丁、在固定 `build/DerivedData` 构建，使用 `KSHIFT_DEMO_MODE=1 KSHIFT_NOW=2026-11-01T04:00:00Z KSHIFT_RESET_PLANNER_VIEW_STATE=1` 加上该变量启动，点击 `月`，等视图稳定后 attach。以下命令中的 `$scratch` 是本机临时目录，`$pid` 是上述 Demo 应用的进程号：
 
 ```bash
 xcrun xctrace record --template 'Time Profiler' --time-limit 28s \
   --attach "$pid" --no-prompt --output "$scratch/perf-time.trace"
-xcrun xctrace export --input "$scratch/perf-time.trace" --toc
-xcrun xctrace export --input "$scratch/perf-time.trace" \
-  --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]'
-xcrun xctrace export --input "$scratch/perf-time.trace" \
-  --xpath '/trace-toc/run[@number="1"]/data/table[@schema="potential-hangs"]'
 ```
 
-单次 Time Profiler 记录持续 **28.682 秒**（设定 28 秒）。记录中注入 **3 轮**横、纵轮滚输入，每轮为横向前进 6 个事件（−90 px）、纵向下移 6 个（−100 px）、横向返回和纵向返回各 6 个；事件相隔约 100 ms，每个方向间隔约 500 ms。卡顿时不保证每个输入都独立被界面处理；这不是三次独立跑分。
+**滚轮输入参数。** 录制提示出现后等约 2 秒，把指针移到应用内容内的屏幕逻辑坐标 `(1130, 580)`；窗口左上为 `(299, 93)`、宽高 `1180 × 800 pt`，所以窗口内偏移约 `(831, 487)`。移动后等约 220 ms。用 `CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: vertical, wheel2: horizontal, wheel3: 0)` 向 `.cghidEventTap` 投送像素单位事件。每轮严格按以下顺序，重复 3 轮：
+
+| 顺序 | `wheel1`（纵向） | `wheel2`（横向） | 次数 |
+| --- | ---: | ---: | ---: |
+| 1 | 0 | −90 | 6 |
+| 2 | −100 | 0 | 6 |
+| 3 | 0 | +90 | 6 |
+| 4 | +100 | 0 | 6 |
+
+每次投送后等约 100 ms（另有命令启动开销），每组 6 次后再等约 500 ms（包括每轮最后一组）。这是注入事件的节奏，不保证卡顿时每个事件都被界面独立处理。单次 Time Profiler 记录实际持续 **28.682 秒**（设定 28 秒）；3 轮输入不是三次独立跑分。
 
 | 指标 | 观测值 |
 | --- | --- |
@@ -54,7 +72,23 @@ xcrun xctrace export --input "$scratch/perf-time.trace" \
 | Instruments `potential-hangs`（工具阈值 250 ms） | 10 次：7 次 `Hang`，3 次 `Severe Hang` |
 | 最长卡顿 | 5.307 秒；三次 `Severe Hang` 分别约 4.235、5.262、5.307 秒 |
 
-[脱敏指标及逐条卡顿](time-profiler-summary.json)只保留设备型号、版本和表格指标，不发布包含环境变量与本机标识的 trace。采样行数不是帧数，样本权重也不是 CPU 用时。单机 Debug 运行观察到明显卡顿，因此**不能宣称性能达标**，也不能据此推断 Release 性能或回归归因。`SwiftUI` 模板另行启动并达到 28 秒采样上限，但归档未完成，导出报错；停止该进程后仍无可用 trace，因此 **SwiftUI 模板指标未取得**。FPS、掉帧率和 Release 构建指标未测量。
+### 脱敏导出与复核
+
+只在本机临时目录导出原始表。运行以下命令（`$evidence` 为本证据目录）。脚本解析一次 Time Profiler 运行的两张表，解析 XML `id`/`ref`，统计线程样本并提取卡顿。它只写出采集日期、时区和起始时间、通用设备规格、fixture 规模、运行配置和聚合/卡顿指标；不写入主机名、设备 UUID、PID/线程标识、环境变量、调用栈或路径。原始 trace、XML、日志和 `.xcresult` 均不提交。
+
+```bash
+trace="$scratch/perf-time.trace"
+xcrun xctrace export --input "$trace" --toc > "$scratch/toc.xml"
+xcrun xctrace export --input "$trace" \
+  --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > "$scratch/samples.xml"
+xcrun xctrace export --input "$trace" \
+  --xpath '/trace-toc/run[@number="1"]/data/table[@schema="potential-hangs"]' > "$scratch/hangs.xml"
+python3 "$evidence/summarize-time-profiler.py" "$scratch/toc.xml" "$scratch/samples.xml" \
+  "$scratch/hangs.xml" --base-commit f45e32c --timezone Asia/Shanghai \
+  --chip 'Apple M1 Max' --input-sequences 3 > "$scratch/summary.json"
+```
+
+[脱敏指标及逐条卡顿](time-profiler-summary.json)由采集当天保留的本机导出重新生成，既有指标不变。采样行数不是帧数，样本权重也不是 CPU 用时。单机 Debug 运行观察到明显卡顿，因此**不能宣称性能达标**，也不能据此推断 Release 性能或回归归因。`SwiftUI` 模板另行启动并达到 28 秒采样上限，但归档未完成，导出报错；停止该进程后仍无可用 trace，因此 **SwiftUI 模板指标未取得**。FPS、掉帧率和 Release 构建指标未测量。
 
 ## 逐项处理 2026-11-14 的未运行项
 

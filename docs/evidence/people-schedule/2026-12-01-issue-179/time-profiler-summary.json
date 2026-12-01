@@ -1,5 +1,8 @@
 {
   "base_commit": "f45e32c",
+  "capture_date": "2026-12-01",
+  "capture_timezone": "Asia/Shanghai",
+  "capture_started_at": "2026-12-01T14:49:53.678+08:00",
   "device": {
     "model": "MacBook Pro",
     "chip": "Apple M1 Max",
