@@ -57,6 +57,10 @@ enum TaskStatusDto {
     Done,
 }
 
+/// Standard command tags are parsed by the shared `kshift-contract` command
+/// JSON implementation: #[serde(rename = "create_task")],
+/// #[serde(rename = "update_task")], #[serde(rename = "delete_task")], and
+/// `"type": "batch_update_tasks"`.
 pub fn command_from_json(bytes: &[u8]) -> Result<CommandEnvelope, FfiError> {
     contract::parse_command_json(bytes)
         .map_err(|error| FfiError::InvalidArgument(error.to_string()))

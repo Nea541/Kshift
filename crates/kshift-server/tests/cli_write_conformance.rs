@@ -113,6 +113,7 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
                 idle_in_transaction_timeout: Duration::from_secs(30),
             },
             auth_file: PathBuf::from("/unused"),
+            github: Default::default(),
             tls: Some(TlsConfig {
                 certificate_path: root.join("fixtures/tls/server.pem"),
                 private_key_path: root.join("fixtures/tls/server-key.pem"),
