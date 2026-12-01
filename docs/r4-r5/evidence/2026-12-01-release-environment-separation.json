@@ -70,7 +70,18 @@
       "request_id": "CDE4:3AE828:71C99F:B03E19:6B0EB531",
       "resolved": false
     },
-    "second_eligible_human_available": false
+    "second_eligible_human_available": false,
+    "local_credential_alias_check": {
+      "source": "parent-agent observation",
+      "alias": "wises231",
+      "endpoint": "/user",
+      "authenticated_user": {
+        "login": "wyz541",
+        "id": 194566164
+      },
+      "observed_repository_permission": "admin",
+      "distinct_reviewer_identity": false
+    }
   },
   "controlled_run": {
     "id": 46641044322,

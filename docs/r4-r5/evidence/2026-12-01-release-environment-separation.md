@@ -30,6 +30,8 @@ description: "记录 release 环境保护规则回读、触发者自审拒绝和
 | Deployment branch policy | 自定义分支规则：`main`（`gh api repos/wyz541/Kshift/environments/release/deployment-branch-policies`） |
 | 仓库协作者 | 仅 `@wyz541`；候选用户名 `wises231` 未加入审批名单（`gh api users/wises231` 于 `11:53:22Z` 返回 HTTP `404`） |
 
+主代理另使用本机 `gh` 的凭据别名 `wises231` 请求 `GET /user`，返回同一 GitHub 用户 `wyz541`（ID `194566164`），仓库权限同为 `admin`。这个本地别名不代表另一个 GitHub 身份，不能用于独立审批。
+
 一名不同于触发者的合格 reviewer 批准即可；这不等同于审批名单只能列一个人。当前实际名单只有 `@wyz541`，因此其触发的发布不能通过该环境门禁。
 
 ## 受控验证（UTC）
