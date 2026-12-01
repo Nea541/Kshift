@@ -107,6 +107,43 @@ KshiftStatus kshift_client_get_plan_depth_report(KshiftClientHandle client,
                                                   KshiftCancelHandle cancel,
                                                   KshiftBuffer *out_json);
 
+/* Controlled GitHub writes. Input mutation JSON uses the Kshift GitHub contract. */
+KshiftStatus kshift_client_submit_github_mutation(KshiftClientHandle client,
+                                                   KshiftSlice input_json,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_github_operation(KshiftClientHandle client,
+                                                 KshiftSlice project_id_utf8,
+                                                 KshiftSlice operation_id_utf8,
+                                                 uint64_t deadline_ms,
+                                                 KshiftCancelHandle cancel,
+                                                 KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_github_operations(KshiftClientHandle client,
+                                                   KshiftSlice input_json,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
+KshiftStatus kshift_client_reconcile_github_operation(KshiftClientHandle client,
+                                                       KshiftSlice project_id_utf8,
+                                                       KshiftSlice operation_id_utf8,
+                                                       uint64_t deadline_ms,
+                                                       KshiftCancelHandle cancel,
+                                                       KshiftBuffer *out_json);
+KshiftStatus kshift_client_retry_github_operation(KshiftClientHandle client,
+                                                   KshiftSlice project_id_utf8,
+                                                   KshiftSlice operation_id_utf8,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
+KshiftStatus kshift_client_abandon_github_operation(KshiftClientHandle client,
+                                                     KshiftSlice project_id_utf8,
+                                                     KshiftSlice operation_id_utf8,
+                                                     KshiftSlice reason_utf8,
+                                                     uint64_t deadline_ms,
+                                                     KshiftCancelHandle cancel,
+                                                     KshiftBuffer *out_json);
+
 KshiftStatus kshift_client_watch_project(KshiftClientHandle client,
                                           KshiftSlice project_id_utf8,
                                           uint64_t since_revision,

@@ -20,6 +20,9 @@ pub fn spawn(pool: PgPool, shutdown: CancellationToken) -> tokio::task::JoinHand
                                 expired_github_deliveries = counts.github_deliveries,
                                 expired_github_runs = counts.github_runs,
                                 expired_github_sources = counts.github_sources,
+                                expired_github_operation_events = counts.github_operation_events,
+                                purged_github_operation_payloads = counts.github_operation_payloads,
+                                expired_github_operation_attempts = counts.github_operation_attempts,
                                 "expired synchronization history removed"
                             );
                         }
@@ -41,6 +44,9 @@ struct CleanupCounts {
     github_deliveries: u64,
     github_runs: u64,
     github_sources: u64,
+    github_operation_events: u64,
+    github_operation_payloads: u64,
+    github_operation_attempts: u64,
 }
 
 impl CleanupCounts {
@@ -51,6 +57,9 @@ impl CleanupCounts {
             + self.github_deliveries
             + self.github_runs
             + self.github_sources
+            + self.github_operation_events
+            + self.github_operation_payloads
+            + self.github_operation_attempts
     }
 }
 
@@ -93,6 +102,23 @@ async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
         .execute(&mut *tx)
         .await?
         .rows_affected();
+    let github_operation_events =
+        sqlx::query("DELETE FROM kshift.github_operation_event WHERE expires_at <= now()")
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+    let github_operation_payloads = sqlx::query(
+        "UPDATE kshift.github_outbound_operation SET request_payload = ''::bytea WHERE payload_expires_at <= now() AND state IN ('confirmed', 'failed') AND octet_length(request_payload) > 0",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    let github_operation_attempts = sqlx::query(
+        "DELETE FROM kshift.github_outbound_attempt a USING kshift.github_outbound_operation o WHERE a.operation_id = o.id AND o.state IN ('confirmed', 'failed') AND a.finished_at < now() - interval '30 days'",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
     tx.commit().await?;
     Ok(CleanupCounts {
         events,
@@ -101,5 +127,8 @@ async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
         github_deliveries,
         github_runs,
         github_sources,
+        github_operation_events,
+        github_operation_payloads,
+        github_operation_attempts,
     })
 }

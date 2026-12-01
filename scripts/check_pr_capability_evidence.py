@@ -152,10 +152,6 @@ def validate_body(root: Path, body: str) -> None:
             "Catalog snapshot cannot be 不适用 when Capability ID is applicable",
         )
         _require(
-            not _is_not_applicable_with_reason(mapping_value),
-            "UI mapping cannot be 不适用 when Capability ID is applicable",
-        )
-        _require(
             not _is_not_applicable_with_reason(adapter_value),
             "cross-adapter evidence cannot be 不适用 when Capability ID is applicable",
         )
@@ -189,7 +185,19 @@ def validate_body(root: Path, body: str) -> None:
             "cross-adapter evidence must start with PASS/通过 after an explicit separator, or use '不适用；原因'",
         )
 
-    if not _is_not_applicable_with_reason(mapping_value):
+    if _is_not_applicable_with_reason(mapping_value):
+        if not capability_is_na:
+            unsupported_ui = sorted(
+                capability_id
+                for capability_id in referenced
+                if catalog_by_id[capability_id].get("exposure", {}).get("ui")
+                in {"active", "derived"}
+            )
+            _require(
+                not unsupported_ui,
+                f"UI mapping N/A is not supported by capability metadata for: {unsupported_ui}",
+            )
+    else:
         referenced_mappings = _extract_unique(MAPPING_RE, mapping_value)
         _require(bool(referenced_mappings), "UI mapping must list mapping ids or '不适用；原因'")
         unknown_mappings = sorted(referenced_mappings - mapping_ids)

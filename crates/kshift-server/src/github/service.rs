@@ -1,13 +1,15 @@
 use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
 
 use chrono::{DateTime, Utc};
-use contract::{v1, ApiError, GitHubService};
+use contract::{operation_to_proto, parse_github_mutation, v1, ApiError, GitHubService};
+use domain::github_write::{GitHubMutation, GitHubOperation};
 use domain::integration::{
     compute_freshness, GitHubConnectionState, GitHubEffectiveAccess, GitHubFreshness,
     GitHubObjectKind, GitHubPermissionDecision, GitHubPermissionReason,
 };
 use futures_util::Stream;
 use prost::Message;
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -29,6 +31,7 @@ use super::{
     repository::{self, BindingRecord, GitHubRepositoryPageData, ObjectRecord},
     secret::SecretResolver,
     sync_worker::InstallationTokenSource,
+    write_repository::{self, SubmitOperation},
 };
 
 const PERMISSION_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
@@ -670,7 +673,9 @@ impl GitHubService for GitHubApi {
             .as_deref()
             .unwrap_or("0")
             .parse::<i64>()
-            .map_err(|_| {
+            .ok()
+            .filter(|offset| *offset >= 0)
+            .ok_or_else(|| {
                 ApiError::InvalidArgument("page_token is invalid".to_owned()).to_status()
             })?;
         let kinds = input
@@ -982,11 +987,301 @@ impl GitHubService for GitHubApi {
         });
         Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
     }
+
+    async fn submit_git_hub_mutation(
+        &self,
+        request: Request<v1::SubmitGitHubMutationRequest>,
+    ) -> Result<Response<v1::SubmitGitHubMutationResponse>, Status> {
+        self.require_writes_enabled()?;
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        let input = request.into_inner();
+        let project_id = parse_uuid(&input.project_id)?;
+        let binding_id = parse_uuid(&input.binding_id)?;
+        let client_id = parse_uuid(&input.client_id)?;
+        let command_id = parse_uuid(&input.command_id)?;
+        let mutation = parse_github_mutation(
+            input
+                .mutation
+                .ok_or_else(|| ApiError::InvalidArgument("mutation is required".to_owned()))
+                .map_err(|error| error.to_status())?,
+        )
+        .map_err(|e| e.to_status())?;
+        let (binding, _connection, _permission) = self
+            .authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Write)
+            .await
+            .map_err(|e| e.to_status())?;
+        if let Some(expected_revision) = input.expected_projection_revision {
+            if expected_revision != binding.projection_revision {
+                return Err(ApiError::Conflict {
+                    current_revision: Some(binding.projection_revision),
+                    entity_id: Some(binding.id),
+                    current_entity_version: Some(binding.version),
+                }
+                .to_status());
+            }
+        }
+        let expected_source_version = expected_source_version(&mutation);
+        if let Some(target_object_id) = mutation.target_object_id() {
+            let target = repository::load_object(&self.pool, project_id, target_object_id)
+                .await
+                .map_err(|e| e.to_status())?;
+            if target.binding_id != binding_id {
+                return Err(ApiError::PermissionDenied.to_status());
+            }
+            let target_kind = domain::integration::GitHubObjectKind::parse(&target.kind)
+                .ok_or_else(|| ApiError::Internal.to_status())?;
+            if !mutation.accepts_target_kind(target_kind) {
+                return Err(ApiError::InvalidArgument(
+                    "GitHub mutation does not support the target object kind".to_owned(),
+                )
+                .to_status());
+            }
+            if expected_source_version
+                .as_deref()
+                .is_some_and(|expected| expected != target.source_version)
+            {
+                return Err(ApiError::Conflict {
+                    current_revision: Some(binding.projection_revision),
+                    entity_id: Some(target.id),
+                    current_entity_version: None,
+                }
+                .to_status());
+            }
+        }
+        let payload = serde_json::to_vec(&mutation).map_err(|_| ApiError::Internal.to_status())?;
+        let operation = write_repository::submit_operation(
+            &self.pool,
+            SubmitOperation {
+                client_id,
+                command_id,
+                project_id,
+                binding_id,
+                actor_id: actor.id,
+                mutation: &mutation,
+                request_payload: &payload,
+                request_summary: mutation_summary(&mutation),
+                expected_projection_revision: input.expected_projection_revision,
+                expected_source_version,
+                target_object_id: mutation.target_object_id(),
+                retention_days: self.retention_days(),
+            },
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::SubmitGitHubMutationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
+
+    async fn get_git_hub_operation(
+        &self,
+        request: Request<v1::GetGitHubOperationRequest>,
+    ) -> Result<Response<v1::GetGitHubOperationResponse>, Status> {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        let input = request.into_inner();
+        let project_id = parse_uuid(&input.project_id)?;
+        let operation_id = parse_uuid(&input.operation_id)?;
+        repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let operation = write_repository::load_operation(&self.pool, project_id, operation_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::GetGitHubOperationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
+
+    async fn list_git_hub_operations(
+        &self,
+        request: Request<v1::ListGitHubOperationsRequest>,
+    ) -> Result<Response<v1::ListGitHubOperationsResponse>, Status> {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        let input = request.into_inner();
+        let project_id = parse_uuid(&input.project_id)?;
+        let binding_id = input.binding_id.as_deref().map(parse_uuid).transpose()?;
+        repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let limit = page_size(input.page_size);
+        let offset = input
+            .page_token
+            .as_deref()
+            .unwrap_or("0")
+            .parse::<i64>()
+            .ok()
+            .filter(|offset| *offset >= 0)
+            .ok_or_else(|| {
+                ApiError::InvalidArgument("page_token is invalid".to_owned()).to_status()
+            })?;
+        let operations = write_repository::list_operations(
+            &self.pool,
+            project_id,
+            binding_id,
+            i64::from(limit),
+            offset,
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::ListGitHubOperationsResponse {
+            operations: operations.iter().map(operation_to_proto).collect(),
+            next_page_token: (operations.len() == limit as usize)
+                .then(|| (offset + i64::from(limit)).to_string()),
+        }))
+    }
+
+    async fn reconcile_git_hub_operation(
+        &self,
+        request: Request<v1::ReconcileGitHubOperationRequest>,
+    ) -> Result<Response<v1::ReconcileGitHubOperationResponse>, Status> {
+        self.require_writes_enabled()?;
+        let (project_id, operation) = self.authorize_operation_action(request, false).await?;
+        let operation = write_repository::request_reconcile(
+            &self.pool,
+            project_id,
+            operation.id,
+            self.retention_days(),
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::ReconcileGitHubOperationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
+
+    async fn retry_git_hub_operation(
+        &self,
+        request: Request<v1::RetryGitHubOperationRequest>,
+    ) -> Result<Response<v1::RetryGitHubOperationResponse>, Status> {
+        self.require_writes_enabled()?;
+        let (project_id, operation) = self.authorize_operation_action(request, false).await?;
+        let operation = write_repository::retry_operation(
+            &self.pool,
+            project_id,
+            operation.id,
+            self.retention_days(),
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::RetryGitHubOperationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
+
+    async fn abandon_git_hub_operation(
+        &self,
+        request: Request<v1::AbandonGitHubOperationRequest>,
+    ) -> Result<Response<v1::AbandonGitHubOperationResponse>, Status> {
+        let input = request.get_ref();
+        let reason = input.reason.clone();
+        let (project_id, operation) = self.authorize_operation_action(request, true).await?;
+        let operation = write_repository::abandon_operation(
+            &self.pool,
+            project_id,
+            operation.id,
+            &reason,
+            self.retention_days(),
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::AbandonGitHubOperationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
 }
 
 impl GitHubApi {
     fn retention_days(&self) -> i32 {
         7
+    }
+
+    #[allow(clippy::result_large_err)]
+    fn require_writes_enabled(&self) -> Result<(), Status> {
+        if self.config.writes_enabled {
+            Ok(())
+        } else {
+            Err(ApiError::Unsupported(
+                "GitHub write actions are disabled by server configuration".to_owned(),
+            )
+            .to_status())
+        }
+    }
+
+    #[allow(clippy::result_large_err)]
+    async fn authorize_operation_action<T>(
+        &self,
+        request: Request<T>,
+        abandon: bool,
+    ) -> Result<(Uuid, GitHubOperation), Status>
+    where
+        T: OperationRequest,
+    {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        let (project_id, operation_id) = request.into_inner().operation_ids()?;
+        let operation = write_repository::load_operation(&self.pool, project_id, operation_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let role = repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        if !role.can_write() {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
+        if !abandon {
+            self.authorize_binding(
+                &actor,
+                project_id,
+                operation.binding_id,
+                GitHubEffectiveAccess::Write,
+            )
+            .await
+            .map_err(|e| e.to_status())?;
+        }
+        Ok((project_id, operation))
+    }
+}
+
+#[allow(clippy::result_large_err)]
+trait OperationRequest {
+    fn operation_ids(self) -> Result<(Uuid, Uuid), Status>;
+}
+
+impl OperationRequest for v1::ReconcileGitHubOperationRequest {
+    fn operation_ids(self) -> Result<(Uuid, Uuid), Status> {
+        Ok((
+            parse_uuid(&self.project_id)?,
+            parse_uuid(&self.operation_id)?,
+        ))
+    }
+}
+
+impl OperationRequest for v1::RetryGitHubOperationRequest {
+    fn operation_ids(self) -> Result<(Uuid, Uuid), Status> {
+        Ok((
+            parse_uuid(&self.project_id)?,
+            parse_uuid(&self.operation_id)?,
+        ))
+    }
+}
+
+impl OperationRequest for v1::AbandonGitHubOperationRequest {
+    fn operation_ids(self) -> Result<(Uuid, Uuid), Status> {
+        Ok((
+            parse_uuid(&self.project_id)?,
+            parse_uuid(&self.operation_id)?,
+        ))
     }
 }
 
@@ -1060,6 +1355,115 @@ fn effective_freshness(
                 .unwrap_or_else(|_| chrono::Duration::minutes(10)),
         )
     })
+}
+
+fn expected_source_version(mutation: &GitHubMutation) -> Option<String> {
+    match mutation {
+        GitHubMutation::AddComment {
+            expected_source_version,
+            ..
+        }
+        | GitHubMutation::SetLabels {
+            expected_source_version,
+            ..
+        }
+        | GitHubMutation::SetAssignees {
+            expected_source_version,
+            ..
+        }
+        | GitHubMutation::SetMilestone {
+            expected_source_version,
+            ..
+        }
+        | GitHubMutation::SetState {
+            expected_source_version,
+            ..
+        } => Some(expected_source_version.clone()),
+        _ => None,
+    }
+}
+
+fn mutation_summary(mutation: &GitHubMutation) -> serde_json::Value {
+    let mut summary = serde_json::json!({
+        "kind": mutation.kind().as_str(),
+        "target_object_id": mutation.target_object_id(),
+    });
+    let object = summary.as_object_mut().expect("summary must be object");
+    match mutation {
+        GitHubMutation::CreateIssue {
+            title,
+            body_markdown,
+            labels,
+            assignee_logins,
+            milestone_number,
+        } => {
+            object.insert("title".to_owned(), serde_json::json!(title));
+            object.insert(
+                "body_sha256".to_owned(),
+                serde_json::json!(hex::encode(Sha256::digest(body_markdown.as_bytes()))),
+            );
+            object.insert("labels".to_owned(), serde_json::json!(labels));
+            object.insert("assignees".to_owned(), serde_json::json!(assignee_logins));
+            object.insert(
+                "milestone_number".to_owned(),
+                serde_json::json!(milestone_number),
+            );
+        }
+        GitHubMutation::CreateDiscussion {
+            category_id,
+            title,
+            body_markdown,
+        } => {
+            object.insert("category_id".to_owned(), serde_json::json!(category_id));
+            object.insert("title".to_owned(), serde_json::json!(title));
+            object.insert(
+                "body_sha256".to_owned(),
+                serde_json::json!(hex::encode(Sha256::digest(body_markdown.as_bytes()))),
+            );
+        }
+        GitHubMutation::AddComment { body_markdown, .. } => {
+            object.insert(
+                "body_sha256".to_owned(),
+                serde_json::json!(hex::encode(Sha256::digest(body_markdown.as_bytes()))),
+            );
+        }
+        GitHubMutation::SetLabels { labels, .. } => {
+            object.insert("labels".to_owned(), serde_json::json!(labels));
+        }
+        GitHubMutation::SetAssignees {
+            assignee_logins, ..
+        } => {
+            object.insert("assignees".to_owned(), serde_json::json!(assignee_logins));
+        }
+        GitHubMutation::SetMilestone {
+            milestone_number, ..
+        } => {
+            object.insert(
+                "milestone_number".to_owned(),
+                serde_json::json!(milestone_number),
+            );
+        }
+        GitHubMutation::SetState { state, .. } => {
+            object.insert("state".to_owned(), serde_json::json!(state.as_str()));
+        }
+        GitHubMutation::CreatePullRequest {
+            title,
+            body_markdown,
+            head_ref,
+            base_ref,
+            draft,
+        } => {
+            object.insert("title".to_owned(), serde_json::json!(title));
+            object.insert(
+                "body_sha256".to_owned(),
+                serde_json::json!(hex::encode(Sha256::digest(body_markdown.as_bytes()))),
+            );
+            object.insert("head_ref".to_owned(), serde_json::json!(head_ref));
+            object.insert("base_ref".to_owned(), serde_json::json!(base_ref));
+            object.insert("draft".to_owned(), serde_json::json!(draft));
+        }
+    }
+    summary
 }
 
 #[allow(clippy::result_large_err)]

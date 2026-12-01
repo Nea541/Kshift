@@ -10,6 +10,7 @@
 mod buffer;
 mod command;
 mod error;
+mod github;
 mod queue;
 mod registry;
 

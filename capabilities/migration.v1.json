@@ -11,6 +11,97 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "github.comment.create",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.discussion.create",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.issue.create",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.issue.set_assignees",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.issue.set_labels",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.issue.set_milestone",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.issue.set_state",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.operation.abandon",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.operation.get",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.operation.list",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.operation.reconcile",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.operation.retry",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.pull_request.create",
+      "state": "active",
+      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "mindmap.get",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",

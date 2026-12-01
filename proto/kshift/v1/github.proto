@@ -345,6 +345,215 @@ message WatchGitHubChangesResponse {
   }
 }
 
+// GitHubOperationState distinguishes durable pending work from confirmed,
+// failed, and possibly-applied unknown provider results.
+enum GitHubOperationState {
+  GIT_HUB_OPERATION_STATE_UNSPECIFIED = 0;
+  GIT_HUB_OPERATION_STATE_PENDING = 1;
+  GIT_HUB_OPERATION_STATE_CONFIRMED = 2;
+  GIT_HUB_OPERATION_STATE_FAILED = 3;
+  GIT_HUB_OPERATION_STATE_UNKNOWN = 4;
+}
+
+// GitHubMutationKind identifies one supported outbound operation.
+enum GitHubMutationKind {
+  GIT_HUB_MUTATION_KIND_UNSPECIFIED = 0;
+  GIT_HUB_MUTATION_KIND_CREATE_ISSUE = 1;
+  GIT_HUB_MUTATION_KIND_CREATE_DISCUSSION = 2;
+  GIT_HUB_MUTATION_KIND_ADD_COMMENT = 3;
+  GIT_HUB_MUTATION_KIND_SET_LABELS = 4;
+  GIT_HUB_MUTATION_KIND_SET_ASSIGNEES = 5;
+  GIT_HUB_MUTATION_KIND_SET_MILESTONE = 6;
+  GIT_HUB_MUTATION_KIND_SET_STATE = 7;
+  GIT_HUB_MUTATION_KIND_CREATE_PULL_REQUEST = 8;
+}
+
+// GitHubIssueState is the only state mutation exposed by v1.
+enum GitHubIssueState {
+  GIT_HUB_ISSUE_STATE_UNSPECIFIED = 0;
+  GIT_HUB_ISSUE_STATE_OPEN = 1;
+  GIT_HUB_ISSUE_STATE_CLOSED = 2;
+}
+
+// GitHubOperationErrorClass is stable, sanitized failure classification.
+enum GitHubOperationErrorClass {
+  GIT_HUB_OPERATION_ERROR_CLASS_UNSPECIFIED = 0;
+  GIT_HUB_OPERATION_ERROR_CLASS_PERMISSION_DENIED = 1;
+  GIT_HUB_OPERATION_ERROR_CLASS_AUTHORIZATION_REQUIRED = 2;
+  GIT_HUB_OPERATION_ERROR_CLASS_RATE_LIMITED = 3;
+  GIT_HUB_OPERATION_ERROR_CLASS_TRANSIENT = 4;
+  GIT_HUB_OPERATION_ERROR_CLASS_VALIDATION = 5;
+  GIT_HUB_OPERATION_ERROR_CLASS_CONFLICT = 6;
+  GIT_HUB_OPERATION_ERROR_CLASS_AMBIGUOUS = 7;
+  GIT_HUB_OPERATION_ERROR_CLASS_INVALID_RESPONSE = 8;
+  GIT_HUB_OPERATION_ERROR_CLASS_UNKNOWN = 9;
+  GIT_HUB_OPERATION_ERROR_CLASS_ABANDONED = 10;
+}
+
+message GitHubCreateIssueMutation {
+  string title = 1;
+  string body_markdown = 2;
+  repeated string labels = 3;
+  repeated string assignee_logins = 4;
+  optional int64 milestone_number = 5;
+}
+
+message GitHubCreateDiscussionMutation {
+  string category_id = 1;
+  string title = 2;
+  string body_markdown = 3;
+}
+
+message GitHubAddCommentMutation {
+  string target_object_id = 1;
+  string body_markdown = 2;
+  string expected_source_version = 3;
+}
+
+message GitHubSetLabelsMutation {
+  string target_object_id = 1;
+  string expected_source_version = 2;
+  repeated string labels = 3;
+}
+
+message GitHubSetAssigneesMutation {
+  string target_object_id = 1;
+  string expected_source_version = 2;
+  repeated string assignee_logins = 3;
+}
+
+message GitHubSetMilestoneMutation {
+  string target_object_id = 1;
+  string expected_source_version = 2;
+  optional int64 milestone_number = 3;
+}
+
+message GitHubSetStateMutation {
+  string target_object_id = 1;
+  string expected_source_version = 2;
+  GitHubIssueState state = 3;
+}
+
+message GitHubCreatePullRequestMutation {
+  string title = 1;
+  string body_markdown = 2;
+  string head_ref = 3;
+  string base_ref = 4;
+  bool draft = 5;
+}
+
+// GitHubMutation is one typed outbound intent.
+message GitHubMutation {
+  oneof mutation {
+    GitHubCreateIssueMutation create_issue = 1;
+    GitHubCreateDiscussionMutation create_discussion = 2;
+    GitHubAddCommentMutation add_comment = 3;
+    GitHubSetLabelsMutation set_labels = 4;
+    GitHubSetAssigneesMutation set_assignees = 5;
+    GitHubSetMilestoneMutation set_milestone = 6;
+    GitHubSetStateMutation set_state = 7;
+    GitHubCreatePullRequestMutation create_pull_request = 8;
+  }
+}
+
+// GitHubOperationResult is populated only after provider confirmation.
+message GitHubOperationResult {
+  string external_object_id = 1;
+  optional uint64 external_number = 2;
+  string source_url = 3;
+  string source_version = 4;
+  string summary_json = 5;
+  string response_sha256 = 6;
+}
+
+// GitHubOperation is the durable state exposed to clients.
+message GitHubOperation {
+  string operation_id = 1;
+  string command_id = 2;
+  string project_id = 3;
+  string binding_id = 4;
+  GitHubMutationKind kind = 5;
+  GitHubOperationState state = 6;
+  optional string target_object_id = 7;
+  optional uint64 expected_projection_revision = 8;
+  optional string expected_source_version = 9;
+  string request_summary_json = 10;
+  uint32 attempt_count = 11;
+  bool retryable = 12;
+  bool requires_reconciliation = 13;
+  optional GitHubOperationErrorClass error_class = 14;
+  optional string error_message = 15;
+  GitHubOperationResult result = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  optional google.protobuf.Timestamp completed_at = 19;
+  optional int64 github_actor_id = 20;
+  optional string github_actor_login = 21;
+}
+
+// SubmitGitHubMutationRequest is idempotent by (client_id, command_id).
+message SubmitGitHubMutationRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string project_id = 3;
+  string binding_id = 4;
+  optional uint64 expected_projection_revision = 5;
+  GitHubMutation mutation = 6;
+}
+
+message SubmitGitHubMutationResponse {
+  GitHubOperation operation = 1;
+}
+
+message GetGitHubOperationRequest {
+  string project_id = 1;
+  string operation_id = 2;
+}
+
+message GetGitHubOperationResponse {
+  GitHubOperation operation = 1;
+}
+
+message ListGitHubOperationsRequest {
+  string project_id = 1;
+  optional string binding_id = 2;
+  uint32 page_size = 3;
+  optional string page_token = 4;
+}
+
+message ListGitHubOperationsResponse {
+  repeated GitHubOperation operations = 1;
+  optional string next_page_token = 2;
+}
+
+message ReconcileGitHubOperationRequest {
+  string project_id = 1;
+  string operation_id = 2;
+}
+
+message ReconcileGitHubOperationResponse {
+  GitHubOperation operation = 1;
+}
+
+message RetryGitHubOperationRequest {
+  string project_id = 1;
+  string operation_id = 2;
+}
+
+message RetryGitHubOperationResponse {
+  GitHubOperation operation = 1;
+}
+
+message AbandonGitHubOperationRequest {
+  string project_id = 1;
+  string operation_id = 2;
+  string reason = 3;
+}
+
+message AbandonGitHubOperationResponse {
+  GitHubOperation operation = 1;
+}
+
 // GitHubService exposes the read-only GitHub integration surface for #228.
 service GitHubService {
   rpc ConfigureGitHubConnection(ConfigureGitHubConnectionRequest) returns (ConfigureGitHubConnectionResponse);
@@ -357,4 +566,10 @@ service GitHubService {
   rpc GetGitHubSyncStatus(GetGitHubSyncStatusRequest) returns (GetGitHubSyncStatusResponse);
   rpc TriggerGitHubReconcile(TriggerGitHubReconcileRequest) returns (TriggerGitHubReconcileResponse);
   rpc WatchGitHubChanges(WatchGitHubChangesRequest) returns (stream WatchGitHubChangesResponse);
+  rpc SubmitGitHubMutation(SubmitGitHubMutationRequest) returns (SubmitGitHubMutationResponse);
+  rpc GetGitHubOperation(GetGitHubOperationRequest) returns (GetGitHubOperationResponse);
+  rpc ListGitHubOperations(ListGitHubOperationsRequest) returns (ListGitHubOperationsResponse);
+  rpc ReconcileGitHubOperation(ReconcileGitHubOperationRequest) returns (ReconcileGitHubOperationResponse);
+  rpc RetryGitHubOperation(RetryGitHubOperationRequest) returns (RetryGitHubOperationResponse);
+  rpc AbandonGitHubOperation(AbandonGitHubOperationRequest) returns (AbandonGitHubOperationResponse);
 }

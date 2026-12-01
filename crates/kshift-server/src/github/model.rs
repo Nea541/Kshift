@@ -1,5 +1,8 @@
 use chrono::{DateTime, Utc};
-use domain::integration::{GitHubEffectiveAccess, GitHubObjectKind, GitHubSyncErrorClass};
+use domain::{
+    github_write::{GitHubMutation, GitHubOperationErrorClass, GitHubOperationResult},
+    integration::{GitHubEffectiveAccess, GitHubObjectKind, GitHubSyncErrorClass},
+};
 use serde::{Deserialize, Serialize};
 
 use super::secret::SecretValue;
@@ -201,6 +204,68 @@ pub struct GitHubFetchError {
     pub rate_limit_remaining: Option<i32>,
     pub request_id: Option<String>,
     pub message: String,
+}
+
+/// Target projection metadata resolved before a write or reconciliation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GitHubWriteTarget {
+    pub object_id: uuid::Uuid,
+    pub kind: GitHubObjectKind,
+    pub external_object_id: String,
+    pub number: Option<u64>,
+    pub source_version: String,
+    pub source_url: String,
+}
+
+/// One outbound mutation request passed to the provider adapter.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GitHubWriteRequest {
+    pub operation_id: uuid::Uuid,
+    pub full_name: String,
+    pub repository_id: i64,
+    pub repository_node_id: String,
+    pub target: Option<GitHubWriteTarget>,
+    pub mutation: GitHubMutation,
+    pub operation_marker: String,
+}
+
+/// Provider result for a write attempt or reconciliation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum GitHubWriteOutcome {
+    Confirmed(GitHubOperationResult),
+    Rejected(GitHubWriteFailure),
+    Unknown(GitHubWriteFailure),
+}
+
+/// Sanitized provider failure or ambiguity details.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GitHubWriteFailure {
+    pub class: GitHubOperationErrorClass,
+    pub http_status: Option<u16>,
+    pub github_request_id: Option<String>,
+    pub retry_after_seconds: Option<u32>,
+    pub rate_limit_reset_at: Option<DateTime<Utc>>,
+    pub message: String,
+    pub retryable: bool,
+    pub response_sha256: Option<[u8; 32]>,
+}
+
+/// Mockable GitHub mutation adapter.
+#[async_trait::async_trait]
+pub trait GitHubWriteSource: Send + Sync {
+    async fn execute_write(
+        &self,
+        config: &GitHubRemoteConfig,
+        credentials: &GitHubCredentials,
+        request: GitHubWriteRequest,
+    ) -> GitHubWriteOutcome;
+
+    async fn reconcile_write(
+        &self,
+        config: &GitHubRemoteConfig,
+        credentials: &GitHubCredentials,
+        request: GitHubWriteRequest,
+    ) -> GitHubWriteOutcome;
 }
 
 impl GitHubFetchError {

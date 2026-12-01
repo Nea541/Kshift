@@ -50,22 +50,37 @@ async fn serve() -> anyhow::Result<()> {
         shutdown.clone(),
     );
     let retention_task = retention::spawn(pool.clone(), shutdown.clone());
-    let github_task = if config.github.enabled {
+    let (github_task, github_write_task) = if config.github.enabled {
         let source = std::sync::Arc::new(kshift_server::github::ReqwestGitHubSource::new(
             config.github.request_timeout,
             config.github.max_concurrent_requests,
             &config.github.user_agent,
         )?);
         let secrets = kshift_server::github::secret::server_secret_resolver()?;
-        Some(kshift_server::github::spawn(
+        let sync_source: std::sync::Arc<dyn kshift_server::github::model::GitHubSource> =
+            source.clone();
+        let write_source: std::sync::Arc<dyn kshift_server::github::model::GitHubWriteSource> =
+            source.clone();
+        let sync_task = kshift_server::github::spawn(
             pool.clone(),
-            source,
-            secrets,
+            sync_source.clone(),
+            secrets.clone(),
             config.github.clone(),
             shutdown.clone(),
-        ))
+        );
+        let write_task = config.github.writes_enabled.then(|| {
+            kshift_server::github::write_worker::spawn(
+                pool.clone(),
+                write_source,
+                sync_source,
+                secrets,
+                config.github.clone(),
+                shutdown.clone(),
+            )
+        });
+        (Some(sync_task), write_task)
     } else {
-        None
+        (None, None)
     };
     let signal_task = tokio::spawn(shutdown_signal(shutdown.clone()));
 
@@ -77,6 +92,9 @@ async fn serve() -> anyhow::Result<()> {
     let _ = retention_task.await;
     if let Some(github_task) = github_task {
         let _ = github_task.await;
+    }
+    if let Some(github_write_task) = github_write_task {
+        let _ = github_write_task.await;
     }
     pool.close().await;
     server_result

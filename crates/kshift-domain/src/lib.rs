@@ -1,5 +1,6 @@
 //! Pure Kshift business types and invariants. This crate performs no I/O.
 
+pub mod github_write;
 pub mod integration;
 
 use std::str::FromStr;

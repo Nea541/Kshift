@@ -1076,6 +1076,7 @@ name = "kshift-contract"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "hex",
  "kshift-core",
  "kshift-domain",
  "prost",
@@ -1125,6 +1126,7 @@ dependencies = [
  "kshift-contract",
  "kshift-core",
  "kshift-domain",
+ "prost-types",
  "serde",
  "serde_json",
  "tokio",

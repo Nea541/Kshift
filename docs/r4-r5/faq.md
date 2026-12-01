@@ -3,7 +3,7 @@ slug: "/docs/r4-r5/faq"
 title: "R4/R5 FAQ"
 type: "reference"
 status: "review"
-updated: "2026-11-13"
+updated: "2026-12-01"
 keywords:
   - 运维
   - 发布
@@ -61,3 +61,19 @@ Kshift 使用项目角色、用户 GitHub repository permission 和 App installa
 ## GitHub 超时后为什么没有立刻显示成功？
 
 GitHub 原文和投影会保留最后成功时间并显示 freshness。连接失效、权限撤销或对账失败分别进入 `unauthorized`、`stale` 或 `error`，不会把旧数据伪装成 fresh。完整对账未完成时也不会删除未扫描对象。
+
+## 如何启用 GitHub 写入？
+
+必须同时设置 `KSHIFT_GITHUB_ENABLED=true` 和 `KSHIFT_GITHUB_WRITE_ENABLED=true`，并确保 Kshift 用户、GitHub App installation 和用户 GitHub 授权都有目标 repository 的写权限。只设置写入开关会在启动时被拒绝；UI 入口仍由后续 UI 集成 Issue 提供。
+
+## 为什么 GitHub 写入显示 unknown，而不是 failed？
+
+timeout、5xx 或损坏响应发生时，GitHub 可能已经执行了写入。Kshift 不会自动重复创建 Issue、Discussion、comment 或 PR。请先执行 reconcile；如果确认无法恢复且业务不再需要该操作，再显式 abandon。403 才算明确的 permission failure，429 会按 rate limit 时间重试。
+
+## 哪些 GitHub 写入被支持？
+
+支持创建 Issue/Discussion、comment、替换 label/assignee、设置 milestone、close/reopen Issue，以及从已有分支创建 PR。Merge、删除对象或仓库、branch create/rewrite、force push、权限和 App 设置写入不在 v1 范围内。
+
+## GitHub 写入审计会保存正文或 token 吗？
+
+不会。审计保存 bounded 请求摘要、body SHA-256、Kshift/GitHub actor、结果 identity、response digest 和稳定错误分类。token、完整 body、raw webhook 和 operation payload 不进入审计。

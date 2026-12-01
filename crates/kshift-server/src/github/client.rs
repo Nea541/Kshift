@@ -37,8 +37,8 @@ const MAX_COMMIT_FILES: usize = 300;
 /// Concrete GitHub HTTP source used by the outbound synchronization worker.
 #[derive(Clone)]
 pub struct ReqwestGitHubSource {
-    client: Client,
-    request_slots: Arc<Semaphore>,
+    pub(super) client: Client,
+    pub(super) request_slots: Arc<Semaphore>,
 }
 
 impl std::fmt::Debug for ReqwestGitHubSource {

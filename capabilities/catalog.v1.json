@@ -201,6 +201,2494 @@
       }
     },
     {
+      "id": "github.comment.create",
+      "since": 1,
+      "summary": "Create one GitHub Issue or Discussion comment",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "add_comment"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "add_comment",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.discussion.create",
+      "since": 1,
+      "summary": "Create one GitHub Discussion",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "create_discussion"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "create_discussion",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.issue.create",
+      "since": 1,
+      "summary": "Create one GitHub Issue",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "create_issue"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "create_issue",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.issue.set_assignees",
+      "since": 1,
+      "summary": "Replace GitHub Issue or PR assignees",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "set_assignees"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "set_assignees",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.issue.set_labels",
+      "since": 1,
+      "summary": "Replace GitHub Issue or PR labels",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "set_labels"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "set_labels",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.issue.set_milestone",
+      "since": 1,
+      "summary": "Set or clear a GitHub Issue or PR milestone",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "set_milestone"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "set_milestone",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.issue.set_state",
+      "since": 1,
+      "summary": "Close or reopen a GitHub Issue",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "set_state"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "set_state",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.operation.abandon",
+      "since": 1,
+      "summary": "Abandon an unresolved GitHub operation without resend",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "operation_id",
+          "reason"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "AbandonGitHubOperation"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "abandon_github_operation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_abandon_github_operation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "operation_id",
+        "replay_guard": "state_transition"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.operation.get",
+      "since": 1,
+      "summary": "Read one durable GitHub operation",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "operation_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetGitHubOperation"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "get_github_operation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_github_operation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "github.operation.list",
+      "since": 1,
+      "summary": "List bounded durable GitHub operations",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "page_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListGitHubOperations"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "list_github_operations"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_github_operations"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "github.operation.reconcile",
+      "since": 1,
+      "summary": "Request read-only reconciliation for an unknown GitHub operation",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "operation_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ReconcileGitHubOperation"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "reconcile_github_operation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_reconcile_github_operation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "operation_id",
+        "replay_guard": "state_transition"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.operation.retry",
+      "since": 1,
+      "summary": "Retry a definite retryable GitHub operation failure",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "operation_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "RetryGitHubOperation"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "retry_github_operation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_retry_github_operation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "operation_id",
+        "replay_guard": "state_transition"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.pull_request.create",
+      "since": 1,
+      "summary": "Create a GitHub PR from existing branch refs",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "binding_id",
+          "mutation"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_projection_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "create_pull_request"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "operation"
+        ],
+        "properties": {
+          "operation": {
+            "type": "object",
+            "required": [
+              "operation_id",
+              "command_id",
+              "project_id",
+              "binding_id",
+              "kind",
+              "state",
+              "attempt_count",
+              "requires_reconciliation"
+            ],
+            "properties": {
+              "operation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "attempt_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "requires_reconciliation": {
+                "type": "boolean"
+              },
+              "error_class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error_message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "github_actor_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "github_actor_login": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "conflict": "refresh_operation",
+        "permission_denied": "request_access",
+        "unavailable": "retry",
+        "unknown": "reconcile"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SubmitGitHubMutation"
+        },
+        "command_variant": "create_pull_request",
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "submit_github_mutation"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_submit_github_mutation"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "client_id+command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
       "id": "mindmap.get",
       "since": 1,
       "summary": "Read the revision-pinned task graph as a bounded mind-map projection",
