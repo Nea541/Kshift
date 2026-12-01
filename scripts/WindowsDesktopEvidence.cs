@@ -32,6 +32,39 @@ public static class WindowsDesktopEvidence
         public uint PanningWidth, PanningHeight;
     }
 
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")]
+    private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
+    [DllImport("user32.dll")]
+    private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] byte[] pathBuffer,
+        ref uint modes, [Out] byte[] modeBuffer, IntPtr topology);
+
+    public static int LogicalMonitorCount() => GetSystemMetrics(80); // SM_CMONITORS
+    public static bool IsUserInteractive() => Environment.UserInteractive;
+
+    public static uint ActiveDisplayPathCount()
+    {
+        // Extended and cloned desktops can both drive multiple targets; SM_CMONITORS
+        // alone only counts logical monitors. Count actual active paths, not buffer capacity.
+        const uint OnlyActivePaths = 2;
+        const int InsufficientBuffer = 122;
+        // WinSDK wingdi.h: sizeof(DISPLAYCONFIG_PATH_INFO) / sizeof(DISPLAYCONFIG_MODE_INFO).
+        // Only the returned element count is used, so no payload decoding is necessary.
+        const int PathSize = 72, ModeSize = 64;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            int result = GetDisplayConfigBufferSizes(OnlyActivePaths, out uint paths, out uint modes);
+            if (result != 0) throw new Win32Exception(result, $"GetDisplayConfigBufferSizes returned {result}");
+            if (paths == 0) return 0;
+            result = QueryDisplayConfig(OnlyActivePaths, ref paths, new byte[checked(paths * PathSize)],
+                ref modes, new byte[checked(modes * ModeSize)], IntPtr.Zero);
+            if (result == 0) return paths;
+            if (result != InsufficientBuffer) throw new Win32Exception(result, $"QueryDisplayConfig returned {result}");
+        }
+        throw new Win32Exception(InsufficientBuffer, "Display topology changed during all active-path probes");
+    }
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")]

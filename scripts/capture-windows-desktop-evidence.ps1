@@ -13,8 +13,7 @@ $snapshot = Join-Path $appRoot "crates/kshift-windows/fixtures/snapshot.json"
 if (Test-Path $EvidenceDir) { throw "Use a new evidence directory: $EvidenceDir" }
 $outputDir = (New-Item -ItemType Directory -Path $EvidenceDir).FullName
 
-Add-Type -Path (Join-Path $PSScriptRoot "WindowsDesktopEvidence.cs")
-Add-Type -AssemblyName System.Drawing.Common
+Import-Module (Join-Path $PSScriptRoot "WindowsDesktopEvidence.psm1") -Scope Local
 
 function Get-CaptureViews {
     "schedule", "board", "calendar", "table", "editor"
@@ -61,7 +60,10 @@ function Set-EvidenceDisplaySize([int]$MinWidth, [int]$MinHeight) {
     foreach ($mode in ($modes | Sort-Object @{ Expression = { $_.Width * $_.Height } }, @{ Expression = { -[int]$_.Frequency } })) {
         $test = [WindowsDesktopEvidence]::TestMode($mode)
         $result = $null
-        if ($test -eq 0) { $result = [WindowsDesktopEvidence]::ApplyMode($mode) }
+        if ($test -eq 0) {
+            Assert-SingleDisplay
+            $result = [WindowsDesktopEvidence]::ApplyMode($mode)
+        }
         $evidence.displayAttempts.Add([ordered]@{
             widthPx = $mode.Width; heightPx = $mode.Height; frequencyHz = $mode.Frequency
             cdsTest = $test; changeDisplaySettings = $result
@@ -75,49 +77,20 @@ function Set-EvidenceDisplaySize([int]$MinWidth, [int]$MinHeight) {
     $evidence.displayAttempts.Add([ordered]@{ note = "No usable display mode for minimum ${MinWidth}x${MinHeight}." })
 }
 
-# Use the same Display Settings control a user would use. If it is unavailable (e.g. Server
-# images), report the failure. Never write DPI registry values or impersonate a monitor's DPI.
+function Assert-SingleDisplay {
+    $evidence.displayTopology.logicalMonitors = [WindowsDesktopEvidence]::LogicalMonitorCount()
+    $evidence.displayTopology.activePaths = $null
+    $evidence.displayTopology.activePaths = [WindowsDesktopEvidence]::ActiveDisplayPathCount()
+    $logical = $evidence.displayTopology.logicalMonitors
+    $paths = $evidence.displayTopology.activePaths
+    if ($logical -ne 1 -or $paths -ne 1) {
+        throw "Desktop capture requires exactly one active display (found $logical logical monitors, $paths active display paths); disable extra displays before retrying."
+    }
+}
+
 function Set-DesktopScale([int]$Percent) {
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    Start-Process "ms-settings:display"
-    $ao = [System.Windows.Automation.AutomationElement]
-    $scope = [System.Windows.Automation.TreeScope]
-    $sessionId = (Get-Process -Id $PID).SessionId
-    $combo = $null
-    for ($attempt = 0; $attempt -lt 12 -and -not $combo; $attempt++) {
-        Start-Sleep -Milliseconds 500
-        $settings = @(Get-Process -Name SystemSettings -ErrorAction SilentlyContinue |
-            Where-Object { $_.SessionId -eq $sessionId -and $_.MainWindowHandle -ne 0 })
-        foreach ($proc in $settings) {
-            $window = $ao::FromHandle($proc.MainWindowHandle)
-            $condition = [System.Windows.Automation.PropertyCondition]::new(
-                $ao::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
-            foreach ($candidate in $window.FindAll($scope::Descendants, $condition)) {
-                if ($candidate.Current.Name -match 'scale|size of text' -or $candidate.Current.AutomationId -match 'scal') {
-                    $combo = $candidate
-                    break
-                }
-            }
-            if ($combo) { break }
-        }
-    }
-    if (-not $combo) { throw "Display Settings did not expose an identifiable Scale combo box in this session" }
-
-    $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
-    $expand.Expand()
-    try {
-        $itemName = [System.Windows.Automation.PropertyCondition]::new($ao::NameProperty, "${Percent}%")
-        $itemType = [System.Windows.Automation.PropertyCondition]::new(
-            $ao::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
-        $itemCondition = [System.Windows.Automation.AndCondition]::new($itemName, $itemType)
-        $item = $combo.FindFirst($scope::Descendants, $itemCondition)
-        if (-not $item) { $item = $window.FindFirst($scope::Descendants, $itemCondition) }
-        if (-not $item) { throw "Display Settings did not expose the ${Percent}% scale option" }
-        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    } finally {
-        if ($expand.Current.ExpandCollapseState -eq "Expanded") { $expand.Collapse() }
-    }
-
+    Assert-SingleDisplay
+    Select-WindowsDesktopScale $Percent { Assert-SingleDisplay }
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         if ([WindowsDesktopEvidence]::PrimaryScale() -eq $Percent) { return }
         Start-Sleep -Milliseconds 500
@@ -127,26 +100,6 @@ function Set-DesktopScale([int]$Percent) {
 
 function Read-EvidenceLog([string]$Path) {
     return Get-Content -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
-}
-
-function Save-ClientFrame($Client, [string]$Path) {
-    $bitmap = [System.Drawing.Bitmap]::new($Client.Width, $Client.Height)
-    try {
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-        try {
-            $graphics.CopyFromScreen($Client.Left, $Client.Top, 0, 0, $bitmap.Size)
-        } finally { $graphics.Dispose() }
-
-        $colors = [System.Collections.Generic.HashSet[int]]::new()
-        for ($y = 8; $y -lt $bitmap.Height; $y += 13) {
-            for ($x = 8; $x -lt $bitmap.Width; $x += 13) {
-                [void]$colors.Add($bitmap.GetPixel($x, $y).ToArgb())
-            }
-        }
-        if ($colors.Count -lt 8) { throw "Client capture looks blank ($($colors.Count) sampled colors)" }
-        $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
-        return $colors.Count
-    } finally { $bitmap.Dispose() }
 }
 
 function Assert-FrameGeometry($Row, [ValidateSet(96,144)] [int]$TargetDpi) {
@@ -161,6 +114,7 @@ function Assert-FrameGeometry($Row, [ValidateSet(96,144)] [int]$TargetDpi) {
 }
 
 function Measure-ClientFrame([IntPtr]$Hwnd, $Row) {
+    Assert-SingleDisplay
     if (-not [WindowsDesktopEvidence]::IsWindowVisible($Hwnd)) { throw "App window is no longer visible" }
     $client = [WindowsDesktopEvidence]::ClientOnScreen($Hwnd)
     $frame = [WindowsDesktopEvidence]::Frame($Hwnd)
@@ -286,6 +240,12 @@ function Get-MissingCaptureViews($Captures, [ValidateSet(96,144)] [int]$TargetDp
 
 function Restore-DesktopDisplay($OriginalMode, $Evidence) {
     $restoration = $Evidence.displayRestoration
+    # Don't target the primary display or Settings if another output joined during capture.
+    try { Assert-SingleDisplay } catch {
+        $restoration.errors.Add("Restore topology: $($_.Exception.Message)")
+        $restoration.status = "failed"
+        return
+    }
     try { $Evidence.finalDisplayBeforeRestore = Get-DisplaySample } catch {
         $restoration.beforeReadError = $_.Exception.Message
     }
@@ -293,6 +253,7 @@ function Restore-DesktopDisplay($OriginalMode, $Evidence) {
         $expectedMode = Get-DisplayModeSample $OriginalMode
         $currentMode = Get-DisplayModeSample ([WindowsDesktopEvidence]::GetMode(-1))
         if (@(Compare-DisplaySample $expectedMode $currentMode).Count) {
+            Assert-SingleDisplay
             $result = [WindowsDesktopEvidence]::ApplyMode($OriginalMode)
             $Evidence.restoreDisplayMode = $result
             if ($result -ne 0) { throw "ChangeDisplaySettings returned $result" }
@@ -304,6 +265,7 @@ function Restore-DesktopDisplay($OriginalMode, $Evidence) {
         if ([WindowsDesktopEvidence]::PrimaryScale() -ne $initialScale) { Set-DesktopScale $initialScale }
     } catch { $restoration.errors.Add("Scale restore: $($_.Exception.Message)") }
     try {
+        Assert-SingleDisplay
         $Evidence.restoredDisplay = Get-DisplaySample
         foreach ($difference in (Compare-DisplaySample $Evidence.initialDisplay $Evidence.restoredDisplay)) {
             $restoration.errors.Add("Restore readback mismatch: $difference")
@@ -341,9 +303,10 @@ $evidence = [ordered]@{
     runner = [ordered]@{ environment = $env:RUNNER_ENVIRONMENT; os = $env:RUNNER_OS; arch = $env:RUNNER_ARCH; imageOS = $env:ImageOS; imageVersion = $env:ImageVersion }
     actions = [ordered]@{ runId = $env:GITHUB_RUN_ID; attempt = $env:GITHUB_RUN_ATTEMPT; ref = $env:GITHUB_REF; sha = $env:GITHUB_SHA }
     shellSessionId = (Get-Process -Id $PID).SessionId
-    userInteractive = [Environment]::UserInteractive
+    userInteractive = [WindowsDesktopEvidence]::IsUserInteractive()
     inputDesktopWin32Error = [WindowsDesktopEvidence]::InputDesktopError()
     captureMethod = "GDI CopyFromScreen of the visible client area (physical coordinates, Per-Monitor V2 capture thread)"
+    displayTopology = [ordered]@{ logicalMonitors = $null; activePaths = $null }
     displayAttempts = [Collections.Generic.List[object]]::new()
     captures = [Collections.Generic.List[object]]::new()
     displayRestoration = [ordered]@{ status = "not-attempted"; errors = [Collections.Generic.List[string]]::new() }
@@ -362,6 +325,7 @@ try {
         throw "The script is not running on an accessible interactive Windows desktop"
     }
     $priorDpiContext = [WindowsDesktopEvidence]::EnterPhysicalCoordinates()
+    Assert-SingleDisplay
     $originalMode = [WindowsDesktopEvidence]::GetMode(-1)
     $evidence.initialDisplay = Get-DisplaySample $originalMode
     $env:KSHIFT_SMOKE_SECONDS = "120" # watchdog only; capture normally closes the process first
