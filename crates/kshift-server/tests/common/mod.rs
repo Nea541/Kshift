@@ -21,6 +21,7 @@ pub struct TestDatabase {
     pub pool: PgPool,
     admin_url: String,
     database_name: String,
+    pub url: String,
 }
 
 impl TestDatabase {
@@ -68,6 +69,7 @@ impl TestDatabase {
             pool,
             admin_url,
             database_name,
+            url: config.url,
         })
     }
 

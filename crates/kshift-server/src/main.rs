@@ -31,6 +31,7 @@ async fn main() -> anyhow::Result<()> {
 async fn serve() -> anyhow::Result<()> {
     let config = kshift_server::config::ServerConfig::from_env()?;
     telemetry::init(&config.log_filter)?;
+    let auth = TokenAuthenticator::from_path(&config.auth_file)?;
     let pool = db::connect(&config.database).await?;
     let evidence = migration::verify(&pool).await?;
     tracing::info!(
@@ -41,7 +42,6 @@ async fn serve() -> anyhow::Result<()> {
         "database migration check passed"
     );
 
-    let auth = TokenAuthenticator::from_path(&config.auth_file)?;
     let notifications = NotificationHub::new(config.notification_channel_capacity);
     let shutdown = CancellationToken::new();
     let listener_task = kshift_server::notifications::spawn_listener(

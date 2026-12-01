@@ -91,33 +91,8 @@ printf '%s\n' '{"id":"11111111-1111-4111-8111-111111111111","display_name":"Kshi
   | cargo run -p kshift-server -- bootstrap-user
 ```
 
-5. 为每个用户签发独立的密码学安全随机 token，从 stdin 计算 SHA-256。以下占位值仅作演示，不得把真实 token 写进命令历史。
-
-```sh
-printf '%s\n' 'replace-with-a-random-token' \
-  | cargo run -p kshift-server -- hash-token
-```
-
-6. 创建 auth JSON 文件。
-
-```json
-{
-  "tokens": [
-    {
-      "sha256": "replace-with-hash-token-output",
-      "user_id": "11111111-1111-4111-8111-111111111111"
-    }
-  ]
-}
-```
-
-7. 让运行 server 的账户持有 auth 文件，并限制权限为 `0600`。核验属主和父目录写权限；轮换或撤销时替换 hash 文件并重启服务，详见 [KS-OPS](docs/specs/operations.md#4-安全与隐私)。
-
-```sh
-chmod 600 /absolute/path/to/kshift-auth.json
-```
-
-8. 启动 TLS server。
+5. 按[本地 bearer token 运行手册](docs/runbooks/local-bearer-tokens.md#首次发放)为每位用户单独生成并受控分发高熵 token，准备服务账户持有的 `0600` auth JSON 文件。不要在命令或终端中输入原始 token。
+6. 启动 TLS server（`KSHIFT_AUTH_FILE` 必须是安全目录下的绝对物理路径）。
 
 ```sh
 export KSHIFT_AUTH_FILE='/absolute/path/to/kshift-auth.json'
@@ -381,7 +356,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 - 客户端 token 只放在 gRPC `authorization: Bearer ...` metadata。
 - server 日志不记录 token、数据库 URL、密码或完整 command body。
 - auth 文件保存 token hash，不保存 raw token。
-- auth 文件须由服务账户持有，权限为 `0600`；父目录禁止非授权账户替换该文件。
+- auth 文件由服务账户持有、权限精确为 `0600`，只在进程启动时读取。轮换或撤销须停服、确认旧订阅断开、原子替换再启动；见[运行手册](docs/runbooks/local-bearer-tokens.md)。
 - server 默认拒绝无 TLS 启动。
 - FFI 释放后的 handle 返回明确错误。
 - FFI 不向 Swift 暴露 protobuf、tonic 或 SQLx 类型。

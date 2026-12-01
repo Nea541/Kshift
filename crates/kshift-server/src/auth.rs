@@ -1,4 +1,4 @@
-use std::{collections::HashSet, fs, path::Path};
+use std::{collections::HashSet, path::Path};
 
 use anyhow::{bail, Context};
 use contract::ApiError;
@@ -21,12 +21,12 @@ struct TokenEntry {
     user_id: Uuid,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 struct AuthFile {
     tokens: Vec<AuthFileEntry>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 struct AuthFileEntry {
     sha256: String,
     user_id: Uuid,
@@ -41,13 +41,13 @@ pub struct AuthenticatedUser {
 
 impl TokenAuthenticator {
     pub fn from_path(path: &Path) -> anyhow::Result<Self> {
-        reject_unsafe_permissions(path)?;
-        let bytes = fs::read(path)
-            .with_context(|| format!("failed to read auth file {}", path.display()))?;
+        let bytes = read_auth_file(path)?;
+        // A parse error can embed an input value. Never send it to the startup log.
         let file: AuthFile = serde_json::from_slice(&bytes)
-            .with_context(|| format!("failed to parse auth file {}", path.display()))?;
+            .map_err(|_| anyhow::anyhow!("failed to parse auth file {}", path.display()))?;
         let mut entries = Vec::with_capacity(file.tokens.len());
         let mut seen = HashSet::new();
+        let mut users = HashSet::new();
 
         for entry in file.tokens {
             let digest_bytes =
@@ -58,16 +58,16 @@ impl TokenAuthenticator {
             if !seen.insert(digest) {
                 bail!("auth file contains a duplicate token hash");
             }
+            if !users.insert(entry.user_id) {
+                bail!("auth file contains multiple tokens for one user");
+            }
             entries.push(TokenEntry {
                 digest,
                 user_id: entry.user_id,
             });
         }
 
-        if entries.is_empty() {
-            bail!("auth file must contain at least one token");
-        }
-
+        // An empty list intentionally denies all application credentials.
         Ok(Self { entries })
     }
 
@@ -163,22 +163,68 @@ fn bearer_token(metadata: &MetadataMap) -> Result<&str, ApiError> {
     Ok(token)
 }
 
-fn reject_unsafe_permissions(path: &Path) -> anyhow::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(path)
-            .with_context(|| format!("failed to stat auth file {}", path.display()))?
-            .permissions()
-            .mode();
-        if mode & 0o077 != 0 {
-            bail!(
-                "auth file {} must not be accessible by group or other users",
-                path.display()
-            );
-        }
+#[cfg(unix)]
+fn read_auth_file(path: &Path) -> anyhow::Result<Vec<u8>> {
+    use std::{fs::File, io::Read, os::unix::fs::MetadataExt, path::Component};
+
+    use rustix::{
+        fs::{open, openat, Mode, OFlags},
+        process::geteuid,
+    };
+
+    let owner = geteuid().as_raw();
+    let parent = path
+        .parent()
+        .context("auth file needs a parent directory")?;
+    let name = path.file_name().context("auth file needs a file name")?;
+    let mut components = parent.components();
+    if components.next() != Some(Component::RootDir) {
+        bail!("auth file path must be absolute");
     }
-    Ok(())
+    let directory_flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut directory = File::from(open("/", directory_flags, Mode::empty())?);
+    let check_directory = |directory: &File| -> anyhow::Result<()> {
+        let stat = directory.metadata()?;
+        if (stat.uid() != owner && stat.uid() != 0) || stat.mode() & 0o022 != 0 {
+            bail!("auth file parent directories must be owned by root or the service user and not writable by group or other users");
+        }
+        Ok(())
+    };
+    check_directory(&directory)?;
+    // Resolve one directory at a time without following symlinks. Validate and read the
+    // opened descriptors, so a stat/read race cannot substitute a different file.
+    for component in components {
+        let Component::Normal(part) = component else {
+            bail!("auth file path must not traverse parent directories with '..'");
+        };
+        directory = File::from(
+            openat(&directory, part, directory_flags, Mode::empty())
+                .context("failed to open auth file parent directory")?,
+        );
+        check_directory(&directory)?;
+    }
+    let mut file = File::from(
+        openat(
+            &directory,
+            name,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK,
+            Mode::empty(),
+        )
+        .context("failed to open auth file")?,
+    );
+    let stat = file.metadata().context("failed to inspect auth file")?;
+    if !stat.is_file() || stat.uid() != owner || stat.mode() & 0o7777 != 0o600 {
+        bail!("auth file must be a regular file owned by the service user with mode 0600");
+    }
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)
+        .context("failed to read auth file")?;
+    Ok(bytes)
+}
+
+#[cfg(not(unix))]
+fn read_auth_file(_path: &Path) -> anyhow::Result<Vec<u8>> {
+    bail!("auth file ownership and permissions require a Unix server")
 }
 
 #[cfg(test)]

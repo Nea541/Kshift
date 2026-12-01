@@ -12,7 +12,7 @@ use domain::{
     Change, ChangeEvent, Command, ProjectAuditEntry, ProjectMember, ProjectRole, ProjectSnapshot,
     ResetReason, Task, TaskPatch, TaskPriority, TaskStatus, SCHEMA_VERSION,
 };
-use futures_util::Stream;
+use futures_util::{Stream, StreamExt};
 use kshift_core::{
     PlanActorRole, PlanCommandEnvelope, PlanDepthSnapshot, PlanHistoryEntry, PlanProject, PlanTask,
     ReportRange, TaskDependency, PLAN_SCHEMA_VERSION,
@@ -351,6 +351,7 @@ impl KshiftApi {
         let (sender, receiver) = mpsc::channel(self.inner.settings.event_channel_capacity);
         let pool = self.inner.pool.clone();
         let shutdown = self.inner.shutdown.clone();
+        let stream_shutdown = shutdown.clone();
         let heartbeat_interval = self.inner.settings.heartbeat_interval;
         let batch_size = self.inner.settings.event_batch_size;
 
@@ -366,16 +367,15 @@ impl KshiftApi {
             ticker.tick().await;
 
             loop {
-                let page = match fetch_event_page(
-                    &pool,
-                    &actor,
-                    project_id,
-                    cursor,
-                    current_revision,
-                    batch_size,
-                )
-                .await
-                {
+                let result = tokio::select! {
+                    biased;
+                    _ = shutdown.cancelled() => return,
+                    _ = sender.closed() => return,
+                    result = fetch_event_page(
+                        &pool, &actor, project_id, cursor, current_revision, batch_size,
+                    ) => result,
+                };
+                let page = match result {
                     Ok(page) => page,
                     Err(error) => {
                         tracing::warn!(
@@ -455,7 +455,10 @@ impl KshiftApi {
             }
         });
 
-        Ok(Box::pin(ReceiverStream::new(receiver)))
+        // Stop the response even if events remain queued when the service is stopped.
+        Ok(Box::pin(
+            ReceiverStream::new(receiver).take_until(stream_shutdown.cancelled_owned()),
+        ))
     }
 }
 
