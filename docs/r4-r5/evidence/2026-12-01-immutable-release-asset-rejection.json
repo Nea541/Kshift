@@ -1,0 +1,292 @@
+{
+  "status": "passed",
+  "issue": 185,
+  "repository": "wyz541/Kshift",
+  "tested_at_utc": "2026-12-01",
+  "policy_preflight": {
+    "immutable_releases": {
+      "enabled": true,
+      "enforced_by_owner": false
+    },
+    "tag_ruleset": {
+      "id": 27386079,
+      "name": "Protect version tags",
+      "enforcement": "active",
+      "include": [
+        "refs/tags/v*"
+      ],
+      "exclude": [],
+      "rules": [
+        "deletion",
+        "update"
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never"
+    }
+  },
+  "controlled_release": {
+    "tag_name": "v0.1.0-preview.4",
+    "release_id": 458901464,
+    "draft": false,
+    "prerelease": true,
+    "immutable": true,
+    "published_at": "2026-11-26T03:17:54Z",
+    "target_asset": {
+      "id_before": 794126227,
+      "id_after": 794126227,
+      "name": "release-notes.md",
+      "size": 1838,
+      "sha256_before": "97eaf0a1a71f31ea533e09823b37141cdf47a6cbf4c2121b39125aefe6e9662f",
+      "sha256_after": "97eaf0a1a71f31ea533e09823b37141cdf47a6cbf4c2121b39125aefe6e9662f",
+      "updated_at_before": "2026-11-26T03:14:40Z",
+      "updated_at_after": "2026-11-26T03:14:40Z",
+      "unchanged": true
+    },
+    "probe": {
+      "command": "GH_DEBUG=api gh release upload v0.1.0-preview.4 <downloaded-release-notes.md> --repo wyz541/Kshift --clobber",
+      "started_at": "2026-12-01T06:36:41Z",
+      "finished_at": "2026-12-01T06:36:43Z",
+      "cli_exit_code": 1,
+      "http_status": 422,
+      "request_id": "D69F:197B8F:1164E43:1B8989C:6B0E6AFA",
+      "api_method": "DELETE",
+      "api_path": "/repos/wyz541/Kshift/releases/assets/794126227",
+      "error": "Cannot delete asset from an immutable release",
+      "cli_error": "HTTP 422: Validation Failed"
+    }
+  },
+  "stable_release": {
+    "tag_name": "v0.2.0",
+    "release_id": 460243980,
+    "draft": false,
+    "prerelease": false,
+    "immutable": true,
+    "published_at": "2026-11-27T06:39:24Z",
+    "asset_count": 14,
+    "all_assets_unchanged": true,
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "size": 1203,
+        "api_digest": "sha256:a9dba0da6b8ff3440d5af477af50ae4d2d56011b5b768f9f6c4569ac5eff6bde",
+        "sha256_before": "a9dba0da6b8ff3440d5af477af50ae4d2d56011b5b768f9f6c4569ac5eff6bde",
+        "sha256_after": "a9dba0da6b8ff3440d5af477af50ae4d2d56011b5b768f9f6c4569ac5eff6bde",
+        "updated_at": "2026-11-27T06:39:22Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-macos-arm64.dmg",
+        "size": 8225756,
+        "api_digest": "sha256:d9aa955b92f3571b8212c73d2f15eda6bc144f42c8c145be95c743e8ff14ffe5",
+        "sha256_before": "d9aa955b92f3571b8212c73d2f15eda6bc144f42c8c145be95c743e8ff14ffe5",
+        "sha256_after": "d9aa955b92f3571b8212c73d2f15eda6bc144f42c8c145be95c743e8ff14ffe5",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-macos-arm64.zip",
+        "size": 7237080,
+        "api_digest": "sha256:971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb",
+        "sha256_before": "971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb",
+        "sha256_after": "971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-macos-runtime-evidence.json",
+        "size": 3301,
+        "api_digest": "sha256:05260a4dd01c1dd5a49c08026b07a4c4fe6a9f63b7ae359847f966f68f35c3a5",
+        "sha256_before": "05260a4dd01c1dd5a49c08026b07a4c4fe6a9f63b7ae359847f966f68f35c3a5",
+        "sha256_after": "05260a4dd01c1dd5a49c08026b07a4c4fe6a9f63b7ae359847f966f68f35c3a5",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-server-macos-arm64.tar.gz",
+        "size": 4543736,
+        "api_digest": "sha256:b406dcaf3b8e4bc64b739605fed9c310fa54ddfeb498703a56fbc9b8b916687b",
+        "sha256_before": "b406dcaf3b8e4bc64b739605fed9c310fa54ddfeb498703a56fbc9b8b916687b",
+        "sha256_after": "b406dcaf3b8e4bc64b739605fed9c310fa54ddfeb498703a56fbc9b8b916687b",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-server-runtime-evidence.json",
+        "size": 2720,
+        "api_digest": "sha256:13f633ad2bb8e51f7b70d6db3deb77fa66bdb11ba28b48d31d8258d83c9a7cad",
+        "sha256_before": "13f633ad2bb8e51f7b70d6db3deb77fa66bdb11ba28b48d31d8258d83c9a7cad",
+        "sha256_after": "13f633ad2bb8e51f7b70d6db3deb77fa66bdb11ba28b48d31d8258d83c9a7cad",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "kshift-0.2.0-source.tar.gz",
+        "size": 26503767,
+        "api_digest": "sha256:c3bfe7d3e8569e8139682c05eb5eface419706dccd2463cbbb13effe1bf6b063",
+        "sha256_before": "c3bfe7d3e8569e8139682c05eb5eface419706dccd2463cbbb13effe1bf6b063",
+        "sha256_after": "c3bfe7d3e8569e8139682c05eb5eface419706dccd2463cbbb13effe1bf6b063",
+        "updated_at": "2026-11-27T06:35:17Z",
+        "unchanged": true
+      },
+      {
+        "name": "macos.fragment.json",
+        "size": 2922,
+        "api_digest": "sha256:531b03c8dc6b7a669c6ff8860ac5d344e5ac9451f0e9ea337f8124211956201f",
+        "sha256_before": "531b03c8dc6b7a669c6ff8860ac5d344e5ac9451f0e9ea337f8124211956201f",
+        "sha256_after": "531b03c8dc6b7a669c6ff8860ac5d344e5ac9451f0e9ea337f8124211956201f",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "release-evidence.json",
+        "size": 5844,
+        "api_digest": "sha256:ca2a6575ae4a0b08002b7d798148619539081e608ee6cccb7db9ca58e5819f10",
+        "sha256_before": "ca2a6575ae4a0b08002b7d798148619539081e608ee6cccb7db9ca58e5819f10",
+        "sha256_after": "ca2a6575ae4a0b08002b7d798148619539081e608ee6cccb7db9ca58e5819f10",
+        "updated_at": "2026-11-27T06:39:22Z",
+        "unchanged": true
+      },
+      {
+        "name": "release-manifest.json",
+        "size": 9044,
+        "api_digest": "sha256:986384a9ea50fe6f30945b914119abe34ab378723b47b7eb7b4390e49d80f0a9",
+        "sha256_before": "986384a9ea50fe6f30945b914119abe34ab378723b47b7eb7b4390e49d80f0a9",
+        "sha256_after": "986384a9ea50fe6f30945b914119abe34ab378723b47b7eb7b4390e49d80f0a9",
+        "updated_at": "2026-11-27T06:39:22Z",
+        "unchanged": true
+      },
+      {
+        "name": "release-notes.md",
+        "size": 2505,
+        "api_digest": "sha256:eb3d45e40dc400fbc1feb411021b6902463edc97fb6707e278866820cb77b638",
+        "sha256_before": "eb3d45e40dc400fbc1feb411021b6902463edc97fb6707e278866820cb77b638",
+        "sha256_after": "eb3d45e40dc400fbc1feb411021b6902463edc97fb6707e278866820cb77b638",
+        "updated_at": "2026-11-27T06:35:17Z",
+        "unchanged": true
+      },
+      {
+        "name": "sbom.spdx.json",
+        "size": 201866,
+        "api_digest": "sha256:693c093ba3d6a7f2f562bc814c5b808e716e318fe2b0f44a18b658316ed4cc76",
+        "sha256_before": "693c093ba3d6a7f2f562bc814c5b808e716e318fe2b0f44a18b658316ed4cc76",
+        "sha256_after": "693c093ba3d6a7f2f562bc814c5b808e716e318fe2b0f44a18b658316ed4cc76",
+        "updated_at": "2026-11-27T06:35:17Z",
+        "unchanged": true
+      },
+      {
+        "name": "server.fragment.json",
+        "size": 2119,
+        "api_digest": "sha256:c4cac9569400f2c60df7bd4ba004e1332d2e33c5317fab5e78f8496dc9dcab3f",
+        "sha256_before": "c4cac9569400f2c60df7bd4ba004e1332d2e33c5317fab5e78f8496dc9dcab3f",
+        "sha256_after": "c4cac9569400f2c60df7bd4ba004e1332d2e33c5317fab5e78f8496dc9dcab3f",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      },
+      {
+        "name": "source.fragment.json",
+        "size": 997,
+        "api_digest": "sha256:7a0cff94f3e90508239ec263b97acc7316b4de86ca56055e7c923aa53758d806",
+        "sha256_before": "7a0cff94f3e90508239ec263b97acc7316b4de86ca56055e7c923aa53758d806",
+        "sha256_after": "7a0cff94f3e90508239ec263b97acc7316b4de86ca56055e7c923aa53758d806",
+        "updated_at": "2026-11-27T06:35:16Z",
+        "unchanged": true
+      }
+    ],
+    "probe": {
+      "command": "GH_DEBUG=api gh release upload v0.2.0 <downloaded-release-notes.md> --repo wyz541/Kshift --clobber",
+      "download_before_started_at": "2026-12-01T06:36:52Z",
+      "download_before_finished_at": "2026-12-01T06:38:58Z",
+      "started_at": "2026-12-01T06:38:58Z",
+      "finished_at": "2026-12-01T06:39:00Z",
+      "cli_exit_code": 1,
+      "http_status": 422,
+      "request_id": "D791:15ABCA:11E587F:1C1FD75:6B0E6B83",
+      "api_method": "DELETE",
+      "api_path": "/repos/wyz541/Kshift/releases/assets/799288901",
+      "error": "Cannot delete asset from an immutable release",
+      "cli_error": "HTTP 422: Validation Failed",
+      "target_sha256_before": "eb3d45e40dc400fbc1feb411021b6902463edc97fb6707e278866820cb77b638",
+      "target_sha256_after": "eb3d45e40dc400fbc1feb411021b6902463edc97fb6707e278866820cb77b638"
+    }
+  },
+  "tag_protection": {
+    "temporary_tag": "v0.0.0-protection-forward-test-20261201t06421796107323z",
+    "same_sha_noop_observation": {
+      "temporary_tag": "v0.0.0-protection-test-20261201t06411796107290z",
+      "http_status": 200,
+      "request_id": "D85E:1C935B:11E7DD7:1C2E409:6B0E6C21",
+      "conclusion": "PATCH with the same SHA was treated as a no-op and is not counted as an update-protection test."
+    },
+    "fast_forward_update_probe": {
+      "old_sha": "611c34143373e038de11c01cf5552c0762870078",
+      "new_sha": "f45e32cf73811ddfdb68b71559131131e5675500",
+      "command": "gh api -X PATCH repos/wyz541/Kshift/git/refs/tags/v0.0.0-protection-forward-test-20261201t06421796107323z --input update-request.json",
+      "request_body": {
+        "sha": "f45e32cf73811ddfdb68b71559131131e5675500",
+        "force": false
+      },
+      "started_at": "2026-12-01T06:42:09Z",
+      "finished_at": "2026-12-01T06:42:11Z",
+      "cli_exit_code": 1,
+      "http_status": 422,
+      "request_id": "D88C:32F14A:11E27DE:1C2CF61:6B0E6C42",
+      "error": "Cannot update this protected ref."
+    },
+    "delete_probe": {
+      "command": "gh api -X DELETE repos/wyz541/Kshift/git/refs/tags/v0.0.0-protection-forward-test-20261201t06421796107323z",
+      "started_at": "2026-12-01T06:42:11Z",
+      "finished_at": "2026-12-01T06:42:12Z",
+      "cli_exit_code": 1,
+      "http_status": 422,
+      "request_id": "D88F:165BA9:11AFBE0:1BF8E4E:6B0E6C43",
+      "error": "Cannot delete this tag"
+    },
+    "cleanup": {
+      "method": "Temporarily exclude only the exact temporary tag from the v* ruleset, delete that tag, then restore the original ruleset.",
+      "ruleset_exclude_http_status": 200,
+      "temporary_tag_delete_http_status": 204,
+      "temporary_tag_cleanup_request_id": "D899:AB2CD:11C9882:1C11A74:6B0E6C45",
+      "ruleset_restore_http_status": 200,
+      "ruleset_restore_request_id": "D89B:3049F2:11E5FAE:1C2DF8F:6B0E6C46",
+      "post_cleanup_tag_lookup_http_status": 404,
+      "post_cleanup_tag_lookup_request_id": "D8A0:1AB45E:121194E:1C616E0:6B0E6C48",
+      "existing_remote_tags_unchanged": true,
+      "ruleset_core_unchanged": true,
+      "immutable_releases_setting_changed": false
+    },
+    "ruleset_after": {
+      "id": 27386079,
+      "name": "Protect version tags",
+      "target": "tag",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/tags/v*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "update"
+        }
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never"
+    }
+  },
+  "untested_or_not_applicable": [
+    "No Actions workflow run was used; these were direct GitHub API/CLI probes.",
+    "No published Stable asset was changed or deleted.",
+    "No existing tag was moved.",
+    "No immutable-releases setting was changed."
+  ],
+  "risks": [
+    "The exact-tag exclusion in the v* ruleset existed briefly solely to clean up the temporary test tag; all other v* tags remained protected and the ruleset was restored and read back unchanged.",
+    "A PATCH with the same SHA returns 200 because GitHub treats it as a no-op; update-protection verification therefore used a different, fast-forward SHA."
+  ]
+}
