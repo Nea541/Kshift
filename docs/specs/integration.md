@@ -118,12 +118,14 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 ## 8. 写入范围
 
-- `INT-WRITE-001`：v1 第一阶段必须保持 GitHub 只读。读取闭环、权限交集、同步收敛、Source Reader 和审计未通过前，不得启用 GitHub 写入。
-- `INT-WRITE-002`：后续受控写入只允许 create Issue/Discussion、comment、label、assignee、milestone 和 close/reopen Issue。PR 创建只允许从已存在分支发起，并需要独立门禁；Merge、删除对象、删除仓库、branch rewrite、force push、权限和 App 设置写入必须保持拒绝。
+- `INT-WRITE-001`：GitHub 写入必须位于独立的受控开关之后并默认关闭。启用前必须具备已交付的读取闭环、用户/App 权限交集、同步状态和审计；禁止用 installation token 跳过用户权限。
+- `INT-WRITE-002`：v1 受控写入只允许 create Issue/Discussion、comment、label、assignee、milestone 和 close/reopen Issue。PR 创建只接受已有 `head_ref`/`base_ref`；Merge、删除对象、删除仓库、branch create/rewrite、force push、权限和 App 设置写入必须保持拒绝。
 - `INT-WRITE-003`：写入必须使用用户 GitHub 授权、即时复核 Kshift/GitHub 权限交集、记录 Kshift actor 与 GitHub actor、携带 idempotency key 和预期 source version，并生成不可变审计。
 - `INT-WRITE-004`：写入结果必须区分 `pending`、`confirmed`、`failed` 和 `unknown`。收到超时或连接中断时不得假定失败；必须先查询 GitHub 目标状态或幂等结果，再决定重试或标记 unknown。
 - `INT-WRITE-005`：写入前必须读取并记录目标 source version。预检发现 source version 已变化时必须拒绝并要求刷新预览；若 GitHub operation 不支持原子 conditional mutation，合同和 UI 必须把冲突检查标为 `best_effort`，禁止宣称原子乐观锁，写后必须回读并记录最终差异。
 - `INT-WRITE-006`：所有写操作必须由用户在确认界面明确触发。AI、MCP 或批量视图只能生成待确认预览，不得持有 GitHub 提交权限或自行批准写入。
+- `INT-WRITE-007`：写入和之后的重新对账必须共用同一 operation identity。`pending`/`failed` 的自动重试只允许针对可证明未发送的 definite failure；`unknown`、timeout、5xx 和损坏响应必须先只读 reconcile，且同一 command 不得产生第二次非幂等副作用。
+- `INT-WRITE-008`：write audit 只允许保存 digest、bounded metadata、Kshift/GitHub actor、结果 identity 和稳定错误分类；禁止 token、完整 body、raw webhook、request payload 或附件字节进入 audit。
 
 ## 9. 保存和清理
 

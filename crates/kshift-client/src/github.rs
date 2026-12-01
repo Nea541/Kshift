@@ -159,6 +159,96 @@ impl KshiftClient {
             .map_err(ClientError::from)
     }
 
+    /// Submit one idempotent GitHub mutation operation.
+    pub async fn submit_github_mutation(
+        &self,
+        message: v1::SubmitGitHubMutationRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::SubmitGitHubMutationResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .submit_git_hub_mutation(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Read one GitHub mutation operation.
+    pub async fn get_github_operation(
+        &self,
+        message: v1::GetGitHubOperationRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::GetGitHubOperationResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .get_git_hub_operation(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// List bounded GitHub mutation operations for one project.
+    pub async fn list_github_operations(
+        &self,
+        message: v1::ListGitHubOperationsRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ListGitHubOperationsResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .list_git_hub_operations(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Request read-only reconciliation for an unknown GitHub operation.
+    pub async fn reconcile_github_operation(
+        &self,
+        message: v1::ReconcileGitHubOperationRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ReconcileGitHubOperationResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .reconcile_git_hub_operation(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Retry a definitely failed operation whose failure was retryable.
+    pub async fn retry_github_operation(
+        &self,
+        message: v1::RetryGitHubOperationRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::RetryGitHubOperationResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .retry_git_hub_operation(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Explicitly abandon an unknown or failed operation without reissuing it.
+    pub async fn abandon_github_operation(
+        &self,
+        message: v1::AbandonGitHubOperationRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::AbandonGitHubOperationResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .abandon_git_hub_operation(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
     async fn github_request<T>(
         &self,
         message: T,

@@ -108,13 +108,29 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "Catalog snapshot cannot be 不适用"):
             self.validate(body)
 
-    def test_mapping_cannot_be_not_applicable_for_applicable_capability(self) -> None:
+    def test_mapping_cannot_be_not_applicable_for_ui_active_capability(self) -> None:
         body = valid_body().replace(
             "- UI mapping：`swiftui.task.update.editor`、`windows.task.update.editor`",
             "- UI mapping：不适用；本 PR 不适用",
         )
-        with self.assertRaisesRegex(MODULE.ValidationError, "UI mapping cannot be 不适用"):
+        with self.assertRaisesRegex(MODULE.ValidationError, "UI mapping N/A is not supported"):
             self.validate(body)
+
+    def test_mapping_not_applicable_allowed_when_catalog_ui_is_not_active(self) -> None:
+        body = valid_body().replace("`task.update`", "`event.watch`", 1)
+        body = body.replace(
+            "- CLI 成功路径：PASS；`bash scripts/test-cli-contract.sh`",
+            "- CLI 成功路径：不适用；该能力没有 CLI exposure",
+        )
+        body = body.replace(
+            "- UI mapping：`swiftui.task.update.editor`、`windows.task.update.editor`",
+            "- UI mapping：不适用；该能力只有 server/client projection，没有 UI surface",
+        )
+        body = body.replace(
+            "| CLI contract | `bash scripts/test-cli-contract.sh` | PASS |",
+            "| CLI contract | capability metadata | 不适用；该能力没有 CLI exposure |",
+        )
+        self.validate(body)
 
     def test_adapter_cannot_be_not_applicable_for_applicable_capability(self) -> None:
         body = valid_body().replace(

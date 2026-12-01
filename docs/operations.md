@@ -119,12 +119,14 @@ revision and command name.
 
 GitHub polling is disabled by default. It starts only when
 `KSHIFT_GITHUB_ENABLED=true` after connection and user-authorization records
-exist. Webhook relay remains disabled and is rejected by configuration in this
-release.
+exist. Controlled writes have a separate switch and remain disabled unless the
+read path is configured. Webhook relay remains disabled and is rejected by
+configuration in this release.
 
 | Environment variable | Default | Purpose |
 | --- | ---: | --- |
-| `KSHIFT_GITHUB_ENABLED` | `false` | Start the outbound GitHub worker |
+| `KSHIFT_GITHUB_ENABLED` | `false` | Start the outbound GitHub synchronization worker |
+| `KSHIFT_GITHUB_WRITE_ENABLED` | `false` | Start the leased controlled-write and unknown-reconciliation worker |
 | `KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED` | `false` | Reserved relay switch; `true` is rejected in this release |
 | `KSHIFT_GITHUB_POLL_INTERVAL_SECONDS` | `300` | Incremental polling cadence |
 | `KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS` | `86400` | Full reconciliation cadence |
@@ -141,7 +143,31 @@ references. User access and refresh tokens use `envelope:` references and are
 encrypted with AES-256-GCM using `KSHIFT_GITHUB_SECRET_KEK_FILE`; the database
 stores only references. User authorization must be refreshed before access
 expiry; expired authorization invalidates GitHub-derived reads until the user
-reauthorizes.
+reauthorizes. Enabling `KSHIFT_GITHUB_WRITE_ENABLED` without
+`KSHIFT_GITHUB_ENABLED` is rejected at startup.
+
+## GitHub write operations
+
+- Submission rechecks the Kshift project role and live user GitHub permission.
+  The worker rechecks authorization, repository permission, projection
+  revision and target source version immediately before sending.
+- `(client_id, command_id)` is unique. Reusing it with a different actor,
+  project, binding or normalized mutation digest returns a conflict.
+- PR creation can only reference existing branches. There is no API for merge,
+  object/repository deletion, branch creation/rewrite, force push, permissions
+  or App setting writes.
+- A `403` is a definite permission failure. A `429` or secondary rate limit is
+  a definite retryable failure; the next attempt respects `Retry-After` and
+  reset time. Timeout, 5xx and invalid success responses become `unknown`.
+- Do not resend an `unknown` operation. Request reconciliation first. If the
+  provider cannot confirm and the write is no longer needed, abandon it with an
+  operator reason. The reason is stored only as a SHA-256 digest.
+- Operation lease ownership fences stale workers. A second worker cannot claim
+  the same operation while the lease is valid, and state transitions require
+  the current lease owner.
+- Audit records contain actor IDs, GitHub actor identity, mutation metadata,
+  body SHA-256, provider result identity and sanitized error classes. They do
+  not contain tokens, full bodies, raw webhooks or operation payload bytes.
 
 ## Retention
 
@@ -152,4 +178,6 @@ The cleanup task runs hourly.
 - GitHub projection events expire after 7 days.
 - Processed GitHub delivery receipts and completed sync runs expire after 30 days.
 - Disabled-binding source bodies and comments are removed after 30 days.
+- GitHub operation events expire after 7 days. Terminal operation request
+  payloads are cleared after 7 days; terminal attempts are removed after 30 days.
 - A client with an older cursor receives `ResetRequired`.

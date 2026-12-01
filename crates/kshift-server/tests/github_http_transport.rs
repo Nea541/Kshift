@@ -1,8 +1,12 @@
 use std::time::Duration;
 
-use domain::integration::GitHubSyncErrorClass;
+use domain::{
+    github_write::{GitHubMutation, GitHubOperationErrorClass},
+    integration::{GitHubObjectKind, GitHubSyncErrorClass},
+};
 use kshift_server::github::model::{
     GitHubCredentials, GitHubFetchRequest, GitHubFetchResponse, GitHubRemoteConfig, GitHubSource,
+    GitHubWriteOutcome, GitHubWriteRequest, GitHubWriteSource, GitHubWriteTarget,
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -154,4 +158,285 @@ async fn user_token_refresh_rotates_expiring_tokens() {
     assert!(request.starts_with("POST /login/oauth/access_token HTTP/1.1"));
     assert!(request.contains("grant_type=refresh_token"));
     assert!(request.contains("refresh_token=old-refresh"));
+}
+
+fn write_request(mutation: GitHubMutation) -> GitHubWriteRequest {
+    let operation_id = uuid::Uuid::new_v4();
+    GitHubWriteRequest {
+        operation_id,
+        full_name: "wyz541/Kshift".to_owned(),
+        repository_id: 42,
+        repository_node_id: "R_1".to_owned(),
+        target: None,
+        mutation,
+        operation_marker: format!("<!-- kshift-operation-id:{operation_id} -->"),
+    }
+}
+
+fn issue_mutation() -> GitHubMutation {
+    GitHubMutation::CreateIssue {
+        title: "Write through Kshift".to_owned(),
+        body_markdown: "fixture body".to_owned(),
+        labels: vec!["type:task".to_owned()],
+        assignee_logins: vec!["octocat".to_owned()],
+        milestone_number: None,
+    }
+}
+
+#[tokio::test]
+async fn reqwest_write_create_issue_uses_user_token_and_operation_marker() {
+    let (base, request) = serve_once(
+        "201 Created",
+        &[("Content-Type", "application/json")],
+        r#"{"id":101,"node_id":"I_101","number":7,"html_url":"https://github.com/wyz541/Kshift/issues/7","title":"Write through Kshift","updated_at":"2026-12-01T00:00:00Z"}"#,
+    )
+    .await;
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let outcome = source
+        .execute_write(
+            &config(base),
+            &credentials(),
+            write_request(issue_mutation()),
+        )
+        .await;
+    let GitHubWriteOutcome::Confirmed(result) = outcome else {
+        panic!("expected confirmed write");
+    };
+    assert_eq!(result.external_object_id, "I_101");
+    assert_eq!(result.external_number, Some(7));
+    let request = request.await.unwrap();
+    assert!(request.starts_with("POST /repos/wyz541/Kshift/issues HTTP/1.1"));
+    assert!(request
+        .to_ascii_lowercase()
+        .contains("authorization: bearer user-token"));
+    assert!(!request
+        .to_ascii_lowercase()
+        .contains("authorization: bearer installation-token"));
+    assert!(request.contains("kshift-operation-id"));
+}
+
+#[tokio::test]
+async fn reqwest_write_classifies_403_429_and_5xx_without_retrying_unknown_creates() {
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+
+    let (base, _request) = serve_once(
+        "403 Forbidden",
+        &[("X-GitHub-Request-Id", "req-403")],
+        r#"{"message":"forbidden"}"#,
+    )
+    .await;
+    let outcome = source
+        .execute_write(
+            &config(base),
+            &credentials(),
+            write_request(issue_mutation()),
+        )
+        .await;
+    let GitHubWriteOutcome::Rejected(failure) = outcome else {
+        panic!("403 should be a definite rejection");
+    };
+    assert_eq!(failure.class, GitHubOperationErrorClass::PermissionDenied);
+    assert!(!failure.retryable);
+
+    let (base, _request) = serve_once(
+        "429 Too Many Requests",
+        &[("Retry-After", "11"), ("X-GitHub-Request-Id", "req-429")],
+        r#"{"message":"rate limited"}"#,
+    )
+    .await;
+    let outcome = source
+        .execute_write(
+            &config(base),
+            &credentials(),
+            write_request(issue_mutation()),
+        )
+        .await;
+    let GitHubWriteOutcome::Rejected(failure) = outcome else {
+        panic!("429 should be a retryable rejection");
+    };
+    assert_eq!(failure.class, GitHubOperationErrorClass::RateLimited);
+    assert!(failure.retryable);
+    assert_eq!(failure.retry_after_seconds, Some(11));
+
+    let (base, _request) = serve_once(
+        "503 Service Unavailable",
+        &[("X-GitHub-Request-Id", "req-503")],
+        r#"{"message":"temporarily unavailable"}"#,
+    )
+    .await;
+    let outcome = source
+        .execute_write(
+            &config(base),
+            &credentials(),
+            write_request(issue_mutation()),
+        )
+        .await;
+    let GitHubWriteOutcome::Unknown(failure) = outcome else {
+        panic!("5xx after a possible send must be unknown");
+    };
+    assert_eq!(failure.class, GitHubOperationErrorClass::Ambiguous);
+    assert!(!failure.retryable);
+}
+
+#[tokio::test]
+async fn reqwest_write_timeout_is_unknown_and_create_pr_only_posts_existing_refs() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let delayed = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut request = vec![0_u8; 8192];
+        let _ = socket.read(&mut request).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let body = r#"{"message":"late"}"#;
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        socket.write_all(response.as_bytes()).await.unwrap();
+    });
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_millis(40),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let outcome = source
+        .execute_write(
+            &config(format!("http://{address}")),
+            &credentials(),
+            write_request(issue_mutation()),
+        )
+        .await;
+    let GitHubWriteOutcome::Unknown(failure) = outcome else {
+        panic!("timeout must remain unknown");
+    };
+    assert_eq!(failure.class, GitHubOperationErrorClass::Ambiguous);
+    delayed.await.unwrap();
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let request = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut request = vec![0_u8; 8192];
+        let count = socket.read(&mut request).await.unwrap();
+        let body = r#"{"id":202,"node_id":"PR_202","number":8,"html_url":"https://github.com/wyz541/Kshift/pull/8","updated_at":"2026-12-01T00:00:00Z"}"#;
+        let response = format!(
+            "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            body.len(),
+            body
+        );
+        socket.write_all(response.as_bytes()).await.unwrap();
+        String::from_utf8_lossy(&request[..count]).to_string()
+    });
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let pr = GitHubMutation::CreatePullRequest {
+        title: "Review ready".to_owned(),
+        body_markdown: String::new(),
+        head_ref: "feature/github-write".to_owned(),
+        base_ref: "main".to_owned(),
+        draft: true,
+    };
+    let outcome = source
+        .execute_write(
+            &config(format!("http://{address}")),
+            &credentials(),
+            write_request(pr),
+        )
+        .await;
+    assert!(matches!(outcome, GitHubWriteOutcome::Confirmed(_)));
+    let request = request.await.unwrap();
+    assert!(request.starts_with("POST /repos/wyz541/Kshift/pulls HTTP/1.1"));
+    assert!(request.contains("feature/github-write"));
+    assert!(request.contains("main"));
+    assert!(!request.contains("/git/refs"));
+}
+
+#[tokio::test]
+async fn reqwest_write_patch_reads_back_and_never_claims_unverified_success() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut patch_socket, _) = listener.accept().await.unwrap();
+        let mut patch = vec![0_u8; 8192];
+        let count = patch_socket.read(&mut patch).await.unwrap();
+        let patch = String::from_utf8_lossy(&patch[..count]).to_string();
+        let patch_body = r#"{"id":101,"node_id":"I_101","number":7,"state":"closed","updated_at":"2026-12-01T00:00:00Z"}"#;
+        let patch_response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            patch_body.len(),
+            patch_body
+        );
+        patch_socket
+            .write_all(patch_response.as_bytes())
+            .await
+            .unwrap();
+
+        let (mut get_socket, _) = listener.accept().await.unwrap();
+        let mut get = vec![0_u8; 8192];
+        let count = get_socket.read(&mut get).await.unwrap();
+        let get = String::from_utf8_lossy(&get[..count]).to_string();
+        let get_body = r#"{"id":101,"node_id":"I_101","number":7,"state":"closed","updated_at":"2026-12-01T00:00:01Z"}"#;
+        let get_response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            get_body.len(),
+            get_body
+        );
+        get_socket.write_all(get_response.as_bytes()).await.unwrap();
+        (patch, get)
+    });
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let operation_id = uuid::Uuid::new_v4();
+    let request = GitHubWriteRequest {
+        operation_id,
+        full_name: "wyz541/Kshift".to_owned(),
+        repository_id: 42,
+        repository_node_id: "R_1".to_owned(),
+        target: Some(GitHubWriteTarget {
+            object_id: uuid::Uuid::new_v4(),
+            kind: GitHubObjectKind::Issue,
+            external_object_id: "I_101".to_owned(),
+            number: Some(7),
+            source_version: "2026-12-01T00:00:00Z".to_owned(),
+            source_url: "https://github.com/wyz541/Kshift/issues/7".to_owned(),
+        }),
+        mutation: GitHubMutation::SetState {
+            target_object_id: uuid::Uuid::new_v4(),
+            expected_source_version: "2026-12-01T00:00:00Z".to_owned(),
+            state: domain::github_write::GitHubIssueState::Closed,
+        },
+        operation_marker: format!("<!-- kshift-operation-id:{operation_id} -->"),
+    };
+    let outcome = source
+        .execute_write(
+            &config(format!("http://{address}")),
+            &credentials(),
+            request,
+        )
+        .await;
+    assert!(matches!(outcome, GitHubWriteOutcome::Confirmed(_)));
+    let (patch, get) = server.await.unwrap();
+    assert!(patch.starts_with("PATCH /repos/wyz541/Kshift/issues/7 HTTP/1.1"));
+    assert!(patch.contains("\"state\":\"closed\""));
+    assert!(get.starts_with("GET /repos/wyz541/Kshift/issues/7 HTTP/1.1"));
 }

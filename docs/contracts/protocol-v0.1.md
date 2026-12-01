@@ -41,7 +41,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | `GetPlanDepthSnapshot` | unary | 获取 R3 plan-depth snapshot 和调用者 role |
 | `ExecutePlanDepthCommand` | unary | 提交 status、reschedule 或 rollback R3 command |
 | `GetPlanDepthReport` | unary | 生成绑定 source revision 的 R3 报告 |
-| `GitHubService` | 混合 | GitHub App 连接、binding、projection 和 Source Reader 只读接口 |
+| `GitHubService` | 混合 | GitHub App 连接、binding、projection、Source Reader 和受控写入 operation 接口 |
 
 - `PROTO-001`：所有 RPC 必须设置 deadline。
 - `PROTO-002`：取消必须传递到 server。
@@ -62,7 +62,9 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - `PROTO-012`：预测必须从授权项目的固定快照获取，通过有界且有类型的只读查询或兼容投影分别表达已计算、未知与不适用，不得用事实 `delay_days` 或缺省零值编码未知。客户端与 FFI 保留预测的 revision、计算日期、算法版本和解释，不在外壳重算。
 - `PROTO-013`：普通与 R3 投影对共享任务字段的一致性和 outbox 连续性遵循 [KS-ARCH `SYNC-016` / `SYNC-017`](../specs/architecture.md#5-写入和事件流)。在没有单响应定版字段时，独立 MCP 验收可在无其他写入的夹具中，用任务读取前后的项目 revision 夹读；两次 revision 均须等于 GUI 提交 revision，并比对共享任务内容。此约束不引入 MCP 写操作。
 - `PROTO-014`：`GitHubService` 使用同一 `kshift.v1` package、TLS、bearer metadata、deadline、取消和 `ErrorDetail`。GitHub-derived 读取必须返回 `GitHubPermissionInfo`、`last_synced_at`、`external_updated_at`、`source_version` 和 freshness；`permission_unverified`、`unauthorized`、`stale`、`deleted` 不得被旧客户端降级为 fresh 或 success。
-- `PROTO-015`：GitHub projection 使用 binding-local revision。`GitHubProjectionEvent` 只携带对象 identity、tombstone identity 或 repository-updated 标记，不内嵌正文或评论；大 payload 通过 `GetGitHubSourceDocument` 和 comment cursor 分页读取。Configure/Register/Bind/Reconcile 为兼容新增 command RPC；本版本不增加 GitHub 写入操作。
+- `PROTO-015`：GitHub projection 使用 binding-local revision。`GitHubProjectionEvent` 只携带对象 identity、tombstone identity 或 repository-updated 标记，不内嵌正文或评论；大 payload 通过 `GetGitHubSourceDocument` 和 comment cursor 分页读取。Configure/Register/Bind/Reconcile 和 #230 的 typed mutation submit/get/list/reconcile/retry/abandon 均为兼容新增 RPC。旧客户端可忽略新增字段与 RPC；写入不进入 `ProjectSnapshot`。
+- `PROTO-016`：GitHub write operation 使用 `(client_id, command_id)` 幂等。同一键不同 actor、project、binding 或规范化 mutation digest 必须返回冲突，不得重放旧结果。`pending` 只代表持久化，`confirmed` 必须有 provider identity 或只读回读，`failed` 必须可证明未生效或明确拒绝，`unknown` 必须先 `ReconcileGitHubOperation`；`RetryGitHubOperation` 不得把 unknown 重发为非幂等写入。
+- `PROTO-017`：GitHub operation request summary、result summary 和审计只能包含 bounded metadata 与 SHA-256。token、完整 body、raw webhook 和 secret value 禁止出现在 gRPC 错误、摘要、事件、审计或 FFI 输出。GitHub actor ID/login 是 operation 的可归因 evidence。
 
 ### 2.2 GitHubService RPC
 
@@ -78,6 +80,12 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | `GetGitHubSyncStatus` | unary | 返回 freshness、错误和 rate-limit 状态 |
 | `TriggerGitHubReconcile` | unary | 请求幂等的完整对账 |
 | `WatchGitHubChanges` | server streaming | 回放 binding-local projection events、heartbeat 或 reset |
+| `SubmitGitHubMutation` | unary | 幂等提交受控 create/comment/metadata/state/PR mutation |
+| `GetGitHubOperation` | unary | 读取一个 project-scoped operation |
+| `ListGitHubOperations` | unary | 有界列出 project/binding-scoped operation |
+| `ReconcileGitHubOperation` | unary | 对 unknown 请求只读 provider 对账 |
+| `RetryGitHubOperation` | unary | 只重试明确 retryable 的 defined failure |
+| `AbandonGitHubOperation` | unary | 显式解除 unknown/failed operation，不重发写入 |
 
 ## 3. 标识与时间
 
@@ -144,7 +152,11 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - 授权失败优先于并发冲突。
 - 输入校验失败优先于数据库事务。
 
-### 4.4 冲突
+### 4.4 GitHub write operation
+
+GitHub 写入仍使用 `(client_id, command_id)`，但不是项目 revision command。服务端保存规范化 mutation digest 和 bounded summary；同键但 digest、actor、project 或 binding 不同必须拒绝。operation 状态为 `pending`、`confirmed`、`failed`、`unknown`，`unknown` 不是成功或失败，必须在重试前只读 reconcile。PR 创建合同只接受已有 `head_ref`、`base_ref` 和 title/body/draft，不定义 merge、delete、branch create/rewrite 或 force-push 字段。
+
+### 4.5 冲突
 
 - 实体版本不匹配时返回 gRPC `ABORTED`。
 - `ErrorDetail.code` 使用 `ERROR_CODE_CONFLICT`。

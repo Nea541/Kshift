@@ -197,6 +197,7 @@ impl ServerConfig {
 #[derive(Clone, Debug)]
 pub struct GitHubIntegrationConfig {
     pub enabled: bool,
+    pub writes_enabled: bool,
     pub webhook_relay_enabled: bool,
     pub poll_interval: Duration,
     pub reconcile_interval: Duration,
@@ -215,6 +216,7 @@ impl Default for GitHubIntegrationConfig {
     fn default() -> Self {
         Self {
             enabled: false,
+            writes_enabled: false,
             webhook_relay_enabled: false,
             poll_interval: Duration::from_secs(300),
             reconcile_interval: Duration::from_secs(86_400),
@@ -235,6 +237,7 @@ impl GitHubIntegrationConfig {
     fn from_env() -> anyhow::Result<Self> {
         let config = Self {
             enabled: env_bool("KSHIFT_GITHUB_ENABLED", false)?,
+            writes_enabled: env_bool("KSHIFT_GITHUB_WRITE_ENABLED", false)?,
             webhook_relay_enabled: env_bool("KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED", false)?,
             poll_interval: Duration::from_secs(env_u64(
                 "KSHIFT_GITHUB_POLL_INTERVAL_SECONDS",
@@ -304,6 +307,9 @@ impl GitHubIntegrationConfig {
             bail!(
                 "GitHub webhook relay is not enabled by #228 and requires a separate approved Task"
             );
+        }
+        if self.writes_enabled && !self.enabled {
+            bail!("KSHIFT_GITHUB_WRITE_ENABLED requires KSHIFT_GITHUB_ENABLED=true");
         }
         Ok(())
     }

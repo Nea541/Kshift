@@ -3,7 +3,7 @@ slug: /contracts/github-integration-v1
 title: Kshift GitHub Integration Contract v1
 type: reference
 status: active
-version: "1.0"
+version: "1.1"
 updated: "2026-12-01"
 keywords:
   - GitHub
@@ -27,7 +27,7 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 | 当前 Active Spec | [KS-INT](../specs/integration.md) |
 | 首个交付范围 | GitHub.com 只读闭环；不含 GitHub Projects/Project fields |
 | GHES | 接口兼容；首版不作为发布门禁 |
-| Wire protocol | 继续使用 `kshift.v1`；#228 以兼容方式新增 `GitHubService` 和只读 RPC |
+| Wire protocol | 继续使用 `kshift.v1`；#228 新增只读同步， #230 以兼容方式新增受控写入 operation RPC |
 | 决策 Issue | [#225](https://github.com/wyz541/Kshift/issues/225) |
 
 本合同不替代 [Protocol Contract](protocol-v0.1.md)。未来实现新增 RPC、消息、错误码或 FFI 类型时，必须同时更新 Protocol Contract，并保持 `kshift.v1` 兼容或升级 package major version。
@@ -215,19 +215,25 @@ retry 次数、backoff 和 stale 阈值由 [KS-INT `INT-SYNC-007` / `INT-SYNC-00
 
 ### 8.2 Write result
 
-未来写入的持久状态机为：
+`#230` 已实现以下持久状态机。`draft` 只存在于客户端确认界面，不是服务端状态：
 
 ```text
-draft -> pending -> confirmed
-                 -> failed
-                 -> unknown -> confirmed / failed
+pending -> confirmed
+        -> failed
+        -> unknown -> confirmed
+                   -> failed（仅显式 abandon）
+                   -> unknown（重新对账仍未确认）
 ```
 
 - `pending` 表示请求已持久化且可能已到达 GitHub，不是成功。
 - `confirmed` 必须绑定 GitHub response identity 或回读结果。
 - `failed` 必须是可证明未生效或明确拒绝。`conflict_check=best_effort` 表示 provider 不支持原子前置条件，不得在 UI 或审计中声称写入已防止并发覆盖。
-- `unknown` 表示可能生效但无法确认；在 resolution 前不得发出第二次非幂等写入。
-- 每个 request 必须有 idempotency key、expected source version、Kshift actor、GitHub user identity、operation payload digest 和 audit link。
+- `unknown` 表示可能生效但无法确认；在 resolution 前不得发出第二次非幂等写入。普通 `RetryGitHubOperation` 不允许从 `unknown` 转换；只能请求只读 reconcile 或显式 abandon。
+- 每个 request 必须有 `(client_id, command_id)` 幂等键、request digest、expected source version、Kshift actor、GitHub actor identity、operation payload digest 和 audit link。
+- v1 mutation allowlist 固定为 create Issue、create Discussion、comment、replace labels、replace assignees、set milestone、close/reopen Issue 和 create PR。PR 只接收既有 `head_ref`/`base_ref`，不提供 branch create、rewrite、merge 或 delete API。
+- 写操作由 `KSHIFT_GITHUB_WRITE_ENABLED=true` 独立启用；默认关闭。服务端在提交和 worker 发送前分别计算 Kshift project role、用户 GitHub repository permission 与 App installation permission 的交集。
+- audit 只保存 request digest、bounded summary、body SHA-256、GitHub actor、result identity、稳定 error class 和 response digest，不保存 token、完整 body 或 raw webhook。
+- 429/secondary rate limit 是 definite retryable failure，`next_attempt_at` 同时考虑指数 backoff、`Retry-After` 和 rate-limit reset；403 是 definite permission failure；5xx、响应损坏和 timeout 在可能已发送后进入 `unknown`。
 
 ## 9. Secret 引用合同
 
@@ -255,9 +261,19 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 4. 增加 migration、迁移回滚前备份和兼容测试。
 5. 任何无法兼容的 wire 语义变化升级 package major version。
 
-#228 已按上述顺序新增 [`github.proto`](../../proto/kshift/v1/github.proto) 的 `GitHubService`、独立 binding-local projection revision 和 `0003_github_sync.sql`。不得在同一 package 中删除或复用已有 field number；本任务不包含 #230 的外部写入 wire contract。
+#228 已新增 [`github.proto`](../../proto/kshift/v1/github.proto) 的只读 `GitHubService`、binding-local projection revision 和 `0003_github_sync.sql`。#230 在同一个 `kshift.v1` package 中兼容新增 typed mutation、operation、attempt/reconcile RPC 和 `0004_github_write.sql`；没有删除、重排或复用已有 field number。
 
-候选 RPC/消息名称仅是后续实现建议，不构成本合同的冻结 wire API。禁止本 PR 预先添加没有实现的协议桩来制造“合同已完成”的假象。
+`#230` 新增的 wire 边界为：
+
+| RPC | 语义 |
+| --- | --- |
+| `SubmitGitHubMutation` | 以 `(client_id, command_id)` 幂等创建 pending operation |
+| `GetGitHubOperation` / `ListGitHubOperations` | 读取 project/binding-scoped operation 状态 |
+| `ReconcileGitHubOperation` | 对 `unknown` 请求只读 provider 对账 |
+| `RetryGitHubOperation` | 仅重试明确 retryable 的 definite failure |
+| `AbandonGitHubOperation` | 显式结束无法或不再需要解决的 operation，不重复 provider write |
+
+旧客户端可忽略新增 enum、message、field 和 RPC。写入摘要和 mutation 不进入 `ProjectSnapshot`；客户端必须通过 operation RPC 读取。
 
 ## 11. 迁移计划
 
@@ -268,7 +284,7 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 | 3 | user GitHub identity | 保存用户授权引用和访问校验元数据 | token 加密；撤销不清除 audit |
 | 4 | external object + relation | 保存有界 projection、native/local relation 和 tombstone | projection digest 幂等 |
 | 5 | sync cursor + delivery receipt | 保存增量/完整对账 checkpoint 和 Webhook 去重 | 绑定 policy version；不可复用旧 cursor |
-| 6 | write request + write audit | 保存幂等写请求、unknown 解决和用户归因 | append-only audit；禁止 secret 正文 |
+| 6 | write request + write audit | `0004_github_write.sql` 保存 operation、attempt、event、幂等写请求、unknown 解决、lease 和用户归因 | append-only audit；禁止 secret/body；payload 到期清理 |
 | 7 | indexes/constraints | 支撑 allowlist、freshness、rate limit 和查询 | 以唯一性防重复绑定 |
 
 Migration 使用 expand/backfill/contract 三阶段：
@@ -297,7 +313,7 @@ Migration 实施必须验证：
 - 用户 Kshift/GitHub 权限交集无法被服务端 App token 绕过；
 - stale、unauthorized、deleted、unknown 和 truncated 不被 UI 显示成 fresh/complete/success；
 - Source Reader 原文与 Kshift 派生视图分区；
-- 写操作可归因、幂等、可审计且无未知结果自动重试。
+- 写操作可归因、幂等、可审计且无未知结果自动重试；`#230` 以 fake adapter、HTTP fixture 和 PostgreSQL integration 证明该边界。
 
 ## 13. 关联
 

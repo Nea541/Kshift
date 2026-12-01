@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 chrono.workspace = true
 domain.workspace = true
+hex.workspace = true
 kshift-core.workspace = true
 prost.workspace = true
 prost-types.workspace = true

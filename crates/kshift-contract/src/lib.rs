@@ -2,6 +2,7 @@
 
 mod capability;
 mod command_json;
+mod github_write;
 mod plan_depth;
 
 pub use command_json::{
@@ -15,6 +16,10 @@ pub use capability::{
     ExposureState, KnownGap, CAPABILITY_CATALOG_JSON,
 };
 
+pub use github_write::{
+    mutation_kind_to_proto, mutation_to_proto, operation_error_to_proto, operation_state_to_proto,
+    operation_to_proto, parse_github_mutation,
+};
 pub use plan_depth::{
     parse_execute_plan_depth_command, plan_actor_role_from_proto, plan_actor_role_to_proto,
     plan_command_response_to_proto, plan_depth_command_to_proto, plan_depth_snapshot_from_proto,
@@ -896,7 +901,7 @@ pub fn reset_reason_to_string(value: ResetReason) -> &'static str {
     }
 }
 
-fn datetime_to_timestamp(value: DateTime<Utc>) -> prost_types::Timestamp {
+pub(crate) fn datetime_to_timestamp(value: DateTime<Utc>) -> prost_types::Timestamp {
     prost_types::Timestamp {
         seconds: value.timestamp(),
         nanos: value.timestamp_subsec_nanos() as i32,
