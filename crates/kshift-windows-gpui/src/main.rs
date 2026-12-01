@@ -865,7 +865,6 @@ impl PlannerView {
             .relative()
             .flex()
             .flex_none()
-            .items_stretch()
             .w(px(DAY_WIDTH * DAY_COUNT as f32));
         for index in 0..DAY_COUNT {
             let mut cell = div().w(px(DAY_WIDTH));
@@ -916,7 +915,6 @@ impl PlannerView {
             .debug_selector(|| debug("row"))
             .flex()
             .flex_none()
-            .items_stretch()
             // Absolute task bars do not participate in sizing. Reserve their lanes,
             // but let the member column grow the row to fit its text and padding.
             .min_h(px(min_height))
