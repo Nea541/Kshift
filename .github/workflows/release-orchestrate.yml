@@ -303,6 +303,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Mark the verified draft as promoted
+        id: mark-promoted
         shell: bash
         run: |
           set -euo pipefail
@@ -313,6 +314,11 @@ jobs:
           (cd "$release_dir" && sha256sum -c SHA256SUMS)
           manifest="$release_dir/release-manifest.json"
           test "$(sha256sum "$manifest" | awk '{print $1}')" = "$VERIFIED_MANIFEST_SHA256"
+          # SHA256SUMS is downloaded from the same mutable Draft. Use the pinned
+          # manifest to verify the downloaded assets again before any write.
+          node release/tools/kshift-release.mjs verify-assets \
+            --manifest "$manifest" \
+            --assets-dir "$release_dir"
           approved_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
           jq \

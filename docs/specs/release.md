@@ -69,7 +69,7 @@ flowchart TD
 - `REL-002`：所有平台资产使用同一 source commit。
 - `REL-003`：平台 workflow 只构建和验证，不写 Release。
 - `REL-004`：`wyz541/Kshift` 是唯一发布权威仓库；只有该仓库 `main` 的 release orchestrator 可以写 Release。既有标签、资产和下载入口不迁移（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-020）。
-- `REL-005`：Draft 验证通过后只提升同一个 Draft；Promote 写入前必须重新核对已验证的 Draft manifest SHA-256。
+- `REL-005`：Draft 验证通过后只提升同一个 Draft；Promote 必须在写入前重新核对已验证的 Draft manifest SHA-256，并按该 manifest 重新核对下载资产的大小和 SHA-256。不匹配时不得提升。
 - `REL-006`：已发布标签和同名 Stable 资产禁止覆盖。
 - `REL-007`：Stable 禁止包含 debug 或 unsigned application 资产。macOS Stable 允许通过 `codesign` 验证的 `ad-hoc` 签名；Developer ID 和 notarization 可选，不是 Promote 的必需条件。
 - `REL-008`：Promote 必须在受保护的 `release` environment 获得一名独立真人 Release manager 的批准。批准人必须与该次 workflow run 的触发者不同。环境必须启用 required reviewers、禁止自审（`prevent_self_review=true`）并禁止管理员直接绕过（`can_admins_bypass=false`）。一名符合条件的 reviewer 批准即可；没有合格审批人时不得 Promote。
@@ -79,6 +79,8 @@ flowchart TD
 - `REL-012`：没有 Apple Developer Program 分发环境时，iOS 只允许作为内部测试构建，不得成为 Stable required platform 或 Stable 资产。新增 iOS Stable 分发能力必须通过新的 Research/Task 决策并更新 policy。
 - `REL-013`：Stable 的 server 和 macOS 运行时 gate 必须由机器可读证据驱动。证据必须绑定平台独立的 `kshift-runtime-inputs-v1` 源码输入摘要；证据 host 上还必须校验实际二进制或应用摘要。平台 workflow 重建制品时使用 portable 校验：源码输入摘要、版本和平台构建身份必须一致，具体 CI 制品摘要由 fragment 独立记录。证据缺失、输入不匹配、身份不匹配或 gate 不完整时，平台 workflow、merge 和 Promote 必须 fail closed。
 - `REL-014`：Stable runtime evidence 固定保存在 `release/evidence/server-runtime.json` 和 `release/evidence/macos-runtime.json`，并作为对应 fragment 的 `evidence` 资产进入 Draft。平台 workflow 不得把 `skipped` 改写为 `passed`。
+
+DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。在第二位合格真人 reviewer 配置并通过正向受控演练前，不启动实际发布的 Promote。
 
 平台 workflow 使用 `contents: read`。平台 workflow 只上传 fragment。只有 release environment 中的 orchestrator 获得 `contents: write`。
 
@@ -114,6 +116,8 @@ Release 必须保留以下证据。
 - 并发、revision gap 和 2 倍负载结果。
 - UI 复用、Liquid Glass、无障碍和性能记录；证据必须来自候选源码和候选制品。
 - GitHub `release` environment 的批准记录：关联 run ID，并记录实际 reviewer 和批准时间；workflow 触发者不能替代审批人记录。
+
+触发账号、无法追溯到实际审批的 manifest 字段或 `release/policy.json` 的 `decision_status` 均不能替代 environment 审批记录。
 
 ## 7. 验收入口
 

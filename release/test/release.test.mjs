@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -278,6 +278,72 @@ test('merges and validates a fully gated stable release with approved policy', (
   writeFileSync(join(releaseAssets, tamperName), 'tampered')
   const tampered = run(['verify-assets', '--manifest', manifestPath, '--assets-dir', releaseAssets], 2)
   assert.match(tampered.stderr, /size mismatch|sha256 mismatch/)
+})
+
+test('Promote aborts before writes if an asset and SHA256SUMS change but the verified manifest does not', () => {
+  const root = tempRoot()
+  const manifestPath = completeCandidate(root, approvedPolicy(root))
+  const verifiedManifest = readFileSync(manifestPath)
+  const verifiedDigest = createHash('sha256').update(verifiedManifest).digest('hex')
+  const manifest = JSON.parse(verifiedManifest)
+  const releaseAssets = flattenAssets(root, manifest)
+  copyFileSync(manifestPath, join(releaseAssets, 'release-manifest.json'))
+  const evidence = join(releaseAssets, 'release-evidence.json')
+  run(['evidence', '--manifest', manifestPath, '--output', evidence])
+  const originalEvidence = readFileSync(evidence)
+  run(['verify-assets', '--manifest', manifestPath, '--assets-dir', releaseAssets])
+
+  const asset = manifest.assets[0]
+  // Same byte count: only the manifest digest can detect the substitution.
+  const assetPath = join(releaseAssets, asset.name)
+  const replacement = readFileSync(assetPath)
+  replacement[0] ^= 0xff
+  writeFileSync(assetPath, replacement)
+  run(['checksums', '--dir', releaseAssets, '--output', join(releaseAssets, 'SHA256SUMS')])
+  const checksumCheck = spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: releaseAssets, encoding: 'utf8' })
+  assert.equal(checksumCheck.status, 0, checksumCheck.stderr)
+
+  // Execute the workflow's actual mutating step against a local fake Draft.
+  const workflow = join(REPO, '.github/workflows/release-orchestrate.yml')
+  const extracted = spawnSync('ruby', ['-ryaml', '-e',
+    'steps = YAML.load_file(ARGV.fetch(0)).fetch("jobs").fetch("promote").fetch("steps"); ' +
+    'print steps.find { |step| step["id"] == "mark-promoted" }.fetch("run")', workflow,
+  ], { encoding: 'utf8' })
+  assert.equal(extracted.status, 0, extracted.stderr)
+
+  const bin = join(root, 'bin')
+  mkdirSync(bin)
+  const writeLog = join(root, 'remote-write')
+  writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
+set -euo pipefail
+case "$1 $2" in
+  'release view') printf 'true\\n' ;;
+  'release download') cp -R "$DRAFT_FIXTURE"/. "$7/" ;;
+  'release upload'|'release edit') printf '%s\\n' "$*" >> "$WRITE_LOG"; exit 99 ;;
+  *) exit 98 ;;
+esac
+`, { mode: 0o755 })
+  const promote = spawnSync('bash', ['-c', extracted.stdout], {
+    cwd: REPO,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
+      DRAFT_FIXTURE: releaseAssets,
+      WRITE_LOG: writeLog,
+      RUNNER_TEMP: root,
+      GITHUB_REPOSITORY: 'wyz541/Kshift',
+      GITHUB_ACTOR: 'fixture-actor',
+      GITHUB_RUN_ID: '42',
+      TAG: manifest.tag,
+      VERIFIED_MANIFEST_SHA256: verifiedDigest,
+    },
+  })
+  assert.equal(promote.status, 2, `${promote.stdout}\n${promote.stderr}`)
+  assert.ok(promote.stderr.includes(`sha256 mismatch: ${asset.name}`), promote.stderr)
+  assert.deepEqual(readFileSync(join(root, 'promote', 'release-manifest.json')), verifiedManifest)
+  assert.deepEqual(readFileSync(join(root, 'promote', 'release-evidence.json')), originalEvidence)
+  assert.equal(existsSync(writeLog), false)
 })
 
 test('stable merge rejects iOS assets when policy marks iOS internal-test only', () => {
