@@ -63,6 +63,8 @@ flowchart LR
 | `crates/kshift-contract` | protobuf 生成代码、wire 转换和 typed error |
 | `crates/kshift-server` | gRPC、auth、SQLx 事务、outbox 和健康检查 |
 | `crates/kshift-client` | TLS channel、typed RPC、retry、revision tracking 和 cache |
+| `crates/kshift-cli` | headless、catalog-driven 只读 capability adapter |
+| `crates/kshift-mcp` | 只读 MCP stdio adapter，与 CLI 共享只读投影 |
 | `crates/kshift-ffi` | macOS/iOS C ABI、opaque handles 和 bounded buffers |
 | `include` | C header 和 Swift C module map |
 | `migrations` | PostgreSQL schema migration |
@@ -248,6 +250,17 @@ Debug App 显示名为 `Kshift Dev`。Release App 显示名为 `Kshift`。Debug 
    ```sh
    make live-ui-e2e
    ```
+
+## CLI 与 MCP
+
+`kshift-cli` 和 `kshift-mcp` 都通过共享 `kshift-client` 调用 server，并复用 `kshift-core` 的只读投影。CLI 按 canonical catalog 做 typed dispatch，首版只开放 `project.list`、`project.overview`、`task.search`、`task.get` 和 `mindmap.get`。
+
+```sh
+cargo run --locked -p kshift-cli -- capabilities --compact
+scripts/test-cli-contract.sh
+```
+
+完整配置、输出、退出码和边界见 [CLI 文档](docs/cli.md) 与 [MCP 文档](docs/mcp.md)。
 
 ## Rust client 与 C ABI
 

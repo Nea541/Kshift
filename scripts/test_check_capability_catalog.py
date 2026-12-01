@@ -26,6 +26,7 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         cls.ffi_names = MODULE.ffi_exports()
         cls.ffi_header_names = MODULE.ffi_header_symbols()
         cls.mcp_dispatch_names = MODULE.mcp_dispatch_tools()
+        cls.cli_dispatch_names = MODULE.cli_dispatch_names()
         cls.migration = MODULE.json.loads(MODULE.MIGRATION_PATH.read_text())
         cls.ui_exceptions = MODULE.json.loads(MODULE.UI_EXCEPTIONS_PATH.read_text())
         cls.fixture_manifest = MODULE.json.loads(MODULE.FIXTURE_MANIFEST_PATH.read_text())
@@ -39,6 +40,7 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
             ffi_names=self.ffi_names,
             ffi_header_names=self.ffi_header_names,
             mcp_dispatch_names=self.mcp_dispatch_names,
+            cli_dispatch_names=self.cli_dispatch_names,
         )
 
     def capability(self, catalog: dict, cap_id: str) -> dict:
@@ -147,6 +149,13 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         project_list["exposure"]["cli"] = "active"
         project_list["bindings"]["cli_dispatch"] = None
         with self.assertRaisesRegex(MODULE.ValidationError, "active CLI binding needs dispatch"):
+            self.validate(catalog)
+
+    def test_active_cli_dispatch_must_exist(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        project_list = self.capability(catalog, "project.list")
+        project_list["bindings"]["cli_dispatch"] = "project.missing"
+        with self.assertRaisesRegex(MODULE.ValidationError, "no typed dispatch"):
             self.validate(catalog)
 
     def test_known_gap_requires_metadata(self) -> None:

@@ -1,10 +1,16 @@
 //! Authoritative Kshift domain and in-memory transport for the R2 MVP.
 
+mod capability_projection;
 mod mind_map;
 mod model;
 mod plan_depth;
 mod store;
 
+pub use capability_projection::{
+    DEFAULT_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_QUERY_CHARS,
+    ProjectOverviewProjection, ProjectionError, TaskSearchProjection, TaskSummaryProjection,
+    project_overview, search_project_tasks, task_summary,
+};
 pub use mind_map::{
     DEFAULT_MIND_MAP_NODE_LIMIT, MAX_MIND_MAP_NODE_LIMIT, MindMapEdge, MindMapEdgeKind,
     MindMapError, MindMapNode, MindMapProjection, project_task_mind_map,

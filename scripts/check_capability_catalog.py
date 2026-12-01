@@ -23,6 +23,7 @@ CORE_API_PATH = ROOT / "crates" / "kshift-server" / "src" / "core_api.rs"
 FFI_ROOT = ROOT / "crates" / "kshift-ffi" / "src"
 FFI_HEADER = ROOT / "include" / "kshift_ffi.h"
 MCP_PROTOCOL_PATH = ROOT / "crates" / "kshift-mcp" / "src" / "protocol.rs"
+CLI_DISPATCH_PATH = ROOT / "crates" / "kshift-cli" / "src" / "dispatch.rs"
 
 CAPABILITY_ID_RE = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 EXPOSURE_STATES = {"active", "derived", "planned", "forbidden", "not_applicable"}
@@ -156,6 +157,23 @@ def mcp_dispatch_tools(path: Path = MCP_PROTOCOL_PATH) -> set[str]:
     )
 
 
+def cli_dispatch_names(path: Path = CLI_DISPATCH_PATH) -> set[str]:
+    source = path.read_text()
+    marker = "match cli_dispatch {"
+    start = source.find(marker)
+    if start < 0:
+        raise ValidationError("CLI capability dispatch match not found")
+    end = source.find("_ =>", start)
+    if end < 0:
+        raise ValidationError("CLI capability dispatch default arm not found")
+    return set(
+        re.findall(
+            r'(?m)^\s*"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)"\s*=>',
+            source[start:end],
+        )
+    )
+
+
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ValidationError(message)
@@ -202,6 +220,7 @@ def validate_catalog(
     ffi_names: set[str] | None = None,
     ffi_header_names: set[str] | None = None,
     mcp_dispatch_names: set[str] | None = None,
+    cli_dispatch_names: set[str] | None = None,
 ) -> None:
     _require(catalog.get("schema_version") == 1, "schema_version must be 1")
     _require(catalog.get("catalog_version") == 1, "catalog_version must be 1")
@@ -373,10 +392,16 @@ def validate_catalog(
             )
 
         if exposure["cli"] in ACTIVE_SURFACES:
+            cli_dispatch = bindings.get("cli_dispatch")
             _require(
-                isinstance(bindings.get("cli_dispatch"), str),
+                isinstance(cli_dispatch, str),
                 f"{cap_id}: active CLI binding needs dispatch",
             )
+            if cli_dispatch_names is not None:
+                _require(
+                    cli_dispatch in cli_dispatch_names,
+                    f"{cap_id}: CLI capability has no typed dispatch: {cli_dispatch}",
+                )
 
 
 def validate_auxiliary_files(
@@ -583,6 +608,7 @@ def main(argv: list[str] | None = None) -> int:
             ffi_names=ffi_exports(),
             ffi_header_names=ffi_header_symbols(),
             mcp_dispatch_names=mcp_dispatch_tools(),
+            cli_dispatch_names=cli_dispatch_names(),
         )
         validate_auxiliary_files(
             catalog,

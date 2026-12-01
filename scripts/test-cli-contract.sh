@@ -1,0 +1,285 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP_DIR="$(mktemp -d)"
+TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
+READY_FILE="$TMP_DIR/server-ready.txt"
+SERVER_LOG="$TMP_DIR/mock-server.log"
+PROJECT_ID="11111111-2222-4333-8444-555555555555"
+TASK_ID="aaaaaaaa-0000-4000-8000-000000000001"
+
+cd "$ROOT"
+"$ROOT/scripts/rust-toolchain.sh" run cargo build --locked -p kshift-client --example mock_server
+"$ROOT/scripts/rust-toolchain.sh" run cargo build --locked -p kshift-cli -p kshift-mcp
+
+CLI_BIN="$TARGET_DIR/debug/kshift-cli"
+MCP_BIN="$TARGET_DIR/debug/kshift-mcp"
+MOCK_BIN="$TARGET_DIR/debug/examples/mock_server"
+
+"$MOCK_BIN" \
+  --cert "$ROOT/fixtures/tls/server.pem" \
+  --key "$ROOT/fixtures/tls/server-key.pem" \
+  --ready-file "$READY_FILE" \
+  --delay-ms 500 \
+  >"$SERVER_LOG" 2>&1 &
+SERVER_PID=$!
+cleanup() {
+  kill "$SERVER_PID" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+for _ in $(seq 1 100); do
+  if [[ -s "$READY_FILE" ]]; then
+    break
+  fi
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    cat "$SERVER_LOG" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if [[ ! -s "$READY_FILE" ]]; then
+  cat "$SERVER_LOG" >&2
+  echo "mock server did not become ready" >&2
+  exit 1
+fi
+
+ENDPOINT="$(head -n 1 "$READY_FILE")"
+export KSHIFT_TEST_ENDPOINT="$ENDPOINT"
+export KSHIFT_TEST_CA_PATH="$ROOT/fixtures/tls/ca.pem"
+export KSHIFT_TEST_CLI_BIN="$CLI_BIN"
+export KSHIFT_TEST_MCP_BIN="$MCP_BIN"
+export KSHIFT_TEST_ROOT="$ROOT"
+export KSHIFT_TEST_PROJECT_ID="$PROJECT_ID"
+export KSHIFT_TEST_TASK_ID="$TASK_ID"
+
+python3 - <<'PY'
+import importlib.util
+import json
+import os
+import signal
+import subprocess
+import time
+
+ROOT = os.environ["KSHIFT_TEST_ROOT"]
+ENDPOINT = os.environ["KSHIFT_TEST_ENDPOINT"]
+CA_PATH = os.environ["KSHIFT_TEST_CA_PATH"]
+CLI = os.environ["KSHIFT_TEST_CLI_BIN"]
+MCP = os.environ["KSHIFT_TEST_MCP_BIN"]
+PROJECT_ID = os.environ["KSHIFT_TEST_PROJECT_ID"]
+TASK_ID = os.environ["KSHIFT_TEST_TASK_ID"]
+
+CATALOG_PATH = os.path.join(ROOT, "capabilities", "catalog.v1.json")
+with open(CATALOG_PATH, encoding="utf-8") as handle:
+    CATALOG = json.load(handle)
+CAPABILITIES = {item["id"]: item for item in CATALOG["capabilities"]}
+
+spec = importlib.util.spec_from_file_location(
+    "catalog_checker", os.path.join(ROOT, "scripts", "check_capability_catalog.py")
+)
+assert spec and spec.loader
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+BASE_ENV = {
+    "KSHIFT_ENDPOINT": ENDPOINT,
+    "KSHIFT_CA_PATH": CA_PATH,
+    "KSHIFT_TOKEN": "smoke-token",
+}
+
+
+def clean_env() -> dict[str, str]:
+    env = os.environ.copy()
+    for key in (
+        "KSHIFT_ENDPOINT",
+        "KSHIFT_CA_PATH",
+        "KSHIFT_TOKEN",
+        "KSHIFT_TLS_DOMAIN",
+        "KSHIFT_CLI_DEADLINE_MS",
+        "KSHIFT_MCP_DEADLINE_SECS",
+    ):
+        env.pop(key, None)
+    return env
+
+
+def cli_env(**overrides: str):
+    env = clean_env()
+    env.update(BASE_ENV)
+    env.update(overrides)
+    return env
+
+
+def run_cli(*args: str, expect: int = 0, env=None):
+    completed = subprocess.run(
+        [CLI, *args],
+        cwd=ROOT,
+        env=env or cli_env(),
+        text=True,
+        capture_output=True,
+        timeout=20,
+        check=False,
+    )
+    assert completed.returncode == expect, (
+        f"CLI {' '.join(args)} expected exit {expect}, got {completed.returncode}\n"
+        f"stdout={completed.stdout}\nstderr={completed.stderr}"
+    )
+    if expect == 0:
+        assert completed.stderr == "", f"success must keep stderr empty: {completed.stderr}"
+        assert completed.stdout.count("\n") == 1, f"success must be one JSON line: {completed.stdout!r}"
+        value = json.loads(completed.stdout)
+    else:
+        assert completed.stdout == "", f"error must keep stdout empty: {completed.stdout}"
+        assert completed.stderr.count("\n") == 1, f"error must be one JSON line: {completed.stderr!r}"
+        value = json.loads(completed.stderr)
+    return value
+
+
+def mcp_call(name: str, arguments: dict) -> dict:
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments},
+    }
+    completed = subprocess.run(
+        [MCP],
+        cwd=ROOT,
+        env=cli_env(KSHIFT_MCP_DEADLINE_SECS="5"),
+        input=json.dumps(request) + "\n",
+        text=True,
+        capture_output=True,
+        timeout=20,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    response = json.loads(completed.stdout)
+    return response["result"]
+
+
+def assert_result_schema(capability_id: str, result: object) -> None:
+    checker.validate_instance(
+        CAPABILITIES[capability_id]["output_schema"], result, capability_id
+    )
+
+
+catalog_output = run_cli("capabilities", "--compact", env=clean_env())
+assert catalog_output == CATALOG, "CLI capability output drifted from canonical catalog"
+read_only_catalog = run_cli("--read-only", "capabilities", "--compact", env=clean_env())
+assert all(item["effect"] == "read" for item in read_only_catalog["capabilities"])
+
+cli_results = {}
+cli_results["project.list"] = run_cli("call", "project.list")["result"]
+cli_results["project.overview"] = run_cli(
+    "call", "project.overview", "--input", json.dumps({"project_id": PROJECT_ID})
+)["result"]
+cli_results["task.search"] = run_cli(
+    "call",
+    "task.search",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID, "query": "windows", "limit": 1}),
+)["result"]
+cli_results["task.get"] = run_cli(
+    "call",
+    "task.get",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID, "task_id": TASK_ID}),
+)["result"]
+cli_results["mindmap.get"] = run_cli(
+    "call",
+    "mindmap.get",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID, "node_limit": 1}),
+)["result"]
+
+for capability_id, result in cli_results.items():
+    assert_result_schema(capability_id, result)
+
+mcp_overview = mcp_call("get_project_overview", {"project_id": PROJECT_ID})
+assert mcp_overview["structuredContent"] == cli_results["project.overview"]
+
+mcp_search = mcp_call(
+    "search_tasks", {"project_id": PROJECT_ID, "query": "windows", "limit": 1}
+)
+assert mcp_search["structuredContent"] == cli_results["task.search"]
+
+mcp_task = mcp_call("get_task", {"project_id": PROJECT_ID, "task_id": TASK_ID})
+assert mcp_task["structuredContent"] == cli_results["task.get"]
+
+mcp_mind_map = mcp_call(
+    "get_mind_map", {"project_id": PROJECT_ID, "node_limit": 1}
+)
+assert mcp_mind_map["structuredContent"] == cli_results["mindmap.get"]
+
+mcp_projects = mcp_call("list_projects", {})
+assert mcp_projects["structuredContent"]["projects"] == cli_results["project.list"]
+
+unknown = run_cli(
+    "call", "project.missing", "--input", "{}", expect=2, env=clean_env()
+)
+assert unknown["error"]["code"] == "unknown_capability"
+
+read_only = run_cli(
+    "--read-only", "call", "task.update", expect=2, env=clean_env()
+)
+assert read_only["error"]["code"] == "read_only"
+
+invalid = run_cli(
+    "call",
+    "project.overview",
+    "--input",
+    '{"project_id":"not-a-uuid"}',
+    expect=2,
+    env=clean_env(),
+)
+assert invalid["error"]["code"] == "invalid_argument"
+
+unauthorized = run_cli("call", "project.list", expect=3, env=cli_env(KSHIFT_TOKEN="wrong-token"))
+assert unauthorized["error"]["code"] == "unauthenticated"
+
+missing = run_cli(
+    "call",
+    "project.overview",
+    "--input",
+    json.dumps({"project_id": "99999999-9999-4999-8999-999999999999"}),
+    expect=5,
+)
+assert missing["error"]["code"] == "not_found"
+
+mcp_missing = mcp_call(
+    "get_project_overview", {"project_id": "99999999-9999-4999-8999-999999999999"}
+)
+assert mcp_missing["isError"] is True
+assert mcp_missing["structuredContent"]["error"]["code"] == missing["error"]["code"]
+
+mcp_write = mcp_call("update_task", {"project_id": PROJECT_ID})
+assert mcp_write["isError"] is True
+assert mcp_write["structuredContent"]["error"]["code"] == "read_only"
+
+deadline = run_cli(
+    "call",
+    "project.list",
+    expect=7,
+    env=cli_env(KSHIFT_CLI_DEADLINE_MS="50"),
+)
+assert deadline["error"]["code"] == "deadline_exceeded"
+
+process = subprocess.Popen(
+    [CLI, "call", "project.list", "--deadline-ms", "5000"],
+    cwd=ROOT,
+    env=cli_env(),
+    text=True,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+)
+time.sleep(0.2)
+process.send_signal(signal.SIGINT)
+stdout, stderr = process.communicate(timeout=10)
+assert process.returncode == 130, f"cancel exit={process.returncode}, stderr={stderr}"
+assert stdout == "", f"cancel stdout must be empty: {stdout}"
+cancelled = json.loads(stderr)
+assert cancelled["error"]["code"] == "cancelled"
+
+print("CLI contract checks passed")
+PY
