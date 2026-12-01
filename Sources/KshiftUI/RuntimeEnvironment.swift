@@ -4,6 +4,100 @@ import KshiftPresentation
 
 @MainActor
 public enum KshiftRuntimeEnvironment {
+    public static func makeSourceReaderIdentity(
+        from request: KshiftOpenSourceRequest,
+        project: ProjectSummary?
+    ) -> SourceReaderIdentity? {
+        guard request.itemID.provider == .github else { return nil }
+        let kind: SourceReaderKind = switch request.itemID.kind {
+        case .issue: .issue
+        case .pullRequest: .pullRequest
+        case .discussion: .discussion
+        case .commit: .commit
+        case .review: .review
+        case .checkRun: .checkRun
+        case .task: .unknown
+        }
+
+        let url = request.webURL.flatMap(URL.init(string:))
+        let pathComponents = url?.path.split(separator: "/").map(String.init) ?? []
+        let repository = pathComponents.count >= 2
+            ? "\(pathComponents[0])/\(pathComponents[1])"
+            : nil
+        let externalObjectID = pathComponents.last ?? request.itemID.objectID
+
+        return SourceReaderIdentity(
+            project: SourceReaderProjectContext(
+                projectID: request.projectID,
+                projectName: project?.name ?? request.projectID,
+                repositoryFullName: repository,
+                host: url?.host ?? "github.com"
+            ),
+            bindingID: request.bindingID ?? "",
+            objectID: request.objectID,
+            kind: kind,
+            externalObjectID: externalObjectID,
+            title: nil,
+            sourceURL: request.webURL ?? "",
+            sourceVersion: request.sourceVersion ?? ""
+        )
+    }
+
+    public static func makeSourceReaderBoundary(
+        client: any KshiftClientProtocol,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> any KshiftSourceReaderBoundary {
+        if environment["KSHIFT_SOURCE_READER_DEMO"] == "1" || environment["KSHIFT_DEMO_MODE"] == "1" {
+            return DemoSourceReaderBoundary()
+        }
+        if let boundary = client as? any KshiftSourceReaderBoundary {
+            return boundary
+        }
+        return DemoSourceReaderBoundary()
+    }
+
+    public static func makeSourceReaderController(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> KshiftSourceReaderController {
+        let usesDemo = environment["KSHIFT_SOURCE_READER_DEMO"] == "1"
+            || environment["KSHIFT_DEMO_MODE"] == "1"
+        return KshiftSourceReaderController(
+            selectedIdentity: usesDemo ? KshiftSourceReaderDemo.issue : nil
+        )
+    }
+
+    public static func makeSourceReaderEvidenceWindows(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [SourceReaderWindowValue] {
+        switch environment["KSHIFT_SOURCE_READER_EVIDENCE_MODE"] {
+        case "single":
+            [SourceReaderWindowValue(identity: KshiftSourceReaderDemo.issue)]
+        case "multi":
+            [
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.issue),
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.issue),
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.pullRequest),
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.staleIssue),
+            ]
+        case "projects":
+            [
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.issue),
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.pullRequest),
+                SourceReaderWindowValue(identity: KshiftSourceReaderDemo.staleIssue),
+            ]
+        default:
+            []
+        }
+    }
+
+    public static func makeSourceReaderEvidenceIdentity(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> SourceReaderIdentity? {
+        environment["KSHIFT_SOURCE_READER_EVIDENCE_MODE"] == nil
+            ? nil
+            : KshiftSourceReaderDemo.issue
+    }
+
     public static func makeModel(
         client: any KshiftClientProtocol,
         platform: any KshiftPlatformCapabilities,

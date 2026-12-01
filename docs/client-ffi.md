@@ -52,6 +52,7 @@ description: 说明 Kshift Rust client、C ABI、缓存、重试和 Swift 边界
 | `kshift_client_get_plan_depth_snapshot` | 返回 R3 snapshot 和 server-authoritative actor role |
 | `kshift_client_execute_plan_depth_command` | 执行 status 或 rollback command |
 | `kshift_client_get_plan_depth_report` | 返回绑定 source revision 的报告和 HTML 投影 |
+| `kshift_client_get_github_source_document` | 返回 GitHub 原文、一页 provider-order comments、permission 和 freshness JSON projection |
 
 R3 command 使用 `request_id`、`project_id`、`expected_revision` 和 tagged command。Server 从认证身份取得 actor 和 role。Client 提供的 actor 或 role 不进入 wire request。
 

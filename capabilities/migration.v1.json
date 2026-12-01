@@ -109,6 +109,13 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "github.source.get",
+      "state": "active",
+      "next_step": "Retain the #229 shared Source Reader read path and its modeless/compact window evidence.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "mindmap.get",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",

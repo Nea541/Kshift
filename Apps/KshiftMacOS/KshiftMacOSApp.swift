@@ -9,15 +9,24 @@
   @main
   struct KshiftMacOSApp: App {
     @StateObject private var model: WorkspaceModel
+    @StateObject private var sourceReaderController: KshiftSourceReaderController
+    private let sourceReaderBoundary: any KshiftSourceReaderBoundary
+    private let sourceReaderEvidenceWindows: [SourceReaderWindowValue]
     private let launchUptime: TimeInterval
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
       let platform = AppKitPlatformCapabilities()
       platform.installScrollWheelRouting()
+      let client = KshiftClientFactory.makeDefault()
+      sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
+      sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
+      _sourceReaderController = StateObject(
+        wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
+      )
       _model = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeModel(
-          client: KshiftClientFactory.makeDefault(),
+          client: client,
           platform: platform
         )
       )
@@ -25,7 +34,18 @@
 
     var body: some Scene {
       WindowGroup {
-        KshiftRootView(model: model)
+        KshiftSourceReaderDesktopHost(
+          controller: sourceReaderController,
+          evidenceWindows: sourceReaderEvidenceWindows,
+          sourceIdentityResolver: { request in
+            KshiftRuntimeEnvironment.makeSourceReaderIdentity(
+              from: request,
+              project: model.project(withID: request.projectID)
+            )
+          }
+        ) {
+          KshiftRootView(model: model)
+        }
           .modifier(
             KshiftEvidenceEnvironmentModifier(
               environment: ProcessInfo.processInfo.environment
@@ -65,6 +85,47 @@
       .windowToolbarStyle(.unifiedCompact)
       .commands {
         KshiftPlannerCommands(model: model)
+        KshiftSourceReaderCommands(controller: sourceReaderController)
+      }
+
+      WindowGroup(
+        "原文详情",
+        id: "source-reader",
+        for: SourceReaderWindowValue.self
+      ) { $value in
+        if let value {
+          MacSourceReaderWindowHost(
+            value: value,
+            boundary: sourceReaderBoundary,
+            registry: sourceReaderController.registry,
+            controller: sourceReaderController
+          )
+          .modifier(
+            KshiftEvidenceEnvironmentModifier(
+              environment: ProcessInfo.processInfo.environment
+            )
+          )
+        }
+      }
+      .defaultSize(width: 1_080, height: 720)
+    }
+  }
+
+  private struct MacSourceReaderWindowHost: View {
+    let value: SourceReaderWindowValue
+    let boundary: any KshiftSourceReaderBoundary
+    let registry: KshiftSourceReaderWindowRegistry
+    let controller: KshiftSourceReaderController
+
+    var body: some View {
+      KshiftSourceReaderWindowRoot(
+        value: value,
+        boundary: boundary,
+        registry: registry,
+        controller: controller
+      )
+      .onExitCommand {
+        NSApp.keyWindow?.performClose(nil)
       }
     }
   }

@@ -1147,4 +1147,30 @@ extension KshiftIOSUITests {
         XCTAssertTrue(app.staticTexts["暂无项目审计"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["project-audit-entry-demo-audit-update-brief"].firstMatch.exists)
     }
+
+    func testSourceReaderCompactSheetRestoresPlannerContext() {
+        let app = XCUIApplication()
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_SOURCE_READER_DEMO"] = "1"
+        app.launchEnvironment["KSHIFT_SOURCE_READER_EVIDENCE_MODE"] = "single"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launch()
+
+        let reader = app.descendants(matching: .any)["source-reader-compact"].firstMatch
+        XCTAssertTrue(reader.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["source-reader-body"].firstMatch
+                .waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        XCTAssertTrue(app.staticTexts["Comments"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Kshift 上下文"].firstMatch.exists)
+        attachScreenshot(app, named: "source-reader-compact")
+
+        app.buttons["关闭"].firstMatch.tap()
+        let projectSwitcher = app.buttons["project-switcher"].firstMatch
+        XCTAssertTrue(projectSwitcher.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertFalse(reader.exists)
+        attachScreenshot(app, named: "source-reader-compact-closed")
+    }
 }

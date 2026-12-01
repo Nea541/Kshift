@@ -121,6 +121,11 @@ KshiftStatus kshift_client_get_plan_depth_report(KshiftClientHandle client,
                                                   KshiftBuffer *out_json);
 
 /* Controlled GitHub writes. Input mutation JSON uses the Kshift GitHub contract. */
+KshiftStatus kshift_client_get_github_source_document(KshiftClientHandle client,
+                                                       KshiftSlice input_json,
+                                                       uint64_t deadline_ms,
+                                                       KshiftCancelHandle cancel,
+                                                       KshiftBuffer *out_json);
 KshiftStatus kshift_client_submit_github_mutation(KshiftClientHandle client,
                                                    KshiftSlice input_json,
                                                    uint64_t deadline_ms,

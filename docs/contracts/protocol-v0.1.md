@@ -268,6 +268,7 @@ GitHub 写入仍使用 `(client_id, command_id)`，但不是项目 revision comm
 | R3 linkage / prediction | 独立 typed preview/execute/read JSON API；保留项目 revision、日期差异与预测判别类型 |
 | R3 report | 绑定 `source_revision` 的 report JSON projection |
 | Command | typed FFI struct 转换为 Rust command |
+| GitHub source | `kshift_client_get_github_source_document` 返回 bounded raw body、一页 provider-order comments、permission 和 freshness projection |
 | Event stream | callback 或 poll handle；必须支持取消 |
 | Error | stable status enum、error code 和 owned message |
 | Panic | 在 FFI 边界捕获；不得跨 C ABI |

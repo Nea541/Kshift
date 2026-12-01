@@ -4,10 +4,14 @@ import Foundation
 public enum KshiftFFIStatus {
     public static let invalidArgument = KSHIFT_STATUS_INVALID_ARGUMENT.rawValue
     public static let invalidState = KSHIFT_STATUS_INVALID_STATE.rawValue
+    public static let deadlineExceeded = KSHIFT_STATUS_DEADLINE_EXCEEDED.rawValue
+    public static let cancelled = KSHIFT_STATUS_CANCELLED.rawValue
     public static let unauthenticated = KSHIFT_STATUS_UNAUTHENTICATED.rawValue
     public static let permissionDenied = KSHIFT_STATUS_PERMISSION_DENIED.rawValue
     public static let notFound = KSHIFT_STATUS_NOT_FOUND.rawValue
     public static let conflict = KSHIFT_STATUS_CONFLICT.rawValue
+    public static let resourceExhausted = KSHIFT_STATUS_RESOURCE_EXHAUSTED.rawValue
+    public static let unavailable = KSHIFT_STATUS_UNAVAILABLE.rawValue
     public static let protocolError = KSHIFT_STATUS_PROTOCOL_ERROR.rawValue
 }
 
@@ -232,6 +236,37 @@ public final class KshiftClient: @unchecked Sendable {
         var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
         let status = withSlice(Data(projectID.utf8)) { slice in
             kshift_client_list_github_work_items(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubSourceDocument(
+        projectID: String,
+        objectID: String,
+        commentPageSize: UInt32 = 50,
+        commentPageToken: String? = nil,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var payload: [String: Any] = [
+            "project_id": projectID,
+            "object_id": objectID,
+            "comment_page_size": commentPageSize,
+        ]
+        if let commentPageToken {
+            payload["comment_page_token"] = commentPageToken
+        }
+        let input = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_get_github_source_document(
                 handle,
                 slice,
                 deadlineMilliseconds,
