@@ -85,6 +85,18 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "unknown Core API method"):
             self.validate(catalog)
 
+    def test_active_grpc_exposure_requires_binding(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["grpc"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "active gRPC exposure needs an RPC"):
+            self.validate(catalog)
+
+    def test_active_client_exposure_requires_binding(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["client"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "active client exposure needs a method"):
+            self.validate(catalog)
+
     def test_active_core_exposure_requires_binding(self) -> None:
         catalog = copy.deepcopy(self.base)
         self.capability(catalog, "project.list")["bindings"]["core_api"] = None
@@ -143,6 +155,26 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         gap["known_gap"] = None
         with self.assertRaisesRegex(MODULE.ValidationError, "known_gap metadata required"):
             self.validate(catalog)
+
+    def test_known_gap_review_window_is_bounded(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "plan.snapshot")["known_gap"]["review_by"] = "2099-01-01"
+        with self.assertRaisesRegex(MODULE.ValidationError, "known_gap review_by exceeds 180 days"):
+            self.validate(catalog)
+
+    def test_adapter_schema_requires_golden_fixture(self) -> None:
+        manifest = copy.deepcopy(self.fixture_manifest)
+        manifest["items"] = [
+            item
+            for item in manifest["items"]
+            if not (
+                item["capability"] == "task.update"
+                and item["surface"] == "ffi"
+                and item["direction"] == "input"
+            )
+        ]
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing golden fixtures"):
+            MODULE.validate_fixtures(self.base, manifest)
 
     def test_migration_must_cover_every_capability(self) -> None:
         migration = copy.deepcopy(self.migration)

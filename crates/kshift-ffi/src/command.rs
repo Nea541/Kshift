@@ -532,6 +532,26 @@ mod tests {
     }
 
     #[test]
+    fn checked_in_task_update_fixture_parses() {
+        let json = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../capabilities/fixtures/task.update.ffi.input.json"
+        ));
+        let envelope = command_from_json(json).expect("checked-in update fixture should parse");
+        assert!(matches!(
+            envelope.command,
+            Command::UpdateTask {
+                expected_entity_version: 2,
+                patch: TaskPatch {
+                    status: Maybe::Value(TaskStatus::Done),
+                    ..
+                },
+                ..
+            }
+        ));
+    }
+
+    #[test]
     fn update_patch_distinguishes_omitted_and_explicit_null() {
         let json = br#"{
           "client_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",

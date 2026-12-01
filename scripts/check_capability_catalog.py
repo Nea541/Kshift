@@ -105,6 +105,8 @@ def proto_bindings(
                     str(oneof_field["name"])
                     for oneof_field in target.get("field", []) or []
                     if "oneofIndex" in oneof_field
+                    and not oneof_field.get("proto3Optional")
+                    and oneof_field.get("typeName")
                 )
             rpc_variants[rpc_name] = variants
     return rpc_names, rpc_variants
@@ -203,6 +205,7 @@ def validate_catalog(
 ) -> None:
     _require(catalog.get("schema_version") == 1, "schema_version must be 1")
     _require(catalog.get("catalog_version") == 1, "catalog_version must be 1")
+    catalog_updated = _parse_date(catalog.get("updated"), "catalog.updated")
     capabilities = catalog.get("capabilities")
     _require(isinstance(capabilities, list) and capabilities, "capabilities must be non-empty")
 
@@ -270,7 +273,11 @@ def validate_catalog(
             _require(isinstance(known_gap, dict), f"{cap_id}: known_gap metadata required")
             _require(bool(known_gap.get("owner")), f"{cap_id}: known_gap owner required")
             _require(bool(known_gap.get("reason")), f"{cap_id}: known_gap reason required")
-            _parse_date(known_gap.get("review_by"), f"{cap_id}.known_gap.review_by")
+            review_by = _parse_date(known_gap.get("review_by"), f"{cap_id}.known_gap.review_by")
+            _require(
+                (review_by - catalog_updated).days <= 180,
+                f"{cap_id}: known_gap review_by exceeds 180 days",
+            )
             _require(
                 exposure["core"] == "forbidden",
                 f"{cap_id}: known-gap capability must not expose Core API",
@@ -294,6 +301,8 @@ def validate_catalog(
 
         grpc_binding = bindings.get("grpc")
         grpc_rpc = grpc_binding.get("rpc") if isinstance(grpc_binding, dict) else None
+        if exposure["grpc"] in ACTIVE_SURFACES:
+            _require(grpc_rpc is not None, f"{cap_id}: active gRPC exposure needs an RPC")
         variant = bindings.get("command_variant")
         if rpc_names is not None and grpc_rpc is not None:
             _require(grpc_rpc in rpc_names, f"{cap_id}: unknown gRPC RPC {grpc_rpc}")
@@ -325,6 +334,14 @@ def validate_catalog(
             _require(
                 core_binding["command"] == variant,
                 f"{cap_id}: Core command binding must match command_variant",
+            )
+
+        client_binding = bindings.get("client")
+        client_method = _binding_method(client_binding)
+        if exposure["client"] in ACTIVE_SURFACES:
+            _require(
+                client_method is not None,
+                f"{cap_id}: active client exposure needs a method binding",
             )
 
         ffi_symbol = _binding_symbol(bindings.get("ffi_symbol"))
@@ -434,6 +451,19 @@ def _matches_type(instance: Any, expected: str) -> bool:
 
 
 def validate_instance(schema: dict[str, Any], instance: Any, path: str = "$") -> None:
+    if "allOf" in schema:
+        for branch in schema["allOf"]:
+            validate_instance(branch, instance, path)
+    if "anyOf" in schema:
+        failures: list[str] = []
+        for index, branch in enumerate(schema["anyOf"]):
+            try:
+                validate_instance(branch, instance, path)
+                break
+            except ValidationError as error:
+                failures.append(f"[{index}] {error}")
+        else:
+            raise ValidationError(f"{path}: failed every anyOf branch; {failures}")
     if "oneOf" in schema:
         failures: list[str] = []
         matches = 0
@@ -487,6 +517,13 @@ def validate_instance(schema: dict[str, Any], instance: Any, path: str = "$") ->
                 bool(re.fullmatch(r"[0-9a-fA-F-]{36}", instance)),
                 f"{path}: invalid UUID",
             )
+        elif schema.get("format") == "date":
+            _parse_date(instance, path)
+        elif schema.get("format") == "date-time":
+            try:
+                dt.datetime.fromisoformat(instance.replace("Z", "+00:00"))
+            except ValueError as error:
+                raise ValidationError(f"{path}: invalid date-time") from error
     if isinstance(instance, (int, float)) and not isinstance(instance, bool):
         if "minimum" in schema:
             _require(instance >= schema["minimum"], f"{path}: below minimum")
@@ -499,6 +536,7 @@ def validate_fixtures(catalog: dict[str, Any], manifest: dict[str, Any]) -> None
     fixtures = manifest.get("items")
     _require(isinstance(fixtures, list) and fixtures, "fixture manifest items required")
     by_id = {item["id"]: item for item in catalog["capabilities"]}
+    covered: set[tuple[str, str, str]] = set()
     for fixture in fixtures:
         capability = by_id.get(fixture.get("capability"))
         _require(capability is not None, f"fixture references unknown capability {fixture.get('capability')}")
@@ -519,6 +557,15 @@ def validate_fixtures(catalog: dict[str, Any], manifest: dict[str, Any]) -> None
         except (OSError, json.JSONDecodeError) as error:
             raise ValidationError(f"cannot read fixture {fixture_path}: {error}") from error
         validate_instance(schema, instance, fixture_path.name)
+        covered.add((capability["id"], surface, direction))
+
+    required: set[tuple[str, str, str]] = set()
+    for capability in catalog["capabilities"]:
+        for surface, schemas in capability.get("adapter_schemas", {}).items():
+            for direction in schemas:
+                required.add((capability["id"], surface, direction.replace("_schema", "")))
+    missing = sorted(required - covered)
+    _require(not missing, f"adapter schemas missing golden fixtures: {missing}")
 
 
 def main(argv: list[str] | None = None) -> int:

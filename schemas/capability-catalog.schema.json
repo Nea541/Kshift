@@ -6,6 +6,7 @@
   "required": [
     "schema_version",
     "catalog_version",
+    "updated",
     "capabilities"
   ],
   "additionalProperties": false,
@@ -23,6 +24,10 @@
       "items": {
         "$ref": "#/$defs/capability"
       }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date"
     }
   },
   "$defs": {

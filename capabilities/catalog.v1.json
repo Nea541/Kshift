@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
+  "updated": "2026-12-01",
   "capabilities": [
     {
       "id": "event.watch",
@@ -351,11 +352,43 @@
       "output_schema": {
         "type": "object",
         "required": [
-          "report",
+          "source_revision",
+          "generated_at",
+          "range",
+          "tasks",
+          "statistics",
           "html"
         ],
         "properties": {
-          "report": {
+          "source_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "range": {
+            "type": "object",
+            "required": [
+              "starts_on",
+              "ends_on"
+            ],
+            "properties": {
+              "starts_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "ends_on": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "additionalProperties": false
+          },
+          "tasks": {
+            "type": "array"
+          },
+          "statistics": {
             "type": "object"
           },
           "html": {

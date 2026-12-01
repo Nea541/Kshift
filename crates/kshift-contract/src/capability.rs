@@ -156,6 +156,8 @@ pub struct CapabilityCatalog {
     pub schema_version: u64,
     /// Catalog semantic major.
     pub catalog_version: u64,
+    /// Catalog update date in ISO 8601 format.
+    pub updated: String,
     /// Sorted capability descriptors.
     pub capabilities: Vec<Capability>,
 }
