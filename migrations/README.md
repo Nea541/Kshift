@@ -17,12 +17,12 @@ database migration digest match the embedded migrations.
 ## R3 migration
 
 `0002_plan_depth.sql` adds R3 snapshot, immutable history state and attachment
-content tables. `0004_shared_plan_commit.sql` adds trusted completion, immutable
+content tables. `0005_shared_plan_commit.sql` adds trusted completion, immutable
 shared-task rollback checkpoints, and audit revision anchors. The additive
 migration does not change the compatible event contract (schema version `3`);
-the expected migration count is `4` (including `0003_github_sync.sql`).
+the expected migration count is `5` (including the two GitHub migrations).
 
-Before applying 0004, stop old writers and take a backup. Migration carries
+Before applying 0005, stop old writers and take a backup. Migration carries
 forward the last committed R3 status and reschedule when no later ordinary
 revision authored a fork. A divergent legacy fork that cannot be safely carried
 forward fails migration; compare retained R3 and ordinary history before
@@ -42,7 +42,7 @@ using `updated_at`.
   write. Reload the project, compare current state and retained history with the
   intended edit, and submit a *new, explicitly confirmed* command only if it is
   still needed. New commands use the normal seven-day verified replay contract.
-- **Retained rollback targets:** 0004 backfills targets when the undiverged
+- **Retained rollback targets:** 0005 backfills targets when the undiverged
   ordinary task rows match the R3 baseline and the supported R3 history is
   contiguous. Nullable dates, assignees, tags, and other ordinary-only facts
   come from that verified baseline, while status/dates/history come from the

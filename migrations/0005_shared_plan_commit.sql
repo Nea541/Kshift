@@ -53,7 +53,7 @@ BEGIN
                 AND entry->>'action' = a.command_name
           )
     ) THEN
-        RAISE EXCEPTION 'Ordinary and legacy R3 writes overlap; reconcile before migration 0004';
+        RAISE EXCEPTION 'Ordinary and legacy R3 writes overlap; reconcile before migration 0005';
     END IF;
 END $$;
 
@@ -161,7 +161,7 @@ BEGIN
                 SELECT FROM legacy_r3_facts f WHERE f.project_id = s.project_id AND f.id = t.id
             )
        ) THEN
-        RAISE EXCEPTION 'Divergent legacy R3 facts must be reconciled against kshift.task before migration 0004';
+        RAISE EXCEPTION 'Divergent legacy R3 facts must be reconciled against kshift.task before migration 0005';
     END IF;
 END $$;
 

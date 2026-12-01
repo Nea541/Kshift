@@ -40,7 +40,7 @@ description: Verification of shared task authority, linked rescheduling, read-on
 
 ## 独立评审修复：旧库升级
 
-用 PostgreSQL 18.6 实际依次应用 `0001` / `0002`，通过旧 `PlanSnapshotStore` 提交 r3（普通 outbox 只到 r2），然后应用 `0003_github_sync` 和 `0004_shared_plan_commit`。测试覆盖：
+用 PostgreSQL 18.6 实际依次应用 `0001` / `0002`，通过旧 `PlanSnapshotStore` 提交 r3（普通 outbox 只到 r2），然后应用 `0003_github_sync`、`0004_github_write` 和 `0005_shared_plan_commit`。测试覆盖：
 
 - 模拟旧响应丢失。新服务拒绝不可验证的旧请求、同 ID 内容篡改及换 `client_id`，有权限的其他 actor 也拿不到原结果，Viewer 先被拒权；revision、审计、结果、outbox 和历史行数不变。新格式成功记录的正常重放测试仍保留。
 - 可证明的 r2 原始快照、r3 改期结果都可以回退：日期和历史链随目标恢复，普通任务标签和 nullable 日期不丢失，旧 Done 的 `updated_at` 不冒充真实完成时间。不可证明的历史目标明确拒绝，且不产生部分写入。

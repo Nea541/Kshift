@@ -261,7 +261,7 @@ impl LegacyFixture {
 
     async fn upgrade(&self) -> TestApi {
         let result = migration::run(&self.db.pool).await.unwrap();
-        assert_eq!(result.migration_count, 4);
+        assert_eq!(result.migration_count, 5);
         TestApi::create(
             self.db.pool.clone(),
             HashMap::from([
@@ -693,7 +693,7 @@ async fn legacy_same_revision_ordinary_commit_blocks_migration_before_overwritin
             ("blocked", 2, date("2026-11-15"))
         );
         let applied = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT FROM _sqlx_migrations WHERE version=4 AND success)",
+            "SELECT EXISTS(SELECT FROM _sqlx_migrations WHERE version=5 AND success)",
         )
         .fetch_one(pool)
         .await
