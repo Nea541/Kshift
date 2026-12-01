@@ -32,6 +32,7 @@ domain = { package = "kshift-domain", path = "crates/kshift-domain" }
 kshift-core = { path = "crates/kshift-core" }
 futures-util = "0.3.34"
 hex = "0.4.3"
+h2 = "0.4"
 prost = "0.13.5"
 prost-types = "0.13.5"
 rand = "0.8.8"

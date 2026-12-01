@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "E93FF1C7-B696-4467-9F2A-641F6E7519E5.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-single-ax_0_7594A5F4-7A23-4A68-AC5A-9EB7C2BE5D1C.txt",
+        "timestamp" : 1796149560.983
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "9E62C7B0-2172-478A-94A5-91451048D3BD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-single-committed_0_85EC9729-11E1-45F2-9BCC-E0F9E1C9CB18.png",
+        "timestamp" : 1796149560.39
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "37B67FC5-DE43-4826-8EA8-4BB4A0E94056.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_E8CC4708-A502-4B07-AD6D-F349A9A1B662.png",
+        "timestamp" : 1796149547.635
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

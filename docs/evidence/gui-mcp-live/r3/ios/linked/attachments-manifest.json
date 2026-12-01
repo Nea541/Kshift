@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "91FC40B6-5398-4CBC-9DCF-A71D64A9041F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-linked-ax_0_EEABCE65-9D4E-414C-AAEE-AED8F04803F7.txt",
+        "timestamp" : 1796149701.784
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "E908B36D-71A1-4780-B462-1AFA596CFEA6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-linked-committed_0_7241EB86-1725-44D4-B6F9-0A363B8260E5.png",
+        "timestamp" : 1796149701.266
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "2966396D-B52C-4EEA-B891-F6B13E6AFE92.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-linked-preview_0_B60D35AF-BAAC-402A-9368-6431681DF877.png",
+        "timestamp" : 1796149696.185
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "E014761F-2F85-4A1E-82CA-BAACF421E7FB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_84EE23F4-EA55-474F-9C58-016A415E252E.png",
+        "timestamp" : 1796149646.356
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

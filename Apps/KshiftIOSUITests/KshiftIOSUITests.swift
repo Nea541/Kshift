@@ -810,6 +810,50 @@ final class KshiftIOSUITests: XCTestCase {
         assertDailyTaskCount(1, in: app)
     }
 
+    func testLiveMCPGuiWrite() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let title = environment["KSHIFT_E2E_GUI_TASK"],
+              let receipt = environment["KSHIFT_E2E_GUI_RECEIPT"] else {
+            throw XCTSkip("Run the live MCP fixture to enable this test.")
+        }
+        let app = try launchLivePlanner(extraEnvironment: [
+            "KSHIFT_E2E_GUI_TASK": title,
+            "KSHIFT_E2E_GUI_RECEIPT": receipt,
+        ])
+        assertDailyTaskCount(3, in: app)
+        attachScreenshot(app, named: "ios-mcp-before")
+        firstMiaAddTask(in: app).tap()
+        let titleField = taskTitleField(in: app)
+        titleField.tap()
+        titleField.typeText(title)
+        app.buttons["保存"].firstMatch.tap()
+        assertDailyTaskCount(4, in: app)
+        let taskCard = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
+            "task-", title + "，待处理"
+        )).firstMatch
+        // With the workspace tab bar the new card can be outside the lazy column's viewport.
+        if !taskCard.waitForExistence(timeout: 2) {
+            let actorID = try XCTUnwrap(environment["KSHIFT_ACTOR_ID"])
+            let column = app.scrollViews["board-column-\(actorID)"].firstMatch
+            XCTAssertTrue(column.waitForExistence(timeout: 5), app.debugDescription)
+            for _ in 0..<4 where !taskCard.exists {
+                column.swipeUp()
+            }
+        }
+        XCTAssertTrue(taskCard.waitForExistence(timeout: 8), app.debugDescription)
+        let versionFields = try XCTUnwrap(taskCard.value as? String)
+            .components(separatedBy: "，")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("版本 ") }
+        XCTAssertEqual(versionFields, ["版本 1"], taskCard.debugDescription)
+        let attachment = XCTAttachment(string: app.debugDescription)
+        attachment.name = "ios-mcp-ax"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        attachScreenshot(app, named: "ios-mcp-after")
+    }
+
     func testDefaultClientOpensRemoteProject() throws {
         let app = try launchLivePlanner()
         attachScreenshot(app, named: "ios-default-remote-client")
@@ -966,7 +1010,7 @@ final class KshiftIOSUITests: XCTestCase {
         return app
     }
 
-    private func launchLivePlanner() throws -> XCUIApplication {
+    private func launchLivePlanner(extraEnvironment: [String: String] = [:]) throws -> XCUIApplication {
         let environment = ProcessInfo.processInfo.environment
         guard let endpoint = environment["KSHIFT_ENDPOINT"],
               let token = environment["KSHIFT_TOKEN"],
@@ -998,6 +1042,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_TLS_DOMAIN"] = "localhost"
         app.launchEnvironment["KSHIFT_USER_TIME_ZONE"] = userTimeZone
         app.launchEnvironment["KSHIFT_NOW"] = now
+        app.launchEnvironment.merge(extraEnvironment) { _, new in new }
         app.launch()
         let remoteProject = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "project-switcher", primaryProject)

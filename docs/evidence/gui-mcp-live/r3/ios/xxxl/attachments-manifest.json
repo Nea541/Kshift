@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "05EB73BA-D122-416B-A758-B2D7BF220A30.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-observe-ax_0_F3B5B04B-8204-4DC4-9930-CE63247EC08D.txt",
+        "timestamp" : 1796149842.429
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "DC52D848-E633-4E03-A837-CCF759BCA33B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_C46B17DB-562A-408B-B608-6741EAED0A69.png",
+        "timestamp" : 1796149841.961
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

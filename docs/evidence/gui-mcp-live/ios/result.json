@@ -1,0 +1,16 @@
+{
+  "result": "passed",
+  "project_id": "11111111-2222-4333-8444-555555555555",
+  "revision": 7,
+  "task": {
+    "due_on": "2026-11-15",
+    "id": "95381566-bd9e-4099-93dd-74917a320cfd",
+    "starts_on": "2026-11-15",
+    "status": "todo",
+    "title": "iOS live MCP task",
+    "version": 1
+  },
+  "replayed_command_id": "6ad3fbc8-96a5-4b11-b230-87afe6faa18c",
+  "member_role": "owner",
+  "outsider_role": "viewer of Beta only"
+}

@@ -1053,6 +1053,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "futures-util",
+ "h2",
  "kshift-contract",
  "kshift-core",
  "kshift-domain",

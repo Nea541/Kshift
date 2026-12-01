@@ -1,0 +1,16 @@
+{
+  "result": "passed",
+  "project_id": "11111111-2222-4333-8444-555555555555",
+  "revision": 6,
+  "task": {
+    "due_on": "2026-11-15",
+    "id": "f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
+    "starts_on": null,
+    "status": "done",
+    "title": "Shared roadmap task",
+    "version": 2
+  },
+  "replayed_command_id": "9c33194b-c04a-4ab3-bdf2-4d6a0e81f9d3",
+  "member_role": "owner",
+  "outsider_role": "viewer of Beta only"
+}

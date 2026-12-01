@@ -1,13 +1,17 @@
 use std::{env, fs, path::PathBuf, time::Duration};
 
 use chrono::NaiveDate;
-use domain::{Command, CommandEnvelope, ProjectRole, TaskPriority, TaskStatus};
-use kshift_client::{AuthToken, ClientConfig, KshiftClient, MAX_RESPONSE_BYTES};
+use contract::v1;
+use domain::{
+    Change, Command, CommandEnvelope, Maybe, ProjectRole, TaskPatch, TaskPriority, TaskStatus,
+};
+use kshift_client::{AuthToken, ClientConfig, ClientEvent, KshiftClient, MAX_RESPONSE_BYTES};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 const ALPHA_PROJECT_ID: u128 = 0x11111111_2222_4333_8444_555555555555;
+const R3_PROJECT_ID: u128 = 0x55555555_6666_4777_8888_999999999999;
 const BETA_PROJECT_ID: u128 = 0x44444444_5555_4666_8777_888888888888;
 
 fn required_env(name: &str) -> Result<String, Box<dyn std::error::Error>> {
@@ -81,11 +85,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let endpoint = required_env("KSHIFT_ENDPOINT")?;
     let ca_path = required_env("KSHIFT_CA_PATH")?;
     let token = required_env("KSHIFT_TOKEN")?;
-    let actor_id = Uuid::parse_str(&required_env("KSHIFT_ACTOR_ID")?)?;
-    let second_user_id = Uuid::parse_str(&required_env("KSHIFT_E2E_SECOND_USER_ID")?)?;
-    let alpha_date = parse_date("KSHIFT_E2E_PRIMARY_DATE")?;
-    let beta_date = parse_date("KSHIFT_E2E_SECONDARY_DATE")?;
-
     let config = ClientConfig::new(
         endpoint,
         fs::read(ca_path)?,
@@ -96,6 +95,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = KshiftClient::new(config)?;
     client.set_token(AuthToken::new(token)?).await;
     let cancel = CancellationToken::new();
+
+    if args.iter().any(|arg| arg == "--watch") {
+        let id = env::var("KSHIFT_E2E_WATCH_PROJECT")
+            .ok()
+            .map(|id| id.parse())
+            .transpose()?;
+        return watch(
+            &client,
+            id.unwrap_or_else(|| Uuid::from_u128(ALPHA_PROJECT_ID)),
+        )
+        .await;
+    }
+    if let Some(path) = argument(&args, "--r3-seed") {
+        return seed_r3(&client, &cancel, path).await;
+    }
+    if let Some(path) = argument(&args, "--r3-probe") {
+        return probe_r3(&client, &cancel, path, &required_env("KSHIFT_R3_STAGE")?).await;
+    }
+
+    let actor_id = Uuid::parse_str(&required_env("KSHIFT_ACTOR_ID")?)?;
+    let second_user_id = Uuid::parse_str(&required_env("KSHIFT_E2E_SECOND_USER_ID")?)?;
+    let alpha_date = parse_date("KSHIFT_E2E_PRIMARY_DATE")?;
+    let beta_date = parse_date("KSHIFT_E2E_SECONDARY_DATE")?;
 
     let alpha_project_id = Uuid::from_u128(ALPHA_PROJECT_ID);
     let beta_project_id = Uuid::from_u128(BETA_PROJECT_ID);
@@ -210,6 +232,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
 
+    let beta_revision = match env::var("KSHIFT_E2E_OUTSIDER_ID") {
+        Ok(id) => {
+            client
+                .execute_command(
+                    &envelope(
+                        beta_project_id,
+                        Some(beta_revision),
+                        Command::AddProjectMember {
+                            user_id: Uuid::parse_str(&id)?,
+                            role: ProjectRole::Viewer,
+                        },
+                    ),
+                    None,
+                    &cancel,
+                )
+                .await?
+                .revision
+        }
+        Err(env::VarError::NotPresent) => beta_revision,
+        Err(error) => return Err(error.into()),
+    };
+
     let alpha_snapshot = client.get_snapshot(alpha_project_id, None, &cancel).await?;
     let beta_snapshot = client.get_snapshot(beta_project_id, None, &cancel).await?;
     let summary = json!({
@@ -233,4 +277,287 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!("{summary}");
     Ok(())
+}
+
+async fn seed_r3(
+    client: &KshiftClient,
+    cancel: &CancellationToken,
+    path: PathBuf,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let project = Uuid::from_u128(R3_PROJECT_ID);
+    let actor = Uuid::parse_str(&required_env("KSHIFT_ACTOR_ID")?)?;
+    let today = chrono::Utc::now().date_naive();
+    let first = today - chrono::Days::new(5);
+    let last = today - chrono::Days::new(3);
+    let mut revision = client
+        .execute_command(
+            &envelope(
+                project,
+                None,
+                Command::CreateProject {
+                    name: "R3 Linkage Fixture".to_owned(),
+                    time_zone: "UTC".to_owned(),
+                },
+            ),
+            None,
+            cancel,
+        )
+        .await?
+        .revision;
+    let mut tasks = Vec::new();
+    for (title, has_parent, explicit) in [
+        ("A Root", false, true),
+        ("B Child", true, true),
+        ("C Missing dates", false, false),
+        ("D Ordinary control", false, true),
+    ] {
+        let (start, due) = if title == "D Ordinary control" {
+            (today, today)
+        } else {
+            (first, last)
+        };
+        let parent = if has_parent {
+            tasks.first().copied()
+        } else {
+            None
+        };
+        let outcome = client
+            .execute_command(
+                &envelope(
+                    project,
+                    Some(revision),
+                    Command::CreateTask {
+                        task_id: Uuid::new_v4(),
+                        title: title.to_owned(),
+                        description_markdown: String::new(),
+                        status: TaskStatus::Todo,
+                        priority: TaskPriority::Medium,
+                        assignee_ids: vec![actor],
+                        planned_on: start,
+                        starts_on: explicit.then_some(start),
+                        due_on: explicit.then_some(due),
+                        tags: Vec::new(),
+                        parent_task_id: parent,
+                        dependency_task_ids: Vec::new(),
+                    },
+                ),
+                None,
+                cancel,
+            )
+            .await?;
+        revision = outcome.revision;
+        let id = outcome
+            .event
+            .changes
+            .iter()
+            .find_map(|change| match change {
+                Change::TaskCreated { task } | Change::TaskUpdated { task } => Some(task.id),
+                _ => None,
+            })
+            .ok_or("seed create returned no task ID")?;
+        tasks.push(id);
+    }
+    let [root, child, unknown, control] = tasks[..] else {
+        return Err("invalid number of fixture tasks".into());
+    };
+    let summary = json!({"project_id": project, "revision": revision, "actor_id": actor,
+        "root": root, "child": child, "unknown": unknown, "control": control, "control_date": today, "starts_on": first, "due_on": last});
+    fs::write(path, serde_json::to_vec_pretty(&summary)?)?;
+    println!("{summary}");
+    Ok(())
+}
+
+async fn probe_r3(
+    client: &KshiftClient,
+    cancel: &CancellationToken,
+    path: PathBuf,
+    stage: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let fixture: serde_json::Value = serde_json::from_slice(&fs::read(path)?)?;
+    let field = |name: &str| {
+        fixture[name]
+            .as_str()
+            .ok_or_else(|| format!("missing fixture field {name}"))
+    };
+    let project: Uuid = field("project_id")?.parse()?;
+    let root: Uuid = field("root")?.parse()?;
+    let child: Uuid = field("child")?.parse()?;
+    let before = client.get_snapshot(project, None, cancel).await?;
+    let revision = before.project.current_revision;
+    let child_task = before
+        .tasks
+        .iter()
+        .find(|task| task.id == child)
+        .ok_or("missing child")?;
+    let mut competing = None;
+    if stage == "ios-competing" {
+        let control: Uuid = field("control")?.parse()?;
+        let task = before
+            .tasks
+            .iter()
+            .find(|task| task.id == control)
+            .ok_or("missing control task")?;
+        assert_eq!(
+            revision,
+            fixture["revision"]
+                .as_u64()
+                .ok_or("missing seed revision")?
+                + 4
+        );
+        assert_eq!(task.status, TaskStatus::Todo);
+        let result = client
+            .execute_command(
+                &envelope(
+                    project,
+                    Some(revision),
+                    Command::UpdateTask {
+                        task_id: control,
+                        expected_entity_version: task.version,
+                        patch: TaskPatch {
+                            status: Maybe::Value(TaskStatus::Done),
+                            ..Default::default()
+                        },
+                    },
+                ),
+                None,
+                cancel,
+            )
+            .await?;
+        assert_eq!(result.revision, revision + 1);
+        competing = Some(json!({"revision": result.revision, "command_id": result.command_id}));
+    }
+    let mut stale = None;
+    if stage == "between" {
+        let prior_plan = client
+            .get_plan_depth_snapshot(project, None, cancel)
+            .await?;
+        let mut rejected = Vec::new();
+        for (case, expected_revision, expected_version) in [
+            ("ordinary_stale_revision", revision - 1, child_task.version),
+            ("ordinary_stale_entity", revision, child_task.version + 1),
+        ] {
+            let request = envelope(
+                project,
+                Some(expected_revision),
+                Command::UpdateTask {
+                    task_id: child,
+                    expected_entity_version: expected_version,
+                    patch: TaskPatch {
+                        status: Maybe::Value(TaskStatus::Done),
+                        ..Default::default()
+                    },
+                },
+            );
+            let failure = client
+                .execute_command(&request, None, cancel)
+                .await
+                .expect_err("stale ordinary update must reject");
+            assert!(
+                matches!(failure, kshift_client::ClientError::Conflict(_)),
+                "{failure}"
+            );
+            rejected.push(
+                json!({"case": case, "command_id": request.command_id, "code": failure.code()}),
+            );
+        }
+        let after = client.get_snapshot(project, None, cancel).await?;
+        assert_eq!(before.project, after.project);
+        assert_eq!(before.tasks, after.tasks);
+        assert_eq!(before.audit, after.audit);
+        assert_eq!(
+            prior_plan,
+            client
+                .get_plan_depth_snapshot(project, None, cancel)
+                .await?
+        );
+        stale = Some(json!({"rejected": rejected, "revision": revision}));
+    }
+    let plain = client.get_snapshot(project, None, cancel).await?;
+    let plan = client
+        .get_plan_depth_snapshot(project, None, cancel)
+        .await?
+        .snapshot;
+    let prediction = client
+        .get_plan_predictions(
+            &v1::GetPlanPredictionsRequest {
+                project_id: project.to_string(),
+                expected_revision: plain.project.current_revision,
+                task_ids: vec![
+                    root.to_string(),
+                    child.to_string(),
+                    field("unknown")?.to_owned(),
+                ],
+            },
+            None,
+            cancel,
+        )
+        .await?;
+    println!(
+        "{}",
+        json!({"stage": stage, "project_id": project, "revision": plain.project.current_revision,
+        "plain": plain.tasks, "audit": plain.audit, "plan": plan, "stale": stale, "prediction": prediction, "competing": competing})
+    );
+    Ok(())
+}
+
+// The shell interrupts the real server, waits for Reconnecting, then holds this
+// probe while the GUI commits. Resuming it must replay the missed outbox row.
+async fn watch(client: &KshiftClient, project_id: Uuid) -> Result<(), Box<dyn std::error::Error>> {
+    let cancel = CancellationToken::new();
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    let scenario = async {
+        while let Some(event) = rx.recv().await {
+            match event {
+                ClientEvent::Snapshot(snapshot) => println!(
+                    "{}",
+                    json!({
+                        "event": "initial_snapshot", "project_id": snapshot.project.id,
+                        "revision": snapshot.project.current_revision,
+                    })
+                ),
+                ClientEvent::Reconnecting(notice) => println!(
+                    "{}",
+                    json!({
+                        "event": "reconnecting", "notice": notice,
+                    })
+                ),
+                ClientEvent::Change(event) => {
+                    let ids = event
+                        .changes
+                        .iter()
+                        .filter_map(|change| match change {
+                            Change::TaskCreated { task } | Change::TaskUpdated { task } => {
+                                Some(task.id)
+                            }
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>();
+                    println!(
+                        "{}",
+                        json!({
+                            "event": "change", "project_id": event.project_id,
+                            "revision": event.revision, "command_id": event.command_id,
+                            "upserted_task_ids": ids,
+                        })
+                    );
+                    return Ok::<(), Box<dyn std::error::Error>>(());
+                }
+                ClientEvent::ResetRequired(notice) => {
+                    return Err(format!("Expected replay, got reset: {notice:?}").into())
+                }
+                ClientEvent::Error(error) => return Err(format!("Watch failed: {error:?}").into()),
+            }
+        }
+        Err("watch ended without replaying a change".into())
+    };
+    let (exit, observed) = tokio::join!(
+        client.watch_project(project_id, None, cancel.clone(), tx),
+        async {
+            let result = tokio::time::timeout(Duration::from_secs(900), scenario).await;
+            cancel.cancel();
+            result
+        },
+    );
+    let _ = exit;
+    observed?
 }

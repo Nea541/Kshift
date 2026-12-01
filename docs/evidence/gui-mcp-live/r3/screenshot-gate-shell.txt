@@ -1,0 +1,14 @@
+Entry: ./scripts/run-live-ui-e2e.sh mcp (unmodified test entry, external driver substitutes only)
+Raw case logs: /tmp/kshift-192-voiceover/shell/kshift-233-shell-j3i6rij3
+mac_control: exit=0, baseline_pass=True
+mac_png_missing: exit=1, baseline_pass=False; Screenshot not captured:
+mac_driver_error: exit=43, baseline_pass=False
+mac_ax_missing: exit=1, baseline_pass=False; macos-before-ax.json
+ios_control: exit=0, baseline_pass=True
+ios_png_missing: exit=1, baseline_pass=False; No such file or directory
+ios_ax_mislabel: exit=1, baseline_pass=False; Missing, duplicate, or failed
+ios_ax_duplicate: exit=1, baseline_pass=False; Expected exactly 3
+ios_ax_wrong_task: exit=1, baseline_pass=False; missing the created task, status or version
+ios_png_tiny_8x8: exit=1, baseline_pass=False; outside fixture screen bounds
+ios_ax_v10: exit=1, baseline_pass=False; missing the created task, status or version
+ios_png_fake_pixels: exit=1, baseline_pass=False; PNG pixel decode failed

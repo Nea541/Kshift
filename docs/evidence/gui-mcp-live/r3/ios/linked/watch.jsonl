@@ -1,0 +1,3 @@
+{"event":"initial_snapshot","project_id":"55555555-6666-4777-8888-999999999999","revision":7}
+{"event":"reconnecting","notice":{"attempt":1,"retry_in_ms":464}}
+{"command_id":"e1909a43-d3be-4430-8ab8-f7ef265e6cdb","event":"change","project_id":"55555555-6666-4777-8888-999999999999","revision":8,"upserted_task_ids":["39f303e0-235d-4fb1-8ffb-17cffc94fb94","91b2e1da-459f-450d-b2fd-c71c7453b988"]}

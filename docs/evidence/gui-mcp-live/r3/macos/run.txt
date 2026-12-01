@@ -1,0 +1,6 @@
+0bb23bcae82638e7067460eab71a26fbf9b5f145
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Xcode 27.2
+Build version 27B52

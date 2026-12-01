@@ -1,13 +1,21 @@
-#!/bin/zsh
+#!/bin/bash
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
+scenario="${1:-p0}"
+if [[ "$#" -gt 1 || ( "$scenario" != p0 && "$scenario" != mcp && "$scenario" != mcp-r3 ) ]]; then
+  echo "Usage: $0 [p0|mcp|mcp-r3]" >&2
+  exit 2
+fi
+umask 077
+
 scratch_root="${KSHIFT_LIVE_UI_SCRATCH_ROOT:-$HOME/workspace/scratch/kshift-live-ui-e2e}"
 scratch="$scratch_root/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$scratch"
 scratch="$(cd "$scratch" && pwd -P)"
+printf 'scratch=%s\n' "$scratch"
 
 admin_url="${KSHIFT_LIVE_UI_ADMIN_URL:-postgres://postgres:postgres@127.0.0.1:54329/postgres}"
 database_name="kshift_live_ui_$(date +%s)_$$"
@@ -15,6 +23,8 @@ database_url="${admin_url%/*}/$database_name"
 user_id="11111111-1111-4111-8111-111111111111"
 second_user_id="22222222-2222-4222-8222-222222222222"
 token="live-ui-e2e-token"
+outsider_id="33333333-3333-4333-8333-333333333333"
+outsider_token="live-ui-e2e-outsider-token"
 now="2026-11-14T10:30:00Z"
 user_time_zone="America/Los_Angeles"
 primary_date="2026-11-15"
@@ -31,6 +41,10 @@ key_path="$root/fixtures/tls/server-key.pem"
 auth_path="$scratch/auth.json"
 server_log="$scratch/server.log"
 server_pid=""
+watch_pid=""
+gui_pid=""
+rendezvous_pid=""
+database_created=0
 port="${KSHIFT_LIVE_UI_PORT:-$(python3 - <<'PY'
 import socket
 with socket.socket() as sock:
@@ -41,17 +55,32 @@ PY
 endpoint="https://localhost:$port"
 
 cleanup() {
-  if [[ -n "$server_pid" ]] && kill -0 "$server_pid" 2>/dev/null; then
+  if [[ -n "$rendezvous_pid" ]]; then
+    kill "$rendezvous_pid" 2>/dev/null || true
+    wait "$rendezvous_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$watch_pid" ]]; then
+    kill -CONT "$watch_pid" 2>/dev/null || true
+    kill "$watch_pid" 2>/dev/null || true
+    wait "$watch_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$gui_pid" ]]; then
+    kill "$gui_pid" 2>/dev/null || true
+    wait "$gui_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$server_pid" ]]; then
     kill "$server_pid" 2>/dev/null || true
     wait "$server_pid" 2>/dev/null || true
   fi
-  if command -v psql >/dev/null 2>&1; then
+  if [[ "$database_created" == 1 ]]; then
     psql "$admin_url" -v ON_ERROR_STOP=1 -q \
-      -c "DROP DATABASE IF EXISTS \"$database_name\" WITH (FORCE)" \
-      >/dev/null 2>&1 || true
+      -c "DROP DATABASE \"$database_name\" WITH (FORCE)" \
+      >/dev/null || echo "Could not remove this run's database: $database_name" >&2
   fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 export CARGO_HOME="$root/.build/cargo-home"
 mkdir -p "$CARGO_HOME"
@@ -75,7 +104,12 @@ done
 psql "$admin_url" -Atc 'SELECT 1' >/dev/null
 
 psql "$admin_url" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$database_name\""
-./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" -p kshift-server >/dev/null
+database_created=1
+packages=(-p kshift-server)
+if [[ "$scenario" != p0 ]]; then
+  packages+=(-p kshift-mcp)
+fi
+./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" "${packages[@]}" >/dev/null
 ./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" -p kshift-client --example live_ui_fixture >/dev/null
 
 export KSHIFT_DATABASE_URL="$database_url"
@@ -88,41 +122,55 @@ printf '{"id":"%s","display_name":"Noah Li","is_admin":false}\n' "$second_user_i
   "$root/target/debug/kshift-server" bootstrap-user
 
 token_hash="$(printf '%s' "$token" | shasum -a 256 | awk '{print $1}')"
-cat >"$auth_path" <<EOF
-{"tokens":[{"sha256":"$token_hash","user_id":"$user_id"}]}
-EOF
-chmod 600 "$auth_path"
+fixture_env=(-u KSHIFT_E2E_OUTSIDER_ID)
+if [[ "$scenario" == mcp ]]; then
+  printf '{"id":"%s","display_name":"MCP outsider","is_admin":false}\n' "$outsider_id" |
+    "$root/target/debug/kshift-server" bootstrap-user
+  outsider_hash="$(printf '%s' "$outsider_token" | shasum -a 256 | awk '{print $1}')"
+  printf '{"tokens":[{"sha256":"%s","user_id":"%s"},{"sha256":"%s","user_id":"%s"}]}\n' \
+    "$token_hash" "$user_id" "$outsider_hash" "$outsider_id" >"$auth_path"
+  fixture_env=("KSHIFT_E2E_OUTSIDER_ID=$outsider_id")
+else
+  printf '{"tokens":[{"sha256":"%s","user_id":"%s"}]}\n' "$token_hash" "$user_id" >"$auth_path"
+fi
 
-KSHIFT_DATABASE_URL="$database_url" \
-KSHIFT_DB_MIN_CONNECTIONS=1 \
-KSHIFT_DB_MAX_CONNECTIONS=8 \
-KSHIFT_BIND_ADDR="127.0.0.1:$port" \
-KSHIFT_TLS_CERT_PATH="$cert_path" \
-KSHIFT_TLS_KEY_PATH="$key_path" \
-KSHIFT_AUTH_FILE="$auth_path" \
-RUST_LOG="kshift_server=info" \
-  "$root/target/debug/kshift-server" serve >"$server_log" 2>&1 &
-server_pid=$!
+start_server() {
+  KSHIFT_BIND_ADDR="127.0.0.1:$port" \
+  KSHIFT_TLS_CERT_PATH="$cert_path" \
+  KSHIFT_TLS_KEY_PATH="$key_path" \
+  KSHIFT_AUTH_FILE="$auth_path" \
+  RUST_LOG="kshift_server=info" \
+    "$root/target/debug/kshift-server" serve >>"$server_log" 2>&1 &
+  server_pid=$!
+  for _ in {1..60}; do
+    if ! kill -0 "$server_pid" 2>/dev/null; then
+      cat "$server_log" >&2
+      return 1
+    fi
+    if nc -z 127.0.0.1 "$port" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Fixture server did not open port $port" >&2
+  return 1
+}
 
-for _ in {1..60}; do
-  if ! kill -0 "$server_pid" 2>/dev/null; then
-    cat "$server_log" >&2
-    exit 1
-  fi
-  if nc -z 127.0.0.1 "$port" >/dev/null 2>&1; then
-    break
-  fi
-  sleep 1
-done
+start_server
 
-KSHIFT_ENDPOINT="$endpoint" \
-KSHIFT_CA_PATH="$ca_path" \
-KSHIFT_TOKEN="$token" \
-KSHIFT_ACTOR_ID="$user_id" \
-KSHIFT_E2E_SECOND_USER_ID="$second_user_id" \
-KSHIFT_E2E_PRIMARY_DATE="$primary_date" \
-KSHIFT_E2E_SECONDARY_DATE="$secondary_date" \
-  "$root/target/debug/examples/live_ui_fixture" --summary-file "$scratch/fixture.json"
+fixture_command=(--summary-file "$scratch/fixture.json")
+if [[ "$scenario" == mcp-r3 ]]; then
+  fixture_command=(--r3-seed "$scratch/r3-fixture.json")
+fi
+env "${fixture_env[@]}" \
+  KSHIFT_ENDPOINT="$endpoint" \
+  KSHIFT_CA_PATH="$ca_path" \
+  KSHIFT_TOKEN="$token" \
+  KSHIFT_ACTOR_ID="$user_id" \
+  KSHIFT_E2E_SECOND_USER_ID="$second_user_id" \
+  KSHIFT_E2E_PRIMARY_DATE="$primary_date" \
+  KSHIFT_E2E_SECONDARY_DATE="$secondary_date" \
+  "$root/target/debug/examples/live_ui_fixture" "${fixture_command[@]}"
 
 p0_env=(
   "KSHIFT_ENDPOINT=$endpoint"
@@ -145,6 +193,19 @@ test_runner_env=()
 for assignment in "${p0_env[@]}"; do
   test_runner_env+=("TEST_RUNNER_$assignment")
 done
+
+if [[ "$scenario" == mcp ]]; then
+  source "$root/scripts/live-ui-mcp-scenario.sh"
+  run_live_mcp_scenario
+  exit 0
+fi
+
+if [[ "$scenario" == mcp-r3 ]]; then
+  source "$root/scripts/live-ui-mcp-scenario.sh"
+  source "$root/scripts/live-ui-r3-scenario.sh"
+  run_live_r3_scenario
+  exit 0
+fi
 
 KSHIFT_CARGO_OFFLINE=1 ./scripts/build-ffi.sh macos >/dev/null
 env "${p0_env[@]}" \
