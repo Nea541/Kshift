@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "issue": 231,
+  "source_commit": "1304100ea101f63394e802c1646057ef5f910da3",
+  "generated_at": "2026-12-02",
+  "conclusion_scope": "pass under controlled fixtures and explicit not-run real-provider limits",
+  "scenarios": [
+    {
+      "id": "tab-isolation",
+      "status": "pass",
+      "actual": "两个项目 Tab 使用独立 AppModel/WorkListSession；filter、selected、Peek、layout scroll anchors 和 relaunch 状态隔离。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testTabsKeepProjectSpecificViewFilterSelectionPeekAndScrollState",
+        "Tests/KshiftCoreTests/WorkItemProjectionTests.swift::WorkListSessionTests",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testWorkListRestorationAcrossTabsAndRelaunch",
+        "docs/evidence/acceptance-231/screenshots/macos/work-list-restoration.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "project-switch",
+      "status": "pass",
+      "actual": "已打开项目聚焦既有 Tab；新项目通过统一 launcher 打开；项目 Tabs UI 与模型去重测试均通过。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testOpeningAnAlreadyOpenProjectFocusesExistingTab",
+        "Apps/KshiftIOSUITests/KshiftProjectTabsUITests.swift::testProjectLauncherOpensExistingProjectInSecondTab",
+        "docs/evidence/project-tabs/macos-project-tabs.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "custom-project",
+      "status": "pass",
+      "actual": "local-only 项目通过 typed client 创建，并可在当前/新 Tab 打开。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testCreateProjectUsesClientAndOpensNewTab",
+        "Apps/KshiftIOSUITests/KshiftProjectTabsUITests.swift::testCreateProjectAndGitHubImportSelectionAreVisible"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "github-import",
+      "status": "pass",
+      "actual": "受控 fixture 下完成 repository 选择、项目/binding 复用、checkpoint 首次回填、fresh/stale/reauth UI；真实 GitHub App sandbox 未运行。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testGitHubImportLoadsRepositoriesCreatesProjectAndShowsBackfillProgress",
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testDuplicateGitHubImportReusesExistingProjectAndTab",
+        "crates/kshift-server/tests/github_sync_integration.rs::import_repository_reuses_binding_and_reports_backfill_checkpoint",
+        "Apps/KshiftIOSUITests/KshiftProjectTabsUITests.swift::testGitHubRepositoryImportReachesBackfillTab",
+        "docs/evidence/issue-252-github-import/README.md",
+        "docs/evidence/acceptance-231/screenshots/macos/github-import-backfill.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "sync-reconciliation",
+      "status": "pass",
+      "actual": "重复 trigger hint 被去重；缺失/删除对象由完整 reconciliation 收敛为 tombstone；freshness/权限/backfill checkpoint 在 PostgreSQL integration 中通过。Webhook live relay 不属于 v1。",
+      "evidence": [
+        "crates/kshift-server/tests/github_sync_integration.rs::backfill_reconcile_permissions_and_source_reader_work",
+        "crates/kshift-server/tests/github_sync_integration.rs::import_repository_reuses_binding_and_reports_backfill_checkpoint",
+        "crates/kshift-server/tests/github_http_transport.rs::reqwest_source_classifies_secondary_rate_limit_without_leaking_body_to_logs",
+        "docs/evidence/issue-228-github-sync.md"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "hierarchy",
+      "status": "pass",
+      "actual": "原生 sub-issue 与 local parent/child、blocks/blocked_by/relates_to 分型；父行汇总、环/孤儿诊断和展开折叠通过。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkItemProjectionTests.swift",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testWorkListHierarchyLayoutsAndPeek",
+        "docs/evidence/work-list/macos-work-list.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "multi-view-consistency",
+      "status": "pass",
+      "actual": "List/Table/Board/Timeline 消费同一 WorkItemProjection 和筛选状态；同一对象在 iOS compact 各布局中可见。",
+      "evidence": [
+        "Tests/KshiftCoreTests/WorkItemProjectionTests.swift::testFieldGroupingUsesTheSameFilteredWorkItems",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testWorkListHierarchyLayoutsAndPeek",
+        "docs/evidence/work-list/macos-work-table.png",
+        "docs/evidence/work-list/macos-work-board.png",
+        "docs/evidence/work-list/macos-work-timeline.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "source-reader",
+      "status": "pass",
+      "actual": "Peek hand-off 产生稳定 source identity；macOS modeless 多窗口和 iOS full-screen sheet 打开/关闭恢复项目上下文通过。",
+      "evidence": [
+        "Tests/KshiftCoreTests/SourceReaderTests.swift::testWorkItemPeekRequestMapsToStableSourceIdentity",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testSourceReaderCompactSheetRestoresPlannerContext",
+        "docs/evidence/source-reader/macos-single-window.png",
+        "docs/evidence/source-reader/ios-source-reader-sheet-closed.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "source-reader-multi-window",
+      "status": "pass",
+      "actual": "默认按 source 聚焦已有窗口，显式 copy 生成独立实例；不同 source/project 可并行打开。每个窗口拥有独立 ViewModel 和 freshness 展示。",
+      "evidence": [
+        "Tests/KshiftCoreTests/SourceReaderTests.swift::testRegistryFocusesDefaultAndAllowsExplicitCopies",
+        "docs/evidence/source-reader/macos-multiwindow-contact-sheet.png",
+        "docs/evidence/source-reader/macos-stale-issue.png"
+      ],
+      "blockers": [],
+      "notes": "现有 a/b 截图 SHA 相同，不能单独证明不同滚动偏移；窗口实例隔离由 registry tests 和 contact sheet 证明。"
+    },
+    {
+      "id": "source-reader-isolation",
+      "status": "pass",
+      "actual": "RAW sentinel 只存在于 SourceReaderPage；WorkItem/PeeK request JSON 不含 raw sentinel；Kshift derived sentinel 不进入原文 body。",
+      "evidence": [
+        "Tests/KshiftCoreTests/Acceptance231SentinelTests.swift::testRawSourceSentinelDoesNotEnterDerivedWorkItemOrPeekRequest",
+        "crates/kshift-server/tests/github_sync_integration.rs::backfill_reconcile_permissions_and_source_reader_work",
+        "docs/evidence/source-reader/README.md"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "controlled-write",
+      "status": "pass",
+      "actual": "同一 command id 幂等；403/429/5xx/timeout 分类；unknown 只允许 reconcile/abandon，不自动 retry；Issue/PR confirmed UI 和四状态 UI 通过。",
+      "evidence": [
+        "crates/kshift-server/tests/github_write_integration.rs",
+        "crates/kshift-server/tests/github_http_transport.rs::reqwest_write_classifies_403_429_and_5xx_without_retrying_unknown_creates",
+        "Tests/KshiftCoreTests/Acceptance231SentinelTests.swift::testUnknownWriteRequiresReconciliationAndCannotRetry",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubCreateIssueConfirmationAndConfirmedState",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubCreatePullRequestFromExistingBranches",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubWritePendingStateEvidence",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubWriteConfirmedStateEvidence",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubWriteFailedStateEvidence",
+        "Apps/KshiftIOSUITests/KshiftIOSUITests.swift::testGitHubWriteUnknownStateEvidence",
+        "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-operation-unknown.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "permission-isolation",
+      "status": "pass",
+      "actual": "Kshift/GitHub/App 权限交集拒绝未授权 repository；unauthorized repository 列表不返回内容；stale/unauthorized/recovery UI 通过受控 fixture。",
+      "evidence": [
+        "crates/kshift-server/tests/github_sync_integration.rs::permission_intersection_hides_github_content",
+        "Tests/KshiftCoreTests/WorkspaceModelTests.swift::testUnauthorizedGitHubBindingExposesRecoveryWithoutSyncContent",
+        "Apps/KshiftIOSUITests/KshiftProjectTabsUITests.swift::testGitHubReauthorizationStateIsExplicit",
+        "docs/evidence/issue-252-github-import/macos/unauthorized.png"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "documentation-impact",
+      "status": "pass",
+      "actual": "Active Spec、Protocol/GitHub contract、FAQ、release note 与 capability/UI mapping 均在 #225/#228/#230/#252/#253 交付中更新；Acceptance 复核 R0/docs/spec governance/capability/platform boundaries。",
+      "evidence": [
+        "docs/evidence/acceptance-231/commands.log#CMD-16",
+        "docs/evidence/acceptance-231/commands.log#CMD-20"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "windows-shared-contract-ffi",
+      "status": "pass",
+      "actual": "x86_64-pc-windows-gnu target 下 kshift-contract 与 kshift-ffi cargo check 通过；不宣称 Windows 视觉交互。",
+      "evidence": [
+        "docs/evidence/acceptance-231/commands.log#CMD-19"
+      ],
+      "blockers": []
+    }
+  ]
+}

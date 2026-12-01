@@ -1,0 +1,168 @@
+# Issue #231 Acceptance command log
+# Date: 2026-12-02 Asia/Shanghai
+# Source commit: 1304100ea101f63394e802c1646057ef5f910da3
+# Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-231-github-project-hub-acceptance
+
+[CMD-01] macOS FFI build
+$ ./scripts/build-ffi.sh macos
+exit_code=0
+result=libkshift_ffi.a produced at .build/ffi/macos/libkshift_ffi.a
+
+[CMD-02] Swift focused Acceptance tests
+$ KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test --filter 'WorkspaceModelTests|WorkItemProjectionTests|WorkListSessionTests|SourceReaderTests|GitHubWrite.*Tests|GitHubImportModelsTests'
+exit_code=0
+result=43 tests, 0 failures
+
+[CMD-03] Acceptance sentinel tests
+$ KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test --filter Acceptance231SentinelTests
+exit_code=0
+result=2 tests, 0 failures
+coverage=RAW source isolation and unknown-operation no-retry
+
+[CMD-04] Swift full suite
+$ ./scripts/build-ffi.sh macos
+exit_code=0
+$ KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test
+exit_code=0
+result=KshiftCoreTests 121 tests (3 skipped, 0 failures); KshiftFFITests 2 tests (0 failures); AdapterBoundary 6 tests (0 failures)
+
+[CMD-05] macOS build
+$ make mac-build
+exit_code=0
+result=BUILD SUCCEEDED
+
+[CMD-06] iOS build
+$ make ios-build
+exit_code=0
+result=BUILD SUCCEEDED
+
+[CMD-07] iOS compact core UI batch
+$ xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,id=5E54F758-731F-406B-A42F-83109E7C55E5' -derivedDataPath build/DerivedData -parallel-testing-enabled NO -resultBundlePath build/acceptance-231/ios-ui-core-1796159659.xcresult -only-testing:Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testWorkListHierarchyLayoutsAndPeek -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testWorkListRestorationAcrossTabsAndRelaunch -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testSourceReaderCompactSheetRestoresPlannerContext test
+exit_code=0
+result=8 UI tests, 0 failures
+coverage=project tabs, repository selection/backfill/reauthorization/stale, Work List hierarchy/layouts/Peek, restoration, Source Reader sheet open/close
+
+[CMD-08] iOS GitHub write UI batch
+$ xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,id=5E54F758-731F-406B-A42F-83109E7C55E5' -derivedDataPath build/DerivedData -parallel-testing-enabled NO -resultBundlePath build/acceptance-231/ios-ui-write-1796159875.xcresult -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubCreateIssueConfirmationAndConfirmedState -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubCreatePullRequestFromExistingBranches -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubWritePendingStateEvidence -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubWriteConfirmedStateEvidence -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubWriteFailedStateEvidence -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testGitHubWriteUnknownStateEvidence test
+exit_code=0
+result=6 UI tests, 0 failures
+coverage=Issue create confirmation/confirmed, existing-branch PR confirmation/confirmed, pending, confirmed, failed, unknown recovery
+
+[CMD-09] Temporary PostgreSQL 18 cluster
+$ initdb -D build/acceptance-231/postgres-1796160052 --username=postgres --auth=trust --no-locale
+exit_code=0
+$ pg_ctl -D build/acceptance-231/postgres-1796160052 -o "-p 57673 -h 127.0.0.1" -l build/acceptance-231/logs/postgres.log start
+exit_code=0
+result=PostgreSQL 18.6 on aarch64-apple-darwin27.0.0
+
+[CMD-10] Rust format and lint
+$ ./scripts/rust-toolchain.sh run cargo fmt --all -- --check
+exit_code=0
+$ ./scripts/rust-toolchain.sh run cargo clippy --workspace --all-targets --offline -- -D warnings
+exit_code=0
+
+[CMD-11] Rust workspace tests against temporary PostgreSQL
+$ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57673/postgres ./scripts/rust-toolchain.sh run cargo test --workspace --offline
+exit_code=0
+result=195 tests passed across 39 suites, 0 failures
+
+[CMD-12] GitHub sync integration
+$ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57673/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test github_sync_integration --offline -- --nocapture
+exit_code=0
+result=4 tests, 0 failures
+coverage=backfill, reconciliation/tombstone, duplicate trigger hint, permissions, Source Reader raw body, repository import/binding reuse/checkpoint
+
+[CMD-13] GitHub write integration
+$ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57673/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test github_write_integration --offline -- --nocapture
+exit_code=0
+result=5 tests, 0 failures
+coverage=idempotency, digest conflict, lease fencing, permission/rate-limit failure, unknown reconcile/no auto-retry, redacted audit, abandon
+
+[CMD-14] Migration integration
+$ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57673/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test migration_integration --offline -- --nocapture
+exit_code=0
+result=1 test, 0 failures
+
+[CMD-15] Restart integration
+$ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57673/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test restart_integration --offline -- --nocapture
+exit_code=0
+result=1 test, 0 failures
+
+[CMD-16] Repository governance gates
+$ ./scripts/check-r0.sh
+exit_code=0
+result=R0 checks passed; Mermaid extractor not configured and explicitly skipped
+
+$ python3 scripts/check_docs.py
+exit_code=0
+result=117 Markdown, 7 JSON, 114 unique slugs
+
+$ python3 scripts/check_spec_governance.py
+exit_code=0
+result=8 Active Specs, 482 unique rule IDs/texts
+
+$ python3 scripts/check_capability_catalog.py
+exit_code=0
+result=42 capabilities, 29 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+exit_code=0
+result=2 platforms, 45 mappings, 4 exceptions
+
+$ ./scripts/check-platform-boundaries.sh
+exit_code=0
+result=platform boundary check passed
+
+[CMD-17] Issue relationship audit
+$ python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 224 --issue 225 --issue 226 --issue 227 --issue 228 --issue 229 --issue 230 --issue 231 --issue 252 --issue 253
+initial_exit_code=1
+initial_error=#231 missing native blocked_by relationships
+action=added #225-#230, #252 and #253 as native blockers of #231
+final_exit_code=0
+result=10 subjects, 0 errors, 0 warnings
+
+[CMD-18] Worktree audit
+$ python3 scripts/audit_worktrees.py --repo . --format markdown
+exit_code=0
+result=9 task worktrees: 5 cleanup candidates, 3 manual-review, 1 active (#231); no worktree was removed or modified by audit
+
+[CMD-19] Windows shared contract/FFI compile compatibility
+$ ./scripts/rust-toolchain.sh run rustup target add x86_64-pc-windows-gnu
+exit_code=0
+$ ./scripts/rust-toolchain.sh run cargo check -p kshift-contract -p kshift-ffi --target x86_64-pc-windows-gnu --offline
+exit_code=0
+scope=compile compatibility only; no Windows visual interaction claimed
+
+[CMD-20] Existing evidence checksum validation
+$ (cd docs/evidence/issue-252-github-import && shasum -a 256 -c SHA256SUMS)
+exit_code=1
+result=all present screenshots/JSON passed; SHA256SUMS references a missing historical commands.log
+$ (cd docs/evidence/work-list-restoration && shasum -a 256 -c SHA256SUMS)
+exit_code=0
+$ python3 <manifest-and-screenshot-validation>
+exit_code=0
+result=Source Reader manifest 8/8 passed; referenced screenshots present; 101 evidence JSON files parsed
+
+[CMD-21] Current-build macOS import path capture
+$ open -n -W --env KSHIFT_DEMO_MODE=1 --env KSHIFT_GITHUB_IMPORT_EVIDENCE_MODE=fresh --env KSHIFT_CAPTURE_PNG=build/acceptance-231/macos-import-fresh.png --env KSHIFT_CAPTURE_METRICS_PATH=build/acceptance-231/macos-import-fresh.json build/DerivedData/Build/Products/Debug/Kshift-macOS.app
+exit_code=0
+result=KSHIFT_RELEASE_EVIDENCE_READY; screenshot captured showing GitHub repository binding, first backfill 4/5 and pending checkpoint
+
+[CMD-22] Current-build macOS Work List restoration capture
+$ open -n -W --env KSHIFT_DEMO_MODE=1 --env KSHIFT_INITIAL_VIEW_MODE=work_list --env KSHIFT_WORK_LIST_LAYOUT=list --env KSHIFT_WORK_LIST_INITIAL_ITEM=issue-233 --env KSHIFT_CAPTURE_PNG=build/acceptance-231/macos-worklist-restoration.png build/DerivedData/Build/Products/Debug/Kshift-macOS.app
+exit_code=0
+result=KSHIFT_RELEASE_EVIDENCE_READY; screenshot captured showing selected bottom item, Peek and stale context
+
+[CMD-23] Final Acceptance evidence integrity
+$ jq empty docs/evidence/acceptance-231/*.json docs/evidence/acceptance-231/fixtures/*.json
+exit_code=0
+$ (cd docs/evidence/acceptance-231 && shasum -a 256 -c SHA256SUMS)
+exit_code=0
+
+[2026-12-02T05:34:22+0800] $ ./scripts/check-r0.sh (final evidence)
+exit_code=0
+
+[CMD-24] PR capability evidence validation
+$ python3 scripts/check_pr_capability_evidence.py --body-file build/acceptance-231/pr-body.md
+exit_code=0
+result=PR capability evidence check passed

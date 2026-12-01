@@ -1,0 +1,11 @@
+3b3040ca5201b46277b0eeefc57e577f9117a87e158425cd0d76384460aed5af  ./README.md
+f237be7ef60312e85e811da6b70349347ad269b21d57b37a0ef8a92e1978700e  ./acceptance-matrix.json
+07718f4ba9c9bb26c3942775afd0bc92062adbc37c237777e2b449309c1e1a52  ./commands.log
+2bc2adc83aa2aec4d6b1c9aa06866ff44275f164063abc827dbbd0c907416965  ./environment.json
+92225aef0a39f202d46c79eda8af04202cc094390b9f0398d32b317654997a4a  ./fixtures/acceptance-cases.v1.json
+f54639bbe84e6db18b84b064872cf6fd3f2aea9fed582157381ee05cfc28335f  ./not-run.md
+40ce5e51bd7197cc1760f68eaa2a16af0646f265ef82bf2c328960cd79d72d8c  ./screenshots.json
+107e98e7e46393b7f8b01612280543dea067b7d83120ff2f9660d883231a3340  ./screenshots/macos/github-import-backfill.json
+bb03640b59eec1749b0514fa2da80e3fa96db49fa1dac7b0433049125febd515  ./screenshots/macos/github-import-backfill.png
+a9817814658b199160f7b395a912f850ff6ccdca15da40014ed6a4f1000847fa  ./screenshots/macos/work-list-restoration.json
+6babd5d24825b34aa40974d05948ab3f15d0e196af004a8eded61f685ee93dce  ./screenshots/macos/work-list-restoration.png

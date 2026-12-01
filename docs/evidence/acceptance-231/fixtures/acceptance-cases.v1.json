@@ -1,0 +1,153 @@
+{
+  "schema_version": "kshift.acceptance.github-project-hub/v1",
+  "fixture_id": "github-project-hub-controlled-v1",
+  "clock": "2026-12-01T00:00:00Z",
+  "sentinels": {
+    "raw_github": "RAW_GITHUB_SENTINEL_231",
+    "kshift_derived": "DERIVED_KSHIFT_SENTINEL_231"
+  },
+  "workspace": {
+    "active_tab": "tab-launch-room",
+    "tabs": [
+      {
+        "id": "tab-launch-room",
+        "project_id": "project-focus",
+        "project_name": "Launch Room",
+        "repository_id": "101",
+        "repository": "wyz541/Kshift",
+        "view": "list",
+        "selected_item": "issue-233",
+        "peek": true,
+        "scroll_anchor": "issue-233"
+      },
+      {
+        "id": "tab-customer-follow-up",
+        "project_id": "project-customer",
+        "project_name": "Customer Follow-up",
+        "repository_id": "202",
+        "repository": "wyz541/restricted",
+        "view": "board",
+        "selected_item": null,
+        "peek": false,
+        "scroll_anchor": null
+      }
+    ]
+  },
+  "repositories": [
+    {
+      "id": "101",
+      "full_name": "wyz541/Kshift",
+      "authorized": true,
+      "sync_states": ["backfilling", "fresh", "stale"],
+      "write_access": true
+    },
+    {
+      "id": "202",
+      "full_name": "wyz541/restricted",
+      "authorized": false,
+      "sync_states": ["unauthorized"],
+      "write_access": false
+    }
+  ],
+  "objects": [
+    {
+      "id": "discussion-211",
+      "kind": "discussion",
+      "number": 211,
+      "parent": null,
+      "raw_sentinel": true
+    },
+    {
+      "id": "issue-224",
+      "kind": "issue",
+      "number": 224,
+      "parent": null,
+      "children": ["issue-225", "issue-226", "issue-227", "issue-228", "issue-229", "issue-230", "issue-231", "issue-252", "issue-253"]
+    },
+    {
+      "id": "issue-228",
+      "kind": "issue",
+      "number": 228,
+      "parent": "issue-224",
+      "state": "done"
+    },
+    {
+      "id": "issue-230",
+      "kind": "issue",
+      "number": 230,
+      "parent": "issue-224",
+      "state": "blocked"
+    },
+    {
+      "id": "issue-233",
+      "kind": "issue",
+      "number": 233,
+      "state": "in_progress",
+      "freshness": "stale"
+    },
+    {
+      "id": "pull-239",
+      "kind": "pull_request",
+      "number": 239,
+      "review": "approved",
+      "check": "passing"
+    },
+    {
+      "id": "commit-dd121bf",
+      "kind": "commit",
+      "sha": "dd121bf",
+      "state": "included"
+    },
+    {
+      "id": "check-1",
+      "kind": "check_run",
+      "state": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": "issue-deleted-231",
+      "kind": "issue",
+      "visibility": "deleted"
+    }
+  ],
+  "write_scenarios": [
+    {
+      "id": "create-issue-confirmed",
+      "operation": "create_issue",
+      "states": ["pending", "confirmed"],
+      "duplicate_command_creates_one_operation": true
+    },
+    {
+      "id": "create-pr-confirmed",
+      "operation": "create_pull_request",
+      "states": ["pending", "confirmed"],
+      "existing_branches_only": true
+    },
+    {
+      "id": "comment-failed",
+      "operation": "add_comment",
+      "states": ["failed"],
+      "error_class": "permission_denied"
+    },
+    {
+      "id": "create-issue-unknown",
+      "operation": "create_issue",
+      "states": ["unknown"],
+      "reconcile_required": true,
+      "normal_retry_allowed": false
+    }
+  ],
+  "fixture_sources": {
+    "swift": [
+      "Sources/KshiftCore/DemoClient.swift",
+      "Sources/KshiftCore/SourceReaderDemoFixtures.swift"
+    ],
+    "rust": [
+      "crates/kshift-server/tests/github_sync_integration.rs",
+      "crates/kshift-server/tests/github_write_integration.rs"
+    ],
+    "acceptance_tests": [
+      "Tests/KshiftCoreTests/Acceptance231SentinelTests.swift"
+    ]
+  }
+}

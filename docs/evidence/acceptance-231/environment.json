@@ -1,0 +1,45 @@
+{
+  "issue": 231,
+  "acceptance_date": "2026-12-02",
+  "time_zone": "Asia/Shanghai",
+  "source_commit": "1304100ea101f63394e802c1646057ef5f910da3",
+  "branch": "issue/231-github-project-hub-acceptance",
+  "worktree": "/Users/wyz/repo/_worktrees/Kshift/issue-231-github-project-hub-acceptance",
+  "base": "origin/main @ 1304100ea101f63394e802c1646057ef5f910da3",
+  "host": {
+    "hardware": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "architecture": "arm64",
+    "memory": "64 GB",
+    "os": "macOS 27.0.1 (26A434)"
+  },
+  "toolchain": {
+    "xcode": "27.2 (27B52)",
+    "swift": "6.4.2",
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)"
+  },
+  "postgresql": {
+    "version": "18.6 (Homebrew)",
+    "mode": "isolated temporary local cluster",
+    "host": "127.0.0.1",
+    "port": 57673,
+    "maintenance_url": "postgres://postgres@127.0.0.1:57673/postgres"
+  },
+  "ios": {
+    "destination": "platform=iOS Simulator,id=5E54F758-731F-406B-A42F-83109E7C55E5",
+    "device": "iPhone 18 Pro Max",
+    "runtime": "iOS 27.0 Simulator",
+    "compact_ui": true
+  },
+  "windows": {
+    "scope": "shared contract/FFI compile compatibility only",
+    "target": "x86_64-pc-windows-gnu",
+    "visual_interaction": "not_run; deferred to #194/#197"
+  },
+  "fixture": {
+    "mode": "deterministic DemoClient/DemoImport plus PostgreSQL provider fixture",
+    "real_github_app_sandbox": "not_run",
+    "webhook_relay": "not_run and not required for v1"
+  }
+}
