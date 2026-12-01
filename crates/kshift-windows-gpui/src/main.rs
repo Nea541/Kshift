@@ -851,8 +851,9 @@ impl PlannerView {
     }
 
     fn render_row(&self, row: &PersonRow, cx: &mut Context<Self>) -> impl IntoElement {
+        let debug = |part| format!("schedule-{part}:{}", row.id);
         let lanes = row.bars.iter().map(|bar| bar.lane + 1).max().unwrap_or(1);
-        let height = (ROW_PADDING * 2.0 + LANE_STEP * lanes as f32).max(MIN_ROW_HEIGHT);
+        let min_height = (ROW_PADDING * 2.0 + LANE_STEP * lanes as f32).max(MIN_ROW_HEIGHT);
         let name = SharedString::from(row.name.clone());
         let role = SharedString::from(row.role_label.clone());
         let counts = SharedString::from(format!(
@@ -863,12 +864,16 @@ impl PlannerView {
         let mut timeline = div()
             .relative()
             .flex()
-            .h(px(height))
+            .flex_none()
+            .items_stretch()
             .w(px(DAY_WIDTH * DAY_COUNT as f32));
         for index in 0..DAY_COUNT {
-            let mut cell = div().w(px(DAY_WIDTH)).h(px(height));
+            let mut cell = div().w(px(DAY_WIDTH));
             if index >= 5 {
                 cell = cell.bg(rgb(WEEKEND));
+            }
+            if index == DAY_COUNT - 1 {
+                cell = cell.debug_selector(|| debug("sunday"));
             }
             timeline = timeline.child(cell);
         }
@@ -908,20 +913,44 @@ impl PlannerView {
         }
 
         div()
+            .debug_selector(|| debug("row"))
             .flex()
-            .h(px(height))
+            .flex_none()
+            .items_stretch()
+            // Absolute task bars do not participate in sizing. Reserve their lanes,
+            // but let the member column grow the row to fit its text and padding.
+            .min_h(px(min_height))
             .border_b_1()
             .border_color(rgb(BORDER))
             .child(
                 div()
                     .flex()
                     .flex_col()
+                    .flex_none()
                     .w(px(NAME_WIDTH))
                     .p_2()
                     .gap_1()
-                    .child(div().text_sm().text_color(rgb(TEXT)).child(name))
-                    .child(div().text_sm().text_color(rgb(MUTED)).child(role))
-                    .child(div().text_sm().text_color(rgb(MUTED)).child(counts)),
+                    .child(
+                        div()
+                            .debug_selector(|| debug("name"))
+                            .text_sm()
+                            .text_color(rgb(TEXT))
+                            .child(name),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(|| debug("role"))
+                            .text_sm()
+                            .text_color(rgb(MUTED))
+                            .child(role),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(|| debug("counts"))
+                            .text_sm()
+                            .text_color(rgb(MUTED))
+                            .child(counts),
+                    ),
             )
             .child(timeline)
     }

@@ -53,6 +53,100 @@ fn open(
 }
 
 #[gpui::test]
+fn schedule_member_text_stays_above_its_divider_and_next_row(cx: &mut TestAppContext) {
+    let mut loaded = fixture(FIXTURE);
+    let mut empty_member = loaded.snapshot.members[2].clone();
+    empty_member.user_id = "empty-member".into();
+    empty_member.display_name =
+        "A member with a long display name that takes multiple lines".into();
+    loaded.snapshot.members.insert(2, empty_member);
+
+    let (planner, cx) = open(
+        cx,
+        loaded,
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Schedule),
+        None,
+    );
+    let viewport = size(px(1280.0), px(800.0));
+    cx.simulate_resize(viewport);
+    cx.run_until_parked();
+    assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .rows
+            .iter()
+            .map(|row| { row.bars.iter().map(|bar| bar.lane + 1).max().unwrap_or(0) })
+            .collect::<Vec<_>>()),
+        [2, 2, 0, 1, 1],
+    );
+
+    let mut frame = |selector| {
+        cx.debug_bounds(selector)
+            .unwrap_or_else(|| panic!("element not drawn: {selector}"))
+    };
+    macro_rules! frames {
+        ($id:literal) => {
+            [
+                frame(concat!("schedule-row:", $id)),
+                frame(concat!("schedule-name:", $id)),
+                frame(concat!("schedule-role:", $id)),
+                frame(concat!("schedule-counts:", $id)),
+                frame(concat!("schedule-sunday:", $id)),
+            ]
+        };
+    }
+    let rows = [
+        frames!("11111111-1111-4111-8111-111111111111"),
+        frames!("22222222-2222-4222-8222-222222222222"),
+        frames!("empty-member"),
+        frames!("33333333-3333-4333-8333-333333333333"),
+        frames!("unassigned"),
+    ];
+    assert!(
+        rows[2][1].size.height > rows[3][1].size.height,
+        "empty member name must wrap"
+    );
+
+    for (index, [row, name, role, stats, _]) in rows.iter().enumerate() {
+        // The 1 DIP bottom border occupies the last DIP of the GPUI row frame.
+        let divider_top = row.bottom() - px(1.0);
+        assert!(
+            name.origin.y > row.origin.y,
+            "row {index}: name starts outside its row"
+        );
+        assert!(
+            name.bottom() < role.origin.y && role.bottom() < stats.origin.y,
+            "row {index}: name, role and statistics must not touch"
+        );
+        assert!(
+            stats.bottom() < divider_top,
+            "row {index}: statistics hit its divider: {stats:?}, row: {row:?}"
+        );
+        if let Some([next, ..]) = rows.get(index + 1) {
+            assert!(row.bottom() <= next.origin.y, "row {index}: rows overlap");
+            assert!(
+                stats.bottom() < next.origin.y,
+                "row {index}: statistics enter the next member row"
+            );
+        }
+    }
+    for (index, [row, _, _, _, sunday]) in rows.iter().enumerate() {
+        let divider_top = row.bottom() - px(1.0);
+        assert_eq!(
+            sunday.origin.y, row.origin.y,
+            "row {index}: weekend fill starts at row top"
+        );
+        assert_eq!(
+            sunday.bottom(),
+            divider_top,
+            "row {index}: weekend fill ends above the border"
+        );
+    }
+}
+
+#[gpui::test]
 fn tabs_persist_per_project_across_new_planner_sessions(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().to_owned();
