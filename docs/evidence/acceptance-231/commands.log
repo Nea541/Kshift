@@ -161,3 +161,8 @@ exit_code=0
 
 [2026-12-02T05:34:22+0800] $ ./scripts/check-r0.sh (final evidence)
 exit_code=0
+
+[CMD-24] PR capability evidence validation
+$ python3 scripts/check_pr_capability_evidence.py --body-file build/acceptance-231/pr-body.md
+exit_code=0
+result=PR capability evidence check passed
