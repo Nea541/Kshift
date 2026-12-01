@@ -166,6 +166,7 @@ impl SnapshotCache {
         let mut snapshot = state.entries[position].snapshot.clone();
         apply_change(&mut snapshot, event);
         snapshot.project.current_revision = event.revision;
+        snapshot.project.updated_at = event.occurred_at;
         snapshot.generated_at = event.occurred_at;
         let size = estimate_snapshot_bytes(&snapshot);
         if size > state.max_bytes {

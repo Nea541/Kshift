@@ -1183,6 +1183,7 @@ dependencies = [
  "hex",
  "hmac",
  "kshift-cli",
+ "kshift-client",
  "kshift-contract",
  "kshift-core",
  "kshift-domain",

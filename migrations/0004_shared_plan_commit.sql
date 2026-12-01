@@ -23,6 +23,31 @@ ALTER TABLE kshift.plan_state ADD COLUMN legacy_checkpoint boolean NOT NULL DEFA
 ALTER TABLE kshift.plan_state ALTER COLUMN legacy_checkpoint SET DEFAULT false;
 ALTER TABLE kshift.project ADD COLUMN legacy_watch_floor bigint CHECK (legacy_watch_floor > 0);
 
+-- The old writers did not share a project lock. Identical head revisions
+-- do not prove the ordinary and R3 commits were the same transaction.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM kshift.plan_state h
+        JOIN kshift.change_event e ON e.project_id = h.project_id AND e.revision = h.revision
+        WHERE h.action IN ('status_changed', 'task_rescheduled', 'rollback')
+    ) OR EXISTS (
+        SELECT FROM kshift.plan_snapshot s
+        JOIN kshift.plan_state h ON h.project_id = s.project_id AND h.revision = s.revision
+        JOIN kshift.audit_log a ON a.project_id = h.project_id
+        WHERE h.action IN ('status_changed', 'task_rescheduled', 'rollback')
+          AND (
+              a.project_revision = h.revision OR
+              a.occurred_at >= COALESCE((
+                  SELECT min(seed.created_at) FROM kshift.plan_state seed
+                  WHERE seed.project_id = h.project_id AND seed.revision < h.revision
+              ), h.created_at)
+          )
+    ) THEN
+        RAISE EXCEPTION 'Ordinary and legacy R3 writes overlap; reconcile before migration 0004';
+    END IF;
+END $$;
+
 -- Recover exact ordinary fields from the pre-cutover baseline only when it
 -- still matches the seeded projection and the R3 chain is complete. Preserve
 -- the legacy payload and checksum verbatim; add facts in the new column.
@@ -61,7 +86,7 @@ WITH seed AS (
               OR f.task->>'description_markdown' IS DISTINCT FROM f.description_markdown
               OR f.task->>'parent_id' IS DISTINCT FROM f.parent_task_id::text
               OR f.task->>'assignee_id' IS DISTINCT FROM (f.assignees->>0)
-              OR f.task->>'priority' IS DISTINCT FROM (ARRAY['none','low','medium','high','urgent'])[f.priority]
+              OR f.task->>'priority' IS DISTINCT FROM (ARRAY['low','low','medium','high','urgent'])[f.priority]
               OR (f.task->>'starts_on')::date IS DISTINCT FROM COALESCE(f.starts_on,f.planned_on)
               OR (f.task->>'due_on')::date IS DISTINCT FROM COALESCE(f.due_on,f.planned_on)
               OR f.dependencies IS DISTINCT FROM COALESCE((SELECT jsonb_agg(e->>'depends_on_task_id' ORDER BY e->>'depends_on_task_id')
@@ -72,7 +97,7 @@ WITH seed AS (
     SELECT h.project_id, h.revision,
            COALESCE(jsonb_agg(jsonb_build_object(
                'id',f.id,'project_id',f.project_id,'title',f.title,'description_markdown',f.description_markdown,
-               'status',p.task->>'status','priority',f.task->>'priority','assignee_ids',f.assignees,
+               'status',p.task->>'status','priority',(ARRAY['none','low','medium','high','urgent'])[f.priority],'assignee_ids',f.assignees,
                'planned_on',CASE WHEN r.changed THEN GREATEST(r.starts_on,LEAST(r.due_on,f.planned_on)) ELSE f.planned_on END,
                'starts_on',CASE WHEN r.changed THEN r.starts_on ELSE f.starts_on END,
                'due_on',CASE WHEN r.changed THEN r.due_on ELSE f.due_on END,

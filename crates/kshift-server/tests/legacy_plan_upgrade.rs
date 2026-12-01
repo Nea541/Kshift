@@ -79,9 +79,21 @@ impl LegacyFixture {
                 .bind(fixture.project).bind(id).bind(role).bind(now).execute(pool).await.unwrap();
         }
         let mut ordinary = Vec::new();
-        for (id, status, title) in [
-            (fixture.task, TaskStatus::Todo, "Rescheduled task"),
-            (fixture.done, TaskStatus::Done, "Done before cutover"),
+        for (id, status, title, priority, priority_db) in [
+            (
+                fixture.task,
+                TaskStatus::Todo,
+                "Rescheduled task",
+                TaskPriority::Medium,
+                3_i16,
+            ),
+            (
+                fixture.done,
+                TaskStatus::Done,
+                "Done before cutover",
+                TaskPriority::None,
+                1_i16,
+            ),
         ] {
             let starts_on = (status == TaskStatus::Todo).then(|| date("2026-11-12"));
             let due_on = (status == TaskStatus::Todo).then(|| date("2026-11-14"));
@@ -91,15 +103,15 @@ impl LegacyFixture {
             } else {
                 "done"
             };
-            sqlx::query("INSERT INTO kshift.task (id,project_id,title,status,priority,planned_on,starts_on,due_on,tags,created_by,updated_by,created_at,updated_at) VALUES ($1,$2,$3,$4,3,$5,$6,$7,ARRAY['ordinary-tag'],$8,$8,$9,$9)")
-                .bind(id).bind(fixture.project).bind(title).bind(state).bind(planned_on).bind(starts_on).bind(due_on).bind(fixture.admin).bind(now).execute(pool).await.unwrap();
+            sqlx::query("INSERT INTO kshift.task (id,project_id,title,status,priority,planned_on,starts_on,due_on,tags,created_by,updated_by,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,ARRAY['ordinary-tag'],$9,$9,$10,$10)")
+                .bind(id).bind(fixture.project).bind(title).bind(state).bind(priority_db).bind(planned_on).bind(starts_on).bind(due_on).bind(fixture.admin).bind(now).execute(pool).await.unwrap();
             ordinary.push(Task {
                 id,
                 project_id: fixture.project,
                 title: title.into(),
                 description_markdown: String::new(),
                 status,
-                priority: TaskPriority::Medium,
+                priority,
                 assignee_ids: vec![],
                 planned_on,
                 starts_on,
@@ -171,7 +183,11 @@ impl LegacyFixture {
                     } else {
                         kshift_core::TaskStatus::Todo
                     },
-                    priority: kshift_core::TaskPriority::Medium,
+                    priority: if task.priority == TaskPriority::None {
+                        kshift_core::TaskPriority::Low
+                    } else {
+                        kshift_core::TaskPriority::Medium
+                    },
                     assignee_id: None,
                     starts_on: task.starts_on.unwrap_or(task.planned_on),
                     due_on: task.due_on.unwrap_or(task.planned_on),
@@ -400,6 +416,7 @@ async fn legacy_rollback_restores_seed_and_modified_checkpoint_without_inventing
                 assert!(t.version >= head - 1);
             } else {
                 assert!(t.starts_on.is_none() && t.due_on.is_none());
+                assert_eq!(t.priority, v1::TaskPriority::None as i32);
                 assert_eq!(
                     committed
                         .tasks
@@ -468,15 +485,64 @@ async fn legacy_watch_gap_forces_reset_even_for_old_head_then_continues_from_new
         assert_eq!(reset.minimum_retained_revision, 4);
         assert!(stream.next().await.is_none());
     }
-    let snapshot = f.ordinary(&api).await;
-    let rev = snapshot.project.unwrap().revision;
-    assert_eq!(rev, 4);
-    let task = snapshot
-        .tasks
-        .iter()
-        .find(|t| t.id == f.task.to_string())
-        .unwrap();
-    assert_eq!(task.starts_on.as_deref(), Some("2026-11-14"));
+    // Use the actual Rust TLS client and its watch loop for reset, rebuild,
+    // and application of the next event; a wire-only assertion can miss a
+    // stale cache or dropped fields.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server_stop = tokio_util::sync::CancellationToken::new();
+    let serve_until = server_stop.clone();
+    let identity = tonic::transport::Identity::from_pem(
+        include_bytes!("../../../fixtures/tls/server.pem"),
+        include_bytes!("../../../fixtures/tls/server-key.pem"),
+    );
+    let service = contract::KshiftServiceServer::new(api.api.clone());
+    let server = tokio::spawn(async move {
+        tonic::transport::Server::builder()
+            .tls_config(tonic::transport::ServerTlsConfig::new().identity(identity))
+            .unwrap()
+            .add_service(service)
+            .serve_with_incoming_shutdown(
+                tokio_stream::wrappers::TcpListenerStream::new(listener),
+                serve_until.cancelled(),
+            )
+            .await
+            .unwrap();
+    });
+    let client = std::sync::Arc::new(
+        kshift_client::KshiftClient::new(
+            kshift_client::ClientConfig::new(
+                format!("https://localhost:{}", addr.port()),
+                include_bytes!("../../../fixtures/tls/ca.pem").to_vec(),
+                Some("localhost".into()),
+                Duration::from_secs(5),
+                kshift_client::MAX_RESPONSE_BYTES,
+            )
+            .unwrap(),
+        )
+        .unwrap(),
+    );
+    client
+        .set_token(kshift_client::AuthToken::new(AUTH).unwrap())
+        .await;
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    let cancel = tokio_util::sync::CancellationToken::new();
+    let watcher = tokio::spawn({
+        let client = client.clone();
+        let project = f.project;
+        let cancel = cancel.clone();
+        async move { client.watch_project(project, Some(1), cancel, tx).await }
+    });
+    let reset = next_client_event(&mut rx).await;
+    assert!(
+        matches!(reset, kshift_client::ClientEvent::ResetRequired(notice) if notice.current_revision == 4)
+    );
+    let kshift_client::ClientEvent::Snapshot(snapshot) = next_client_event(&mut rx).await else {
+        panic!("expected fresh snapshot")
+    };
+    assert_eq!(snapshot.project.current_revision, 4);
+    let task = snapshot.tasks.iter().find(|t| t.id == f.task).unwrap();
+    assert_eq!(task.starts_on, Some(date("2026-11-14")));
     assert_eq!(task.version, 2);
     api.api
         .execute_command(request(
@@ -485,30 +551,31 @@ async fn legacy_watch_gap_forces_reset_even_for_old_head_then_continues_from_new
         ))
         .await
         .unwrap();
-    let mut stream = api
-        .api
-        .watch_project_changes(request(
-            v1::WatchProjectChangesRequest {
-                project_id: f.project.to_string(),
-                since_revision: rev,
-            },
-            AUTH,
-        ))
-        .await
-        .unwrap()
-        .into_inner();
-    let item = tokio::time::timeout(Duration::from_secs(2), stream.next())
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    let Some(Payload::Event(event)) = item.payload else {
-        panic!("unexpected watch result: {item:?}")
+    let kshift_client::ClientEvent::Change(event) = next_client_event(&mut rx).await else {
+        panic!("expected r5 change")
     };
     assert_eq!(event.revision, 5);
-    assert_eq!(event.changes.len(), 1);
-    drop(stream);
+    let cached = client.cached_snapshot(f.project).unwrap();
+    let fresh = client.get_snapshot(f.project, None, &cancel).await.unwrap();
+    // Audit is snapshot-only and generated_at is a read timestamp. Every
+    // shared task and membership field, and the project revision, must match.
+    assert_eq!(cached.tasks, fresh.tasks);
+    assert_eq!(cached.members, fresh.members);
+    assert_eq!(cached.project, fresh.project);
+    cancel.cancel();
+    watcher.await.unwrap();
+    server_stop.cancel();
+    server.await.unwrap();
     f.db.cleanup().await;
+}
+
+async fn next_client_event(
+    rx: &mut tokio::sync::mpsc::Receiver<kshift_client::ClientEvent>,
+) -> kshift_client::ClientEvent {
+    tokio::time::timeout(Duration::from_secs(5), rx.recv())
+        .await
+        .unwrap()
+        .unwrap()
 }
 
 #[tokio::test]
@@ -550,4 +617,69 @@ async fn short_outbox_page_behind_project_head_is_a_reset_without_cutover_marker
     assert_eq!(reset.current_revision, 3);
     assert!(stream.next().await.is_none());
     f.db.cleanup().await;
+}
+
+#[tokio::test]
+async fn legacy_same_revision_ordinary_commit_blocks_migration_before_overwriting_status() {
+    // First exercise the durable ordinary outbox; then reproduce an expired
+    // outbox with only the ordinary audit evidence remaining.
+    for retain_outbox in [true, false] {
+        let Some(f) = LegacyFixture::before_upgrade().await else {
+            return;
+        };
+        let pool = &f.db.pool;
+        let ordinary_key = Uuid::new_v4();
+        let occurred_at = Utc::now();
+        let mut tx = pool.begin().await.unwrap();
+        sqlx::query(
+            "UPDATE kshift.task SET status = 'blocked', version = 2, updated_at = $2 WHERE id = $1",
+        )
+        .bind(f.task)
+        .bind(occurred_at)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        if retain_outbox {
+            let event = ChangeEvent {
+                project_id: f.project,
+                revision: 3,
+                schema_version: SCHEMA_VERSION,
+                command_id: ordinary_key,
+                occurred_at,
+                changes: vec![],
+            };
+            sqlx::query("INSERT INTO kshift.change_event(project_id,revision,schema_version,command_id,payload,created_at,expires_at) VALUES ($1,3,$2,$3,$4,$5,$5+interval '7 days')")
+                .bind(f.project).bind(SCHEMA_VERSION as i32).bind(ordinary_key).bind(change_event_to_proto(&event).encode_to_vec()).bind(occurred_at).execute(&mut *tx).await.unwrap();
+        } else {
+            sqlx::query("INSERT INTO kshift.audit_log (id,project_id,actor_id,client_id,command_id,command_name,entity_type,entity_id,before_data,after_data,occurred_at) VALUES ($1,$2,$3,$4,$5,'update_task','task',$6,'{\"status\":\"todo\"}','{\"status\":\"blocked\"}',$7)")
+                .bind(Uuid::new_v4()).bind(f.project).bind(f.admin).bind(Uuid::new_v4()).bind(ordinary_key).bind(f.task).bind(occurred_at).execute(&mut *tx).await.unwrap();
+        }
+        // The R3 r3 payload also exists but says Todo because it only moved
+        // the dates and never observed the ordinary write.
+        tx.commit().await.unwrap();
+        let failure = migration::run(pool).await.unwrap_err();
+        assert!(
+            format!("{failure:#}").contains("Ordinary and legacy R3 writes overlap"),
+            "{failure:#}"
+        );
+        assert_eq!(f.head().await, 3);
+        let (status, version, due): (String, i64, NaiveDate) =
+            sqlx::query_as("SELECT status,version,due_on FROM kshift.task WHERE id = $1")
+                .bind(f.task)
+                .fetch_one(pool)
+                .await
+                .unwrap();
+        assert_eq!(
+            (status.as_str(), version, due),
+            ("blocked", 2, date("2026-11-14"))
+        );
+        let applied = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT FROM _sqlx_migrations WHERE version=4 AND success)",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        assert!(!applied);
+        f.db.cleanup().await;
+    }
 }

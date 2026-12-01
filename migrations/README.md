@@ -26,7 +26,9 @@ Before applying 0004, stop old writers and take a backup. Migration carries
 forward the last committed R3 status and reschedule when no later ordinary
 revision authored a fork. A divergent legacy fork that cannot be safely carried
 forward fails migration; compare retained R3 and ordinary history before
-choosing a repair. Existing Done rows keep unknown completion rather than
+choosing a repair. An ordinary outbox row at the same revision, or evidence
+of intervening ordinary writes in retained audit, blocks cutover even when
+both heads report the same revision. Existing Done rows keep unknown completion rather than
 using `updated_at`.
 
 - **Pending legacy commands:** Before stopping the old version, let outstanding
@@ -41,7 +43,9 @@ using `updated_at`.
   ordinary task rows match the R3 baseline and the supported R3 history is
   contiguous. Nullable dates, assignees, tags, and other ordinary-only facts
   come from that verified baseline, while status/dates/history come from the
-  target R3 checkpoint. Raw retained payloads and checksums are not rewritten.
+  target R3 checkpoint. A legacy display value of Low matches either None
+  or Low; preserve the exact priority from the ordinary row. Raw retained
+  payloads and checksums are not rewritten.
   An unprovable target returns `FAILED_PRECONDITION` with no mutation; use a
   recoverable checkpoint or a backup, not reconstructed guesses.
 - **Watch cutover:** Projects with old R3 commits advance one revision to a

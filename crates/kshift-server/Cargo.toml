@@ -51,6 +51,7 @@ hex.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]
+kshift-client = { path = "../kshift-client" }
 futures-util.workspace = true
 kshift-cli = { path = "../kshift-cli" }
 kshift-ffi = { path = "../kshift-ffi" }

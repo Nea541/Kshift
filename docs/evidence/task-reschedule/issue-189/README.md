@@ -47,3 +47,5 @@ description: Verification of shared task authority, linked rescheduling, read-on
 - 从 r1、r2、旧 head r3 重连均获 `ResetRequired`，从重建的 r4 快照恢复 watch 后可收到 r5 真实事件；另验无切换标记时缺尾的 outbox 页面也会正确 reset。
 
 对应集成测试：`cargo test -p kshift-server --test legacy_plan_upgrade`（需 `TEST_DATABASE_URL` 指向 PostgreSQL 18 实例）。
+
+第二轮追加：已验证同一 r3 若存在旧普通 outbox 或仅保留普通审计，迁移都拒绝，原 `blocked`、旧日期和 r3 不变。若旧 R3 把普通 `None` 显示为 `Low`，可信基线仍可恢复，并保留普通 `None`。watch 用真实 Rust TLS client 验证 reset、重建 r4、应用 r5；缓存中的项目、成员和全部任务字段与重新读取的 r5 快照相同（快照专属审计和生成时间不参与增量比较）。
