@@ -310,7 +310,8 @@ final class WorkListSessionTests: XCTestCase {
         )
         await model.bootstrap()
         let store = WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
-        let session = WorkListSession(model: model, preferencesStore: store)
+        let tabID = UUID()
+        let session = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
         session.synchronizeWithProject()
 
         session.selectNext(1)
@@ -320,10 +321,159 @@ final class WorkListSessionTests: XCTestCase {
         session.saveView(named: "Stale work")
         XCTAssertEqual(session.savedViews.map(\.name), ["Stale work"])
 
-        let restored = WorkListSession(model: model, preferencesStore: store)
+        let restored = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
         restored.synchronizeWithProject()
         XCTAssertEqual(restored.savedViews.map(\.name), ["Stale work"])
         XCTAssertEqual(restored.query.filter.onlyStale, true)
         XCTAssertEqual(restored.query.sort, .dueDate)
+    }
+
+    func testTabScopedSelectionPeekAndPerLayoutAnchorsRestore() async throws {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let model = AppModel(
+            client: DemoKshiftClient(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+
+        let store = WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        let tabID = UUID()
+        let otherTabID = UUID()
+        let first = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
+        first.synchronizeWithProject()
+        let selected = try XCTUnwrap(
+            first.projection.items.first(where: { $0.id.objectID == "issue-233" })
+        )
+        first.select(selected.id)
+        first.query.layout = .table
+        first.recordScrollAnchor(selected.id, for: .list)
+        first.recordScrollAnchor(selected.id, for: .table)
+        first.recordScrollAnchor(selected.id, for: .timeline)
+        first.recordBoardColumnAnchor(selected.id, for: selected.status)
+        first.recordBoardVisibleStatus(selected.status)
+        XCTAssertEqual(first.boardVisibleStatus, selected.status)
+        XCTAssertEqual(
+            store.load(tabID: tabID, projectID: try XCTUnwrap(model.selectedProjectID))?
+                .boardVisibleStatus,
+            selected.status
+        )
+
+        let restored = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
+        restored.synchronizeWithProject()
+
+        XCTAssertEqual(restored.selectedItemID, selected.id)
+        XCTAssertTrue(restored.isPeekPresented)
+        XCTAssertEqual(restored.query.layout, .table)
+        XCTAssertEqual(restored.resolvedScrollAnchorID(for: .list), selected.id)
+        XCTAssertEqual(restored.resolvedScrollAnchorID(for: .table), selected.id)
+        XCTAssertEqual(restored.resolvedScrollAnchorID(for: .timeline), selected.id)
+        XCTAssertEqual(restored.resolvedBoardColumnAnchorID(for: selected.status), selected.id)
+        XCTAssertEqual(restored.boardVisibleStatus, selected.status)
+
+        let unrelatedTab = WorkListSession(model: model, tabID: otherTabID, preferencesStore: store)
+        unrelatedTab.synchronizeWithProject()
+        XCTAssertNil(unrelatedTab.selectedItemID)
+        XCTAssertFalse(unrelatedTab.isPeekPresented)
+        XCTAssertNil(unrelatedTab.resolvedScrollAnchorID(for: .list))
+    }
+
+    func testV1ProjectPreferencesMigrateToTabScopedV2Payload() async throws {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let store = WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        let projectID = "project-focus"
+        let tabID = UUID()
+        var query = WorkItemQueryState()
+        query.layout = .timeline
+        query.filter.onlyStale = true
+        let encoded = try JSONEncoder().encode(
+            WorkListPreferences(
+                query: query,
+                savedViews: [WorkListSavedView(name: "Legacy", query: query)],
+                activeSavedViewID: nil
+            )
+        )
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        object.removeValue(forKey: "schemaVersion")
+        object.removeValue(forKey: "expandedItemIDs")
+        object.removeValue(forKey: "selectedItemID")
+        object.removeValue(forKey: "isPeekPresented")
+        object.removeValue(forKey: "scrollAnchors")
+        object.removeValue(forKey: "boardColumnAnchors")
+        object.removeValue(forKey: "boardVisibleStatus")
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+        defaults.set(legacyData, forKey: "test.work-list.v1.\(projectID)")
+
+        let migrated = try XCTUnwrap(store.load(tabID: tabID, projectID: projectID))
+        XCTAssertEqual(migrated.schemaVersion, WorkListPreferences.currentSchemaVersion)
+        XCTAssertEqual(migrated.query.layout, .timeline)
+        XCTAssertTrue(migrated.query.filter.onlyStale)
+        XCTAssertEqual(migrated.savedViews.map(\.name), ["Legacy"])
+        XCTAssertTrue(store.hasStoredPreferences(tabID: tabID, projectID: projectID))
+    }
+
+    func testUnavailableSelectedItemClearsPeekAndExplainsDegradation() async throws {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let model = AppModel(
+            client: DemoKshiftClient(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        let store = WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        let tabID = UUID()
+        let projectID = try XCTUnwrap(model.selectedProjectID)
+        let missingID = WorkItemID(
+            projectID: projectID,
+            provider: .github,
+            kind: .issue,
+            objectID: "issue-deleted"
+        )
+        store.save(
+            WorkListPreferences(
+                selectedItemID: missingID,
+                isPeekPresented: true,
+                scrollAnchors: [
+                    .list: WorkListScrollAnchor(itemID: missingID, fallbackIndex: 4)
+                ]
+            ),
+            tabID: tabID,
+            projectID: projectID
+        )
+
+        let session = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
+        session.synchronizeWithProject()
+
+        XCTAssertNil(session.selectedItemID)
+        XCTAssertFalse(session.isPeekPresented)
+        XCTAssertNil(session.scrollAnchors[.list])
+        XCTAssertNotNil(session.restorationNotice)
+    }
+
+    func testStoreRemovesClosedTabAndDeletedProjectState() throws {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let store = WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        let tabID = UUID()
+        store.save(WorkListPreferences(), tabID: tabID, projectID: "project-focus")
+        store.save(WorkListPreferences(), tabID: tabID, projectID: "project-customer")
+        XCTAssertTrue(store.hasStoredPreferences(tabID: tabID, projectID: "project-focus"))
+        XCTAssertTrue(store.hasStoredPreferences(tabID: tabID, projectID: "project-customer"))
+
+        store.remove(tabID: tabID, projectID: "project-focus")
+        XCTAssertFalse(store.hasStoredPreferences(tabID: tabID, projectID: "project-focus"))
+        XCTAssertTrue(store.hasStoredPreferences(tabID: tabID, projectID: "project-customer"))
+
+        store.removeAll(tabID: tabID)
+        XCTAssertFalse(store.hasStoredPreferences(tabID: tabID, projectID: "project-customer"))
     }
 }

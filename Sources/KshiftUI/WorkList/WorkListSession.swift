@@ -11,8 +11,15 @@ final class WorkListSession: ObservableObject {
     @Published var checkedItemIDs: Set<WorkItemID> = []
     @Published var savedViews: [WorkListSavedView] = []
     @Published var activeSavedViewID: UUID?
+    @Published private(set) var isPeekPresented = false
+    @Published private(set) var scrollAnchors: [WorkListLayout: WorkListScrollAnchor] = [:]
+    @Published private(set) var boardColumnAnchors: [WorkItemStatus: WorkListScrollAnchor] = [:]
+    @Published private(set) var boardVisibleStatus: WorkItemStatus?
+    @Published private(set) var restorationNotice: String?
+    @Published private(set) var restorationRevision = 0
 
     private let model: AppModel
+    private let tabID: UUID
     private let preferencesStore: WorkListPreferencesStore
     private let initialLayout: WorkListLayout?
     private let initialSelectedObjectID: String?
@@ -21,17 +28,22 @@ final class WorkListSession: ObservableObject {
     private var appliedInitialSelectionProjectID: String?
     private var pendingInitialSelectedObjectID: String?
     private var didApplyEnvironmentConfiguration = false
+    private var isLoadingPreferences = false
+    private var cancellables: Set<AnyCancellable> = []
 
     init(
         model: AppModel,
+        tabID: UUID = UUID(),
         preferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         initialLayout: WorkListLayout? = nil,
         initialSelectedObjectID: String? = nil
     ) {
         self.model = model
+        self.tabID = tabID
         self.preferencesStore = preferencesStore
         self.initialLayout = initialLayout
         self.initialSelectedObjectID = initialSelectedObjectID
+        observePersistedState()
     }
 
     var projection: WorkItemProjection {
@@ -77,13 +89,12 @@ final class WorkListSession: ObservableObject {
         if appliedInitialSelectionProjectID != projectID,
            let requestedInitialObjectID,
            let item = projection.items.first(where: { $0.id.objectID == requestedInitialObjectID }) {
-            selectedItemID = item.id
+            select(item.id)
             appliedInitialSelectionProjectID = projectID
         }
-        if let selectedItemID, projection.item(selectedItemID) == nil {
-            self.selectedItemID = nil
-        }
+        sanitizeRestoration()
         checkedItemIDs = checkedItemIDs.filter { projection.item($0) != nil }
+        restorationRevision += 1
     }
 
     func applyInitialConfiguration(layout: WorkListLayout?, selectedObjectID: String?) {
@@ -97,7 +108,7 @@ final class WorkListSession: ObservableObject {
             pendingInitialSelectedObjectID = selectedObjectID
             if let projectID = loadedProjectID,
                let item = projection.items.first(where: { $0.id.objectID == selectedObjectID }) {
-                selectedItemID = item.id
+                select(item.id)
                 appliedInitialSelectionProjectID = projectID
             }
         }
@@ -106,13 +117,87 @@ final class WorkListSession: ObservableObject {
     func saveCurrentPreferences() {
         guard let loadedProjectID else { return }
         preferencesStore.save(
-            WorkListPreferences(
-                query: query,
-                savedViews: savedViews,
-                activeSavedViewID: activeSavedViewID
-            ),
+            makePreferences(),
+            tabID: tabID,
             projectID: loadedProjectID
         )
+    }
+
+    func select(_ itemID: WorkItemID) {
+        selectedItemID = itemID
+        isPeekPresented = true
+        saveCurrentPreferences()
+    }
+
+    func closePeek() {
+        isPeekPresented = false
+        saveCurrentPreferences()
+    }
+
+    func clearSelection() {
+        selectedItemID = nil
+        isPeekPresented = false
+    }
+
+    func dismissRestorationNotice() {
+        restorationNotice = nil
+    }
+
+    func recordScrollAnchor(_ itemID: WorkItemID?, for layout: WorkListLayout) {
+        guard let itemID else { return }
+        let rows = scrollRows(for: layout)
+        let fallbackIndex = rows.firstIndex(where: { $0.id == itemID }) ?? 0
+        scrollAnchors[layout] = WorkListScrollAnchor(
+            itemID: itemID,
+            fallbackIndex: fallbackIndex
+        )
+        saveCurrentPreferences()
+    }
+
+    func resolvedScrollAnchorID(for layout: WorkListLayout) -> WorkItemID? {
+        let rows = scrollRows(for: layout)
+        guard !rows.isEmpty else { return nil }
+        guard let anchor = scrollAnchors[layout] else {
+            return selectedItemID.flatMap { selected in
+                rows.first(where: { $0.id == selected })?.id
+            }
+        }
+        if rows.contains(where: { $0.id == anchor.itemID }) {
+            return anchor.itemID
+        }
+        let fallback = min(max(anchor.fallbackIndex, 0), rows.count - 1)
+        return rows[fallback].id
+    }
+
+    func recordBoardVisibleStatus(_ status: WorkItemStatus) {
+        boardVisibleStatus = status
+        saveCurrentPreferences()
+    }
+
+    func recordBoardColumnAnchor(_ itemID: WorkItemID?, for status: WorkItemStatus) {
+        guard let itemID else { return }
+        let rows = boardRows(for: status)
+        let fallbackIndex = rows.firstIndex(where: { $0.id == itemID }) ?? 0
+        boardColumnAnchors[status] = WorkListScrollAnchor(
+            itemID: itemID,
+            fallbackIndex: fallbackIndex
+        )
+        saveCurrentPreferences()
+    }
+
+    func resolvedBoardColumnAnchorID(for status: WorkItemStatus) -> WorkItemID? {
+        let rows = boardRows(for: status)
+        guard !rows.isEmpty else { return nil }
+        guard let anchor = boardColumnAnchors[status] else {
+            return selectedItemID.flatMap { selected in
+                rows.first(where: { $0.id == selected })?.id
+            }
+        }
+        if rows.contains(where: { $0.id == anchor.itemID }) {
+            return anchor.itemID
+        }
+        let fallback = min(max(anchor.fallbackIndex, 0), rows.count - 1)
+        return rows[fallback].id
     }
 
     func applyFilter(_ filter: WorkItemFilter) {
@@ -144,24 +229,21 @@ final class WorkListSession: ObservableObject {
     func selectNext(_ delta: Int) {
         let rows = presentation.flatRows
         guard !rows.isEmpty else {
-            selectedItemID = nil
+            clearSelection()
             return
         }
         guard let selectedItemID,
               let index = rows.firstIndex(where: { $0.id == selectedItemID }) else {
-            self.selectedItemID = delta < 0 ? rows.last?.id : rows.first?.id
+            select(delta < 0 ? rows.last!.id : rows.first!.id)
             return
         }
         let next = min(max(index + delta, 0), rows.count - 1)
-        self.selectedItemID = rows[next].id
+        select(rows[next].id)
     }
 
     func selectFirst() {
-        selectedItemID = presentation.flatRows.first?.id
-    }
-
-    func clearSelection() {
-        selectedItemID = nil
+        guard let itemID = presentation.flatRows.first?.id else { return }
+        select(itemID)
     }
 
     func toggleChecked(_ itemID: WorkItemID) {
@@ -210,24 +292,141 @@ final class WorkListSession: ObservableObject {
     }
 
     private func load(projectID: String) {
+        isLoadingPreferences = true
         loadedProjectID = projectID
         knownParentIDs = []
         selectedItemID = nil
+        isPeekPresented = false
         checkedItemIDs = []
-        if let preferences = preferencesStore.load(projectID: projectID) {
+        restorationNotice = nil
+        if let preferences = preferencesStore.load(tabID: tabID, projectID: projectID) {
             query = preferences.query
             savedViews = preferences.savedViews
             activeSavedViewID = preferences.activeSavedViewID
+            expandedItemIDs = preferences.expandedItemIDs
+            selectedItemID = preferences.selectedItemID
+            isPeekPresented = preferences.isPeekPresented
+            scrollAnchors = preferences.scrollAnchors
+            boardColumnAnchors = preferences.boardColumnAnchors
+            boardVisibleStatus = preferences.boardVisibleStatus
         } else {
             query = WorkItemQueryState()
             savedViews = []
             activeSavedViewID = nil
+            expandedItemIDs = []
+            scrollAnchors = [:]
+            boardColumnAnchors = [:]
+            boardVisibleStatus = nil
         }
         if let initialLayout {
             query.layout = initialLayout
             activeSavedViewID = nil
         }
-        expandedItemIDs = []
         appliedInitialSelectionProjectID = nil
+        restorationRevision += 1
+        isLoadingPreferences = false
+    }
+
+    private func sanitizeRestoration() {
+        if let selectedItemID {
+            guard let selected = projection.item(selectedItemID) else {
+                if !model.isLoading {
+                    clearInvalidSelection(
+                        "上次查看的事项已不存在或当前用户无权访问；已清除选中项和 Peek。"
+                    )
+                }
+                return
+            }
+            if selected.source.visibility != .visible {
+                clearInvalidSelection(
+                    "上次查看的事项已不可访问；GitHub 原文和 Peek 已隐藏。"
+                )
+                return
+            }
+        } else {
+            isPeekPresented = false
+        }
+
+        let allItems = Set(projection.items.map(\.id))
+        scrollAnchors = scrollAnchors.filter { allItems.contains($0.value.itemID) }
+        boardColumnAnchors = boardColumnAnchors.filter { allItems.contains($0.value.itemID) }
+        if let boardVisibleStatus,
+           boardRows(for: boardVisibleStatus).isEmpty {
+            self.boardVisibleStatus = nil
+        }
+    }
+
+    private func clearInvalidSelection(_ message: String) {
+        if let selectedItemID {
+            scrollAnchors = scrollAnchors.filter { $0.value.itemID != selectedItemID }
+            boardColumnAnchors = boardColumnAnchors.filter { $0.value.itemID != selectedItemID }
+        }
+        selectedItemID = nil
+        isPeekPresented = false
+        restorationNotice = message
+    }
+
+    private func scrollRows(for layout: WorkListLayout) -> [WorkItemRow] {
+        switch layout {
+        case .board:
+            return boardPresentation.flatRows
+        case .list, .table, .timeline:
+            return presentation.flatRows
+        }
+    }
+
+    private func boardRows(for status: WorkItemStatus) -> [WorkItemRow] {
+        boardPresentation.groups
+            .first(where: { $0.key == status.rawValue })?
+            .rows ?? []
+    }
+
+    private func makePreferences() -> WorkListPreferences {
+        WorkListPreferences(
+            query: query,
+            savedViews: savedViews,
+            activeSavedViewID: activeSavedViewID,
+            expandedItemIDs: expandedItemIDs,
+            selectedItemID: selectedItemID,
+            isPeekPresented: isPeekPresented,
+            scrollAnchors: scrollAnchors,
+            boardColumnAnchors: boardColumnAnchors,
+            boardVisibleStatus: boardVisibleStatus
+        )
+    }
+
+    private func observePersistedState() {
+        $query
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $expandedItemIDs
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $selectedItemID
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $isPeekPresented
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $savedViews
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $activeSavedViewID
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $scrollAnchors
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $boardColumnAnchors
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+        $boardVisibleStatus
+            .sink { [weak self] _ in self?.persistIfReady() }
+            .store(in: &cancellables)
+    }
+
+    private func persistIfReady() {
+        guard !isLoadingPreferences else { return }
+        saveCurrentPreferences()
     }
 }

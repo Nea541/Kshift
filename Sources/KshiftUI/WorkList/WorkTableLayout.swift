@@ -22,6 +22,7 @@ struct WorkTableLayout: View {
                     } else {
                         ForEach(rows) { row in
                             tableRow(row)
+                                .id(row.id)
                             Divider()
                         }
                     }
@@ -29,8 +30,10 @@ struct WorkTableLayout: View {
                     tableHeader
                 }
             }
+            .scrollTargetLayout()
             .frame(minWidth: 940)
         }
+        .modifier(WorkListScrollRestorationModifier(session: session, layout: .table))
         .background(.background)
         .accessibilityIdentifier("work-table-layout")
     }
@@ -103,7 +106,7 @@ struct WorkTableLayout: View {
             .accessibilityLabel(session.checkedItemIDs.contains(row.id) ? "取消选择 \(row.item.title)" : "选择 \(row.item.title)")
 
             Button {
-                session.selectedItemID = row.id
+                session.select(row.id)
             } label: {
                 HStack(spacing: 8) {
                     Color.clear.frame(width: CGFloat(row.depth) * 18)
@@ -177,7 +180,7 @@ struct WorkTableLayout: View {
         .padding(.horizontal, 10)
         .background(session.selectedItemID == row.id ? Color.accentColor.opacity(0.08) : Color.clear)
         .contentShape(Rectangle())
-        .onTapGesture { session.selectedItemID = row.id }
+        .onTapGesture { session.select(row.id) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-table-row-\(row.id.accessibilityKey)")
     }

@@ -25,6 +25,7 @@ public final class WorkspaceModel: ObservableObject {
 
     private let tabModelFactory: TabModelFactory
     private let preferencesStore: WorkspacePreferencesStore
+    private let workListPreferencesStore: WorkListPreferencesStore
     private let gitHubImportBoundary: any GitHubImportBoundary
     private var hasBootstrapped = false
 
@@ -33,12 +34,14 @@ public final class WorkspaceModel: ObservableObject {
         platform: any KshiftPlatformCapabilities,
         tabModelFactory: @escaping TabModelFactory,
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
+        workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         gitHubImportBoundary: any GitHubImportBoundary = PendingGitHubImportBoundary()
     ) {
         self.client = client
         self.platform = platform
         self.tabModelFactory = tabModelFactory
         self.preferencesStore = preferencesStore
+        self.workListPreferencesStore = workListPreferencesStore
         self.gitHubImportBoundary = gitHubImportBoundary
     }
 
@@ -86,6 +89,7 @@ public final class WorkspaceModel: ObservableObject {
                     tab.updateProjectMetadata(project)
                 } else if let projectID = tab.projectID,
                           tab.state.isReady || tab.state == .idle || tab.state == .loading {
+                    workListPreferencesStore.remove(tabID: tab.id, projectID: projectID)
                     tab.markUnavailable("项目不存在或当前用户无权访问：\(projectID)")
                 }
             }
@@ -172,6 +176,10 @@ public final class WorkspaceModel: ObservableObject {
 
     public func closeTab(_ id: UUID) async {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        if let projectID = tabs[index].projectID {
+            workListPreferencesStore.remove(tabID: id, projectID: projectID)
+        }
+        workListPreferencesStore.removeAll(tabID: id)
         tabs.remove(at: index)
 
         if tabs.isEmpty {
@@ -302,6 +310,7 @@ public final class WorkspaceModel: ObservableObject {
                 if let project = loadedByID[projectID] {
                     restored.append(ProjectTabSession(id: record.id, project: project))
                 } else {
+                    workListPreferencesStore.remove(tabID: record.id, projectID: projectID)
                     restored.append(
                         ProjectTabSession(
                             id: record.id,
@@ -355,7 +364,7 @@ public final class WorkspaceModel: ObservableObject {
 
         guard tabs.contains(where: { $0 === tab }), tab.projectID == projectID else { return }
         if model.snapshot?.project.id == projectID {
-            tab.attach(model: model)
+            tab.attach(model: model, workListPreferencesStore: workListPreferencesStore)
         } else {
             tab.markUnavailable(model.errorMessage ?? "项目加载失败。")
         }

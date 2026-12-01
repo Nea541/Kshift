@@ -20,6 +20,8 @@ description: Records the shared Work Item projection, hierarchy, layouts, FFI ma
 
 This evidence covers the shared Work Item presentation projection, native GitHub sub-issue and Kshift local parent/child distinction, dependency and relation separation, hierarchy and field grouping, List/Table/Board/Timeline layouts, Peek hand-off and the Swift/FFI projection wiring needed to consume #228's bounded GitHub objects.
 
+Reading-state persistence and real SwiftUI scroll restoration are covered separately by [Issue #253 Work List restoration evidence](../work-list-restoration/README.md).
+
 It does not implement the raw Source Reader (#229), GitHub writes (#230), or a Windows gpui Work List surface. The existing Windows planner remains unchanged; the new FFI projection is available for a Windows host follow-up.
 
 ## Implementation evidence
