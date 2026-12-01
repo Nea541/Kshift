@@ -34,3 +34,10 @@ exit=0
 App-prefs:ACCESSIBILITY opened the Settings root, not a VoiceOver panel or utterance.
 Simulator.app was not found by LaunchServices or at the active Xcode developer path (NSCocoaErrorDomain 260).
 devicectl reported the available simulator and no connected physical iOS target (physical device was unavailable).
+
+Follow-up: attempted to enable the VoiceOver Utility AppleScript control checkbox (previously unchecked).
+The UI click and the next state query returned Computer Use server -10005 timeoutReached; enablement was not confirmed.
+A SecurityAgent process was present, but System Events returned missing value for its window titles. No credential was entered and no authorization was bypassed.
+$ osascript -e 'tell application "VoiceOver" to get enabled of caption window'
+62:69: execution error: VoiceOver got an error: Can’t get enabled of caption window. (-1728)
+exit=1

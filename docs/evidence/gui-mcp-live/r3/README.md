@@ -25,7 +25,7 @@ description: 真实两端 GUI 写入、独立 MCP 回读、过期预览冲突及
 
 每步以独立 MCP 跨进程夹读 revision 并逐项比对共享任务事实，普通 GUI 和 R3 GUI 各自产生 receipt。两端都在 r7 真实断开 watch，重启后由原 Rust 客户端回放同一个 r8 command 和两条任务变更。两端另有独立 Rust client 的旧普通 revision／实体版本冲突，均无部分提交。此 R3 GUI fixture 走连续回放；另见真实数据库 `legacy_plan_upgrade` 的 `ResetRequired` 恢复。
 
-**macOS 实际过期预览**：第一个 GUI 在 r6 打开联动预览；第二个同项目 GUI 将对照任务标为完成、提交 r7；第一个 GUI 点击原预览「确认联动改期」。观察到真实冲突提示及刷新到 r7。[冲突 receipt](macos/stale/gui.json)、[提示 AX](macos/stale/macos-r3-conflict-ax.json)、[拒绝前](macos/between/checkpoint.json) 与 [拒绝后](macos/stale/checkpoint.json) 的任务、历史、审计和 revision 一致。[数据库终态](macos/outbox.json) 证明冲突 command 没有审计、幂等结果或 outbox 写入；outbox 连续 1…9。iOS 未重复实点过期预览。
+**macOS 实际过期预览**：第一个 GUI 在 r6 打开联动预览；第二个同项目 GUI 将对照任务标为完成、提交 r7；第一个 GUI 点击原预览「确认联动改期」。观察到真实冲突提示及刷新到 r7。[冲突 receipt](macos/stale/gui.json)、[提示 AX](macos/stale/macos-r3-conflict-ax.json)、[拒绝前](macos/between/checkpoint.json) 与 [拒绝后](macos/stale/checkpoint.json) 的任务、历史、审计和 revision 一致。[数据库终态](macos/outbox.json) 证明冲突 command 没有审计、幂等结果或 outbox 写入；outbox 连续 1…9。
 
 **预测与事实**：用服务端 `as_of_date` 对照三天含首尾的完整计划工期下界；缺可信起止日期保持 `invalid_plan_dates`。macOS AX 对根与子检查各自事实延期与独立预测，iOS 对比不同节点与截图。
 
@@ -46,3 +46,11 @@ python3 scripts/check-live-r3.py --archive docs/evidence/gui-mcp-live/r3
 ```
 
 可用 `KSHIFT_LIVE_UI_ADMIN_URL` 指向专用 PostgreSQL 18。鉴权文件路径须在安全目录；使用默认 home scratch 或同等路径，不要用 `/tmp` 作为 `KSHIFT_LIVE_UI_SCRATCH_ROOT`。Windows R3 GUI 不在范围。#193 还不能将本次 AX 证据算作实际 VoiceOver。
+
+## iOS 实际过期预览
+
+在完成普通／R3 GUI 交替并到 r9 后，XCUITest 打开 r9 联动预览。宿主仅监听 loopback：收到 XCTest 的 ready 后，独立 Rust 客户端向真实 TLS server 普通更新对照任务，提交 r10 并读取比较快照；HTTP 204 是继续信号。预览仍在屏幕上，XCUITest 点击原「确认联动改期」，观察到冲突提示且预览关闭。GUI 收据记录预览 r9、刷新 r10。比较竞争写后、点击后两套内容：任务、历史、审计和 revision 一致；独立数据库检查证明旧 GUI command 无审计、幂等结果和 outbox 行，outbox 1…10 连续。
+
+[预览](ios/stale/ios-r3-linked-preview.png) · [冲突截图](ios/stale/ios-r3-stale-conflict.png) · [GUI receipt](ios/stale/gui.json) · [竞争写后](ios/stale/competing.json) · [拒绝后](ios/stale/checkpoint.json) · [数据库终态](ios/outbox.json)。竞争写不是 GUI 动作，不影响 r6–r9 全为 GUI 写入的交替证据。
+
+macOS 最后尝试勾选 VoiceOver Utility 的 AppleScript 控制开关，点击与复核都超时，无法确认设定生效；随后 caption property 仍返回 `-1728`。没有输入认证凭据，没有保存任何 AX 内容作为朗读。[记录](voiceover-probe.txt)。
