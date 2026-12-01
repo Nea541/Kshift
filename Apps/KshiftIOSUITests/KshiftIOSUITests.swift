@@ -895,8 +895,11 @@ final class KshiftIOSUITests: XCTestCase {
         return app
     }
 
-    private func launchPlannerWithDefaultView() -> XCUIApplication {
+    private func launchPlannerWithDefaultView(accessibilityTextSize: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        if accessibilityTextSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launch()
@@ -995,5 +998,97 @@ final class KshiftIOSUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension KshiftIOSUITests {
+    func testCompactProjectAuditTwoTapAccessAndSnapshotContents() throws {
+        try assertCompactProjectAudit(in: launchPlannerWithDefaultView())
+    }
+
+    func testCompactProjectAuditAtAccessibilityTextSize() throws {
+        try assertCompactProjectAudit(
+            in: launchPlannerWithDefaultView(accessibilityTextSize: true), expectLargeRow: true
+        )
+    }
+
+    private func assertCompactProjectAudit(in app: XCUIApplication, expectLargeRow: Bool = false) throws {
+        let overflow = app.buttons["schedule-overflow"].firstMatch
+        let auditAction = app.buttons["schedule-project-audit"].firstMatch
+        XCTAssertTrue(overflow.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(overflow.label, "更多操作")
+        XCTAssertTrue(overflow.isHittable)
+        XCTAssertGreaterThanOrEqual(overflow.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(overflow.frame.height, 44)
+        XCTAssertFalse(auditAction.exists, "Audit should not take another toolbar slot")
+        attachScreenshot(app, named: "after-schedule")
+
+        overflow.tap() // 1. Existing toolbar overflow.
+        XCTAssertTrue(auditAction.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(auditAction.label, "项目审计")
+        XCTAssertTrue(auditAction.isHittable)
+        attachScreenshot(app, named: "after-menu")
+
+        auditAction.tap() // 2. The first-level, explicitly labeled audit action.
+        let audit = app.navigationBars["项目审计"].firstMatch
+        let close = audit.buttons["project-audit-close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(close.label, "关闭")
+        XCTAssertTrue(close.isHittable)
+
+        let newest = app.descendants(matching: .any)["project-audit-entry-demo-audit-update-brief"].firstMatch
+        let older = app.descendants(matching: .any)["project-audit-entry-demo-audit-create-brief"].firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(newest.isHittable)
+        XCTAssertTrue(app.frame.contains(newest.frame), "The newest row must fit on screen")
+        if expectLargeRow {
+            XCTAssertGreaterThan(newest.frame.height, 120, "The audit row must grow at Accessibility XXXL")
+        }
+        for field in ["更新任务 Ship brief", "r8", "Noah Li · update_task · Ship brief", "2026-01-19T09:30:00Z"] {
+            XCTAssertTrue(newest.label.contains(field), newest.label)
+        }
+        attachScreenshot(app, named: "after-audit")
+
+        // iOS 27's .dynamicType audit reports the combined SwiftUI accessible
+        // row as an unscaled node. Test actual scaling with the XXXL launch above.
+        try app.performAccessibilityAudit(for: [
+            .contrast, .elementDetection, .sufficientElementDescription, .textClipped,
+        ])
+
+        let scroll = app.scrollViews["project-audit-scroll"].firstMatch
+        for _ in 0..<3 where !(older.isHittable && scroll.frame.contains(older.frame)) {
+            scroll.swipeUp()
+        }
+        XCTAssertTrue(older.isHittable && scroll.frame.contains(older.frame), app.debugDescription)
+        for field in ["创建任务 Ship brief", "r7", "Mia Chen · create_task · Ship brief", "2026-01-19T08:00:00Z"] {
+            XCTAssertTrue(older.label.contains(field), older.label)
+        }
+        if newest.isHittable {
+            XCTAssertLessThan(newest.frame.minY, older.frame.minY, "Newest revision must be first")
+        }
+        close.tap()
+        XCTAssertTrue(overflow.waitForExistence(timeout: 5))
+        XCTAssertTrue(overflow.isHittable)
+        XCTAssertFalse(audit.exists)
+    }
+
+    func testCompactProjectAuditShowsEmptyStateForOtherProject() {
+        let app = launchPlannerWithDefaultView()
+        let switcher = app.buttons["project-switcher"].firstMatch
+        switcher.tap()
+        let customer = app.buttons["Customer Follow-up"].firstMatch
+        XCTAssertTrue(customer.waitForExistence(timeout: 5), app.debugDescription)
+        customer.tap()
+        let customerSwitcher = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS %@", "project-switcher", "Customer Follow-up"
+        )).firstMatch
+        XCTAssertTrue(customerSwitcher.waitForExistence(timeout: 5), app.debugDescription)
+
+        app.buttons["schedule-overflow"].firstMatch.tap()
+        let auditAction = app.buttons["schedule-project-audit"].firstMatch
+        XCTAssertTrue(auditAction.waitForExistence(timeout: 5), app.debugDescription)
+        auditAction.tap()
+        XCTAssertTrue(app.staticTexts["暂无项目审计"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["project-audit-entry-demo-audit-update-brief"].firstMatch.exists)
     }
 }

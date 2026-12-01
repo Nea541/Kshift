@@ -91,7 +91,7 @@ public struct KshiftRootView: View {
             TaskDetailView(model: model, taskID: task.id)
         }
         .sheet(isPresented: $isShowingProjectAudit) {
-            ProjectAuditView(model: model)
+            ProjectAuditView(model: model, usesCompactLayout: usesCompactProjectAudit)
         }
         .sheet(isPresented: $isShowingPlanDepth) {
             if let projectID = planDepthProjectID {
@@ -208,10 +208,16 @@ public struct KshiftRootView: View {
         }
     }
 
+    private var usesCompactProjectAudit: Bool {
+        model.platformCapabilities.platform == .iOS && horizontalSizeClass == .compact
+    }
+
     private var planner: some View {
-        PlannerView(model: model) {
-            isShowingPlanDepth = true
-        }
+        PlannerView(
+            model: model,
+            onOpenPlanDepth: { isShowingPlanDepth = true },
+            onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil
+        )
     }
 
 }
