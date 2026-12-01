@@ -1,0 +1,153 @@
+{
+  "repository": "wyz541/Kshift",
+  "issue": 183,
+  "decision": {
+    "issue": 173,
+    "key": "DEC-022",
+    "option": "B",
+    "url": "https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491",
+    "required_approval_count": 1,
+    "independent_from_triggering_actor": true
+  },
+  "environment": {
+    "configuration_readback": {
+      "at": "2026-12-01T11:51:29Z",
+      "method": "GET",
+      "endpoint": "/repos/wyz541/Kshift/environments/release",
+      "http_status": 200,
+      "request_id": "CCD1:19DDB0:717C3D:AF8E11:6B0EB4C1"
+    },
+    "id": 27471742908,
+    "name": "release",
+    "updated_at": "2026-12-01T11:46:24Z",
+    "can_admins_bypass": false,
+    "protection_rules": [
+      {
+        "id": 72724357,
+        "type": "required_reviewers",
+        "prevent_self_review": true,
+        "reviewers": [
+          {
+            "type": "User",
+            "reviewer": {
+              "id": 194566164,
+              "login": "wyz541"
+            }
+          }
+        ]
+      },
+      {
+        "id": 72724359,
+        "type": "branch_policy"
+      }
+    ],
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "branch_policy_readback": {
+      "endpoint": "/repos/wyz541/Kshift/environments/release/deployment-branch-policies",
+      "branch_policies": [
+        {
+          "id": 66969019,
+          "name": "main",
+          "type": "branch"
+        }
+      ]
+    }
+  },
+  "reviewer_availability": {
+    "collaborators_endpoint": "/repos/wyz541/Kshift/collaborators",
+    "collaborator_logins": [
+      "wyz541"
+    ],
+    "candidate_lookup": {
+      "login": "wises231",
+      "endpoint": "/users/wises231",
+      "at": "2026-12-01T11:53:22Z",
+      "http_status": 404,
+      "response_message": "Not Found",
+      "request_id": "CDE4:3AE828:71C99F:B03E19:6B0EB531",
+      "resolved": false
+    },
+    "second_eligible_human_available": false
+  },
+  "controlled_run": {
+    "id": 46639775151,
+    "html_url": "https://github.com/wyz541/Kshift/actions/runs/46639775151",
+    "path": ".github/workflows/release-orchestrate.yml",
+    "event": "workflow_dispatch",
+    "operation": "prepare",
+    "head_branch": "main",
+    "head_sha": "e8fde397e4f161c03b152985f234978b3e71ce2e",
+    "actor": "wyz541",
+    "triggering_actor": "wyz541",
+    "created_at": "2026-12-01T11:47:08Z",
+    "run_started_at": "2026-12-01T11:47:08Z",
+    "pending_observation": {
+      "source": "parent-agent observation before cancellation",
+      "method": "GET",
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+      "environment": "release",
+      "authenticated_actor": "wyz541",
+      "current_user_can_approve": false
+    },
+    "self_approval_attempt": {
+      "source": "parent-agent observation before cancellation",
+      "method": "POST",
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+      "actor": "wyz541",
+      "requested_state": "approved",
+      "http_status": 422,
+      "response_message": "No pending deployment requests to approve or reject"
+    },
+    "final_readback": {
+      "status": "completed",
+      "conclusion": "cancelled",
+      "updated_at": "2026-12-01T11:47:42Z",
+      "jobs": [
+        {
+          "name": "prepare-draft",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-01T11:47:10Z",
+          "completed_at": "2026-12-01T11:47:42Z",
+          "steps": []
+        },
+        {
+          "name": "verify-draft",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-01T11:47:10Z",
+          "completed_at": "2026-12-01T11:47:10Z",
+          "steps": []
+        },
+        {
+          "name": "promote-same-draft",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-01T11:47:10Z",
+          "completed_at": "2026-12-01T11:47:10Z",
+          "steps": []
+        }
+      ],
+      "approvals": [],
+      "pending_deployments": []
+    },
+    "release_steps_executed": false
+  },
+  "not_run": [
+    {
+      "check": "non-triggering reviewer approval and continuation",
+      "reason": "No second eligible human reviewer"
+    },
+    {
+      "check": "admin bypass attempt",
+      "reason": "Only configuration readback was performed for can_admins_bypass"
+    },
+    {
+      "check": "Draft preparation and actual Promote",
+      "reason": "Controlled prepare run cancelled at the shared environment gate; Promote was not dispatched"
+    }
+  ]
+}

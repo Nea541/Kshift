@@ -3,7 +3,7 @@ slug: /specs/release
 title: KS-RELEASE Kshift 质量与发布规范
 type: standard
 status: active
-updated: "2026-11-26"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 质量门禁
@@ -72,7 +72,7 @@ flowchart TD
 - `REL-005`：Draft 验证通过后只提升同一个 Draft。
 - `REL-006`：已发布标签和同名 Stable 资产禁止覆盖。
 - `REL-007`：Stable 禁止包含 debug 或 unsigned application 资产。macOS Stable 允许通过 `codesign` 验证的 `ad-hoc` 签名；Developer ID 和 notarization 可选，不是 Promote 的必需条件。
-- `REL-008`：Release manager 必须在受保护环境批准 Promote。
+- `REL-008`：Promote 必须在受保护的 `release` environment 获得一名独立真人 Release manager 的批准。批准人必须与该次 workflow run 的触发者不同。环境必须启用 required reviewers、禁止自审（`prevent_self_review=true`）并禁止管理员直接绕过（`can_admins_bypass=false`）。一名符合条件的 reviewer 批准即可；没有合格审批人时不得 Promote。
 - `REL-009`：macOS 和 iOS 的最低系统版本必须写入 manifest 和 Release notes。
 - `REL-011`：Windows 资产首版只允许进入 Preview 通道。Windows 进入 Stable 前，必须先确认签名方式和 `release/policy.json` 的决策状态。
 - `REL-010`：Release 必须包含 SHA-256、SBOM、provenance、attestation 和 gate 证据。
@@ -113,7 +113,7 @@ Release 必须保留以下证据。
 - 备份和恢复演练记录。
 - 并发、revision gap 和 2 倍负载结果。
 - UI 复用、Liquid Glass、无障碍和性能记录；证据必须来自候选源码和候选制品。
-- Release manager 的批准记录。
+- GitHub `release` environment 的批准记录：关联 run ID，并记录实际 reviewer 和批准时间；workflow 触发者不能替代审批人记录。
 
 ## 7. 验收入口
 
