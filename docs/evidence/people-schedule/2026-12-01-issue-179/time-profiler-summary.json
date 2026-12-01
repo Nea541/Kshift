@@ -1,0 +1,87 @@
+{
+  "base_commit": "f45e32c",
+  "capture_date": "2026-12-01",
+  "capture_timezone": "Asia/Shanghai",
+  "capture_started_at": "2026-12-01T14:49:53.678+08:00",
+  "device": {
+    "model": "MacBook Pro",
+    "chip": "Apple M1 Max",
+    "ram_gib": 64,
+    "macos": "27.0.1 (26A434)",
+    "xcode": "27.2 (27B52)"
+  },
+  "fixture": {
+    "people": 50,
+    "calendar_days": 30,
+    "month": "2026-11",
+    "tasks_per_person": 20,
+    "total_tasks": 1000,
+    "client": "DemoKshiftClient (synthetic fixture)",
+    "configuration": "macOS Debug, arm64"
+  },
+  "time_profiler": {
+    "runs": 1,
+    "input_sequences_in_run": 3,
+    "configured_time_limit_seconds": 28,
+    "trace_duration_seconds": 28.681575,
+    "sample_interval_us": 1000,
+    "thread_sample_rows": 19490,
+    "main_thread_sample_rows": 19438,
+    "sample_rows_by_state": {
+      "Running": 19490
+    },
+    "hang_reporting_threshold_ms": 250,
+    "hangs": [
+      {
+        "start_ns": 3539477083,
+        "duration_ns": 4234862958,
+        "classification": "Severe Hang"
+      },
+      {
+        "start_ns": 7774341416,
+        "duration_ns": 564495792,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 8355886750,
+        "duration_ns": 605329750,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 8961218041,
+        "duration_ns": 518106292,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 9479328916,
+        "duration_ns": 514059500,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 9993389875,
+        "duration_ns": 5262444333,
+        "classification": "Severe Hang"
+      },
+      {
+        "start_ns": 15255836083,
+        "duration_ns": 815990583,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 16071828625,
+        "duration_ns": 609428083,
+        "classification": "Hang"
+      },
+      {
+        "start_ns": 16681258666,
+        "duration_ns": 5307477625,
+        "classification": "Severe Hang"
+      },
+      {
+        "start_ns": 21988737625,
+        "duration_ns": 548000833,
+        "classification": "Hang"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+diff --git a/Sources/KshiftCore/DemoClient.swift b/Sources/KshiftCore/DemoClient.swift
+index 290adf6..bf8865a 100644
+--- a/Sources/KshiftCore/DemoClient.swift
++++ b/Sources/KshiftCore/DemoClient.swift
+@@ -179,6 +179,30 @@ public actor DemoKshiftClient: KshiftClientProtocol {
+     private static func makeState() -> (projects: [ProjectSummary], snapshots: [String: ProjectSnapshot]) {
+         var projectCalendar = Calendar(identifier: .gregorian)
+         projectCalendar.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .gmt
++        if ProcessInfo.processInfo.environment["KSHIFT_179_PERF_FIXTURE"] == "1" {
++            let people = (0..<50).map { index in
++                let id = "person-\(index)"
++                return Person(id: id, name: "Person \(index + 1)", initials: "P\(index + 1)", colorHex: "#0A84FF", role: .editor)
++            }
++            let project = ProjectSummary(
++                id: "project-179-perf", name: "Issue 179 Performance", code: "PERF",
++                colorHex: "#0A84FF", timeZone: "Asia/Shanghai", memberIDs: people.map(\.id), revision: 1
++            )
++            let tasks = people.enumerated().flatMap { personIndex, person in
++                (0..<20).map { taskIndex in
++                    let start = taskIndex + 1
++                    let end = start + taskIndex % 4
++                    return task(
++                        id: "perf-\(personIndex)-\(taskIndex)", projectID: project.id,
++                        title: "Task \(personIndex + 1)-\(taskIndex + 1)",
++                        priority: TaskPriority.allCases[taskIndex % TaskPriority.allCases.count],
++                        assigneeIDs: [person.id], date: String(format: "2026-11-%02d", end),
++                        startsOn: String(format: "2026-11-%02d", start), position: Int64(taskIndex * 1024)
++                    )
++                }
++            }
++            return ([project], [project.id: ProjectSnapshot(project: project, people: people, tasks: tasks, audit: [])])
++        }
+         let today = KshiftDate.isoString(from: .now, calendar: projectCalendar)
+         let tomorrow = KshiftDate.isoString(
+             from: KshiftDate.addingDays(1, to: .now, calendar: projectCalendar),

@@ -31,6 +31,8 @@ description: 列出 Issue #42 人员排期实现的规则入口、测试、截�
 | 文件 | 内容 |
 | --- | --- |
 | `2026-11-14-local.md` | 本机命令、结果、截图和未运行项 |
+| [2026-12-01 补证](2026-12-01-issue-179/README.md) | macOS 拖拽及路标录屏、Instruments、iOS 截图和仍未覆盖事项 |
+
 | `macos-people-schedule-final.png` | macOS 人员排期主界面和跨日任务 |
 | `ios-people-schedule-final.png` | iOS Simulator 人员排期主界面和跨日任务 |
 | `glass-task-bar/README.md` | Desktop 时间轴和 Mobile 人员分组列表的原生染色 Liquid Glass 任务条证据 |
