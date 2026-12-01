@@ -73,8 +73,8 @@
     "second_eligible_human_available": false
   },
   "controlled_run": {
-    "id": 46639775151,
-    "html_url": "https://github.com/wyz541/Kshift/actions/runs/46639775151",
+    "id": 46641044322,
+    "html_url": "https://github.com/wyz541/Kshift/actions/runs/46641044322",
     "path": ".github/workflows/release-orchestrate.yml",
     "event": "workflow_dispatch",
     "operation": "prepare",
@@ -82,60 +82,233 @@
     "head_sha": "e8fde397e4f161c03b152985f234978b3e71ce2e",
     "actor": "wyz541",
     "triggering_actor": "wyz541",
-    "created_at": "2026-12-01T11:47:08Z",
-    "run_started_at": "2026-12-01T11:47:08Z",
+    "created_at": "2026-12-01T11:55:08Z",
+    "run_started_at": "2026-12-01T11:55:08Z",
     "pending_observation": {
       "source": "parent-agent observation before cancellation",
       "method": "GET",
-      "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46641044322/pending_deployments",
       "environment": "release",
       "authenticated_actor": "wyz541",
-      "current_user_can_approve": false
+      "current_user_can_approve": false,
+      "at": "2026-12-01T11:55:15Z",
+      "http_status": 200,
+      "request_id": "CE72:158EE8:7317F6:B20925:6B0EB5A3",
+      "environment_id": 27471742908,
+      "reviewers": [
+        {
+          "type": "User",
+          "login": "wyz541",
+          "id": 194566164
+        }
+      ]
     },
     "self_approval_attempt": {
       "source": "parent-agent observation before cancellation",
       "method": "POST",
-      "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46641044322/pending_deployments",
       "actor": "wyz541",
       "requested_state": "approved",
       "http_status": 422,
-      "response_message": "No pending deployment requests to approve or reject"
+      "response_error": "No pending deployment requests to approve or reject",
+      "at": "2026-12-01T11:55:16Z",
+      "request_id": "CE75:595E9:729F47:B1908C:6B0EB5A4",
+      "request_body": {
+        "environment_ids": [
+          27471742908
+        ],
+        "state": "approved",
+        "comment": "Kshift DEC-022 self-review rejection test"
+      },
+      "response_message": "Validation Failed"
     },
     "final_readback": {
       "status": "completed",
       "conclusion": "cancelled",
-      "updated_at": "2026-12-01T11:47:42Z",
+      "updated_at": "2026-12-01T11:55:20Z",
       "jobs": [
         {
           "name": "prepare-draft",
           "status": "completed",
           "conclusion": "cancelled",
-          "started_at": "2026-12-01T11:47:10Z",
-          "completed_at": "2026-12-01T11:47:42Z",
+          "started_at": "2026-12-01T11:55:09Z",
+          "completed_at": "2026-12-01T11:55:19Z",
           "steps": []
         },
         {
           "name": "verify-draft",
           "status": "completed",
           "conclusion": "skipped",
-          "started_at": "2026-12-01T11:47:10Z",
-          "completed_at": "2026-12-01T11:47:10Z",
+          "started_at": "2026-12-01T11:55:10Z",
+          "completed_at": "2026-12-01T11:55:09Z",
           "steps": []
         },
         {
           "name": "promote-same-draft",
           "status": "completed",
           "conclusion": "skipped",
-          "started_at": "2026-12-01T11:47:10Z",
-          "completed_at": "2026-12-01T11:47:10Z",
+          "started_at": "2026-12-01T11:55:10Z",
+          "completed_at": "2026-12-01T11:55:09Z",
           "steps": []
         }
       ],
       "approvals": [],
       "pending_deployments": []
     },
-    "release_steps_executed": false
+    "release_steps_executed": false,
+    "inputs": {
+      "operation": "prepare",
+      "channel": "stable",
+      "version": "0.0.0",
+      "tag": "v0.0.0-env-self-review-test-20261201t1156z",
+      "candidate_run_id": "0",
+      "source_commit": "e8fde397e4f161c03b152985f234978b3e71ce2e"
+    },
+    "side_effect_readback": {
+      "tag": {
+        "endpoint": "/repos/wyz541/Kshift/git/ref/tags/v0.0.0-env-self-review-test-20261201t1156z",
+        "at": "2026-12-01T11:56:32Z",
+        "http_status": 404,
+        "request_id": "CF6E:1FFF5:73E0D3:B3268F:6B0EB5F0"
+      },
+      "release": {
+        "endpoint": "/repos/wyz541/Kshift/releases/tags/v0.0.0-env-self-review-test-20261201t1156z",
+        "at": "2026-12-01T11:56:33Z",
+        "http_status": 404,
+        "request_id": "CF6F:25937C:729495:B1F660:6B0EB5F1"
+      }
+    }
   },
+  "earlier_controlled_runs": [
+    {
+      "id": 46639775151,
+      "html_url": "https://github.com/wyz541/Kshift/actions/runs/46639775151",
+      "path": ".github/workflows/release-orchestrate.yml",
+      "event": "workflow_dispatch",
+      "operation": "prepare",
+      "head_branch": "main",
+      "head_sha": "e8fde397e4f161c03b152985f234978b3e71ce2e",
+      "actor": "wyz541",
+      "triggering_actor": "wyz541",
+      "created_at": "2026-12-01T11:47:08Z",
+      "run_started_at": "2026-12-01T11:47:08Z",
+      "pending_observation": {
+        "source": "parent-agent observation before cancellation",
+        "method": "GET",
+        "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+        "environment": "release",
+        "authenticated_actor": "wyz541",
+        "current_user_can_approve": false
+      },
+      "self_approval_attempt": {
+        "source": "parent-agent observation before cancellation",
+        "method": "POST",
+        "endpoint": "/repos/wyz541/Kshift/actions/runs/46639775151/pending_deployments",
+        "actor": "wyz541",
+        "requested_state": "approved",
+        "http_status": 422,
+        "response_message": "No pending deployment requests to approve or reject"
+      },
+      "final_readback": {
+        "status": "completed",
+        "conclusion": "cancelled",
+        "updated_at": "2026-12-01T11:47:42Z",
+        "jobs": [
+          {
+            "name": "prepare-draft",
+            "status": "completed",
+            "conclusion": "cancelled",
+            "started_at": "2026-12-01T11:47:10Z",
+            "completed_at": "2026-12-01T11:47:42Z",
+            "steps": []
+          },
+          {
+            "name": "verify-draft",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-01T11:47:10Z",
+            "completed_at": "2026-12-01T11:47:10Z",
+            "steps": []
+          },
+          {
+            "name": "promote-same-draft",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-01T11:47:10Z",
+            "completed_at": "2026-12-01T11:47:10Z",
+            "steps": []
+          }
+        ],
+        "approvals": [],
+        "pending_deployments": []
+      },
+      "release_steps_executed": false
+    },
+    {
+      "id": 46640968326,
+      "html_url": "https://github.com/wyz541/Kshift/actions/runs/46640968326",
+      "path": ".github/workflows/release-orchestrate.yml",
+      "event": "workflow_dispatch",
+      "operation": "prepare",
+      "head_branch": "main",
+      "head_sha": "e8fde397e4f161c03b152985f234978b3e71ce2e",
+      "actor": "wyz541",
+      "triggering_actor": "wyz541",
+      "created_at": "2026-12-01T11:54:40Z",
+      "run_started_at": "2026-12-01T11:54:40Z",
+      "pending_observation": {
+        "source": "parent-agent observation before cancellation",
+        "method": "GET",
+        "endpoint": "/repos/wyz541/Kshift/actions/runs/46640968326/pending_deployments",
+        "environment": "release",
+        "authenticated_actor": "wyz541",
+        "current_user_can_approve": false
+      },
+      "self_approval_attempt": {
+        "source": "parent-agent observation before cancellation",
+        "method": "POST",
+        "endpoint": "/repos/wyz541/Kshift/actions/runs/46640968326/pending_deployments",
+        "actor": "wyz541",
+        "requested_state": "approved",
+        "http_status": 422,
+        "response_message": "No pending deployment requests to approve or reject"
+      },
+      "final_readback": {
+        "status": "completed",
+        "conclusion": "cancelled",
+        "updated_at": "2026-12-01T11:54:53Z",
+        "jobs": [
+          {
+            "name": "prepare-draft",
+            "status": "completed",
+            "conclusion": "cancelled",
+            "started_at": "2026-12-01T11:54:41Z",
+            "completed_at": "2026-12-01T11:54:52Z",
+            "steps": []
+          },
+          {
+            "name": "verify-draft",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-01T11:54:42Z",
+            "completed_at": "2026-12-01T11:54:41Z",
+            "steps": []
+          },
+          {
+            "name": "promote-same-draft",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-12-01T11:54:42Z",
+            "completed_at": "2026-12-01T11:54:41Z",
+            "steps": []
+          }
+        ],
+        "approvals": [],
+        "pending_deployments": []
+      },
+      "release_steps_executed": false
+    }
+  ],
   "not_run": [
     {
       "check": "non-triggering reviewer approval and continuation",
