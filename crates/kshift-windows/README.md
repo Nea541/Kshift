@@ -12,6 +12,7 @@
 | `src/view_preferences.rs` | 设备本地、按项目保存最后显式选择的视图。 |
 | `fixtures/snapshot.json` | 演示快照。用于本地预览和 Windows CI。 |
 | `fixtures/planner-parity.json` | Rust 和 Swift 共用的搜索、标题和更新时间排序测试输入。 |
+| `fixtures/planner-parity-snapshot.json` | 双端共用的 FFI 快照，覆盖规范等价标签和多日任务改派。 |
 
 ## 边界
 

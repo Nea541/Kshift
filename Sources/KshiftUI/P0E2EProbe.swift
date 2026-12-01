@@ -230,17 +230,15 @@
       try require(edited.priority == .urgent, "edit-priority", "Priority was not updated.")
       try require(edited.assigneeIDs == [expectations.secondUserID], "edit-assignee", "Assignee was not replaced.")
 
-      await model.moveTask(
+      await model.reassignBoardTask(
         taskID: edited.id,
-        assigneeIDs: [expectations.actorID],
-        date: primaryDate,
-        position: edited.position + 1_024
+        toAssigneeID: expectations.actorID
       )
       guard let moved = task(titled: updatedTitle, in: model) else {
         throw KshiftP0E2EFailure(step: "drag-task", message: "Moved task is missing.")
       }
       try require(moved.assigneeIDs == [expectations.actorID], "drag-assignee", "Drag did not replace the assignee.")
-      try require(moved.dueDate == expectations.primaryDate, "drag-date", "Drag did not keep the project date.")
+      try require(moved.dueDate == edited.dueDate && moved.startsOn == edited.startsOn, "drag-date", "Drag changed the task's dates.")
       try require(
         model.columns
           .first(where: { $0.id == expectations.actorID })?

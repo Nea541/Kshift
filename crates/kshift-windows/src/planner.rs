@@ -1,5 +1,6 @@
 //! Presentation rules shared by the Windows planner views. No write validation lives here.
 
+use std::borrow::Cow;
 use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -116,6 +117,8 @@ impl Planner {
     pub fn tasks<'a>(&self, tasks: &'a [Task]) -> ViewTasks<'a> {
         let filter = &self.filter;
         let query = search_key(filter.query.trim());
+        let nfc = ComposingNormalizer::new_nfc();
+        let selected_tags: BTreeSet<_> = filter.tags.iter().map(|tag| nfc.normalize(tag)).collect();
         // RustClient.swift assigns position from the snapshot index, not from a JSON field.
         let manual: Vec<_> = tasks
             .iter()
@@ -128,8 +131,11 @@ impl Planner {
                         .any(|id| filter.assignees.contains(id)))
                     && (filter.statuses.is_empty() || filter.statuses.contains(&task.status))
                     && (filter.priorities.is_empty() || filter.priorities.contains(&task.priority))
-                    && (filter.tags.is_empty()
-                        || task.tags.iter().any(|tag| filter.tags.contains(tag)))
+                    && (selected_tags.is_empty()
+                        || task
+                            .tags
+                            .iter()
+                            .any(|tag| selected_tags.contains(&nfc.normalize(tag))))
                     && (query.is_empty()
                         || search_key(&format!(
                             "{} {} {}",
@@ -176,9 +182,7 @@ impl<'a> ViewTasks<'a> {
                 rows = keyed.into_iter().map(|(_, task)| task).collect();
             }
             Sort::RecentlyUpdated => {
-                rows.sort_by_cached_key(|task| {
-                    Reverse(DateTime::parse_from_rfc3339(&task.updated_at).ok())
-                });
+                rows.sort_by_cached_key(|&task| Reverse(timestamp_key(&task.updated_at)));
             }
         }
         rows
@@ -275,7 +279,36 @@ pub fn month_cells(date: NaiveDate, first_weekday: Weekday) -> Vec<Option<NaiveD
     cells
 }
 
-// Keep in sync with PlannerQuery.swift; both run the shared parity fixture.
+/// NFC-normalized, case-sensitive, unique choices without rewriting the snapshot.
+pub fn tag_options(tasks: &[Task]) -> BTreeSet<Cow<'_, str>> {
+    let nfc = ComposingNormalizer::new_nfc();
+    tasks
+        .iter()
+        .flat_map(|task| &task.tags)
+        .map(|tag| nfc.normalize(tag))
+        .collect()
+}
+
+// Keep these with PlannerQuery.swift; both run the shared parity fixture.
+fn timestamp_key(value: &str) -> Option<(i64, &str)> {
+    let bytes = value.as_bytes();
+    // Chrono also accepts a space separator and models leap seconds. Neither
+    // belongs to the wire profile used for recently-updated sorting.
+    if !value.is_ascii()
+        || !matches!(bytes.get(10), Some(b'T' | b't'))
+        || !matches!(bytes.get(17), Some(b'0'..=b'5'))
+    {
+        return None;
+    }
+    let parsed = DateTime::parse_from_rfc3339(value).ok()?;
+    // Compare the exact fraction rather than Chrono's nanosecond truncation.
+    let fraction = value.get(19..)?.strip_prefix('.').map_or("", |rest| {
+        let end = rest.bytes().take_while(u8::is_ascii_digit).count();
+        rest[..end].trim_end_matches('0')
+    });
+    Some((parsed.timestamp(), fraction))
+}
+
 fn search_key(value: &str) -> String {
     let nfc = ComposingNormalizer::new_nfc();
     let lower: String = nfc
@@ -500,6 +533,32 @@ mod tests {
                 .collect();
             assert_eq!(actual, expected, "{sort:?}");
         }
+    }
+
+    #[test]
+    fn shared_snapshot_deduplicates_and_filters_equivalent_tags() {
+        let snapshot =
+            model::parse(include_str!("../fixtures/planner-parity-snapshot.json")).unwrap();
+        let tasks = &snapshot.tasks;
+        assert_eq!(
+            tag_options(tasks).into_iter().collect::<Vec<_>>(),
+            ["CAFÉ", "café"]
+        );
+        assert_ne!(tasks[0].tags[0], tasks[1].tags[0]);
+        let mut planner = Planner::new(date("2026-11-25"));
+        for task in &tasks[..2] {
+            planner.filter.tags = BTreeSet::from([task.tags[0].clone()]);
+            let matched = planner.tasks(tasks).table();
+            assert_eq!(
+                titles(&matched),
+                [tasks[0].title.as_str(), tasks[1].title.as_str()]
+            );
+        }
+        planner.filter.tags = BTreeSet::from(["CAFÉ".to_owned()]);
+        assert_eq!(
+            titles(&planner.tasks(tasks).table()),
+            [tasks[2].title.as_str()]
+        );
     }
 
     #[test]

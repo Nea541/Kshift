@@ -42,6 +42,7 @@ pub(super) struct SearchInput {
     anchor: usize,
     cursor: usize,
     marked: Option<Range<usize>>,
+    preedit_selection: Option<(usize, usize)>,
     layout: Option<(ShapedLine, Bounds<Pixels>)>,
 }
 
@@ -54,6 +55,7 @@ impl SearchInput {
             anchor: 0,
             cursor: 0,
             marked: None,
+            preedit_selection: None,
             layout: None,
         }
     }
@@ -146,6 +148,7 @@ impl SearchInput {
 
     fn commit(&mut self, caret: usize, cx: &mut Context<Self>) {
         self.marked = None;
+        self.preedit_selection = None;
         self.committed.clone_from(&self.content);
         self.move_to(caret, false, cx);
     }
@@ -202,6 +205,7 @@ impl EntityInputHandler for SearchInput {
 
     fn unmark_text(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         self.marked = None;
+        self.preedit_selection = None;
         self.committed.clone_from(&self.content);
         cx.notify();
     }
@@ -228,6 +232,19 @@ impl EntityInputHandler for SearchInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if text.is_empty() {
+            // An empty GCS_COMPSTR ends preedit without committing a candidate.
+            if let Some((anchor, cursor)) = self.preedit_selection.take() {
+                self.content.clone_from(&self.committed);
+                self.marked = None;
+                self.anchor = anchor;
+                self.cursor = cursor;
+                cx.notify();
+            }
+            return;
+        }
+        self.preedit_selection
+            .get_or_insert((self.anchor, self.cursor));
         let range = self.target(range);
         let start = range.start;
         self.content.replace_range(range, text);

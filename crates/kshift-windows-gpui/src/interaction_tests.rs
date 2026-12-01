@@ -9,6 +9,8 @@ use std::sync::{
 };
 
 const FIXTURE: &str = include_str!("../../kshift-windows/fixtures/snapshot.json");
+const PARITY_FIXTURE: &str =
+    include_str!("../../kshift-windows/fixtures/planner-parity-snapshot.json");
 const FIRST: &str = "aaaaaaaa-0000-4000-8000-000000000001";
 const MIA: &str = "11111111-1111-4111-8111-111111111111";
 const NOAH: &str = "22222222-2222-4222-8222-222222222222";
@@ -161,13 +163,17 @@ struct StubServer {
 
 impl StubServer {
     fn new() -> Arc<Self> {
+        Self::from_fixture(FIXTURE)
+    }
+
+    fn from_fixture(snapshot: &str) -> Arc<Self> {
         Arc::new(Self {
-            state: Mutex::new((serde_json::from_str(FIXTURE).unwrap(), Vec::new())),
+            state: Mutex::new((serde_json::from_str(snapshot).unwrap(), Vec::new())),
         })
     }
 
     fn load(self: &Arc<Self>) -> LoadedSnapshot {
-        let mut loaded = fixture(FIXTURE);
+        let mut loaded = fixture(&self.snapshot_json("").unwrap());
         loaded.server = Some(ServerSession {
             client: self.clone(),
             project_id: loaded.snapshot.project.id.clone(),
@@ -210,6 +216,84 @@ impl PlannerClient for StubServer {
         snapshot["tasks"][0]["version"] = json!(version + 1);
         Ok(json!({"revision": rev + 1, "command_id": request["command_id"]}).to_string())
     }
+}
+
+#[gpui::test]
+fn empty_ime_preedit_unmarks_and_restores_keyboard_editing(cx: &mut TestAppContext) {
+    let (planner, cx) = open(
+        cx,
+        fixture(FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    cx.simulate_input("ship");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            let mut actual = None;
+            input.replace_and_mark_text_in_range(None, "fa", Some(2..2), window, cx);
+            assert_eq!(input.marked_text_range(window, cx), Some(4..6));
+            assert_eq!(
+                input.text_for_range(0..6, &mut actual, window, cx).unwrap(),
+                "shipfa"
+            );
+            input.replace_and_mark_text_in_range(None, "", None, window, cx);
+            assert_eq!(input.marked_text_range(window, cx), None);
+            assert_eq!(
+                input.selected_text_range(false, window, cx).unwrap().range,
+                4..4
+            );
+            assert_eq!(
+                input.text_for_range(0..4, &mut actual, window, cx).unwrap(),
+                "ship"
+            );
+            assert_eq!(actual, Some(0..4));
+        });
+    });
+    cx.simulate_keystrokes("shift-left");
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            let selection = input.selected_text_range(false, window, cx).unwrap();
+            assert_eq!(selection.range, 3..4);
+            assert!(selection.reversed);
+        });
+    });
+    cx.simulate_keystrokes("backspace");
+    cx.read(|cx| {
+        assert_eq!(search.read(cx).committed(), "shi");
+        assert_eq!(planner.read(cx).planner.filter.query, "shi");
+    });
+    // Empty preedit without an active composition also does not create a marker.
+    cx.simulate_keystrokes("home");
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "", None, window, cx);
+            assert_eq!(input.marked_text_range(window, cx), None);
+            assert_eq!(
+                input.selected_text_range(false, window, cx).unwrap().range,
+                0..0
+            );
+        });
+    });
+    cx.simulate_keystrokes("shift-right");
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "fa", None, window, cx);
+            assert_eq!(input.marked_text_range(window, cx), Some(0..2));
+            input.replace_and_mark_text_in_range(None, "", None, window, cx);
+            assert_eq!(input.marked_text_range(window, cx), None);
+            assert_eq!(
+                input.selected_text_range(false, window, cx).unwrap().range,
+                0..1
+            );
+            assert_eq!(
+                input.text_for_range(0..3, &mut None, window, cx).unwrap(),
+                "shi"
+            );
+        });
+    });
 }
 
 #[gpui::test]
@@ -287,11 +371,15 @@ fn drag(cx: &mut VisualTestContext, from: &'static str, to: &'static str) {
 fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
     cx: &mut TestAppContext,
 ) {
-    let server = StubServer::new();
-    let mut loaded = server.load();
-    loaded.snapshot.tasks[0]
-        .assignee_ids
-        .push("33333333-3333-4333-8333-333333333333".into());
+    let server = StubServer::from_fixture(PARITY_FIXTURE);
+    let loaded = server.load();
+    assert_eq!(loaded.snapshot.tasks[0].assignee_ids.len(), 2);
+    let assert_task_dates = |task: &model::Task| {
+        assert_eq!(task.planned_on, "2026-11-23");
+        assert_eq!(task.starts_on.as_deref(), Some("2026-11-23"));
+        assert_eq!(task.due_on.as_deref(), Some(ANCHOR));
+    };
+    assert_task_dates(&loaded.snapshot.tasks[0]);
     let (planner, cx) = open(
         cx,
         loaded,
@@ -318,10 +406,11 @@ fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
         assert_eq!(editor.draft.title, "Remote edit");
     });
     click(cx, "editor-save");
-    assert_eq!(
-        cx.read(|cx| planner.read(cx).tasks[0].assignee_ids.clone()),
-        [NOAH]
-    );
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert_eq!(planner.tasks[0].assignee_ids, [NOAH]);
+        assert_task_dates(&planner.tasks[0]);
+    });
     drag(
         cx,
         "board-22222222-2222-4222-8222-222222222222-aaaaaaaa-0000-4000-8000-000000000001",
@@ -332,7 +421,7 @@ fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
         assert!(planner.editor.is_none());
         assert!(planner.tasks[0].assignee_ids.is_empty());
         assert_eq!(planner.tasks[0].title, "Remote edit");
-        assert_eq!(planner.tasks[0].due_on.as_deref(), Some(ANCHOR));
+        assert_task_dates(&planner.tasks[0]);
     });
     let state = server.state.lock().unwrap();
     assert_eq!(state.1.len(), 3);

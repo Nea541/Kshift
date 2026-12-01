@@ -283,6 +283,7 @@ public final class AppModel: ObservableObject {
 
     public var filteredTasks: [TaskItem] {
         let query = PlannerQuery.searchKey(searchText)
+        let selectedTags = Set(filter.tags.map(PlannerQuery.tagKey))
         let filtered = tasks.filter { task in
             if !query.isEmpty {
                 let haystack = "\(task.title) \(task.notes) \(task.tags.joined(separator: " "))"
@@ -300,7 +301,7 @@ public final class AppModel: ObservableObject {
             if !filter.priorities.isEmpty, !filter.priorities.contains(task.priority) {
                 return false
             }
-            if !filter.tags.isEmpty, filter.tags.isDisjoint(with: Set(task.tags)) {
+            if !selectedTags.isEmpty, !task.tags.contains(where: { selectedTags.contains(PlannerQuery.tagKey($0)) }) {
                 return false
             }
             return true
@@ -313,9 +314,7 @@ public final class AppModel: ObservableObject {
     }
 
     public var availableTags: [String] {
-        Set(tasks.flatMap(\.tags)).sorted {
-            $0.localizedStandardCompare($1) == .orderedAscending
-        }
+        PlannerQuery.tagOptions(tasks.flatMap(\.tags))
     }
 
     public var scheduleRangeStart: Date {
@@ -696,6 +695,16 @@ public final class AppModel: ObservableObject {
             taskPendingDeletion = nil
         }
         return response.ok
+    }
+
+    public func reassignBoardTask(taskID: String, toAssigneeID assigneeID: String?) async {
+        guard let task = task(withID: taskID) else { return }
+        _ = await send(
+            .reassign(
+                TaskVersionRef(taskID: task.id, expectedTaskVersion: task.version),
+                assigneeIDs: assigneeID.map { [$0] } ?? []
+            )
+        )
     }
 
     public func moveTask(

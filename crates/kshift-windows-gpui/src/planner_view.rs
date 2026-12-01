@@ -184,7 +184,7 @@ impl PlannerView {
                 })),
             );
         }
-        let tags: BTreeSet<_> = self.tasks.iter().flat_map(|task| &task.tags).collect();
+        let tags = planner::tag_options(&self.tasks);
         let mut panel = div()
             .id("planner-filters")
             .max_h(px(144.))
@@ -201,7 +201,7 @@ impl PlannerView {
         if !tags.is_empty() {
             let mut tag_line = filter_line("标签");
             for tag in tags {
-                let tag = tag.clone();
+                let tag = tag.into_owned();
                 tag_line = tag_line.child(
                     control(
                         format!("filter-tag-{tag}"),

@@ -92,7 +92,7 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                 envelope: envelope,
                 command: command
             )
-        case .create, .update, .delete, .move:
+        case .create, .update, .delete, .move, .reassign:
             return try await executeSingle(projectID: projectID, envelope: envelope)
         }
     }
@@ -237,12 +237,14 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
             [taskID]
         case let .move(value):
             [value.taskID]
+        case let .reassign(task, _):
+            [task.taskID]
         case let .setStatus(value):
             value.items.map(\.taskID)
         }
     }
 
-    private static func encodeCommand(
+    static func encodeCommand(
         projectID: String,
         envelope: CommandEnvelope,
         clientID: String
@@ -297,6 +299,14 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                     plannedOn: value.startDate ?? value.dueDate,
                     startsOn: value.startDate,
                     dueOn: value.dueDate
+                )
+            )
+        case let .reassign(task, assigneeIDs):
+            command = .updateTask(
+                FFIUpdateTask(
+                    taskID: task.taskID,
+                    expectedEntityVersion: task.expectedTaskVersion,
+                    assigneeIDs: assigneeIDs
                 )
             )
         case let .setStatus(value):

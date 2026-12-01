@@ -48,11 +48,6 @@ private struct BoardColumnView: View {
 
     private let maximumGlassCards = 6
 
-    private var positions: (max: Int64, next: Int64) {
-        let maximum = column.tasks.map(\.position).max() ?? 0
-        return (maximum, maximum + 1024)
-    }
-
     var body: some View {
         VStack(spacing: 12) {
             columnHeader
@@ -93,11 +88,9 @@ private struct BoardColumnView: View {
         .dropDestination(for: String.self) { taskIDs, _ in
             guard let taskID = taskIDs.first else { return false }
             Swift.Task {
-                await model.moveTask(
+                await model.reassignBoardTask(
                     taskID: taskID,
-                    assigneeIDs: column.person.map { [$0.id] } ?? [],
-                    date: model.selectedDate,
-                    position: positions.next
+                    toAssigneeID: column.person?.id
                 )
             }
             return true
