@@ -1,6 +1,13 @@
 //! Shared protobuf contract and wire/domain conversions.
 
+mod capability;
 mod plan_depth;
+
+pub use capability::{
+    capability_catalog, capability_catalog_json, compact_capability_catalog_json, Capability,
+    CapabilityBindings, CapabilityCatalog, CapabilityEffect, CapabilityExposure, CapabilityStatus,
+    ExposureState, KnownGap, CAPABILITY_CATALOG_JSON,
+};
 
 pub use plan_depth::{
     parse_execute_plan_depth_command, plan_actor_role_from_proto, plan_actor_role_to_proto,

@@ -3,7 +3,7 @@ slug: /mcp
 title: Kshift MCP Server
 type: reference
 status: active
-updated: "2026-11-26"
+updated: "2026-12-01"
 keywords:
   - MCP
   - Agent
@@ -15,7 +15,7 @@ description: 说明 Kshift MCP Server 的只读 stdio 入口、配置环境变�
 
 # Kshift MCP Server
 
-> 结论：`kshift-mcp` 是只读 stdio MCP adapter。它通过共享 `kshift-client` 读取 Kshift server，不直接访问 PostgreSQL，也不复制 Core API 业务规则。
+> 结论：`kshift-mcp` 是只读 stdio MCP adapter。它通过共享 `kshift-client` 读取 Kshift server，不直接访问 PostgreSQL，也不复制 Core API 业务规则。工具名称和输入 Schema 从 canonical capability catalog 派生。
 
 ## 启动
 
@@ -35,7 +35,7 @@ cargo run -p kshift-mcp
 
 ## 工具
 
-首版只读工具：
+工具元数据来自 [`capabilities/catalog.v1.json`](../capabilities/catalog.v1.json)。首版只读工具：
 
 - `list_projects`
 - `get_project_overview`

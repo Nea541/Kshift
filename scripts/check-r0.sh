@@ -20,6 +20,14 @@ fi
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
   ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/capability-catalog.schema.json \
+  -d capabilities/catalog.v1.json
+
+python3 scripts/test_check_capability_catalog.py
+python3 scripts/check_capability_catalog.py
+
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
   -s schemas/release-manifest.schema.json \
   -d schemas/examples/release-manifest.example.json
 

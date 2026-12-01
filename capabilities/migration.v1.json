@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "owner": "@wyz541",
+  "items": [
+    {
+      "capability": "event.watch",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "mindmap.get",
+      "state": "active",
+      "next_step": "Enable the headless CLI read exposure in #217.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.report",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.rollback",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.snapshot",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.task.reschedule",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.task.set_status",
+      "state": "known_gap",
+      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "project.list",
+      "state": "active",
+      "next_step": "Enable the headless CLI read exposure in #217.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "project.overview",
+      "state": "active",
+      "next_step": "Enable the headless CLI read exposure in #217.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "project.snapshot",
+      "state": "active",
+      "next_step": "Retain current exposure; evaluate CLI/MCP exposure only through a separate decision.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.get",
+      "state": "active",
+      "next_step": "Enable the headless CLI read exposure in #217.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.search",
+      "state": "active",
+      "next_step": "Enable the headless CLI read exposure in #217.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.update",
+      "state": "active",
+      "next_step": "Enable CLI write exposure and conformance evidence in #218.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    }
+  ]
+}

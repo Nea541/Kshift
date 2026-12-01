@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://github.com/wyz541/Kshift/schemas/capability-catalog.schema.json",
+  "title": "Kshift capability catalog v1",
+  "type": "object",
+  "required": ["schema_version", "catalog_version", "capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "catalog_version": { "type": "integer", "minimum": 1 },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/capability" }
+    }
+  },
+  "$defs": {
+    "jsonSchema": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "exposureState": {
+      "type": "string",
+      "enum": ["active", "derived", "planned", "forbidden", "not_applicable"]
+    },
+    "exposure": {
+      "type": "object",
+      "required": ["grpc", "core", "client", "ffi", "cli", "mcp", "ui"],
+      "additionalProperties": false,
+      "properties": {
+        "grpc": { "$ref": "#/$defs/exposureState" },
+        "core": { "$ref": "#/$defs/exposureState" },
+        "client": { "$ref": "#/$defs/exposureState" },
+        "ffi": { "$ref": "#/$defs/exposureState" },
+        "cli": { "$ref": "#/$defs/exposureState" },
+        "mcp": { "$ref": "#/$defs/exposureState" },
+        "ui": { "$ref": "#/$defs/exposureState" }
+      }
+    },
+    "nullableBinding": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object" }
+      ]
+    },
+    "bindings": {
+      "type": "object",
+      "required": [
+        "grpc",
+        "command_variant",
+        "core_api",
+        "client",
+        "ffi_symbol",
+        "mcp_tool",
+        "cli_dispatch"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "grpc": { "$ref": "#/$defs/nullableBinding" },
+        "command_variant": { "type": ["string", "null"] },
+        "core_api": { "$ref": "#/$defs/nullableBinding" },
+        "client": { "$ref": "#/$defs/nullableBinding" },
+        "ffi_symbol": { "$ref": "#/$defs/nullableBinding" },
+        "mcp_tool": { "type": ["string", "null"] },
+        "cli_dispatch": { "type": ["string", "null"] }
+      }
+    },
+    "knownGap": {
+      "type": "object",
+      "required": ["owner", "reason", "review_by"],
+      "additionalProperties": false,
+      "properties": {
+        "owner": { "type": "string", "pattern": "^@[A-Za-z0-9-]+$" },
+        "reason": { "type": "string", "minLength": 1 },
+        "review_by": { "type": "string", "format": "date" }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "id",
+        "since",
+        "summary",
+        "status",
+        "effect",
+        "auth",
+        "input_schema",
+        "output_schema",
+        "errors",
+        "revision",
+        "recovery",
+        "exposure",
+        "bindings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "since": { "type": "integer", "minimum": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": ["active", "deprecated", "known_gap"] },
+        "effect": { "type": "string", "enum": ["read", "write", "destructive"] },
+        "auth": {
+          "type": "string",
+          "enum": ["authenticated", "project_viewer", "project_editor", "project_admin"]
+        },
+        "input_schema": { "$ref": "#/$defs/jsonSchema" },
+        "output_schema": { "$ref": "#/$defs/jsonSchema" },
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "revision": {
+          "type": "object",
+          "required": ["project", "entity"],
+          "additionalProperties": false,
+          "properties": {
+            "project": {
+              "type": "string",
+              "enum": ["none", "input", "output", "input_and_output", "optional_input_and_output", "required_input_and_output", "report_source"]
+            },
+            "entity": {
+              "type": "string",
+              "enum": ["none", "input", "output", "input_and_output", "required_input_and_output"]
+            }
+          }
+        },
+        "idempotency": {
+          "type": "object",
+          "required": ["key", "replay_guard"],
+          "additionalProperties": false,
+          "properties": {
+            "key": { "type": "string", "minLength": 1 },
+            "replay_guard": { "type": "string", "minLength": 1 }
+          }
+        },
+        "confirmation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cli": { "type": "string", "enum": ["required", "not_applicable"] }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "known_gap": { "$ref": "#/$defs/knownGap" },
+        "exposure": { "$ref": "#/$defs/exposure" },
+        "bindings": { "$ref": "#/$defs/bindings" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "const": "known_gap" } },
+            "required": ["status"]
+          },
+          "then": { "required": ["known_gap"] }
+        },
+        {
+          "if": {
+            "properties": { "effect": { "enum": ["write", "destructive"] } },
+            "required": ["effect"]
+          },
+          "then": { "required": ["idempotency"] }
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,11 @@ on:
       - "crates/kshift-domain/**"
       - "crates/kshift-contract/**"
       - "crates/kshift-server/**"
+      - "capabilities/**"
+      - "crates/kshift-mcp/**"
+      - "schemas/capability-catalog.schema.json"
+      - "scripts/check_capability_catalog.py"
+      - "scripts/test_check_capability_catalog.py"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -27,6 +32,11 @@ on:
       - "crates/kshift-domain/**"
       - "crates/kshift-contract/**"
       - "crates/kshift-server/**"
+      - "capabilities/**"
+      - "crates/kshift-mcp/**"
+      - "schemas/capability-catalog.schema.json"
+      - "scripts/check_capability_catalog.py"
+      - "scripts/test_check_capability_catalog.py"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -58,5 +68,7 @@ jobs:
       - run: cargo fmt --check
       - run: buf format -d
       - run: buf lint
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace
+      - run: python3 scripts/test_check_capability_catalog.py
+      - run: python3 scripts/check_capability_catalog.py
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace

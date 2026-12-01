@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
+use contract::capability_catalog;
 use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
 };
@@ -126,6 +127,15 @@ async fn initialize_and_tools_list_are_read_only() {
     let tools = listed["result"]["tools"]
         .as_array()
         .expect("tools should be an array");
+    let expected_tools = capability_catalog()
+        .mcp_tools()
+        .map(|(_, name)| name)
+        .collect::<Vec<_>>();
+    let actual_tools = tools
+        .iter()
+        .filter_map(|tool| tool["name"].as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(actual_tools, expected_tools);
     assert!(tools.iter().any(|tool| tool["name"] == "get_mind_map"));
     assert!(!tools.iter().any(|tool| tool["name"] == "create_task"));
 

@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Negative tests for the capability catalog checker."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location(
+    "check_capability_catalog", ROOT / "scripts" / "check_capability_catalog.py"
+)
+assert SPEC and SPEC.loader
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class CapabilityCatalogCheckTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.base = MODULE.load_catalog()
+        cls.rpc_names, cls.command_variants = MODULE.proto_bindings()
+        cls.core_methods = MODULE.core_api_methods()
+        cls.ffi_names = MODULE.ffi_symbols()
+        cls.migration = MODULE.json.loads(MODULE.MIGRATION_PATH.read_text())
+        cls.ui_exceptions = MODULE.json.loads(MODULE.UI_EXCEPTIONS_PATH.read_text())
+
+    def validate(self, catalog: dict) -> None:
+        MODULE.validate_catalog(
+            catalog,
+            rpc_names=self.rpc_names,
+            command_variants=self.command_variants,
+            core_methods=self.core_methods,
+            ffi_names=self.ffi_names,
+        )
+
+    def capability(self, catalog: dict, cap_id: str) -> dict:
+        return next(item for item in catalog["capabilities"] if item["id"] == cap_id)
+
+    def test_base_catalog_is_valid(self) -> None:
+        self.validate(copy.deepcopy(self.base))
+        MODULE.validate_auxiliary_files(
+            copy.deepcopy(self.base),
+            copy.deepcopy(self.migration),
+            copy.deepcopy(self.ui_exceptions),
+        )
+
+    def test_duplicate_id_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        catalog["capabilities"][1]["id"] = catalog["capabilities"][0]["id"]
+        with self.assertRaisesRegex(MODULE.ValidationError, "ids must be unique"):
+            self.validate(catalog)
+
+    def test_unknown_rpc_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["grpc"]["rpc"] = "UnknownRpc"
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown gRPC RPC"):
+            self.validate(catalog)
+
+    def test_unknown_command_variant_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "task.update")["bindings"]["command_variant"] = "unknown_command"
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown command variant"):
+            self.validate(catalog)
+
+    def test_unknown_core_method_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["core_api"]["method"] = "missing"
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown Core API method"):
+            self.validate(catalog)
+
+    def test_unknown_ffi_symbol_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["ffi_symbol"]["symbol"] = "missing"
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown FFI symbol"):
+            self.validate(catalog)
+
+    def test_mcp_write_exposure_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        update = self.capability(catalog, "task.update")
+        update["exposure"]["mcp"] = "active"
+        update["bindings"]["mcp_tool"] = "update_task"
+        with self.assertRaisesRegex(MODULE.ValidationError, "MCP must remain read-only"):
+            self.validate(catalog)
+
+    def test_active_cli_requires_dispatch(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        project_list = self.capability(catalog, "project.list")
+        project_list["exposure"]["cli"] = "active"
+        project_list["bindings"]["cli_dispatch"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "active CLI binding needs dispatch"):
+            self.validate(catalog)
+
+    def test_known_gap_requires_metadata(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        gap = self.capability(catalog, "plan.snapshot")
+        gap["known_gap"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "known_gap metadata required"):
+            self.validate(catalog)
+
+    def test_migration_must_cover_every_capability(self) -> None:
+        migration = copy.deepcopy(self.migration)
+        migration["items"].pop()
+        with self.assertRaisesRegex(MODULE.ValidationError, "cover every catalog capability"):
+            MODULE.validate_auxiliary_files(self.base, migration, self.ui_exceptions)
+
+    def test_ui_exception_cannot_own_business_state(self) -> None:
+        exceptions = copy.deepcopy(self.ui_exceptions)
+        exceptions["items"].append(
+            {
+                "id": "ui.business",
+                "contains_business_state": True,
+                "owner": "@wyz541",
+                "verification": "tests",
+                "review_by": "2027-03-01",
+            }
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "must not contain business state"):
+            MODULE.validate_auxiliary_files(self.base, self.migration, exceptions)
+
+
+if __name__ == "__main__":
+    unittest.main()
