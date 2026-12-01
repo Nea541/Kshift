@@ -1,0 +1,553 @@
+//! gpui presentation for the planner. Queries and grouping live in `kshift_windows::planner`.
+
+use chrono::{Datelike, Days, Weekday};
+use gpui::prelude::*;
+use gpui::{div, px, rgb, Context, Div, IntoElement, SharedString, Stateful};
+use kshift_windows::planner::{self, Filter, Mode, Sort, ViewTasks};
+use std::collections::BTreeSet;
+
+use kshift_windows::model::{self, Priority, Status};
+use kshift_windows::schedule;
+
+use super::{text_on, PlannerView, ACCENT, BORDER, HEADER, MUTED, PANEL, TEXT, WARNING};
+
+struct BoardDrag {
+    task_id: String,
+    title: String,
+}
+
+struct DragPreview(String);
+
+impl gpui::Render for DragPreview {
+    fn render(&mut self, _: &mut gpui::Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .max_w(px(232.))
+            .px_3()
+            .py_2()
+            .rounded_md()
+            .bg(rgb(HEADER))
+            .text_color(rgb(TEXT))
+            .text_sm()
+            .truncate()
+            .child(self.0.clone())
+    }
+}
+
+impl PlannerView {
+    pub(super) fn render_planner_toolbar(&self, cx: &mut Context<Self>) -> Div {
+        let mut tabs = div().flex().gap_2();
+        for mode in Mode::ALL {
+            tabs = tabs.child(
+                control(mode.label(), mode.label(), self.planner.mode == mode).on_click(
+                    cx.listener(move |this, _, _, cx| {
+                        this.select_mode(mode, cx);
+                    }),
+                ),
+            );
+        }
+        let mut toolbar = div().flex().flex_col().gap_2().child(tabs);
+        if self.planner.mode == Mode::Schedule {
+            return toolbar;
+        }
+        let date = self.planner.selected_date;
+        let mut actions = div().flex().items_center().flex_wrap().gap_2();
+        if self.planner.mode != Mode::Table {
+            let step = if self.planner.mode == Mode::Calendar {
+                "月"
+            } else {
+                "日"
+            };
+            actions =
+                actions
+                    .child(
+                        control("date-prev", format!("上一{step}"), false)
+                            .on_click(cx.listener(|this, _, _, cx| this.navigate_date(true, cx))),
+                    )
+                    .child(div().text_color(rgb(TEXT)).child(date.to_string()))
+                    .child(
+                        control("date-next", format!("下一{step}"), false)
+                            .on_click(cx.listener(|this, _, _, cx| this.navigate_date(false, cx))),
+                    )
+                    .child(control("date-today", "今天", date == self.today).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.today = this.clock.today();
+                            this.planner.selected_date = this.today;
+                            cx.notify();
+                        }),
+                    ));
+        }
+        let filter = &self.planner.filter;
+        actions = actions.child(self.search.clone()).child(
+            control(
+                "filters",
+                if filter.is_active() {
+                    "筛选 · 已启用"
+                } else {
+                    "筛选"
+                },
+                self.show_filters,
+            )
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.show_filters = !this.show_filters;
+                cx.notify();
+            })),
+        );
+        if filter.is_active() {
+            actions = actions.child(control("filters-reset", "清除条件", false).on_click(
+                cx.listener(|this, _, _, cx| {
+                    this.planner.filter = Filter::default();
+                    this.search.update(cx, |input, cx| input.clear(cx));
+                    cx.notify();
+                }),
+            ));
+        }
+        if self.planner.mode == Mode::Table {
+            let mut sorts = filter_line("排序");
+            for sort in Sort::ALL {
+                sorts = sorts.child(
+                    control(sort.label(), sort.label(), self.planner.sort == sort).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.planner.sort = sort;
+                            cx.notify();
+                        }),
+                    ),
+                );
+            }
+            toolbar = toolbar.child(sorts);
+        }
+        toolbar = toolbar.child(actions);
+        if self.show_filters {
+            toolbar = toolbar.child(self.render_filters(cx));
+        }
+        toolbar
+    }
+
+    fn render_filters(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let filter = &self.planner.filter;
+        let mut people = filter_line("负责人").child(
+            control("filter-unassigned", "未分配", filter.unassigned).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.planner.filter.unassigned = !this.planner.filter.unassigned;
+                    cx.notify();
+                },
+            )),
+        );
+        for member in &self.members {
+            let id = member.user_id.clone();
+            people = people.child(
+                control(
+                    format!("filter-person-{id}"),
+                    member.display_name.clone(),
+                    filter.assignees.contains(&id),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    toggle(&mut this.planner.filter.assignees, id.clone());
+                    cx.notify();
+                })),
+            );
+        }
+        let mut statuses = filter_line("状态");
+        for status in [
+            Status::Todo,
+            Status::InProgress,
+            Status::Blocked,
+            Status::Done,
+        ] {
+            statuses = statuses.child(
+                control(
+                    status.label(),
+                    status.label(),
+                    filter.statuses.contains(&status),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    toggle(&mut this.planner.filter.statuses, status);
+                    cx.notify();
+                })),
+            );
+        }
+        let mut priorities = filter_line("优先级");
+        for priority in [
+            Priority::Urgent,
+            Priority::High,
+            Priority::Medium,
+            Priority::Low,
+        ] {
+            priorities = priorities.child(
+                control(
+                    priority.badge(),
+                    priority.badge(),
+                    filter.priorities.contains(&priority),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    toggle(&mut this.planner.filter.priorities, priority);
+                    cx.notify();
+                })),
+            );
+        }
+        let tags = planner::tag_options(&self.tasks);
+        let mut panel = div()
+            .id("planner-filters")
+            .max_h(px(144.))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .p_2()
+            .rounded_md()
+            .bg(rgb(PANEL))
+            .child(people)
+            .child(statuses)
+            .child(priorities);
+        if !tags.is_empty() {
+            let mut tag_line = filter_line("标签");
+            for tag in tags {
+                let tag = tag.into_owned();
+                tag_line = tag_line.child(
+                    control(
+                        format!("filter-tag-{tag}"),
+                        tag.clone(),
+                        filter.tags.contains(&tag),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        toggle(&mut this.planner.filter.tags, tag.clone());
+                        cx.notify();
+                    })),
+                );
+            }
+            panel = panel.child(tag_line);
+        }
+        panel
+    }
+
+    fn navigate_date(&mut self, previous: bool, cx: &mut Context<Self>) {
+        let date = self.planner.selected_date;
+        self.planner.selected_date = if self.planner.mode == Mode::Calendar {
+            planner::shift_month(date, previous)
+        } else if previous {
+            date.checked_sub_days(Days::new(1)).unwrap_or(date)
+        } else {
+            date.checked_add_days(Days::new(1)).unwrap_or(date)
+        };
+        cx.notify();
+    }
+
+    pub(super) fn render_planner_content(&self, cx: &mut Context<Self>) -> Div {
+        if self.planner.mode == Mode::Schedule {
+            return self.render_schedule(cx);
+        }
+        let tasks = self.planner.tasks(&self.tasks);
+        match self.planner.mode {
+            Mode::Board => self.render_board(&tasks, cx),
+            Mode::Calendar => self.render_calendar(&tasks, cx),
+            Mode::Table => self.render_table(&tasks, cx),
+            Mode::Schedule => unreachable!("schedule does not use planner task projection"),
+        }
+    }
+
+    fn render_board(&self, tasks: &ViewTasks<'_>, cx: &mut Context<Self>) -> Div {
+        let mut columns = div().flex().items_start().gap_3();
+        for column in tasks.board(&self.members) {
+            let id = column
+                .member
+                .map_or("unassigned", |member| member.user_id.as_str());
+            let title = column
+                .member
+                .map_or("未分配", |member| member.display_name.as_str());
+            let mut card_list = div()
+                .debug_selector(|| format!("board-column-{id}"))
+                .flex()
+                .flex_col()
+                .w(px(232.))
+                .flex_none()
+                .gap_2()
+                .p_3()
+                .bg(rgb(PANEL))
+                .rounded_md()
+                .child(
+                    div()
+                        .text_color(rgb(TEXT))
+                        .child(format!("{title} · {} 项", column.tasks.len())),
+                );
+            if self.source.can_edit() {
+                let assignee = column.member.map(|m| m.user_id.clone());
+                card_list = card_list
+                    .drag_over::<BoardDrag>(|style, _, _, _| style.bg(rgb(HEADER)))
+                    .on_drop(cx.listener(move |this, drag: &BoardDrag, window, cx| {
+                        this.reassign_from_board(&drag.task_id, assignee.as_deref(), window, cx);
+                    }));
+            }
+            if column.tasks.is_empty() {
+                card_list = card_list.child(empty("没有匹配任务"));
+            }
+            for task in column.tasks {
+                let mut card = self
+                    .task_button(format!("board-{id}-{}", task.id), task, cx)
+                    .child(summary(task));
+                if self.source.can_edit() {
+                    card = card.on_drag(
+                        BoardDrag {
+                            task_id: task.id.clone(),
+                            title: task.title.clone(),
+                        },
+                        |drag, _, _, cx| cx.new(|_| DragPreview(drag.title.clone())),
+                    );
+                }
+                card_list = card_list.child(card);
+            }
+            columns = columns.child(card_list);
+        }
+        div()
+            .flex_1()
+            .min_h_0()
+            .child(scroll("board-view").child(columns))
+    }
+
+    fn render_calendar(&self, tasks: &ViewTasks<'_>, cx: &mut Context<Self>) -> Div {
+        let selected = self.planner.selected_date;
+        let counts = tasks.calendar_counts();
+        let weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+        let mut week_header = div().flex().gap_1().text_color(rgb(MUTED));
+        for weekday in weekdays {
+            week_header = week_header.child(div().flex_1().min_w_0().text_center().child(weekday));
+        }
+        let mut grid = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .p_2()
+            .bg(rgb(PANEL))
+            .rounded_md()
+            .child(week_header);
+        for week in planner::month_cells(selected, Weekday::Sun).chunks(7) {
+            let mut row = div().flex().gap_1();
+            for date in week {
+                let mut day = div().flex_1().min_w_0();
+                if let Some(date) = *date {
+                    let count = counts.get(&date).copied().unwrap_or(0);
+                    let today_label = if date == self.today { " · 今天" } else { "" };
+                    let label = if count > 0 {
+                        format!("{}{today_label} · {count} 项", date.day())
+                    } else {
+                        format!("{}{today_label}", date.day())
+                    };
+                    day = day.child(
+                        control(format!("calendar-day-{date}"), label, date == selected)
+                            .w_full()
+                            .h(px(46.))
+                            .truncate()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.planner.selected_date = date;
+                                cx.notify();
+                            })),
+                    );
+                }
+                row = row.child(day);
+            }
+            grid = grid.child(row);
+        }
+        let day_tasks = tasks.calendar_day();
+        let mut detail = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .p_3()
+            .rounded_md()
+            .bg(rgb(PANEL))
+            .child(
+                div()
+                    .text_color(rgb(TEXT))
+                    .child(format!("{selected} · {} 项任务", day_tasks.len())),
+            );
+        if day_tasks.is_empty() {
+            detail = detail.child(empty("这一天没有匹配任务。"));
+        }
+        for task in day_tasks {
+            detail = detail.child(
+                self.task_button(format!("calendar-task-{}", task.id), task, cx)
+                    .child(summary(task)),
+            );
+        }
+        div().flex_1().min_h_0().child(
+            scroll("calendar-view")
+                .child(div().flex().flex_col().gap_3().child(grid).child(detail)),
+        )
+    }
+
+    fn render_table(&self, tasks: &ViewTasks<'_>, cx: &mut Context<Self>) -> Div {
+        const WIDTHS: [f32; 6] = [248., 94., 70., 132., 104., 64.];
+        let mut header = div()
+            .flex()
+            .items_center()
+            .px_2()
+            .h(px(36.))
+            .bg(rgb(HEADER));
+        for (label, width) in ["任务", "状态", "优先级", "负责人", "日期", "版本"]
+            .into_iter()
+            .zip(WIDTHS)
+        {
+            header = header.child(cell(label, width).text_color(rgb(MUTED)));
+        }
+        let mut rows = div()
+            .flex()
+            .flex_col()
+            .min_w(px(WIDTHS.iter().sum::<f32>() + 16.))
+            .child(header);
+        if tasks.is_empty() {
+            rows = rows.child(empty("没有匹配任务，请修改搜索词或筛选条件。"));
+        }
+        for task in tasks.table() {
+            let assignees = if task.assignee_ids.is_empty() {
+                "未分配".to_owned()
+            } else {
+                task.assignee_ids
+                    .iter()
+                    .map(|id| {
+                        self.members
+                            .iter()
+                            .find(|p| &p.user_id == id)
+                            .map_or(id.as_str(), |p| p.display_name.as_str())
+                    })
+                    .collect::<Vec<_>>()
+                    .join("、")
+            };
+            rows = rows.child(
+                self.task_button(format!("table-task-{}", task.id), task, cx)
+                    .flex()
+                    .items_center()
+                    .h(px(46.))
+                    .child(cell(task.title.clone(), WIDTHS[0]))
+                    .child(cell(status_badge(task), WIDTHS[1]))
+                    .child(cell(priority_badge(task), WIDTHS[2]))
+                    .child(cell(assignees, WIDTHS[3]))
+                    .child(cell(planner::due_date(task).to_owned(), WIDTHS[4]))
+                    .child(cell(format!("v{}", task.version), WIDTHS[5])),
+            );
+        }
+        div()
+            .flex_1()
+            .min_h_0()
+            .child(scroll("table-view").child(rows))
+    }
+
+    fn task_button(&self, id: String, task: &model::Task, cx: &mut Context<Self>) -> Stateful<Div> {
+        let task_id = task.id.clone();
+        control_surface(id, false)
+            .w_full()
+            .py_2()
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.open_editor(task_id.clone(), window, cx);
+            }))
+    }
+}
+
+fn toggle<T: Ord>(set: &mut BTreeSet<T>, value: T) {
+    if !set.remove(&value) {
+        set.insert(value);
+    }
+}
+
+fn scroll(id: &'static str) -> Stateful<Div> {
+    div()
+        .id(id)
+        .size_full()
+        .overflow_scroll()
+        .bg(rgb(PANEL))
+        .rounded_md()
+}
+
+fn control(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    active: bool,
+) -> Stateful<Div> {
+    control_surface(id, active).child(label.into())
+}
+
+fn control_surface(id: impl Into<SharedString>, active: bool) -> Stateful<Div> {
+    let id = id.into();
+    div()
+        .debug_selector(|| id.to_string())
+        .id(id)
+        .focusable()
+        .tab_stop(true)
+        .cursor_pointer()
+        .min_h(px(32.))
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .text_sm()
+        .text_color(rgb(TEXT))
+        .border_color(rgb(if active { ACCENT } else { BORDER }))
+        .bg(rgb(if active { 0x153864 } else { PANEL }))
+        .hover(|style| style.bg(rgb(HEADER)))
+        .focus(|style| style.border_color(rgb(WARNING)))
+}
+
+fn filter_line(label: &'static str) -> Div {
+    div().flex().items_center().flex_wrap().gap_1().child(
+        div()
+            .w(px(58.))
+            .text_sm()
+            .text_color(rgb(MUTED))
+            .child(label),
+    )
+}
+
+fn empty(label: &'static str) -> Div {
+    div().p_2().text_sm().text_color(rgb(MUTED)).child(label)
+}
+
+fn cell(content: impl IntoElement, width: f32) -> Div {
+    div()
+        .w(px(width))
+        .flex_none()
+        .px_1()
+        .truncate()
+        .text_sm()
+        .child(content)
+}
+
+fn summary(task: &model::Task) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(
+            div()
+                .truncate()
+                .child(SharedString::from(task.title.clone())),
+        )
+        .child(
+            div()
+                .flex()
+                .gap_2()
+                .child(status_badge(task))
+                .child(priority_badge(task)),
+        )
+}
+
+fn status_badge(task: &model::Task) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap_1()
+        .child(
+            div()
+                .size(px(8.))
+                .flex_none()
+                .rounded_full()
+                .bg(rgb(schedule::status_color(task.status))),
+        )
+        .child(task.status.label())
+}
+
+fn priority_badge(task: &model::Task) -> Div {
+    let color = schedule::priority_color(task.priority);
+    div()
+        .px_1()
+        .rounded_md()
+        .bg(rgb(color))
+        .text_color(rgb(text_on(color)))
+        .child(task.priority.badge())
+}

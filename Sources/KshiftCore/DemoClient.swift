@@ -113,6 +113,29 @@ public actor DemoKshiftClient: KshiftClientProtocol {
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
             affected = [command.taskID]
+        case let .reassign(ref, assigneeIDs):
+            let tasks = snapshot.tasks.map { task in
+                guard task.id == ref.taskID else { return task }
+                return TaskItem(
+                    id: task.id,
+                    projectID: task.projectID,
+                    title: task.title,
+                    notes: task.notes,
+                    status: task.status,
+                    priority: task.priority,
+                    assigneeIDs: assigneeIDs,
+                    dueDate: task.dueDate,
+                    startsOn: task.startsOn,
+                    tags: task.tags,
+                    position: task.position,
+                    version: task.version + 1,
+                    updatedAt: Self.timestamp,
+                    updatedBy: envelope.actorID,
+                    history: task.history
+                )
+            }
+            snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
+            affected = [ref.taskID]
         case let .setStatus(command):
             let items = Dictionary(uniqueKeysWithValues: command.items.map { ($0.taskID, $0.expectedTaskVersion) })
             let tasks = snapshot.tasks.map { task in

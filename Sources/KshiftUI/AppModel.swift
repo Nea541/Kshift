@@ -282,11 +282,12 @@ public final class AppModel: ObservableObject {
     }
 
     public var filteredTasks: [TaskItem] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = PlannerQuery.searchKey(searchText)
+        let selectedTags = Set(filter.tags.map(PlannerQuery.tagKey))
         let filtered = tasks.filter { task in
             if !query.isEmpty {
                 let haystack = "\(task.title) \(task.notes) \(task.tags.joined(separator: " "))"
-                guard haystack.localizedCaseInsensitiveContains(query) else { return false }
+                guard PlannerQuery.matches(haystack, queryKey: query) else { return false }
             }
             if !filter.assigneeIDs.isEmpty {
                 let matches = task.assigneeIDs.isEmpty
@@ -300,7 +301,7 @@ public final class AppModel: ObservableObject {
             if !filter.priorities.isEmpty, !filter.priorities.contains(task.priority) {
                 return false
             }
-            if !filter.tags.isEmpty, filter.tags.isDisjoint(with: Set(task.tags)) {
+            if !selectedTags.isEmpty, !task.tags.contains(where: { selectedTags.contains(PlannerQuery.tagKey($0)) }) {
                 return false
             }
             return true
@@ -313,9 +314,7 @@ public final class AppModel: ObservableObject {
     }
 
     public var availableTags: [String] {
-        Set(tasks.flatMap(\.tags)).sorted {
-            $0.localizedStandardCompare($1) == .orderedAscending
-        }
+        PlannerQuery.tagOptions(tasks.flatMap(\.tags))
     }
 
     public var scheduleRangeStart: Date {
@@ -698,6 +697,16 @@ public final class AppModel: ObservableObject {
         return response.ok
     }
 
+    public func reassignBoardTask(taskID: String, toAssigneeID assigneeID: String?) async {
+        guard let task = task(withID: taskID) else { return }
+        _ = await send(
+            .reassign(
+                TaskVersionRef(taskID: task.id, expectedTaskVersion: task.version),
+                assigneeIDs: assigneeID.map { [$0] } ?? []
+            )
+        )
+    }
+
     public func moveTask(
         taskID: String,
         assigneeIDs: [String],
@@ -1006,11 +1015,9 @@ public final class AppModel: ObservableObject {
                 return $0.priority.sortOrder < $1.priority.sortOrder
             }
         case .title:
-            tasks.sorted {
-                $0.title.localizedStandardCompare($1.title) == .orderedAscending
-            }
+            PlannerQuery.byTitle(tasks, title: \.title)
         case .recentlyUpdated:
-            tasks.sorted { $0.updatedAt > $1.updatedAt }
+            PlannerQuery.recentlyUpdated(tasks, timestamp: \.updatedAt)
         }
     }
 

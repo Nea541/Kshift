@@ -5,13 +5,15 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
-description = "Kshift Windows client: snapshot model and people-schedule layout"
+description = "Kshift Windows client: snapshot model and planner projections"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
 chrono.workspace = true
+chrono-tz.workspace = true
+icu_normalizer = "2.4.0"
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

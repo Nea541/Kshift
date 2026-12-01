@@ -195,8 +195,8 @@ final class AppModelTests: XCTestCase {
     }
 
     func testProjectTimeZoneControlsTodayDateSelectionAndDailyCounts() async throws {
-        let now = try XCTUnwrap(
-            ISO8601DateFormatter().date(from: "2026-11-14T10:30:00Z")
+        var now = try XCTUnwrap(
+            ISO8601DateFormatter().date(from: "2026-11-15T09:59:59Z")
         )
         let project = ProjectSummary(
             id: "project-kiritimati",
@@ -230,11 +230,14 @@ final class AppModelTests: XCTestCase {
             projects: [project],
             snapshots: [project.id: snapshot]
         )
+        let preferences = PlannerViewPreferencesStore(keyPrefix: "kshift.tests.\(UUID())")
+        defer { preferences.remove(projectID: project.id) }
         let model = AppModel(
             client: client,
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
             userTimeZone: TimeZone(identifier: "America/Los_Angeles"),
-            now: { now }
+            now: { now },
+            preferencesStore: preferences
         )
 
         await model.bootstrap()
@@ -248,6 +251,12 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.selectedDateString, "2026-11-16")
         model.selectToday()
         XCTAssertEqual(model.selectedDateString, "2026-11-15")
+
+        now.addTimeInterval(1)
+        XCTAssertFalse(model.isProjectToday(model.selectedDate))
+        XCTAssertEqual(model.selectedDateString, "2026-11-15")
+        model.selectToday()
+        XCTAssertEqual(model.selectedDateString, "2026-11-16")
     }
 
     func testProjectSwitchUsesEachProjectTimeZoneForToday() async throws {

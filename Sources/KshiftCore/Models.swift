@@ -471,6 +471,7 @@ public enum TaskCommand: Sendable {
     case update(UpdateTaskCommand)
     case delete(taskID: String, expectedTaskVersion: UInt64)
     case move(MoveTaskCommand)
+    case reassign(TaskVersionRef, assigneeIDs: [String])
     case setStatus(SetTasksStatusCommand)
 }
 
@@ -564,6 +565,11 @@ extension TaskCommand: Encodable {
             try container.encode(command.dueDate, forKey: .dueDate)
             try container.encodeIfPresent(command.startDate, forKey: .startDate)
             try container.encode(command.position, forKey: .position)
+        case let .reassign(task, assigneeIDs):
+            try container.encode("reassign_task", forKey: .kind)
+            try container.encode(task.taskID, forKey: .taskID)
+            try container.encode(task.expectedTaskVersion, forKey: .expectedTaskVersion)
+            try container.encode(assigneeIDs, forKey: .assigneeIDs)
         case let .setStatus(command):
             try container.encode("set_tasks_status", forKey: .kind)
             try container.encode(command.items, forKey: .items)

@@ -115,6 +115,49 @@ impl TaskDraft {
         client_id: &str,
         command_id: &str,
     ) -> Result<String, String> {
+        self.command_json(
+            project_id,
+            expected_project_revision,
+            client_id,
+            command_id,
+            json!({
+                "title": self.title,
+                "description_markdown": self.description_markdown,
+                "status": status_name(self.status),
+                "priority": priority_name(self.priority),
+                "planned_on": self.planned_on
+            }),
+        )
+    }
+
+    /// Reassign without resubmitting any unrelated fields from a stale snapshot.
+    pub fn reassignment_command_json(
+        &self,
+        project_id: &str,
+        expected_project_revision: u64,
+        client_id: &str,
+        command_id: &str,
+    ) -> Result<String, String> {
+        self.command_json(
+            project_id,
+            expected_project_revision,
+            client_id,
+            command_id,
+            json!({}),
+        )
+    }
+
+    fn command_json(
+        &self,
+        project_id: &str,
+        expected_project_revision: u64,
+        client_id: &str,
+        command_id: &str,
+        mut fields: serde_json::Value,
+    ) -> Result<String, String> {
+        fields["task_id"] = json!(self.task_id);
+        fields["expected_entity_version"] = json!(self.expected_entity_version);
+        fields["assignee_ids"] = json!(self.assignee_ids);
         let payload = json!({
             "client_id": client_id,
             "command_id": command_id,
@@ -122,16 +165,7 @@ impl TaskDraft {
             "expected_project_revision": expected_project_revision,
             "command": {
                 "type": "update_task",
-                "value": {
-                    "task_id": self.task_id,
-                    "expected_entity_version": self.expected_entity_version,
-                    "title": self.title,
-                    "description_markdown": self.description_markdown,
-                    "status": status_name(self.status),
-                    "priority": priority_name(self.priority),
-                    "assignee_ids": self.assignee_ids,
-                    "planned_on": self.planned_on
-                }
+                "value": fields
             }
         });
         serde_json::to_string(&payload).map_err(|error| error.to_string())
@@ -353,6 +387,7 @@ mod tests {
             due_on: Some("2026-11-25".to_owned()),
             tags: vec!["launch".to_owned()],
             version: 3,
+            updated_at: String::new(),
         }
     }
 
