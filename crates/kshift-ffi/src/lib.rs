@@ -346,6 +346,94 @@ pub unsafe extern "C" fn kshift_client_execute_plan_depth_command(
     })
 }
 
+/// Preview a linked date change without persisting changes.
+///
+/// # Safety
+/// `request_json` and `out_json` must point to valid input/output storage for the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_preview_linked_reschedule(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes =
+            unsafe { copy_slice(request_json, "scheduling request JSON", MAX_COMMAND_BYTES)? };
+        let request =
+            serde_json::from_slice::<contract::v1::PreviewLinkedRescheduleRequest>(&bytes)
+                .map_err(|error| {
+                    FfiError::InvalidArgument(format!("invalid scheduling request JSON: {error}"))
+                })?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot.runtime.block_on(slot.core.preview_linked_reschedule(
+            &request,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&result, out_json, MAX_PLAN_DEPTH_BYTES)
+    })
+}
+
+/// Execute an explicitly confirmed linked date change.
+///
+/// # Safety
+/// `request_json` and `out_json` must point to valid input/output storage for the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_execute_linked_reschedule(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes =
+            unsafe { copy_slice(request_json, "scheduling request JSON", MAX_COMMAND_BYTES)? };
+        let request = command::linked_reschedule_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot.runtime.block_on(slot.core.execute_linked_reschedule(
+            &request,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&result, out_json, MAX_PLAN_DEPTH_BYTES)
+    })
+}
+
+/// Read revision-pinned project predictions.
+///
+/// # Safety
+/// `request_json` and `out_json` must point to valid input/output storage for the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_get_plan_predictions(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes =
+            unsafe { copy_slice(request_json, "scheduling request JSON", MAX_COMMAND_BYTES)? };
+        let request = serde_json::from_slice::<contract::v1::GetPlanPredictionsRequest>(&bytes)
+            .map_err(|error| {
+                FfiError::InvalidArgument(format!("invalid scheduling request JSON: {error}"))
+            })?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot.runtime.block_on(slot.core.get_plan_predictions(
+            &request,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&result, out_json, MAX_PLAN_DEPTH_BYTES)
+    })
+}
+
 /// Build one revision-pinned R3 work report.
 #[no_mangle]
 pub extern "C" fn kshift_client_get_plan_depth_report(

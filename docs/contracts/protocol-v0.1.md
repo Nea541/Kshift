@@ -56,7 +56,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 
 ### 2.1 联动改期与预测的兼容边界
 
-以下条款约束新能力的合同，不声明现有服务已提供新 RPC、字段或 FFI 入口。领域语义以 [KS-DOMAIN `FR-R3-026` 至 `FR-R3-029`](../specs/domain.md#61-r3-计划深度) 为准。
+以下条款适用于支持这些可选 RPC 的服务端及 FFI；旧服务端返回 `UNIMPLEMENTED` 时，客户端明示不支持。领域语义以 [KS-DOMAIN `FR-R3-026` 至 `FR-R3-029`](../specs/domain.md#61-r3-计划深度) 为准。
 
 - `PROTO-011`：保留 `ReschedulePlanTaskCommand` 和现有 FFI 的单任务语义。联动必须使用独立 typed 命令及有界只读预览；不可在旧单任务命令上增加可能被旧 server 忽略的联动开关。预览与提交必须绑定 `project_id`、根任务、同一 revision、受影响任务 ID/预期版本以及被确认的日期差异；提交必须提供第 4.2 节的幂等标识 `(client_id, command_id)` 和改期原因。成功结果必须可标识已提交 revision 和实际受影响任务。旧端不支持新能力时明确报不支持，不得降级写入。首次提交才校验 revision、实体版本和预览状态，过期按第 4.4 节映射冲突；成功重放遵循第 4.2 节，其余拒绝按第 7 节已有错误类别呈现。
 - `PROTO-012`：预测必须从授权项目的固定快照获取，通过有界且有类型的只读查询或兼容投影分别表达已计算、未知与不适用，不得用事实 `delay_days` 或缺省零值编码未知。客户端与 FFI 保留预测的 revision、计算日期、算法版本和解释，不在外壳重算。
@@ -86,6 +86,16 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | `ReconcileGitHubOperation` | unary | 对 unknown 请求只读 provider 对账 |
 | `RetryGitHubOperation` | unary | 只重试明确 retryable 的 defined failure |
 | `AbandonGitHubOperation` | unary | 显式解除 unknown/failed operation，不重发写入 |
+
+实现边界：
+
+| RPC | C ABI（JSON） | 返回 |
+| --- | --- | --- |
+| `PreviewLinkedReschedule` | `kshift_client_preview_linked_reschedule` | `LinkedReschedulePreview`；根任务、源 revision、最多 50 项日期差异和版本、到期时间，以及绑定当前 actor 的不透明确认 token |
+| `ExecuteLinkedReschedule` | `kshift_client_execute_linked_reschedule` | `committed_revision` 和已确认的 `changes` |
+| `GetPlanPredictions` | `kshift_client_get_plan_predictions` | 固定 revision、项目计算日、算法版本和 1–50 个对应任务的判别结果 |
+
+预览有效期为 5 分钟；服务器重启也会使未提交预览失效。成功重放先验证当前权限与原请求绑定，不依赖签发预览的进程仍然存活。`PlanTask` 保留旧展示日期；`starts_on_is_fallback` / `due_on_is_fallback` 标记来自 `planned_on` 的填充，不是可信计划日期。客户端不得改写 token 或确认后的日期；原因首尾去空白用于规范化匹配。FFI 使用 `snake_case`；预测的 `predictions[].outcome.kind` 为 `calculated`、`unknown` 或 `not_applicable`。`ExecutePlanDepthCommand` 新客户端传入 `client_id`，继续使用原 `request_id` 承担命令 ID；未传入 `client_id` 的旧客户端使用隔离的旧命令命名空间。
 
 ## 3. 标识与时间
 
@@ -141,6 +151,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - 幂等记录保留 7 天。
 - 没有同键成功记录时，才按首次提交检查当前 revision、实体版本和预览是否过期或已消费（按命令适用）。提交成功但响应丢失时，在成功记录保留期内原样重试携带的旧 revision 或已失效预览不影响成功重放。
 - 命令 ID 不能跨项目复用。
+- 从旧 R3 服务迁移时，旧成功快照没有原请求的规范化内容，不能满足完整匹配。已知旧 R3 请求 ID 在原项目内保留；重新授权后返回 `FAILED_PRECONDITION`，不泄露旧结果、不当成首次提交。客户端应刷新并核对已提交事实；仍需要改动时才用新 ID 重新确认。该切换限制不改变新命令的正常重放。
 - 冲突不是成功结果。冲突不得写入幂等成功表。
 
 ### 4.3 实体版本
@@ -253,6 +264,7 @@ GitHub 写入仍使用 `(client_id, command_id)`，但不是项目 revision comm
 | Snapshot | 有界 byte buffer 或 typed FFI view |
 | R3 snapshot | typed plan-depth JSON projection；必须包含 server role |
 | R3 command | typed status/reschedule/rollback request；必须包含 `request_id` 和 revision |
+| R3 linkage / prediction | 独立 typed preview/execute/read JSON API；保留项目 revision、日期差异与预测判别类型 |
 | R3 report | 绑定 `source_revision` 的 report JSON projection |
 | Command | typed FFI struct 转换为 Rust command |
 | Event stream | callback 或 poll handle；必须支持取消 |

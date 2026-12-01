@@ -390,6 +390,8 @@ public enum KshiftPlanDepthCommand: Equatable, Sendable {
 }
 
 public enum KshiftPlanDepthError: Error, Equatable, Sendable {
+    case schedulingUnsupported
+    case legacyCommandRecovery
     case unavailable
     case unauthorized
     case notFound
@@ -414,10 +416,154 @@ public struct KshiftPlanDepthSession: Sendable {
 }
 
 public protocol KshiftPlanDepthBoundary: Sendable {
+    func previewLinkedReschedule(
+        projectID: UUID, rootTaskID: UUID, expectedRevision: UInt64, startsOn: Date, dueOn: Date
+    ) async throws -> KshiftLinkedPreview
+    func executeLinkedReschedule(
+        _ preview: KshiftLinkedPreview, reason: String, commandID: UUID
+    ) async throws -> KshiftLinkedResult
+    func fetchPredictions(
+        projectID: UUID, expectedRevision: UInt64, taskIDs: [UUID]
+    ) async throws -> KshiftPlanPredictions
     func fetchPlanDepth(projectID: UUID) async throws -> KshiftPlanDepthSession
     func execute(
         projectID: UUID,
         _ command: KshiftPlanDepthCommand
     ) async throws -> KshiftPlanDepthSnapshot
     func fetchReport(projectID: UUID, range: KshiftReportRange) async throws -> KshiftWorkReport
+}
+
+public struct KshiftLinkedDateChange: Codable, Equatable, Identifiable, Sendable {
+    public let taskID: UUID
+    public let expectedVersion: UInt64
+    public let previousStartsOn: String
+    public let previousDueOn: String
+    public let newStartsOn: String
+    public let newDueOn: String
+    public var id: UUID { taskID }
+
+    enum CodingKeys: String, CodingKey {
+        case taskID = "task_id", expectedVersion = "expected_version"
+        case previousStartsOn = "previous_starts_on", previousDueOn = "previous_due_on"
+        case newStartsOn = "new_starts_on", newDueOn = "new_due_on"
+    }
+}
+
+public struct KshiftLinkedPreview: Codable, Equatable, Sendable {
+    public let projectID: UUID
+    public let rootTaskID: UUID
+    public let sourceRevision: UInt64
+    public let changes: [KshiftLinkedDateChange]
+    public let expiresAt: Int64
+    public let confirmationToken: String
+
+    enum CodingKeys: String, CodingKey {
+        case projectID = "project_id", rootTaskID = "root_task_id", sourceRevision = "source_revision", changes
+        case expiresAt = "expires_at_unix_seconds", confirmationToken = "confirmation_token"
+    }
+}
+
+public struct KshiftLinkedResult: Decodable, Equatable, Sendable {
+    public let committedRevision: UInt64
+    public let changes: [KshiftLinkedDateChange]
+
+    enum CodingKeys: String, CodingKey {
+        case committedRevision = "committed_revision", changes
+    }
+}
+
+public struct KshiftPlanPredictions: Decodable, Equatable, Sendable {
+    public let sourceRevision: UInt64
+    public let asOfDate: String
+    public let algorithmVersion: String
+    public let predictions: [KshiftTaskPrediction]
+
+    enum CodingKeys: String, CodingKey {
+        case sourceRevision = "source_revision", asOfDate = "as_of_date", algorithmVersion = "algorithm_version", predictions
+    }
+}
+
+public struct KshiftTaskPrediction: Decodable, Equatable, Sendable {
+    public let taskID: UUID
+    public let outcome: Outcome
+
+    enum CodingKeys: String, CodingKey { case taskID = "task_id", outcome }
+
+    public enum Outcome: Decodable, Equatable, Sendable {
+        case calculated(earliestFinish: String, delayDays: UInt64, basis: Basis)
+        case unknown(Reason, relatedTaskID: UUID)
+        case notApplicable
+
+        public enum Reason: String, Decodable, Sendable {
+            case invalidPlanDates = "invalid_plan_dates", missingCompletion = "missing_completion"
+            case missingPredecessor = "missing_predecessor", dependencyCycle = "dependency_cycle"
+            case dateOverflow = "date_overflow", budgetExceeded = "budget_exceeded"
+
+            public var explanation: String {
+                switch self {
+                case .invalidPlanDates: "缺少可信的计划起止日期"
+                case .missingCompletion: "前置任务缺少真实完成时间"
+                case .missingPredecessor: "找不到前置任务"
+                case .dependencyCycle: "前置任务形成循环"
+                case .dateOverflow: "日期超出可计算范围"
+                case .budgetExceeded: "依赖规模超出计算预算"
+                }
+            }
+        }
+
+        public struct Basis: Decodable, Equatable, Sendable {
+            public enum Kind: String, Decodable, Sendable {
+                case currentStart = "current_start", asOfDate = "as_of_date", predecessor
+            }
+            public let kind: Kind
+            public let taskID: UUID?
+            public let finish: String?
+            enum CodingKeys: String, CodingKey { case kind, taskID = "task_id", finish }
+        }
+
+        private enum Kind: String, Decodable { case calculated, unknown, notApplicable = "not_applicable" }
+        private enum Keys: String, CodingKey {
+            case kind, basis, reason, taskID = "task_id", earliestFinish = "earliest_finish", delayDays = "predicted_delay_days"
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let value = try decoder.container(keyedBy: Keys.self)
+            switch try value.decode(Kind.self, forKey: .kind) {
+            case .calculated:
+                self = try .calculated(
+                    earliestFinish: value.decode(String.self, forKey: .earliestFinish),
+                    delayDays: value.decode(UInt64.self, forKey: .delayDays),
+                    basis: value.decode(Basis.self, forKey: .basis)
+                )
+            case .unknown:
+                self = try .unknown(value.decode(Reason.self, forKey: .reason), relatedTaskID: value.decode(UUID.self, forKey: .taskID))
+            case .notApplicable: self = .notApplicable
+            }
+        }
+
+        public var label: String? {
+            switch self {
+            case let .calculated(_, days, _): days == 0 ? "预计不延期" : "预计延期 \(days) 天"
+            case .unknown: "预计延期未知"
+            case .notApplicable: nil
+            }
+        }
+
+        public var accessibilityLabel: String? {
+            if case let .unknown(reason, _) = self { return "预计延期未知：\(reason.explanation)" }
+            return label
+        }
+    }
+}
+
+public extension KshiftPlanDepthBoundary {
+    func previewLinkedReschedule(
+        projectID: UUID, rootTaskID: UUID, expectedRevision: UInt64, startsOn: Date, dueOn: Date
+    ) async throws -> KshiftLinkedPreview { throw KshiftPlanDepthError.schedulingUnsupported }
+    func executeLinkedReschedule(
+        _ preview: KshiftLinkedPreview, reason: String, commandID: UUID
+    ) async throws -> KshiftLinkedResult { throw KshiftPlanDepthError.schedulingUnsupported }
+    func fetchPredictions(
+        projectID: UUID, expectedRevision: UInt64, taskIDs: [UUID]
+    ) async throws -> KshiftPlanPredictions { throw KshiftPlanDepthError.schedulingUnsupported }
 }

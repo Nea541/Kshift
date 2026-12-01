@@ -2,6 +2,7 @@
 
 pub mod github_write;
 pub mod integration;
+pub mod schedule;
 
 use std::str::FromStr;
 

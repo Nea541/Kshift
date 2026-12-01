@@ -49,6 +49,10 @@ pub struct PlanTask {
     pub position: i64,
     pub version: u64,
     pub completed_at: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub starts_on_is_fallback: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub due_on_is_fallback: bool,
 }
 
 impl PlanTask {
@@ -869,8 +873,10 @@ fn apply_set_task_status(
         return Err(version_conflict(snapshot.tasks[index].version, task_id));
     }
     let task = &mut snapshot.tasks[index];
+    if task.status != status {
+        task.completed_at = (status == TaskStatus::Done).then(|| Utc::now().to_rfc3339());
+    }
     task.status = status;
-    task.completed_at = (status == TaskStatus::Done).then(|| Utc::now().to_rfc3339());
     task.version = expected_version.saturating_add(1);
     Ok(())
 }
@@ -918,6 +924,8 @@ fn apply_reschedule_task(
     let task = &mut snapshot.tasks[index];
     task.starts_on = starts_on;
     task.due_on = due_on;
+    task.starts_on_is_fallback = false;
+    task.due_on_is_fallback = false;
     task.version = expected_version.saturating_add(1);
     snapshot.reschedules.push(PlanTaskReschedule {
         id: envelope.request_id.clone(),
@@ -1052,6 +1060,8 @@ fn task_from_draft(
         position: draft.position,
         version,
         completed_at,
+        starts_on_is_fallback: false,
+        due_on_is_fallback: false,
     }
 }
 
@@ -1526,6 +1536,8 @@ pub fn demo_snapshot(today: NaiveDate) -> PlanDepthSnapshot {
         position,
         version: 1,
         completed_at: (status == TaskStatus::Done).then(|| Utc::now().to_rfc3339()),
+        starts_on_is_fallback: false,
+        due_on_is_fallback: false,
     };
     let tasks = vec![
         task(

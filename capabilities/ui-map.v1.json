@@ -80,6 +80,26 @@
   ],
   "mappings": [
     {
+      "id": "swiftui.plan.predictions",
+      "platform": "shared-swiftui",
+      "capability": "plan.predictions",
+      "surface": "Read server-side prediction labels and reasons",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "boundary.fetchPredictions("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func fetchPredictions("
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "fn kshift_client_get_plan_predictions("
+        }
+      ]
+    },
+    {
       "id": "swiftui.plan.report",
       "platform": "shared-swiftui",
       "capability": "plan.report",
@@ -121,6 +141,50 @@
       "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
       "markers": [
         "fetchPlanDepth(projectID: projectID)"
+      ]
+    },
+    {
+      "id": "swiftui.plan.task.linked_reschedule",
+      "platform": "shared-swiftui",
+      "capability": "plan.task.linked_reschedule",
+      "surface": "Confirm linked date changes",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "boundary.executeLinkedReschedule("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func executeLinkedReschedule("
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "fn kshift_client_execute_linked_reschedule("
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "fn linked_reschedule_from_json("
+        }
+      ]
+    },
+    {
+      "id": "swiftui.plan.task.linked_reschedule_preview",
+      "platform": "shared-swiftui",
+      "capability": "plan.task.linked_reschedule_preview",
+      "surface": "Inspect linked date changes before confirmation",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "boundary.previewLinkedReschedule("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func previewLinkedReschedule("
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "fn kshift_client_preview_linked_reschedule("
+        }
       ]
     },
     {

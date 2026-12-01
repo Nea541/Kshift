@@ -98,6 +98,14 @@ KshiftStatus kshift_client_execute_plan_depth_command(KshiftClientHandle client,
                                                        uint64_t deadline_ms,
                                                        KshiftCancelHandle cancel,
                                                        KshiftBuffer *out_json);
+/* Additive scheduling JSON APIs. Inputs and results use snake_case names.
+ * Linked commands require the server-generated preview and a stable command ID. */
+KshiftStatus kshift_client_preview_linked_reschedule(KshiftClientHandle client,
+    KshiftSlice request_json, uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_execute_linked_reschedule(KshiftClientHandle client,
+    KshiftSlice request_json, uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_plan_predictions(KshiftClientHandle client,
+    KshiftSlice request_json, uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
 KshiftStatus kshift_client_get_plan_depth_report(KshiftClientHandle client,
                                                   KshiftSlice project_id_utf8,
                                                   KshiftSlice starts_on_utf8,

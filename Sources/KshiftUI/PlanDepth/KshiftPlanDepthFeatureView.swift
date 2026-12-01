@@ -12,6 +12,9 @@ public struct KshiftPlanDepthFeatureView: View {
     @State private var rescheduleDueOn = Date()
     @State private var rescheduleReason = ""
     @State private var rescheduleError: String?
+    @State private var linkedPreview: KshiftLinkedPreview?
+    @State private var linkedCommandID = UUID()
+    @State private var linkedReason = ""
     private let capabilities: any KshiftPlatformCapabilities
 
     @Environment(\.dismiss) private var dismiss
@@ -100,6 +103,8 @@ public struct KshiftPlanDepthFeatureView: View {
         }
         .sheet(item: $selectedTask) { task in
             taskDetail(task)
+                .task(id: model.snapshot?.revision) { await model.refreshPredictions(taskIDs: [task.id]) }
+                .onDisappear { linkedPreview = nil; rescheduleTaskID = nil }
                 .presentationDetents([.medium, .large])
         }
         .confirmationDialog(
@@ -436,8 +441,19 @@ public struct KshiftPlanDepthFeatureView: View {
                 .accessibilityIdentifier("plan-depth-gantt-scroll")
             }
         }
+        .task(id: PredictionRefresh(revision: model.snapshot?.revision, ids: presentation.gantt.rows.map(\.id))) {
+            while !Task.isCancelled {
+                await model.refreshPredictions(taskIDs: presentation.gantt.rows.map(\.id))
+                do { try await Task.sleep(for: .seconds(60)) } catch { break }
+            }
+        }
         .padding(18)
         .contentSurface(cornerRadius: 18)
+    }
+
+    private struct PredictionRefresh: Equatable {
+        let revision: UInt64?
+        let ids: [UUID]
     }
 
     private func ganttRows(_ rows: [KshiftGanttRow], compact: Bool) -> some View {
@@ -449,6 +465,15 @@ public struct KshiftPlanDepthFeatureView: View {
             }
             .buttonStyle(.plain)
             .contentShape(Rectangle())
+            if let estimate = model.predictions[row.id], let label = estimate.label {
+                Text(label)
+                    .font(.caption)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(estimate.accessibilityLabel ?? label)
+                    .accessibilityIdentifier("plan-depth-prediction-\(row.id.uuidString.lowercased())")
+            }
         }
     }
 
@@ -843,6 +868,7 @@ public struct KshiftPlanDepthFeatureView: View {
                             systemImage: "exclamationmark.triangle"
                         )
                     }
+                    predictionDetail(task.id)
                     if let reason = task.latestRescheduleReason {
                         detailRow("最近改期原因", reason, systemImage: "text.bubble")
                     }
@@ -912,6 +938,36 @@ public struct KshiftPlanDepthFeatureView: View {
         }
     }
 
+    @ViewBuilder
+    private func predictionDetail(_ taskID: UUID) -> some View {
+        if let outcome = model.predictions[taskID], let label = outcome.label {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(label).font(.headline)
+                    .accessibilityLabel(outcome.accessibilityLabel ?? label)
+                switch outcome {
+                case let .calculated(finish, _, basis):
+                    Text("预计完成日：\(finish)")
+                    switch basis.kind {
+                    case .currentStart: Text("依据：当前计划的开始日期")
+                    case .asOfDate: Text("依据：项目当前自然日")
+                    case .predecessor:
+                        let name = model.snapshot?.tasks.first(where: { $0.id == basis.taskID })?.title
+                        Text("依据：前置任务「\(name ?? "未命名任务")」的完成日 \(basis.finish ?? "—")")
+                    }
+                case let .unknown(reason, relatedID):
+                    let name = model.snapshot?.tasks.first(where: { $0.id == relatedID })?.title
+                    Text("原因：\(reason.explanation)" + (name.map { "（\($0)）" } ?? ""))
+                case .notApplicable: EmptyView()
+                }
+                if let date = model.predictionAsOfDate { Text("计算日期：\(date)") }
+                Text("下界按当前完整计划工期计算，不是剩余工时估算。")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.subheadline)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
     private func rescheduleRow(_ entry: KshiftReschedulePresentation) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
@@ -948,6 +1004,7 @@ public struct KshiftPlanDepthFeatureView: View {
         rescheduleDueOn = source.dueOn
         rescheduleReason = ""
         rescheduleError = nil
+        linkedPreview = nil
         rescheduleTaskID = task.id
     }
 
@@ -955,61 +1012,138 @@ public struct KshiftPlanDepthFeatureView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("修改排期")
                 .font(.headline)
-            DatePicker("开始日期", selection: $rescheduleStartsOn, displayedComponents: .date)
-                .onChange(of: rescheduleStartsOn) { _, newValue in
-                    if rescheduleDueOn < newValue {
-                        rescheduleDueOn = newValue
-                    }
-                }
-            DatePicker("截止日期", selection: $rescheduleDueOn, displayedComponents: .date)
-            TextField("改期原因", text: $rescheduleReason, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(2...4)
-            if rescheduleDueOn < rescheduleStartsOn {
-                Text("开始日期不能晚于截止日期。")
-                    .font(.caption)
-                    .foregroundStyle(Color.kshift(.danger))
-            }
-            if let rescheduleError {
-                Text(rescheduleError)
-                    .font(.caption)
-                    .foregroundStyle(Color.kshift(.danger))
-            }
-            HStack {
-                Button("取消") {
-                    rescheduleTaskID = nil
-                    rescheduleError = nil
-                }
-                Spacer()
-                KshiftPrimaryGlassButton {
-                    Task {
-                        let succeeded = await model.reschedule(
-                            taskID: task.id,
-                            startsOn: rescheduleStartsOn,
-                            dueOn: rescheduleDueOn,
-                            reason: rescheduleReason
-                        )
-                        if succeeded {
-                            rescheduleTaskID = nil
-                            rescheduleError = nil
-                            selectedTask = nil
-                        } else {
-                            rescheduleError = "改期保存失败，请检查日期、原因或刷新后重试。"
+            if let preview = linkedPreview {
+                linkedConfirmation(preview)
+            } else {
+                DatePicker("开始日期", selection: $rescheduleStartsOn, displayedComponents: .date)
+                    .onChange(of: rescheduleStartsOn) { _, newValue in
+                        if rescheduleDueOn < newValue {
+                            rescheduleDueOn = newValue
                         }
                     }
-                } label: {
-                    Label("保存改期", systemImage: "checkmark")
+                DatePicker("截止日期", selection: $rescheduleDueOn, displayedComponents: .date)
+                Button("整段顺延一天") {
+                    // Date pickers are represented as civil dates in the editor's fixed UTC calendar.
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = .gmt
+                    if let start = calendar.date(byAdding: .day, value: 1, to: rescheduleStartsOn),
+                       let due = calendar.date(byAdding: .day, value: 1, to: rescheduleDueOn) {
+                        rescheduleStartsOn = start
+                        rescheduleDueOn = due
+                    }
                 }
-                .accessibilityIdentifier("plan-depth-save-reschedule")
-                .disabled(
-                    model.pendingTaskID != nil
-                        || rescheduleDueOn < rescheduleStartsOn
-                        || rescheduleReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                )
+                .accessibilityIdentifier("plan-depth-shift-one-day")
+                TextField("改期原因", text: $rescheduleReason, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(2...4)
+                    .accessibilityIdentifier("plan-depth-reschedule-reason")
+                if rescheduleDueOn < rescheduleStartsOn {
+                    Text("开始日期不能晚于截止日期。")
+                        .font(.caption)
+                        .foregroundStyle(Color.kshift(.danger))
+                }
+                if let rescheduleError {
+                    Text(rescheduleError)
+                        .font(.caption)
+                        .foregroundStyle(Color.kshift(.danger))
+                }
+                Button("预览联动改期…") {
+                    Task {
+                        do {
+                            let preview = try await model.previewLinked(
+                                taskID: task.id, startsOn: rescheduleStartsOn, dueOn: rescheduleDueOn
+                            )
+                            guard rescheduleTaskID == task.id else { return }
+                            linkedReason = rescheduleReason
+                            linkedCommandID = UUID()
+                            rescheduleError = nil
+                            linkedPreview = preview
+                        } catch { rescheduleError = model.schedulingError(error) }
+                    }
+                }
+                .accessibilityIdentifier("plan-depth-preview-linked")
+                .disabled(model.pendingTaskID != nil || rescheduleReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                HStack {
+                    Button("取消") {
+                        rescheduleTaskID = nil
+                        rescheduleError = nil
+                    }
+                    Spacer()
+                    KshiftPrimaryGlassButton {
+                        Task {
+                            let succeeded = await model.reschedule(
+                                taskID: task.id,
+                                startsOn: rescheduleStartsOn,
+                                dueOn: rescheduleDueOn,
+                                reason: rescheduleReason
+                            )
+                            if succeeded {
+                                rescheduleTaskID = nil
+                                rescheduleError = nil
+                                selectedTask = nil
+                            } else {
+                                rescheduleError = "改期保存失败，请检查日期、原因或刷新后重试。"
+                            }
+                        }
+                    } label: {
+                        Label("保存改期", systemImage: "checkmark")
+                    }
+                    .accessibilityIdentifier("plan-depth-save-reschedule")
+                    .disabled(
+                        model.pendingTaskID != nil
+                            || rescheduleDueOn < rescheduleStartsOn
+                            || rescheduleReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    )
+                }
             }
         }
+        .environment(\.timeZone, .gmt)
         .padding(14)
         .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func linkedConfirmation(_ preview: KshiftLinkedPreview) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("确认联动改期：\(preview.changes.count) 个任务").font(.headline)
+            Text("确认前不会保存。改期原因：\(linkedReason)")
+            ForEach(preview.changes) { change in
+                let title = model.snapshot?.tasks.first(where: { $0.id == change.taskID })?.title ?? change.taskID.uuidString
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.subheadline.bold())
+                    Text("原：\(change.previousStartsOn) – \(change.previousDueOn)")
+                    Text("新：\(change.newStartsOn) – \(change.newDueOn)")
+                }
+                .font(.caption)
+                .accessibilityElement(children: .combine)
+            }
+            if let rescheduleError { Text(rescheduleError).foregroundStyle(Color.kshift(.danger)) }
+            HStack {
+                Button("取消预览") { linkedPreview = nil; rescheduleError = nil }
+                Spacer()
+                Button("确认联动改期") {
+                    Task {
+                        do {
+                            try await model.confirmLinked(preview, reason: linkedReason, commandID: linkedCommandID)
+                            linkedPreview = nil
+                            selectedTask = nil
+                        } catch {
+                            let message = model.schedulingError(error)
+                            if let error = error as? KshiftPlanDepthError {
+                                switch error {
+                                case .revisionConflict, .versionConflict:
+                                    linkedPreview = nil
+                                    await model.load()
+                                default: break
+                                }
+                            }
+                            rescheduleError = message
+                        }
+                    }
+                }
+                .accessibilityIdentifier("plan-depth-confirm-linked")
+            }
+            .disabled(model.pendingTaskID != nil)
+        }
     }
 
     @ViewBuilder

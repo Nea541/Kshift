@@ -63,3 +63,7 @@ Results actually run on 2026-11-27:
 | Dedicated Dark Mode screenshot | Not run for this task |
 
 The Xcode build emitted linker warnings for the Rust static library built against a newer macOS SDK than the package deployment target. The build and tests succeeded; the warning is recorded here rather than reported as a clean warning-free build.
+
+## Issue #189 follow-up
+
+显式联动和只读预测的独立实测、回归和截图见 [Issue #189 evidence](issue-189/README.md)。上文保留旧单任务改期证据，不覆盖后续行为。

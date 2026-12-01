@@ -5,6 +5,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     tonic_build::configure()
         .build_client(true)
         .build_server(true)
+        .type_attribute(
+            ".kshift.v1.PreviewLinkedRescheduleRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
+        .type_attribute(
+            ".kshift.v1.LinkedDateChange",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
+        .type_attribute(
+            ".kshift.v1.LinkedReschedulePreview",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
+        .type_attribute(
+            ".kshift.v1.ExecuteLinkedRescheduleRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
+        .type_attribute(
+            ".kshift.v1.ExecuteLinkedRescheduleResponse",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
+        .type_attribute(
+            ".kshift.v1.GetPlanPredictionsRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
+        )
         .compile_protos(
             &[
                 "../../proto/kshift/v1/kshift.proto",

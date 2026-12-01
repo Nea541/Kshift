@@ -30,6 +30,14 @@ impl TestDatabase {
     }
 
     pub async fn create_with_max_connections(max_connections: u32) -> Option<Self> {
+        let database = Self::create_unmigrated(max_connections).await?;
+        migration::run(&database.pool)
+            .await
+            .expect("test migrations should pass");
+        Some(database)
+    }
+
+    pub async fn create_unmigrated(max_connections: u32) -> Option<Self> {
         let admin_url = match std::env::var("TEST_DATABASE_URL") {
             Ok(value) => value,
             Err(_) => {
@@ -61,10 +69,6 @@ impl TestDatabase {
         let pool = db::connect(&config)
             .await
             .expect("test database should connect");
-        migration::run(&pool)
-            .await
-            .expect("test migrations should pass");
-
         Some(Self {
             pool,
             admin_url,
