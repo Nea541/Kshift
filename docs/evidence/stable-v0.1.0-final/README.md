@@ -98,3 +98,9 @@ macOS executable SHA-256: `943252a0ec33098cfb8d342da5a3780b2c039c57e401b5c345ee3
 - Increase Contrast and Reduce Motion source branches are statically checked; system-level toggling was not automated.
 - The accessibility audit checks labels, hit regions, actions and core identifiers. It does not replace a human VoiceOver review or pixel-by-pixel contrast inspection.
 - Check for Updates used a simulated older installed version (`0.0.9`) to exercise the real promoted `0.1.0` feed.
+
+## 2026-12-01 补记：iOS distribution handoff（#100 / #179）
+
+**未运行；建议本次不补，待 @wyz541 确认。** #100 原计划要求在 iOS 实机记录 eligible Stable 版本打开获批准分发渠道的 handoff。现行 [KS-REL §4 `REL-012`](../../specs/release.md#4-单一写入者和-promote) 规定，缺少 Apple Developer Program 分发环境时，iOS 只允许内部测试，不得成为 Stable 必需平台或 Stable 资产。当前 Stable 范围内没有可用于该场景的获批准 iOS 分发目标，因此未执行实机 handoff，也未用模拟器、内部构建或伪造链接替代它。
+
+这是一项基于现行范围的建议，不是已获 owner 批准的豁免，也不是 iOS 检查通过。若后续经新的 Research/Task 决策启用 iOS Stable 分发，应更新发布 policy、提供获批准分发目标，再在 iOS 实机捕获 handoff。本条不改变上述 macOS 验证结论或 #100 的关闭状态。

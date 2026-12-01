@@ -171,3 +171,20 @@ SwiftUI 无障碍审计将 `今天`、`未分配` 和 `无负责人 · 1 项任�
 - 2026-11-16 的 generic iOS `testAccessibilityAudit` rerun 仍报告 board card raw Markdown note 的 Dynamic Type clipped diagnostic。该 diagnostic 位于 `TaskCard` 文本，不在本次 Window toolbar 变更范围。本次 toolbar-focused accessibility checks 通过。
 
 本文件中的“通过”只表示自动检查结果。用户明确确认视觉验收通过前，Issue #42 保持打开。
+
+## 2026-12-01 补拍：筛选与排序 Popover（#103 / #179）
+
+补拍使用 `f45e32c` Debug、Demo `Launch Room`。以下是同一已实现界面的模式对照，不是新的 UI 改版或 owner 终态验收。
+
+| 模式 | 截图 | 采集方式 |
+| --- | --- | --- |
+| macOS Light | [2026-11-18 历史截图](macos-filter-popover-redesign-2026-11-18.png) | 本轮未重拍 |
+| macOS Dark | [本次截图](macos-filter-popover-dark-2026-12-01.png) | Apple M1 Max、macOS 27.0.1 (26A434)；启动参数 `-AppleInterfaceStyle Dark`，应用覆盖 `KSHIFT_FORCE_COLOR_SCHEME=dark`；在应用内打开 Popover 并选择 Mia Chen、进行中；`screencapture -x -R 299,93,1180,800` 从应用窗口区域采集 |
+| iOS Light | [本次截图](ios-filter-popover-light-2026-12-01.png) | iPhone 18 Pro Simulator、iOS 27.0 (24A434)；`simctl ui <id> appearance light`；XCUITest 附件 |
+| iOS Dark | [本次截图](ios-filter-popover-dark-2026-12-01.png) | 同一模拟器，`simctl ui <id> appearance dark`；XCUITest 附件 |
+
+三个新截图都显示两个活动条件、已选状态、手动排序、1 项匹配和 `完成`。iPhone 紧凑宽度下，原生适配将 Popover 显示成模态界面；截图不是 iPad 或 iPhone 实机证据。
+
+iOS 两种模式分别执行 `xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,id=<id>' -derivedDataPath build/DerivedData -parallel-testing-enabled NO -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testFilterPopoverUsesCompactChipSelection -resultBundlePath <path> test`，每种模式 1 项通过、0 项失败。运行使用临时测试附件采集：在原有 `manualSort` 选中断言后、重置前，用 `XCTAttachment(screenshot: XCUIScreen.main.screenshot())` 保存整屏；不改变测试断言或应用代码。使用 `xcrun xcresulttool export attachments --path <path> --output-path <dir>` 导出，测试附件插桩未提交。
+
+未运行：本轮未新增 Popover 的大号文字截图，也未在 iOS 实机复跑；这两项不计作本次三张截图覆盖。未对 #103 重新做 UX 终态验收。
