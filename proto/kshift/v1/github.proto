@@ -77,6 +77,16 @@ enum GitHubPermissionReason {
   GIT_HUB_PERMISSION_REASON_CONNECTION_UNAUTHORIZED = 7;
 }
 
+// GitHubUserAuthorizationState describes the current Kshift user's GitHub
+// App authorization, independently from the installation credential.
+enum GitHubUserAuthorizationState {
+  GIT_HUB_USER_AUTHORIZATION_STATE_UNSPECIFIED = 0;
+  GIT_HUB_USER_AUTHORIZATION_STATE_ACTIVE = 1;
+  GIT_HUB_USER_AUTHORIZATION_STATE_REAUTH_REQUIRED = 2;
+  GIT_HUB_USER_AUTHORIZATION_STATE_REVOKED = 3;
+  GIT_HUB_USER_AUTHORIZATION_STATE_MISSING = 4;
+}
+
 // GitHubPermissionInfo is attached to every GitHub-derived read result.
 message GitHubPermissionInfo {
   bool allowed = 1;
@@ -110,6 +120,30 @@ message GitHubConnection {
   string provider_version = 6;
   string capability_profile = 7;
   string client_id = 8;
+}
+
+message GitHubAuthorizationStatus {
+  string connection_id = 1;
+  GitHubUserAuthorizationState state = 2;
+  optional int64 github_user_id = 3;
+  optional string login = 4;
+  optional google.protobuf.Timestamp checked_at = 5;
+  optional string action_url = 6;
+  string message = 7;
+}
+
+message ListGitHubConnectionsRequest {}
+
+message ListGitHubConnectionsResponse {
+  repeated GitHubConnection connections = 1;
+}
+
+message GetGitHubAuthorizationStatusRequest {
+  string connection_id = 1;
+}
+
+message GetGitHubAuthorizationStatusResponse {
+  GitHubAuthorizationStatus status = 1;
 }
 
 // ConfigureGitHubConnectionRequest creates or updates one App connection.
@@ -209,6 +243,25 @@ message BindGitHubRepositoryResponse {
   GitHubBinding binding = 1;
 }
 
+// ImportGitHubRepositoryRequest creates or reuses one project binding. The
+// repository stable ID is the deduplication key: if it is already bound, the
+// existing project and binding are returned without creating another project.
+message ImportGitHubRepositoryRequest {
+  string connection_id = 1;
+  int64 repository_id = 2;
+  string project_id = 3;
+  string project_name = 4;
+  string time_zone = 5;
+  string client_id = 6;
+  string command_id = 7;
+}
+
+message ImportGitHubRepositoryResponse {
+  Project project = 1;
+  GitHubBinding binding = 2;
+  bool reused_existing = 3;
+}
+
 // GitHubObject is a bounded list projection. Body/comments are not embedded.
 message GitHubObject {
   string object_id = 1;
@@ -289,6 +342,17 @@ message GetGitHubSyncStatusResponse {
   GitHubBinding binding = 1;
   GitHubRateLimit rate_limit = 2;
   uint64 scan_generation = 3;
+  bool backfill_complete = 4;
+  uint32 completed_streams = 5;
+  uint32 total_streams = 6;
+  uint32 pending_streams = 7;
+  optional string run_state = 8;
+  uint32 pages_seen = 9;
+  uint64 objects_seen = 10;
+  uint64 objects_changed = 11;
+  optional google.protobuf.Timestamp run_started_at = 12;
+  optional string last_error_class = 13;
+  optional string last_error_summary = 14;
 }
 
 // GitHubRateLimit contains no credential value.
@@ -558,9 +622,12 @@ message AbandonGitHubOperationResponse {
 service GitHubService {
   rpc ConfigureGitHubConnection(ConfigureGitHubConnectionRequest) returns (ConfigureGitHubConnectionResponse);
   rpc RegisterGitHubUserAuthorization(RegisterGitHubUserAuthorizationRequest) returns (RegisterGitHubUserAuthorizationResponse);
+  rpc ListGitHubConnections(ListGitHubConnectionsRequest) returns (ListGitHubConnectionsResponse);
+  rpc GetGitHubAuthorizationStatus(GetGitHubAuthorizationStatusRequest) returns (GetGitHubAuthorizationStatusResponse);
   rpc ListGitHubRepositories(ListGitHubRepositoriesRequest) returns (ListGitHubRepositoriesResponse);
   rpc ListGitHubBindings(ListGitHubBindingsRequest) returns (ListGitHubBindingsResponse);
   rpc BindGitHubRepository(BindGitHubRepositoryRequest) returns (BindGitHubRepositoryResponse);
+  rpc ImportGitHubRepository(ImportGitHubRepositoryRequest) returns (ImportGitHubRepositoryResponse);
   rpc ListGitHubObjects(ListGitHubObjectsRequest) returns (ListGitHubObjectsResponse);
   rpc GetGitHubSourceDocument(GetGitHubSourceDocumentRequest) returns (GetGitHubSourceDocumentResponse);
   rpc GetGitHubSyncStatus(GetGitHubSyncStatusRequest) returns (GetGitHubSyncStatusResponse);

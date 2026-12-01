@@ -85,6 +85,40 @@ KshiftStatus kshift_client_list_github_work_items(KshiftClientHandle client,
                                                    uint64_t deadline_ms,
                                                    KshiftCancelHandle cancel,
                                                    KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_github_connections(KshiftClientHandle client,
+                                                    uint64_t deadline_ms,
+                                                    KshiftCancelHandle cancel,
+                                                    KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_github_authorization_status(KshiftClientHandle client,
+                                                           KshiftSlice connection_id_utf8,
+                                                           uint64_t deadline_ms,
+                                                           KshiftCancelHandle cancel,
+                                                           KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_github_repositories(KshiftClientHandle client,
+                                                     KshiftSlice input_json,
+                                                     uint64_t deadline_ms,
+                                                     KshiftCancelHandle cancel,
+                                                     KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_github_bindings(KshiftClientHandle client,
+                                                 KshiftSlice project_id_utf8,
+                                                 uint64_t deadline_ms,
+                                                 KshiftCancelHandle cancel,
+                                                 KshiftBuffer *out_json);
+KshiftStatus kshift_client_import_github_repository(KshiftClientHandle client,
+                                                     KshiftSlice input_json,
+                                                     uint64_t deadline_ms,
+                                                     KshiftCancelHandle cancel,
+                                                     KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_github_sync_status(KshiftClientHandle client,
+                                                   KshiftSlice input_json,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
+KshiftStatus kshift_client_trigger_github_reconcile(KshiftClientHandle client,
+                                                     KshiftSlice input_json,
+                                                     uint64_t deadline_ms,
+                                                     KshiftCancelHandle cancel,
+                                                     KshiftBuffer *out_json);
 KshiftStatus kshift_client_get_plan_depth_snapshot(KshiftClientHandle client,
                                                      KshiftSlice project_id_utf8,
                                                      uint64_t deadline_ms,

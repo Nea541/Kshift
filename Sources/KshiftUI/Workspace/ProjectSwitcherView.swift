@@ -46,7 +46,7 @@ struct ProjectSwitcherButton: View {
                     Text(project?.name ?? "新项目")
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
-                    Text(project.map { "\($0.code) · 本地项目" } ?? "选择或创建项目")
+                    Text(projectSubtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -65,6 +65,30 @@ struct ProjectSwitcherButton: View {
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private var projectSubtitle: String {
+        guard let project else { return "选择或创建项目" }
+        guard let binding = project.githubBinding else {
+            return "\(project.code) · 本地项目"
+        }
+        let repository = binding.repository?.fullName ?? "GitHub Repository"
+        let health = binding.permissionAllowed
+            ? bindingFreshnessTitle(binding.freshness)
+            : "需重新授权"
+        return "\(repository) · \(health)"
+    }
+
+    private func bindingFreshnessTitle(_ freshness: GitHubSyncFreshness) -> String {
+        switch freshness {
+        case .backfilling: "首次回填中"
+        case .fresh: "已同步"
+        case .stale: "同步已过期"
+        case .unauthorized: "需重新授权"
+        case .error: "同步失败"
+        case .disabled: "同步已停用"
+        case .unknown: "状态未知"
         }
     }
 }

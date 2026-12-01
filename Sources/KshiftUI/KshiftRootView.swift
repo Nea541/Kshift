@@ -12,6 +12,11 @@ public struct KshiftRootView: View {
     public var body: some View {
         VStack(spacing: 0) {
             ProjectTabBar(workspace: workspace)
+            if let tab = workspace.activeTab,
+               let binding = tab.githubBinding,
+               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+            }
 
             if workspace.isBootstrapping, workspace.activeTab == nil {
                 ProgressView("正在加载项目…")
@@ -34,6 +39,113 @@ public struct KshiftRootView: View {
             Button("关闭", role: .cancel) { workspace.clearError() }
         } message: {
             Text(workspace.errorMessage ?? "")
+        }
+    }
+
+    private func shouldShowGitHubBanner(
+        binding: GitHubBindingSummary,
+        sync: GitHubSyncSnapshot?
+    ) -> Bool {
+        if !binding.permissionAllowed { return true }
+        switch sync?.binding.freshness ?? binding.freshness {
+        case .backfilling, .stale, .unauthorized, .error: return true
+        case .fresh, .disabled, .unknown: return false
+        }
+    }
+}
+
+private struct GitHubSyncStatusBanner: View {
+    @ObservedObject var workspace: WorkspaceModel
+    @ObservedObject var tab: ProjectTabSession
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.callout.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                if let sync = tab.githubSync, sync.binding.freshness == .backfilling {
+                    ProgressView(value: sync.completionFraction)
+                        .progressViewStyle(.linear)
+                        .frame(maxWidth: 360)
+                }
+            }
+            Spacer()
+            if !(tab.githubBinding?.permissionAllowed ?? true) {
+                Button("重新授权") {
+                    workspace.openLauncherInNewTab()
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("github-sync-reauthorize")
+            } else if tab.githubBinding?.freshness != .backfilling {
+                Button("立即对账") {
+                    Swift.Task { await workspace.reconcileGitHub(tab) }
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("github-sync-reconcile")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(color.opacity(0.09))
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private var freshness: GitHubSyncFreshness {
+        if tab.githubBinding?.permissionAllowed == false { return .unauthorized }
+        return tab.githubSync?.binding.freshness ?? tab.githubBinding?.freshness ?? .unknown
+    }
+
+    private var title: String {
+        switch freshness {
+        case .backfilling:
+            if let sync = tab.githubSync {
+                return "首次回填 \(sync.completedStreams)/\(sync.totalStreams)"
+            }
+            return "等待首次回填"
+        case .stale: return "GitHub 同步已过期"
+        case .unauthorized: return "GitHub 授权需要恢复"
+        case .error: return "GitHub 同步失败"
+        case .fresh: return "GitHub 已同步"
+        case .disabled: return "GitHub 同步已停用"
+        case .unknown: return "GitHub 同步状态未知"
+        }
+    }
+
+    private var detail: String {
+        let repository = tab.repositoryFullName ?? "GitHub Repository"
+        let pending = tab.githubPendingCount > 0
+            ? " · \(tab.githubPendingCount) 个 checkpoint 待完成"
+            : ""
+        let error = tab.githubBinding?.errorSummary
+            ?? tab.githubSync?.lastErrorSummary
+        return "\(repository)\(pending)\(error.map { " · \($0)" } ?? "")"
+    }
+
+    private var symbol: String {
+        switch freshness {
+        case .backfilling: "arrow.triangle.2.circlepath"
+        case .stale: "clock.badge.exclamationmark"
+        case .unauthorized: "person.badge.key"
+        case .error: "exclamationmark.triangle"
+        case .fresh: "checkmark.circle"
+        case .disabled: "pause.circle"
+        case .unknown: "questionmark.circle"
+        }
+    }
+
+    private var color: Color {
+        switch freshness {
+        case .backfilling: .blue
+        case .stale, .unauthorized: .orange
+        case .error: .red
+        case .fresh: .green
+        case .disabled, .unknown: .secondary
         }
     }
 }

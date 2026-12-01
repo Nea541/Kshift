@@ -926,11 +926,47 @@ async fn create_project(
     time_zone: &str,
     retention_days: i32,
 ) -> Result<ChangeEvent, ApiError> {
+    let event = create_project_with_event(
+        tx,
+        actor,
+        parsed.envelope.project_id,
+        parsed.envelope.command_id,
+        name,
+        time_zone,
+        retention_days,
+    )
+    .await?;
+    if let Change::ProjectUpserted { project } = &event.changes[0] {
+        insert_audit(
+            tx,
+            actor,
+            parsed,
+            "project",
+            project.id,
+            None,
+            Some(serde_json::to_value(project).map_err(|_| ApiError::Internal)?),
+            event.occurred_at,
+        )
+        .await?;
+    }
+    Ok(event)
+}
+
+/// Create a project and its initial outbox event for trusted server-side
+/// import workflows that share the normal project transaction.
+pub(crate) async fn create_project_with_event(
+    tx: &mut Transaction<'_, Postgres>,
+    actor: &AuthenticatedUser,
+    project_id: Uuid,
+    command_id: Uuid,
+    name: &str,
+    time_zone: &str,
+    retention_days: i32,
+) -> Result<ChangeEvent, ApiError> {
     if !actor.is_admin {
         return Err(ApiError::PermissionDenied);
     }
     let now = durable_timestamp(Utc::now());
-    let project_id = parsed.envelope.project_id;
     sqlx::query(
         r#"
         INSERT INTO kshift.project (
@@ -973,24 +1009,13 @@ async fn create_project(
         project_id,
         revision: 1,
         schema_version: SCHEMA_VERSION,
-        command_id: parsed.envelope.command_id,
+        command_id,
         occurred_at: now,
         changes: vec![Change::ProjectUpserted {
             project: project.clone(),
         }],
     };
     insert_event(tx, &event, retention_days).await?;
-    insert_audit(
-        tx,
-        actor,
-        parsed,
-        "project",
-        project_id,
-        None,
-        Some(serde_json::to_value(&project).map_err(|_| ApiError::Internal)?),
-        now,
-    )
-    .await?;
     Ok(event)
 }
 

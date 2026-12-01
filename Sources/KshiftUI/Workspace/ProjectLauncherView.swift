@@ -8,6 +8,7 @@ enum ProjectLauncherContext {
 
 struct ProjectLauncherView: View {
     @ObservedObject var workspace: WorkspaceModel
+    @ObservedObject private var gitHubImport: GitHubImportFlowModel
     let context: ProjectLauncherContext
     var onFinished: (() -> Void)? = nil
 
@@ -16,8 +17,19 @@ struct ProjectLauncherView: View {
     @State private var projectName = ""
     @State private var timeZone = TimeZone.current.identifier
     @State private var openInNewTab = false
-    @State private var repositoryID = ""
-    @State private var repositoryName = ""
+
+    init(
+        workspace: WorkspaceModel,
+        context: ProjectLauncherContext,
+        onFinished: (() -> Void)? = nil
+    ) {
+        self.workspace = workspace
+        self._gitHubImport = ObservedObject(wrappedValue: workspace.gitHubImportFlow)
+        self.context = context
+        self.onFinished = onFinished
+        let evidenceMode = ProcessInfo.processInfo.environment["KSHIFT_GITHUB_IMPORT_EVIDENCE_MODE"]
+        self._section = State(initialValue: evidenceMode == nil ? .existing : .github)
+    }
 
     private enum LauncherSection: String, CaseIterable, Identifiable {
         case existing
@@ -110,7 +122,7 @@ struct ProjectLauncherView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(project.name)
                     .font(.body.weight(.semibold))
-                Text("\(project.code) · 本地项目")
+                Text(projectSubtitle(project))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -189,73 +201,33 @@ struct ProjectLauncherView: View {
     }
 
     private var githubImport: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label("GitHub 是当前唯一外部导入源", systemImage: "github")
-                .font(.body.weight(.semibold))
-
-            Text("导入使用 GitHub 的稳定 repository ID 和连接映射。实际授权、backfill 与周期对账由 GitHub 连接器完成；在当前边界未接通时，界面只显示 pending，不会创建伪造项目。")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-
-            TextField("GitHub repository ID（数字）", text: $repositoryID)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("github-import-repository-id")
-            TextField("owner/repository", text: $repositoryName)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("github-import-repository-name")
-
-            if let message = gitHubImportMessage {
-                Label(message, systemImage: gitHubImportSymbol)
-                    .font(.callout)
-                    .foregroundStyle(gitHubImportColor)
-                    .accessibilityIdentifier("github-import-status")
-            }
-
-            Button {
-                Swift.Task {
-                    await workspace.importFromGitHub(
-                        GitHubRepositoryImportRequest(
-                            repositoryID: repositoryID,
-                            fullName: repositoryName
-                        )
-                    )
-                }
-            } label: {
-                if workspace.gitHubImportState == .submitting {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("开始导入", systemImage: "arrow.down.circle")
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(workspace.gitHubImportState == .submitting)
-            .accessibilityIdentifier("github-import-submit")
-        }
-        .padding(16)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+        GitHubImportFlowView(
+            flow: gitHubImport,
+            projects: workspace.projects,
+            onFinished: onFinished
+        )
     }
 
-    private var gitHubImportMessage: String? {
-        switch workspace.gitHubImportState {
-        case .idle: nil
-        case .submitting: "正在提交 GitHub 导入请求…"
-        case let .pending(message), let .unauthorized(message), let .failed(message): message
+    private func projectSubtitle(_ project: ProjectSummary) -> String {
+        if let binding = project.githubBinding {
+            let repository = binding.repository?.fullName ?? "GitHub Repository"
+            let health = binding.permissionAllowed
+                ? bindingFreshnessTitle(binding.freshness)
+                : "需重新授权"
+            return "\(repository) · GitHub · \(health)"
         }
+        return "\(project.code) · 本地项目"
     }
 
-    private var gitHubImportSymbol: String {
-        switch workspace.gitHubImportState {
-        case .failed, .unauthorized: "exclamationmark.triangle"
-        case .pending, .submitting: "clock"
-        case .idle: "info.circle"
-        }
-    }
-
-    private var gitHubImportColor: Color {
-        switch workspace.gitHubImportState {
-        case .failed, .unauthorized: .red
-        case .pending, .submitting: .secondary
-        case .idle: .secondary
+    private func bindingFreshnessTitle(_ freshness: GitHubSyncFreshness) -> String {
+        switch freshness {
+        case .backfilling: "首次回填中"
+        case .fresh: "已同步"
+        case .stale: "同步已过期"
+        case .unauthorized: "需重新授权"
+        case .error: "同步失败"
+        case .disabled: "同步已停用"
+        case .unknown: "状态未知"
         }
     }
 

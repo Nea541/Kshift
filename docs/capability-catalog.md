@@ -3,7 +3,7 @@ slug: /capability-catalog
 title: Kshift capability catalog
 type: reference
 status: active
-updated: "2026-12-01"
+updated: "2026-12-02"
 keywords:
   - capability
   - CLI

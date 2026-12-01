@@ -43,6 +43,13 @@ actor FakeKshiftClient: KshiftClientProtocol {
         return project
     }
 
+    func addProject(_ project: ProjectSummary, snapshot: ProjectSnapshot) {
+        if !projectValues.contains(where: { $0.id == project.id }) {
+            projectValues.append(project)
+        }
+        snapshots[project.id] = snapshot
+    }
+
     func snapshot(projectID: String) async throws -> ProjectSnapshot {
         guard let snapshot = snapshots[projectID] else {
             throw KshiftClientError.invalidResponse("missing snapshot")

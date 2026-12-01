@@ -76,7 +76,8 @@
                 model: model,
                 launchUptime: launchUptime,
                 screenshotPath: capturePath,
-                metricsPath: metricsPath
+                metricsPath: metricsPath,
+                gitHubImportEvidenceMode: environment["KSHIFT_GITHUB_IMPORT_EVIDENCE_MODE"]
               )
             }
           }

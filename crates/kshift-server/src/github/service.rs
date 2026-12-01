@@ -1,7 +1,9 @@
 use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
 
 use chrono::{DateTime, Utc};
-use contract::{operation_to_proto, parse_github_mutation, v1, ApiError, GitHubService};
+use contract::{
+    operation_to_proto, parse_github_mutation, project_to_proto, v1, ApiError, GitHubService,
+};
 use domain::github_write::{GitHubMutation, GitHubOperation};
 use domain::integration::{
     compute_freshness, GitHubConnectionState, GitHubEffectiveAccess, GitHubFreshness,
@@ -49,6 +51,7 @@ pub struct GitHubApi {
     config: GitHubIntegrationConfig,
     shutdown: CancellationToken,
     refresh_locks: Arc<tokio::sync::Mutex<RefreshLockMap>>,
+    retention_days: i32,
 }
 
 impl GitHubApi {
@@ -71,7 +74,15 @@ impl GitHubApi {
             config,
             shutdown,
             refresh_locks: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
+            retention_days: 7,
         }
+    }
+
+    /// Apply the server event-retention window to projects created through
+    /// the GitHub import transaction.
+    pub fn with_retention_days(mut self, retention_days: i32) -> Self {
+        self.retention_days = retention_days.max(1);
+        self
     }
 
     async fn authenticate<T>(&self, request: &Request<T>) -> Result<AuthenticatedUser, ApiError> {
@@ -233,6 +244,100 @@ impl GitHubApi {
                 "permission_unverified".to_owned(),
             )),
             Err(error) => Err(fetch_error_to_api(error)),
+        }
+    }
+
+    async fn fetch_installation_repository(
+        &self,
+        connection: &repository::ConnectionRecord,
+        repository_id: i64,
+    ) -> Result<super::model::GitHubRepositoryData, ApiError> {
+        let token = self.installation_token(connection).await?;
+        let credentials = GitHubCredentials {
+            installation_token: token,
+            user_token: None,
+            github_login: None,
+        };
+        let remote = remote_config(connection, &self.config);
+        let mut cursor = None;
+        for _ in 0..100 {
+            let response = self
+                .source
+                .fetch(
+                    &remote,
+                    &credentials,
+                    GitHubFetchRequest::InstallationRepositories {
+                        cursor: cursor.clone(),
+                        limit: 100,
+                    },
+                )
+                .await
+                .map_err(fetch_error_to_api)?;
+            let GitHubFetchResponse::Repositories(page) = response else {
+                return Err(ApiError::Internal);
+            };
+            if let Some(repository) = page
+                .repositories
+                .into_iter()
+                .find(|repository| repository.repository_id == repository_id)
+            {
+                return Ok(repository);
+            }
+            if page.exhausted || page.next_cursor.is_none() {
+                break;
+            }
+            cursor = page.next_cursor;
+        }
+        Err(ApiError::NotFound(
+            "GitHub repository is not available to this installation".to_owned(),
+        ))
+    }
+
+    async fn require_repository_user_access(
+        &self,
+        actor: &AuthenticatedUser,
+        connection: &repository::ConnectionRecord,
+        repository: &super::model::GitHubRepositoryData,
+    ) -> Result<(), ApiError> {
+        let identity = repository::load_user_identity(&self.pool, actor.id, &connection.host)
+            .await?
+            .ok_or(ApiError::PermissionDenied)?;
+        if identity.state != "active" {
+            return Err(ApiError::PermissionDenied);
+        }
+        let identity = self
+            .refresh_identity_if_needed(identity, connection)
+            .await?;
+        let user_token =
+            repository::resolve_secret(self.secrets.as_ref(), &identity.access_secret_ref).await?;
+        let installation_token = self.installation_token(connection).await?;
+        let credentials = GitHubCredentials {
+            installation_token,
+            user_token: Some(user_token),
+            github_login: Some(identity.login.clone()),
+        };
+        let remote = remote_config(connection, &self.config);
+        match self
+            .source
+            .fetch(
+                &remote,
+                &credentials,
+                GitHubFetchRequest::RepositoryPermission {
+                    full_name: repository.full_name.clone(),
+                    github_user_id: identity.github_user_id,
+                    github_login: identity.login,
+                },
+            )
+            .await
+            .map_err(fetch_error_to_api)?
+        {
+            GitHubFetchResponse::Permission(permission)
+                if permission.effective_access.can_read() =>
+            {
+                Ok(())
+            }
+            GitHubFetchResponse::Permission(_) => Err(ApiError::PermissionDenied),
+            _ => Err(ApiError::Internal),
         }
     }
 
@@ -471,6 +576,82 @@ impl GitHubService for GitHubApi {
         }))
     }
 
+    async fn list_git_hub_connections(
+        &self,
+        request: Request<v1::ListGitHubConnectionsRequest>,
+    ) -> Result<Response<v1::ListGitHubConnectionsResponse>, Status> {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        if !actor.is_admin {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
+        let connections = repository::list_connections(&self.pool)
+            .await
+            .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::ListGitHubConnectionsResponse {
+            connections: connections
+                .iter()
+                .map(|connection| connection_to_proto(connection, &connection.state))
+                .collect(),
+        }))
+    }
+
+    async fn get_git_hub_authorization_status(
+        &self,
+        request: Request<v1::GetGitHubAuthorizationStatusRequest>,
+    ) -> Result<Response<v1::GetGitHubAuthorizationStatusResponse>, Status> {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        if !actor.is_admin {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
+        let connection_id = parse_uuid(&request.get_ref().connection_id)?;
+        let connection = repository::load_connection(&self.pool, connection_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let identity = repository::load_user_identity(&self.pool, actor.id, &connection.host)
+            .await
+            .map_err(|e| e.to_status())?;
+        let (state, message) = match identity.as_ref() {
+            None => (
+                v1::GitHubUserAuthorizationState::Missing,
+                "GitHub user authorization is required".to_owned(),
+            ),
+            Some(identity) if identity.state == "active" => (
+                v1::GitHubUserAuthorizationState::Active,
+                "GitHub user authorization is active".to_owned(),
+            ),
+            Some(identity) if identity.state == "revoked" => (
+                v1::GitHubUserAuthorizationState::Revoked,
+                "GitHub user authorization was revoked".to_owned(),
+            ),
+            Some(_) => (
+                v1::GitHubUserAuthorizationState::ReauthRequired,
+                "GitHub user authorization must be renewed".to_owned(),
+            ),
+        };
+        let action_url = Some(format!(
+            "{}/settings/connections/applications/{}",
+            connection.web_base.trim_end_matches('/'),
+            connection.client_id
+        ));
+        Ok(Response::new(v1::GetGitHubAuthorizationStatusResponse {
+            status: Some(v1::GitHubAuthorizationStatus {
+                connection_id: connection.id.to_string(),
+                state: state as i32,
+                github_user_id: identity.as_ref().map(|value| value.github_user_id),
+                login: identity.as_ref().map(|value| value.login.clone()),
+                checked_at: Some(timestamp(Utc::now())),
+                action_url,
+                message,
+            }),
+        }))
+    }
+
     async fn list_git_hub_repositories(
         &self,
         request: Request<v1::ListGitHubRepositoriesRequest>,
@@ -479,14 +660,18 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
-        if !actor.is_admin {
-            return Err(ApiError::PermissionDenied.to_status());
-        }
         let input = request.into_inner();
         let connection_id = parse_uuid(&input.connection_id)?;
         let connection = repository::load_connection(&self.pool, connection_id)
             .await
             .map_err(|e| e.to_status())?;
+        let identity = repository::load_user_identity(&self.pool, actor.id, &connection.host)
+            .await
+            .map_err(|e| e.to_status())?
+            .ok_or_else(|| ApiError::PermissionDenied.to_status())?;
+        if identity.state != "active" {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
         let token = self
             .installation_token(&connection)
             .await
@@ -512,8 +697,19 @@ impl GitHubService for GitHubApi {
         let GitHubFetchResponse::Repositories(page) = response else {
             return Err(ApiError::Internal.to_status());
         };
+        let mut repositories = Vec::new();
+        for repository in page.repositories {
+            match self
+                .require_repository_user_access(&actor, &connection, &repository)
+                .await
+            {
+                Ok(()) => repositories.push(repository_to_proto(&repository)),
+                Err(ApiError::PermissionDenied) => continue,
+                Err(error) => return Err(error.to_status()),
+            }
+        }
         Ok(Response::new(v1::ListGitHubRepositoriesResponse {
-            repositories: page.repositories.iter().map(repository_to_proto).collect(),
+            repositories,
             next_page_token: page.next_cursor,
         }))
     }
@@ -537,9 +733,21 @@ impl GitHubService for GitHubApi {
             let connection = repository::load_connection(&self.pool, binding.connection_id)
                 .await
                 .map_err(|e| e.to_status())?;
-            self.verify_user_permission(&actor, binding, &connection)
+            match self
+                .verify_user_permission(&actor, binding, &connection)
                 .await
-                .map_err(|e| e.to_status())?
+            {
+                Ok(permission) => permission,
+                Err(ApiError::PermissionDenied) => GitHubPermissionDecision {
+                    allowed: false,
+                    effective_access: GitHubEffectiveAccess::None,
+                    reason: GitHubPermissionReason::AuthorizationMissing,
+                    checked_at: Utc::now(),
+                    source_version: None,
+                    github_user_id: None,
+                },
+                Err(error) => return Err(error.to_status()),
+            }
         } else {
             GitHubPermissionDecision {
                 allowed: true,
@@ -550,10 +758,19 @@ impl GitHubService for GitHubApi {
                 github_user_id: None,
             }
         };
+        let permission_allowed = permission.allowed;
         Ok(Response::new(v1::ListGitHubBindingsResponse {
             bindings: bindings
                 .iter()
-                .map(|binding| binding_to_proto(binding, &self.config))
+                .map(|binding| {
+                    let mut projection = binding_to_proto(binding, &self.config);
+                    if !permission_allowed {
+                        projection.repository = None;
+                        projection.error_summary =
+                            Some("GitHub authorization is required".to_owned());
+                    }
+                    projection
+                })
                 .collect(),
             permission: Some(permission_to_proto(&permission)),
         }))
@@ -645,6 +862,76 @@ impl GitHubService for GitHubApi {
         .map_err(|e| e.to_status())?;
         Ok(Response::new(v1::BindGitHubRepositoryResponse {
             binding: Some(binding_to_proto(&binding, &self.config)),
+        }))
+    }
+
+    async fn import_git_hub_repository(
+        &self,
+        request: Request<v1::ImportGitHubRepositoryRequest>,
+    ) -> Result<Response<v1::ImportGitHubRepositoryResponse>, Status> {
+        let actor = self
+            .authenticate(&request)
+            .await
+            .map_err(|e| e.to_status())?;
+        if !actor.is_admin {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
+        let input = request.into_inner();
+        let connection_id = parse_uuid(&input.connection_id)?;
+        let project_id = parse_uuid(&input.project_id)?;
+        let client_id = parse_uuid(&input.client_id)?;
+        let command_id = parse_uuid(&input.command_id)?;
+        if input.repository_id <= 0 {
+            return Err(
+                ApiError::InvalidArgument("repository_id must be positive".to_owned()).to_status(),
+            );
+        }
+        let connection = repository::load_connection(&self.pool, connection_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let identity = repository::load_user_identity(&self.pool, actor.id, &connection.host)
+            .await
+            .map_err(|e| e.to_status())?
+            .ok_or_else(|| ApiError::PermissionDenied.to_status())?;
+        if identity.state != "active" {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
+        let repository_data = self
+            .fetch_installation_repository(&connection, input.repository_id)
+            .await
+            .map_err(|e| e.to_status())?;
+        self.require_repository_user_access(&actor, &connection, &repository_data)
+            .await
+            .map_err(|e| e.to_status())?;
+        let metadata =
+            serde_json::to_value(&repository_data).map_err(|_| ApiError::Internal.to_status())?;
+        let imported = repository::import_repository(
+            &self.pool,
+            &actor,
+            connection_id,
+            &repository::GitHubRepositoryPageData {
+                repository_id: repository_data.repository_id,
+                full_name: repository_data.full_name,
+                visibility: repository_data.visibility,
+                default_branch: repository_data.default_branch,
+                archived: repository_data.archived,
+                source_url: repository_data.source_url,
+                external_updated_at: repository_data.external_updated_at,
+                metadata,
+            },
+            project_id,
+            &input.project_name,
+            &input.time_zone,
+            client_id,
+            command_id,
+            self.retention_days,
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::ImportGitHubRepositoryResponse {
+            project: Some(project_to_proto(&imported.project)),
+            binding: Some(binding_to_proto(&imported.binding, &self.config)),
+            reused_existing: imported.reused_existing,
         }))
     }
 
@@ -852,7 +1139,10 @@ impl GitHubService for GitHubApi {
         let rate_limit = repository::load_rate_limit(&self.pool, binding.connection_id)
             .await
             .map_err(|e| e.to_status())?;
-        let scan_generation_value = sqlx::query_scalar::<_, i64>(
+        let progress = repository::load_sync_progress(&self.pool, binding.id)
+            .await
+            .map_err(|e| e.to_status())?;
+        let scan_generation = sqlx::query_scalar::<_, i64>(
             "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id = $1",
         )
         .bind(binding.id)
@@ -860,7 +1150,7 @@ impl GitHubService for GitHubApi {
         .await
         .map_err(|_| ApiError::Internal.to_status())?;
         let scan_generation =
-            u64::try_from(scan_generation_value).map_err(|_| ApiError::Internal.to_status())?;
+            u64::try_from(scan_generation).map_err(|_| ApiError::Internal.to_status())?;
         Ok(Response::new(v1::GetGitHubSyncStatusResponse {
             binding: Some(binding_to_proto(&binding, &self.config)),
             rate_limit: rate_limit.map(|(remaining, reset_at, retry_after_seconds)| {
@@ -871,6 +1161,17 @@ impl GitHubService for GitHubApi {
                 }
             }),
             scan_generation,
+            backfill_complete: progress.backfill_complete,
+            completed_streams: progress.completed_streams,
+            total_streams: progress.total_streams,
+            pending_streams: progress.pending_streams,
+            run_state: progress.run_state,
+            pages_seen: progress.pages_seen,
+            objects_seen: progress.objects_seen,
+            objects_changed: progress.objects_changed,
+            run_started_at: progress.run_started_at.map(timestamp),
+            last_error_class: binding.error_class,
+            last_error_summary: binding.error_summary,
         }))
     }
 
@@ -1201,7 +1502,7 @@ impl GitHubService for GitHubApi {
 
 impl GitHubApi {
     fn retention_days(&self) -> i32 {
-        7
+        self.retention_days
     }
 
     #[allow(clippy::result_large_err)]

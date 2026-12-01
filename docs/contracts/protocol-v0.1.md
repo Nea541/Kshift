@@ -4,7 +4,7 @@ title: Kshift Protocol Contract v0.1
 type: reference
 status: active
 version: "0.1"
-updated: "2026-12-01"
+updated: "2026-12-02"
 keywords:
   - gRPC
   - protobuf
@@ -62,10 +62,12 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - `PROTO-012`：预测必须从授权项目的固定快照获取，通过有界且有类型的只读查询或兼容投影分别表达已计算、未知与不适用，不得用事实 `delay_days` 或缺省零值编码未知。客户端与 FFI 保留预测的 revision、计算日期、算法版本和解释，不在外壳重算。
 - `PROTO-013`：普通与 R3 投影对共享任务字段的一致性和 outbox 连续性遵循 [KS-ARCH `SYNC-016` / `SYNC-017`](../specs/architecture.md#5-写入和事件流)。在没有单响应定版字段时，独立 MCP 验收可在无其他写入的夹具中，用任务读取前后的项目 revision 夹读；两次 revision 均须等于 GUI 提交 revision，并比对共享任务内容。此约束不引入 MCP 写操作。
 - `PROTO-014`：`GitHubService` 使用同一 `kshift.v1` package、TLS、bearer metadata、deadline、取消和 `ErrorDetail`。GitHub-derived 读取必须返回 `GitHubPermissionInfo`、`last_synced_at`、`external_updated_at`、`source_version` 和 freshness；`permission_unverified`、`unauthorized`、`stale`、`deleted` 不得被旧客户端降级为 fresh 或 success。
-- `PROTO-015`：GitHub projection 使用 binding-local revision。`GitHubProjectionEvent` 只携带对象 identity、tombstone identity 或 repository-updated 标记，不内嵌正文或评论；大 payload 通过 `GetGitHubSourceDocument` 和 comment cursor 分页读取。Configure/Register/Bind/Reconcile 和 #230 的 typed mutation submit/get/list/reconcile/retry/abandon 均为兼容新增 RPC。旧客户端可忽略新增字段与 RPC；写入不进入 `ProjectSnapshot`。
+- `PROTO-015`：GitHub projection 使用 binding-local revision。`GitHubProjectionEvent` 只携带对象 identity、tombstone identity 或 repository-updated 标记，不内嵌正文或评论；大 payload 通过 `GetGitHubSourceDocument` 和 comment cursor 分页读取。Configure/Register/Bind/Import/Reconcile 和 #230 的 typed mutation submit/get/list/reconcile/retry/abandon 均为兼容新增 RPC。旧客户端可忽略新增字段与 RPC；写入不进入 `ProjectSnapshot`。
 - `PROTO-016`：GitHub write operation 使用 `(client_id, command_id)` 幂等。同一键不同 actor、project、binding 或规范化 mutation digest 必须返回冲突，不得重放旧结果。`pending` 只代表持久化，`confirmed` 必须有 provider identity 或只读回读，`failed` 必须可证明未生效或明确拒绝，`unknown` 必须先 `ReconcileGitHubOperation`；`RetryGitHubOperation` 不得把 unknown 重发为非幂等写入。
 - `PROTO-017`：GitHub operation request summary、result summary 和审计只能包含 bounded metadata 与 SHA-256。token、完整 body、raw webhook 和 secret value 禁止出现在 gRPC 错误、摘要、事件、审计或 FFI 输出。GitHub actor ID/login 是 operation 的可归因 evidence。
 - `PROTO-018`：FFI Work Item 列表入口必须使用有界 pages、返回 provider identity、kind、parent identity、source version、freshness、visibility 和摘要 metadata，不得内嵌 raw body 或 comments。原生 sub-issue 只由 GitHub `parent_external_object_id` 表达，FFI/UI 不得据标题相似度推导父子关系。
+- `PROTO-019`：`ImportGitHubRepository` 以 `(host, repository_id)` 为稳定去重键。新项目与 binding 必须在同一 server transaction 中提交；已有 active binding 时必须返回原 project/binding 和 `reused_existing=true`，不得创建重复项目或 binding。
+- `PROTO-020`：`GetGitHubSyncStatus` 的 completed/total/pending stream 数量来自 binding-local checkpoint；`backfill_complete` 只能在完整 backfill checkpoint 完成后为 true。UI 必须保留 backfilling/stale/unauthorized/error，不得把 binding 创建或 partial run 显示为 fresh。
 
 ### 2.2 GitHubService RPC
 
@@ -73,9 +75,12 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | --- | --- | --- |
 | `ConfigureGitHubConnection` | unary | Admin 保存 App/host/installation 和 secret references |
 | `RegisterGitHubUserAuthorization` | unary | 保存服务器 OAuth 交换后的用户 token references |
-| `ListGitHubRepositories` | unary | 有界列出 App installation 可用 repository |
-| `ListGitHubBindings` | unary | 返回项目 GitHub binding 与权限判定 |
-| `BindGitHubRepository` | unary | 建立 v1 单项目/单 repository binding |
+| `ListGitHubConnections` | unary | Admin 有界列出 GitHub App/host/installation connection |
+| `GetGitHubAuthorizationStatus` | unary | 返回当前用户的 active/reauth_required/revoked/missing 授权状态和恢复 URL |
+| `ListGitHubRepositories` | unary | 有界列出 App installation 与当前用户仓库权限交集内的 repository |
+| `ListGitHubBindings` | unary | 返回项目 GitHub binding、freshness、错误和权限判定 |
+| `BindGitHubRepository` | unary | 为已有项目建立 v1 单项目/单 repository binding |
+| `ImportGitHubRepository` | unary | 原子创建或复用项目、stable repository binding 和首次回填状态 |
 | `ListGitHubObjects` | unary | 有界列出 GitHub object projection |
 | `GetGitHubSourceDocument` | unary | 返回 raw body 和一页评论，不混入 Kshift summary |
 | `GetGitHubSyncStatus` | unary | 返回 freshness、错误和 rate-limit 状态 |
@@ -87,6 +92,18 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | `ReconcileGitHubOperation` | unary | 对 unknown 请求只读 provider 对账 |
 | `RetryGitHubOperation` | unary | 只重试明确 retryable 的 defined failure |
 | `AbandonGitHubOperation` | unary | 显式解除 unknown/failed operation，不重发写入 |
+
+GitHub 导入 FFI 映射：
+
+| RPC | C ABI（JSON） | 返回 |
+| --- | --- | --- |
+| `ListGitHubConnections` | `kshift_client_list_github_connections` | `{ connections: GitHubConnection[] }` |
+| `GetGitHubAuthorizationStatus` | `kshift_client_get_github_authorization_status` | `GitHubAuthorizationStatus` |
+| `ListGitHubRepositories` | `kshift_client_list_github_repositories` | `{ repositories, next_page_token }`，已在 server 完成用户仓库权限过滤 |
+| `ListGitHubBindings` | `kshift_client_list_github_bindings` | `{ bindings, permission }` |
+| `ImportGitHubRepository` | `kshift_client_import_github_repository` | `{ project, binding, reused_existing }` |
+| `GetGitHubSyncStatus` | `kshift_client_get_github_sync_status` | binding、latest run 和 completed/total/pending stream checkpoint |
+| `TriggerGitHubReconcile` | `kshift_client_trigger_github_reconcile` | `{ binding_id, scan_generation, already_running }` |
 
 实现边界：
 
