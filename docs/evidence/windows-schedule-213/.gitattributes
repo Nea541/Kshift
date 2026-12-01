@@ -1,0 +1,4 @@
+# Keep the original capture bytes for SHA-256 verification.
+SHA256SUMS -text whitespace=cr-at-eol
+environment.json -text whitespace=cr-at-eol
+*.log -text whitespace=cr-at-eol

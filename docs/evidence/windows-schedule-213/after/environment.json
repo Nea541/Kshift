@@ -1,0 +1,144 @@
+{
+  "capturedAtUtc": "2026-12-01T13:01:29.0637921Z",
+  "commit": "16d4a36844e8c0144d28cf7cad62d242648b1383",
+  "captureScriptCommit": "aee9904cde344a92cf3f533acc595f24bd696f47",
+  "appSha256": "a0ea0aca36ec440caa661c623484dcd93cca5ab31066710cc905075a8fdea7b8",
+  "snapshotSha256": "d5dee958090053c6c0f563f49d13ff015a3bb28d975a8ce7c79a5cb01a33e5e4",
+  "os": {
+    "caption": "Microsoft Windows Server 2025 Datacenter",
+    "version": "10.0.26100",
+    "build": "26100",
+    "architecture": "64-bit"
+  },
+  "machine": {
+    "manufacturer": "Microsoft Corporation",
+    "model": "Virtual Machine",
+    "hypervisorPresent": true
+  },
+  "runner": {
+    "environment": "github-hosted",
+    "os": "Windows",
+    "arch": "X64",
+    "imageOS": "win25-vs2026",
+    "imageVersion": "20261123.321.1"
+  },
+  "actions": {
+    "runId": "46649347696",
+    "attempt": "1",
+    "ref": "refs/pull/222/merge",
+    "sha": "16d4a36844e8c0144d28cf7cad62d242648b1383"
+  },
+  "shellSessionId": 2,
+  "userInteractive": true,
+  "inputDesktopWin32Error": 0,
+  "captureMethod": "GDI CopyFromScreen of the visible client area (physical coordinates, Per-Monitor V2 capture thread)",
+  "displayAttempts": [
+    {
+      "widthPx": 1440,
+      "heightPx": 900,
+      "frequencyHz": 64,
+      "cdsTest": 0,
+      "changeDisplaySettings": 0
+    },
+    {
+      "note": "No usable display mode for minimum 1936x1216."
+    }
+  ],
+  "captures": [
+    {
+      "view": "schedule",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "schedule-100pct.log",
+      "stderr": "schedule-100pct.err.log",
+      "pid": 9528,
+      "sessionId": 2,
+      "hwnd": "0x1000de",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 63,
+      "png": "schedule-100pct.png",
+      "exitCode": 0
+    },
+    {
+      "view": "editor",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "editor-100pct.log",
+      "stderr": "editor-100pct.err.log",
+      "pid": 8224,
+      "sessionId": 2,
+      "hwnd": "0xa01a0",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 86,
+      "png": "editor-100pct.png",
+      "exitCode": 0
+    }
+  ],
+  "initialDisplay": {
+    "widthPx": 1024,
+    "heightPx": 768,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  },
+  "scaleAttempt": "Display Settings did not expose an identifiable Scale combo box in this session",
+  "finalDisplayBeforeRestore": {
+    "widthPx": 1440,
+    "heightPx": 900,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  },
+  "restoreDisplayMode": 0,
+  "restoredDisplay": {
+    "widthPx": 1024,
+    "heightPx": 768,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  }
+}

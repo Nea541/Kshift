@@ -59,7 +59,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-client
+  group: windows-client-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
