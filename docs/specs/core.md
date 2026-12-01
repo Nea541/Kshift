@@ -3,7 +3,7 @@ slug: /specs/core
 title: KS-CORE Kshift 产品核心规范
 type: standard
 status: active
-updated: "2026-11-23"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 产品范围
@@ -73,6 +73,8 @@ Kshift 对齐 `wooduan-taskboard` 的可观察用户能力。Kshift 不复制参
 | `SCN-006` | 用户按状态、优先级或负责人筛选 | 结果保持项目隔离 |
 | `SCN-007` | 用户断网后继续查看内存快照 | 写入禁用并提示重连 |
 | `SCN-008` | Admin 创建备份并恢复测试库 | 数据通过不变量检查 |
+
+首轮内网试用不设采用率、节省时间等量化业务成功指标：当前没有可靠基线、样本和测量周期（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-026）。试用后按上表记录已覆盖场景及完成结果、阻断、反馈和样本限制，由产品 owner 复盘并决定是否立独立量化指标 Issue。只收集所需的脱敏记录；不得以通过工程门禁宣称业务目标达成。发布判断见 [KS-RELEASE](release.md)。
 
 ## 4. 范围与非目标
 

@@ -2,7 +2,6 @@
   "schema_version": "1",
   "decision_status": "approved",
   "decision_owner": "@wyz541",
-  "decision_deadline": "2026-11-26",
   "stable_required_platforms": ["server", "macos", "source"],
   "stable_required_roles": {
     "server": ["server-bundle"],

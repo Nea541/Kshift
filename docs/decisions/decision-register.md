@@ -4,7 +4,7 @@ title: Kshift 决策登记表
 type: reference
 status: superseded
 version: "0.3"
-updated: "2026-11-30"
+updated: "2026-12-01"
 keywords:
   - 决策
   - 状态
@@ -47,6 +47,11 @@ description: 记录历史决策和迁移映射；新决策进入 Issue。
 | `DEC-014` | Rust 质量使用 fmt、clippy、测试、buf 和 deny | Discussion #1 | `@wyz541` | `2026-11-13` |
 | `DEC-015` | 首版路线为 R0 至 R5 | Issue #2、Issue #3 | `@wyz541` | `2026-11-13` |
 | `DEC-016` | 实现 Issue 只引用 Spec，不复制冲突规则 | Issue #3 | `@wyz541` | `2026-11-13` |
+| `DEC-017` | 内部身份来源：已确认 A → [Active Spec](../specs/operations.md) | [Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491) | `@wyz541` | `2026-12-01` |
+| `DEC-020` | Release 仓库：已确认 A → [Active Spec](../specs/release.md) | [Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491) | `@wyz541` | `2026-12-01` |
+| `DEC-021` | Release 通道：已确认 A → [Active Spec](../specs/release.md) | [Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491) | `@wyz541` | `2026-12-01` |
+| `DEC-022` | Release 审批人数：已确认 B → [Active Spec](../specs/release.md) | [Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491) | `@wyz541` | `2026-12-01` |
+| `DEC-026` | 产品成功指标数值：已确认 B → [Active Spec](../specs/core.md) | [Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491) | `@wyz541` | `2026-12-01` |
 | `DEC-027` | 协议 request、response、event 和附件使用固定上限 | Formal review | `@wyz541` | `2026-11-13` |
 | `DEC-028` | 任务负责人是 0 至 20 个唯一项目成员的集合 | Issue #16 | `@wyz541` | `2026-11-13` |
 | `DEC-029` | 项目 IANA 时区决定自然日期和共享计划视图 | Issue #16 | `@wyz541` | `2026-11-13` |
@@ -63,20 +68,15 @@ description: 记录历史决策和迁移映射；新决策进入 Issue。
 
 ## 3. 待定决策
 
-| ID | 问题 | Open Question | Owner | 截止日期 | 影响 | 状态（2026-11-30） |
+| ID | 问题 | Open Question | Owner | 截止日期 | 影响 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `DEC-017` | 内部身份来源 | `OQ-001` | `@wyz541` | `2026-11-20` | 认证、Keychain、成员管理 | 已过期；待 #173 收敛 |
 | `DEC-018` | macOS 签名和分发 | `OQ-002` | `@wyz541` | `2026-11-20` | 打包、安装和 Release | 已过期；不在 #173 范围，未回写时另建 Issue |
 | `DEC-019` | iOS 分发方式 | `OQ-003` | `@wyz541` | `2026-11-20` | 安装和 Release 证据 | 已过期；不在 #173 范围，未回写时另建 Issue |
-| `DEC-020` | Release 仓库 | `OQ-004` | `@wyz541` | `2026-11-20` | workflow 权限和资产 URL | 已过期；待 #173 收敛 |
-| `DEC-021` | Release 通道 | `OQ-005` | `@wyz541` | `2026-11-20` | 版本和发布策略 | 已过期；待 #173 收敛 |
-| `DEC-022` | Release 审批人数 | `OQ-006` | `@wyz541` | `2026-11-20` | GitHub environment | 已过期；待 #173 收敛 |
 | `DEC-023` | Server 发行格式 | `OQ-007` | `@wyz541` | `2026-11-20` | 部署和升级 | 已过期；不在 #173 范围，未回写时另建 Issue |
 | `DEC-024` | 应用内更新 | `OQ-008` | `@wyz541` | `2026-11-27` | 更新和回滚 | 已过期；不在 #173 范围，未回写时另建 Issue |
-| `DEC-025` | 备份存储 provider | `OQ-009` | `@wyz541` | `2026-11-27` | RPO、RTO 和恢复 | 已过期；待 #173 收敛 |
-| `DEC-026` | 产品成功指标数值 | `OQ-010` | `@wyz541` | `2026-12-11` | 首轮试用和发布评审 | 未过期；待 #173 收敛 |
+| `DEC-025` | 备份存储 provider | `OQ-009` | `@wyz541` | `2026-12-18` | RPO、RTO 和恢复 | `pending`；D 延期，[Owner 确认](https://github.com/wyz541/Kshift/issues/173#issuecomment-7309944491)、[#182](https://github.com/wyz541/Kshift/issues/182) |
 
-> 状态标注（2026-11-30，Issue #174）：本表截止日期 `2026-11-20` 和 `2026-11-27` 已过期。“状态”列只标注收敛入口，不修改决策内容。`DEC-017`、`DEC-020`、`DEC-021`、`DEC-022`、`DEC-025` 和 `DEC-026` 待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。#173 把 `DEC-018`、`DEC-019`、`DEC-023` 和 `DEC-024` 排除在范围外，理由是现状已覆盖；#173 要求复核时如发现仍未回写，另建后续 Issue。本文在复核前保留原表述。结论只由 Decision owner `@wyz541` 确认。
+> 状态标注（2026-12-01，Issue #173）：已确认状态和证据见 §2；`DEC-025` 保持待决，已更新截止日期。`DEC-018`、`DEC-019`、`DEC-023` 和 `DEC-024` 不在 #173 范围，保留原状态。
 
 ## 4. 已拒绝决策
 

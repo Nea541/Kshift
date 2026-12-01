@@ -4,7 +4,7 @@ title: Kshift Release Contract v0.1
 type: reference
 status: active
 version: "0.1"
-updated: "2026-11-26"
+updated: "2026-12-01"
 keywords:
   - GitHub Release
   - manifest
@@ -35,14 +35,14 @@ Schema version 为 `1`。
 | --- | --- | --- | --- |
 | Preview | `0.x.y-preview.n` | Prerelease | 不适用 |
 | Stable | `x.y.z` | 正式 Release | 必须符合 policy 允许的签名状态 |
-| Hotfix | `x.y.z` | 正式 Release | 使用新 patch |
+| `hotfix`（仅 schema 兼容值） | `x.y.z` | 不发布 | 不适用 |
 
 - `REL-C-001`：版本使用 SemVer 核心。
 - `REL-C-002`：标签必须为 `v<version>`。
 - `REL-C-003`：Preview 标签必须包含 `-preview.<n>`。
 - `REL-C-004`：Stable 禁止 debug 或 unsigned application 资产。macOS Stable 允许 `ad-hoc` 签名；Developer ID 和 notarization 可选。
-- `REL-C-005`：Ops channel 尚未确认。`OQ-005` 关闭前不生成正式 Stable。
-- `REL-C-006`：Stable required platforms 由 `release/policy.json` 决定。没有 iOS Program 分发环境时，iOS 不能是 required platform 或 Stable asset；内部测试构建不得写入 Stable manifest。
+- `REL-C-005`：现行通道与修复路径见 [KS-RELEASE §5](../specs/release.md#5-通道和回滚)。发布工作流必须比对输入与 Draft manifest 的 `tag`、`channel`。
+- `REL-C-006`：schema v1 的 `release/policy.json` 同时给出 Stable 必需平台及资产平台白名单，当前为 server、macOS、source。`decision_status` 仅指该签名和分发政策，不是 Promote 批准；历史 `decision_deadline` 是元数据，不是有效性门禁。iOS 内部测试与 Windows Preview 资产不得写入 Stable manifest。
 
 ## 3. Manifest
 
@@ -165,6 +165,7 @@ Stable manifest 必须满足以下条件。
 
 - Draft 在门禁完成前不可发布。
 - Promote 只发布已验证 Draft。
+- 按 [KS-RELEASE `REL-005`](../specs/release.md#4-单一写入者和-promote) 固定和复验完整附件清单；这个工作流 artifact 不属于 Release 附件，不改变 manifest schema。
 - Promote 不重建资产。
 - Draft 失败时删除 Draft。
 - 失败 Draft 的资产不得直接发布。
@@ -177,7 +178,7 @@ Stable manifest 必须满足以下条件。
 ## 8. 更新
 
 - Update feed 只读取 Stable Release。
-- Update checker 只接受 GitHub Release URL。
+- Update checker 只接受 GitHub Release URL；默认 feed 指向 [KS-RELEASE 指定的发布仓库](../specs/release.md#4-单一写入者和-promote)。
 - 下载后必须校验 byte count 和 SHA-256。
 - 安装前必须校验 code signature 和最低系统版本；Developer ID 与 notarization 不作为通用必需项。
 - Schema migration 默认只向前。
@@ -199,23 +200,18 @@ Stable manifest 必须满足以下条件。
 - 备份和恢复演练记录。
 - 并发、revision gap 和 2 倍负载结果。
 - UI 复用、Liquid Glass、无障碍和性能记录。
-- Release manager 的批准记录。
+- [KS-RELEASE 所要求的 Promote environment 审批记录](../specs/release.md#6-release-证据)。
 
-## 10. 未决项
+## 10. 决策与发布证据
 
-以下项目必须关闭后，Stable 才能生成。
+Stable 以 §6 和 Active Spec 的门禁为准。下表记录本合同涉及的 #173 决策迁移；其余历史问题参见 [Open Questions](../decisions/open-questions.md)。
 
-| ID | 问题 |
+| ID | 入口 |
 | --- | --- |
-| `OQ-002` | macOS 签名和分发 |
-| `OQ-003` | iOS 分发（已由 #139 决定为 internal test only；不进入 Stable，不再阻塞 Stable） |
-| `OQ-004` | Release 仓库 |
-| `OQ-005` | Release 通道 |
-| `OQ-006` | Release 审批人数 |
-| `OQ-007` | Server 发行格式 |
-| `OQ-008` | 应用内更新 |
-| `OQ-009` | 备份目标 |
-| `OQ-010` | 成功指标 |
+| `OQ-004`、`OQ-005` | [#173](https://github.com/wyz541/Kshift/issues/173) 已确认；见 [KS-RELEASE](../specs/release.md)。 |
+| `OQ-006` | [#173](https://github.com/wyz541/Kshift/issues/173) 已确认；GitHub 环境强制与验证由 [#183](https://github.com/wyz541/Kshift/issues/183) 交付。 |
+| `OQ-009` | [KS-OPS](../specs/operations.md) `BKP-015` 仍为 `pending`。`server:backup-restore` 的本机恢复证据不能作为离机副本或月度恢复演练证据；由 [#182](https://github.com/wyz541/Kshift/issues/182) 另行交付。 |
+| `OQ-010` | [#173](https://github.com/wyz541/Kshift/issues/173) 已确认；首轮 P0 复盘见 [KS-CORE](../specs/core.md)，不替代 §6。 |
 
 ## 11. 关联
 

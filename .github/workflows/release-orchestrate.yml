@@ -13,7 +13,7 @@ on:
         description: 'Release channel'
         required: true
         type: choice
-        options: [preview, stable, hotfix]
+        options: [preview, stable]
         default: stable
       version:
         description: 'SemVer core MAJOR.MINOR.PATCH'
@@ -49,9 +49,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    env:
+      CHANNEL: ${{ inputs.channel }}
+    steps:
+      - name: Require the release authority and an enabled channel
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REPOSITORY" != wyz541/Kshift || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Only wyz541/Kshift main is a release authority.' >&2
+            exit 1
+          fi
+          case "$CHANNEL" in
+            preview|stable) ;;
+            *) echo 'Only preview and stable are enabled release channels.' >&2; exit 1 ;;
+          esac
+
   prepare:
     name: prepare-draft
-    if: ${{ github.ref == 'refs/heads/main' && inputs.operation == 'prepare' }}
+    needs: check-scope
+    if: ${{ inputs.operation == 'prepare' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: release
@@ -155,7 +176,7 @@ jobs:
                 strategy: "new-patch-release",
                 notes: "Publish a new patch release and keep the original Stable release unchanged."
               },
-              required_platforms: (if $channel == "stable" or $channel == "hotfix" then ["server", "macos", "source"] else ["server", "macos", "ios", "source"] end),
+              required_platforms: (if $channel == "stable" then ["server", "macos", "source"] else ["server", "macos", "ios", "source"] end),
               limitations: ["Internal network only.", "External platform import is not supported."]
             }' > "$candidate"
           notes_commit="${RELEASE_NOTES_COMMIT:-$SOURCE_COMMIT}"
@@ -167,7 +188,7 @@ jobs:
             --version "$VERSION" \
             --source-commit "$SOURCE_COMMIT"
           manifest="$RUNNER_TEMP/release/release-manifest.json"
-          if [[ "$CHANNEL" == "stable" || "$CHANNEL" == "hotfix" ]]; then
+          if [[ "$CHANNEL" == "stable" ]]; then
             mode="stable"
           else
             mode="draft"
@@ -215,11 +236,16 @@ jobs:
 
   verify-draft:
     name: verify-draft
-    if: ${{ github.ref == 'refs/heads/main' && (inputs.operation == 'verify-draft' || inputs.operation == 'promote') }}
+    needs: check-scope
+    if: ${{ inputs.operation == 'verify-draft' || inputs.operation == 'promote' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      manifest_sha256: ${{ steps.verify-manifest.outputs.sha256 }}
+      inventory_sha256: ${{ steps.pin-attachments.outputs.sha256 }}
+      inventory_artifact: ${{ steps.pin-attachments.outputs.artifact }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     env:
       GH_TOKEN: ${{ github.token }}
@@ -231,19 +257,23 @@ jobs:
         with:
           node-version: '22'
       - name: Download draft and verify bytes
+        id: verify-manifest
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/verify"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/verify" --clobber
+          mkdir "$RUNNER_TEMP/verify"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/verify"
           (cd "$RUNNER_TEMP/verify" && sha256sum -c SHA256SUMS)
+          manifest="$RUNNER_TEMP/verify/release-manifest.json"
+          jq -e --arg tag "$TAG" --arg channel "$CHANNEL" \
+            '.tag == $tag and .channel == $channel and .release_status == "draft"' "$manifest" >/dev/null
           node release/tools/kshift-release.mjs validate \
-            --manifest "$RUNNER_TEMP/verify/release-manifest.json" \
+            --manifest "$manifest" \
             --mode "$([[ "$CHANNEL" == stable ]] && echo stable || echo draft)"
           node release/tools/kshift-release.mjs verify-assets \
-            --manifest "$RUNNER_TEMP/verify/release-manifest.json" \
+            --manifest "$manifest" \
             --assets-dir "$RUNNER_TEMP/verify"
-          test "$(jq -r '.release_status' "$RUNNER_TEMP/verify/release-manifest.json")" = draft
+          echo "sha256=$(sha256sum "$manifest" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
       - name: Verify attestations for platform assets
         shell: bash
         run: |
@@ -253,13 +283,38 @@ jobs:
             test -f "$RUNNER_TEMP/verify/$name"
             gh attestation verify "$RUNNER_TEMP/verify/$name" --repo "$GITHUB_REPOSITORY"
           done
-      - name: Confirm release is still a draft
+      - name: Pin the complete verified Draft attachment set
+        id: pin-attachments
         shell: bash
-        run: test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+        run: |
+          set -euo pipefail
+          inventory="$RUNNER_TEMP/verified-draft-attachments.json"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json id,isDraft,assets > "$RUNNER_TEMP/verified-release.json"
+          node release/tools/kshift-release.mjs draft-inventory \
+            --assets-dir "$RUNNER_TEMP/verify" \
+            --release "$RUNNER_TEMP/verified-release.json" \
+            --output "$inventory"
+          digest="$(sha256sum "$inventory" | awk '{print $1}')"
+          artifact="verified-draft-attachments-$GITHUB_RUN_ATTEMPT"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+      - name: Upload the verified attachment inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.pin-attachments.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-draft-attachments.json
+          if-no-files-found: error
+      - name: Record the inventory artifact and SHA-256
+        shell: bash
+        env:
+          INVENTORY_ARTIFACT: ${{ steps.pin-attachments.outputs.artifact }}
+          INVENTORY_SHA256: ${{ steps.pin-attachments.outputs.sha256 }}
+        run: |
+          printf 'Verified Draft inventory: %s (SHA-256 %s)\n' "$INVENTORY_ARTIFACT" "$INVENTORY_SHA256" >> "$GITHUB_STEP_SUMMARY"
 
   promote:
     name: promote-same-draft
-    if: ${{ github.ref == 'refs/heads/main' && inputs.operation == 'promote' }}
+    if: ${{ inputs.operation == 'promote' }}
     needs: verify-draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -271,19 +326,39 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CHANNEL: ${{ inputs.channel }}
       TAG: ${{ inputs.tag }}
+      VERIFIED_MANIFEST_SHA256: ${{ needs.verify-draft.outputs.manifest_sha256 }}
+      VERIFIED_INVENTORY_SHA256: ${{ needs.verify-draft.outputs.inventory_sha256 }}
+      VERIFIED_INVENTORY_ARTIFACT: ${{ needs.verify-draft.outputs.inventory_artifact }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
       - name: Mark the verified draft as promoted
+        id: mark-promoted
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          test -n "$VERIFIED_INVENTORY_ARTIFACT"
+          mkdir "$RUNNER_TEMP/verified-approval"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$VERIFIED_INVENTORY_ARTIFACT" --dir "$RUNNER_TEMP/verified-approval"
+          inventory="$RUNNER_TEMP/verified-approval/verified-draft-attachments.json"
+          test "$(sha256sum "$inventory" | awk '{print $1}')" = "$VERIFIED_INVENTORY_SHA256"
           release_dir="$RUNNER_TEMP/promote"
-          mkdir -p "$release_dir"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$release_dir" --clobber
-          (cd "$release_dir" && sha256sum -c SHA256SUMS)
+          mkdir "$release_dir"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$release_dir"
           manifest="$release_dir/release-manifest.json"
-          test "$(jq -r '.release_status' "$manifest")" = draft
+          test "$(sha256sum "$manifest" | awk '{print $1}')" = "$VERIFIED_MANIFEST_SHA256"
+          node release/tools/kshift-release.mjs verify-assets \
+            --manifest "$manifest" \
+            --assets-dir "$release_dir"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json id,isDraft,assets > "$RUNNER_TEMP/promote-release.json"
+          node release/tools/kshift-release.mjs verify-draft-inventory \
+            --assets-dir "$release_dir" \
+            --release "$RUNNER_TEMP/promote-release.json" \
+            --inventory "$inventory"
+          (cd "$release_dir" && sha256sum -c SHA256SUMS)
           approved_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
           jq \
@@ -316,7 +391,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$CHANNEL" == "stable" || "$CHANNEL" == "hotfix" ]]; then
+          if [[ "$CHANNEL" == "stable" ]]; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false
           else
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=true
