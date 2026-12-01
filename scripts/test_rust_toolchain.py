@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Thread
 import unittest
 
 from check_rust_toolchain import violations
@@ -28,10 +30,10 @@ class ToolchainTests(unittest.TestCase):
 
     def wrapper_run(self, *args, **env):
         return subprocess.run(
-            ["bash", str(self.wrapper), *args],
+            [shutil.which("bash"), str(self.wrapper), *args],
             cwd=self.root / "scripts",  # The pin is discovered relative to the script.
-            env={**os.environ, **env},
-            check=False, capture_output=True, text=True,
+            env={key: value for key, value in {**os.environ, **env}.items() if value is not None},
+            check=False, capture_output=True, text=True, timeout=15,
         )
 
     def test_static_guard_flags_compiler_selectors_but_not_release_channels(self):
@@ -52,19 +54,53 @@ class ToolchainTests(unittest.TestCase):
              ["Makefile", "1"], ["scripts/build.sh", "2"], ["scripts/build.sh", "3"]],
         )
 
-    def test_resolve_exact_pin_even_with_other_toolchain_on_path(self):
+    def test_static_guard_covers_inline_dict_relative_path_and_which_not_comments(self):
+        project = self.root / "project.yml"
+        project.write_text(
+            'options: {"RUSTUP_TOOLCHAIN": "stable"}\n'
+            'preview: {"KSHIFT_CHANNEL": "stable"}\n'
+            'pinned: {"RUSTUP_TOOLCHAIN": "${{ steps.toolchain.outputs.channel }}"}\n'
+            'script: |\n'
+            '  echo ok # cargo +stable build\n'
+            '  # PATH=toolchains/stable-aarch64/bin:$PATH\n'
+            '  PATH=toolchains/stable-aarch64/bin:$PATH\n'
+            '  rustup which --toolchain stable rustc\n'
+            '  rustup which --toolchain="stable" rustc\n'
+            '  rustup which --toolchain "$channel" rustc # rustup which --toolchain stable rustc\n'
+            '  echo "#"; rustup which --toolchain stable rustc\n'
+            '  echo ok;# rustup which --toolchain stable rustc\n'
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["project.yml", number] for number in ("1", "7", "8", "9", "11")],
+        )
+
+    def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):
         tools = self.root / "runner-bin"
         toolchain = self.root / "custom toolchain" / "bin"
-        self.script(tools / "rustup", '[ "$*" = "which --toolchain 2.3.4 rustc" ]\nprintf "%s\\n" "$TEST_RUSTC"\n')
+        self.script(
+            tools / "rustup",
+            '[ "$RUSTUP_AUTO_INSTALL" = 0 ]\n'
+            'case "$1" in\n'
+            '  which) [ "$*" = "which --toolchain 2.3.4 rustc" ]; printf "%s\\n" "$TEST_RUSTC" ;;\n'
+            '  run) [ "$2" = 2.3.4 ]; shift 2; export TEST_VIA_RUSTUP=1; exec "$@" ;;\n'
+            '  *) exit 98 ;;\n'
+            'esac\n',
+        )
         self.script(tools / "cargo", 'exit 99\n')
-        self.script(toolchain / "cargo", 'printf "%s %s\\n" "$RUSTUP_TOOLCHAIN" "$*"\n')
+        self.script(
+            toolchain / "cargo",
+            '[ "$TEST_VIA_RUSTUP" = 1 ] && [ "$RUSTC" = "$TEST_RUSTC" ]\n'
+            'printf "<%s>\\n" "$@"\n',
+        )
         self.script(toolchain / "rustc", 'exit 0\n')
         result = self.wrapper_run(
-            "run", "cargo", "--version", RUSTUP_TOOLCHAIN="stable",
+            "run", "cargo", "test", "name with spaces",
+            RUSTUP_TOOLCHAIN="stable", RUSTC="external-rustc", RUSTUP_AUTO_INSTALL="1",
             PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", TEST_RUSTC=str(toolchain / "rustc"),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "2.3.4 --version\n")
+        self.assertEqual(result.stdout, "<test>\n<name with spaces>\n")
 
     def test_missing_pin_does_not_fall_back_to_other_cargo(self):
         tools = self.root / "runner-bin"
@@ -74,6 +110,50 @@ class ToolchainTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
         self.assertIn("rustup toolchain install 2.3.4", result.stderr)
+
+    @unittest.skipUnless(shutil.which("rustup"), "requires real rustup")
+    def test_missing_toolchain_does_not_contact_download_server(self):
+        requests = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requests.append(self.path)
+                self.send_error(404)
+
+            do_HEAD = do_GET
+
+            def log_message(self, *_):
+                pass
+
+        with HTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
+            thread.start()
+            try:
+                mirror = f"http://127.0.0.1:{server.server_port}"
+                result = self.wrapper_run(
+                    "run", "cargo", "--version", RUSTUP_HOME=str(self.root / "empty-rustup-home"),
+                    RUSTUP_AUTO_INSTALL="1", RUSTUP_DIST_SERVER=mirror, RUSTUP_UPDATE_ROOT=mirror,
+                    NO_PROXY="127.0.0.1", no_proxy="127.0.0.1",
+                )
+            finally:
+                server.shutdown()
+                thread.join()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("rustup toolchain install 2.3.4", result.stderr)
+        self.assertEqual(requests, [])
+
+    def test_restricted_path_without_home_has_a_diagnostic(self):
+        tools = self.root / "runner-bin"
+        tools.mkdir()
+        for command in ("dirname", "sed"):
+            (tools / command).symlink_to(shutil.which(command))
+        result = self.wrapper_run(
+            "run", "cargo", "--version", PATH=str(tools), HOME=None,
+            RUSTUP_HOME=str(self.root / "empty-rustup-home"),
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, r"rustup is required|Cannot resolve pinned Rust 2\.3\.4")
+        self.assertNotIn("unbound variable", result.stderr)
 
     def test_reject_moving_or_duplicate_pin(self):
         for lines in ('channel = "stable"\n', 'channel = "2.3.4"\nchannel = "2.3.5"\n'):

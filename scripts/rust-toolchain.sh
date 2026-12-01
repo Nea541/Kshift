@@ -24,18 +24,24 @@ case "${1:-}" in
 
     if ! rustup_bin="$(command -v rustup)"; then
       # Xcode build phases may have a restricted PATH.
-      for candidate in "$HOME/.cargo/bin/rustup" /opt/homebrew/bin/rustup /usr/local/bin/rustup; do
-        if [[ -x "$candidate" ]]; then
-          rustup_bin="$candidate"
-          break
-        fi
-      done
+      if [[ -n "${HOME:-}" && -x "$HOME/.cargo/bin/rustup" ]]; then
+        rustup_bin="$HOME/.cargo/bin/rustup"
+      else
+        for candidate in /opt/homebrew/bin/rustup /usr/local/bin/rustup; do
+          if [[ -x "$candidate" ]]; then
+            rustup_bin="$candidate"
+            break
+          fi
+        done
+      fi
     fi
     if [[ -z "$rustup_bin" ]]; then
       echo "rustup is required to resolve Rust $channel from $file" >&2
       exit 1
     fi
 
+    # Toolchain installation is an explicit setup step, never a side effect of a build.
+    export RUSTUP_AUTO_INSTALL=0
     if ! rustc_bin="$("$rustup_bin" which --toolchain "$channel" rustc)"; then
       echo "Cannot resolve pinned Rust $channel from $file; run: rustup toolchain install $channel" >&2
       exit 1
@@ -46,9 +52,11 @@ case "${1:-}" in
       exit 1
     fi
 
+    # Cargo subcommands need the toolchain bin on hosts without rustup proxies.
     export PATH="$toolchain_bin:$(dirname "$rustup_bin"):$PATH"
-    export RUSTUP_TOOLCHAIN="$channel"
-    exec "$@"
+    export RUSTC="$rustc_bin"
+    # Let rustup set up the runtime library paths, including LLVM for rust-objcopy.
+    exec "$rustup_bin" run "$channel" "$@"
     ;;
   *)
     echo 'Usage: rust-toolchain.sh channel | run COMMAND [ARGS...]' >&2
