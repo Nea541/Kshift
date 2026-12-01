@@ -1,10 +1,10 @@
 {
   "result": "passed",
   "stage": "between",
-  "revision": 6,
+  "revision": 7,
   "affected_fixture_tasks": [
     {
-      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "id": "57d2d8a0-6866-4711-88e3-4e092258042d",
       "title": "A Root",
       "status": "todo",
       "version": 2,
@@ -12,12 +12,20 @@
       "due_on": "2026-11-29"
     },
     {
-      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "id": "1ec44a7f-74d9-44e8-ad29-e357b2e8fed8",
       "title": "B Child",
-      "status": "blocked",
-      "version": 2,
+      "status": "todo",
+      "version": 1,
       "starts_on": "2026-11-26",
       "due_on": "2026-11-28"
+    },
+    {
+      "id": "160eb8d8-8c61-4857-85d9-067cd4c3cdb9",
+      "title": "D Ordinary control",
+      "starts_on": "2026-12-01",
+      "due_on": "2026-12-01",
+      "status": "done",
+      "version": 2
     }
   ]
 }

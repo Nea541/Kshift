@@ -1,0 +1,36 @@
+macOS: 27.0.1
+Xcode 27.2
+Build version 27B52
+VoiceOver runtime from Accessibility settings: enabled. VoiceOver Utility: AppleScript control unchecked; Show caption panel checked.
+Kshift live Gantt was opened on an isolated server; AX not treated as voice evidence.
+62:69: execution error: VoiceOver got an error: Can’t get content of last phrase. (-1728)
+exit=1
++ get content of last phrase
+62:69: execution error: VoiceOver got an error: Can’t get content of last phrase. (-1728)
+exit=1
++ get enabled of caption window
+62:69: execution error: VoiceOver got an error: Can’t get enabled of caption window. (-1728)
+exit=1
++ output "VoiceOver control probe"
+58:90: execution error: VoiceOver got an error: "VoiceOver control probe" doesn’t understand the “output” message. (-1708)
+exit=1
++ get content of last phrase
+62:69: execution error: VoiceOver got an error: Can’t get content of last phrase. (-1728)
+exit=1
+$ osascript test-voiceover.applescript <Kshift fixture PID>  # focus and VO+Right
+/tmp/kshift-192-voiceover/test-voiceover.applescript:328:335: execution error: VoiceOver got an error: Can’t get content of last phrase. (-1728)
+CoreGraphics listed the targeted Kshift windows and VoiceOver Utility, but no on-screen VoiceOver caption panel at the time of the probe.
+Simulator: iPhone 18 Pro, iOS 27.0 (24A434); dedicated disposable device
+$ xcrun simctl ui <dedicated-UDID> voiceover enabled
+Unsupported option: tool usage only lists appearance, increase_contrast and content_size.
+$ xcrun simctl launch <dedicated-UDID> com.apple.VoiceOver
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch com.apple.VoiceOver.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "com.apple.VoiceOver" failed.
+exit=4
+$ xcrun simctl openurl <dedicated-UDID> App-prefs:ACCESSIBILITY
+exit=0
+App-prefs:ACCESSIBILITY opened the Settings root, not a VoiceOver panel or utterance.
+Simulator.app was not found by LaunchServices or at the active Xcode developer path (NSCocoaErrorDomain 260).
+devicectl reported the available simulator and no connected physical iOS target (physical device was unavailable).

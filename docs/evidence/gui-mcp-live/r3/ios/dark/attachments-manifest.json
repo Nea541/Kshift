@@ -3,21 +3,30 @@
     "attachments" : [
       {
         "configurationName" : "Test Scheme Action",
-        "deviceId" : "D2156DEE-7A6F-402E-98CF-7CCCFB491821",
-        "deviceName" : "Kshift-192 d07c73c E2E",
-        "exportedFileName" : "4D3A8C8F-8DEA-4F0E-BDDC-1FF259E6BF93.txt",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "5D03ACA1-CCBF-49FF-872B-225DF14DC909.png",
         "isAssociatedWithFailure" : false,
-        "suggestedHumanReadableName" : "ios-r3-observe-ax_0_510CC8AA-B18B-4D2A-9205-4D1288250870.txt",
-        "timestamp" : 1796146276.768
+        "suggestedHumanReadableName" : "ios-r3-unknown-visible_0_10CF86B4-71EA-46E7-A7D0-A82F5B2F3866.png",
+        "timestamp" : 1796148974.506
       },
       {
         "configurationName" : "Test Scheme Action",
-        "deviceId" : "D2156DEE-7A6F-402E-98CF-7CCCFB491821",
-        "deviceName" : "Kshift-192 d07c73c E2E",
-        "exportedFileName" : "FF52725A-EBA5-4217-84B1-196032DB26E3.png",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "91BDA45D-8963-4A1C-A39E-24526BB65CEA.txt",
         "isAssociatedWithFailure" : false,
-        "suggestedHumanReadableName" : "ios-r3-prediction_0_C0BF3F72-2CBD-4D60-9000-124CB87D6135.png",
-        "timestamp" : 1796146276.322
+        "suggestedHumanReadableName" : "ios-r3-observe-ax_0_32D6AAC3-DA55-4373-B45B-6D612F447BD0.txt",
+        "timestamp" : 1796148969.824
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "3F010AC1-E971-4938-99B7-BF7E28E808C7",
+        "deviceName" : "Kshift-192 VoiceOver Evidence",
+        "exportedFileName" : "612EE15B-46A7-4920-BFE6-AA1BE8EDF266.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_19264FD8-B681-4C68-9C0B-0FE68F3244D6.png",
+        "timestamp" : 1796148969.339
       }
     ],
     "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
