@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "issue": 253,
+  "updated": "2026-12-02",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 4911,
+      "sha256": "3a78c6cbd2a939b1f9802f7206b5c68a1453de320d55cf4e5c95d918c5fa5ef5"
+    },
+    {
+      "path": "ios-bottom-peek.png",
+      "bytes": 1006881,
+      "sha256": "42c253fa75af8e3c9b7845e40059f96f9d1f1e5e7d6ebe73250171e070a4cd63"
+    },
+    {
+      "path": "ios-contact-sheet.png",
+      "bytes": 584494,
+      "sha256": "36f619b3891736e2bb3e9e3088852c2679a2407b9912af2d4cb17a6cf841d92a"
+    },
+    {
+      "path": "ios-relaunch-list.png",
+      "bytes": 522499,
+      "sha256": "085038f9fc3dc998f273adee9c1dadb0c429304adbb678ab81f71470d99cd182"
+    },
+    {
+      "path": "ios-relaunch-peek.png",
+      "bytes": 1007071,
+      "sha256": "3d908aeae91c45874c19d617947182e9aedf085be07e40765b74f2bd8cc4eac5"
+    },
+    {
+      "path": "ios-returned-tab.png",
+      "bytes": 535487,
+      "sha256": "ba100a26cc60588b634724776717e0aafca6e1ef00d4f38eed7842a69aa4ab71"
+    },
+    {
+      "path": "macos-restored-bottom-peek.json",
+      "bytes": 141,
+      "sha256": "223290a73cceb223e3646860fe7cce6a6ec525e27f15816f0e3375a13cac8377"
+    },
+    {
+      "path": "macos-restored-bottom-peek.png",
+      "bytes": 440975,
+      "sha256": "b72f6c04f676c59a0ace0cf39c56699a959b5840b2bb4c0f3531bee1fda1381e"
+    }
+  ]
+}

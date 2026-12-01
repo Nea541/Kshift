@@ -19,6 +19,7 @@ struct WorkTimelineLayout: View {
                 timelineHeader
                 ForEach(rows) { row in
                     timelineRow(row)
+                        .id(row.id)
                     Divider()
                 }
                 if rows.isEmpty {
@@ -31,8 +32,10 @@ struct WorkTimelineLayout: View {
                     .frame(minHeight: 240)
                 }
             }
+            .scrollTargetLayout()
             .padding(.bottom, 12)
         }
+        .modifier(WorkListScrollRestorationModifier(session: session, layout: .timeline))
         .background(.background)
         .accessibilityIdentifier("work-timeline-layout")
     }
@@ -69,7 +72,7 @@ struct WorkTimelineLayout: View {
     private func timelineRow(_ row: WorkItemRow) -> some View {
         HStack(spacing: 0) {
             Button {
-                session.selectedItemID = row.id
+                session.select(row.id)
             } label: {
                 HStack(spacing: 7) {
                     Color.clear.frame(width: CGFloat(row.depth) * 18)
@@ -131,7 +134,7 @@ struct WorkTimelineLayout: View {
         .frame(minHeight: rowHeight)
         .background(session.selectedItemID == row.id ? Color.accentColor.opacity(0.08) : Color.clear)
         .contentShape(Rectangle())
-        .onTapGesture { session.selectedItemID = row.id }
+        .onTapGesture { session.select(row.id) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-timeline-row-\(row.id.accessibilityKey)")
     }

@@ -6,6 +6,7 @@ struct WorkBoardLayout: View {
     @ObservedObject var model: AppModel
     @ObservedObject var session: WorkListSession
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var visibleStatus: WorkItemStatus?
 
     private var columnWidth: CGFloat {
         horizontalSizeClass == .compact ? 286 : 304
@@ -22,11 +23,23 @@ struct WorkBoardLayout: View {
                         rows: rows(for: status),
                         width: columnWidth
                     )
+                    .id(status)
                 }
                 Color.clear.frame(width: 1).accessibilityHidden(true)
             }
+            .scrollTargetLayout()
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
+        }
+        .scrollPosition(id: $visibleStatus, anchor: .center)
+        .task(id: session.restorationRevision) {
+            visibleStatus = session.boardVisibleStatus
+                ?? session.selectedItem?.status
+                ?? WorkItemStatus.allCases.first
+        }
+        .onChange(of: visibleStatus) { _, status in
+            guard let status else { return }
+            session.recordBoardVisibleStatus(status)
         }
         .scrollIndicators(.visible)
         .accessibilityIdentifier("work-board-layout")
@@ -69,6 +82,7 @@ private struct WorkBoardColumn: View {
                 LazyVStack(spacing: 10) {
                     ForEach(rows) { row in
                         WorkBoardCard(model: model, session: session, row: row)
+                            .id(row.id)
                     }
                     if rows.isEmpty {
                         Text("此状态暂无事项")
@@ -78,7 +92,9 @@ private struct WorkBoardColumn: View {
                             .padding(.vertical, 30)
                     }
                 }
+                .scrollTargetLayout()
             }
+            .modifier(WorkBoardColumnRestorationModifier(session: session, status: status))
             .scrollIndicators(.hidden)
         }
         .padding(12)
@@ -148,7 +164,7 @@ private struct WorkBoardCard: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            session.selectedItemID = row.id
+            session.select(row.id)
             if row.hasChildren {
                 session.toggleExpanded(row.id)
             }

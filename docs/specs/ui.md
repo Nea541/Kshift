@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-02"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -105,10 +105,10 @@ flowchart TB
 
 - `UI-WS-001`：`KshiftRootView` 必须渲染项目级 Top Tabs；每个 Tab 固定绑定一个项目，不能把一个 Tab 当作跨项目页面导航。
 - `UI-WS-002`：同一项目默认最多存在一个项目 Tab。再次打开已打开项目必须激活已有 Tab，不得创建重复追踪上下文。
-- `UI-WS-003`：每个项目 Tab 必须独立保存当前视图、搜索、筛选、排序、选中事项、Peek、滚动锚点和未提交编辑草稿；切换 Tab 不得把这些状态写入另一个项目。
+- `UI-WS-003`：每个项目 Tab 必须以 versioned local preferences、按 `tabID + projectID` 独立保存当前视图、搜索、筛选、排序、选中事项、Peek、按布局的稳定滚动锚点和未提交编辑草稿。切换 Tab 或应用重启后必须恢复有效状态，并把真实 SwiftUI 滚动容器定位到保存锚点；仅保存模型字段不算恢复。状态不得写入另一个项目。
 - `UI-WS-004`：Sidebar 顶部和 compact 项目标题必须提供 ProjectSwitcher。ProjectSwitcher、Top Tabs 和新建 Tab 必须复用同一项目启动器，并显示已有项目、创建自定义项目、从 GitHub 导入三个入口。
 - `UI-WS-005`：项目启动器必须明确 GitHub 是当前唯一外部导入源。GitHub 授权、稳定 binding 或回填未接通时只能显示 pending/unauthorized/error，不得创建伪造项目、伪造 binding 或显示成功。
-- `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
+- `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
 - `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
 - `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
 
@@ -138,7 +138,7 @@ flowchart TB
 - `UI-WORK-005`：Work List 的 Board 必须按状态分列。既有人员排期看板继续按负责人分列，不得被 Work List Board 改写语义。
 - `UI-WORK-006`：Table 必须支持列配置、保存视图、批量选择、筛选、排序和稳定排序提示；保存视图必须按项目持久化。
 - `UI-WORK-007`：Timeline 必须显示父项/子项跨度、自然日期网格与 Today 标记；缺日期事项仍以行存在，不得伪造日期。
-- `UI-WORK-008`：选择行必须打开右侧 Peek；Peek 关闭后不得重置筛选、分组、排序或滚动位置。Peek 只显示 Kshift 加工后的事项摘要、关系、进度、来源和 freshness。
+- `UI-WORK-008`：选择行必须打开右侧 Peek；Peek 打开状态和选中事项必须独立保存。Peek 关闭后不得清空选中事项，也不得重置筛选、分组、排序或滚动位置。选中对象消失或不可访问时必须清除 Peek 并显示可解释降级；有效对象被筛选排除时不得删除恢复状态。Peek 只显示 Kshift 加工后的事项摘要、关系、进度、来源和 freshness。
 - `UI-WORK-009`：Peek 必须通过稳定 `KshiftOpenSourceRequest` 环境 callback 移交 provider identity，不得自行请求或渲染 provider 原文。Source Reader 消费该 request 并打开独立原文窗口/sheet。
 - `UI-WORK-010`：Compact 宽度必须使用层级卡片 List，不得横向压缩完整 Table；Table 布局在 compact 宽度必须明确回退到卡片 List。
 - `UI-WORK-011`：Work List 的键盘选择、展开/折叠、Peek 关闭和无障碍标签必须覆盖层级、状态、来源、父子进度、逾期和 stale 信息。

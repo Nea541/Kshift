@@ -109,9 +109,14 @@ public enum KshiftRuntimeEnvironment {
         let fixedNow = environment["KSHIFT_NOW"].flatMap(parseTimestamp)
         let initialViewMode = environment["KSHIFT_INITIAL_VIEW_MODE"].flatMap(PlannerViewMode.init(rawValue:))
         let defaults: UserDefaults
-        if environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1",
-           let isolatedDefaults = UserDefaults(suiteName: "kshift.ui-test.\(UUID().uuidString)")
-        {
+        if let suiteName = environment["KSHIFT_UI_TEST_DEFAULTS_SUITE"],
+           let persistentDefaults = UserDefaults(suiteName: suiteName) {
+            if environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1" {
+                persistentDefaults.removePersistentDomain(forName: suiteName)
+            }
+            defaults = persistentDefaults
+        } else if environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1",
+                  let isolatedDefaults = UserDefaults(suiteName: "kshift.ui-test.\(UUID().uuidString)") {
             defaults = isolatedDefaults
         } else {
             defaults = .standard
@@ -119,6 +124,7 @@ public enum KshiftRuntimeEnvironment {
 
         let preferencesStore = PlannerViewPreferencesStore(defaults: defaults)
         let workspacePreferencesStore = WorkspacePreferencesStore(defaults: defaults)
+        let workListPreferencesStore = WorkListPreferencesStore(defaults: defaults)
         let updateService = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
             fetch: platform.fetchReleaseResource
@@ -139,7 +145,8 @@ public enum KshiftRuntimeEnvironment {
                     updateService: updateService
                 )
             },
-            preferencesStore: workspacePreferencesStore
+            preferencesStore: workspacePreferencesStore,
+            workListPreferencesStore: workListPreferencesStore
         )
     }
 

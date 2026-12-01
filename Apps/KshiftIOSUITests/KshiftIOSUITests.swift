@@ -960,6 +960,116 @@ final class KshiftIOSUITests: XCTestCase {
         )
     }
 
+    func testWorkListRestorationAcrossTabsAndRelaunch() throws {
+        let suite = "kshift.ui-test.work-list-restoration.\(UUID().uuidString)"
+        let app = launchWorkListRestoration(suite: suite, reset: true)
+
+        let bottomItem = app.descendants(matching: .any)[
+            "work-item-github-issue-issue-233"
+        ].firstMatch
+        scroll(app, untilHittable: bottomItem)
+        XCTAssertTrue(bottomItem.exists && bottomItem.isHittable, app.debugDescription)
+        bottomItem.tap()
+
+        let peek = app.descendants(matching: .any)["work-item-peek"].firstMatch
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(
+            app.staticTexts["历史 Work List 数据待对账"]
+                .firstMatch
+                .waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-work-list-restoration-bottom-peek")
+        Thread.sleep(forTimeInterval: 1)
+        app.terminate()
+
+        let relaunched = launchWorkListRestoration(suite: suite, reset: false)
+        let restoredPeek = relaunched.descendants(matching: .any)["work-item-peek"].firstMatch
+        XCTAssertTrue(restoredPeek.waitForExistence(timeout: 8), relaunched.debugDescription)
+        XCTAssertTrue(
+            relaunched.staticTexts["历史 Work List 数据待对账"]
+                .firstMatch
+                .waitForExistence(timeout: 5),
+            relaunched.debugDescription
+        )
+        attachScreenshot(relaunched, named: "ios-work-list-restoration-relaunch-peek")
+
+        relaunched.buttons["work-item-peek-close"].firstMatch.tap()
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)["work-item-github-issue-issue-233"]
+                .firstMatch.waitForExistence(timeout: 8),
+            relaunched.debugDescription
+        )
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)["work-item-github-issue-issue-233"]
+                .firstMatch.isHittable,
+            relaunched.debugDescription
+        )
+        attachScreenshot(relaunched, named: "ios-work-list-restoration-relaunch-list")
+
+        relaunched.buttons["new-project-tab"].tap()
+        let customer = relaunched.descendants(matching: .any)["launcher-project-project-customer"]
+        XCTAssertTrue(customer.waitForExistence(timeout: 5), relaunched.debugDescription)
+        customer.buttons["打开"].tap()
+        XCTAssertTrue(
+            relaunched.staticTexts["Customer Follow-up"].firstMatch
+                .waitForExistence(timeout: 8),
+            relaunched.debugDescription
+        )
+
+        let focusTab = relaunched.descendants(matching: .any)["project-tab-project-focus"].firstMatch
+        XCTAssertTrue(focusTab.waitForExistence(timeout: 5), relaunched.debugDescription)
+        focusTab.tap()
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)["work-list-view"].firstMatch
+                .waitForExistence(timeout: 8),
+            relaunched.debugDescription
+        )
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)["work-item-github-issue-issue-233"]
+                .firstMatch.waitForExistence(timeout: 8),
+            relaunched.debugDescription
+        )
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)["work-item-github-issue-issue-233"]
+                .firstMatch.isHittable,
+            relaunched.debugDescription
+        )
+        attachScreenshot(relaunched, named: "ios-work-list-restoration-returned-tab")
+    }
+
+    private func launchWorkListRestoration(
+        suite: String,
+        reset: Bool
+    ) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_USE_FFI"] = "0"
+        app.launchEnvironment["KSHIFT_UI_TEST_DEFAULTS_SUITE"] = suite
+        if reset {
+            app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        }
+        app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "work_list"
+        app.launchEnvironment["KSHIFT_WORK_LIST_LAYOUT"] = "list"
+        app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
+        app.launch()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["work-list-view"].firstMatch
+                .waitForExistence(timeout: 10),
+            app.debugDescription
+        )
+        return app
+    }
+
+    private func scroll(
+        _ app: XCUIApplication,
+        untilHittable element: XCUIElement
+    ) {
+        for _ in 0..<10 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+    }
+
     private func assertQuickEditorCanCancel(in app: XCUIApplication) {
         let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)

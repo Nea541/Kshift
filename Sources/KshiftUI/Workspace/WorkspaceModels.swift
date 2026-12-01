@@ -82,9 +82,16 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         state = .loading
     }
 
-    func attach(model: AppModel) {
+    func attach(
+        model: AppModel,
+        workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore()
+    ) {
         self.model = model
-        workListSession = WorkListSession(model: model)
+        workListSession = WorkListSession(
+            model: model,
+            tabID: id,
+            preferencesStore: workListPreferencesStore
+        )
         state = .ready
     }
 

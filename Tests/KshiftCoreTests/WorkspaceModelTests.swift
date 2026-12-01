@@ -37,6 +37,9 @@ final class WorkspaceModelTests: XCTestCase {
         focusWorkList.synchronizeWithProject()
         focusWorkList.query.layout = .timeline
         focusWorkList.query.filter.onlyStale = true
+        let focusAnchor = try XCTUnwrap(focusWorkList.projection.items.last?.id)
+        focusWorkList.select(focusAnchor)
+        focusWorkList.recordScrollAnchor(focusAnchor, for: .timeline)
 
         await workspace.openProject(Fixture.customer, behavior: .newTab)
         let customerTab = try XCTUnwrap(workspace.activeTab)
@@ -55,6 +58,9 @@ final class WorkspaceModelTests: XCTestCase {
         let customerWorkList = try XCTUnwrap(customerTab.workListSession)
         customerWorkList.synchronizeWithProject()
         customerWorkList.query.layout = .board
+        let customerAnchor = try XCTUnwrap(customerWorkList.projection.items.last?.id)
+        customerWorkList.select(customerAnchor)
+        customerWorkList.recordScrollAnchor(customerAnchor, for: .board)
 
         await workspace.activateTab(focusTab.id)
         let restoredFocus = try XCTUnwrap(workspace.activeModel)
@@ -68,6 +74,8 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertTrue(restoredFocusWorkList === focusWorkList)
         XCTAssertEqual(restoredFocusWorkList.query.layout, .timeline)
         XCTAssertTrue(restoredFocusWorkList.query.filter.onlyStale)
+        XCTAssertEqual(restoredFocusWorkList.selectedItemID, focusAnchor)
+        XCTAssertTrue(restoredFocusWorkList.isPeekPresented)
 
         await workspace.activateTab(customerTab.id)
         let restoredCustomer = try XCTUnwrap(workspace.activeModel)
@@ -81,6 +89,8 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertTrue(restoredCustomerWorkList === customerWorkList)
         XCTAssertEqual(restoredCustomerWorkList.query.layout, .board)
         XCTAssertFalse(restoredCustomerWorkList.query.filter.onlyStale)
+        XCTAssertEqual(restoredCustomerWorkList.selectedItemID, customerAnchor)
+        XCTAssertTrue(restoredCustomerWorkList.isPeekPresented)
     }
 
     func testOpeningAnAlreadyOpenProjectFocusesExistingTab() async {
@@ -194,24 +204,22 @@ final class WorkspaceModelTests: XCTestCase {
         defer { context.cleanup() }
         let first = context.workspace()
         await first.bootstrap()
-        let model = try XCTUnwrap(first.activeModel)
-        model.searchText = "voice"
-        model.filter.statuses = [.blocked]
-        model.sortOption = .recentlyUpdated
-        model.selectedTaskIDs = ["task-2"]
-        model.peekTaskID = "task-2"
-        model.viewScrollAnchors[.board] = "task-2"
+        let workList = try XCTUnwrap(first.activeTab?.workListSession)
+        workList.synchronizeWithProject()
+        workList.query.layout = .table
+        let selected = try XCTUnwrap(workList.presentation.flatRows.last?.id)
+        workList.select(selected)
+        workList.recordScrollAnchor(selected, for: .table)
 
         let restored = context.workspace()
         await restored.bootstrap()
-        let restoredModel = try XCTUnwrap(restored.activeModel)
+        let restoredWorkList = try XCTUnwrap(restored.activeTab?.workListSession)
+        restoredWorkList.synchronizeWithProject()
 
-        XCTAssertEqual(restoredModel.searchText, "voice")
-        XCTAssertEqual(restoredModel.filter.statuses, [.blocked])
-        XCTAssertEqual(restoredModel.sortOption, .recentlyUpdated)
-        XCTAssertEqual(restoredModel.selectedTaskIDs, ["task-2"])
-        XCTAssertEqual(restoredModel.peekTaskID, "task-2")
-        XCTAssertEqual(restoredModel.viewScrollAnchors[.board], "task-2")
+        XCTAssertEqual(restoredWorkList.query.layout, .table)
+        XCTAssertEqual(restoredWorkList.selectedItemID, selected)
+        XCTAssertTrue(restoredWorkList.isPeekPresented)
+        XCTAssertEqual(restoredWorkList.resolvedScrollAnchorID(for: .table), selected)
     }
 
     func testUnavailableProjectTabIsRestoredWithRecoveryState() async throws {
@@ -230,6 +238,11 @@ final class WorkspaceModelTests: XCTestCase {
                 activeTabID: tabID
             )
         )
+        context.workListStore.save(
+            WorkListPreferences(selectedItemID: nil),
+            tabID: tabID,
+            projectID: "project-deleted"
+        )
 
         let workspace = context.workspace()
         await workspace.bootstrap()
@@ -240,6 +253,12 @@ final class WorkspaceModelTests: XCTestCase {
             return XCTFail("Expected unavailable tab state")
         }
         XCTAssertTrue(message.contains("无权访问"))
+        XCTAssertFalse(
+            context.workListStore.hasStoredPreferences(
+                tabID: tabID,
+                projectID: "project-deleted"
+            )
+        )
     }
 
     private func makeContext(client: FakeKshiftClient = Fixture.client()) -> WorkspaceTestContext {
@@ -260,12 +279,14 @@ private struct WorkspaceTestContext {
     let defaults: UserDefaults
     let client: FakeKshiftClient
     let workspaceStore: WorkspacePreferencesStore
+    let workListStore: WorkListPreferencesStore
 
     init(suiteName: String, defaults: UserDefaults, client: FakeKshiftClient) {
         self.suiteName = suiteName
         self.defaults = defaults
         self.client = client
         workspaceStore = WorkspacePreferencesStore(defaults: defaults)
+        workListStore = WorkListPreferencesStore(defaults: defaults)
     }
 
     func workspace() -> WorkspaceModel {
@@ -280,7 +301,8 @@ private struct WorkspaceTestContext {
                     preferencesStore: plannerStore
                 )
             },
-            preferencesStore: workspaceStore
+            preferencesStore: workspaceStore,
+            workListPreferencesStore: workListStore
         )
     }
 

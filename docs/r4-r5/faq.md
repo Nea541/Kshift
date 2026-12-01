@@ -3,7 +3,7 @@ slug: "/docs/r4-r5/faq"
 title: "R4/R5 FAQ"
 type: "reference"
 status: "review"
-updated: "2026-12-01"
+updated: "2026-12-02"
 keywords:
   - 运维
   - 发布
@@ -93,6 +93,10 @@ timeout、5xx 或损坏响应发生时，GitHub 可能已经执行了写入。Ks
 ## 项目 Tab 和项目切换有什么区别？
 
 一个项目 Tab 是固定的项目追踪上下文。切换 Tab 会恢复该项目的视图、筛选、选中事项和阅读状态；Sidebar 顶部的项目切换器用于把当前 Tab 切换到另一个项目。同一项目不会重复打开多个追踪 Tab。关闭 Tab 不会删除项目。
+
+## Work List 会恢复滚动位置和右侧 Peek 吗？
+
+会。Work List 按 `tabID + projectID` 在本机保存选中事项、Peek 是否打开，以及 List、Table、Board 和 Timeline 各自稳定的滚动锚点。切换项目 Tab 或重启应用后会恢复真实 SwiftUI 滚动位置。若选中对象已删除或失去权限，Kshift 会清除无效 Peek 并显示降级提示；仅被当前筛选排除的有效对象不会丢失恢复状态。
 
 ## 为什么 GitHub 导入会显示 pending？
 

@@ -33,6 +33,9 @@ struct WorkListView: View {
             if let error = model.workItemProjectionError {
                 projectionErrorBanner(error)
             }
+            if let notice = session.restorationNotice {
+                restorationNoticeBanner(notice)
+            }
             content
             if !session.checkedItemIDs.isEmpty {
                 checkedBar
@@ -314,16 +317,16 @@ struct WorkListView: View {
                     }
                     .onTapGesture { listHasFocus = true }
 
-                if let item = session.selectedItem {
+                if session.isPeekPresented, let item = session.selectedItem {
                     Divider()
                     WorkItemPeek(model: model, session: session, item: item) {
-                        session.clearSelection()
+                        session.closePeek()
                     }
                     .frame(width: 350)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .animation(.snappy(duration: 0.22), value: session.selectedItemID)
+            .animation(.snappy(duration: 0.22), value: session.isPeekPresented)
         }
     }
 
@@ -340,14 +343,16 @@ struct WorkListView: View {
                 return .handled
             }
             .onTapGesture { listHasFocus = true }
-            .sheet(item: Binding(
-                get: { session.selectedItem },
-                set: { if $0 == nil { session.clearSelection() } }
-            )) { item in
-                WorkItemPeek(model: model, session: session, item: item) {
-                    session.clearSelection()
+            .sheet(isPresented: Binding(
+                get: { session.isPeekPresented && session.selectedItem != nil },
+                set: { if !$0 { session.closePeek() } }
+            )) {
+                if let item = session.selectedItem {
+                    WorkItemPeek(model: model, session: session, item: item) {
+                        session.closePeek()
+                    }
+                    .presentationDetents([.medium, .large])
                 }
-                .presentationDetents([.medium, .large])
             }
     }
 
@@ -410,6 +415,25 @@ struct WorkListView: View {
         .padding(.vertical, 8)
         .background(Color(hex: "#FF9F0A").opacity(0.08))
         .accessibilityIdentifier("work-list-projection-error")
+    }
+
+    private func restorationNoticeBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrow.uturn.backward.circle")
+                .foregroundStyle(Color(hex: "#FF9F0A"))
+            Text(message)
+                .font(.caption)
+                .lineLimit(2)
+            Spacer()
+            Button("关闭") { session.dismissRestorationNotice() }
+                .buttonStyle(.plain)
+                .font(.caption.weight(.semibold))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color(hex: "#FF9F0A").opacity(0.08))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("work-list-restoration-notice")
     }
 }
 

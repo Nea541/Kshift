@@ -33,7 +33,7 @@ struct WorkListRowView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            session.selectedItemID = row.id
+            session.select(row.id)
         }
         .contextMenu {
             if let taskID = model.localTaskID(for: row.id), let task = model.task(withID: taskID) {
@@ -247,40 +247,34 @@ struct WorkListHierarchyList: View {
     var compact = false
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 3) {
-                    diagnostics
-                    if session.presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
-                        emptyState
-                    } else {
-                        ForEach(session.presentation.groups) { group in
-                            if group.key != "hierarchy" {
-                                groupHeader(group)
-                            }
-                            ForEach(group.rows) { row in
-                                WorkListRowView(
-                                    model: model,
-                                    session: session,
-                                    row: row,
-                                    compact: compact
-                                )
-                                .id(row.id)
-                            }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 3) {
+                diagnostics
+                if session.presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
+                    emptyState
+                } else {
+                    ForEach(session.presentation.groups) { group in
+                        if group.key != "hierarchy" {
+                            groupHeader(group)
+                        }
+                        ForEach(group.rows) { row in
+                            WorkListRowView(
+                                model: model,
+                                session: session,
+                                row: row,
+                                compact: compact
+                            )
+                            .id(row.id)
                         }
                     }
                 }
-                .padding(.horizontal, compact ? 10 : 12)
-                .padding(.vertical, 8)
             }
-            .onChange(of: session.selectedItemID) { _, selected in
-                guard let selected else { return }
-                withAnimation(.snappy(duration: 0.18)) {
-                    proxy.scrollTo(selected, anchor: .center)
-                }
-            }
-            .accessibilityIdentifier("work-hierarchy-list")
+            .scrollTargetLayout()
+            .padding(.horizontal, compact ? 10 : 12)
+            .padding(.vertical, 8)
         }
+        .modifier(WorkListScrollRestorationModifier(session: session, layout: session.query.layout))
+        .accessibilityIdentifier("work-hierarchy-list")
     }
 
     private func groupHeader(_ group: WorkItemGroup) -> some View {
