@@ -16,7 +16,7 @@ description: 定义 Kshift 的运行时边界、Rust workspace、快照、outbox
 
 # KS-ARCH Kshift 架构与同步规范
 
-> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。
+> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。统一 capability catalog 是跨适配器能力语义和暴露矩阵的 canonical manifest；protobuf 仍是 wire schema authority。
 
 ## 1. 适用范围
 
@@ -176,6 +176,19 @@ sequenceDiagram
 | --- | --- | --- |
 | gRPC/protobuf | [`kshift.proto`](../../proto/kshift/v1/kshift.proto) | `kshift.v1` |
 | GitHub integration | [GitHub Integration Contract](../contracts/github-integration-v1.md) | `1.0` |
+| Capability catalog | [`catalog.v1.json`](../../capabilities/catalog.v1.json) | `catalog.v1` |
+
+- `CAPC-001`：`capabilities/catalog.v1.json` 是 Kshift capability 的 canonical manifest，同时是版本化机器可读 snapshot。禁止再生成内容重复的第二份 capability snapshot。
+- `CAPC-002`：Capability catalog 必须通过 `schemas/capability-catalog.schema.json` 的 JSON Schema Draft 2019-09 校验。
+- `CAPC-003`：每个 capability 必须有稳定 id、`since`、summary、status、effect、auth、input/output Schema、errors、revision、recovery、exposure 和 implementation bindings。
+- `CAPC-004`：`kshift.v1` protobuf 继续是 wire RPC、message 和 field number 的权威。Capability catalog 通过 binding 引用 protobuf，不得取代或复制 wire 合同。
+- `CAPC-005`：Core API 是 server 内 shell 无关用例边界。Capability catalog 的 `core_api` binding 只记录实现映射，不得把 server 内部类型暴露给 CLI、MCP、FFI 或 UI。
+- `CAPC-006`：所有 active exposure 必须与实现 binding 一致。gRPC binding 必须由 `buf build` descriptor set 校验；适配器载荷不同时必须声明 `adapter_schemas` 并用 golden fixture 验证；MCP 工具必须有真实 dispatch；CLI active exposure 必须有显式 typed dispatch。
+- `CAPC-007`：MCP 首版必须保持只读。任何 `write` 或 `destructive` capability 的 MCP exposure 必须是 `forbidden`；开放 MCP 写能力必须建立新的 Research 并修改本 Spec。
+- `CAPC-008`：写入 capability 必须声明 idempotency 和 confirmation 语义。CLI 写命令必须要求显式确认，并保留 command/request ID、project revision 和 entity version。
+- `CAPC-009`：已知边界缺口必须使用 `known_gap` status，并记录 owner、原因和不超过 180 天的复核日期。Known-gap capability 不得声明 active Core API exposure。
+- `CAPC-010`：Capability id 发布后不得重命名。删除公开字段、改变 effect/auth/confirmation/recovery 语义或新增必填输入属于破坏性变化，必须提升 catalog major 或建立新 capability id；任何破坏性 protobuf 变化仍必须新增 package major。
+- `CAPC-011`：CLI 必须根据 catalog 做 fail-closed dispatch；未登记、未启用 CLI exposure 或 binding 缺失的 capability 不得被动态反射调用。
 
 - `CTR-001`：protobuf package 必须是 `kshift.v1`。
 - `CTR-002`：删除字段时，必须保留 field number 和 field name。
@@ -187,7 +200,7 @@ sequenceDiagram
 - `CTR-010`：单个 event 上限为 256 KiB。
 - `CTR-011`：附件缓存单项上限为 256 MiB。
 
-详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md) 和 [GitHub Integration Contract](../contracts/github-integration-v1.md)。
+详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md) 和 [Capability Catalog](../capability-catalog.md)。
 
 ## 8. 验收入口
 
@@ -195,6 +208,9 @@ sequenceDiagram
 - 协议检查：`buf lint`
 - 生成代码检查：`buf generate` 和差异检查
 - Core API 跨适配器一致性测试：纳入 `cargo test --workspace`
+- Capability catalog：`python3 scripts/check_capability_catalog.py`
+- Capability checker 负向测试：`python3 scripts/test_check_capability_catalog.py`
+- Capability Schema：`npx --yes --package ajv-cli@5 --package ajv-formats@3 ajv validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/capability-catalog.schema.json -d capabilities/catalog.v1.json`
 - client/FFI 检查：`cargo test --locked -p kshift-client -p kshift-ffi`
 - 迁移来源：[ADR-0001](../adr/0001-rust-authority-and-swiftui-host.md)、[ADR-0005](../adr/0005-revisioned-snapshot-outbox.md)、[ADR-0006](../adr/0006-grpc-protobuf-ffi.md)
 

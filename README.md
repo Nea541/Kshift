@@ -338,6 +338,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 | 待迁移未决问题 | [Open Questions](docs/decisions/open-questions.md) |
 | ADR 历史 | [ADR Index](docs/adr/README.md) |
 | 协议和 Release 合同 | [Contracts](docs/contracts/README.md) |
+| Capability catalog 和漂移门禁 | [Capability Catalog](docs/capability-catalog.md) |
 | R1 事务和同步 | [Architecture](docs/architecture.md) |
 | R1 运维和恢复 | [Operations](docs/operations.md) |
 | R1 验收证据 | [Acceptance](docs/r1-acceptance.md) |

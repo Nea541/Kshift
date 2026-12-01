@@ -920,6 +920,28 @@ mod tests {
     }
 
     #[test]
+    fn plan_report_json_flattens_the_work_report() {
+        let report = kshift_core::WorkReport {
+            source_revision: 5,
+            generated_at: "2026-12-01T04:00:00Z".to_owned(),
+            range: kshift_core::ReportRange {
+                starts_on: chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
+                ends_on: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            },
+            tasks: Vec::new(),
+            statistics: kshift_core::PlanStatistics::default(),
+        };
+        let value = serde_json::to_value(PlanReportJson {
+            report: &report,
+            html: "<html></html>".to_owned(),
+        })
+        .expect("report JSON");
+        assert_eq!(value["source_revision"], 5);
+        assert_eq!(value["html"], "<html></html>");
+        assert!(value.get("report").is_none());
+    }
+
+    #[test]
     fn panic_is_contained_at_the_boundary() {
         let status = run(|| panic!("test panic"));
         assert_eq!(status, KshiftStatus::Internal);

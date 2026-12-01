@@ -34,14 +34,15 @@ description: 提供 Kshift Active Spec、决策过程、合同和历史材料的
 | 10 | [Project Workflow](workflow.md) | 查看项目工作流权威图和文字镜像 |
 | 11 | [Traceability](spec/traceability.md) | 从 Discussion 追踪到 Active Spec |
 | 12 | [Contracts](contracts/README.md) | 实现协议、GitHub integration 和 Release 规则 |
-| 13 | [Issue Relations](governance/issue-relations.md) | 查询原生事项关系和执行审计 |
-| 14 | [Labels and Project](governance/labels-and-project.md) | 查看标签、Project 字段和迁移映射 |
-| 15 | [R0 Spec Review](reviews/2026-11-13-r0-spec-review.md) | 查看正式评审结论和证据 |
-| 16 | [Decision Register](decisions/decision-register.md) | 查看冻结的历史决策记录 |
-| 17 | [Open Questions](decisions/open-questions.md) | 查看冻结的未决问题 |
-| 18 | [ADR Index](adr/README.md) | 追溯历史决策原因 |
-| 19 | [R4/R5](r4-r5/README.md) | 运维、部署、发布和验收 |
-| 20 | [Local Build](local-build.md) | DerivedData、Debug App 和 Test Runner 的本地规则 |
+| 13 | [Capability Catalog](capability-catalog.md) | 查看 canonical capability、binding 和漂移门禁 |
+| 14 | [Issue Relations](governance/issue-relations.md) | 查询原生事项关系和执行审计 |
+| 15 | [Labels and Project](governance/labels-and-project.md) | 查看标签、Project 字段和迁移映射 |
+| 16 | [R0 Spec Review](reviews/2026-11-13-r0-spec-review.md) | 查看正式评审结论和证据 |
+| 17 | [Decision Register](decisions/decision-register.md) | 查看冻结的历史决策记录 |
+| 18 | [Open Questions](decisions/open-questions.md) | 查看冻结的未决问题 |
+| 19 | [ADR Index](adr/README.md) | 追溯历史决策原因 |
+| 20 | [R4/R5](r4-r5/README.md) | 运维、部署、发布和验收 |
+| 21 | [Local Build](local-build.md) | DerivedData、Debug App 和 Test Runner 的本地规则 |
 
 ## 状态说明
 

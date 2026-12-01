@@ -55,6 +55,16 @@ jobs:
           for file in release/*.json release/examples/*.json release/schema/*.json; do
             jq empty "$file"
           done
+      - uses: bufbuild/buf-setup-action@v1
+      - name: Check capability catalog
+        shell: bash
+        run: |
+          npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+            ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+            -s schemas/capability-catalog.schema.json \
+            -d capabilities/catalog.v1.json
+          python3 scripts/test_check_capability_catalog.py
+          python3 scripts/check_capability_catalog.py
       - name: Check pinned Rust toolchain selection
         run: |
           python3 scripts/test_rust_toolchain.py

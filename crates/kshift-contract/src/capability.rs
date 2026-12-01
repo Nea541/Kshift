@@ -1,0 +1,319 @@
+//! Canonical Kshift capability catalog.
+
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Embedded canonical catalog. The JSON file is the canonical manifest and
+/// machine-readable snapshot; this module provides typed access.
+pub const CAPABILITY_CATALOG_JSON: &str = include_str!("../../../capabilities/catalog.v1.json");
+
+static CATALOG: LazyLock<CapabilityCatalog> = LazyLock::new(|| {
+    serde_json::from_str(CAPABILITY_CATALOG_JSON)
+        .expect("embedded capability catalog must be valid JSON")
+});
+
+/// Stable capability exposure state for one adapter surface.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExposureState {
+    /// The adapter exposes the capability.
+    Active,
+    /// The adapter exposes a derived projection of another capability.
+    Derived,
+    /// The adapter is intended to expose the capability in a later slice.
+    Planned,
+    /// The adapter must reject the capability.
+    Forbidden,
+    /// The adapter does not apply to the capability.
+    NotApplicable,
+}
+
+/// Capability lifecycle status.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CapabilityStatus {
+    /// The capability is current.
+    Active,
+    /// The capability remains callable but should be replaced.
+    Deprecated,
+    /// The capability exists but violates a required Core Runtime boundary.
+    KnownGap,
+}
+
+/// Capability effect classification.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CapabilityEffect {
+    /// The capability only reads business state.
+    Read,
+    /// The capability changes business state.
+    Write,
+    /// The capability removes or irreversibly changes business state.
+    Destructive,
+}
+
+/// Exposure state for every supported adapter surface.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CapabilityExposure {
+    /// gRPC exposure.
+    pub grpc: ExposureState,
+    /// Core API exposure.
+    pub core: ExposureState,
+    /// Shared Rust client exposure.
+    pub client: ExposureState,
+    /// C ABI exposure.
+    pub ffi: ExposureState,
+    /// Headless CLI exposure.
+    pub cli: ExposureState,
+    /// MCP exposure.
+    pub mcp: ExposureState,
+    /// UI exposure across supported platforms.
+    pub ui: ExposureState,
+}
+
+/// Implementation bindings for one capability. Values remain JSON objects so
+/// the catalog can describe RPC, command, projection and local utility origins
+/// without leaking adapter-specific Rust types.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CapabilityBindings {
+    /// gRPC binding metadata.
+    pub grpc: Option<Value>,
+    /// Command variant carried by `ExecuteCommand` or `ExecutePlanDepthCommand`.
+    pub command_variant: Option<String>,
+    /// Core API binding metadata.
+    pub core_api: Option<Value>,
+    /// Shared client binding metadata.
+    pub client: Option<Value>,
+    /// C ABI symbol metadata.
+    pub ffi_symbol: Option<Value>,
+    /// MCP tool name.
+    pub mcp_tool: Option<String>,
+    /// CLI dispatch identifier.
+    pub cli_dispatch: Option<String>,
+}
+
+/// Known gap that prevents a capability from becoming fully active.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct KnownGap {
+    /// Responsible owner.
+    pub owner: String,
+    /// Why the capability remains a known gap.
+    pub reason: String,
+    /// Date by which the gap must be reviewed.
+    pub review_by: String,
+}
+
+/// One product capability and its stable contract metadata.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Capability {
+    /// Stable dotted capability identifier.
+    pub id: String,
+    /// Catalog major in which the capability was introduced.
+    pub since: u64,
+    /// Human-readable capability summary.
+    pub summary: String,
+    /// Lifecycle status.
+    pub status: CapabilityStatus,
+    /// Effect classification.
+    pub effect: CapabilityEffect,
+    /// Minimum authentication/authorization scope.
+    pub auth: String,
+    /// Input JSON Schema.
+    pub input_schema: Value,
+    /// Output JSON Schema.
+    pub output_schema: Value,
+    /// Stable business error codes.
+    pub errors: Vec<String>,
+    /// Revision and entity-version semantics.
+    pub revision: BTreeMap<String, String>,
+    /// Optional idempotency metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idempotency: Option<BTreeMap<String, String>>,
+    /// Optional confirmation metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirmation: Option<BTreeMap<String, String>>,
+    /// Recovery semantics keyed by error or condition.
+    pub recovery: BTreeMap<String, String>,
+    /// Known boundary violation, when applicable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known_gap: Option<KnownGap>,
+    /// Adapter exposure states.
+    pub exposure: CapabilityExposure,
+    /// Implementation bindings.
+    pub bindings: CapabilityBindings,
+    /// Optional adapter-specific JSON Schema overrides.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub adapter_schemas: BTreeMap<String, Value>,
+}
+
+/// Canonical capability catalog document.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CapabilityCatalog {
+    /// Catalog schema version.
+    pub schema_version: u64,
+    /// Catalog semantic major.
+    pub catalog_version: u64,
+    /// Catalog update date in ISO 8601 format.
+    pub updated: String,
+    /// Sorted capability descriptors.
+    pub capabilities: Vec<Capability>,
+}
+
+impl Capability {
+    /// Return an adapter-specific input schema when one is declared.
+    pub fn input_schema_for(&self, surface: &str) -> &Value {
+        self.adapter_schemas
+            .get(surface)
+            .and_then(|schemas| schemas.get("input_schema"))
+            .unwrap_or(&self.input_schema)
+    }
+
+    /// Return an adapter-specific output schema when one is declared.
+    pub fn output_schema_for(&self, surface: &str) -> &Value {
+        self.adapter_schemas
+            .get(surface)
+            .and_then(|schemas| schemas.get("output_schema"))
+            .unwrap_or(&self.output_schema)
+    }
+}
+
+impl CapabilityCatalog {
+    /// Find one capability by its stable id.
+    pub fn capability(&self, id: &str) -> Option<&Capability> {
+        self.capabilities
+            .iter()
+            .find(|capability| capability.id == id)
+    }
+
+    /// Iterate active capabilities.
+    pub fn active(&self) -> impl Iterator<Item = &Capability> {
+        self.capabilities
+            .iter()
+            .filter(|capability| capability.status == CapabilityStatus::Active)
+    }
+
+    /// Iterate capabilities active for MCP and return their tool names.
+    pub fn mcp_tools(&self) -> impl Iterator<Item = (&Capability, &str)> {
+        self.capabilities.iter().filter_map(|capability| {
+            let tool = capability.bindings.mcp_tool.as_deref()?;
+            (capability.status == CapabilityStatus::Active
+                && capability.exposure.mcp == ExposureState::Active)
+                .then_some((capability, tool))
+        })
+    }
+}
+
+/// Return the embedded canonical catalog.
+pub fn capability_catalog() -> &'static CapabilityCatalog {
+    &CATALOG
+}
+
+/// Return the exact canonical catalog bytes embedded in the binary.
+pub fn capability_catalog_json() -> &'static str {
+    CAPABILITY_CATALOG_JSON
+}
+
+/// Serialize the catalog in compact form with stable field ordering.
+pub fn compact_capability_catalog_json() -> String {
+    serde_json::to_string(capability_catalog())
+        .expect("capability catalog serialization must not fail")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_is_sorted_and_unique() {
+        let catalog = capability_catalog();
+        let ids = catalog
+            .capabilities
+            .iter()
+            .map(|capability| capability.id.as_str())
+            .collect::<Vec<_>>();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(ids, sorted);
+        sorted.dedup();
+        assert_eq!(ids.len(), sorted.len());
+    }
+
+    #[test]
+    fn representative_capabilities_are_present() {
+        let catalog = capability_catalog();
+        for id in [
+            "project.list",
+            "project.overview",
+            "task.search",
+            "task.get",
+            "mindmap.get",
+            "task.update",
+            "plan.snapshot",
+        ] {
+            assert!(catalog.capability(id).is_some(), "missing {id}");
+        }
+    }
+
+    #[test]
+    fn mcp_tools_are_read_only() {
+        let tools = capability_catalog()
+            .mcp_tools()
+            .map(|(_, tool)| tool)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            tools,
+            vec![
+                "get_mind_map",
+                "list_projects",
+                "get_project_overview",
+                "get_task",
+                "search_tasks"
+            ]
+        );
+        let update = capability_catalog().capability("task.update").unwrap();
+        assert_eq!(update.exposure.mcp, ExposureState::Forbidden);
+    }
+
+    #[test]
+    fn plan_writes_remain_explicit_known_gaps() {
+        let catalog = capability_catalog();
+        for id in [
+            "plan.task.set_status",
+            "plan.task.reschedule",
+            "plan.rollback",
+        ] {
+            let capability = catalog.capability(id).expect("plan write exists");
+            assert_eq!(capability.status, CapabilityStatus::KnownGap);
+            assert!(capability.known_gap.is_some());
+            assert_eq!(capability.exposure.core, ExposureState::Forbidden);
+        }
+    }
+
+    #[test]
+    fn plan_report_canonical_fixture_matches_work_report() {
+        let report: kshift_core::WorkReport = serde_json::from_str(include_str!(
+            "../../../capabilities/fixtures/plan.report.canonical.output.json"
+        ))
+        .expect("canonical report fixture should deserialize");
+        assert_eq!(report.source_revision, 5);
+        let schema = &capability_catalog()
+            .capability("plan.report")
+            .expect("plan report capability")
+            .output_schema;
+        assert!(schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| v != "html"));
+    }
+
+    #[test]
+    fn compact_json_round_trips() {
+        let compact = compact_capability_catalog_json();
+        let decoded: CapabilityCatalog = serde_json::from_str(&compact).unwrap();
+        assert_eq!(&decoded, capability_catalog());
+    }
+}

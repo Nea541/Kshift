@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use contract::capability_catalog;
 use domain::{ProjectSnapshot, Task, TaskPriority, TaskStatus};
 use kshift_core::{project_task_mind_map, DEFAULT_MIND_MAP_NODE_LIMIT, MAX_MIND_MAP_NODE_LIMIT};
 use serde::Deserialize;
@@ -345,69 +346,16 @@ where
 }
 
 fn tool_definitions() -> Vec<Value> {
-    vec![
-        json!({
-            "name": "list_projects",
-            "description": "List projects visible to the authenticated Kshift identity.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {},
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "get_project_overview",
-            "description": "Read a compact project summary without returning the full snapshot.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "project_id": {"type": "string", "format": "uuid"}
-                },
-                "required": ["project_id"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "search_tasks",
-            "description": "Search tasks in one authorized project with bounded results.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "project_id": {"type": "string", "format": "uuid"},
-                    "query": {"type": "string", "maxLength": 200},
-                    "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}
-                },
-                "required": ["project_id"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "get_task",
-            "description": "Read one task summary from an authorized project.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "project_id": {"type": "string", "format": "uuid"},
-                    "task_id": {"type": "string", "format": "uuid"}
-                },
-                "required": ["project_id", "task_id"],
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "get_mind_map",
-            "description": "Read the revision-pinned task graph as a mind-map projection.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "project_id": {"type": "string", "format": "uuid"},
-                    "node_limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 256}
-                },
-                "required": ["project_id"],
-                "additionalProperties": false
-            }
-        }),
-    ]
+    capability_catalog()
+        .mcp_tools()
+        .map(|(capability, tool_name)| {
+            json!({
+                "name": tool_name,
+                "description": capability.summary,
+                "inputSchema": capability.input_schema_for("mcp")
+            })
+        })
+        .collect()
 }
 
 fn tool_ok(value: Value) -> Value {

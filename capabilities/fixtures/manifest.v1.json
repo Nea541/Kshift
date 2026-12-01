@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "capability": "project.list",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "project.list.ffi.output.json"
+    },
+    {
+      "capability": "project.list",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "project.list.mcp.output.json"
+    },
+    {
+      "capability": "project.overview",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "project.overview.mcp.output.json"
+    },
+    {
+      "capability": "mindmap.get",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "mindmap.get.mcp.output.json"
+    },
+    {
+      "capability": "task.update",
+      "surface": "canonical",
+      "direction": "input",
+      "file": "task.update.cli.input.json"
+    },
+    {
+      "capability": "task.update",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "task.update.ffi.input.json"
+    },
+    {
+      "capability": "task.update",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "task.update.ffi.output.json"
+    },
+    {
+      "capability": "event.watch",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "event.watch.ffi.output.json"
+    },
+    {
+      "capability": "plan.report",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "plan.report.ffi.output.json"
+    },
+    {
+      "capability": "plan.report",
+      "surface": "canonical",
+      "direction": "output",
+      "file": "plan.report.canonical.output.json"
+    }
+  ]
+}

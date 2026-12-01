@@ -1,0 +1,1995 @@
+{
+  "schema_version": 1,
+  "catalog_version": 1,
+  "updated": "2026-12-01",
+  "capabilities": [
+    {
+      "id": "event.watch",
+      "since": 1,
+      "summary": "Watch ordered project change events and recover from revision gaps",
+      "status": "known_gap",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "since_revision"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "since_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "snapshot"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "change"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "reset_required"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "current_revision",
+                  "minimum_retained_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "current_revision": {
+                    "type": "integer"
+                  },
+                  "minimum_retained_revision": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "reconnecting"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "attempt",
+                  "retry_in_ms"
+                ],
+                "properties": {
+                  "attempt": {
+                    "type": "integer"
+                  },
+                  "retry_in_ms": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "error"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "reset_required"
+      ],
+      "revision": {
+        "project": "input_and_output",
+        "entity": "none"
+      },
+      "recovery": {
+        "reset_required": "refetch_snapshot",
+        "unavailable": "retry"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "WatchProjectChanges bypasses the CoreApi trait",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "WatchProjectChanges"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "watch_project"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_watch_project"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "mindmap.get",
+      "since": 1,
+      "summary": "Read the revision-pinned task graph as a bounded mind-map projection",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "node_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 256
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "revision",
+          "generated_at",
+          "nodes",
+          "edges",
+          "total_nodes",
+          "truncated"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nodes": {
+            "type": "array"
+          },
+          "edges": {
+            "type": "array"
+          },
+          "total_nodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "planned",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "mind_map"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": "get_mind_map",
+        "cli_dispatch": "mindmap.get"
+      }
+    },
+    {
+      "id": "plan.report",
+      "since": 1,
+      "summary": "Build one revision-pinned plan-depth work report",
+      "status": "known_gap",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "starts_on",
+          "ends_on",
+          "today"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "source_revision",
+          "generated_at",
+          "range",
+          "tasks",
+          "statistics"
+        ],
+        "properties": {
+          "source_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "range": {
+            "type": "object",
+            "required": [
+              "starts_on",
+              "ends_on"
+            ],
+            "properties": {
+              "starts_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "ends_on": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "additionalProperties": false
+          },
+          "tasks": {
+            "type": "array"
+          },
+          "statistics": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "report_source",
+        "entity": "none"
+      },
+      "recovery": {
+        "unavailable": "retry",
+        "permission_denied": "request_access"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "GetPlanDepthReport bypasses the CoreApi trait",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetPlanDepthReport"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "get_plan_depth_report"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_plan_depth_report"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "ffi": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "source_revision",
+              "generated_at",
+              "range",
+              "tasks",
+              "statistics",
+              "html"
+            ],
+            "properties": {
+              "source_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "generated_at": {
+                "type": "string"
+              },
+              "range": {
+                "type": "object",
+                "required": [
+                  "starts_on",
+                  "ends_on"
+                ],
+                "properties": {
+                  "starts_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "ends_on": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "tasks": {
+                "type": "array"
+              },
+              "statistics": {
+                "type": "object"
+              },
+              "html": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "id": "plan.rollback",
+      "since": 1,
+      "summary": "Restore one retained plan revision as a new revision",
+      "status": "known_gap",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "project_id",
+          "expected_revision",
+          "command"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "rollback"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "target_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "target_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "actor_role"
+        ],
+        "properties": {
+          "snapshot": {
+            "type": "object"
+          },
+          "actor_role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "required_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "request_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "ExecutePlanDepthCommand bypasses CoreApi and the change_event outbox",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "forbidden",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecutePlanDepthCommand"
+        },
+        "command_variant": "rollback",
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "execute_plan_depth_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_plan_depth_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "plan.snapshot",
+      "since": 1,
+      "summary": "Read one revisioned plan-depth snapshot and caller role",
+      "status": "known_gap",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "actor_role"
+        ],
+        "properties": {
+          "snapshot": {
+            "type": "object"
+          },
+          "actor_role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "GetPlanDepthSnapshot bypasses the CoreApi trait",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetPlanDepthSnapshot"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "get_plan_depth_snapshot"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_plan_depth_snapshot"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "plan.task.reschedule",
+      "since": 1,
+      "summary": "Reschedule one plan task and append a reschedule event",
+      "status": "known_gap",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "project_id",
+          "expected_revision",
+          "command"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "reschedule_task"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "task_id",
+                  "expected_version",
+                  "starts_on",
+                  "due_on",
+                  "reason"
+                ],
+                "properties": {
+                  "task_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "starts_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "due_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "actor_role"
+        ],
+        "properties": {
+          "snapshot": {
+            "type": "object"
+          },
+          "actor_role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "required_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "request_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "ExecutePlanDepthCommand bypasses CoreApi and the change_event outbox",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "forbidden",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecutePlanDepthCommand"
+        },
+        "command_variant": "reschedule_task",
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "execute_plan_depth_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_plan_depth_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "plan.task.set_status",
+      "since": 1,
+      "summary": "Set one plan task status with optimistic concurrency",
+      "status": "known_gap",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "project_id",
+          "expected_revision",
+          "command"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "set_task_status"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "task_id",
+                  "status",
+                  "expected_version"
+                ],
+                "properties": {
+                  "task_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "actor_role"
+        ],
+        "properties": {
+          "snapshot": {
+            "type": "object"
+          },
+          "actor_role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "required_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "request_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot"
+      },
+      "known_gap": {
+        "owner": "@wyz541",
+        "reason": "ExecutePlanDepthCommand bypasses CoreApi and the change_event outbox",
+        "review_by": "2027-03-01"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "forbidden",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecutePlanDepthCommand"
+        },
+        "command_variant": "set_task_status",
+        "core_api": {
+          "method": null,
+          "known_gap": true
+        },
+        "client": {
+          "method": "execute_plan_depth_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_plan_depth_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "project.list",
+      "since": 1,
+      "summary": "List projects visible to the authenticated identity",
+      "status": "active",
+      "effect": "read",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "time_zone",
+            "current_revision"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            },
+            "time_zone": {
+              "type": "string"
+            },
+            "current_revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "unavailable": "retry",
+        "deadline_exceeded": "retry_with_larger_deadline"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "planned",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListProjects"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "list_projects"
+        },
+        "client": {
+          "method": "list_projects"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_projects"
+        },
+        "mcp_tool": "list_projects",
+        "cli_dispatch": "project.list"
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "projects",
+              "total",
+              "truncated"
+            ],
+            "properties": {
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "time_zone",
+                    "current_revision"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "time_zone": {
+                      "type": "string"
+                    },
+                    "current_revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "id": "project.overview",
+      "since": 1,
+      "summary": "Read one compact project overview",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project",
+          "revision",
+          "generated_at",
+          "member_count",
+          "task_count",
+          "status_counts",
+          "priority_counts"
+        ],
+        "properties": {
+          "project": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "time_zone",
+              "current_revision"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "time_zone": {
+                "type": "string"
+              },
+              "current_revision": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "task_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "priority_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "planned",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "project_overview"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": "get_project_overview",
+        "cli_dispatch": "project.overview"
+      }
+    },
+    {
+      "id": "project.snapshot",
+      "since": 1,
+      "summary": "Read one revisioned project snapshot visible to the authenticated identity",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project",
+          "members",
+          "tasks",
+          "generated_at"
+        ],
+        "properties": {
+          "project": {
+            "type": "object"
+          },
+          "members": {
+            "type": "array"
+          },
+          "tasks": {
+            "type": "array"
+          },
+          "audit": {
+            "type": "array"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "reset_required": "refetch_snapshot",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot"
+        },
+        "client": {
+          "method": "get_snapshot"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_snapshot"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "task.get",
+      "since": 1,
+      "summary": "Read one task summary from an authorized project",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "task_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "planned_on": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "not_found": "refresh_snapshot"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "planned",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "task_summary"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": "get_task",
+        "cli_dispatch": "task.get"
+      }
+    },
+    {
+      "id": "task.search",
+      "since": 1,
+      "summary": "Search tasks in one authorized project with bounded results",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "revision",
+          "query",
+          "tasks",
+          "total_matches",
+          "truncated"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "query": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "total_matches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "planned",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "task_search"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": "search_tasks",
+        "cli_dispatch": "task.search"
+      }
+    },
+    {
+      "id": "task.update",
+      "since": 1,
+      "summary": "Update one task with optimistic concurrency",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "task_id",
+          "expected_entity_version",
+          "patch"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_entity_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description_markdown": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "priority": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "assignee_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "planned_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "starts_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "due_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "parent_task_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dependency_task_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "optional_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "required"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot",
+        "unauthenticated": "reauthenticate",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "planned",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "update_task",
+        "core_api": {
+          "method": "execute_command",
+          "command": "update_task"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": "task.update"
+      },
+      "adapter_schemas": {
+        "ffi": {
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "project_id",
+              "command"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_project_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "command": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "update_task"
+                  },
+                  "value": {
+                    "type": "object",
+                    "required": [
+                      "task_id",
+                      "expected_entity_version"
+                    ],
+                    "properties": {
+                      "task_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "expected_entity_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description_markdown": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "priority": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assignee_ids": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "planned_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "starts_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "due_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "tags": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "parent_task_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dependency_task_ids": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "command_id",
+              "revision",
+              "event"
+            ],
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "event": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "source_revision": 5,
+  "generated_at": "2026-12-01T04:00:00Z",
+  "range": {
+    "starts_on": "2026-12-01",
+    "ends_on": "2026-12-07"
+  },
+  "tasks": [],
+  "statistics": {
+    "task_count": 0,
+    "completed_count": 0,
+    "overdue_count": 0,
+    "cross_day_count": 0,
+    "total_estimate_minutes": 0,
+    "by_status": {},
+    "by_priority": {},
+    "by_assignee": {}
+  },
+  "html": "<html><body>report</body></html>"
+}

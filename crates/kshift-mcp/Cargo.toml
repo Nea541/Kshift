@@ -18,6 +18,7 @@ path = "src/main.rs"
 [dependencies]
 anyhow.workspace = true
 async-trait.workspace = true
+contract.workspace = true
 domain.workspace = true
 kshift-client = { path = "../kshift-client" }
 kshift-core.workspace = true
