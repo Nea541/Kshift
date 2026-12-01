@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 class WindowsDesktopEvidence {
     static [string]$scenario
     static [int]$modeWidth = 1024
+    static [int]$topologyProbes
     static [int]$scale = 100
     static [int]$clientWidth
     static [int]$clientHeight
@@ -17,10 +18,16 @@ class WindowsDesktopEvidence {
     static [string]$tracePath
 
     static [void] Trace([string]$event) { [IO.File]::AppendAllText([WindowsDesktopEvidence]::tracePath, "$event`n") }
-    static [int] LogicalMonitorCount() { return $(if ([WindowsDesktopEvidence]::scenario -eq 'multi-monitor') { 2 } else { 1 }) }
+    static [int] LogicalMonitorCount() {
+        if ([WindowsDesktopEvidence]::scenario -eq 'multi-monitor' -or
+            ([WindowsDesktopEvidence]::scenario -eq 'topology-before-write' -and [WindowsDesktopEvidence]::topologyProbes -gt 0)) { return 2 }
+        return 1
+    }
     static [int] ActiveDisplayPathCount() {
         if ([WindowsDesktopEvidence]::scenario -eq 'unknown-topology') { throw 'fixture topology query failed' }
-        if ([WindowsDesktopEvidence]::scenario -in @('multi-monitor', 'cloned-monitor')) { return 2 }
+        [WindowsDesktopEvidence]::topologyProbes++
+        if ([WindowsDesktopEvidence]::scenario -in @('multi-monitor', 'cloned-monitor') -or
+            ([WindowsDesktopEvidence]::scenario -eq 'topology-before-write' -and [WindowsDesktopEvidence]::topologyProbes -gt 1)) { return 2 }
         return 1
     }
     static [bool] IsUserInteractive() { return $true }
@@ -81,6 +88,9 @@ function Import-Module([string]$Name, [string]$Scope) {
 function Save-ClientFrame($Client, [string]$Path) {
     [WindowsDesktopEvidence]::Trace("frame:$([IO.Path]::GetFileName($Path))")
     'Fake screen bytes (test fixture, not visual evidence)' | Set-Content -LiteralPath $Path
+    if ([WindowsDesktopEvidence]::editor -and $Scenario -eq 'size-drift-after-copy') {
+        [WindowsDesktopEvidence]::clientWidth--
+    }
     return 24
 }
 function Select-WindowsDesktopScale([int]$Percent, [scriptblock]$AssertSingleDisplay) {

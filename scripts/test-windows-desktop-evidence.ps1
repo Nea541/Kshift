@@ -30,8 +30,10 @@ try {
         'missing-window' = 'Missing qualified 100% frames: editor'
         'wrong-size' = 'Missing qualified 100% frames: editor'
         'wrong-dpi' = 'Missing qualified 100% frames: editor'
+        'size-drift-after-copy' = 'Missing qualified 100% frames: editor'
         'multi-monitor' = 'requires exactly one active display'
         'cloned-monitor' = 'requires exactly one active display'
+        'topology-before-write' = 'requires exactly one active display'
         'unknown-topology' = 'fixture topology query failed'
         'restore-api-error' = 'ChangeDisplaySettings returned -1'
         'restore-mode-mismatch' = 'Restore readback mismatch: widthPx'
@@ -54,10 +56,15 @@ try {
                 throw 'The persisted report is not in the hash manifest'
             }
             $tracePath = "$directory.trace"
-            if ($scenario -in @('multi-monitor', 'cloned-monitor', 'unknown-topology')) {
+            if ($scenario -in @('multi-monitor', 'cloned-monitor', 'unknown-topology', 'topology-before-write')) {
                 if (Test-Path -LiteralPath $tracePath) { throw 'Unsafe topology attempted a display change or app launch' }
                 Assert-Equals 0 $report.captures.Count 'No captures attempted'
-                Assert-Equals 'not-attempted' $report.displayRestoration.status 'No restoration writes attempted'
+                if ($scenario -eq 'topology-before-write') {
+                    Assert-Equals 'failed' $report.displayRestoration.status 'Restoration refused unsafe topology'
+                    if (($report.displayRestoration.errors -join '; ') -notlike '*Restore topology:*') { throw 'Restore refusal not in report' }
+                } else {
+                    Assert-Equals 'not-attempted' $report.displayRestoration.status 'No restoration writes attempted'
+                }
                 Assert-Equals 'failed' $report.baseline.status 'Baseline refused'
                 if ($report.error -notlike "*$expectedError*") { throw 'Unsafe topology reason missing from report' }
                 if ($scenario -ne 'unknown-topology') {
@@ -76,15 +83,16 @@ try {
             Assert-Equals 'mode:1440' $trace[0] 'Display mode was changed'
             if ('mode:1024' -cnotin $trace) { throw 'No attempt to restore the original display mode' }
             Assert-Equals 'not-obtained' $report.optional150.status 'No optional evidence claimed'
-            if ($scenario -in @('missing-editor-marker', 'missing-window', 'wrong-size', 'wrong-dpi')) {
+            if ($scenario -in @('missing-editor-marker', 'missing-window', 'wrong-size', 'wrong-dpi', 'size-drift-after-copy')) {
                 Assert-Equals 'editor' ($report.baseline.missing -join ',') 'Editor is required and cannot be credited'
                 Assert-Equals 'failed' $report.baseline.status 'Baseline 4/5 is fatal'
                 Assert-Equals 'board,calendar,schedule,table' ($published -join ',') 'Other views still qualified'
                 Assert-Equals 4 $frames.Count 'Exactly four baseline files'
                 $editor = $baseline | Where-Object view -eq editor
-                $expectedFrameError = if ($scenario -like 'wrong-*') { 'Expected 100%, 96 DPI and 1280x800 DIPs' } else { 'No visible client window' }
+                $expectedFrameError = if ($scenario -in @('wrong-size', 'wrong-dpi', 'size-drift-after-copy')) { 'Expected 100%, 96 DPI and 1280x800 DIPs' } else { 'No visible client window' }
                 if ($editor.error -notlike "*$expectedFrameError*") { throw "Unexpected editor error: $($editor.error)" }
-                if ('frame:editor-100pct.partial' -cin $trace) { throw 'Invalid editor was copied from the desktop' }
+                Assert-Equals ($scenario -eq 'size-drift-after-copy') ('frame:editor-100pct.partial' -cin $trace) 'Only post-copy geometry drift may start a copy'
+                if (Test-Path -LiteralPath (Join-Path $directory 'editor-100pct.partial')) { throw 'Rejected partial editor image was not removed' }
                 if ('scale:150' -cin $trace) { throw 'Optional capture attempted after a failed baseline' }
             } else {
                 Assert-Equals 'captured' $report.baseline.status 'Baseline passed independently of restoration and optional capture'
@@ -112,3 +120,7 @@ try {
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force
 }
+
+# GitHub's pwsh wrapper propagates $LASTEXITCODE; it must not inherit the
+# final child's deliberately nonzero exit code after all assertions pass.
+exit 0
