@@ -162,6 +162,8 @@ def verify_observations(scratch):
     }
     if "control" in read(scratch / "r3-fixture.json"):
         expected["dark"].add("ios-r3-unknown-visible")
+    if (scratch / "stale/competing.json").is_file():
+        expected["stale"] = {"ios-r3-prediction", "ios-r3-linked-preview", "ios-r3-stale-ax", "ios-r3-stale-conflict"}
     for step, names in expected.items():
         directory = scratch / step / "attachments"
         archived = not directory.is_dir()
@@ -178,7 +180,8 @@ def verify_observations(scratch):
         require(len(attachments) == len(files) and files.keys() == names, f"{step}: missing/extra evidence")
         for name, path in files.items():
             if name.endswith("-ax"):
-                require("预计延期" in path.read_text(encoding="utf-8"), f"{step}: missing prediction AX text")
+                label = "项目或预览已变化。请刷新后重新预览并确认。" if step == "stale" else "预计延期"
+                require(label in path.read_text(encoding="utf-8"), f"{step}: missing AX text {label}")
             else:
                 screenshot(path)
     print("iOS attachments verified (single, linked, dark, XXXL)")
@@ -212,17 +215,29 @@ def verify_macos_observations(scratch):
 
 
 def verify_gui_stale(scratch):
-    before = read(scratch / "between/checkpoint.json")
+    fixture = read(scratch / "r3-fixture.json")
+    ios = (scratch / "stale/competing.json").is_file()
+    before = read(scratch / ("stale/competing.json" if ios else "between/checkpoint.json"))
     after = read(scratch / "stale/checkpoint.json")
     receipt = read(scratch / "stale/gui.json")
     require(receipt["code"] == "conflict" and receipt["preview_revision"] + 1
             == receipt["refreshed_revision"] == before["revision"], "GUI did not refresh stale preview")
     for field in ("project_id", "revision", "plain", "audit", "plan"):
         require(before[field] == after[field], f"stale GUI confirmation changed {field}")
-    conflict = read(scratch / "stale/macos-r3-conflict-ax.json")
-    require(any(row.get("AXValue") == "项目或预览已变化。请刷新后重新预览并确认。" for row in conflict),
-            "GUI did not present the refreshed stale-preview conflict")
-    print("macOS GUI confirmed a stale preview, observed conflict and refreshed; snapshots and audit unchanged")
+    if ios:
+        verify_observations(scratch)
+        prior = read(scratch / "after/checkpoint.json")
+        control = fixture["control"]
+        before_tasks = {x["id"]: projection(x) for x in before["plain"]}
+        prior_tasks = {x["id"]: projection(x) for x in prior["plain"]}
+        require(before["revision"] == prior["revision"] + 1 and before["competing"]["revision"] == before["revision"]
+                and before_tasks.pop(control) == dict(prior_tasks.pop(control), status="done", version=4)
+                and before_tasks == prior_tasks, "competing write was not isolated to the fixture control task")
+    else:
+        conflict = read(scratch / "stale/macos-r3-conflict-ax.json")
+        require(any(row.get("AXValue") == "项目或预览已变化。请刷新后重新预览并确认。" for row in conflict),
+                "GUI did not present the refreshed stale-preview conflict")
+    print(f"{'iOS' if ios else 'macOS'} GUI confirmed a stale preview, observed conflict and refreshed; snapshots and audit unchanged")
 
 
 def verify_outbox(scratch):
@@ -231,7 +246,11 @@ def verify_outbox(scratch):
     seed = fixture["revision"]
     require([value[x] for x in ("stale_audit", "stale_result", "stale_outbox")] == [0, 0, 0],
             "stale preview left durable partial writes")
-    require([x["revision"] for x in value["outbox"]] == list(range(1, seed + 5)), "outbox revision gap/extra commit")
+    competing_path = scratch / "stale/competing.json"
+    count = seed + (5 if competing_path.is_file() else 4)
+    require([x["revision"] for x in value["outbox"]] == list(range(1, count + 1)), "outbox revision gap/extra commit")
+    if competing_path.is_file():
+        require(value["outbox"][-1] == read(competing_path)["competing"], "competing write is missing from outbox")
     for stage, offset in (("between", 2), ("after", 4)):
         if "control" in fixture:
             receipt = read(scratch / stage / "gui.json")
@@ -256,7 +275,10 @@ if __name__ == "__main__":
                 if (out / "stale/gui.json").exists():
                     verify_gui_stale(out)
             else:
-                verify_observations(out)
+                if (out / "stale/competing.json").exists():
+                    verify_gui_stale(out)
+                else:
+                    verify_observations(out)
     elif sys.argv[1] == "--observations":
         verify_observations(Path(sys.argv[2]))
     elif sys.argv[1] == "--macos-observations":

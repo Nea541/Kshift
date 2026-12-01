@@ -204,6 +204,25 @@ final class KshiftPlanDepthUITests: XCTestCase {
         attachScreenshot(app, name: "ios-r3-linked-preview")
         let confirm = app.buttons["plan-depth-confirm-linked"]
         if !confirm.isHittable { app.swipeUp() }
+        if mode == "stale" {
+            let endpoint = try XCTUnwrap(env["KSHIFT_R3_LIVE_RENDEZVOUS"])
+            let url = try XCTUnwrap(URL(string: endpoint))
+            let ready = XCTestExpectation(description: "Competing ordinary write committed")
+            var request = URLRequest(url: url, timeoutInterval: 20)
+            request.httpMethod = "POST"
+            URLSession.shared.dataTask(with: request) { _, response, error in
+                if error == nil && (response as? HTTPURLResponse)?.statusCode == 204 { ready.fulfill() }
+            }.resume()
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 22), .completed)
+            XCTAssertTrue(heading.exists, app.debugDescription)
+            confirm.tap()
+            let conflict = app.staticTexts["项目或预览已变化。请刷新后重新预览并确认。"].firstMatch
+            XCTAssertTrue(conflict.waitForExistence(timeout: 12), app.debugDescription)
+            XCTAssertFalse(heading.exists, app.debugDescription)
+            attachAX(app, name: "ios-r3-stale-ax")
+            attachScreenshot(app, name: "ios-r3-stale-conflict")
+            return
+        }
         confirm.tap()
         XCTAssertTrue(rootRow.waitForExistence(timeout: 10), app.debugDescription)
         let factualDelay = env["KSHIFT_R3_LIVE_FACTUAL_DELAY"] ?? "1"

@@ -43,6 +43,7 @@ server_log="$scratch/server.log"
 server_pid=""
 watch_pid=""
 gui_pid=""
+rendezvous_pid=""
 database_created=0
 port="${KSHIFT_LIVE_UI_PORT:-$(python3 - <<'PY'
 import socket
@@ -54,6 +55,10 @@ PY
 endpoint="https://localhost:$port"
 
 cleanup() {
+  if [[ -n "$rendezvous_pid" ]]; then
+    kill "$rendezvous_pid" 2>/dev/null || true
+    wait "$rendezvous_pid" 2>/dev/null || true
+  fi
   if [[ -n "$watch_pid" ]]; then
     kill -CONT "$watch_pid" 2>/dev/null || true
     kill "$watch_pid" 2>/dev/null || true

@@ -108,14 +108,15 @@ public final class KshiftPlanDepthFeatureModel {
     func recordLiveStalePreview(reason: String, preview: KshiftLinkedPreview, commandID: UUID) {
         let environment = ProcessInfo.processInfo.environment
         guard reason == environment["KSHIFT_R3_LIVE_REASON"],
-              let path = environment["KSHIFT_R3_LIVE_RECEIPT"], path.hasPrefix("/"),
+              let path = environment["KSHIFT_R3_LIVE_RECEIPT"], !path.isEmpty,
               phase == .loaded, let snapshot, snapshot.revision > preview.sourceRevision else { return }
         let result: [String: Any] = ["command_id": commandID.uuidString.lowercased(),
                                      "code": "conflict", "preview_revision": preview.sourceRevision,
                                      "refreshed_revision": snapshot.revision]
         do {
             try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
-                .write(to: URL(fileURLWithPath: path), options: .atomic)
+                .write(to: path.hasPrefix("/") ? URL(fileURLWithPath: path)
+                    : FileManager.default.temporaryDirectory.appendingPathComponent(path), options: .atomic)
         } catch { print("Cannot record R3 GUI conflict: \(error.localizedDescription)") }
     }
 

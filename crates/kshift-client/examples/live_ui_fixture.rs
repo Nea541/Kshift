@@ -389,6 +389,43 @@ async fn probe_r3(
         .iter()
         .find(|task| task.id == child)
         .ok_or("missing child")?;
+    let mut competing = None;
+    if stage == "ios-competing" {
+        let control: Uuid = field("control")?.parse()?;
+        let task = before
+            .tasks
+            .iter()
+            .find(|task| task.id == control)
+            .ok_or("missing control task")?;
+        assert_eq!(
+            revision,
+            fixture["revision"]
+                .as_u64()
+                .ok_or("missing seed revision")?
+                + 4
+        );
+        assert_eq!(task.status, TaskStatus::Todo);
+        let result = client
+            .execute_command(
+                &envelope(
+                    project,
+                    Some(revision),
+                    Command::UpdateTask {
+                        task_id: control,
+                        expected_entity_version: task.version,
+                        patch: TaskPatch {
+                            status: Maybe::Value(TaskStatus::Done),
+                            ..Default::default()
+                        },
+                    },
+                ),
+                None,
+                cancel,
+            )
+            .await?;
+        assert_eq!(result.revision, revision + 1);
+        competing = Some(json!({"revision": result.revision, "command_id": result.command_id}));
+    }
     let mut stale = None;
     if stage == "between" {
         let prior_plan = client
@@ -458,7 +495,7 @@ async fn probe_r3(
     println!(
         "{}",
         json!({"stage": stage, "project_id": project, "revision": plain.project.current_revision,
-        "plain": plain.tasks, "audit": plain.audit, "plan": plan, "stale": stale, "prediction": prediction})
+        "plain": plain.tasks, "audit": plain.audit, "plan": plan, "stale": stale, "prediction": prediction, "competing": competing})
     );
     Ok(())
 }

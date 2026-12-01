@@ -9,6 +9,7 @@ r3_ios_step() {
     TEST_RUNNER_KSHIFT_R3_LIVE_PHASE="$phase" TEST_RUNNER_KSHIFT_R3_LIVE_REASON="Live R3 $step" \
     TEST_RUNNER_KSHIFT_R3_LIVE_RECEIPT="$receipt" TEST_RUNNER_KSHIFT_R3_LIVE_FACTUAL_DELAY="$delay" \
     TEST_RUNNER_KSHIFT_R3_LIVE_LARGE_TEXT="$large" TEST_RUNNER_KSHIFT_R3_LIVE_UNKNOWN_ID="$r3_unknown" \
+    TEST_RUNNER_KSHIFT_R3_LIVE_RENDEZVOUS="${r3_rendezvous:-}" \
     TEST_RUNNER_KSHIFT_R3_LIVE_CONTROL_ID="$r3_control" TEST_RUNNER_KSHIFT_E2E_GUI_TASK="D Ordinary control" \
     TEST_RUNNER_KSHIFT_E2E_GUI_RECEIPT="$receipt" TEST_RUNNER_KSHIFT_NOW="${r3_control_day}T12:00:00Z" \
     xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug \
@@ -156,6 +157,24 @@ run_live_r3_scenario() {
     xcrun simctl ui "$r3_sim" appearance light
     r3_ios_step xxxl observe 2 1
     python3 "$root/scripts/check-live-r3.py" --observations "$scratch"
+    local ios_stale="$scratch/stale" r3_rendezvous
+    mkdir -p "$ios_stale"
+    env "${p0_env[@]}" KSHIFT_R3_STAGE=ios-competing python3 "$root/scripts/live-r3-rendezvous.py" \
+      "$ios_stale" "$scratch/r3-fixture.json" "$root/target/debug/examples/live_ui_fixture" \
+      >"$ios_stale/rendezvous.log" 2>&1 &
+    rendezvous_pid=$!
+    for _ in {1..50}; do
+      if [[ -s "$ios_stale/rendezvous.url" ]]; then break; fi
+      sleep 0.1
+    done
+    r3_rendezvous="$(cat "$ios_stale/rendezvous.url")"
+    r3_ios_step stale stale 2
+    wait "$rendezvous_pid"
+    rendezvous_pid=""
+    rm "$ios_stale/rendezvous.url"
+    env "${p0_env[@]}" KSHIFT_R3_STAGE=stale "$root/target/debug/examples/live_ui_fixture" \
+      --r3-probe "$scratch/r3-fixture.json" >"$ios_stale/checkpoint.json"
+    python3 "$root/scripts/check-live-r3.py" --gui-stale "$scratch"
   else
     r3_macos_step dark observe
     r3_macos_step large observe
