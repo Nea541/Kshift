@@ -1,0 +1,136 @@
+scratch=/Users/wyz/workspace/scratch/kshift-live-ui-e2e-192-r3/20261202-013200-20849
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+{
+  "display_name": "Mia Chen",
+  "id": "11111111-1111-4111-8111-111111111111",
+  "is_active": true,
+  "is_admin": true
+}
+{
+  "display_name": "Noah Li",
+  "id": "22222222-2222-4222-8222-222222222222",
+  "is_active": true,
+  "is_admin": false
+}
+{"actor_id":"11111111-1111-4111-8111-111111111111","child":"68889398-2baf-4705-a9b7-0a5e6ba4cf1f","due_on":"2026-11-28","project_id":"55555555-6666-4777-8888-999999999999","revision":4,"root":"18a92f3e-3372-47a0-b09c-b2ebc9b9a678","starts_on":"2026-11-26","unknown":"fa54097b-4947-4566-9ab4-3b22563cbc10"}
+{
+  "result": "passed",
+  "stage": "seed",
+  "revision": 4,
+  "affected_fixture_tasks": [
+    {
+      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "title": "A Root",
+      "status": "todo",
+      "version": 1,
+      "starts_on": "2026-11-26",
+      "due_on": "2026-11-28"
+    },
+    {
+      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "title": "B Child",
+      "status": "todo",
+      "version": 1,
+      "starts_on": "2026-11-26",
+      "due_on": "2026-11-28"
+    }
+  ]
+}
+macOS R3 committed single through AX
+{
+  "result": "passed",
+  "stage": "single",
+  "revision": 5,
+  "affected_fixture_tasks": [
+    {
+      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "title": "A Root",
+      "status": "todo",
+      "version": 2,
+      "starts_on": "2026-11-27",
+      "due_on": "2026-11-29"
+    },
+    {
+      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "title": "B Child",
+      "status": "todo",
+      "version": 1,
+      "starts_on": "2026-11-26",
+      "due_on": "2026-11-28"
+    }
+  ]
+}
+{
+  "result": "passed",
+  "stage": "between",
+  "revision": 6,
+  "affected_fixture_tasks": [
+    {
+      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "title": "A Root",
+      "status": "todo",
+      "version": 2,
+      "starts_on": "2026-11-27",
+      "due_on": "2026-11-29"
+    },
+    {
+      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "title": "B Child",
+      "status": "blocked",
+      "version": 2,
+      "starts_on": "2026-11-26",
+      "due_on": "2026-11-28"
+    }
+  ]
+}
+macOS R3 committed linked through AX
+{
+  "result": "passed",
+  "stage": "linked",
+  "revision": 7,
+  "affected_fixture_tasks": [
+    {
+      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "title": "A Root",
+      "status": "todo",
+      "version": 3,
+      "starts_on": "2026-11-28",
+      "due_on": "2026-11-30"
+    },
+    {
+      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "title": "B Child",
+      "status": "blocked",
+      "version": 3,
+      "starts_on": "2026-11-27",
+      "due_on": "2026-11-29"
+    }
+  ]
+}
+{
+  "result": "passed",
+  "stage": "after",
+  "revision": 8,
+  "affected_fixture_tasks": [
+    {
+      "id": "18a92f3e-3372-47a0-b09c-b2ebc9b9a678",
+      "title": "A Root",
+      "status": "todo",
+      "version": 3,
+      "starts_on": "2026-11-28",
+      "due_on": "2026-11-30"
+    },
+    {
+      "id": "68889398-2baf-4705-a9b7-0a5e6ba4cf1f",
+      "title": "B Child",
+      "status": "in_progress",
+      "version": 4,
+      "starts_on": "2026-11-27",
+      "due_on": "2026-11-29"
+    }
+  ]
+}
+macOS AX verified (preview, factual delay, estimate, unknown)
+Stale commands left no result/audit/outbox; outbox revisions are continuous
+macos R3 live checkpoints passed. Evidence: /Users/wyz/workspace/scratch/kshift-live-ui-e2e-192-r3/20261202-013200-20849

@@ -62,3 +62,7 @@ description: 记录普通 GUI 写入到独立只读 MCP 的真实进程基线，
 | `KSHIFT_LIVE_UI_SKIP_CAPTURE=1 ./scripts/run-live-ui-e2e.sh p0` | 早期基线 `003afb5` 的原入口回归通过：macOS 两个 live Swift 测试（[报告](legacy-macos-p0.json)）、iOS 一个 live hosted 测试和两个 XCUITest。此项单独跳过旧截图导出；本目录截图来自 `mcp` 入口 |
 | `./scripts/check-r0.sh` | 通过；可选 Mermaid 提取器未配置 |
 | `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 192` | 通过；0 错误、0 警告；#192 仍阻挡 #193 |
+
+## #189 合入后的 R3 扩展
+
+本页主体保留普通写入的历史证据。完整的当前 R3 用例、复跑命令、同 revision 的任务对照、日志及明暗/XXXL 证据见 [R3 GUI → 独立 MCP](r3/README.md)。
