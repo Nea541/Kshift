@@ -12,10 +12,14 @@ pub fn spawn(pool: PgPool, shutdown: CancellationToken) -> tokio::task::JoinHand
                 _ = shutdown.cancelled() => return,
                 _ = interval.tick() => {
                     match cleanup(&pool).await {
-                        Ok((events, commands)) if events > 0 || commands > 0 => {
+                        Ok(counts) if counts.total() > 0 => {
                             tracing::info!(
-                                expired_events = events,
-                                expired_commands = commands,
+                                expired_events = counts.events,
+                                expired_commands = counts.commands,
+                                expired_github_events = counts.github_events,
+                                expired_github_deliveries = counts.github_deliveries,
+                                expired_github_runs = counts.github_runs,
+                                expired_github_sources = counts.github_sources,
                                 "expired synchronization history removed"
                             );
                         }
@@ -30,7 +34,27 @@ pub fn spawn(pool: PgPool, shutdown: CancellationToken) -> tokio::task::JoinHand
     })
 }
 
-async fn cleanup(pool: &PgPool) -> anyhow::Result<(u64, u64)> {
+struct CleanupCounts {
+    events: u64,
+    commands: u64,
+    github_events: u64,
+    github_deliveries: u64,
+    github_runs: u64,
+    github_sources: u64,
+}
+
+impl CleanupCounts {
+    fn total(&self) -> u64 {
+        self.events
+            + self.commands
+            + self.github_events
+            + self.github_deliveries
+            + self.github_runs
+            + self.github_sources
+    }
+}
+
+async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
     let mut tx = pool.begin().await?;
     let events = sqlx::query("DELETE FROM kshift.change_event WHERE expires_at <= now()")
         .execute(&mut *tx)
@@ -40,6 +64,42 @@ async fn cleanup(pool: &PgPool) -> anyhow::Result<(u64, u64)> {
         .execute(&mut *tx)
         .await?
         .rows_affected();
+    let github_events =
+        sqlx::query("DELETE FROM kshift.github_projection_event WHERE expires_at <= now()")
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+    let github_deliveries = sqlx::query(
+        "DELETE FROM kshift.github_delivery WHERE processed_at < now() - interval '30 days' OR (processed_at IS NULL AND received_at < now() - interval '30 days')",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    let github_runs = sqlx::query(
+        "DELETE FROM kshift.github_sync_run WHERE finished_at < now() - interval '30 days'",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    let github_sources = sqlx::query(
+        "DELETE FROM kshift.github_source_document d USING kshift.github_external_object o, kshift.github_project_binding b WHERE d.object_id = o.id AND o.binding_id = b.id AND b.state = 'disabled' AND d.fetched_at < now() - interval '30 days'",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected()
+        + sqlx::query(
+            "DELETE FROM kshift.github_source_comment c USING kshift.github_project_binding b WHERE c.binding_id = b.id AND b.state = 'disabled' AND c.fetched_at < now() - interval '30 days'",
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
     tx.commit().await?;
-    Ok((events, commands))
+    Ok(CleanupCounts {
+        events,
+        commands,
+        github_events,
+        github_deliveries,
+        github_runs,
+        github_sources,
+    })
 }

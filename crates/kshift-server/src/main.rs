@@ -50,6 +50,23 @@ async fn serve() -> anyhow::Result<()> {
         shutdown.clone(),
     );
     let retention_task = retention::spawn(pool.clone(), shutdown.clone());
+    let github_task = if config.github.enabled {
+        let source = std::sync::Arc::new(kshift_server::github::ReqwestGitHubSource::new(
+            config.github.request_timeout,
+            config.github.max_concurrent_requests,
+            &config.github.user_agent,
+        )?);
+        let secrets = kshift_server::github::secret::server_secret_resolver()?;
+        Some(kshift_server::github::spawn(
+            pool.clone(),
+            source,
+            secrets,
+            config.github.clone(),
+            shutdown.clone(),
+        ))
+    } else {
+        None
+    };
     let signal_task = tokio::spawn(shutdown_signal(shutdown.clone()));
 
     let server_result =
@@ -58,6 +75,9 @@ async fn serve() -> anyhow::Result<()> {
     let _ = signal_task.await;
     let _ = listener_task.await;
     let _ = retention_task.await;
+    if let Some(github_task) = github_task {
+        let _ = github_task.await;
+    }
     pool.close().await;
     server_result
 }

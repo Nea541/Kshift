@@ -732,6 +732,7 @@ async fn start_network_server(
         event_channel_capacity: 64,
         notification_channel_capacity: 256,
         retention_days: 7,
+        github: Default::default(),
         log_filter: "kshift_server=warn".to_owned(),
     };
     let shutdown = CancellationToken::new();

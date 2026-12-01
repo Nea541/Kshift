@@ -12,6 +12,7 @@ mod cache;
 mod client;
 mod config;
 mod error;
+mod github;
 mod retry;
 mod secret;
 

@@ -1,0 +1,360 @@
+// GitHub integration contract.
+//
+// The package remains kshift.v1 so these additions are source and wire
+// compatible with the existing Kshift service. GitHub-owned content is
+// represented as bounded projections; raw source bodies are returned only by
+// the paginated Source Reader RPCs.
+syntax = "proto3";
+
+package kshift.v1;
+
+import "google/protobuf/timestamp.proto";
+import "kshift/v1/kshift.proto";
+
+option go_package = "github.com/wyz541/Kshift/gen/go/kshift/v1;kshiftv1";
+
+// GitHubConnectionState is the server-authoritative App installation state.
+enum GitHubConnectionState {
+  GIT_HUB_CONNECTION_STATE_UNSPECIFIED = 0;
+  GIT_HUB_CONNECTION_STATE_CONFIGURING = 1;
+  GIT_HUB_CONNECTION_STATE_ACTIVE = 2;
+  GIT_HUB_CONNECTION_STATE_UNAUTHORIZED = 3;
+  GIT_HUB_CONNECTION_STATE_DISABLED = 4;
+  GIT_HUB_CONNECTION_STATE_ERROR = 5;
+}
+
+// GitHubFreshness describes whether a binding or object projection is current.
+enum GitHubFreshness {
+  GIT_HUB_FRESHNESS_UNSPECIFIED = 0;
+  GIT_HUB_FRESHNESS_BACKFILLING = 1;
+  GIT_HUB_FRESHNESS_FRESH = 2;
+  GIT_HUB_FRESHNESS_STALE = 3;
+  GIT_HUB_FRESHNESS_UNAUTHORIZED = 4;
+  GIT_HUB_FRESHNESS_ERROR = 5;
+  GIT_HUB_FRESHNESS_DISABLED = 6;
+}
+
+// GitHubObjectKind identifies a projected provider object.
+enum GitHubObjectKind {
+  GIT_HUB_OBJECT_KIND_UNSPECIFIED = 0;
+  GIT_HUB_OBJECT_KIND_REPOSITORY = 1;
+  GIT_HUB_OBJECT_KIND_ISSUE = 2;
+  GIT_HUB_OBJECT_KIND_DISCUSSION = 3;
+  GIT_HUB_OBJECT_KIND_PULL_REQUEST = 4;
+  GIT_HUB_OBJECT_KIND_COMMIT = 5;
+  GIT_HUB_OBJECT_KIND_REVIEW = 6;
+  GIT_HUB_OBJECT_KIND_CHECK_RUN = 7;
+}
+
+// GitHubObjectVisibility distinguishes inaccessible content from deletion.
+enum GitHubObjectVisibility {
+  GIT_HUB_OBJECT_VISIBILITY_UNSPECIFIED = 0;
+  GIT_HUB_OBJECT_VISIBILITY_VISIBLE = 1;
+  GIT_HUB_OBJECT_VISIBILITY_INACCESSIBLE = 2;
+  GIT_HUB_OBJECT_VISIBILITY_DELETED = 3;
+  GIT_HUB_OBJECT_VISIBILITY_UNKNOWN = 4;
+}
+
+// GitHubEffectiveAccess is the result of the Kshift/GitHub/App permission
+// intersection.
+enum GitHubEffectiveAccess {
+  GIT_HUB_EFFECTIVE_ACCESS_UNSPECIFIED = 0;
+  GIT_HUB_EFFECTIVE_ACCESS_NONE = 1;
+  GIT_HUB_EFFECTIVE_ACCESS_READ = 2;
+  GIT_HUB_EFFECTIVE_ACCESS_WRITE = 3;
+  GIT_HUB_EFFECTIVE_ACCESS_ADMIN = 4;
+}
+
+// GitHubPermissionReason is a stable explanation for an authorization result.
+enum GitHubPermissionReason {
+  GIT_HUB_PERMISSION_REASON_UNSPECIFIED = 0;
+  GIT_HUB_PERMISSION_REASON_ALLOWED = 1;
+  GIT_HUB_PERMISSION_REASON_KSHIFT_PROJECT_DENIED = 2;
+  GIT_HUB_PERMISSION_REASON_GITHUB_REPO_DENIED = 3;
+  GIT_HUB_PERMISSION_REASON_APP_PERMISSION_DENIED = 4;
+  GIT_HUB_PERMISSION_REASON_AUTHORIZATION_MISSING = 5;
+  GIT_HUB_PERMISSION_REASON_PERMISSION_UNVERIFIED = 6;
+  GIT_HUB_PERMISSION_REASON_CONNECTION_UNAUTHORIZED = 7;
+}
+
+// GitHubPermissionInfo is attached to every GitHub-derived read result.
+message GitHubPermissionInfo {
+  bool allowed = 1;
+  GitHubEffectiveAccess effective_access = 2;
+  GitHubPermissionReason reason = 3;
+  google.protobuf.Timestamp checked_at = 4;
+  optional string source_version = 5;
+  optional int64 github_user_id = 6;
+}
+
+// GitHubRepositorySummary is one repository available to an App installation.
+message GitHubRepositorySummary {
+  int64 repository_id = 1;
+  string full_name = 2;
+  string visibility = 3;
+  string default_branch = 4;
+  bool archived = 5;
+  string source_url = 6;
+  google.protobuf.Timestamp external_updated_at = 7;
+  google.protobuf.Timestamp last_synced_at = 8;
+}
+
+// GitHubConnection is a server-side App installation configuration. Secret
+// values are never returned; only opaque references are accepted and exposed.
+message GitHubConnection {
+  string connection_id = 1;
+  string host = 2;
+  GitHubConnectionState state = 3;
+  int64 app_id = 4;
+  int64 installation_id = 5;
+  string provider_version = 6;
+  string capability_profile = 7;
+  string client_id = 8;
+}
+
+// ConfigureGitHubConnectionRequest creates or updates one App connection.
+message ConfigureGitHubConnectionRequest {
+  optional string connection_id = 1;
+  string host = 2;
+  string web_base = 3;
+  string rest_base = 4;
+  string graphql_url = 5;
+  int64 app_id = 6;
+  int64 installation_id = 7;
+  string app_private_key_ref = 8;
+  string client_secret_ref = 9;
+  optional string webhook_secret_ref = 10;
+  string provider_version = 11;
+  string capability_profile = 12;
+  string client_id = 13;
+}
+
+// ConfigureGitHubConnectionResponse returns the configured connection.
+message ConfigureGitHubConnectionResponse {
+  GitHubConnection connection = 1;
+}
+
+// RegisterGitHubUserAuthorizationRequest stores user-token references after a
+// server-side OAuth exchange. Token values must never be sent in this message.
+message RegisterGitHubUserAuthorizationRequest {
+  string connection_id = 1;
+  int64 github_user_id = 2;
+  string login = 3;
+  string access_secret_ref = 4;
+  string refresh_secret_ref = 5;
+  google.protobuf.Timestamp access_expires_at = 6;
+  optional google.protobuf.Timestamp refresh_expires_at = 7;
+  string granted_permissions_json = 8;
+}
+
+// RegisterGitHubUserAuthorizationResponse reports the linked identity state.
+message RegisterGitHubUserAuthorizationResponse {
+  string github_user_id = 1;
+  string login = 2;
+  string state = 3;
+  google.protobuf.Timestamp checked_at = 4;
+}
+
+// GitHubBinding is the v1 project-to-repository mapping.
+message GitHubBinding {
+  string binding_id = 1;
+  string project_id = 2;
+  string connection_id = 3;
+  GitHubRepositorySummary repository = 4;
+  string role = 5;
+  bool is_primary = 6;
+  GitHubFreshness freshness = 7;
+  uint64 projection_revision = 8;
+  uint64 version = 9;
+  optional google.protobuf.Timestamp last_success_at = 10;
+  optional google.protobuf.Timestamp last_attempt_at = 11;
+  optional google.protobuf.Timestamp next_poll_at = 12;
+  optional string error_class = 13;
+  optional string error_summary = 14;
+}
+
+// ListGitHubRepositoriesRequest lists repositories visible to an installation.
+message ListGitHubRepositoriesRequest {
+  string connection_id = 1;
+  uint32 page_size = 2;
+  optional string page_token = 3;
+}
+
+// ListGitHubRepositoriesResponse returns a bounded repository page.
+message ListGitHubRepositoriesResponse {
+  repeated GitHubRepositorySummary repositories = 1;
+  optional string next_page_token = 2;
+}
+
+// ListGitHubBindingsRequest lists GitHub bindings for one Kshift project.
+message ListGitHubBindingsRequest {
+  string project_id = 1;
+}
+
+// ListGitHubBindingsResponse returns all visible bindings for one project.
+message ListGitHubBindingsResponse {
+  repeated GitHubBinding bindings = 1;
+  GitHubPermissionInfo permission = 2;
+}
+
+// BindGitHubRepositoryRequest binds one installation repository to a project.
+message BindGitHubRepositoryRequest {
+  string project_id = 1;
+  string connection_id = 2;
+  int64 repository_id = 3;
+}
+
+// BindGitHubRepositoryResponse returns the stable binding.
+message BindGitHubRepositoryResponse {
+  GitHubBinding binding = 1;
+}
+
+// GitHubObject is a bounded list projection. Body/comments are not embedded.
+message GitHubObject {
+  string object_id = 1;
+  string binding_id = 2;
+  GitHubObjectKind kind = 3;
+  string external_object_id = 4;
+  optional string parent_external_object_id = 5;
+  string source_version = 6;
+  optional string title = 7;
+  optional string workflow_state = 8;
+  optional string author_login = 9;
+  string source_url = 10;
+  optional google.protobuf.Timestamp external_updated_at = 11;
+  google.protobuf.Timestamp last_synced_at = 12;
+  GitHubFreshness freshness = 13;
+  string metadata_json = 14;
+  bool is_truncated = 15;
+  GitHubObjectVisibility visibility = 16;
+  optional google.protobuf.Timestamp tombstoned_at = 17;
+}
+
+// ListGitHubObjectsRequest queries bounded provider projections.
+message ListGitHubObjectsRequest {
+  string project_id = 1;
+  optional string binding_id = 2;
+  repeated GitHubObjectKind kinds = 3;
+  uint32 page_size = 4;
+  optional string page_token = 5;
+  bool include_tombstoned = 6;
+}
+
+// ListGitHubObjectsResponse returns one projection page and permission result.
+message ListGitHubObjectsResponse {
+  repeated GitHubObject objects = 1;
+  optional string next_page_token = 2;
+  GitHubPermissionInfo permission = 3;
+}
+
+// GitHubSourceComment is one comment in provider order.
+message GitHubSourceComment {
+  string comment_id = 1;
+  string external_comment_id = 2;
+  optional string parent_external_comment_id = 3;
+  optional string author_login = 4;
+  string body_markdown = 5;
+  bool is_truncated = 6;
+  optional google.protobuf.Timestamp source_created_at = 7;
+  optional google.protobuf.Timestamp source_updated_at = 8;
+  int64 provider_position = 9;
+}
+
+// GetGitHubSourceDocumentRequest reads one raw source document.
+message GetGitHubSourceDocumentRequest {
+  string project_id = 1;
+  string object_id = 2;
+  uint32 comment_page_size = 3;
+  optional string comment_page_token = 4;
+}
+
+// GetGitHubSourceDocumentResponse keeps raw source separate from Kshift data.
+message GetGitHubSourceDocumentResponse {
+  GitHubObject object = 1;
+  string body_markdown = 2;
+  bool body_is_truncated = 3;
+  repeated GitHubSourceComment comments = 4;
+  optional string next_comment_page_token = 5;
+  GitHubPermissionInfo permission = 6;
+}
+
+// GetGitHubSyncStatusRequest returns binding synchronization state.
+message GetGitHubSyncStatusRequest {
+  string project_id = 1;
+  string binding_id = 2;
+}
+
+// GetGitHubSyncStatusResponse returns one binding status.
+message GetGitHubSyncStatusResponse {
+  GitHubBinding binding = 1;
+  GitHubRateLimit rate_limit = 2;
+  uint64 scan_generation = 3;
+}
+
+// GitHubRateLimit contains no credential value.
+message GitHubRateLimit {
+  optional int32 remaining = 1;
+  optional google.protobuf.Timestamp reset_at = 2;
+  optional uint32 retry_after_seconds = 3;
+}
+
+// TriggerGitHubReconcileRequest requests an idempotent background reconcile.
+message TriggerGitHubReconcileRequest {
+  string project_id = 1;
+  string binding_id = 2;
+  string request_id = 3;
+}
+
+// TriggerGitHubReconcileResponse reports whether a run was queued.
+message TriggerGitHubReconcileResponse {
+  string binding_id = 1;
+  uint64 scan_generation = 2;
+  bool already_running = 3;
+}
+
+// GitHubProjectionChange carries bounded identities only.
+message GitHubProjectionChange {
+  oneof change {
+    string object_id = 1;
+    string tombstoned_external_object_id = 2;
+    bool repository_updated = 3;
+  }
+}
+
+// GitHubProjectionEvent is the durable binding-local outbox payload.
+message GitHubProjectionEvent {
+  string binding_id = 1;
+  uint64 revision = 2;
+  repeated GitHubProjectionChange changes = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+}
+
+// WatchGitHubChangesRequest replays binding-local projection events.
+message WatchGitHubChangesRequest {
+  string project_id = 1;
+  string binding_id = 2;
+  uint64 since_revision = 3;
+}
+
+// WatchGitHubChangesResponse is an event or reset instruction.
+message WatchGitHubChangesResponse {
+  oneof payload {
+    GitHubProjectionEvent event = 1;
+    ResetRequired reset_required = 2;
+    Heartbeat heartbeat = 3;
+  }
+}
+
+// GitHubService exposes the read-only GitHub integration surface for #228.
+service GitHubService {
+  rpc ConfigureGitHubConnection(ConfigureGitHubConnectionRequest) returns (ConfigureGitHubConnectionResponse);
+  rpc RegisterGitHubUserAuthorization(RegisterGitHubUserAuthorizationRequest) returns (RegisterGitHubUserAuthorizationResponse);
+  rpc ListGitHubRepositories(ListGitHubRepositoriesRequest) returns (ListGitHubRepositoriesResponse);
+  rpc ListGitHubBindings(ListGitHubBindingsRequest) returns (ListGitHubBindingsResponse);
+  rpc BindGitHubRepository(BindGitHubRepositoryRequest) returns (BindGitHubRepositoryResponse);
+  rpc ListGitHubObjects(ListGitHubObjectsRequest) returns (ListGitHubObjectsResponse);
+  rpc GetGitHubSourceDocument(GetGitHubSourceDocumentRequest) returns (GetGitHubSourceDocumentResponse);
+  rpc GetGitHubSyncStatus(GetGitHubSyncStatusRequest) returns (GetGitHubSyncStatusResponse);
+  rpc TriggerGitHubReconcile(TriggerGitHubReconcileRequest) returns (TriggerGitHubReconcileResponse);
+  rpc WatchGitHubChanges(WatchGitHubChangesRequest) returns (stream WatchGitHubChangesResponse);
+}

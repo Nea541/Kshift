@@ -44,6 +44,8 @@ pub mod v1 {
     tonic::include_proto!("kshift.v1");
 }
 
+pub use v1::git_hub_service_client::GitHubServiceClient;
+pub use v1::git_hub_service_server::{GitHubService, GitHubServiceServer};
 pub use v1::kshift_service_client::KshiftServiceClient;
 pub use v1::kshift_service_server::{KshiftService, KshiftServiceServer};
 

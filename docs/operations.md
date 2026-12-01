@@ -115,10 +115,41 @@ Sensitive values are forbidden in logs:
 Log fields include request ID, user ID, project ID, client ID, command ID,
 revision and command name.
 
+## GitHub integration
+
+GitHub polling is disabled by default. It starts only when
+`KSHIFT_GITHUB_ENABLED=true` after connection and user-authorization records
+exist. Webhook relay remains disabled and is rejected by configuration in this
+release.
+
+| Environment variable | Default | Purpose |
+| --- | ---: | --- |
+| `KSHIFT_GITHUB_ENABLED` | `false` | Start the outbound GitHub worker |
+| `KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED` | `false` | Reserved relay switch; `true` is rejected in this release |
+| `KSHIFT_GITHUB_POLL_INTERVAL_SECONDS` | `300` | Incremental polling cadence |
+| `KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS` | `86400` | Full reconciliation cadence |
+| `KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS` | `600` | Fresh-to-stale budget |
+| `KSHIFT_GITHUB_REQUEST_TIMEOUT_SECONDS` | `30` | Per-request timeout |
+| `KSHIFT_GITHUB_PAGE_SIZE` | `50` | Provider page size, maximum 100 |
+| `KSHIFT_GITHUB_MAX_PAGES_PER_RUN` | `100` | Bounded run budget |
+| `KSHIFT_GITHUB_MAX_CONCURRENT_REQUESTS` | `4` | Global GitHub request concurrency |
+| `KSHIFT_GITHUB_RETRY_MAX_ATTEMPTS` | `6` | Transient retry budget |
+| `KSHIFT_GITHUB_SECRET_KEK_FILE` | unset | `0600` AES-256 KEK for `envelope:` user-token files |
+
+GitHub App private keys and client secrets use `0600` service-owned `file:`
+references. User access and refresh tokens use `envelope:` references and are
+encrypted with AES-256-GCM using `KSHIFT_GITHUB_SECRET_KEK_FILE`; the database
+stores only references. User authorization must be refreshed before access
+expiry; expired authorization invalidates GitHub-derived reads until the user
+reauthorizes.
+
 ## Retention
 
 The cleanup task runs hourly.
 
 - Outbox events expire after 7 days by default.
 - Idempotency results expire after 7 days.
+- GitHub projection events expire after 7 days.
+- Processed GitHub delivery receipts and completed sync runs expire after 30 days.
+- Disabled-binding source bodies and comments are removed after 30 days.
 - A client with an older cursor receives `ResetRequired`.
