@@ -669,6 +669,65 @@ function verifyAssets(values) {
   process.stdout.write(`${JSON.stringify({ status: 'passed', assets: manifest.assets.length })}\n`)
 }
 
+// The release manifest lists distributable payloads. A Draft also has GitHub
+// attachments that are not in manifest.assets, including the checksum file.
+function draftInventory(values) {
+  const directory = resolve(required(values, 'assets-dir'))
+  const release = readJson(resolve(required(values, 'release')))
+  if (release?.isDraft !== true || !nonEmptyString(release.id) || !Array.isArray(release.assets) || release.assets.length === 0) {
+    fail('invalid or empty GitHub Draft attachment listing')
+  }
+  const remote = new Map()
+  const ids = new Set()
+  for (const asset of release.assets) {
+    const name = asset?.name
+    validateSafeName(name, 'Draft attachment name')
+    if (!nonEmptyString(asset.id) || ids.has(asset.id) || remote.has(name) || asset.state !== 'uploaded' ||
+        !Number.isSafeInteger(asset.size) || asset.size < 0) {
+      fail(`invalid or duplicate GitHub Draft attachment: ${name}`)
+    }
+    ids.add(asset.id)
+    remote.set(name, asset)
+  }
+  const assets = readdirSync(directory, { withFileTypes: true })
+    .sort((left, right) => left.name < right.name ? -1 : Number(left.name > right.name))
+    .map((entry) => {
+      validateSafeName(entry.name, 'downloaded Draft attachment name')
+      if (!entry.isFile()) fail(`downloaded Draft attachment is not a regular file: ${entry.name}`)
+      const asset = remote.get(entry.name)
+      if (!asset) fail(`downloaded attachment not in GitHub Draft listing: ${entry.name}`)
+      const path = join(directory, entry.name)
+      const size_bytes = statSync(path).size
+      if (asset.size !== size_bytes) fail(`downloaded attachment size differs from GitHub listing: ${entry.name}`)
+      const digest = sha256(path)
+      if (asset.digest && asset.digest !== `sha256:${digest}`) fail(`downloaded attachment digest differs from GitHub listing: ${entry.name}`)
+      remote.delete(entry.name)
+      return { name: entry.name, asset_id: asset.id, size_bytes, sha256: digest }
+    })
+  if (remote.size) fail(`missing downloaded Draft attachment: ${[...remote.keys()].sort().join(', ')}`)
+  return { schema_version: '1', release_id: release.id, assets }
+}
+
+function verifyDraftInventory(values) {
+  const expected = readJson(resolve(required(values, 'inventory')))
+  const actual = draftInventory(values)
+  if (expected?.schema_version !== '1' || !Array.isArray(expected.assets)) fail('invalid verified Draft inventory')
+  if (expected.release_id !== actual.release_id) fail('Draft release identity changed after verification')
+  const before = new Map(expected.assets.map((asset) => [asset.name, asset]))
+  const after = new Map(actual.assets.map((asset) => [asset.name, asset]))
+  const added = [...after.keys()].filter((name) => !before.has(name))
+  const missing = [...before.keys()].filter((name) => !after.has(name))
+  const changed = [...before.keys()].filter((name) => {
+    const asset = before.get(name)
+    const current = after.get(name)
+    return current && (asset.asset_id !== current.asset_id || asset.size_bytes !== current.size_bytes || asset.sha256 !== current.sha256)
+  })
+  if (added.length || missing.length || changed.length) {
+    fail(`Draft attachments differ from verified inventory: added [${added.join(', ')}]; missing [${missing.join(', ')}]; changed [${changed.join(', ')}]`)
+  }
+  process.stdout.write(`${JSON.stringify({ status: 'passed', attachments: actual.assets.length })}\n`)
+}
+
 function buildEvidence(values) {
   const manifestPath = resolve(required(values, 'manifest'))
   const manifest = readJson(manifestPath)
@@ -722,6 +781,10 @@ function main() {
       return checksums(values)
     case 'verify-assets':
       return verifyAssets(values)
+    case 'draft-inventory':
+      return writeJson(resolve(required(values, 'output')), draftInventory(values))
+    case 'verify-draft-inventory':
+      return verifyDraftInventory(values)
     case 'collect':
       return collectArtifacts(values)
     case 'evidence':

@@ -165,6 +165,7 @@ Stable manifest 必须满足以下条件。
 
 - Draft 在门禁完成前不可发布。
 - Promote 只发布已验证 Draft。
+- 按 [KS-RELEASE `REL-005`](../specs/release.md#4-单一写入者和-promote) 固定和复验完整附件清单；这个工作流 artifact 不属于 Release 附件，不改变 manifest schema。
 - Promote 不重建资产。
 - Draft 失败时删除 Draft。
 - 失败 Draft 的资产不得直接发布。

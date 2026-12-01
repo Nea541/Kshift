@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -280,7 +280,7 @@ test('merges and validates a fully gated stable release with approved policy', (
   assert.match(tampered.stderr, /size mismatch|sha256 mismatch/)
 })
 
-test('Promote aborts before writes if an asset and SHA256SUMS change but the verified manifest does not', () => {
+test('Promote binds the complete attached Draft to the approval-time inventory', async (t) => {
   const root = tempRoot()
   const manifestPath = completeCandidate(root, approvedPolicy(root))
   const verifiedManifest = readFileSync(manifestPath)
@@ -288,62 +288,155 @@ test('Promote aborts before writes if an asset and SHA256SUMS change but the ver
   const manifest = JSON.parse(verifiedManifest)
   const releaseAssets = flattenAssets(root, manifest)
   copyFileSync(manifestPath, join(releaseAssets, 'release-manifest.json'))
-  const evidence = join(releaseAssets, 'release-evidence.json')
-  run(['evidence', '--manifest', manifestPath, '--output', evidence])
-  const originalEvidence = readFileSync(evidence)
-  run(['verify-assets', '--manifest', manifestPath, '--assets-dir', releaseAssets])
+  const evidenceName = 'release-evidence.json'
+  const fragmentName = 'server.fragment.json'
+  run(['evidence', '--manifest', manifestPath, '--output', join(releaseAssets, evidenceName)])
+  copyFileSync(join(root, fragmentName), join(releaseAssets, fragmentName))
+  assert.ok(!manifest.assets.some(({ name }) => [evidenceName, fragmentName, 'SHA256SUMS'].includes(name)))
 
-  const asset = manifest.assets[0]
-  // Same byte count: only the manifest digest can detect the substitution.
-  const assetPath = join(releaseAssets, asset.name)
-  const replacement = readFileSync(assetPath)
-  replacement[0] ^= 0xff
-  writeFileSync(assetPath, replacement)
-  run(['checksums', '--dir', releaseAssets, '--output', join(releaseAssets, 'SHA256SUMS')])
-  const checksumCheck = spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: releaseAssets, encoding: 'utf8' })
-  assert.equal(checksumCheck.status, 0, checksumCheck.stderr)
+  function checksums(directory) {
+    run(['checksums', '--dir', directory, '--output', join(directory, 'SHA256SUMS')])
+    const check = spawnSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: directory, encoding: 'utf8' })
+    assert.equal(check.status, 0, check.stderr)
+  }
+  function listing(directory, output) {
+    writeJson(output, {
+      id: 'RE_test',
+      isDraft: true,
+      assets: readdirSync(directory).map((name) => {
+        const bytes = readFileSync(join(directory, name))
+        return {
+          name, id: `RA_${name}`, size: bytes.length, state: 'uploaded',
+          digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+        }
+      }),
+    })
+  }
+  function substitute(directory, name) {
+    const file = join(directory, name)
+    const bytes = readFileSync(file)
+    bytes[0] ^= 0xff // Same length; a size-only comparison would pass.
+    writeFileSync(file, bytes)
+  }
 
-  // Execute the workflow's actual mutating step against a local fake Draft.
+  checksums(releaseAssets)
   const workflow = join(REPO, '.github/workflows/release-orchestrate.yml')
-  const extracted = spawnSync('ruby', ['-ryaml', '-e',
-    'steps = YAML.load_file(ARGV.fetch(0)).fetch("jobs").fetch("promote").fetch("steps"); ' +
-    'print steps.find { |step| step["id"] == "mark-promoted" }.fetch("run")', workflow,
-  ], { encoding: 'utf8' })
-  assert.equal(extracted.status, 0, extracted.stderr)
+  function workflowStep(job, id) {
+    const extracted = spawnSync('ruby', ['-ryaml', '-e',
+      'path, job, id = ARGV; steps = YAML.load_file(path).fetch("jobs").fetch(job).fetch("steps"); ' +
+      'print steps.find { |step| step["id"] == id }.fetch("run")', workflow, job, id,
+    ], { encoding: 'utf8' })
+    assert.equal(extracted.status, 0, extracted.stderr)
+    return extracted.stdout
+  }
 
   const bin = join(root, 'bin')
+  const inventory = join(root, 'verified-draft-attachments.json')
   mkdirSync(bin)
-  const writeLog = join(root, 'remote-write')
   writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
 set -euo pipefail
 case "$1 $2" in
-  'release view') printf 'true\\n' ;;
-  'release download') cp -R "$DRAFT_FIXTURE"/. "$7/" ;;
+  'release view') cat "$DRAFT_LISTING" ;;
+  'release download') test "$6" = --dir; cp -R "$DRAFT_FIXTURE"/. "$7/" ;;
+  'run download')
+    test "$3" = "$GITHUB_RUN_ID"
+    test "$6 $7 $8" = '--name verified-draft-attachments-2 --dir'
+    cp "$APPROVAL_FIXTURE" "$9/verified-draft-attachments.json" ;;
   'release upload'|'release edit') printf '%s\\n' "$*" >> "$WRITE_LOG"; exit 99 ;;
   *) exit 98 ;;
 esac
 `, { mode: 0o755 })
-  const promote = spawnSync('bash', ['-c', extracted.stdout], {
-    cwd: REPO,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH}`,
-      DRAFT_FIXTURE: releaseAssets,
-      WRITE_LOG: writeLog,
-      RUNNER_TEMP: root,
-      GITHUB_REPOSITORY: 'wyz541/Kshift',
-      GITHUB_ACTOR: 'fixture-actor',
-      GITHUB_RUN_ID: '42',
-      TAG: manifest.tag,
-      VERIFIED_MANIFEST_SHA256: verifiedDigest,
-    },
+  const commonEnv = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+    APPROVAL_FIXTURE: inventory,
+    GITHUB_REPOSITORY: 'wyz541/Kshift',
+    GITHUB_ACTOR: 'fixture-actor',
+    GITHUB_RUN_ID: '42',
+    GITHUB_RUN_ATTEMPT: '2',
+    TAG: manifest.tag,
+    VERIFIED_MANIFEST_SHA256: verifiedDigest,
+  }
+  const verificationListing = join(root, 'listing-before.json')
+  const verificationOutput = join(root, 'github-output')
+  listing(releaseAssets, verificationListing)
+  cpSync(releaseAssets, join(root, 'verify'), { recursive: true })
+  const pin = spawnSync('bash', ['-c', workflowStep('verify-draft', 'pin-attachments')], {
+    cwd: REPO, encoding: 'utf8',
+    env: { ...commonEnv, RUNNER_TEMP: root, DRAFT_LISTING: verificationListing, GITHUB_OUTPUT: verificationOutput },
   })
-  assert.equal(promote.status, 2, `${promote.stdout}\n${promote.stderr}`)
-  assert.ok(promote.stderr.includes(`sha256 mismatch: ${asset.name}`), promote.stderr)
-  assert.deepEqual(readFileSync(join(root, 'promote', 'release-manifest.json')), verifiedManifest)
-  assert.deepEqual(readFileSync(join(root, 'promote', 'release-evidence.json')), originalEvidence)
-  assert.equal(existsSync(writeLog), false)
+  assert.equal(pin.status, 0, `${pin.stdout}\n${pin.stderr}`)
+  const outputs = Object.fromEntries(readFileSync(verificationOutput, 'utf8').trim().split('\n').map((line) => line.split('=')))
+  const pinned = JSON.parse(readFileSync(inventory))
+  assert.deepEqual(pinned.assets.map(({ name }) => name), readdirSync(releaseAssets).sort())
+  assert.ok([evidenceName, fragmentName, 'release-manifest.json', 'SHA256SUMS'].every((name) =>
+    pinned.assets.some((asset) => asset.name === name && Number.isInteger(asset.size_bytes) && /^[0-9a-f]{64}$/.test(asset.sha256))))
+  assert.equal(outputs.artifact, 'verified-draft-attachments-2')
+  const script = workflowStep('promote', 'mark-promoted')
+  const invalidInventory = join(root, 'invalid-approval.json')
+  writeJson(invalidInventory, { ...pinned, release_id: 'RE_other' })
+
+  await t.test('approval inventory itself changed', () => {
+    const attempt = tempRoot()
+    const writeLog = join(attempt, 'remote-write')
+    const promote = spawnSync('bash', ['-c', script], {
+      cwd: REPO, encoding: 'utf8',
+      env: {
+        ...commonEnv, APPROVAL_FIXTURE: invalidInventory, WRITE_LOG: writeLog, RUNNER_TEMP: attempt,
+        VERIFIED_INVENTORY_ARTIFACT: outputs.artifact, VERIFIED_INVENTORY_SHA256: outputs.sha256,
+      },
+    })
+    assert.equal(promote.status, 1, `${promote.stdout}\n${promote.stderr}`)
+    assert.equal(existsSync(join(attempt, 'promote')), false, 'do not download the Draft before validating the approval artifact')
+    assert.equal(existsSync(writeLog), false)
+  })
+
+  const cases = [
+    ['unchanged', () => {}, null],
+    ['manifest-listed asset', (dir) => substitute(dir, manifest.assets[0].name), /sha256 mismatch:/],
+    ['release-evidence', (dir) => substitute(dir, evidenceName), /changed \[SHA256SUMS, release-evidence\.json\]/],
+    ['fragment', (dir) => substitute(dir, fragmentName), /changed \[SHA256SUMS, server\.fragment\.json\]/],
+    ['extra attachment', (dir) => writeFileSync(join(dir, 'extra.json'), '{}'), /added \[extra\.json\]/],
+    ['missing attachment', (dir) => unlinkSync(join(dir, fragmentName)), /missing \[server\.fragment\.json\]/],
+    ['incomplete download', (dir) => unlinkSync(join(dir, fragmentName)), /missing downloaded Draft attachment: server\.fragment\.json/],
+  ]
+  for (const [label, change, error] of cases) {
+    await t.test(label, () => {
+      const attempt = tempRoot()
+      const fixture = join(attempt, 'downloads')
+      const draftListing = join(attempt, 'listing.json')
+      const writeLog = join(attempt, 'remote-write')
+      cpSync(releaseAssets, fixture, { recursive: true })
+      change(fixture)
+      const incomplete = label === 'incomplete download'
+      if (!incomplete) checksums(fixture) // A consistent new checksum file is not approval evidence.
+      listing(incomplete ? releaseAssets : fixture, draftListing)
+      const originalEvidence = readFileSync(join(fixture, evidenceName))
+      const promote = spawnSync('bash', ['-c', script], {
+        cwd: REPO, encoding: 'utf8',
+        env: {
+          ...commonEnv,
+          DRAFT_FIXTURE: fixture,
+          DRAFT_LISTING: draftListing,
+          WRITE_LOG: writeLog,
+          RUNNER_TEMP: attempt,
+          VERIFIED_INVENTORY_ARTIFACT: outputs.artifact,
+          VERIFIED_INVENTORY_SHA256: outputs.sha256,
+        },
+      })
+      const log = `${promote.stdout}\n${promote.stderr}`
+      if (error) {
+        assert.equal(promote.status, 2, log)
+        assert.match(promote.stderr, error)
+        assert.deepEqual(readFileSync(join(attempt, 'promote', 'release-manifest.json')), verifiedManifest)
+        assert.deepEqual(readFileSync(join(attempt, 'promote', evidenceName)), originalEvidence)
+        assert.equal(existsSync(writeLog), false)
+      } else {
+        assert.equal(promote.status, 99, log) // The mock stops the first GitHub write.
+        assert.match(readFileSync(writeLog, 'utf8'), /^release upload /)
+      }
+    })
+  }
 })
 
 test('stable merge rejects iOS assets when policy marks iOS internal-test only', () => {
