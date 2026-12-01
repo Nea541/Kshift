@@ -4,14 +4,20 @@ import SwiftUI
 struct PlannerView: View {
     @ObservedObject var model: AppModel
     private let onOpenPlanDepth: () -> Void
+    private let onOpenProjectAudit: (() -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
     @State private var isShowingProjectPicker = false
 
-    init(model: AppModel, onOpenPlanDepth: @escaping () -> Void = {}) {
+    init(
+        model: AppModel,
+        onOpenPlanDepth: @escaping () -> Void = {},
+        onOpenProjectAudit: (() -> Void)? = nil
+    ) {
         self.model = model
         self.onOpenPlanDepth = onOpenPlanDepth
+        self.onOpenProjectAudit = onOpenProjectAudit
     }
 
     private var usesAccessibilityLayout: Bool {
@@ -76,7 +82,7 @@ struct PlannerView: View {
             Group {
                 switch model.viewMode {
                 case .peopleSchedule:
-                    PeopleScheduleView(model: model)
+                    PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
                 case .board:
                     BoardView(model: model)
                 case .calendar:

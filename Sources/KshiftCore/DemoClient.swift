@@ -268,10 +268,23 @@ public actor DemoKshiftClient: KshiftClientProtocol {
         let customerTasks = [
             task(id: "customer-task", projectID: customer.id, title: "Call customer", date: today),
         ]
+        // Shared by the demo apps so both platforms can verify the same audit snapshot.
+        let focusAudit = [
+            ProjectAuditEntry(
+                id: "demo-audit-create-brief", revision: 7, action: "create_task",
+                summary: "创建任务 Ship brief", taskID: "task-launch-brief",
+                actorID: "person-mia", occurredAt: "2026-01-19T08:00:00Z"
+            ),
+            ProjectAuditEntry(
+                id: "demo-audit-update-brief", revision: 8, action: "update_task",
+                summary: "更新任务 Ship brief", taskID: "task-launch-brief",
+                actorID: "person-noah", occurredAt: "2026-01-19T09:30:00Z"
+            ),
+        ]
         return (
             [focus, customer],
             [
-                focus.id: ProjectSnapshot(project: focus, people: people, tasks: focusTasks, audit: []),
+                focus.id: ProjectSnapshot(project: focus, people: people, tasks: focusTasks, audit: focusAudit),
                 customer.id: ProjectSnapshot(project: customer, people: people, tasks: customerTasks, audit: []),
             ]
         )

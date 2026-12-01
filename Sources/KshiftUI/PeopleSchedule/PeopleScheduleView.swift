@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PeopleScheduleView: View {
     @ObservedObject var model: AppModel
+    let onOpenProjectAudit: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorSchemeContrast) private var contrast
@@ -375,10 +376,14 @@ struct PeopleScheduleView: View {
         }
     }
 
-    /// Holds the actions that do not need a permanent slot: period scope,
-    /// snapshot refresh, and layout settings.
+    /// Keeps secondary actions off the single compact toolbar row.
     private var compactOverflowMenu: some View {
         Menu {
+            if let onOpenProjectAudit {
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+                    .accessibilityIdentifier("schedule-project-audit")
+            }
+
             Picker("周期", selection: Binding(
                 get: { model.schedulePeriod },
                 set: { model.setSchedulePeriod($0) }
@@ -409,6 +414,7 @@ struct PeopleScheduleView: View {
         .menuStyle(.button)
         .buttonStyle(KshiftCompactGlassButtonStyle())
         .accessibilityLabel("更多操作")
+        .accessibilityHint(onOpenProjectAudit == nil ? "" : "包含项目审计等操作")
         .accessibilityIdentifier("schedule-overflow")
         .popover(isPresented: $isShowingSettings, arrowEdge: .bottom) {
             PeopleScheduleSettingsPopover(model: model)

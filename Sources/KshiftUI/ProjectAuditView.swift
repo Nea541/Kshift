@@ -3,7 +3,9 @@ import SwiftUI
 
 struct ProjectAuditView: View {
     @ObservedObject var model: AppModel
+    let usesCompactLayout: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var entries: [ProjectAuditEntry] {
         Array((model.snapshot?.audit ?? []).reversed())
@@ -27,46 +29,74 @@ struct ProjectAuditView: View {
                         }
                         .padding(20)
                     }
+                    .accessibilityIdentifier("project-audit-scroll")
                 }
             }
             .navigationTitle("项目审计")
+            .toolbarTitleDisplayMode(usesCompactLayout ? .inline : .automatic)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("关闭") { dismiss() }
-                        .buttonStyle(.glass)
+                    if usesCompactLayout {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("关闭")
+                        .accessibilityIdentifier("project-audit-close")
+                    } else {
+                        Button("关闭") { dismiss() }
+                            .buttonStyle(.glass)
+                    }
                 }
             }
         }
-        .frame(minWidth: 520, idealWidth: 660, minHeight: 480, idealHeight: 680)
+        .frame(
+            minWidth: usesCompactLayout ? nil : 520,
+            idealWidth: usesCompactLayout ? nil : 660,
+            minHeight: usesCompactLayout ? nil : 480,
+            idealHeight: usesCompactLayout ? nil : 680
+        )
         .accessibilityIdentifier("project-audit-sheet")
     }
 
     private func auditRow(_ entry: ProjectAuditEntry) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(entry.summary)
-                    .font(.headline)
-                Spacer()
-                if entry.revision > 0 {
-                    Text("r\(entry.revision)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
+            auditRowHeading(entry)
 
             Text(detail(entry))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(usesCompactLayout ? .primary : .secondary)
 
             Text(entry.occurredAt)
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .font(usesCompactLayout ? .footnote : .caption2.monospacedDigit())
+                .foregroundStyle(usesCompactLayout ? .primary : .tertiary)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .kshiftContentBoard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("project-audit-entry-\(entry.id)")
+    }
+
+    private func auditRowHeading(_ entry: ProjectAuditEntry) -> some View {
+        let reflows = usesCompactLayout && dynamicTypeSize.isAccessibilitySize
+        let layout = reflows
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return layout {
+            Text(entry.summary)
+                .font(.headline)
+            if !reflows { Spacer() }
+            if entry.revision > 0 {
+                Text("r\(entry.revision)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(usesCompactLayout ? .primary : .secondary)
+            }
+        }
     }
 
     private func detail(_ entry: ProjectAuditEntry) -> String {
