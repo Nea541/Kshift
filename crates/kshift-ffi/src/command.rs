@@ -67,6 +67,14 @@ pub fn command_from_json(bytes: &[u8]) -> Result<CommandEnvelope, FfiError> {
         .map_err(|error| FfiError::InvalidArgument(error.to_string()))
 }
 
+pub fn linked_reschedule_from_json(
+    bytes: &[u8],
+) -> Result<contract::v1::ExecuteLinkedRescheduleRequest, FfiError> {
+    serde_json::from_slice(bytes).map_err(|error| {
+        FfiError::InvalidArgument(format!("invalid scheduling request JSON: {error}"))
+    })
+}
+
 pub fn plan_depth_command_from_json(
     bytes: &[u8],
 ) -> Result<contract::PlanDepthCommandInput, FfiError> {

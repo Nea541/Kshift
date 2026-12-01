@@ -393,11 +393,7 @@ pub unsafe extern "C" fn kshift_client_execute_linked_reschedule(
         let slot = client_slot(client)?;
         let bytes =
             unsafe { copy_slice(request_json, "scheduling request JSON", MAX_COMMAND_BYTES)? };
-        let request =
-            serde_json::from_slice::<contract::v1::ExecuteLinkedRescheduleRequest>(&bytes)
-                .map_err(|error| {
-                    FfiError::InvalidArgument(format!("invalid scheduling request JSON: {error}"))
-                })?;
+        let request = command::linked_reschedule_from_json(&bytes)?;
         let cancel = resolve_cancel(cancel)?;
         let result = slot.runtime.block_on(slot.core.execute_linked_reschedule(
             &request,
