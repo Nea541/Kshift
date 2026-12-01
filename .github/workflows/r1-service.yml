@@ -24,6 +24,7 @@ on:
       - "scripts/check-r0.sh"
       - "docs/capability-catalog.md"
       - "scripts/test_check_ui_capability_boundaries.py"
+      - "scripts/test-cli-contract.sh"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -53,6 +54,7 @@ on:
       - "scripts/check-r0.sh"
       - "docs/capability-catalog.md"
       - "scripts/test_check_ui_capability_boundaries.py"
+      - "scripts/test-cli-contract.sh"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -88,5 +90,8 @@ jobs:
       - run: python3 scripts/check_capability_catalog.py
       - run: python3 scripts/test_check_ui_capability_boundaries.py
       - run: python3 scripts/check_ui_capability_boundaries.py
+      - name: Check CLI adapter contract when available
+        if: ${{ hashFiles('scripts/test-cli-contract.sh') != '' }}
+        run: bash scripts/test-cli-contract.sh
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace
