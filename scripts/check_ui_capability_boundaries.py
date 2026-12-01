@@ -152,6 +152,10 @@ WRITE_ADAPTER_REQUIRED_SOURCES = {
     "Sources/KshiftCore/RustClient.swift",
     "crates/kshift-ffi/src/command.rs",
 }
+GITHUB_WRITE_ADAPTER_REQUIRED_SOURCES = {
+    "Sources/KshiftCore/RustClient.swift",
+    "crates/kshift-ffi/src/github.rs",
+}
 FFI_COMMAND_VARIANTS = {"create_task", "update_task", "delete_task", "batch_update_tasks"}
 
 
@@ -351,13 +355,21 @@ def validate_adapter_semantics(mapping_id: str, adapter_evidence: list[dict[str,
     )
 
 
-def validate_write_adapter_sources(adapter_evidence: list[dict[str, Any]]) -> None:
+def validate_write_adapter_sources(
+    capability: dict[str, Any],
+    adapter_evidence: list[dict[str, Any]],
+) -> None:
     present_sources = {
         evidence.get("source")
         for evidence in adapter_evidence
         if isinstance(evidence, dict)
     }
-    missing = sorted(WRITE_ADAPTER_REQUIRED_SOURCES - present_sources)
+    required_sources = (
+        GITHUB_WRITE_ADAPTER_REQUIRED_SOURCES
+        if str(capability.get("id", "")).startswith("github.")
+        else WRITE_ADAPTER_REQUIRED_SOURCES
+    )
+    missing = sorted(required_sources - present_sources)
     _require(
         not missing,
         f"write capability mapping is missing adapter sources {missing}",
@@ -456,7 +468,7 @@ def validate_mappings(
                 bool(adapter_evidence),
                 f"{mapping_id}: write capability mapping needs adapter_evidence",
             )
-            validate_write_adapter_sources(adapter_evidence)
+            validate_write_adapter_sources(capability, adapter_evidence)
             validate_ffi_command_marker(capability, adapter_evidence)
         for index, evidence in enumerate(adapter_evidence):
             _require(isinstance(evidence, dict), f"{mapping_id}: adapter_evidence[{index}] must be an object")

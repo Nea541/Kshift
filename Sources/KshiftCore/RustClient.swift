@@ -11,6 +11,7 @@ public final class RustClient:
     KshiftClientProtocol,
     KshiftPlanDepthBoundary,
     KshiftSourceReaderBoundary,
+    KshiftGitHubWriteBoundary,
     @unchecked Sendable
 {
     public let actorID: String
@@ -157,6 +158,164 @@ public final class RustClient:
         }.value
     }
 
+    public func submitGitHubMutation(
+        _ submission: GitHubWriteSubmission
+    ) async throws -> GitHubWriteOperation {
+        if let message = submission.mutation.validationMessage {
+            throw GitHubWriteBoundaryError.invalidArgument(message)
+        }
+        let client = try requireClient()
+        let request: Data
+        do {
+            request = try JSONEncoder().encode(
+                FFISubmitGitHubMutation(
+                    clientID: clientID,
+                    commandID: submission.commandID,
+                    projectID: submission.projectID,
+                    bindingID: submission.bindingID,
+                    expectedProjectionRevision: submission.expectedProjectionRevision,
+                    mutation: submission.mutation
+                )
+            )
+        } catch {
+            throw GitHubWriteBoundaryError.invalidArgument(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.submitGitHubMutation(
+                    request,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperation.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
+    public func getGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.githubOperation(
+                    projectID: projectID,
+                    operationID: operationID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperation.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
+    public func listGitHubOperations(
+        projectID: String,
+        bindingID: String?,
+        pageSize: UInt32,
+        pageToken: String?
+    ) async throws -> GitHubWriteOperationPage {
+        let client = try requireClient()
+        let request: Data
+        do {
+            request = try JSONEncoder().encode(
+                FFIListGitHubOperations(
+                    projectID: projectID,
+                    bindingID: bindingID,
+                    pageSize: pageSize,
+                    pageToken: pageToken
+                )
+            )
+        } catch {
+            throw GitHubWriteBoundaryError.invalidArgument(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.listGitHubOperations(
+                    request,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperationPage.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
+    public func reconcileGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.reconcileGitHubOperation(
+                    projectID: projectID,
+                    operationID: operationID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperation.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
+    public func retryGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.retryGitHubOperation(
+                    projectID: projectID,
+                    operationID: operationID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperation.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
+    public func abandonGitHubOperation(
+        projectID: String,
+        operationID: String,
+        reason: String
+    ) async throws -> GitHubWriteOperation {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.abandonGitHubOperation(
+                    projectID: projectID,
+                    operationID: operationID,
+                    reason: reason,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try JSONDecoder().decode(GitHubWriteOperation.self, from: data)
+        } catch let error as KshiftCFFIError {
+            throw Self.githubWriteError(error)
+        } catch let error as DecodingError {
+            throw GitHubWriteBoundaryError.transport(String(reflecting: error))
+        }
+    }
+
     public func execute(
         projectID: String,
         envelope: CommandEnvelope
@@ -301,6 +460,29 @@ public final class RustClient:
                 taskID: error.entityID
             )
         )
+    }
+
+    private static func githubWriteError(
+        _ error: KshiftCFFIError
+    ) -> GitHubWriteBoundaryError {
+        switch error.status {
+        case KshiftFFIStatus.unauthenticated:
+            .authorizationRequired(error.message)
+        case KshiftFFIStatus.permissionDenied:
+            .permissionDenied(error.message)
+        case KshiftFFIStatus.notFound:
+            .notFound(error.message)
+        case KshiftFFIStatus.conflict:
+            .conflict(error.message)
+        case KshiftFFIStatus.resourceExhausted:
+            .rateLimited(error.message)
+        case KshiftFFIStatus.unavailable, KshiftFFIStatus.deadlineExceeded:
+            .unavailable(error.message)
+        case KshiftFFIStatus.invalidArgument, KshiftFFIStatus.invalidState:
+            .invalidArgument(error.message)
+        default:
+            .transport(error.message)
+        }
     }
 
     private static func sourceReaderError(from error: KshiftCFFIError) -> SourceReaderError {
@@ -589,6 +771,38 @@ public final class RustClient:
         }
         let characters = Array(name)
         return String(characters.prefix(2)).uppercased()
+    }
+}
+
+private struct FFISubmitGitHubMutation: Encodable {
+    let clientID: String
+    let commandID: String
+    let projectID: String
+    let bindingID: String
+    let expectedProjectionRevision: UInt64?
+    let mutation: GitHubWriteMutation
+
+    enum CodingKeys: String, CodingKey {
+        case clientID = "client_id"
+        case commandID = "command_id"
+        case projectID = "project_id"
+        case bindingID = "binding_id"
+        case expectedProjectionRevision = "expected_projection_revision"
+        case mutation
+    }
+}
+
+private struct FFIListGitHubOperations: Encodable {
+    let projectID: String
+    let bindingID: String?
+    let pageSize: UInt32
+    let pageToken: String?
+
+    enum CodingKeys: String, CodingKey {
+        case projectID = "project_id"
+        case bindingID = "binding_id"
+        case pageSize = "page_size"
+        case pageToken = "page_token"
     }
 }
 
@@ -1847,7 +2061,7 @@ extension RustClient: WorkItemProjectionProviding {
             )
             let source = WorkItemSource(
                 provider: .github,
-                displayName: "GitHub",
+                displayName: Self.githubRepositoryName(from: object.source_url) ?? "GitHub",
                 bindingID: object.binding_id,
                 objectID: object.object_id,
                 externalObjectID: object.external_object_id,
@@ -1900,8 +2114,29 @@ extension RustClient: WorkItemProjectionProviding {
         return WorkItemExternalProjection(
             items: items,
             hierarchyLinks: hierarchyLinks,
-            links: []
+            links: [],
+            githubAccess: Self.githubWorkItemAccess(response.permission)
         )
+    }
+
+    private static func githubWorkItemAccess(
+        _ permission: OfficialGitHubPermission?
+    ) -> WorkItemGitHubAccess {
+        guard permission?.allowed == true else { return .none }
+        switch permission?.effective_access {
+        case "write": return .write
+        case "admin": return .admin
+        case "read": return .read
+        case "none": return .none
+        default: return .unknown
+        }
+    }
+
+    private static func githubRepositoryName(from sourceURL: String) -> String? {
+        guard let url = URL(string: sourceURL) else { return nil }
+        let components = url.path.split(separator: "/").map(String.init)
+        guard components.count >= 2 else { return nil }
+        return "\(components[0])/\(components[1])"
     }
 
     private static func githubWorkItemKind(_ value: String) -> WorkItemKind? {

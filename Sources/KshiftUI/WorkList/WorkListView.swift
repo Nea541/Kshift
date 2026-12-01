@@ -9,6 +9,7 @@ struct WorkListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilter = false
     @State private var isShowingSaveView = false
+    @State private var isShowingGitHubCreate = false
     @State private var newViewName = ""
     @FocusState private var listHasFocus: Bool
 
@@ -56,6 +57,16 @@ struct WorkListView: View {
             session.synchronizeWithProject()
         }
         .onDisappear { session.saveCurrentPreferences() }
+        .sheet(isPresented: $isShowingGitHubCreate) {
+            GitHubCreateWorkItemEntry(
+                model: model,
+                bindings: githubBindings,
+                onDismiss: { isShowingGitHubCreate = false },
+                onRefreshProjection: {
+                    Task { await model.refresh() }
+                }
+            )
+        }
         .alert("保存当前视图", isPresented: $isShowingSaveView) {
             TextField("视图名称", text: $newViewName)
             Button("保存") {
@@ -87,8 +98,13 @@ struct WorkListView: View {
                 .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
             }
 
-            WorkListSummaryBar(aggregate: session.aggregate)
-                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+            HStack(spacing: 8) {
+                WorkListSummaryBar(aggregate: session.aggregate)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                githubCreateButton
+                    .layoutPriority(1)
+            }
+            .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -240,6 +256,44 @@ struct WorkListView: View {
         .menuStyle(.button)
         .fixedSize()
         .accessibilityIdentifier("work-list-saved-views")
+    }
+
+    private var githubBindings: [GitHubBindingOption] {
+        GitHubBindingOption.options(from: session.projection.items)
+    }
+
+    private var canCreateGitHubItem: Bool {
+        !githubBindings.isEmpty
+            && model.client is any KshiftGitHubWriteBoundary
+            && model.externalGitHubAccess.canWrite
+    }
+
+    private var githubCreateButton: some View {
+        Button {
+            guard canCreateGitHubItem else { return }
+            isShowingGitHubCreate = true
+        } label: {
+            if horizontalSizeClass == .compact {
+                Image(systemName: "plus.bubble")
+                    .frame(width: 18, height: 18)
+            } else {
+                Label("新建 GitHub 事项", systemImage: "plus.bubble")
+                    .font(.caption.weight(.semibold))
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, horizontalSizeClass == .compact ? 8 : 9)
+        .frame(minWidth: 44, minHeight: 32)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityLabel("新建 GitHub 事项")
+        .opacity(canCreateGitHubItem ? 1 : 0.55)
+        .accessibilityValue(canCreateGitHubItem ? "可用" : "当前没有可写 GitHub binding")
+        .help(
+            githubBindings.isEmpty
+                ? "当前项目没有可写的 GitHub binding"
+                : "从当前 binding/repository 创建 Issue 或 Discussion"
+        )
+        .accessibilityIdentifier("work-list-create-github-item")
     }
 
     private var columnsMenu: some View {

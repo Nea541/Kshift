@@ -1328,4 +1328,130 @@ extension KshiftIOSUITests {
         XCTAssertFalse(reader.exists)
         attachScreenshot(app, named: "source-reader-compact-closed")
     }
+    func testGitHubCreateIssueConfirmationAndConfirmedState() throws {
+        let app = launchGitHubWriteDemo(scenario: "confirmed", initialItem: nil)
+        let create = app.buttons["work-list-create-github-item"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 8), app.debugDescription)
+        create.tap()
+
+        let sheet = app.descendants(matching: .any)["github-create-item-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), app.debugDescription)
+        let binding = app.descendants(matching: .any)["github-create-binding"].firstMatch
+        XCTAssertTrue(binding.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(binding.label.contains("wyz541/Kshift"), binding.label)
+
+        let title = app.textFields["github-create-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 3), app.debugDescription)
+        title.tap()
+        title.typeText("UI 创建受控 Issue")
+        let body = app.descendants(matching: .any)["github-create-body"].firstMatch
+        body.tap()
+        body.typeText("从 Work List 创建，并且必须经过确认 sheet。")
+        app.buttons["github-create-preview-confirm"].firstMatch.tap()
+
+        let confirmation = app.descendants(matching: .any)["github-write-confirmation"].firstMatch
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5), app.debugDescription)
+        for text in ["目标对象", "操作", "Kshift 权限", "GitHub 权限", "来源版本"] {
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label CONTAINS %@", text)
+                ).firstMatch.waitForExistence(timeout: 3),
+                "missing confirmation field \(text): \(app.debugDescription)"
+            )
+        }
+        attachScreenshot(app, named: "ios-github-create-confirmation")
+
+        app.buttons["github-write-confirm-cancel"].firstMatch.tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["github-operation-status"].firstMatch.exists)
+
+        create.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), app.debugDescription)
+        let retryTitle = app.textFields["github-create-title"].firstMatch
+        retryTitle.tap()
+        retryTitle.typeText("UI 创建受控 Issue")
+        app.buttons["github-create-preview-confirm"].firstMatch.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["github-write-confirm-submit"].firstMatch.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["github-operation-state-confirmed"]
+                .firstMatch.waitForExistence(timeout: 10),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-github-create-confirmed")
+    }
+
+    func testGitHubWriteOperationStatesAndUnknownRecoveryActions() throws {
+        for state in ["pending", "confirmed", "failed", "unknown"] {
+            let app = launchGitHubWriteDemo(scenario: state, initialItem: "issue-230")
+            let peek = app.descendants(matching: .any)["work-item-peek"].firstMatch
+            XCTAssertTrue(peek.waitForExistence(timeout: 8), app.debugDescription)
+
+            openGitHubCommentConfirmation(in: app)
+            let confirmation = app.descendants(matching: .any)["github-write-confirmation"].firstMatch
+            XCTAssertTrue(confirmation.waitForExistence(timeout: 5), app.debugDescription)
+            XCTAssertFalse(app.buttons["github-write-confirm-submit"].firstMatch.isEnabled == false)
+            app.buttons["github-write-confirm-submit"].firstMatch.tap()
+
+            let stateBadge = app.descendants(matching: .any)["github-operation-state-\(state)"].firstMatch
+            XCTAssertTrue(stateBadge.waitForExistence(timeout: 12), app.debugDescription)
+            XCTAssertTrue(
+                app.descendants(matching: .any)["github-operation-status"].firstMatch
+                    .waitForExistence(timeout: 3)
+            )
+            if state == "unknown" {
+                XCTAssertTrue(app.buttons["github-operation-reconcile"].firstMatch.exists)
+                XCTAssertTrue(app.buttons["github-operation-open-unknown"].firstMatch.exists)
+                XCTAssertTrue(app.buttons["github-operation-abandon"].firstMatch.exists)
+                XCTAssertFalse(app.staticTexts.matching(
+                    NSPredicate(format: "label CONTAINS %@", "自动重试")
+                ).firstMatch.exists)
+            }
+            attachScreenshot(app, named: "ios-github-operation-\(state)")
+            app.terminate()
+        }
+    }
+
+    private func launchGitHubWriteDemo(
+        scenario: String,
+        initialItem: String?
+    ) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_USE_FFI"] = "0"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "work_list"
+        app.launchEnvironment["KSHIFT_WORK_LIST_LAYOUT"] = "list"
+        app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
+        app.launchEnvironment["KSHIFT_GITHUB_WRITE_SCENARIO"] = scenario
+        if let initialItem {
+            app.launchEnvironment["KSHIFT_WORK_LIST_INITIAL_ITEM"] = initialItem
+        }
+        app.launch()
+        let closeSourceReader = app.buttons["关闭"].firstMatch
+        if closeSourceReader.waitForExistence(timeout: 2) {
+            closeSourceReader.tap()
+        }
+        let workList = app.descendants(matching: .any)["work-list-view"].firstMatch
+        XCTAssertTrue(workList.waitForExistence(timeout: 8), app.debugDescription)
+        return app
+    }
+
+    private func openGitHubCommentConfirmation(in app: XCUIApplication) {
+        let menu = app.buttons["work-item-github-write-menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+        menu.tap()
+        let comment = app.buttons["添加评论"].firstMatch
+        XCTAssertTrue(comment.waitForExistence(timeout: 5), app.debugDescription)
+        comment.tap()
+
+        let sheet = app.descendants(matching: .any)["github-write-composer-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), app.debugDescription)
+        let editor = app.descendants(matching: .any)["github-write-comment"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 3), app.debugDescription)
+        editor.tap()
+        editor.typeText("状态 fixture：不会绕过确认或伪造成功。")
+        app.buttons["github-write-preview-confirm"].firstMatch.tap()
+    }
+
 }

@@ -80,22 +80,222 @@
   ],
   "mappings": [
     {
-      "id": "swiftui.plan.predictions",
+      "id": "swiftui.github.comment.create",
       "platform": "shared-swiftui",
-      "capability": "plan.predictions",
-      "surface": "Read server-side prediction labels and reasons",
-      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "capability": "github.comment.create",
+      "surface": "WorkItemPeek GitHub comment confirmation",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
       "markers": [
-        "boundary.fetchPredictions("
+        "github-write-comment"
       ],
       "adapter_evidence": [
         {
           "source": "Sources/KshiftCore/RustClient.swift",
-          "marker": "public func fetchPredictions("
+          "marker": "submitGitHubMutation("
         },
         {
-          "source": "crates/kshift-ffi/src/lib.rs",
-          "marker": "fn kshift_client_get_plan_predictions("
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.discussion.create",
+      "platform": "shared-swiftui",
+      "capability": "github.discussion.create",
+      "surface": "GitHub Discussion creation sheet",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-discussion-create"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.issue.create",
+      "platform": "shared-swiftui",
+      "capability": "github.issue.create",
+      "surface": "GitHub Issue creation sheet",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-issue-create"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.issue.set_assignees",
+      "platform": "shared-swiftui",
+      "capability": "github.issue.set_assignees",
+      "surface": "WorkItemPeek GitHub assignee confirmation",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-write-assignees"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.issue.set_labels",
+      "platform": "shared-swiftui",
+      "capability": "github.issue.set_labels",
+      "surface": "WorkItemPeek GitHub label confirmation",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-write-labels"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.issue.set_milestone",
+      "platform": "shared-swiftui",
+      "capability": "github.issue.set_milestone",
+      "surface": "WorkItemPeek GitHub milestone confirmation",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-write-milestone"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.issue.set_state",
+      "platform": "shared-swiftui",
+      "capability": "github.issue.set_state",
+      "surface": "WorkItemPeek GitHub close/reopen confirmation",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-write-state"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.objects.list",
+      "platform": "shared-swiftui",
+      "capability": "github.objects.list",
+      "surface": "Shared Work List GitHub Issue, PR, Discussion and Commit projection",
+      "source": "Sources/KshiftUI/WorkList/AppModel+WorkList.swift",
+      "markers": [
+        "externalWorkItems"
+      ]
+    },
+    {
+      "id": "swiftui.github.operation.abandon",
+      "platform": "shared-swiftui",
+      "capability": "github.operation.abandon",
+      "surface": "GitHub unknown/failed abandon action",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteController.swift",
+      "markers": [
+        "abandonGitHubOperation"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "abandonGitHubOperation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_abandon_github_operation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.operation.get",
+      "platform": "shared-swiftui",
+      "capability": "github.operation.get",
+      "surface": "GitHub operation polling and refresh",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteController.swift",
+      "markers": [
+        "getGitHubOperation"
+      ]
+    },
+    {
+      "id": "swiftui.github.operation.reconcile",
+      "platform": "shared-swiftui",
+      "capability": "github.operation.reconcile",
+      "surface": "GitHub unknown reconcile action",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteController.swift",
+      "markers": [
+        "reconcileGitHubOperation"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "reconcileGitHubOperation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_reconcile_github_operation"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.operation.retry",
+      "platform": "shared-swiftui",
+      "capability": "github.operation.retry",
+      "surface": "GitHub definite failure retry action",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteController.swift",
+      "markers": [
+        "retryGitHubOperation"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "retryGitHubOperation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_retry_github_operation"
         }
       ]
     },
@@ -116,6 +316,26 @@
         {
           "source": "crates/kshift-ffi/src/github.rs",
           "marker": "kshift_client_get_github_source_document"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.plan.predictions",
+      "platform": "shared-swiftui",
+      "capability": "plan.predictions",
+      "surface": "Read server-side prediction labels and reasons",
+      "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+      "markers": [
+        "boundary.fetchPredictions("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func fetchPredictions("
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "fn kshift_client_get_plan_predictions("
         }
       ]
     },
@@ -512,16 +732,6 @@
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"
         }
-      ]
-    },
-    {
-      "id": "swiftui.github.objects.list",
-      "platform": "shared-swiftui",
-      "capability": "github.objects.list",
-      "surface": "Shared Work List GitHub Issue, PR, Discussion and Commit projection",
-      "source": "Sources/KshiftUI/WorkList/AppModel+WorkList.swift",
-      "markers": [
-        "externalWorkItems"
       ]
     }
   ]

@@ -115,6 +115,14 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
     def test_write_mapping_requires_shared_and_ffi_adapter_sources(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "missing adapter sources"):
             MODULE.validate_write_adapter_sources(
+                {"id": "task.update"},
+                [{"source": "crates/kshift-ffi/src/command.rs"}]
+            )
+
+    def test_github_write_mapping_requires_github_ffi_adapter_source(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing adapter sources"):
+            MODULE.validate_write_adapter_sources(
+                {"id": "github.issue.create"},
                 [{"source": "crates/kshift-ffi/src/command.rs"}]
             )
 

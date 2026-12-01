@@ -231,6 +231,7 @@ public final class AppModel: ObservableObject {
     @Published public internal(set) var externalWorkItems: [WorkItem] = []
     @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = []
     @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = []
+    @Published public internal(set) var externalGitHubAccess: WorkItemGitHubAccess = .unknown
     @Published public internal(set) var workItemProjectionError: String?
 
     public let client: any KshiftClientProtocol
