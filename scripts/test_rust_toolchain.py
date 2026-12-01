@@ -344,7 +344,26 @@ class ToolchainTests(unittest.TestCase):
         )
         self.assertEqual(
             [line.split(":", 2)[:2] for line in violations(self.root)],
-            [["Makefile", number] for number in ("2", "5", "9")],
+            [["Makefile", number] for number in ("2", "5", "7", "9")],
+        )
+
+    def test_makefile_continuation_and_recipe_expansion_semantics(self):
+        (self.root / "Makefile").write_text(
+            '$(info $(shell cargo\\\n'
+            '+stable --version))\n'
+            '# comment \\\n'
+            '$(info $(shell cargo +stable --version))\n'
+            'recipe:\n'
+            '\t@echo literal # $(shell cargo +stable --version)\n'
+            '\t# cargo +stable --version\n'
+            '\t@echo literal # cargo +stable --version\n'
+            '\tcargo \\\n'
+            '\t\t+stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["Makefile", number] for number in ("1", "6", "9")],
         )
 
     def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):

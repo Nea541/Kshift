@@ -402,21 +402,22 @@ def makefile_logical_lines(lines):
         if start is None:
             start = number
             recipe = physical.startswith("\t")
-        line = physical if recipe else _strip_make_comment(physical)
-        if _make_continues(line):
-            pending.append(line[:-1])
+        if _make_continues(physical):
+            pending.append(physical[:-1])
             continue
-        pending.append(line)
-        yield start, "".join(pending), recipe
+        pending.append(physical)
+        code = "".join(pending) if recipe else _strip_make_comment(" ".join(pending))
+        yield start, code, recipe
         pending = []
         start = None
         recipe = False
     if pending:
-        yield start, "".join(pending), recipe
+        code = "".join(pending) if recipe else _strip_make_comment(" ".join(pending))
+        yield start, code, recipe
 
 
 def _make_function_calls(code, name):
-    pattern = re.compile(rf"\$\(\s*{re.escape(name)}\b")
+    pattern = re.compile(rf"(?<!\$)\$\(\s*{re.escape(name)}\b")
     for match in pattern.finditer(code):
         depth = 1
         i = match.end()
@@ -432,14 +433,14 @@ def _make_function_calls(code, name):
 
 
 def selector_in_command(code, powershell, makefile=False, recipe=False):
-    if makefile and not recipe:
+    if makefile:
         shell_bodies = list(_make_function_calls(code, "shell"))
         if any(selector_in_command(body, False) for body in shell_bodies):
             return True
-        if re.match(r"\s*\$\((?:info|warning)\s", code):
+        if not recipe and re.match(r"\s*\$\((?:info|warning)\s", code):
             # GNU Make diagnostics print literal text; only $(shell ...) executes.
             return False
-        if TOOLCHAIN_PATH.search(code) or RUSTUP_ASSIGNMENT.search(code):
+        if not recipe and (TOOLCHAIN_PATH.search(code) or RUSTUP_ASSIGNMENT.search(code)):
             return True
     return any(_command_selects_toolchain(words) for _, words in ShellParser(powershell).feed([(1, code)]))
 
