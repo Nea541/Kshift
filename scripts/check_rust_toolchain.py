@@ -140,7 +140,14 @@ class ShellWords:
                 parts.append(self.quoted())
             elif char == self.escape:
                 self.take()
-                parts.append(self.take())
+                escaped = self.take()
+                parts.append(escaped)
+                # An escaped dollar does not start a substitution. Keep the
+                # following parenthesis in the same literal word so a message
+                # such as `Write-Warning literal:`$(cargo +stable)` is not
+                # mistaken for an executed expression.
+                if escaped == "$" and self.peek() == "(":
+                    parts.append(self.take())
             else:
                 parts.append(self.take())
         return "".join(parts)

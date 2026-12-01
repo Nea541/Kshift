@@ -157,12 +157,13 @@ class ToolchainTests(unittest.TestCase):
             'Write-Warning "(cargo +stable --version)"\n'
             'Write-Warning "actual: $(cargo +stable --version)"\n'
             'Write-Warning "literal: `$(cargo +stable --version)"\n'
+            'Write-Warning literal:`$(cargo +stable --version)\n'
             "& 'cargo' +stable --version\n"
             "Write-Warning \"& 'cargo' +stable --version\"\n"
         )
         self.assertEqual(
             [line.split(":", 2)[:2] for line in violations(self.root)],
-            [["scripts/probe.ps1", number] for number in ("1", "3", "5")],
+            [["scripts/probe.ps1", number] for number in ("1", "3", "6")],
         )
 
     def test_static_guard_distinguishes_bash_nested_execution_from_printed_text(self):
@@ -171,12 +172,41 @@ class ToolchainTests(unittest.TestCase):
             'printf \'%s\\n\' "$(printf %s \'cargo +stable --version\')"\n'
             'printf \'%s\\n\' "$(printf %s \"$(cargo +stable --version)\")"\n'
             'printf \'%s\\n\' "literal: \\$(cargo +stable --version)"\n'
+            'printf \'%s\\n\' literal:\\$(cargo +stable --version)\n'
             '"cargo" +stable --version\n'
             'printf \'%s\\n\' \'"cargo" +stable --version\'\n'
         )
         self.assertEqual(
             [line.split(":", 2)[:2] for line in violations(self.root)],
-            [["scripts/probe.sh", number] for number in ("1", "3", "5")],
+            [["scripts/probe.sh", number] for number in ("1", "3", "6")],
+        )
+
+    def test_reviewed_execution_and_escaping_cases_keep_source_lines(self):
+        workflow = self.root / ".github/workflows/toolchain.yml"
+        workflow.parent.mkdir(parents=True)
+        workflow.write_text(
+            'steps:\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            '      Write-Warning (cargo +stable --version)\n'
+            '      Write-Warning "literal: `$(cargo +stable --version)"\n'
+            "      & 'cargo' +stable --version\n"
+            '  - shell: bash\n'
+            '    run: |\n'
+            '      printf \'%s\\n\' "$(cargo +stable --version $(printf %s --verbose))"\n'
+            '      "cargo" +stable --version\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            '      cargo `\n'
+            '        +stable --version\n'
+            '  - shell: bash\n'
+            '    run: >-\n'
+            '      cargo +stable --version\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [['.github/workflows/toolchain.yml', number] for number in ("4", "6", "9", "10", "13", "17")],
         )
 
     def test_static_guard_decodes_yaml_run_scalars_using_the_step_shell(self):
