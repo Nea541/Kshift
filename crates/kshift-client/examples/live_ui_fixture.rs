@@ -1,8 +1,8 @@
 use std::{env, fs, path::PathBuf, time::Duration};
 
 use chrono::NaiveDate;
-use domain::{Command, CommandEnvelope, ProjectRole, TaskPriority, TaskStatus};
-use kshift_client::{AuthToken, ClientConfig, KshiftClient, MAX_RESPONSE_BYTES};
+use domain::{Change, Command, CommandEnvelope, ProjectRole, TaskPriority, TaskStatus};
+use kshift_client::{AuthToken, ClientConfig, ClientEvent, KshiftClient, MAX_RESPONSE_BYTES};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -81,11 +81,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let endpoint = required_env("KSHIFT_ENDPOINT")?;
     let ca_path = required_env("KSHIFT_CA_PATH")?;
     let token = required_env("KSHIFT_TOKEN")?;
-    let actor_id = Uuid::parse_str(&required_env("KSHIFT_ACTOR_ID")?)?;
-    let second_user_id = Uuid::parse_str(&required_env("KSHIFT_E2E_SECOND_USER_ID")?)?;
-    let alpha_date = parse_date("KSHIFT_E2E_PRIMARY_DATE")?;
-    let beta_date = parse_date("KSHIFT_E2E_SECONDARY_DATE")?;
-
     let config = ClientConfig::new(
         endpoint,
         fs::read(ca_path)?,
@@ -96,6 +91,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = KshiftClient::new(config)?;
     client.set_token(AuthToken::new(token)?).await;
     let cancel = CancellationToken::new();
+
+    if args.iter().any(|arg| arg == "--watch") {
+        return watch(&client, Uuid::from_u128(ALPHA_PROJECT_ID)).await;
+    }
+
+    let actor_id = Uuid::parse_str(&required_env("KSHIFT_ACTOR_ID")?)?;
+    let second_user_id = Uuid::parse_str(&required_env("KSHIFT_E2E_SECOND_USER_ID")?)?;
+    let alpha_date = parse_date("KSHIFT_E2E_PRIMARY_DATE")?;
+    let beta_date = parse_date("KSHIFT_E2E_SECONDARY_DATE")?;
 
     let alpha_project_id = Uuid::from_u128(ALPHA_PROJECT_ID);
     let beta_project_id = Uuid::from_u128(BETA_PROJECT_ID);
@@ -210,6 +214,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
 
+    let beta_revision = match env::var("KSHIFT_E2E_OUTSIDER_ID") {
+        Ok(id) => {
+            client
+                .execute_command(
+                    &envelope(
+                        beta_project_id,
+                        Some(beta_revision),
+                        Command::AddProjectMember {
+                            user_id: Uuid::parse_str(&id)?,
+                            role: ProjectRole::Viewer,
+                        },
+                    ),
+                    None,
+                    &cancel,
+                )
+                .await?
+                .revision
+        }
+        Err(env::VarError::NotPresent) => beta_revision,
+        Err(error) => return Err(error.into()),
+    };
+
     let alpha_snapshot = client.get_snapshot(alpha_project_id, None, &cancel).await?;
     let beta_snapshot = client.get_snapshot(beta_project_id, None, &cancel).await?;
     let summary = json!({
@@ -233,4 +259,66 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!("{summary}");
     Ok(())
+}
+
+// The shell interrupts the real server, waits for Reconnecting, then holds this
+// probe while the GUI commits. Resuming it must replay the missed outbox row.
+async fn watch(client: &KshiftClient, project_id: Uuid) -> Result<(), Box<dyn std::error::Error>> {
+    let cancel = CancellationToken::new();
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    let scenario = async {
+        while let Some(event) = rx.recv().await {
+            match event {
+                ClientEvent::Snapshot(snapshot) => println!(
+                    "{}",
+                    json!({
+                        "event": "initial_snapshot", "project_id": snapshot.project.id,
+                        "revision": snapshot.project.current_revision,
+                    })
+                ),
+                ClientEvent::Reconnecting(notice) => println!(
+                    "{}",
+                    json!({
+                        "event": "reconnecting", "notice": notice,
+                    })
+                ),
+                ClientEvent::Change(event) => {
+                    let ids = event
+                        .changes
+                        .iter()
+                        .filter_map(|change| match change {
+                            Change::TaskCreated { task } | Change::TaskUpdated { task } => {
+                                Some(task.id)
+                            }
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>();
+                    println!(
+                        "{}",
+                        json!({
+                            "event": "change", "project_id": event.project_id,
+                            "revision": event.revision, "command_id": event.command_id,
+                            "upserted_task_ids": ids,
+                        })
+                    );
+                    return Ok::<(), Box<dyn std::error::Error>>(());
+                }
+                ClientEvent::ResetRequired(notice) => {
+                    return Err(format!("Expected replay, got reset: {notice:?}").into())
+                }
+                ClientEvent::Error(error) => return Err(format!("Watch failed: {error:?}").into()),
+            }
+        }
+        Err("watch ended without replaying a change".into())
+    };
+    let (exit, observed) = tokio::join!(
+        client.watch_project(project_id, None, cancel.clone(), tx),
+        async {
+            let result = tokio::time::timeout(Duration::from_secs(900), scenario).await;
+            cancel.cancel();
+            result
+        },
+    );
+    let _ = exit;
+    observed?
 }

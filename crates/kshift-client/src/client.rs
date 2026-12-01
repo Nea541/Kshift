@@ -700,7 +700,7 @@ impl KshiftClient {
             response = tokio::time::timeout(WATCH_HEARTBEAT_TIMEOUT, service.watch_project_changes(request)) => {
                 match response {
                     Ok(Ok(response)) => response,
-                    Ok(Err(status)) => return Err(WatchFlowError::Client(ClientError::from(status))),
+                    Ok(Err(status)) => return Err(WatchFlowError::Client(watch_status(status))),
                     Err(_) => return Err(WatchFlowError::Client(ClientError::Unavailable("watch open timeout".to_owned()))),
                 }
             }
@@ -714,7 +714,7 @@ impl KshiftClient {
                     match result {
                         Ok(Ok(Some(message))) => message,
                         Ok(Ok(None)) => return Err(WatchFlowError::Client(ClientError::Unavailable("watch stream closed".to_owned()))),
-                        Ok(Err(status)) => return Err(WatchFlowError::Client(ClientError::from(status))),
+                        Ok(Err(status)) => return Err(WatchFlowError::Client(watch_status(status))),
                         Err(_) => return Err(WatchFlowError::Client(ClientError::Unavailable("watch heartbeat timeout".to_owned()))),
                     }
                 }
@@ -1418,6 +1418,23 @@ fn map_api_error(error: contract::ApiError) -> ClientError {
     }
 }
 
+// A dropped TLS connection can reach tonic as Unknown with an h2 I/O cause.
+// Retry transport interruptions on the watch only; wire statuses (even if the
+// server sends identical text) and real HTTP/2 protocol violations stay terminal.
+fn watch_status(status: tonic::Status) -> ClientError {
+    let mut cause = std::error::Error::source(&status);
+    while let Some(error) = cause {
+        if error
+            .downcast_ref::<h2::Error>()
+            .is_some_and(h2::Error::is_io)
+        {
+            return ClientError::Unavailable("watch connection interrupted".to_owned());
+        }
+        cause = error.source();
+    }
+    ClientError::from(status)
+}
+
 fn reset_reason_from_text(value: &str) -> ResetReason {
     match value {
         "ahead_of_server" => ResetReason::AheadOfServer,
@@ -1445,5 +1462,21 @@ impl std::fmt::Debug for KshiftClient {
             .field("endpoint", &self.config.endpoint())
             .field("cache", &self.snapshots.stats())
             .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod watch_tests {
+    use super::*;
+
+    #[test]
+    fn watch_does_not_retry_remote_or_protocol_errors() {
+        let remote =
+            tonic::Status::unknown("h2 protocol error: error reading a body from connection");
+        assert!(!watch_status(remote).retryable());
+
+        let violation =
+            tonic::Status::from_error(Box::new(h2::Error::from(h2::Reason::PROTOCOL_ERROR)));
+        assert!(!watch_status(violation).retryable());
     }
 }

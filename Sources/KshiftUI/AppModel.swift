@@ -545,9 +545,14 @@ public final class AppModel: ObservableObject {
     }
 
     public func refresh() async {
+        _ = await refreshCurrentProject()
+    }
+
+    @discardableResult
+    private func refreshCurrentProject() async -> Bool {
         guard let projectID = validSelectedProjectID() else {
             await reloadProjects(selectFirst: true)
-            return
+            return false
         }
         if projectID != selectedProjectID {
             selectedProjectID = projectID
@@ -560,8 +565,10 @@ public final class AppModel: ObservableObject {
                 replaceProjectSummary(project)
             }
             await refreshExternalWorkItems(projectID: projectID)
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -919,6 +926,56 @@ public final class AppModel: ObservableObject {
         return snapshot?.project.id ?? projects.first?.id
     }
 
+    #if DEBUG
+    // Opt-in fixture evidence: compare the GUI command response, not a second client
+    // masquerading as the GUI. Never emit tokens, a full snapshot or task notes.
+    private func recordLiveWrite(_ command: TaskCommand, postCommand: ProjectSnapshot, requestID: String) {
+        let environment = ProcessInfo.processInfo.environment
+        guard let title = environment["KSHIFT_E2E_GUI_TASK"],
+              let path = environment["KSHIFT_E2E_GUI_RECEIPT"], !path.isEmpty,
+              let refreshed = snapshot else { return }
+        switch command {
+        case let .create(create) where create.title == title:
+            break
+        case let .setStatus(change) where change.items.count == 1
+            && postCommand.tasks.contains(where: { $0.title == title && $0.id == change.items[0].taskID }):
+            break
+        default:
+            return
+        }
+        func projection(_ state: ProjectSnapshot) -> [String: Any] {
+            [
+                "project_id": state.project.id,
+                "revision": state.project.revision,
+                "tasks": state.tasks.filter { $0.title == title }.map { task -> [String: Any] in
+                    [
+                        "id": task.id,
+                        "title": task.title,
+                        "starts_on": task.startsOn.map { $0 as Any } ?? NSNull(),
+                        "due_on": task.dueDate,
+                        "status": task.status.rawValue,
+                        "version": task.version,
+                    ]
+                },
+            ]
+        }
+        let destination = path.hasPrefix("/")
+            ? URL(fileURLWithPath: path)
+            : FileManager.default.temporaryDirectory.appendingPathComponent(path)
+        do {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "actor_id": client.actorID,
+                "command_id": requestID.lowercased(),
+                "post_command": projection(postCommand),
+                "refreshed": projection(refreshed),
+            ], options: [.prettyPrinted, .sortedKeys])
+            try data.write(to: destination, options: .atomic)
+        } catch {
+            print("Live GUI receipt could not be saved: \(error.localizedDescription)")
+        }
+    }
+    #endif
+
     private func send(_ command: TaskCommand) async -> CommandResponse? {
         guard let projectID = snapshot?.project.id, let revision = snapshot?.project.revision else {
             errorMessage = "项目尚未加载。"
@@ -938,7 +995,11 @@ public final class AppModel: ObservableObject {
                 replaceProjectSummary(nextSnapshot.project)
                 conflict = nil
                 platform.perform(.success)
-                await refresh()
+                if await refreshCurrentProject() {
+                    #if DEBUG
+                    recordLiveWrite(command, postCommand: nextSnapshot, requestID: response.requestID)
+                    #endif
+                }
             } else if let error = response.error {
                 if error.code == "version_conflict" || error.code == "revision_conflict" {
                     conflict = ConflictNotice(
