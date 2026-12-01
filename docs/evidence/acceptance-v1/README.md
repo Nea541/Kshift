@@ -3,7 +3,7 @@ slug: /evidence/acceptance-v1
 title: Kshift v1 验收证据
 type: report
 status: blocked
-updated: "2026-11-14"
+updated: "2026-11-30"
 keywords:
   - Acceptance
   - macOS
@@ -18,6 +18,13 @@ description: 记录 Kshift v1 构建、自动门禁、人工检查和最终验�
 # Kshift v1 验收证据
 
 结论：当前提交的构建、自动门禁、live P0、R3 和 UI 无障碍测试通过。人员排期功能可用，但视觉验收不通过。验收仍保持阻断。Issue #42、#9 和开发者人工签收未完成。
+
+> 历史状态说明（2026-11-30，Issue #174）：本文记录 2026-11-14 在 commit `c1d6bc6` 上的验收结果。文中的 Open、失败和阻断结论均为当时状态，原结论保留不改。之后的事实如下：
+>
+> - #42 已于 2026-11-17 关闭。`@wyz541` 确认视觉验收通过，PR #68 合并为 `f3c7fe4`。见 [#42 关闭记录](https://github.com/wyz541/Kshift/issues/42#issuecomment-6942130272)。
+> - #9 已于 2026-11-18 关闭。关闭范围是 R4-R5 实现和 Preview 交付；Stable 签名、干净主机安装、离机加密备份、职责分离等门禁未转为通过，转入后续跟踪。见 [#9 关闭评论](https://github.com/wyz541/Kshift/issues/9#issuecomment-6968282956)。
+> - #39 已于 2026-11-24 关闭。最终自动化验收记录见 [#39 评论](https://github.com/wyz541/Kshift/issues/39#issuecomment-7126497720)；开发者最终签收记录在 [#39 正文](https://github.com/wyz541/Kshift/issues/39) 的结论段：“`@wyz541` 已于 2026-11-24 完成最终开发者签收”。
+> - `v0.1.0` Stable（#139）和 `v0.2.0` Stable（#167）已于 2026-11-27 发布。
 
 ## 构建身份
 
@@ -85,10 +92,10 @@ Live P0 的 37 个步骤见 [macos-p0-report.json](data/macos-p0-report.json)。
 | 构建治理 | 运行 `make app-paths` 和 `make check-build-governance` | Debug 名称为 `Kshift Dev`；App 和 Test Runner 不进入 Applications | 两个条件都满足；治理检查通过 | 通过 |
 | macOS P0 人工流程 | 启动 App，切换项目，创建、编辑、搜索、筛选、排序，打开任务详情 | 操作可用；状态正确；冲突不会静默覆盖 | 人工创建和编辑通过，revision 8 → 10；Live P0 37 步通过；冲突和删除由 live P0 验证 | 通过 |
 | R3 人工流程 | 打开计划深度，检查看板、甘特、历史、报告、Markdown 和附件 | 功能可发现；数据一致；报告与 source revision 一致 | 看板、甘特、历史、报告和附件可打开；状态计数为 7 项，报告使用 r7 | 通过 |
-| 人员排期人工流程 | 打开默认人员排期，检查人员行、泳道、周/月切换、设置和任务 | 人员排期可发现；交互和数据一致；视觉符合 KS-UI | 功能和数据可用；任务条视觉验收不通过，#42 已重新打开 | 失败 |
+| 人员排期人工流程 | 打开默认人员排期，检查人员行、泳道、周/月切换、设置和任务 | 人员排期可发现；交互和数据一致；视觉符合 KS-UI | 功能和数据可用；任务条视觉验收不通过，#42 已重新打开 | 失败（当时状态；#42 已于 2026-11-17 关闭） |
 | iOS P0 和 R3 | 在 Simulator 执行 live P0、UI 写入和 R3 专项场景 | 业务结果和错误语义与 macOS 一致 | Live iOS P0 37 步、iOS UI 写入和 R3 UI test 通过 | 通过 |
-| 视觉与无障碍 | 检查 Liquid Glass、Dark Mode、大号文字、Increase Contrast、Reduce Transparency、Reduce Motion 和触控目标 | 文字无裁切；核心操作可用；审计通过 | 自动审计通过；人员排期任务条视觉不通过，见 #42 | 失败 |
-| Release 前置条件 | 检查 Issue #9 的发布与运维验收 | 全部 Release 前置条件完成 | #9 仍为 Open；签名、30 分钟负载、远端 Release 和最终发布资产未完成 | 失败 |
+| 视觉与无障碍 | 检查 Liquid Glass、Dark Mode、大号文字、Increase Contrast、Reduce Transparency、Reduce Motion 和触控目标 | 文字无裁切；核心操作可用；审计通过 | 自动审计通过；人员排期任务条视觉不通过，见 #42 | 失败（当时状态；#42 已于 2026-11-17 关闭） |
+| Release 前置条件 | 检查 Issue #9 的发布与运维验收 | 全部 Release 前置条件完成 | #9 仍为 Open；签名、30 分钟负载、远端 Release 和最终发布资产未完成 | 失败（当时状态；#9 已于 2026-11-18 关闭） |
 | 开发者结论 | 填写全部结果、截图、阻断问题和最终结论 | 有证据；失败项进入 Issue；未运行项已标记 | AI 辅助验收完成；没有开发者人工签收 | 失败 |
 
 ## 人工检查记录
@@ -150,13 +157,15 @@ Live P0 的 37 个步骤见 [macos-p0-report.json](data/macos-p0-report.json)。
 | #53 migration 增量构建 | #59 |
 | #63 iOS live 卡片点击测试 | #64 |
 
-## 当前阻断问题
+## 当时阻断问题（2026-11-14）
 
-| Issue | 状态 | 阻断内容 |
-| --- | --- | --- |
-| #42 | Open | 人员排期任务条视觉验收不通过，等待重设计 |
-| #9 | Open | R4-R5 交付和最终 Release 验收未完成 |
-| 开发者人工签收 | 未完成 | 本记录是 AI 辅助验收，不替代开发者最终结论 |
+下表是 2026-11-14 的当时状态。当前状态见本文开头的历史状态说明。
+
+| Issue | 状态（当时） | 阻断内容 | 后续事实 |
+| --- | --- | --- | --- |
+| #42 | Open | 人员排期任务条视觉验收不通过，等待重设计 | 2026-11-17 关闭，见 [关闭记录](https://github.com/wyz541/Kshift/issues/42#issuecomment-6942130272) |
+| #9 | Open | R4-R5 交付和最终 Release 验收未完成 | 2026-11-18 关闭，见 [关闭评论](https://github.com/wyz541/Kshift/issues/9#issuecomment-6968282956) |
+| 开发者人工签收 | 未完成 | 本记录是 AI 辅助验收，不替代开发者最终结论 | #39 正文记录 `@wyz541` 于 2026-11-24 完成最终签收；#39 同日关闭 |
 
 Issue #42 要求重新设计人员排期任务条，并由所有者完成视觉复验。Issue #9 的已记录外部前置项包括签名和分发决策、30 分钟负载、真实 launchd 重启、远端 Release、不可变发布和干净机器安装证据。
 

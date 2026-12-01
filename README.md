@@ -337,12 +337,12 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 
 ## 当前限制
 
-- 身份认证数据源尚未最终确认。R1 使用可控 bearer token hash。
+- 身份认证数据源尚未最终确认。R1 使用可控 bearer token hash。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
 - 客户端仍需要通过启动环境配置 endpoint、CA 和 token。应用内登录和连接配置尚未实现。
 - UI 已通过 `kshift-ffi` 读取真实 gRPC/PostgreSQL server 数据。
 - iOS 没有 Apple Developer Program 分发环境，只做内部测试；iOS 不进入 Stable 资产。
-- Release 仓库、通道和审批人尚未确认。
-- 业务成功指标尚未确认。
+- Release 仓库、通道和审批人尚未确认。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
+- 业务成功指标尚未确认。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
 - PostgreSQL 高可用集群不在首版范围。
 - `v0.2.0` Stable 已完成 candidate、Draft、`verify-draft`、same-Draft Promote、latest manifest、本机替换和 macOS 更新检查验证。
 - Stable policy 已批准 server、macOS、source；iOS 仅内部测试，不要求 TestFlight 或 distribution signature。
