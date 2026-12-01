@@ -1,0 +1,109 @@
+scratch=/tmp/kshift-192-live/20261201-222013-83006
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+{
+  "display_name": "Mia Chen",
+  "id": "11111111-1111-4111-8111-111111111111",
+  "is_active": true,
+  "is_admin": true
+}
+{
+  "display_name": "Noah Li",
+  "id": "22222222-2222-4222-8222-222222222222",
+  "is_active": true,
+  "is_admin": false
+}
+{
+  "display_name": "MCP outsider",
+  "id": "33333333-3333-4333-8333-333333333333",
+  "is_active": true,
+  "is_admin": false
+}
+{"actor_id":"11111111-1111-4111-8111-111111111111","alpha_audit_entries":5,"alpha_date":"2026-11-15","alpha_project_id":"11111111-2222-4333-8444-555555555555","alpha_project_name":"Alpha Project","alpha_revision":5,"alpha_time_zone":"Pacific/Kiritimati","beta_audit_entries":4,"beta_date":"2026-11-14","beta_project_id":"44444444-5555-4666-8777-888888888888","beta_project_name":"Beta Project","beta_revision":4,"beta_time_zone":"America/Los_Angeles","second_user_id":"22222222-2222-4222-8222-222222222222"}
+AX pressed task status toggle for task-e36487d1-9e1b-4f61-8585-8de079399b28; GUI receipt and updated AX label present
+{
+  "result": "passed",
+  "project_id": "11111111-2222-4333-8444-555555555555",
+  "revision": 6,
+  "task": {
+    "due_on": "2026-11-15",
+    "id": "e36487d1-9e1b-4f61-8585-8de079399b28",
+    "starts_on": null,
+    "status": "done",
+    "title": "Shared roadmap task",
+    "version": 2
+  },
+  "replayed_command_id": "48917d68-0480-4412-9d3a-07ad877f0b3d",
+  "member_role": "owner",
+  "outsider_role": "viewer of Beta only"
+}
+grep: /tmp/kshift-192-live/20261201-222013-83006/macos/macos-dark.png.log: No such file or directory
+{
+  "result": "passed",
+  "platform": "macos",
+  "task_id": "e36487d1-9e1b-4f61-8585-8de079399b28",
+  "screenshots": [
+    {
+      "file": "macos-before.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "7d738605fe66ca3fd29924c6f44e37fcb126835ddd4d11d6d63c157c5b25fc34"
+    },
+    {
+      "file": "macos-after.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "c82d8f32f8696bfa6dff1fe2c9cef3c37ba49b23012b20e0bb6bcc3c00763103"
+    },
+    {
+      "file": "macos-dark.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "b1e27663336960df49faacf07d54c102cd83ab1d358cc12b746948fff92e4b91"
+    },
+    {
+      "file": "macos-large-text.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "7085e2dc8b266a823137651ad9b0a6b957ebc1ec5eb9f3bc1849adcbb53c2d20"
+    }
+  ],
+  "accessibility": "task matched"
+}
+{
+  "result": "passed",
+  "platform": "ios",
+  "task_id": "6fc66fcf-2065-4893-a2cd-d62444128aae",
+  "screenshots": [
+    {
+      "file": "657AAEB8-6200-4EEF-9129-057C36369243.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "eb9ca4a8c9498bde9dbc4eeb1177f08fa2b76afb4a2fd8f04e19ba3032750e7c"
+    },
+    {
+      "file": "C2316485-353F-498D-A58F-D89CE3036BF9.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "df8ed5c9bdf6d77bd28a8d778099599733db25a307b842d60b0cb9cbe723f6f0"
+    }
+  ],
+  "accessibility": "task matched"
+}
+{
+  "result": "passed",
+  "project_id": "11111111-2222-4333-8444-555555555555",
+  "revision": 7,
+  "task": {
+    "due_on": "2026-11-15",
+    "id": "6fc66fcf-2065-4893-a2cd-d62444128aae",
+    "starts_on": "2026-11-15",
+    "status": "todo",
+    "title": "iOS live MCP task",
+    "version": 1
+  },
+  "replayed_command_id": "96ef20e7-8305-4a15-8cae-884887816862",
+  "member_role": "owner",
+  "outsider_role": "viewer of Beta only"
+}
+Live MCP baseline passed. Evidence: /tmp/kshift-192-live/20261201-222013-83006
