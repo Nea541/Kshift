@@ -385,19 +385,19 @@
   },
   {
     "AXDescription" : "Shared roadmap task，待处理，高优先级",
-    "AXIdentifier" : "task-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "task-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXGroup",
     "depth" : "10"
   },
   {
     "AXDescription" : "标记为已完成",
-    "AXIdentifier" : "toggle-task-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "toggle-task-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
   {
     "AXDescription" : "查看备注",
-    "AXIdentifier" : "task-notes-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "task-notes-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
@@ -409,19 +409,19 @@
   },
   {
     "AXDescription" : "Alpha done task，已完成，低优先级",
-    "AXIdentifier" : "task-e0aae3f0-1b6e-4d6f-a791-cbc1157afd5e",
+    "AXIdentifier" : "task-79e65a04-063a-430e-9caa-dd7129f39cf2",
     "AXRole" : "AXGroup",
     "depth" : "10"
   },
   {
     "AXDescription" : "标记为待处理",
-    "AXIdentifier" : "toggle-task-e0aae3f0-1b6e-4d6f-a791-cbc1157afd5e",
+    "AXIdentifier" : "toggle-task-79e65a04-063a-430e-9caa-dd7129f39cf2",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
   {
     "AXDescription" : "查看备注",
-    "AXIdentifier" : "task-notes-e0aae3f0-1b6e-4d6f-a791-cbc1157afd5e",
+    "AXIdentifier" : "task-notes-79e65a04-063a-430e-9caa-dd7129f39cf2",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
@@ -460,19 +460,19 @@
   },
   {
     "AXDescription" : "Shared roadmap task，待处理，高优先级",
-    "AXIdentifier" : "task-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "task-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXGroup",
     "depth" : "10"
   },
   {
     "AXDescription" : "标记为已完成",
-    "AXIdentifier" : "toggle-task-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "toggle-task-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
   {
     "AXDescription" : "查看备注",
-    "AXIdentifier" : "task-notes-fc3080f2-4b75-420d-adb3-c25fbae9341e",
+    "AXIdentifier" : "task-notes-f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
@@ -484,19 +484,19 @@
   },
   {
     "AXDescription" : "Alpha review task，受阻，中优先级",
-    "AXIdentifier" : "task-64c03293-a59f-4852-8246-6e6754dc0099",
+    "AXIdentifier" : "task-5c9aa2c0-5cf7-43f0-bd7a-28614dd57b29",
     "AXRole" : "AXGroup",
     "depth" : "10"
   },
   {
     "AXDescription" : "标记为已完成",
-    "AXIdentifier" : "toggle-task-64c03293-a59f-4852-8246-6e6754dc0099",
+    "AXIdentifier" : "toggle-task-5c9aa2c0-5cf7-43f0-bd7a-28614dd57b29",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
   {
     "AXDescription" : "查看备注",
-    "AXIdentifier" : "task-notes-64c03293-a59f-4852-8246-6e6754dc0099",
+    "AXIdentifier" : "task-notes-5c9aa2c0-5cf7-43f0-bd7a-28614dd57b29",
     "AXRole" : "AXButton",
     "depth" : "11"
   },
@@ -804,13 +804,13 @@
   {
     "AXIdentifier" : "_recentItemRequested:",
     "AXRole" : "AXMenuItem",
-    "AXTitle" : "Kocus.app",
+    "AXTitle" : "Kshift-macOS.app",
     "depth" : "6"
   },
   {
     "AXIdentifier" : "_recentItemRequested:",
     "AXRole" : "AXMenuItem",
-    "AXTitle" : "Show “Kocus.app” in Finder",
+    "AXTitle" : "Show “Kshift-macOS.app” in Finder",
     "depth" : "6"
   },
   {

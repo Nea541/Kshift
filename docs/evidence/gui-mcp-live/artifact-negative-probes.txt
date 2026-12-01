@@ -1,0 +1,9 @@
+macos missing screenshot: rejected (exit 1): macos live UI evidence failed: [Errno 2] No such file or directory: '/tmp/kshift-233-negative.bQ5g0q/macos/macos-dark.png'
+macos missing AX: rejected (exit 1): macos live UI evidence failed: [Errno 2] No such file or directory: '/tmp/kshift-233-negative.bQ5g0q/macos/macos-before-ax.json'
+ios missing screenshot: rejected (exit 1): ios live UI evidence failed: [Errno 2] No such file or directory: '/tmp/kshift-233-negative.bQ5g0q/ios/attachments/58186CA2-0E53-4FEC-A141-146BF9684192.png'
+ios mislabelled AX: rejected (exit 1): ios live UI evidence failed: Missing, duplicate, or failed live UI evidence: ios-other_0_74DDA5AF-3B66-4CFD-B4BA-19F655DCB905.txt
+ios duplicate attachment: rejected (exit 1): ios live UI evidence failed: Expected exactly 3 iOS live UI attachments, got 4
+ios wrong task id: rejected (exit 1): ios live UI evidence failed: iOS AX attachment is missing the created task, status or version
+Timed out waiting for KSHIFT_RELEASE_EVIDENCE_READY in /tmp/kshift-233-negative.bQ5g0q/not-a-screenshot.png.log
+Screenshot not captured: /tmp/kshift-233-negative.bQ5g0q/not-a-screenshot.png (see /tmp/kshift-233-negative.bQ5g0q/not-a-screenshot.png.log)
+macOS capture process ends without screenshot: exit=1

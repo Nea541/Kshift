@@ -4,13 +4,13 @@
   "revision": 7,
   "task": {
     "due_on": "2026-11-15",
-    "id": "bf5e28c3-be21-4b5c-ad9e-aaed3e799002",
+    "id": "95381566-bd9e-4099-93dd-74917a320cfd",
     "starts_on": "2026-11-15",
     "status": "todo",
     "title": "iOS live MCP task",
     "version": 1
   },
-  "replayed_command_id": "5c00ee10-d1d3-49de-8342-ef97caa97824",
+  "replayed_command_id": "6ad3fbc8-96a5-4b11-b230-87afe6faa18c",
   "member_role": "owner",
   "outsider_role": "viewer of Beta only"
 }

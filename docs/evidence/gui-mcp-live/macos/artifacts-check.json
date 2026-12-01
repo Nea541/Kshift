@@ -1,0 +1,32 @@
+{
+  "result": "passed",
+  "platform": "macos",
+  "task_id": "f32b8224-9d41-4ee4-a3c1-04b26eee93ff",
+  "screenshots": [
+    {
+      "file": "macos-before.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "00fc5e244f4e8dbefe1912182bbb9c888de79059a939170f99d517731b4e3e7f"
+    },
+    {
+      "file": "macos-after.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "a63c7fe4dd68d8bd996ead868153219f4df857873e7e646956a12a9d05bb1bd6"
+    },
+    {
+      "file": "macos-dark.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "b1e27663336960df49faacf07d54c102cd83ab1d358cc12b746948fff92e4b91"
+    },
+    {
+      "file": "macos-large-text.png",
+      "width": 2360,
+      "height": 1600,
+      "sha256": "b49f26ccf2e6ce1f74588723a5e73deedd08fa1ccdc0ab7061a48bae24b6f120"
+    }
+  ],
+  "accessibility": "task matched"
+}

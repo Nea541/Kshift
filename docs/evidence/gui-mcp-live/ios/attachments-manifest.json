@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "50871D11-29BA-4537-B421-244392F1BCBD",
+        "deviceName" : "Kshift-192 Live E2E",
+        "exportedFileName" : "A3536224-1548-4B23-9EE4-F4A6E2F501C2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-mcp-after_0_D34F6BAE-D3A6-4EA4-B42B-ECD0923D43F8.png",
+        "timestamp" : 1796133771.843
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "50871D11-29BA-4537-B421-244392F1BCBD",
+        "deviceName" : "Kshift-192 Live E2E",
+        "exportedFileName" : "8CE82DFC-50AD-4150-90EE-481332494618.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-mcp-ax_0_C10C18EE-D07C-4B90-A586-BA692E6FB926.txt",
+        "timestamp" : 1796133771.636
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "50871D11-29BA-4537-B421-244392F1BCBD",
+        "deviceName" : "Kshift-192 Live E2E",
+        "exportedFileName" : "ADBC9647-FDA6-43AC-8F65-4B4E110B9209.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-mcp-before_0_049FD289-5917-4440-B15E-183EC3873F89.png",
+        "timestamp" : 1796133760.537
+      }
+    ],
+    "testIdentifier" : "KshiftIOSUITests/testLiveMCPGuiWrite()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftIOSUITests/testLiveMCPGuiWrite"
+  }
+]
