@@ -65,7 +65,7 @@ public enum ScheduleResizeEdge: Sendable {
     case end
 }
 
-public enum TaskSortOption: String, CaseIterable, Identifiable {
+public enum TaskSortOption: String, Codable, CaseIterable, Identifiable, Sendable {
     case manual
     case priority
     case title
@@ -83,7 +83,7 @@ public enum TaskSortOption: String, CaseIterable, Identifiable {
     }
 }
 
-public struct TaskFilter: Equatable {
+public struct TaskFilter: Codable, Equatable, Sendable {
     public var assigneeIDs: Set<String> = []
     public var statuses: Set<TaskStatus> = []
     public var priorities: Set<TaskPriority> = []
@@ -175,9 +175,15 @@ public final class AppModel: ObservableObject {
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
-    @Published public var searchText = ""
-    @Published public var filter = TaskFilter()
-    @Published public var sortOption: TaskSortOption = .manual
+    @Published public var searchText = "" {
+        didSet { persistCurrentPreferences() }
+    }
+    @Published public var filter = TaskFilter() {
+        didSet { persistCurrentPreferences() }
+    }
+    @Published public var sortOption: TaskSortOption = .manual {
+        didSet { persistCurrentPreferences() }
+    }
     @Published public var schedulePeriod: SchedulePeriod = .week {
         didSet { persistCurrentPreferences() }
     }
@@ -196,7 +202,15 @@ public final class AppModel: ObservableObject {
     @Published public var collapsedSchedulePersonIDs: Set<String> = [] {
         didSet { persistCurrentPreferences() }
     }
-    @Published public var selectedTaskIDs: Set<String> = []
+    @Published public var selectedTaskIDs: Set<String> = [] {
+        didSet { persistCurrentPreferences() }
+    }
+    @Published public var peekTaskID: String? {
+        didSet { persistCurrentPreferences() }
+    }
+    @Published public var viewScrollAnchors: [PlannerViewMode: String] = [:] {
+        didSet { persistCurrentPreferences() }
+    }
     @Published public var editorDraft: TaskDraft?
     @Published public var detailTaskID: String?
     @Published public var taskPendingDeletion: TaskItem?
@@ -401,19 +415,27 @@ public final class AppModel: ObservableObject {
         people.first(where: { $0.id == client.actorID })
     }
 
-    public func bootstrap() async {
+    public func bootstrap(preferredProjectID: String? = nil) async {
         guard !hasBootstrapped else { return }
         hasBootstrapped = true
-        await reloadProjects(selectFirst: true)
+        await reloadProjects(selectFirst: preferredProjectID == nil, preferredProjectID: preferredProjectID)
     }
 
-    public func reloadProjects(selectFirst: Bool = false) async {
+    public func reloadProjects(
+        selectFirst: Bool = false,
+        preferredProjectID: String? = nil
+    ) async {
         isLoading = true
         defer { isLoading = false }
         do {
             let loadedProjects = try await client.projects()
             projects = loadedProjects
-            if selectFirst
+            if let preferredProjectID {
+                guard loadedProjects.contains(where: { $0.id == preferredProjectID }) else {
+                    throw KshiftClientError.invalidResponse("项目不可访问：\(preferredProjectID)")
+                }
+                selectedProjectID = preferredProjectID
+            } else if selectFirst
                 || selectedProjectID == nil
                 || !loadedProjects.contains(where: { $0.id == selectedProjectID }) {
                 selectedProjectID = loadedProjects.first?.id
@@ -439,8 +461,17 @@ public final class AppModel: ObservableObject {
             selectedProjectID = projectID
             snapshot = loadedSnapshot
             replaceProjectSummary(loadedSnapshot.project)
-            applyPreferences(for: projectID)
+            isApplyingPreferences = true
+            searchText = ""
+            filter = TaskFilter()
+            sortOption = .manual
             selectedTaskIDs.removeAll()
+            peekTaskID = nil
+            detailTaskID = nil
+            editorDraft = nil
+            viewScrollAnchors = [:]
+            isApplyingPreferences = false
+            applyPreferences(for: projectID)
             selectedTasksChanged()
             conflict = nil
             hasLoaded = true
@@ -973,6 +1004,16 @@ public final class AppModel: ObservableObject {
         )
 
         viewMode = initialViewMode ?? preferences.viewMode
+        searchText = preferences.searchText
+        filter = preferences.filter
+        sortOption = preferences.sortOption
+        selectedTaskIDs = Set(preferences.selectedTaskIDs.filter { taskID in
+            tasks.contains(where: { $0.id == taskID })
+        })
+        peekTaskID = preferences.peekTaskID.flatMap { taskID in
+            tasks.contains(where: { $0.id == taskID }) ? taskID : nil
+        }
+        viewScrollAnchors = preferences.viewScrollAnchors
         selectedDate = KshiftDate.date(
             from: preferences.selectedDate ?? "",
             calendar: projectCalendar
@@ -991,6 +1032,12 @@ public final class AppModel: ObservableObject {
         preferencesStore.save(
             PlannerViewPreferences(
                 viewMode: viewMode,
+                searchText: searchText,
+                filter: filter,
+                sortOption: sortOption,
+                selectedTaskIDs: selectedTaskIDs,
+                peekTaskID: peekTaskID,
+                viewScrollAnchors: viewScrollAnchors,
                 selectedDate: KshiftDate.isoString(from: selectedDate, calendar: projectCalendar),
                 schedulePeriod: schedulePeriod,
                 scheduleDensity: scheduleDensity,

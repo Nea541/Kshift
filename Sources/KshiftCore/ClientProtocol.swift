@@ -3,8 +3,17 @@ import Foundation
 public protocol KshiftClientProtocol: Sendable {
     var actorID: String { get }
     func projects() async throws -> [ProjectSummary]
+    func createProject(name: String, timeZone: String) async throws -> ProjectSummary
     func snapshot(projectID: String) async throws -> ProjectSnapshot
     func execute(projectID: String, envelope: CommandEnvelope) async throws -> CommandResponse
+}
+
+public extension KshiftClientProtocol {
+    func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        _ = name
+        _ = timeZone
+        throw KshiftClientError.ffiUnavailable("Project creation is unavailable for this client.")
+    }
 }
 
 public enum KshiftClientError: LocalizedError, Sendable {

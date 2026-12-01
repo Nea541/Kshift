@@ -8,7 +8,7 @@
 
   @main
   struct KshiftMacOSApp: App {
-    @StateObject private var model: AppModel
+    @StateObject private var model: WorkspaceModel
     private let launchUptime: TimeInterval
 
     init() {
@@ -70,48 +70,60 @@
   }
 
   private struct KshiftPlannerCommands: Commands {
-    @ObservedObject var model: AppModel
+    @ObservedObject var model: WorkspaceModel
 
     var body: some Commands {
       CommandGroup(replacing: .newItem) {
         Button("新建任务") {
-          model.presentNewTask(assigneeIDs: [])
+          model.activeModel?.presentNewTask(assigneeIDs: [])
         }
         .keyboardShortcut("n", modifiers: .command)
+        .disabled(model.activeModel == nil)
+
+        Button("新建项目 Tab") {
+          model.openLauncherInNewTab()
+        }
+        .keyboardShortcut("t", modifiers: .command)
       }
 
       CommandMenu("规划") {
         Button("刷新共享快照") {
-          Swift.Task { await model.refresh() }
+          Swift.Task { await model.activeModel?.refresh() }
         }
         .keyboardShortcut("r", modifiers: .command)
+        .disabled(model.activeModel == nil)
 
         Divider()
 
-        Button("人员排期") { model.viewMode = .peopleSchedule }
+        Button("人员排期") { model.activeModel?.viewMode = .peopleSchedule }
           .keyboardShortcut("1", modifiers: .command)
-        Button("看板") { model.viewMode = .board }
+          .disabled(model.activeModel == nil)
+        Button("看板") { model.activeModel?.viewMode = .board }
           .keyboardShortcut("2", modifiers: .command)
-        Button("日历") { model.viewMode = .calendar }
+          .disabled(model.activeModel == nil)
+        Button("日历") { model.activeModel?.viewMode = .calendar }
           .keyboardShortcut("3", modifiers: .command)
-        Button("表格") { model.viewMode = .table }
+          .disabled(model.activeModel == nil)
+        Button("表格") { model.activeModel?.viewMode = .table }
           .keyboardShortcut("4", modifiers: .command)
+          .disabled(model.activeModel == nil)
 
         Divider()
 
         Button("删除选中任务") {
-          if let task = model.selectedTasks.first {
-            model.requestDelete(task)
+          if let activeModel = model.activeModel,
+             let task = activeModel.selectedTasks.first {
+            activeModel.requestDelete(task)
           }
         }
         .keyboardShortcut(.delete, modifiers: .command)
-        .disabled(model.selectedTaskIDs.isEmpty)
+        .disabled(model.activeModel?.selectedTaskIDs.isEmpty ?? true)
 
         Button("清除选择") {
-          model.clearSelection()
+          model.activeModel?.clearSelection()
         }
         .keyboardShortcut(.escape, modifiers: [])
-        .disabled(model.selectedTaskIDs.isEmpty)
+        .disabled(model.activeModel?.selectedTaskIDs.isEmpty ?? true)
       }
     }
   }

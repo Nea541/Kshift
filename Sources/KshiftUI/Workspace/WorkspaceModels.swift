@@ -1,0 +1,145 @@
+import Foundation
+import KshiftCore
+import SwiftUI
+
+public enum ProjectTabState: Equatable, Sendable {
+    case launcher
+    case idle
+    case loading
+    case ready
+    case unavailable(String)
+    case failed(String)
+
+    public var title: String {
+        switch self {
+        case .launcher: "新项目"
+        case .idle: "等待打开"
+        case .loading: "正在加载"
+        case .ready: "已加载"
+        case .unavailable: "不可访问"
+        case .failed: "加载失败"
+        }
+    }
+
+    public var isReady: Bool {
+        if case .ready = self { return true }
+        return false
+    }
+
+    public var errorMessage: String? {
+        switch self {
+        case let .unavailable(message), let .failed(message): message
+        case .launcher, .idle, .loading, .ready: nil
+        }
+    }
+}
+
+@MainActor
+public final class ProjectTabSession: ObservableObject, Identifiable {
+    public let id: UUID
+    @Published public private(set) var projectID: String?
+    @Published public private(set) var projectName: String
+    @Published public private(set) var state: ProjectTabState
+    @Published public private(set) var model: AppModel?
+
+    public init(
+        id: UUID = UUID(),
+        project: ProjectSummary? = nil,
+        state: ProjectTabState? = nil
+    ) {
+        self.id = id
+        projectID = project?.id
+        projectName = project?.name ?? "新项目"
+        self.state = state ?? (project == nil ? .launcher : .idle)
+    }
+
+    public var isLauncher: Bool { projectID == nil }
+
+    public var canClose: Bool { true }
+
+    func bind(_ project: ProjectSummary) {
+        projectID = project.id
+        projectName = project.name
+        model = nil
+        state = .idle
+    }
+
+    func updateProjectMetadata(_ project: ProjectSummary) {
+        projectName = project.name
+    }
+
+    func markLauncher() {
+        projectID = nil
+        projectName = "新项目"
+        model = nil
+        state = .launcher
+    }
+
+    func markLoading() {
+        state = .loading
+    }
+
+    func attach(model: AppModel) {
+        self.model = model
+        state = .ready
+    }
+
+    func markUnavailable(_ message: String) {
+        model = nil
+        state = .unavailable(message)
+    }
+
+    func markFailed(_ message: String) {
+        model = nil
+        state = .failed(message)
+    }
+}
+
+public struct WorkspaceTabRecord: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var projectID: String?
+    public var projectName: String
+
+    public init(id: UUID, projectID: String?, projectName: String) {
+        self.id = id
+        self.projectID = projectID
+        self.projectName = projectName
+    }
+}
+
+public struct WorkspacePreferences: Codable, Equatable, Sendable {
+    public var tabs: [WorkspaceTabRecord]
+    public var activeTabID: UUID?
+
+    public init(tabs: [WorkspaceTabRecord] = [], activeTabID: UUID? = nil) {
+        self.tabs = tabs
+        self.activeTabID = activeTabID
+    }
+}
+
+public final class WorkspacePreferencesStore {
+    private let defaults: UserDefaults
+    private let key: String
+
+    public init(
+        defaults: UserDefaults = .standard,
+        key: String = "kshift.workspace-tabs.v1"
+    ) {
+        self.defaults = defaults
+        self.key = key
+    }
+
+    public func load() -> WorkspacePreferences? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(WorkspacePreferences.self, from: data)
+    }
+
+    public func save(_ preferences: WorkspacePreferences) {
+        guard let data = try? JSONEncoder().encode(preferences) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    public func remove() {
+        defaults.removeObject(forKey: key)
+    }
+}

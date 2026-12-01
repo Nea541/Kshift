@@ -11,15 +11,15 @@ keywords:
   - Windows
   - Liquid Glass
   - 无障碍
-  - 性能
   - 平台边界
   - capability
-description: 定义 Kshift 的平台范围、共享 SwiftUI、Windows gpui、capability 边界、人员排期、Liquid Glass、无障碍和唯一日计划入口。
+  - Workspace
+description: 定义 Kshift 的平台范围、共享 SwiftUI、Workspace 项目 Tabs、Windows gpui、capability 边界、人员排期、Liquid Glass、无障碍和唯一规划入口。
 ---
 
 # KS-UI Kshift 界面与无障碍规范
 
-> 结论：macOS 和 iOS 共享一套 SwiftUI。Windows 使用 Rust 和 gpui。平台差异只进入 adapter。默认规划视图是人员排期。`KshiftRootView` 是 macOS 和 iOS 的唯一日计划 UI。
+> 结论：macOS 和 iOS 共享一套 SwiftUI。Windows 使用 Rust 和 gpui。平台差异只进入 adapter。`KshiftRootView` 是唯一 Workspace 入口；每个项目 Tab 通过独立项目会话隔离规划和阅读状态。
 
 ## 1. 适用范围
 
@@ -90,10 +90,10 @@ flowchart TB
 - `UI-CAP-013`：写能力 mapping 必须用 `adapter_evidence` 同时固定 shared Swift client (`Sources/KshiftCore/RustClient.swift`) 与 `crates/kshift-ffi/src/command.rs`；Rust `kshift-client` crate 不得被 SwiftUI 直接依赖。
 - `UI-CAP-014`：move/reassign 等 Swift presentation command 必须分别匹配 RustClient 的对应 adapter branch，不能复用一个泛化的 `update` marker。
 
-## 4. 唯一日计划 UI
+## 4. Workspace 与唯一规划 UI
 
 - macOS 和 iOS app 只组合 `KshiftRootView`。
-- `AppModel` 是 `KshiftRootView` 的共享状态模型。
+- `WorkspaceModel` 是 `KshiftRootView` 的 Workspace 状态模型；每个 `ProjectTabSession` 持有一个独立 `AppModel`。
 - 禁止恢复 `KshiftDayPlanFeatureView` 或其专用模型、组件、映射和测试。
 - `KshiftPresentation` 的平台 capability 类型保持可用。
 - `KshiftFFI` 的 Rust C ABI wrapper 保持可用。
@@ -101,7 +101,18 @@ flowchart TB
 - 后续需要拆分 `KshiftRootView` 时，创建内部 feature slice。禁止恢复第二套 app 入口。
 - `UI-EDIT-001`：Click a schedule task bar, board task card or compact task row, or a table task title to open an anchored quick-edit Popover. Task-card and table-row edit menu actions use the same Popover. Quick edit does not set root `editorDraft` or open the task-detail Sheet. Use the explicit details menu action to open the full task-detail Sheet. New-task Popover behavior is unchanged. The Popover places status, priority, assignee, and dates before the Markdown description. Keep Cancel and Save in the fixed footer without a task-version label.
 
-## 4.1 R3 计划深度 UI
+### 4.1 Workspace 项目 Tab
+
+- `UI-WS-001`：`KshiftRootView` 必须渲染项目级 Top Tabs；每个 Tab 固定绑定一个项目，不能把一个 Tab 当作跨项目页面导航。
+- `UI-WS-002`：同一项目默认最多存在一个项目 Tab。再次打开已打开项目必须激活已有 Tab，不得创建重复追踪上下文。
+- `UI-WS-003`：每个项目 Tab 必须独立保存当前视图、搜索、筛选、排序、选中事项、Peek、滚动锚点和未提交编辑草稿；切换 Tab 不得把这些状态写入另一个项目。
+- `UI-WS-004`：Sidebar 顶部和 compact 项目标题必须提供 ProjectSwitcher。ProjectSwitcher、Top Tabs 和新建 Tab 必须复用同一项目启动器，并显示已有项目、创建自定义项目、从 GitHub 导入三个入口。
+- `UI-WS-005`：项目启动器必须明确 GitHub 是当前唯一外部导入源。GitHub 授权、稳定 binding 或回填未接通时只能显示 pending/unauthorized/error，不得创建伪造项目、伪造 binding 或显示成功。
+- `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
+- `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
+- `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
+
+## 4.2 R3 计划深度 UI
 
 - `UI-R3-001`：PlannerView 必须在 view mode 不是 PeopleSchedule 时提供 visible Plan Depth entry。PeopleSchedule 不得显示 legacy Plan Depth entry。
 - `UI-R3-002`：macOS 和 iOS 必须使用同一个 `KshiftPlanDepthFeatureView`。

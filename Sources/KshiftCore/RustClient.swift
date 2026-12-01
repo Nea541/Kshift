@@ -70,6 +70,51 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
         }.value
     }
 
+    public func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw KshiftClientError.invalidResponse("项目名称不能为空。")
+        }
+        guard TimeZone(identifier: timeZone) != nil else {
+            throw KshiftClientError.invalidResponse("项目时区无效。")
+        }
+
+        let client = try requireClient()
+        let projectID = UUID().uuidString.lowercased()
+        let request: Data
+        do {
+            request = try JSONEncoder().encode(
+                FFICommandEnvelope(
+                    clientID: clientID,
+                    commandID: UUID().uuidString,
+                    projectID: projectID,
+                    expectedProjectRevision: 0,
+                    command: .createProject(
+                        FFICreateProject(name: trimmedName, timeZone: timeZone)
+                    )
+                )
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+
+        do {
+            _ = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.executeCommand(request, deadlineMilliseconds: deadlineMilliseconds)
+            }.value
+        } catch let error as KshiftCFFIError {
+            throw KshiftClientError.transport(error.message)
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+
+        let loadedProjects = try await projects()
+        guard let project = loadedProjects.first(where: { $0.id == projectID }) else {
+            throw KshiftClientError.invalidResponse("项目创建成功，但项目列表未返回新项目。")
+        }
+        return project
+    }
+
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
         let client = try requireClient()
         return try await Task.detached {
@@ -613,6 +658,7 @@ private struct FFICommandEnvelope: Encodable {
 }
 
 private enum FFICommand: Encodable {
+    case createProject(FFICreateProject)
     case createTask(FFICreateTask)
     case updateTask(FFIUpdateTask)
     case deleteTask(FFIDeleteTask)
@@ -626,6 +672,9 @@ private enum FFICommand: Encodable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
+        case let .createProject(value):
+            try container.encode("create_project", forKey: .type)
+            try container.encode(value, forKey: .value)
         case let .createTask(value):
             try container.encode("create_task", forKey: .type)
             try container.encode(value, forKey: .value)
@@ -639,6 +688,16 @@ private enum FFICommand: Encodable {
             try container.encode("batch_update_tasks", forKey: .type)
             try container.encode(FFIBatchUpdateTasks(mutations: mutations), forKey: .value)
         }
+    }
+}
+
+private struct FFICreateProject: Encodable {
+    let name: String
+    let timeZone: String
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case timeZone = "time_zone"
     }
 }
 

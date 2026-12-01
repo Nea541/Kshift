@@ -8,33 +8,44 @@ public enum KshiftRuntimeEnvironment {
         client: any KshiftClientProtocol,
         platform: any KshiftPlatformCapabilities,
         environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> AppModel {
+    ) -> WorkspaceModel {
         let configuredTimeZone = environment["KSHIFT_USER_TIME_ZONE"]
         let userTimeZone = configuredTimeZone.flatMap(TimeZone.init(identifier:))
         let fallbackToProject = configuredTimeZone != nil && userTimeZone == nil
         let fixedNow = environment["KSHIFT_NOW"].flatMap(parseTimestamp)
         let initialViewMode = environment["KSHIFT_INITIAL_VIEW_MODE"].flatMap(PlannerViewMode.init(rawValue:))
-        let preferencesStore: PlannerViewPreferencesStore
+        let defaults: UserDefaults
         if environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1",
-           let defaults = UserDefaults(suiteName: "kshift.ui-test.\(UUID().uuidString)")
+           let isolatedDefaults = UserDefaults(suiteName: "kshift.ui-test.\(UUID().uuidString)")
         {
-            preferencesStore = PlannerViewPreferencesStore(defaults: defaults)
+            defaults = isolatedDefaults
         } else {
-            preferencesStore = PlannerViewPreferencesStore()
+            defaults = .standard
         }
 
-        return AppModel(
+        let preferencesStore = PlannerViewPreferencesStore(defaults: defaults)
+        let workspacePreferencesStore = WorkspacePreferencesStore(defaults: defaults)
+        let updateService = KshiftUpdateService(
+            configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
+            fetch: platform.fetchReleaseResource
+        )
+
+        return WorkspaceModel(
             client: client,
             platform: platform,
-            userTimeZone: userTimeZone,
-            fallbackUserTimeZoneToProject: fallbackToProject,
-            now: fixedNow.map { value in { value } } ?? Date.init,
-            initialViewMode: initialViewMode,
-            preferencesStore: preferencesStore,
-            updateService: KshiftUpdateService(
-                configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
-                fetch: platform.fetchReleaseResource
-            )
+            tabModelFactory: { projectID in
+                AppModel(
+                    client: client,
+                    platform: platform,
+                    userTimeZone: userTimeZone,
+                    fallbackUserTimeZoneToProject: fallbackToProject,
+                    now: fixedNow.map { value in { value } } ?? Date.init,
+                    initialViewMode: initialViewMode,
+                    preferencesStore: preferencesStore,
+                    updateService: updateService
+                )
+            },
+            preferencesStore: workspacePreferencesStore
         )
     }
 

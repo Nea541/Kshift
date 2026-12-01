@@ -7,7 +7,11 @@ import KshiftPresentation
 final class AppModelTests: XCTestCase {
     private func makeModel() -> (AppModel, FakeKshiftClient) {
         let client = Fixture.client()
-        let model = AppModel(client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS))
+        let model = AppModel(
+            client: client,
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: isolatedPreferences()
+        )
         return (model, client)
     }
 
@@ -184,7 +188,11 @@ final class AppModelTests: XCTestCase {
             projects: [Fixture.focus],
             snapshots: [Fixture.focus.id: snapshot]
         )
-        let model = AppModel(client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS))
+        let model = AppModel(
+            client: client,
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: isolatedPreferences()
+        )
         await model.bootstrap()
         model.selectDate(KshiftDate.date(from: Fixture.date, calendar: model.projectCalendar) ?? .now)
 
@@ -295,7 +303,8 @@ final class AppModelTests: XCTestCase {
             client: FakeKshiftClient(projects: [alpha, beta], snapshots: snapshots),
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
             userTimeZone: TimeZone(identifier: "Asia/Shanghai"),
-            now: { now }
+            now: { now },
+            preferencesStore: isolatedPreferences()
         )
 
         await model.bootstrap()
@@ -329,12 +338,17 @@ final class AppModelTests: XCTestCase {
             client: FakeKshiftClient(projects: [project], snapshots: [project.id: snapshot]),
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
             userTimeZone: nil,
-            fallbackUserTimeZoneToProject: true
+            fallbackUserTimeZoneToProject: true,
+            preferencesStore: isolatedPreferences()
         )
 
         await model.bootstrap()
 
         XCTAssertEqual(model.userTimeZone, model.projectTimeZone)
         XCTAssertEqual(model.userTimeZone.identifier, "Pacific/Kiritimati")
+    }
+
+    private func isolatedPreferences() -> PlannerViewPreferencesStore {
+        PlannerViewPreferencesStore(keyPrefix: "kshift.app-model-tests.\(UUID())")
     }
 }
