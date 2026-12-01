@@ -49,3 +49,15 @@ Stable 备份必须离开开发机。未加密备份可能暴露任务、人员�
 ## 日志轮转在哪里配置？
 
 配置位于 `ops/newsyslog/com.wyz541.kshift.conf`，安装到 `/etc/newsyslog.d/com.wyz541.kshift.conf`。
+
+## GitHub 同步默认会运行吗？
+
+不会。只有设置 `KSHIFT_GITHUB_ENABLED=true`、配置 GitHub App connection，并为用户建立有效的 GitHub App authorization 后，后台 worker 才会轮询。Webhook relay 在本版本中默认关闭且配置为拒绝启用。
+
+## 为什么项目成员仍可能看不到 GitHub Issue 或 PR？
+
+Kshift 使用项目角色、用户 GitHub repository permission 和 App installation permission 的交集。项目角色允许不代表用户拥有对应 GitHub 仓库访问权；用户授权超过 5 分钟且无法在线验证时，GitHub-derived 内容会隐藏为 `permission_unverified`。
+
+## GitHub 超时后为什么没有立刻显示成功？
+
+GitHub 原文和投影会保留最后成功时间并显示 freshness。连接失效、权限撤销或对账失败分别进入 `unauthorized`、`stale` 或 `error`，不会把旧数据伪装成 fresh。完整对账未完成时也不会删除未扫描对象。

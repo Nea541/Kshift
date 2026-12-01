@@ -2,8 +2,8 @@ use std::{fs, str::FromStr, time::Duration};
 
 use anyhow::{bail, Context};
 use contract::{
-    v1::kshift_service_server::KshiftServiceServer, MAX_UNARY_REQUEST_BYTES,
-    MAX_UNARY_RESPONSE_BYTES,
+    v1::{git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer},
+    MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES,
 };
 use sqlx::PgPool;
 use tokio_util::sync::CancellationToken;
@@ -17,6 +17,7 @@ use crate::{
     auth::TokenAuthenticator,
     config::ServerConfig,
     db,
+    github::{self, GitHubApi},
     notifications::NotificationHub,
     service::{ApiSettings, KshiftApi},
 };
@@ -75,8 +76,32 @@ pub async fn serve(
         event_channel_capacity: config.event_channel_capacity,
         retention_days: config.retention_days,
     };
-    let api = KshiftApi::new(pool, auth, notifications, settings, shutdown.clone());
+    let api = KshiftApi::new(
+        pool.clone(),
+        auth.clone(),
+        notifications,
+        settings,
+        shutdown.clone(),
+    );
     let service = KshiftServiceServer::new(api)
+        .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
+        .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
+    let github_source = std::sync::Arc::new(github::ReqwestGitHubSource::new(
+        config.github.request_timeout,
+        config.github.max_concurrent_requests,
+        &config.github.user_agent,
+    )?);
+    let github_secrets = github::secret::server_secret_resolver()?;
+    let github_api = GitHubApi::new(
+        pool.clone(),
+        auth,
+        github_source,
+        github_secrets,
+        std::sync::Arc::new(github::AppInstallationTokenSource),
+        config.github.clone(),
+        shutdown.clone(),
+    );
+    let github_service = GitHubServiceServer::new(github_api)
         .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
         .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
 
@@ -106,6 +131,7 @@ pub async fn serve(
         .layer(ConcurrencyLimitLayer::new(config.limits.unary_rpc))
         .layer(TraceLayer::new_for_grpc().make_span_with(DefaultMakeSpan::new().level(Level::INFO)))
         .add_service(health_service)
+        .add_service(github_service)
         .add_service(service);
 
     let address = std::net::SocketAddr::from_str(&config.bind_address)

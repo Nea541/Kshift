@@ -1,5 +1,7 @@
 //! Pure Kshift business types and invariants. This crate performs no I/O.
 
+pub mod integration;
+
 use std::str::FromStr;
 
 use chrono::{DateTime, NaiveDate, Utc};

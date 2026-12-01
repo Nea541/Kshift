@@ -27,7 +27,7 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 | 当前 Active Spec | [KS-INT](../specs/integration.md) |
 | 首个交付范围 | GitHub.com 只读闭环；不含 GitHub Projects/Project fields |
 | GHES | 接口兼容；首版不作为发布门禁 |
-| Wire protocol | 继续使用 `kshift.v1`；本次不新增 RPC |
+| Wire protocol | 继续使用 `kshift.v1`；#228 以兼容方式新增 `GitHubService` 和只读 RPC |
 | 决策 Issue | [#225](https://github.com/wyz541/Kshift/issues/225) |
 
 本合同不替代 [Protocol Contract](protocol-v0.1.md)。未来实现新增 RPC、消息、错误码或 FFI 类型时，必须同时更新 Protocol Contract，并保持 `kshift.v1` 兼容或升级 package major version。
@@ -247,13 +247,15 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 
 ## 10. Protocol 演进
 
-本次 Research 不新增 protobuf RPC、message、enum 或数据库 migration 文件。后续实现按以下顺序推进：
+本次 Research 本身不新增 protobuf RPC、message、enum 或数据库 migration 文件。后续实现按以下顺序推进：
 
 1. 在 Core API 定义 provider-neutral external identity、permission decision、freshness、source detail 和 write result。
 2. 在 `kshift.v1` 新增可忽略字段和有界 typed RPC；保留旧 field number 与 enum zero 语义。
 3. 更新 [Protocol Contract](protocol-v0.1.md)、FFI view 和客户端映射。
 4. 增加 migration、迁移回滚前备份和兼容测试。
 5. 任何无法兼容的 wire 语义变化升级 package major version。
+
+#228 已按上述顺序新增 [`github.proto`](../../proto/kshift/v1/github.proto) 的 `GitHubService`、独立 binding-local projection revision 和 `0003_github_sync.sql`。不得在同一 package 中删除或复用已有 field number；本任务不包含 #230 的外部写入 wire contract。
 
 候选 RPC/消息名称仅是后续实现建议，不构成本合同的冻结 wire API。禁止本 PR 预先添加没有实现的协议桩来制造“合同已完成”的假象。
 

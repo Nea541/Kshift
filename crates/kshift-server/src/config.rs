@@ -90,6 +90,7 @@ pub struct ServerConfig {
     pub event_channel_capacity: usize,
     pub notification_channel_capacity: usize,
     pub retention_days: i32,
+    pub github: GitHubIntegrationConfig,
     pub log_filter: String,
 }
 
@@ -120,6 +121,7 @@ impl fmt::Debug for ServerConfig {
                 &self.notification_channel_capacity,
             )
             .field("retention_days", &self.retention_days)
+            .field("github", &self.github)
             .field("log_filter", &self.log_filter)
             .finish()
     }
@@ -154,6 +156,7 @@ impl ServerConfig {
             event_channel_capacity: env_usize("KSHIFT_EVENT_CHANNEL_CAPACITY", 64)?,
             notification_channel_capacity: env_usize("KSHIFT_NOTIFICATION_CHANNEL_CAPACITY", 256)?,
             retention_days: env_i32("KSHIFT_RETENTION_DAYS", 7)?,
+            github: GitHubIntegrationConfig::from_env()?,
             log_filter: env::var("RUST_LOG")
                 .unwrap_or_else(|_| "kshift_server=info,tower_http=info".to_owned()),
         };
@@ -183,8 +186,125 @@ impl ServerConfig {
         if self.retention_days < 1 {
             bail!("KSHIFT_RETENTION_DAYS must be at least 1");
         }
+        self.github.validate()?;
         self.limits.validate()?;
         self.timeouts.validate()?;
+        Ok(())
+    }
+}
+
+/// GitHub outbound integration worker configuration.
+#[derive(Clone, Debug)]
+pub struct GitHubIntegrationConfig {
+    pub enabled: bool,
+    pub webhook_relay_enabled: bool,
+    pub poll_interval: Duration,
+    pub reconcile_interval: Duration,
+    pub freshness_budget: Duration,
+    pub request_timeout: Duration,
+    pub page_size: u32,
+    pub max_pages_per_run: u32,
+    pub max_concurrent_requests: usize,
+    pub retry_max_attempts: u32,
+    pub retry_initial_delay: Duration,
+    pub retry_max_delay: Duration,
+    pub user_agent: String,
+}
+
+impl Default for GitHubIntegrationConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            webhook_relay_enabled: false,
+            poll_interval: Duration::from_secs(300),
+            reconcile_interval: Duration::from_secs(86_400),
+            freshness_budget: Duration::from_secs(600),
+            request_timeout: Duration::from_secs(30),
+            page_size: 50,
+            max_pages_per_run: 100,
+            max_concurrent_requests: 4,
+            retry_max_attempts: 6,
+            retry_initial_delay: Duration::from_secs(1),
+            retry_max_delay: Duration::from_secs(300),
+            user_agent: "Kshift-GitHub-Integration/1.0".to_owned(),
+        }
+    }
+}
+
+impl GitHubIntegrationConfig {
+    fn from_env() -> anyhow::Result<Self> {
+        let config = Self {
+            enabled: env_bool("KSHIFT_GITHUB_ENABLED", false)?,
+            webhook_relay_enabled: env_bool("KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED", false)?,
+            poll_interval: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_POLL_INTERVAL_SECONDS",
+                300,
+            )?),
+            reconcile_interval: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS",
+                86_400,
+            )?),
+            freshness_budget: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS",
+                600,
+            )?),
+            request_timeout: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_REQUEST_TIMEOUT_SECONDS",
+                30,
+            )?),
+            page_size: env_u32("KSHIFT_GITHUB_PAGE_SIZE", 50)?,
+            max_pages_per_run: env_u32("KSHIFT_GITHUB_MAX_PAGES_PER_RUN", 100)?,
+            max_concurrent_requests: env_usize("KSHIFT_GITHUB_MAX_CONCURRENT_REQUESTS", 4)?,
+            retry_max_attempts: env_u32("KSHIFT_GITHUB_RETRY_MAX_ATTEMPTS", 6)?,
+            retry_initial_delay: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_RETRY_INITIAL_DELAY_SECONDS",
+                1,
+            )?),
+            retry_max_delay: Duration::from_secs(env_u64(
+                "KSHIFT_GITHUB_RETRY_MAX_DELAY_SECONDS",
+                300,
+            )?),
+            user_agent: env::var("KSHIFT_GITHUB_USER_AGENT")
+                .unwrap_or_else(|_| "Kshift-GitHub-Integration/1.0".to_owned()),
+        };
+        config.validate()?;
+        Ok(config)
+    }
+
+    fn validate(&self) -> anyhow::Result<()> {
+        if self.poll_interval.is_zero()
+            || self.reconcile_interval.is_zero()
+            || self.freshness_budget.is_zero()
+            || self.request_timeout.is_zero()
+        {
+            bail!("GitHub integration durations must be greater than zero");
+        }
+        if self.reconcile_interval < self.poll_interval {
+            bail!("KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS must not be shorter than the poll interval");
+        }
+        if !(1..=100).contains(&self.page_size) {
+            bail!("KSHIFT_GITHUB_PAGE_SIZE must be between 1 and 100");
+        }
+        if !(1..=100).contains(&self.max_pages_per_run) {
+            bail!("KSHIFT_GITHUB_MAX_PAGES_PER_RUN must be between 1 and 100");
+        }
+        if !(1..=4).contains(&self.max_concurrent_requests) {
+            bail!("KSHIFT_GITHUB_MAX_CONCURRENT_REQUESTS must be between 1 and 4");
+        }
+        if !(1..=6).contains(&self.retry_max_attempts) {
+            bail!("KSHIFT_GITHUB_RETRY_MAX_ATTEMPTS must be between 1 and 6");
+        }
+        if self.retry_initial_delay.is_zero() || self.retry_max_delay < self.retry_initial_delay {
+            bail!("GitHub retry delays must satisfy 0 < initial <= max");
+        }
+        if self.user_agent.trim().is_empty() || self.user_agent.len() > 256 {
+            bail!("KSHIFT_GITHUB_USER_AGENT must contain 1 to 256 bytes");
+        }
+        if self.webhook_relay_enabled {
+            bail!(
+                "GitHub webhook relay is not enabled by #228 and requires a separate approved Task"
+            );
+        }
         Ok(())
     }
 }

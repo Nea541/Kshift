@@ -110,9 +110,10 @@ pub enum WatchExit {
 
 /// Rust gRPC client with bounded cache and watch recovery.
 pub struct KshiftClient {
-    config: Arc<ClientConfig>,
+    pub(crate) config: Arc<ClientConfig>,
     service: contract::KshiftServiceClient<Channel>,
-    token: RwLock<Option<AuthToken>>,
+    pub(crate) github_service: contract::GitHubServiceClient<Channel>,
+    pub(crate) token: RwLock<Option<AuthToken>>,
     snapshots: Arc<SnapshotCache>,
     attachments: Arc<AttachmentCache>,
 }
@@ -133,12 +134,16 @@ impl KshiftClient {
             .keep_alive_timeout(Duration::from_secs(10))
             .tcp_nodelay(true);
         let channel = endpoint.connect_lazy();
-        let service = contract::KshiftServiceClient::new(channel)
+        let service = contract::KshiftServiceClient::new(channel.clone())
+            .max_decoding_message_size(config.max_response_bytes())
+            .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
+        let github_service = contract::GitHubServiceClient::new(channel)
             .max_decoding_message_size(config.max_response_bytes())
             .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         Ok(Self {
             config: Arc::new(config),
             service,
+            github_service,
             token: RwLock::new(None),
             snapshots: Arc::new(SnapshotCache::default()),
             attachments: Arc::new(AttachmentCache::default()),
@@ -803,7 +808,7 @@ impl KshiftClient {
         Ok(request)
     }
 
-    async fn required_token(&self) -> Result<AuthToken, ClientError> {
+    pub(crate) async fn required_token(&self) -> Result<AuthToken, ClientError> {
         self.token
             .read()
             .await

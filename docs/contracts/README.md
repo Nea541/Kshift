@@ -21,6 +21,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | 合同 | 文件 | 用途 |
 | --- | --- | --- |
 | gRPC/protobuf | [kshift.proto](../../proto/kshift/v1/kshift.proto) | 命令、snapshot、事件和服务 |
+| GitHub gRPC/protobuf | [github.proto](../../proto/kshift/v1/github.proto) | GitHub connection、projection、freshness 和 Source Reader 只读服务 |
 | Buf 配置 | [buf.yaml](../../buf.yaml) | lint 和 breaking-change 配置 |
 | Release manifest | [release-manifest.schema.json](../../schemas/release-manifest.schema.json) | 一次 Release 的事实源 |
 | Release fragment | [release-fragment.schema.json](../../schemas/release-fragment.schema.json) | 单平台构建贡献 |

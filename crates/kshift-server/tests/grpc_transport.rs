@@ -62,6 +62,7 @@ async fn grpc_health_and_graceful_shutdown_work() {
         event_channel_capacity: 64,
         notification_channel_capacity: 256,
         retention_days: 7,
+        github: Default::default(),
         log_filter: "kshift_server=info".to_owned(),
     };
     let shutdown = CancellationToken::new();

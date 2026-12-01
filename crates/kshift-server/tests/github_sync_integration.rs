@@ -1,0 +1,579 @@
+use std::sync::{Arc, Mutex};
+
+use chrono::{Duration as ChronoDuration, Utc};
+use contract::{v1, GitHubService};
+use domain::integration::{
+    GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind, GitHubPermissionReason,
+};
+use kshift_server::{
+    auth::TokenAuthenticator,
+    config::GitHubIntegrationConfig,
+    github::{
+        model::{
+            GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
+            GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubRemoteConfig,
+            GitHubRepositoryData, GitHubRepositoryPage, GitHubSource, GitHubSourceCommentData,
+            GitHubSourceDocumentData,
+        },
+        repository,
+        secret::{InMemorySecretResolver, SecretResolver, SecretValue},
+        sync_worker::{GitHubSyncWorker, InstallationTokenSource},
+    },
+};
+
+mod common;
+use common::*;
+
+struct FixtureSource {
+    state: Mutex<FixtureState>,
+}
+
+struct FixtureState {
+    issues: Vec<GitHubObjectData>,
+    sub_issue: Option<GitHubObjectData>,
+    access: GitHubEffectiveAccess,
+}
+
+#[async_trait::async_trait]
+impl GitHubSource for FixtureSource {
+    async fn fetch(
+        &self,
+        _config: &GitHubRemoteConfig,
+        _credentials: &GitHubCredentials,
+        request: GitHubFetchRequest,
+    ) -> Result<GitHubFetchResponse, GitHubFetchError> {
+        let state = self.state.lock().expect("fixture lock should not poison");
+        Ok(match request {
+            GitHubFetchRequest::InstallationRepositories { .. } => {
+                GitHubFetchResponse::Repositories(GitHubRepositoryPage {
+                    repositories: vec![repository_data()],
+                    next_cursor: None,
+                    exhausted: true,
+                })
+            }
+            GitHubFetchRequest::Repository { .. } => {
+                GitHubFetchResponse::Repository(repository_data())
+            }
+            GitHubFetchRequest::Issues { cursor: None, .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: state.issues.clone(),
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::Issues { .. } => GitHubFetchResponse::Objects(GitHubObjectPage {
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            }),
+            GitHubFetchRequest::SubIssues { .. } => {
+                let child = state.sub_issue.clone().into_iter().collect::<Vec<_>>();
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    relations: child
+                        .iter()
+                        .map(|child| kshift_server::github::model::GitHubRelationData {
+                            source_external_object_id: "1".to_owned(),
+                            target_external_object_id: child.external_object_id.clone(),
+                            relation_kind: "parent_of".to_owned(),
+                        })
+                        .collect(),
+                    objects: child,
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::Discussions { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![object(
+                        GitHubObjectKind::Discussion,
+                        "D_1",
+                        "Discussion",
+                        serde_json::json!({"number": 4}),
+                    )],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::PullRequests { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![object(
+                        GitHubObjectKind::PullRequest,
+                        "2",
+                        "Pull request",
+                        serde_json::json!({"number": 2, "head_sha": "abc123"}),
+                    )],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::PullRequestReviews { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![object(
+                        GitHubObjectKind::Review,
+                        "R_1",
+                        "Review",
+                        serde_json::json!({"pull_request_number": 2}),
+                    )],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::CheckRuns { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![object(
+                        GitHubObjectKind::CheckRun,
+                        "C_1",
+                        "CI",
+                        serde_json::json!({"status": "completed"}),
+                    )],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::Commits { .. } => GitHubFetchResponse::Objects(GitHubObjectPage {
+                objects: vec![object(
+                    GitHubObjectKind::Commit,
+                    "abc123",
+                    "Commit",
+                    serde_json::json!({"files": []}),
+                )],
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            }),
+            GitHubFetchRequest::SourceDocument { .. } => {
+                GitHubFetchResponse::SourceDocument(GitHubSourceDocumentData {
+                    object: object(
+                        GitHubObjectKind::Issue,
+                        "1",
+                        "Parent issue",
+                        serde_json::json!({"number": 1}),
+                    ),
+                    body_markdown: "# GitHub original\n\nRaw body".to_owned(),
+                    body_is_truncated: false,
+                    comments: vec![GitHubSourceCommentData {
+                        external_comment_id: "comment-1".to_owned(),
+                        parent_external_comment_id: None,
+                        author_login: Some("octocat".to_owned()),
+                        body_markdown: "raw comment".to_owned(),
+                        is_truncated: false,
+                        source_created_at: Some(Utc::now()),
+                        source_updated_at: Some(Utc::now()),
+                        provider_position: 0,
+                    }],
+                    next_cursor: None,
+                    exhausted: true,
+                })
+            }
+            GitHubFetchRequest::RepositoryPermission {
+                full_name,
+                github_user_id,
+                ..
+            } => GitHubFetchResponse::Permission(GitHubPermissionProbe {
+                effective_access: state.access,
+                source_version: Some(format!("{full_name}:{github_user_id}:v1")),
+                github_user_id,
+            }),
+        })
+    }
+}
+
+#[derive(Debug)]
+struct FixtureTokenSource;
+
+#[async_trait::async_trait]
+impl InstallationTokenSource for FixtureTokenSource {
+    async fn installation_token(
+        &self,
+        _config: &GitHubRemoteConfig,
+        _secrets: Arc<dyn SecretResolver>,
+    ) -> Result<SecretValue, GitHubFetchError> {
+        Ok(zeroize::Zeroizing::new("installation-token".to_owned()))
+    }
+}
+
+fn repository_data() -> GitHubRepositoryData {
+    GitHubRepositoryData {
+        repository_id: 42,
+        full_name: "wyz541/Kshift".to_owned(),
+        visibility: "private".to_owned(),
+        default_branch: "main".to_owned(),
+        archived: false,
+        source_url: "https://github.com/wyz541/Kshift".to_owned(),
+        external_updated_at: Some(Utc::now()),
+        source_version: "repo-v1".to_owned(),
+    }
+}
+
+fn object(
+    kind: GitHubObjectKind,
+    external_object_id: &str,
+    title: &str,
+    metadata: serde_json::Value,
+) -> GitHubObjectData {
+    let number = metadata
+        .get("number")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(1);
+    GitHubObjectData {
+        kind,
+        external_object_id: external_object_id.to_owned(),
+        parent_external_object_id: None,
+        source_version: format!("{external_object_id}-v1"),
+        title: Some(title.to_owned()),
+        workflow_state: Some("open".to_owned()),
+        author_login: Some("octocat".to_owned()),
+        source_url: format!("https://github.com/wyz541/Kshift/{number}"),
+        external_updated_at: Some(Utc::now()),
+        metadata,
+        is_truncated: false,
+    }
+}
+
+async fn setup_binding(
+    db: &TestDatabase,
+    admin_id: uuid::Uuid,
+) -> (uuid::Uuid, uuid::Uuid, uuid::Uuid) {
+    let project_id = uuid::Uuid::new_v4();
+    let now = Utc::now();
+    sqlx::query(
+        "INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'GitHub',$2,1,$3,$4,$4)",
+    )
+    .bind(project_id)
+    .bind("Asia/Shanghai")
+    .bind(admin_id)
+    .bind(now)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'admin',$3,$3)",
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(now)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let connection = repository::configure_connection(
+        &db.pool,
+        admin_id,
+        None,
+        "github.com",
+        "https://github.com",
+        "https://api.github.com",
+        "https://api.github.com/graphql",
+        123,
+        "client-id",
+        456,
+        "file:/tmp/app-private-key.pem",
+        "file:/tmp/client-secret",
+        None,
+        "3.18",
+        "github.com-v1",
+    )
+    .await
+    .unwrap();
+    repository::activate_connection(&db.pool, connection.id)
+        .await
+        .unwrap();
+    let repository_data = repository_data();
+    let metadata = serde_json::to_value(&repository_data).unwrap();
+    let binding = repository::bind_repository(
+        &db.pool,
+        admin_id,
+        project_id,
+        connection.id,
+        &repository::GitHubRepositoryPageData {
+            repository_id: repository_data.repository_id,
+            full_name: repository_data.full_name,
+            visibility: repository_data.visibility,
+            default_branch: repository_data.default_branch,
+            archived: repository_data.archived,
+            source_url: repository_data.source_url,
+            external_updated_at: repository_data.external_updated_at,
+            metadata,
+        },
+    )
+    .await
+    .unwrap();
+    (project_id, connection.id, binding.id)
+}
+
+fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
+    Arc::new(FixtureSource {
+        state: Mutex::new(FixtureState {
+            issues: vec![object(
+                GitHubObjectKind::Issue,
+                "1",
+                "Parent issue",
+                serde_json::json!({"number": 1, "sub_issue_count": 1}),
+            )],
+            sub_issue: Some(object(
+                GitHubObjectKind::Issue,
+                "3",
+                "Child issue",
+                serde_json::json!({"number": 3}),
+            )),
+            access,
+        }),
+    })
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn backfill_reconcile_permissions_and_source_reader_work() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let (project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([
+            (
+                "envelope:user-token".to_owned(),
+                "user-token-value".to_owned(),
+            ),
+            (
+                "envelope:refresh-token".to_owned(),
+                "refresh-token-value".to_owned(),
+            ),
+        ])
+        .await,
+    );
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    assert!(worker.run_once().await.unwrap());
+
+    let objects =
+        repository::list_objects(&db.pool, project_id, Some(binding_id), &[], true, 100, 0)
+            .await
+            .unwrap();
+    assert!(objects
+        .iter()
+        .any(|object| object.kind == "issue" && object.external_object_id == "1"));
+    assert!(objects
+        .iter()
+        .any(|object| object.kind == "issue" && object.external_object_id == "3"));
+    assert!(objects.iter().any(|object| object.kind == "discussion"));
+    assert!(objects.iter().any(|object| object.kind == "pull_request"));
+    assert!(objects.iter().any(|object| object.kind == "review"));
+    assert!(objects.iter().any(|object| object.kind == "check_run"));
+    assert!(objects.iter().any(|object| object.kind == "commit"));
+    let relation_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_object_relation WHERE binding_id = $1 AND relation_kind = 'parent_of'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(relation_count, 1);
+    let binding = repository::load_binding(&db.pool, project_id, Some(binding_id))
+        .await
+        .unwrap();
+    assert_eq!(binding.freshness, GitHubFreshness::Fresh.as_str());
+    assert!(binding.projection_revision > 0);
+
+    let delivery_digest = [7_u8; 32];
+    assert!(repository::record_delivery_hint(
+        &db.pool,
+        _connection_id,
+        "delivery-1",
+        "issues",
+        Some("issue"),
+        Some("1"),
+        delivery_digest,
+    )
+    .await
+    .unwrap());
+    assert!(!repository::record_delivery_hint(
+        &db.pool,
+        _connection_id,
+        "delivery-1",
+        "issues",
+        Some("issue"),
+        Some("1"),
+        delivery_digest,
+    )
+    .await
+    .unwrap());
+
+    let authenticator =
+        TokenAuthenticator::from_entries([("github-api-token".to_owned(), admin_id)]).unwrap();
+    let github = kshift_server::github::GitHubApi::new(
+        db.pool.clone(),
+        authenticator,
+        source.clone(),
+        secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    repository::register_user_identity(
+        &db.pool,
+        admin_id,
+        _connection_id,
+        9001,
+        "octocat",
+        "envelope:user-token",
+        "envelope:refresh-token",
+        Utc::now() + ChronoDuration::hours(1),
+        Some(Utc::now() + ChronoDuration::days(30)),
+        &serde_json::json!({"contents": "read"}),
+    )
+    .await
+    .unwrap();
+    let permission = github
+        .list_git_hub_objects(request(
+            v1::ListGitHubObjectsRequest {
+                project_id: project_id.to_string(),
+                binding_id: Some(binding_id.to_string()),
+                kinds: vec![],
+                page_size: 20,
+                page_token: None,
+                include_tombstoned: false,
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("authorized object list should succeed")
+        .into_inner()
+        .permission
+        .unwrap();
+    assert!(permission.allowed);
+    assert_eq!(
+        permission.reason,
+        v1::GitHubPermissionReason::Allowed as i32
+    );
+
+    let issue_id = objects
+        .iter()
+        .find(|object| object.kind == "issue" && object.external_object_id == "1")
+        .unwrap()
+        .id;
+    let source_response = github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("Source Reader should read raw source")
+        .into_inner();
+    assert_eq!(
+        source_response.body_markdown,
+        "# GitHub original\n\nRaw body"
+    );
+    assert_eq!(source_response.comments.len(), 1);
+    assert!(!source_response.body_markdown.contains("Kshift"));
+
+    source.state.lock().unwrap().issues.clear();
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    assert!(worker.run_once().await.unwrap());
+    let issue_visibility: String = sqlx::query_scalar(
+        "SELECT visibility FROM kshift.github_external_object WHERE binding_id = $1 AND kind = 'issue' AND external_object_id = '1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(issue_visibility, "deleted");
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn permission_intersection_hides_github_content() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    let viewer_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    db.seed_user(viewer_id, "Viewer", false).await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    sqlx::query(
+        "INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'viewer',now(),now())",
+    )
+    .bind(project_id)
+    .bind(viewer_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    repository::register_user_identity(
+        &db.pool,
+        viewer_id,
+        connection_id,
+        9002,
+        "viewer",
+        "envelope:viewer-token",
+        "envelope:viewer-refresh",
+        Utc::now() + ChronoDuration::hours(1),
+        Some(Utc::now() + ChronoDuration::days(30)),
+        &serde_json::json!({"contents": "read"}),
+    )
+    .await
+    .unwrap();
+    let source = fixture_source(GitHubEffectiveAccess::None);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([
+            (
+                "envelope:viewer-token".to_owned(),
+                "viewer-access".to_owned(),
+            ),
+            (
+                "envelope:viewer-refresh".to_owned(),
+                "viewer-refresh-value".to_owned(),
+            ),
+        ])
+        .await,
+    );
+    let authenticator =
+        TokenAuthenticator::from_entries([("viewer-kshift-token".to_owned(), viewer_id)]).unwrap();
+    let github = kshift_server::github::GitHubApi::new(
+        db.pool.clone(),
+        authenticator,
+        source,
+        secrets,
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let denied = github
+        .list_git_hub_objects(request(
+            v1::ListGitHubObjectsRequest {
+                project_id: project_id.to_string(),
+                binding_id: Some(binding_id.to_string()),
+                kinds: vec![],
+                page_size: 20,
+                page_token: None,
+                include_tombstoned: false,
+            },
+            "viewer-kshift-token",
+        ))
+        .await
+        .expect_err("GitHub repository denial must deny content");
+    assert_eq!(denied.code(), tonic::Code::PermissionDenied);
+    db.cleanup().await;
+}
+
+#[test]
+fn permission_reason_is_stable_for_denied_result() {
+    let decision = domain::integration::GitHubPermissionDecision::denied(
+        GitHubPermissionReason::GithubRepoDenied,
+        Utc::now(),
+    );
+    assert!(!decision.allowed);
+    assert_eq!(decision.effective_access, GitHubEffectiveAccess::None);
+}
