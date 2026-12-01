@@ -870,6 +870,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
         app.launch()
 
+        XCTAssertTrue(app.descendants(matching: .any)["project-tabs"].firstMatch.waitForExistence(timeout: 5))
         let workList = app.descendants(matching: .any)["work-list-view"].firstMatch
         XCTAssertTrue(workList.waitForExistence(timeout: 8), app.debugDescription)
         let parent = app.descendants(matching: .any)["work-item-github-issue-issue-224"].firstMatch

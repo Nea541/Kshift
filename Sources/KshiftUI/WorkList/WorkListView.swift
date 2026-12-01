@@ -4,7 +4,7 @@ import SwiftUI
 
 struct WorkListView: View {
     @ObservedObject var model: AppModel
-    @StateObject private var session: WorkListSession
+    @ObservedObject var session: WorkListSession
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilter = false
@@ -12,23 +12,18 @@ struct WorkListView: View {
     @State private var newViewName = ""
     @FocusState private var listHasFocus: Bool
 
-    init(model: AppModel, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    private let initialLayout: WorkListLayout?
+    private let initialSelectedObjectID: String?
+
+    init(
+        model: AppModel,
+        session: WorkListSession,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) {
         self.model = model
-        let preferencesStore: WorkListPreferencesStore
-        if environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1",
-           let defaults = UserDefaults(suiteName: "kshift.work-list-test.\(UUID().uuidString)") {
-            preferencesStore = WorkListPreferencesStore(defaults: defaults)
-        } else {
-            preferencesStore = WorkListPreferencesStore()
-        }
-        _session = StateObject(
-            wrappedValue: WorkListSession(
-                model: model,
-                preferencesStore: preferencesStore,
-                initialLayout: environment["KSHIFT_WORK_LIST_LAYOUT"].flatMap(WorkListLayout.init(rawValue:)),
-                initialSelectedObjectID: environment["KSHIFT_WORK_LIST_INITIAL_ITEM"]
-            )
-        )
+        self.session = session
+        self.initialLayout = environment["KSHIFT_WORK_LIST_LAYOUT"].flatMap(WorkListLayout.init(rawValue:))
+        self.initialSelectedObjectID = environment["KSHIFT_WORK_LIST_INITIAL_ITEM"]
     }
 
     var body: some View {
@@ -44,7 +39,13 @@ struct WorkListView: View {
             }
         }
         .background(.clear)
-        .onAppear { session.synchronizeWithProject() }
+        .onAppear {
+            session.synchronizeWithProject()
+            session.applyInitialConfiguration(
+                layout: initialLayout,
+                selectedObjectID: initialSelectedObjectID
+            )
+        }
         .onChange(of: model.selectedProjectID) { _, _ in
             session.synchronizeWithProject()
         }

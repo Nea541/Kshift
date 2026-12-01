@@ -4,6 +4,7 @@ import SwiftUI
 struct PlannerView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
+    @ObservedObject var workListSession: WorkListSession
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
@@ -15,11 +16,13 @@ struct PlannerView: View {
         model: AppModel,
         workspace: WorkspaceModel,
         project: ProjectSummary?,
+        workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil
     ) {
         self.model = model
         self.workspace = workspace
+        self.workListSession = workListSession
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
@@ -92,7 +95,7 @@ struct PlannerView: View {
                 case .peopleSchedule:
                     PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
                 case .workList:
-                    WorkListView(model: model)
+                    WorkListView(model: model, session: workListSession)
                 case .board:
                     BoardView(model: model)
                 case .calendar:

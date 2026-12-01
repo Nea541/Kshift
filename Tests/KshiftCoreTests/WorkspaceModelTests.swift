@@ -33,6 +33,10 @@ final class WorkspaceModelTests: XCTestCase {
         focusModel.selectedTaskIDs = ["task-1"]
         focusModel.peekTaskID = "task-1"
         focusModel.viewScrollAnchors[.table] = "task-1"
+        let focusWorkList = try XCTUnwrap(focusTab.workListSession)
+        focusWorkList.synchronizeWithProject()
+        focusWorkList.query.layout = .timeline
+        focusWorkList.query.filter.onlyStale = true
 
         await workspace.openProject(Fixture.customer, behavior: .newTab)
         let customerTab = try XCTUnwrap(workspace.activeTab)
@@ -48,6 +52,9 @@ final class WorkspaceModelTests: XCTestCase {
         customerModel.selectedTaskIDs = ["customer-1"]
         customerModel.peekTaskID = "customer-1"
         customerModel.viewScrollAnchors[.calendar] = "2026-11-13"
+        let customerWorkList = try XCTUnwrap(customerTab.workListSession)
+        customerWorkList.synchronizeWithProject()
+        customerWorkList.query.layout = .board
 
         await workspace.activateTab(focusTab.id)
         let restoredFocus = try XCTUnwrap(workspace.activeModel)
@@ -57,6 +64,10 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(restoredFocus.selectedTaskIDs, ["task-1"])
         XCTAssertEqual(restoredFocus.peekTaskID, "task-1")
         XCTAssertEqual(restoredFocus.viewScrollAnchors[.table], "task-1")
+        let restoredFocusWorkList = try XCTUnwrap(focusTab.workListSession)
+        XCTAssertTrue(restoredFocusWorkList === focusWorkList)
+        XCTAssertEqual(restoredFocusWorkList.query.layout, .timeline)
+        XCTAssertTrue(restoredFocusWorkList.query.filter.onlyStale)
 
         await workspace.activateTab(customerTab.id)
         let restoredCustomer = try XCTUnwrap(workspace.activeModel)
@@ -66,6 +77,10 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(restoredCustomer.selectedTaskIDs, ["customer-1"])
         XCTAssertEqual(restoredCustomer.peekTaskID, "customer-1")
         XCTAssertEqual(restoredCustomer.viewScrollAnchors[.calendar], "2026-11-13")
+        let restoredCustomerWorkList = try XCTUnwrap(customerTab.workListSession)
+        XCTAssertTrue(restoredCustomerWorkList === customerWorkList)
+        XCTAssertEqual(restoredCustomerWorkList.query.layout, .board)
+        XCTAssertFalse(restoredCustomerWorkList.query.filter.onlyStale)
     }
 
     func testOpeningAnAlreadyOpenProjectFocusesExistingTab() async {

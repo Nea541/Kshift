@@ -19,6 +19,8 @@ final class WorkListSession: ObservableObject {
     private var loadedProjectID: String?
     private var knownParentIDs: Set<WorkItemID> = []
     private var appliedInitialSelectionProjectID: String?
+    private var pendingInitialSelectedObjectID: String?
+    private var didApplyEnvironmentConfiguration = false
 
     init(
         model: AppModel,
@@ -71,9 +73,10 @@ final class WorkListSession: ObservableObject {
             expandedItemIDs.formUnion(newlyDiscoveredParentIDs)
             knownParentIDs.formUnion(currentParentIDs)
         }
+        let requestedInitialObjectID = pendingInitialSelectedObjectID ?? initialSelectedObjectID
         if appliedInitialSelectionProjectID != projectID,
-           let initialSelectedObjectID,
-           let item = projection.items.first(where: { $0.id.objectID == initialSelectedObjectID }) {
+           let requestedInitialObjectID,
+           let item = projection.items.first(where: { $0.id.objectID == requestedInitialObjectID }) {
             selectedItemID = item.id
             appliedInitialSelectionProjectID = projectID
         }
@@ -81,6 +84,23 @@ final class WorkListSession: ObservableObject {
             self.selectedItemID = nil
         }
         checkedItemIDs = checkedItemIDs.filter { projection.item($0) != nil }
+    }
+
+    func applyInitialConfiguration(layout: WorkListLayout?, selectedObjectID: String?) {
+        guard !didApplyEnvironmentConfiguration else { return }
+        didApplyEnvironmentConfiguration = true
+        if let layout {
+            query.layout = layout
+            activeSavedViewID = nil
+        }
+        if let selectedObjectID {
+            pendingInitialSelectedObjectID = selectedObjectID
+            if let projectID = loadedProjectID,
+               let item = projection.items.first(where: { $0.id.objectID == selectedObjectID }) {
+                selectedItemID = item.id
+                appliedInitialSelectionProjectID = projectID
+            }
+        }
     }
 
     func saveCurrentPreferences() {

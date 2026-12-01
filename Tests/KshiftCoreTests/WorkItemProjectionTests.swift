@@ -277,6 +277,28 @@ final class WorkListSessionTests: XCTestCase {
         XCTAssertEqual(child.dependencyTaskIDs, ["task-schedule"])
     }
 
+    func testProjectTabSessionRetainsWorkListSession() async throws {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try! XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let model = AppModel(
+            client: DemoKshiftClient(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        let tab = ProjectTabSession(project: Fixture.focus)
+        tab.attach(model: model)
+        let first = try XCTUnwrap(tab.workListSession)
+        first.synchronizeWithProject()
+        first.applyInitialConfiguration(layout: .board, selectedObjectID: nil)
+        let second = try XCTUnwrap(tab.workListSession)
+        second.synchronizeWithProject()
+
+        XCTAssertTrue(first === second)
+        XCTAssertEqual(first.query.layout, .board)
+    }
+
     func testKeyboardSelectionAndSavedViewRoundTrip() async {
         let suite = "WorkListSessionTests.\(UUID().uuidString)"
         let defaults = try! XCTUnwrap(UserDefaults(suiteName: suite))

@@ -41,6 +41,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
     @Published public private(set) var projectName: String
     @Published public private(set) var state: ProjectTabState
     @Published public private(set) var model: AppModel?
+    @Published var workListSession: WorkListSession?
 
     public init(
         id: UUID = UUID(),
@@ -61,6 +62,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectID = project.id
         projectName = project.name
         model = nil
+        workListSession = nil
         state = .idle
     }
 
@@ -72,6 +74,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectID = nil
         projectName = "新项目"
         model = nil
+        workListSession = nil
         state = .launcher
     }
 
@@ -81,16 +84,19 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
 
     func attach(model: AppModel) {
         self.model = model
+        workListSession = WorkListSession(model: model)
         state = .ready
     }
 
     func markUnavailable(_ message: String) {
         model = nil
+        workListSession = nil
         state = .unavailable(message)
     }
 
     func markFailed(_ message: String) {
         model = nil
+        workListSession = nil
         state = .failed(message)
     }
 }

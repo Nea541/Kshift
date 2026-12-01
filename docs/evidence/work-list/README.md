@@ -25,6 +25,8 @@ It does not implement the raw Source Reader (#229), GitHub writes (#230), or a W
 ## Implementation evidence
 
 - `KshiftPresentation/WorkList` builds one provider-neutral Work Item projection consumed by every layout.
+- Work List is mounted through the existing Workspace `ProjectTabBar -> ProjectTabSession -> AppModel -> PlannerView` path; no second workspace or tab model exists.
+- iOS UI evidence verifies the `project-tabs` surface is present while Work List is active.
 - `WorkItemHierarchyLink` distinguishes `native_sub_issue` from `local_parent_child`.
 - `WorkItemLink` independently models `blocks`, `blocked_by` and `relates_to`.
 - Hierarchy projection detects self-parent, multiple-parent, missing-target and cycle diagnostics; cycle nodes remain visible as roots.
@@ -34,6 +36,7 @@ It does not implement the raw Source Reader (#229), GitHub writes (#230), or a W
 - Work Board groups by status without changing the existing PeopleSchedule owner-column board.
 - Timeline renders natural-date spans and Today, with missing-date items kept as rows.
 - Saved views persist filter, grouping, sorting, layout, columns and expanded hierarchy per project.
+- Each `ProjectTabSession` owns one `AppModel`; Work List state is retained on that model so switching project Tabs does not recreate or leak another project's Work List session.
 - Peek shows Kshift-derived context only and exposes `KshiftOpenSourceRequest` through `kshiftOpenSourceAction` for #229.
 - `TaskItem`, task commands and FFI command JSON now preserve `parent_task_id` and `dependency_task_ids`.
 - `kshift_client_list_github_work_items` pages up to ten bounded GitHub projection pages and returns list metadata/freshness without raw Source Reader bodies.
@@ -69,16 +72,16 @@ Executed in `/Users/wyz/repo/_worktrees/Kshift/issue-227-work-list` on 2026-12-0
 
 | Check | Actual result |
 | --- | --- |
-| `swift test` | Passed: 94 tests total across FFI/Core/Adapter suites, 3 skipped, 0 failures |
-| Focused Work List tests | Passed: 18 tests |
+| `swift test` | Passed: 105 tests total across FFI/Core/Adapter suites, 3 skipped, 0 failures |
+| Focused Work List tests | Passed: 12 Work List/projection tests |
 | `xcodebuild ... Kshift-macOS build` | Passed |
 | `xcodebuild ... Kshift-iOS test` Work List UI test | Passed: 1 test, 0 failures |
 | `cargo test -p kshift-ffi --offline` | Passed: 13 tests |
 | `cargo clippy -p kshift-ffi --all-targets --offline -- -D warnings` | Passed |
 | `cargo fmt --all -- --check` | Passed |
 | `./scripts/check-r0.sh` | Passed; Mermaid extraction skipped because `MERMAID_EXTRACTOR` is unset |
-| `python3 scripts/check_spec_governance.py` | Passed: 8 Active Specs, 455 unique rule IDs/texts |
-| `python3 scripts/check_docs.py` | Passed: 99 Markdown, 7 JSON, 96 unique slugs |
+| `python3 scripts/check_spec_governance.py` | Passed: 8 Active Specs, 465 unique rule IDs/texts |
+| `python3 scripts/check_docs.py` | Passed: 103 Markdown, 7 JSON, 100 unique slugs |
 | `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 227` | 0 errors, 0 warnings |
 | `git diff --check` | Passed |
 
