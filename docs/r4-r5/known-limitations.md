@@ -3,7 +3,7 @@ slug: "/docs/r4-r5/known-limitations"
 title: "R4/R5 已知限制"
 type: "reference"
 status: "review"
-updated: "2026-11-30"
+updated: "2026-12-01"
 keywords:
   - 已知限制
   - 发布门禁
@@ -16,7 +16,7 @@ description: "列出 R4/R5 基座尚未完成的产品和发布能力。"
 结论：当前代码是 R4/R5 基座，不是完整产品发布。
 
 - R1、R2 和 R3 已有测试。`v0.1.0` Stable（#139）和 `v0.2.0` Stable（#167）已完成 candidate、Draft、same-Draft Promote 和发布验收。v1 开发者验收 #39 已于 2026-11-24 关闭。
-- 已发布的 Stable 不覆盖下列未完成项：干净外部 Mac 的 Gatekeeper 验收、系统 LaunchDaemon 和 root 安装、开发机之外的加密备份、月度恢复演练、独立 release manager approval 和 Stable 同名资产上传。
+- 已发布的 Stable 不覆盖下列未完成项：干净外部 Mac 的 Gatekeeper 验收、系统 LaunchDaemon 和 root 安装、开发机之外的加密备份、月度恢复演练和独立 release manager approval。
 - 100 个持久 gRPC 客户端和 64 个并发事件流已通过 30 分钟 loopback 容量测试。该测试不替代 release TLS bundle 或独立 server 安装包证据。
 - Kshift server release bundle 已有用户 LaunchAgent 崩溃重启证据；系统 LaunchDaemon 和 root 安装尚未运行。
 - macOS Stable DMG/ZIP 的安装、升级、卸载和回滚已通过；干净外部 Mac 的 Gatekeeper 验收尚未生成。
@@ -27,6 +27,6 @@ description: "列出 R4/R5 基座尚未完成的产品和发布能力。"
 - 当前没有执行月度恢复演练。
 - 远端 Stable server、macOS 和 source candidate、Draft、same-Draft Promote、attestation、latest manifest 和 Check for Updates 已通过。
 - `release` environment 有 required reviewer，但 `prevent_self_review=false`，且 repository admin 可以 bypass。独立 release manager approval 尚未强制。
-- `v*` tag update/deletion 和 immutable releases 已启用。Stable 同名资产上传仍未执行。
+- `v*` tag update/deletion 和 immutable releases 已启用。2026-12-01 回归验证 published Preview 和 Stable 同名资产覆盖均返回 HTTP `422`，Stable `v0.2.0` 的 14 个资产 SHA-256 前后不变；临时 `v*` tag 的 update/delete 也均返回 HTTP `422`。详见 [证据](evidence/2026-12-01-immutable-release-asset-rejection.md)。
 - `kshift_admin` 只提供固定管理视图，不提供在线 schema 编辑。
 - SQL 备份方案提供 4 小时 RPO 和 4 小时 RTO，不提供高可用承诺。
