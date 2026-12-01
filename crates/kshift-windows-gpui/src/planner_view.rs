@@ -406,8 +406,8 @@ impl PlannerView {
                     .items_center()
                     .h(px(46.))
                     .child(cell(task.title.clone(), WIDTHS[0]))
-                    .child(cell("", WIDTHS[1]).child(status_badge(task)))
-                    .child(cell("", WIDTHS[2]).child(priority_badge(task)))
+                    .child(cell(status_badge(task), WIDTHS[1]))
+                    .child(cell(priority_badge(task), WIDTHS[2]))
                     .child(cell(assignees, WIDTHS[3]))
                     .child(cell(planner::due_date(task).to_owned(), WIDTHS[4]))
                     .child(cell(format!("v{}", task.version), WIDTHS[5])),
@@ -421,7 +421,7 @@ impl PlannerView {
 
     fn task_button(&self, id: String, task: &model::Task, cx: &mut Context<Self>) -> Stateful<Div> {
         let task_id = task.id.clone();
-        control(id, "", false)
+        control_surface(id, false)
             .w_full()
             .py_2()
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -450,6 +450,10 @@ fn control(
     label: impl Into<SharedString>,
     active: bool,
 ) -> Stateful<Div> {
+    control_surface(id, active).child(label.into())
+}
+
+fn control_surface(id: impl Into<SharedString>, active: bool) -> Stateful<Div> {
     div()
         .id(id.into())
         .focusable()
@@ -466,7 +470,6 @@ fn control(
         .bg(rgb(if active { 0x153864 } else { PANEL }))
         .hover(|style| style.bg(rgb(HEADER)))
         .focus(|style| style.border_color(rgb(WARNING)))
-        .child(label.into())
 }
 
 fn filter_line(label: &'static str) -> Div {
@@ -483,14 +486,14 @@ fn empty(label: &'static str) -> Div {
     div().p_2().text_sm().text_color(rgb(MUTED)).child(label)
 }
 
-fn cell(label: impl Into<SharedString>, width: f32) -> Div {
+fn cell(content: impl IntoElement, width: f32) -> Div {
     div()
         .w(px(width))
         .flex_none()
         .px_1()
         .truncate()
         .text_sm()
-        .child(label.into())
+        .child(content)
 }
 
 fn summary(task: &model::Task) -> Div {
