@@ -11,6 +11,7 @@ public final class GitHubWriteController: ObservableObject {
     @Published public private(set) var errorMessage: String?
     @Published public private(set) var recoverySuggestion: String?
     @Published public private(set) var cancelledConfirmationCount = 0
+    @Published public private(set) var operationWebURL: URL?
 
     public let projectID: String
     private let boundary: (any KshiftGitHubWriteBoundary)?
@@ -44,7 +45,7 @@ public final class GitHubWriteController: ObservableObject {
         if let value = operation?.result?.sourceURL, let url = URL(string: value) {
             return url
         }
-        return confirmation?.targetWebURL
+        return operationWebURL ?? confirmation?.targetWebURL
     }
 
     public func prepare(_ value: GitHubWriteConfirmation) {
@@ -54,6 +55,7 @@ public final class GitHubWriteController: ObservableObject {
             return
         }
         confirmation = value
+        operationWebURL = value.targetWebURL
         errorMessage = nil
         recoverySuggestion = nil
     }
@@ -152,6 +154,7 @@ public final class GitHubWriteController: ObservableObject {
 
     public func loadEvidence(confirmation: GitHubWriteConfirmation, state: GitHubWriteOperationState) {
         self.confirmation = nil
+        operationWebURL = confirmation.targetWebURL
         let evidenceErrorClass: GitHubWriteErrorClass? = switch state {
         case .failed: .permissionDenied
         case .unknown: .ambiguous
@@ -202,6 +205,7 @@ public final class GitHubWriteController: ObservableObject {
 
     public func loadEvidenceConfirmation(_ value: GitHubWriteConfirmation) {
         confirmation = value
+        operationWebURL = value.targetWebURL
         operation = nil
     }
 

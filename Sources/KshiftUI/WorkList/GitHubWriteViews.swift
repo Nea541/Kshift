@@ -100,8 +100,12 @@ struct GitHubWriteConfirmationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("确认 GitHub 写入", systemImage: "checkmark.shield")
-                .font(.headline)
+            HStack(alignment: .center) {
+                Label("确认 GitHub 写入", systemImage: "checkmark.shield")
+                    .font(.headline)
+                Spacer()
+                confirmationActions
+            }
             VStack(alignment: .leading, spacing: 9) {
                 confirmationLine("目标对象", confirmation.targetTitle)
                 confirmationLine("对象类型", confirmation.targetKind)
@@ -110,9 +114,23 @@ struct GitHubWriteConfirmationView: View {
                 confirmationLine("Kshift 权限", confirmation.projectRole)
                 confirmationLine("GitHub 权限", confirmation.githubAccess)
                 confirmationLine("来源版本", confirmation.sourceVersion ?? "未提供")
+                if isPullRequestCreation {
+                    confirmationLine("Head branch", confirmation.submission.mutation.headRef ?? "未提供")
+                    confirmationLine("Base branch", confirmation.submission.mutation.baseRef ?? "未提供")
+                }
             }
             .padding(12)
             .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+
+            if isPullRequestCreation {
+                Label(
+                    "仅使用已存在 branch；Kshift 不创建、改写或合并 branch。",
+                    systemImage: "arrow.triangle.branch"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+                .accessibilityIdentifier("github-create-pr-branch-safety")
+            }
 
             Label("提交后会创建持久 operation；pending 不等于成功，unknown 必须先核对。", systemImage: "info.circle")
                 .font(.caption)
@@ -125,29 +143,35 @@ struct GitHubWriteConfirmationView: View {
                 )
             }
 
-            HStack {
-                if showsCancel {
-                    Button("取消", role: .cancel, action: onCancel)
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("github-write-confirm-cancel")
-                }
-                Spacer()
-                Button {
-                    onConfirm()
-                } label: {
-                    if controller.isSubmitting {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Label("确认并提交", systemImage: "paperplane.fill")
-                    }
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(controller.isSubmitting)
-                .accessibilityIdentifier("github-write-confirm-submit")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("github-write-confirmation")
+    }
+
+    private var isPullRequestCreation: Bool {
+        confirmation.submission.mutation.kind == .createPullRequest
+    }
+
+    @ViewBuilder
+    private var confirmationActions: some View {
+        if showsCancel {
+            Button("取消", role: .cancel, action: onCancel)
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("github-write-confirm-cancel")
+        }
+        Button {
+            onConfirm()
+        } label: {
+            if controller.isSubmitting {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Label("确认并提交", systemImage: "paperplane.fill")
             }
         }
-        .accessibilityIdentifier("github-write-confirmation")
+        .buttonStyle(.glassProminent)
+        .disabled(controller.isSubmitting)
+        .accessibilityIdentifier("github-write-confirm-submit")
     }
 
     private func confirmationLine(_ title: String, _ value: String) -> some View {
@@ -208,6 +232,10 @@ struct GitHubOperationStatusView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                if operation.state == .unknown {
+                    unknownActions
+                }
+
                 VStack(alignment: .leading, spacing: 7) {
                     Text(operation.requestSummary["title"]?.stringValue ?? operation.kind.title)
                         .font(.headline)
@@ -262,40 +290,7 @@ struct GitHubOperationStatusView: View {
                         .accessibilityIdentifier("github-operation-retry")
                     }
                 case .unknown:
-                    Label(
-                        "请求可能已生效。禁止自动重复创建；请先只读核对。",
-                        systemImage: "questionmark.diamond.fill"
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(hex: "#FF9F0A"))
-                    .accessibilityIdentifier("github-operation-unknown-warning")
-
-                    if let URL = controller.actionWebURL {
-                        Button {
-                            openURL(URL)
-                        } label: {
-                            Label("打开 GitHub 核对", systemImage: "arrow.up.right.square")
-                        }
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("github-operation-open-unknown")
-                    }
-
-                    Button {
-                        Task { await controller.reconcile() }
-                    } label: {
-                        Label("Reconcile 只读核对", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(controller.isRefreshing)
-                    .accessibilityIdentifier("github-operation-reconcile")
-
-                    Button {
-                        showsAbandon = true
-                    } label: {
-                        Label("人工解决并结束", systemImage: "hand.raised.square")
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier("github-operation-abandon")
+                    EmptyView()
                 }
 
                 if let error = controller.errorMessage {
@@ -318,6 +313,7 @@ struct GitHubOperationStatusView: View {
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("github-operation-status")
             .alert("人工解决 unknown operation", isPresented: $showsAbandon) {
                 TextField("核对结论", text: $abandonReason)
@@ -332,6 +328,46 @@ struct GitHubOperationStatusView: View {
             } message: {
                 Text("该操作不会再次提交到 GitHub。请先确认已在 GitHub 或审计中找到结论。")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var unknownActions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(
+                "请求可能已生效。禁止自动重复创建；请先只读核对。",
+                systemImage: "questionmark.diamond.fill"
+            )
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color(hex: "#FF9F0A"))
+            .accessibilityIdentifier("github-operation-unknown-warning")
+
+            if let URL = controller.actionWebURL {
+                Button {
+                    openURL(URL)
+                } label: {
+                    Label("打开 GitHub 核对", systemImage: "arrow.up.right.square")
+                }
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("github-operation-open-unknown")
+            }
+
+            Button {
+                Task { await controller.reconcile() }
+            } label: {
+                Label("Reconcile 只读核对", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(controller.isRefreshing)
+            .accessibilityIdentifier("github-operation-reconcile")
+
+            Button {
+                showsAbandon = true
+            } label: {
+                Label("人工解决并结束", systemImage: "hand.raised.square")
+            }
+            .buttonStyle(.glass)
+            .accessibilityIdentifier("github-operation-abandon")
         }
     }
 
@@ -398,6 +434,14 @@ struct GitHubMutationComposerSheet: View {
     @State private var assignees = ""
     @State private var milestone = ""
     @State private var issueState: GitHubWriteMutation.IssueState = .closed
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case comment
+        case labels
+        case assignees
+        case milestone
+    }
 
     private enum Stage {
         case form
@@ -458,7 +502,8 @@ struct GitHubMutationComposerSheet: View {
             }
             .padding(18)
         }
-        .frame(minWidth: 460, idealWidth: 520, maxWidth: 620)
+        .frame(idealWidth: 520, maxWidth: 620)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("github-write-composer-sheet")
         .onChange(of: controller.operation?.operationID) { _, value in
             if value != nil, stage != .form { stage = .status }
@@ -510,6 +555,13 @@ struct GitHubMutationComposerSheet: View {
             }
 
             HStack {
+                if focusedField != nil {
+                    Button("收起键盘") {
+                        focusedField = nil
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("github-write-dismiss-keyboard")
+                }
                 Spacer()
                 Button("预览确认", action: prepareConfirmation)
                     .buttonStyle(.glassProminent)
@@ -528,6 +580,7 @@ struct GitHubMutationComposerSheet: View {
                     .font(.caption.weight(.semibold))
                 TextEditor(text: $comment)
                     .frame(minHeight: 110)
+                    .focused($focusedField, equals: .comment)
                     .accessibilityIdentifier("github-write-comment")
             }
         case .labels:
@@ -536,6 +589,7 @@ struct GitHubMutationComposerSheet: View {
                     .font(.caption.weight(.semibold))
                 TextField("type:task, area:ui", text: $labels)
                     .textFieldStyle(.roundedBorder)
+                    .focused($focusedField, equals: .labels)
                     .accessibilityIdentifier("github-write-labels")
             }
         case .assignees:
@@ -544,6 +598,7 @@ struct GitHubMutationComposerSheet: View {
                     .font(.caption.weight(.semibold))
                 TextField("octocat, wyz541", text: $assignees)
                     .textFieldStyle(.roundedBorder)
+                    .focused($focusedField, equals: .assignees)
                     .accessibilityIdentifier("github-write-assignees")
             }
         case .milestone:
@@ -552,6 +607,7 @@ struct GitHubMutationComposerSheet: View {
                     .font(.caption.weight(.semibold))
                 TextField("3", text: $milestone)
                     .textFieldStyle(.roundedBorder)
+                    .focused($focusedField, equals: .milestone)
                     .accessibilityIdentifier("github-write-milestone")
             }
         case .state:
@@ -613,6 +669,7 @@ struct GitHubMutationComposerSheet: View {
     }
 
     private func prepareConfirmation() {
+        focusedField = nil
         let mutation = draftMutation
         guard mutation.validationMessage == nil else { return }
         controller.prepare(
@@ -682,6 +739,9 @@ struct GitHubCreateWorkItemSheet: View {
     @State private var assignees = ""
     @State private var milestone = ""
     @State private var categoryID = ""
+    @State private var headRef = ""
+    @State private var baseRef = "main"
+    @State private var draftPR = false
 
     private enum Stage {
         case form
@@ -748,8 +808,14 @@ struct GitHubCreateWorkItemSheet: View {
             }
             .padding(18)
         }
-        .frame(minWidth: 480, idealWidth: 560, maxWidth: 660)
+        .frame(idealWidth: 560, maxWidth: 660)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("github-create-item-sheet")
+        .onChange(of: bindings.map(\.id)) { _, values in
+            if selectedBindingID.isEmpty || !values.contains(selectedBindingID) {
+                selectedBindingID = values.first ?? ""
+            }
+        }
     }
 
     private var form: some View {
@@ -761,6 +827,9 @@ struct GitHubCreateWorkItemSheet: View {
                 Text("Discussion")
                     .tag(GitHubWriteMutation.Kind.createDiscussion)
                     .accessibilityIdentifier("github-discussion-create")
+                Text("Pull Request")
+                    .tag(GitHubWriteMutation.Kind.createPullRequest)
+                    .accessibilityIdentifier("github-pull-request-create")
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("github-create-kind")
@@ -768,13 +837,24 @@ struct GitHubCreateWorkItemSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("当前 binding / repository")
                     .font(.caption.weight(.semibold))
-                Picker("Repository", selection: $selectedBindingID) {
-                    ForEach(bindings) { binding in
-                        Text(binding.repository).tag(binding.id)
+                if bindings.isEmpty {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("正在等待当前项目的 GitHub projection / binding。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
+                    .accessibilityIdentifier("github-create-binding-pending")
+                } else {
+                    Picker("Repository", selection: $selectedBindingID) {
+                        ForEach(bindings) { binding in
+                            Text(binding.repository).tag(binding.id)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("github-create-binding")
                 }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("github-create-binding")
             }
 
             TextField("标题", text: $title)
@@ -803,10 +883,22 @@ struct GitHubCreateWorkItemSheet: View {
                 TextField("Milestone 编号（可选）", text: $milestone)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("github-create-milestone")
-            } else {
+            } else if createKind == .createDiscussion {
                 TextField("Discussion category ID", text: $categoryID)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("github-create-category")
+            } else {
+                TextField("已存在的 head branch", text: $headRef)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("github-create-head-ref")
+                TextField("已存在的 base branch", text: $baseRef)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("github-create-base-ref")
+                Toggle("Draft Pull Request", isOn: $draftPR)
+                    .accessibilityIdentifier("github-create-draft-pr")
+                Label("只引用已有 branch；Kshift 不创建、改写或合并 branch。", systemImage: "arrow.triangle.pull")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             VStack(alignment: .leading, spacing: 7) {
@@ -828,7 +920,7 @@ struct GitHubCreateWorkItemSheet: View {
                 Spacer()
                 Button("预览确认", action: prepareConfirmation)
                     .buttonStyle(.glassProminent)
-                    .disabled(draftMutation.validationMessage != nil)
+                    .disabled(selectedBinding == nil || draftMutation.validationMessage != nil)
                     .accessibilityIdentifier("github-create-preview-confirm")
             }
         }
@@ -846,6 +938,15 @@ struct GitHubCreateWorkItemSheet: View {
                 bodyMarkdown: bodyMarkdown
             )
         }
+        if createKind == .createPullRequest {
+            return .createPullRequest(
+                title: title,
+                bodyMarkdown: bodyMarkdown,
+                headRef: headRef.trimmingCharacters(in: .whitespacesAndNewlines),
+                baseRef: baseRef.trimmingCharacters(in: .whitespacesAndNewlines),
+                draft: draftPR
+            )
+        }
         return .createIssue(
             title: title,
             bodyMarkdown: bodyMarkdown,
@@ -861,6 +962,12 @@ struct GitHubCreateWorkItemSheet: View {
 
     private func prepareConfirmation() {
         guard let selectedBinding, draftMutation.validationMessage == nil else { return }
+        let targetKind: String = switch createKind {
+        case .createIssue: "新 Issue"
+        case .createDiscussion: "新 Discussion"
+        case .createPullRequest: "新 Pull Request"
+        default: "新 GitHub 事项"
+        }
         controller.prepare(
             GitHubWriteConfirmation(
                 submission: GitHubWriteSubmission(
@@ -869,7 +976,7 @@ struct GitHubCreateWorkItemSheet: View {
                     mutation: draftMutation
                 ),
                 targetTitle: title,
-                targetKind: createKind == .createIssue ? "新 Issue" : "新 Discussion",
+                targetKind: targetKind,
                 repository: selectedBinding.repository,
                 projectRole: projectRole,
                 githubAccess: model.externalGitHubAccess.title,
@@ -1007,25 +1114,32 @@ struct GitHubWritePeekSection: View {
             }
         }
         .sheet(isPresented: $isShowingSheet) {
-            if let selectedAction, let binding {
-                GitHubMutationComposerSheet(
-                    model: model,
-                    controller: controller,
-                    item: item,
-                    binding: binding,
-                    initialAction: selectedAction,
-                    onDismiss: {
-                        isShowingSheet = false
-                        self.selectedAction = nil
-                    },
-                    onRefreshProjection: {
-                        Task { await model.refresh() }
-                    }
-                )
-            }
+            composer
+                .presentationDetents([.large])
+                .presentationCompactAdaptation(.fullScreenCover)
         }
         .task {
             applyEvidenceModeIfNeeded()
+        }
+    }
+
+    @ViewBuilder
+    private var composer: some View {
+        if let selectedAction, let binding {
+            GitHubMutationComposerSheet(
+                model: model,
+                controller: controller,
+                item: item,
+                binding: binding,
+                initialAction: selectedAction,
+                onDismiss: {
+                    isShowingSheet = false
+                    self.selectedAction = nil
+                },
+                onRefreshProjection: {
+                    Task { await model.refresh() }
+                }
+            )
         }
     }
 

@@ -84,6 +84,7 @@ struct WorkListView: View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
+                    githubCreateButton
                     searchField
                     layoutPicker
                     groupingMenu
@@ -98,13 +99,8 @@ struct WorkListView: View {
                 .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
             }
 
-            HStack(spacing: 8) {
-                WorkListSummaryBar(aggregate: session.aggregate)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                githubCreateButton
-                    .layoutPriority(1)
-            }
-            .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+            WorkListSummaryBar(aggregate: session.aggregate)
+                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -270,7 +266,6 @@ struct WorkListView: View {
 
     private var githubCreateButton: some View {
         Button {
-            guard canCreateGitHubItem else { return }
             isShowingGitHubCreate = true
         } label: {
             if horizontalSizeClass == .compact {
@@ -286,14 +281,14 @@ struct WorkListView: View {
         .frame(minWidth: 44, minHeight: 32)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityLabel("新建 GitHub 事项")
-        .opacity(canCreateGitHubItem ? 1 : 0.55)
-        .accessibilityValue(canCreateGitHubItem ? "可用" : "当前没有可写 GitHub binding")
+        .accessibilityIdentifier("work-list-create-github-item")
+        .accessibilityValue(canCreateGitHubItem ? "可用" : "等待 GitHub binding 或写权限")
+        .opacity(canCreateGitHubItem ? 1 : 0.7)
         .help(
             githubBindings.isEmpty
                 ? "当前项目没有可写的 GitHub binding"
-                : "从当前 binding/repository 创建 Issue 或 Discussion"
+                : "从当前 binding/repository 创建 Issue、Discussion 或已有分支 PR"
         )
-        .accessibilityIdentifier("work-list-create-github-item")
     }
 
     private var columnsMenu: some View {
@@ -405,7 +400,8 @@ struct WorkListView: View {
                     WorkItemPeek(model: model, session: session, item: item) {
                         session.closePeek()
                     }
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.large])
+                    .presentationCompactAdaptation(.fullScreenCover)
                 }
             }
     }

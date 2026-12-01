@@ -300,6 +300,26 @@
       ]
     },
     {
+      "id": "swiftui.github.pull_request.create",
+      "platform": "shared-swiftui",
+      "capability": "github.pull_request.create",
+      "surface": "Create a PR from existing head/base branch refs",
+      "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "markers": [
+        "github-pull-request-create"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "submitGitHubMutation("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_submit_github_mutation"
+        }
+      ]
+    },
+    {
       "id": "swiftui.github.source.get",
       "platform": "shared-swiftui",
       "capability": "github.source.get",
