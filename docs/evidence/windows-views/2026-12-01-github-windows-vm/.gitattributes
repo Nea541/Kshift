@@ -1,0 +1,4 @@
+# The checksum manifest and captured evidence use the original artifact bytes.
+SHA256SUMS -text whitespace=cr-at-eol
+environment.json -text whitespace=cr-at-eol
+*.log -text whitespace=cr-at-eol
