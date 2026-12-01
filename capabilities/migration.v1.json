@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "owner": "@wyz541",
   "items": [
     {
@@ -56,6 +56,13 @@
       "capability": "github.issue.set_state",
       "state": "active",
       "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.objects.list",
+      "state": "active",
+      "next_step": "Retain the bounded read-only GitHub Work Item projection path and verify the SwiftUI Work List consumes only authorized freshness-aware metadata.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },

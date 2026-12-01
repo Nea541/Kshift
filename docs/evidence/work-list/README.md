@@ -40,6 +40,7 @@ It does not implement the raw Source Reader (#229), GitHub writes (#230), or a W
 - Peek shows Kshift-derived context only and exposes `KshiftOpenSourceRequest` through `kshiftOpenSourceAction` for #229.
 - `TaskItem`, task commands and FFI command JSON now preserve `parent_task_id` and `dependency_task_ids`.
 - `kshift_client_list_github_work_items` pages up to ten bounded GitHub projection pages and returns list metadata/freshness without raw Source Reader bodies.
+- Capability `github.objects.list` records the read-only projection binding and maps it to the shared SwiftUI Work List consumer.
 - `RustClient` maps Issue, PR, Discussion, Commit, Review and Check projections into Work Items and reconstructs native sub-issue links from `parent_external_object_id`.
 
 ## macOS visual evidence
