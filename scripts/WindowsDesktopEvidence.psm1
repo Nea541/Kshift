@@ -1,50 +1,13 @@
 Add-Type -Path (Join-Path $PSScriptRoot "WindowsDesktopEvidence.cs")
 Add-Type -AssemblyName System.Drawing.Common
 
-# Use the same Display Settings control a user would use. If it is unavailable (e.g. Server
-# images), report the failure. Never write DPI registry values or impersonate a monitor's DPI.
-function Select-WindowsDesktopScale([int]$Percent, [scriptblock]$AssertSingleDisplay) {
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    Start-Process "ms-settings:display"
-    $ao = [System.Windows.Automation.AutomationElement]
-    $scope = [System.Windows.Automation.TreeScope]
-    $sessionId = (Get-Process -Id $PID).SessionId
-    $combo = $null
-    for ($attempt = 0; $attempt -lt 12 -and -not $combo; $attempt++) {
-        Start-Sleep -Milliseconds 500
-        $settings = @(Get-Process -Name SystemSettings -ErrorAction SilentlyContinue |
-            Where-Object { $_.SessionId -eq $sessionId -and $_.MainWindowHandle -ne 0 })
-        foreach ($proc in $settings) {
-            $window = $ao::FromHandle($proc.MainWindowHandle)
-            $condition = [System.Windows.Automation.PropertyCondition]::new(
-                $ao::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
-            foreach ($candidate in $window.FindAll($scope::Descendants, $condition)) {
-                if ($candidate.Current.Name -match 'scale|size of text' -or $candidate.Current.AutomationId -match 'scal') {
-                    $combo = $candidate
-                    break
-                }
-            }
-            if ($combo) { break }
-        }
-    }
-    if (-not $combo) { throw "Display Settings did not expose an identifiable Scale combo box in this session" }
-
-    $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
-    & $AssertSingleDisplay
-    $expand.Expand()
-    try {
-        $itemName = [System.Windows.Automation.PropertyCondition]::new($ao::NameProperty, "${Percent}%")
-        $itemType = [System.Windows.Automation.PropertyCondition]::new(
-            $ao::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
-        $itemCondition = [System.Windows.Automation.AndCondition]::new($itemName, $itemType)
-        $item = $combo.FindFirst($scope::Descendants, $itemCondition)
-        if (-not $item) { $item = $window.FindFirst($scope::Descendants, $itemCondition) }
-        if (-not $item) { throw "Display Settings did not expose the ${Percent}% scale option" }
-        & $AssertSingleDisplay
-        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    } finally {
-        if ($expand.Current.ExpandCollapseState -eq "Expanded") { $expand.Collapse() }
-    }
+# The generic Settings Scale combo/option does not expose the selected monitor's
+# CCD identity. Its window/selection can be stale after a single-screen swap.
+# Until a monitor-bound control/API is available, never select through that UI.
+function Select-WindowsDesktopScale([int]$Percent, $Display, [scriptblock]$AssertBoundDisplay) {
+    & $AssertBoundDisplay
+    throw [System.NotSupportedException]::new(
+        "Refusing to set ${Percent}%: the Scale control cannot be bound to $($Display.DeviceName)'s active display path. Set the scale manually for separate evidence.")
 }
 
 function Save-ClientFrame($Client, [string]$Path) {

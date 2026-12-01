@@ -26,6 +26,7 @@ try {
     $pwsh = (Get-Process -Id $PID).Path
     $scenarios = [ordered]@{
         'optional-unavailable' = ''
+        'optional-mode-unavailable' = ''
         'missing-editor-marker' = 'Missing qualified 100% frames: editor'
         'missing-window' = 'Missing qualified 100% frames: editor'
         'wrong-size' = 'Missing qualified 100% frames: editor'
@@ -35,9 +36,13 @@ try {
         'cloned-monitor' = 'requires exactly one active display'
         'topology-before-write' = 'requires exactly one active display'
         'unknown-topology' = 'fixture topology query failed'
-        'restore-api-error' = 'ChangeDisplaySettings returned -1'
+        'restore-api-error' = 'ChangeDisplaySettingsEx returned -1'
         'restore-mode-mismatch' = 'Restore readback mismatch: widthPx'
         'restore-scale-mismatch' = 'Restore readback mismatch: scalePercent'
+        'replacement-1024' = 'Active display identity changed'
+        'replacement-1440' = 'Active display identity changed'
+        'replacement-during-readback' = 'Active display identity changed'
+        'unbound-scale-control' = 'Scale control cannot be bound'
     }
     foreach ($scenario in $scenarios.Keys) {
         $directory = Join-Path $root $scenario
@@ -79,11 +84,34 @@ try {
             $frames = @(Get-ChildItem -LiteralPath $directory -Filter '*-100pct.png')
             Assert-Equals 5 $baseline.Count 'Five baseline views attempted'
             Assert-Equals 1024 $report.initialDisplay.widthPx 'Initial display mode saved'
-            Assert-Equals 1440 $report.finalDisplayBeforeRestore.widthPx 'Changed mode observed before restoration'
-            Assert-Equals 'mode:1440' $trace[0] 'Display mode was changed'
-            if ('mode:1024' -cnotin $trace) { throw 'No attempt to restore the original display mode' }
+            Assert-Equals 'fixture:panel-A' $report.initialDisplay.displayIdentity.MonitorDevicePath 'Initial display is bound to A'
+            Assert-Equals 100 $report.initialDisplay.scalePercent 'Initial scale saved'
+            Assert-Equals 'mode:A:1440' $trace[0] 'The original display A was changed'
             Assert-Equals 'not-obtained' $report.optional150.status 'No optional evidence claimed'
-            if ($scenario -in @('missing-editor-marker', 'missing-window', 'wrong-size', 'wrong-dpi', 'size-drift-after-copy')) {
+            if ($scenario -like 'replacement-*') {
+                Assert-Equals 'captured' $report.baseline.status 'Five good frames alone do not permit success after a swap'
+                Assert-Equals 5 $frames.Count 'Exactly five baseline files'
+                Assert-Equals 1 $report.displayTopology.logicalMonitors 'Swap preserves the logical monitor count'
+                Assert-Equals 1 $report.displayTopology.activePaths 'Swap preserves the active path count'
+                Assert-Equals $report.initialDisplay.displayIdentity.DeviceName $report.displayTopology.observedDisplay.DeviceName 'B reused the GDI device name'
+                Assert-Equals 'fixture:panel-B' $report.displayTopology.observedDisplay.MonitorDevicePath 'Observed the replacement identity'
+                Assert-Equals 'failed' $report.displayRestoration.status 'A replacement cannot be reported as restored'
+                Assert-Equals $null $report.restoredDisplay 'No readback attributed to A after a swap'
+                if (($report.displayRestoration.errors -join '; ') -notlike "*$expectedError*") { throw 'Identity failure missing from restoration report' }
+                if ($scenario -eq 'replacement-during-readback') {
+                    if ('mode:A:1024' -cnotin $trace) { throw 'Swap did not occur after the restore write to A' }
+                } elseif ('mode:A:1024' -cin $trace -or 'scale:150' -cin $trace) {
+                    throw 'The collector kept writing after the replacement'
+                }
+                $lastEvent = if ($scenario -eq 'replacement-1440') { 'swap:B:1440' } else { 'swap:B:1024' }
+                Assert-Equals $lastEvent $trace[-1] 'No mode or scale writes after B takes over'
+                continue
+            }
+            $baselineFailed = $scenario -in @('missing-editor-marker', 'missing-window', 'wrong-size', 'wrong-dpi', 'size-drift-after-copy')
+            $beforeRestoreWidth = if ($baselineFailed -or $scenario -eq 'optional-mode-unavailable') { 1440 } else { 1936 }
+            Assert-Equals $beforeRestoreWidth $report.finalDisplayBeforeRestore.widthPx 'Changed mode observed before restoration'
+            if ('mode:A:1024' -cnotin $trace) { throw 'No attempt to restore the original display mode' }
+            if ($baselineFailed) {
                 Assert-Equals 'editor' ($report.baseline.missing -join ',') 'Editor is required and cannot be credited'
                 Assert-Equals 'failed' $report.baseline.status 'Baseline 4/5 is fatal'
                 Assert-Equals 'board,calendar,schedule,table' ($published -join ',') 'Other views still qualified'
@@ -98,7 +126,13 @@ try {
                 Assert-Equals 'captured' $report.baseline.status 'Baseline passed independently of restoration and optional capture'
                 Assert-Equals 'board,calendar,editor,schedule,table' ($published -join ',') 'Exact five baseline views'
                 Assert-Equals 5 $frames.Count 'Exactly five baseline files'
-                if ('scale:150' -cnotin $trace) { throw 'Requested optional scale was never attempted' }
+                if ($scenario -eq 'unbound-scale-control') {
+                    if ($report.scaleWriteRefused -notlike "*$expectedError*") { throw 'Unbound Scale refusal missing from report' }
+                    if ('scale:150' -cin $trace) { throw 'Unbound Scale control was used' }
+                } elseif ($scenario -eq 'optional-mode-unavailable') {
+                    if ($report.optional150.note -notlike '*No usable display mode*') { throw 'Unavailable mode not recorded' }
+                    if ('scale:150' -cin $trace) { throw 'Scale changed despite lacking an adequate mode' }
+                } elseif ('scale:150' -cnotin $trace) { throw 'Requested optional scale was never attempted' }
             }
             if ($scenario -like 'restore-*') {
                 Assert-Equals 'failed' $report.displayRestoration.status 'Restoration is a hard gate'
@@ -107,11 +141,12 @@ try {
                     if ('scale:100' -cnotin $trace) { throw 'No attempt to restore the initial scale' }
                     Assert-Equals 150 $report.restoredDisplay.scalePercent 'Mismatched scale readback persisted'
                 } else {
-                    Assert-Equals 1440 $report.restoredDisplay.widthPx 'Mismatched mode readback persisted'
+                    Assert-Equals $beforeRestoreWidth $report.restoredDisplay.widthPx 'Mismatched mode readback persisted'
                 }
             } else {
                 Assert-Equals 'verified' $report.displayRestoration.status 'Restoration verified by readback'
                 Assert-Equals 1024 $report.restoredDisplay.widthPx 'Restored width'
+                Assert-Equals 'fixture:panel-A' $report.restoredDisplay.displayIdentity.MonitorDevicePath 'Restore readback is from A'
             }
         } catch { throw "Desktop fixture '$scenario': $($_.Exception.Message)`n$transcript" }
         finally { Write-Host "Desktop evidence entry point: $scenario (exit $exit)" }

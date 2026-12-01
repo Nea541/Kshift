@@ -32,35 +32,149 @@ public static class WindowsDesktopEvidence
         public uint PanningWidth, PanningHeight;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Luid
+    {
+        public uint LowPart;
+        public int HighPart;
+        public override string ToString() => $"{HighPart:x8}{LowPart:x8}";
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PathSource
+    {
+        public Luid Adapter;
+        public uint Id, ModeIndex, StatusFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PathTarget
+    {
+        public Luid Adapter;
+        public uint Id, ModeIndex, OutputTechnology, Rotation, Scaling;
+        public uint RefreshNumerator, RefreshDenominator, ScanLineOrdering, Available, StatusFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DisplayPath
+    {
+        public PathSource Source;
+        public PathTarget Target;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DeviceInfoHeader
+    {
+        public uint Type, Size;
+        public Luid Adapter;
+        public uint Id;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SourceName
+    {
+        public DeviceInfoHeader Header;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct TargetName
+    {
+        public DeviceInfoHeader Header;
+        public uint Flags, OutputTechnology;
+        public ushort EdidManufacturer, EdidProduct;
+        public uint ConnectorInstance;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string FriendlyName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DevicePath;
+    }
+
+    public sealed class DisplayIdentity
+    {
+        public string DeviceName { get; }
+        public string SourceAdapter { get; }
+        public uint SourceId { get; }
+        public string TargetAdapter { get; }
+        public uint TargetId { get; }
+        public string MonitorDevicePath { get; }
+
+        internal DisplayIdentity(string deviceName, string sourceAdapter, uint sourceId,
+            string targetAdapter, uint targetId, string monitorDevicePath)
+        {
+            DeviceName = deviceName;
+            SourceAdapter = sourceAdapter;
+            SourceId = sourceId;
+            TargetAdapter = targetAdapter;
+            TargetId = targetId;
+            MonitorDevicePath = monitorDevicePath;
+        }
+
+        public bool Matches(DisplayIdentity current) => current != null &&
+            string.Equals(DeviceName, current.DeviceName, StringComparison.OrdinalIgnoreCase) &&
+            SourceAdapter == current.SourceAdapter && SourceId == current.SourceId &&
+            TargetAdapter == current.TargetAdapter && TargetId == current.TargetId &&
+            string.Equals(MonitorDevicePath, current.MonitorDevicePath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public sealed class DisplayTopology
+    {
+        public uint ActivePaths { get; }
+        public DisplayIdentity Identity { get; }
+        internal DisplayTopology(uint activePaths, DisplayIdentity identity = null)
+        {
+            ActivePaths = activePaths;
+            Identity = identity;
+        }
+    }
+
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")]
     private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
     [DllImport("user32.dll")]
-    private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] byte[] pathBuffer,
+    private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] DisplayPath[] pathBuffer,
         ref uint modes, [Out] byte[] modeBuffer, IntPtr topology);
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")]
+    private static extern int GetSourceName(ref SourceName request);
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")]
+    private static extern int GetTargetName(ref TargetName request);
 
     public static int LogicalMonitorCount() => GetSystemMetrics(80); // SM_CMONITORS
     public static bool IsUserInteractive() => Environment.UserInteractive;
 
-    public static uint ActiveDisplayPathCount()
+    public static DisplayTopology GetDisplayTopology()
     {
         // Extended and cloned desktops can both drive multiple targets; SM_CMONITORS
-        // alone only counts logical monitors. Count actual active paths, not buffer capacity.
+        // alone only counts logical monitors. Resolve names from the one active CCD path.
         const uint OnlyActivePaths = 2;
         const int InsufficientBuffer = 122;
-        // WinSDK wingdi.h: sizeof(DISPLAYCONFIG_PATH_INFO) / sizeof(DISPLAYCONFIG_MODE_INFO).
-        // Only the returned element count is used, so no payload decoding is necessary.
-        const int PathSize = 72, ModeSize = 64;
+        const int ModeSize = 64; // sizeof(DISPLAYCONFIG_MODE_INFO); mode payload not used
         for (int attempt = 0; attempt < 3; attempt++)
         {
             int result = GetDisplayConfigBufferSizes(OnlyActivePaths, out uint paths, out uint modes);
             if (result != 0) throw new Win32Exception(result, $"GetDisplayConfigBufferSizes returned {result}");
-            if (paths == 0) return 0;
-            result = QueryDisplayConfig(OnlyActivePaths, ref paths, new byte[checked(paths * PathSize)],
+            if (paths == 0) return new DisplayTopology(0);
+            var active = new DisplayPath[paths];
+            result = QueryDisplayConfig(OnlyActivePaths, ref paths, active,
                 ref modes, new byte[checked(modes * ModeSize)], IntPtr.Zero);
-            if (result == 0) return paths;
-            if (result != InsufficientBuffer) throw new Win32Exception(result, $"QueryDisplayConfig returned {result}");
+            if (result == InsufficientBuffer) continue;
+            if (result != 0) throw new Win32Exception(result, $"QueryDisplayConfig returned {result}");
+            if (paths != 1) return new DisplayTopology(paths);
+
+            var path = active[0];
+            var source = new SourceName { Header = new DeviceInfoHeader {
+                Type = 1, Size = (uint)Marshal.SizeOf<SourceName>(), Adapter = path.Source.Adapter, Id = path.Source.Id } };
+            result = GetSourceName(ref source);
+            if (result != 0) throw new Win32Exception(result, $"DisplayConfigGetDeviceInfo (source name) returned {result}");
+            var target = new TargetName { Header = new DeviceInfoHeader {
+                Type = 2, Size = (uint)Marshal.SizeOf<TargetName>(), Adapter = path.Target.Adapter, Id = path.Target.Id } };
+            result = GetTargetName(ref target);
+            if (result != 0) throw new Win32Exception(result, $"DisplayConfigGetDeviceInfo (target name) returned {result}");
+            if (string.IsNullOrWhiteSpace(source.DeviceName) || string.IsNullOrWhiteSpace(target.DevicePath))
+                return new DisplayTopology(paths); // Do not substitute a primary alias or descriptive monitor name.
+
+            return new DisplayTopology(paths, new DisplayIdentity(source.DeviceName,
+                path.Source.Adapter.ToString(), path.Source.Id, path.Target.Adapter.ToString(), path.Target.Id, target.DevicePath));
         }
         throw new Win32Exception(InsufficientBuffer, "Display topology changed during all active-path probes");
     }
@@ -73,6 +187,16 @@ public static class WindowsDesktopEvidence
     public static extern uint GetDpiForSystem();
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromPoint(Point point, uint flags);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MonitorInfo
+    {
+        public uint Size;
+        public Rect Bounds, WorkArea;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     [DllImport("shcore.dll")]
     private static extern int GetScaleFactorForMonitor(IntPtr monitor, out int percent);
     [DllImport("user32.dll", SetLastError = true)]
@@ -100,7 +224,7 @@ public static class WindowsDesktopEvidence
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool EnumDisplaySettings(string device, int index, ref Mode mode);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int ChangeDisplaySettings(ref Mode mode, uint flags);
+    private static extern int ChangeDisplaySettingsEx(string deviceName, ref Mode mode, IntPtr hwnd, uint flags, IntPtr parameters);
 
     public static IntPtr EnterPhysicalCoordinates()
     {
@@ -122,9 +246,14 @@ public static class WindowsDesktopEvidence
         return 0;
     }
 
-    public static int PrimaryScale()
+    public static int GetScale(string deviceName)
     {
-        int result = GetScaleFactorForMonitor(MonitorFromPoint(new Point(), 1), out int percent);
+        IntPtr monitor = MonitorFromPoint(new Point(), 1); // MONITOR_DEFAULTTOPRIMARY
+        var info = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info)) throw new Win32Exception();
+        if (!string.Equals(deviceName, info.DeviceName, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Scale read did not resolve to the bound display device");
+        int result = GetScaleFactorForMonitor(monitor, out int percent);
         Marshal.ThrowExceptionForHR(result);
         return percent;
     }
@@ -166,12 +295,27 @@ public static class WindowsDesktopEvidence
         return true;
     }
 
-    public static Mode GetMode(int index)
+    public static Mode GetMode(string deviceName, int index)
     {
+        if (string.IsNullOrWhiteSpace(deviceName)) throw new ArgumentException("A display device is required");
         var mode = new Mode { Size = (ushort)Marshal.SizeOf<Mode>() };
-        return EnumDisplaySettings(null, index, ref mode) ? mode : default(Mode);
+        return EnumDisplaySettings(deviceName, index, ref mode) ? mode : default(Mode);
     }
 
-    public static int TestMode(Mode mode) => ChangeDisplaySettings(ref mode, 2); // CDS_TEST
-    public static int ApplyMode(Mode mode) => ChangeDisplaySettings(ref mode, 0); // session only; no registry write
+    public static int TestMode(string deviceName, Mode mode) => ChangeMode(deviceName, mode, 2); // CDS_TEST
+
+    public static int ApplyMode(DisplayIdentity expected, Mode mode)
+    {
+        // Check immediately before the explicitly targeted write, without a shell/UI
+        // round trip. ChangeDisplaySettingsEx is not an atomic compare-and-set with CCD.
+        if (LogicalMonitorCount() != 1 || !expected.Matches(GetDisplayTopology().Identity))
+            throw new InvalidOperationException("Active display identity changed before the mode write");
+        return ChangeMode(expected.DeviceName, mode, 0); // session only; no registry write
+    }
+
+    private static int ChangeMode(string deviceName, Mode mode, uint flags)
+    {
+        if (string.IsNullOrWhiteSpace(deviceName)) throw new ArgumentException("A display device is required");
+        return ChangeDisplaySettingsEx(deviceName, ref mode, IntPtr.Zero, flags, IntPtr.Zero);
+    }
 }

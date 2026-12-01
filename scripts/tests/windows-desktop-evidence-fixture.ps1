@@ -7,10 +7,28 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+class FixtureDisplayIdentity {
+    [string]$DeviceName = '\\.\DISPLAY1' # B can reuse A's GDI device name.
+    [string]$SourceAdapter = '0000000000000001'
+    [int]$SourceId = 0
+    [string]$TargetAdapter = '0000000000000001'
+    [int]$TargetId = 1
+    [string]$MonitorDevicePath = 'fixture:panel-A'
+
+    [bool] Matches([FixtureDisplayIdentity]$other) {
+        return $null -ne $other -and $this.DeviceName -eq $other.DeviceName -and
+            $this.SourceAdapter -ceq $other.SourceAdapter -and $this.SourceId -eq $other.SourceId -and
+            $this.TargetAdapter -ceq $other.TargetAdapter -and $this.TargetId -eq $other.TargetId -and
+            $this.MonitorDevicePath -eq $other.MonitorDevicePath
+    }
+}
+
 class WindowsDesktopEvidence {
     static [string]$scenario
     static [int]$modeWidth = 1024
-    static [int]$topologyProbes
+    static [bool]$topologyChanged
+    static [bool]$replaceAfterRead
+    static [bool]$replacement
     static [int]$scale = 100
     static [int]$clientWidth
     static [int]$clientHeight
@@ -19,38 +37,60 @@ class WindowsDesktopEvidence {
 
     static [void] Trace([string]$event) { [IO.File]::AppendAllText([WindowsDesktopEvidence]::tracePath, "$event`n") }
     static [int] LogicalMonitorCount() {
-        if ([WindowsDesktopEvidence]::scenario -eq 'multi-monitor' -or
-            ([WindowsDesktopEvidence]::scenario -eq 'topology-before-write' -and [WindowsDesktopEvidence]::topologyProbes -gt 0)) { return 2 }
+        if ([WindowsDesktopEvidence]::scenario -eq 'multi-monitor' -or [WindowsDesktopEvidence]::topologyChanged) { return 2 }
         return 1
     }
-    static [int] ActiveDisplayPathCount() {
+    static [hashtable] GetDisplayTopology() {
         if ([WindowsDesktopEvidence]::scenario -eq 'unknown-topology') { throw 'fixture topology query failed' }
-        [WindowsDesktopEvidence]::topologyProbes++
-        if ([WindowsDesktopEvidence]::scenario -in @('multi-monitor', 'cloned-monitor') -or
-            ([WindowsDesktopEvidence]::scenario -eq 'topology-before-write' -and [WindowsDesktopEvidence]::topologyProbes -gt 1)) { return 2 }
-        return 1
+        if ([WindowsDesktopEvidence]::scenario -in @('multi-monitor', 'cloned-monitor') -or [WindowsDesktopEvidence]::topologyChanged) {
+            return @{ ActivePaths = 2; Identity = $null }
+        }
+        $identity = [FixtureDisplayIdentity]::new()
+        if ([WindowsDesktopEvidence]::replacement) {
+            # Reuse the same alias; even identical path IDs can refer to a new panel.
+            $identity.MonitorDevicePath = 'fixture:panel-B'
+            if ([WindowsDesktopEvidence]::scenario -eq 'replacement-1440') { $identity.TargetId = 2 }
+        }
+        return @{ ActivePaths = 1; Identity = $identity }
+    }
+    static [void] ReplaceDisplay([int]$width) {
+        [WindowsDesktopEvidence]::replacement = $true
+        [WindowsDesktopEvidence]::modeWidth = $width
+        [WindowsDesktopEvidence]::Trace("swap:B:$width")
     }
     static [bool] IsUserInteractive() { return $true }
     static [int] InputDesktopError() { return 0 }
     static [IntPtr] EnterPhysicalCoordinates() { return [IntPtr]1 }
     static [void] RestoreDpiContext([IntPtr]$previous) {}
-    static [int] PrimaryScale() { return [WindowsDesktopEvidence]::scale }
+    static [int] GetScale([string]$device) {
+        if ($device -ne ([FixtureDisplayIdentity]::new()).DeviceName) { throw 'Scale read did not specify the display device' }
+        if ([WindowsDesktopEvidence]::replaceAfterRead) { [WindowsDesktopEvidence]::ReplaceDisplay(1024) }
+        return [WindowsDesktopEvidence]::scale
+    }
     static [int] GetDpiForSystem() { return 96 }
-    static [hashtable] GetMode([int]$index) {
-        if ($index -gt 0) { return @{} }
-        $width = if ($index -eq 0) { 1440 } else { [WindowsDesktopEvidence]::modeWidth }
+    static [hashtable] GetMode([string]$device, [int]$index) {
+        if ($device -ne ([FixtureDisplayIdentity]::new()).DeviceName) { throw 'Mode read did not specify the display device' }
+        if ($index -gt 1 -or ($index -eq 1 -and [WindowsDesktopEvidence]::scenario -eq 'optional-mode-unavailable')) { return @{} }
+        $width = switch ($index) { 0 { 1440 } 1 { 1936 } default { [WindowsDesktopEvidence]::modeWidth } }
         return @{
-            Size = 220; Width = $width; Height = $(if ($width -eq 1024) { 768 } else { 900 })
+            Size = 220; Width = $width; Height = $(switch ($width) { 1024 { 768 } 1440 { 900 } 1936 { 1216 } })
             Frequency = 64; BitsPerPixel = 32; Position = @{ X = 0; Y = 0 }; Flags = 0
             Orientation = 0; FixedOutput = 0; PanningWidth = 0; PanningHeight = 0
         }
     }
-    static [int] TestMode([hashtable]$mode) { return 0 }
-    static [int] ApplyMode([hashtable]$mode) {
-        [WindowsDesktopEvidence]::Trace("mode:$($mode.Width)")
+    static [int] TestMode([string]$device, [hashtable]$mode) {
+        if ($device -ne ([FixtureDisplayIdentity]::new()).DeviceName) { throw 'Mode test did not specify the display device' }
+        if ([WindowsDesktopEvidence]::scenario -eq 'topology-before-write') { [WindowsDesktopEvidence]::topologyChanged = $true }
+        return 0
+    }
+    static [int] ApplyMode([FixtureDisplayIdentity]$target, [hashtable]$mode) {
+        $panel = if ([WindowsDesktopEvidence]::replacement) { 'B' } else { 'A' }
+        [WindowsDesktopEvidence]::Trace("mode:${panel}:$($mode.Width)")
+        if ($target.DeviceName -ne ([FixtureDisplayIdentity]::new()).DeviceName) { throw 'Mode write did not specify the display device' }
         if ($mode.Width -eq 1024) {
             if ([WindowsDesktopEvidence]::scenario -eq 'restore-api-error') { return -1 }
             if ([WindowsDesktopEvidence]::scenario -eq 'restore-mode-mismatch') { return 0 }
+            if ([WindowsDesktopEvidence]::scenario -eq 'replacement-during-readback') { [WindowsDesktopEvidence]::replaceAfterRead = $true }
         }
         [WindowsDesktopEvidence]::modeWidth = $mode.Width
         return 0
@@ -93,8 +133,10 @@ function Save-ClientFrame($Client, [string]$Path) {
     }
     return 24
 }
-function Select-WindowsDesktopScale([int]$Percent, [scriptblock]$AssertSingleDisplay) {
-    & $AssertSingleDisplay
+function Select-WindowsDesktopScale([int]$Percent, [FixtureDisplayIdentity]$Target, [scriptblock]$AssertBoundDisplay) {
+    & $AssertBoundDisplay
+    if ($Scenario -eq 'unbound-scale-control') { throw [System.NotSupportedException]::new('Scale control cannot be bound') }
+    if ($Target.MonitorDevicePath -ne 'fixture:panel-A') { throw 'Scale selection did not specify the original display' }
     [WindowsDesktopEvidence]::Trace("scale:$Percent")
     if ($Scenario -ne 'restore-scale-mismatch') { throw 'fixture Scale combo unavailable' }
     # Simulate a switch that takes effect even though the UI throws, followed by
@@ -122,7 +164,16 @@ function Start-Process([string]$FilePath, [string]$WorkingDirectory, [string[]]$
     $hwnd = if ($editor -and $Scenario -eq 'missing-window') { [IntPtr]::Zero } else { [IntPtr]42 }
     $app = [pscustomobject]@{ Id = 913; SessionId = 2; MainWindowHandle = $hwnd; HasExited = $false; ExitCode = 0 }
     $app | Add-Member ScriptMethod Refresh {}
-    $app | Add-Member ScriptMethod CloseMainWindow { $this.HasExited = $true; return $true }
+    $app | Add-Member ScriptMethod CloseMainWindow {
+        $this.HasExited = $true
+        if ([WindowsDesktopEvidence]::editor -and [WindowsDesktopEvidence]::scale -eq 100) {
+            switch ([WindowsDesktopEvidence]::scenario) {
+                'replacement-1024' { [WindowsDesktopEvidence]::ReplaceDisplay(1024) }
+                'replacement-1440' { [WindowsDesktopEvidence]::ReplaceDisplay(1440) }
+            }
+        }
+        return $true
+    }
     $app | Add-Member ScriptMethod WaitForExit { param($Timeout) return $true }
     $app | Add-Member ScriptMethod Dispose {}
     return $app

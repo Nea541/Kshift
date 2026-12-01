@@ -29,73 +29,112 @@ function Get-DisplayModeSample($Mode) {
     }
 }
 
-function Get-DisplaySample($Mode = ([WindowsDesktopEvidence]::GetMode(-1))) {
+function Get-DisplaySample($Mode = $null) {
+    Assert-BoundDisplay
+    $identity = $evidence.boundDisplay
+    if ($null -eq $Mode) { $Mode = [WindowsDesktopEvidence]::GetMode($identity.DeviceName, -1) }
     $sample = Get-DisplayModeSample $Mode
-    $sample.scalePercent = [WindowsDesktopEvidence]::PrimaryScale()
-    if ($sample.scalePercent -le 0) { throw "Could not read the primary display scale" }
+    $sample.scalePercent = [WindowsDesktopEvidence]::GetScale($identity.DeviceName)
+    if ($sample.scalePercent -le 0) { throw "Could not read the bound display scale" }
     $sample.systemDpi = [WindowsDesktopEvidence]::GetDpiForSystem()
+    Assert-BoundDisplay # Do not associate the sample with A if B took over during the read.
+    $sample.displayIdentity = $identity
     return $sample
 }
 
 function Compare-DisplaySample($Expected, $Actual) {
     foreach ($field in $Expected.Keys) {
-        if ($field -eq "systemDpi") { continue } # Informational; monitor scale is the setting we restore.
+        if ($field -in @("systemDpi", "displayIdentity")) { continue } # Informational DPI; identity is independently enforced.
         if ($Actual[$field] -ne $Expected[$field]) {
             "${field}: expected $($Expected[$field]), read $($Actual[$field])"
         }
     }
 }
 
+function Read-SingleDisplay {
+    $evidence.displayTopology.logicalMonitors = [WindowsDesktopEvidence]::LogicalMonitorCount()
+    $evidence.displayTopology.activePaths = $null
+    $evidence.displayTopology.observedDisplay = $null
+    $topology = [WindowsDesktopEvidence]::GetDisplayTopology()
+    $evidence.displayTopology.activePaths = $topology.ActivePaths
+    $evidence.displayTopology.observedDisplay = $topology.Identity
+    $logical = $evidence.displayTopology.logicalMonitors
+    $paths = $topology.ActivePaths
+    if ($logical -ne 1 -or $paths -ne 1) {
+        throw "Desktop capture requires exactly one active display (found $logical logical monitors, $paths active display paths); disable extra displays before retrying."
+    }
+    if (-not $topology.Identity) { throw "Could not identify the sole active display (GDI device name and monitor device path required)" }
+    return $topology.Identity
+}
+
+function Assert-BoundDisplay {
+    if ($evidence.displaySafetyError) { throw $evidence.displaySafetyError }
+    try {
+        $observed = Read-SingleDisplay
+        if (-not $evidence.boundDisplay.Matches($observed)) {
+            throw "Active display identity changed; refusing to use or restore the replacement display"
+        }
+    } catch {
+        # Once the original target has been lost or the topology is unsafe/unknown,
+        # don't resume display writes even if it appears to return later in this run.
+        $evidence.displaySafetyError = $_.Exception.Message
+        throw
+    }
+}
+
+function Set-BoundDisplayMode($Mode) {
+    Assert-BoundDisplay
+    try { return [WindowsDesktopEvidence]::ApplyMode($evidence.boundDisplay, $Mode) } catch {
+        $evidence.displaySafetyError = $_.Exception.Message
+        throw
+    }
+}
+
 function Set-EvidenceDisplaySize([int]$MinWidth, [int]$MinHeight) {
-    $current = [WindowsDesktopEvidence]::GetMode(-1)
-    if (-not $current.Size) { throw "Could not read the current display mode" }
-    if ($current.Width -ge $MinWidth -and $current.Height -ge $MinHeight) { return }
+    $current = Get-DisplaySample
+    if ($current.widthPx -ge $MinWidth -and $current.heightPx -ge $MinHeight) { return $true }
+    $device = $evidence.boundDisplay.DeviceName
     $modes = for ($index = 0; ; $index++) {
-        $mode = [WindowsDesktopEvidence]::GetMode($index)
+        $mode = [WindowsDesktopEvidence]::GetMode($device, $index)
         if (-not $mode.Size) { break }
-        if ($mode.Width -ge $MinWidth -and $mode.Height -ge $MinHeight -and $mode.BitsPerPixel -eq $current.BitsPerPixel) {
+        if ($mode.Width -ge $MinWidth -and $mode.Height -ge $MinHeight -and $mode.BitsPerPixel -eq $current.bitsPerPixel) {
             $mode
         }
     }
+    Assert-BoundDisplay
     foreach ($mode in ($modes | Sort-Object @{ Expression = { $_.Width * $_.Height } }, @{ Expression = { -[int]$_.Frequency } })) {
-        $test = [WindowsDesktopEvidence]::TestMode($mode)
+        $test = [WindowsDesktopEvidence]::TestMode($device, $mode)
         $result = $null
-        if ($test -eq 0) {
-            Assert-SingleDisplay
-            $result = [WindowsDesktopEvidence]::ApplyMode($mode)
-        }
+        if ($test -eq 0) { $result = Set-BoundDisplayMode $mode }
         $evidence.displayAttempts.Add([ordered]@{
             widthPx = $mode.Width; heightPx = $mode.Height; frequencyHz = $mode.Frequency
             cdsTest = $test; changeDisplaySettings = $result
         })
         if ($null -ne $result -and $result -eq 0) {
             Start-Sleep -Milliseconds 800
-            $actual = [WindowsDesktopEvidence]::GetMode(-1)
-            if ($actual.Width -ge $MinWidth -and $actual.Height -ge $MinHeight) { return }
+            $actual = Get-DisplaySample
+            if ($actual.widthPx -ge $MinWidth -and $actual.heightPx -ge $MinHeight) { return $true }
         }
     }
     $evidence.displayAttempts.Add([ordered]@{ note = "No usable display mode for minimum ${MinWidth}x${MinHeight}." })
-}
-
-function Assert-SingleDisplay {
-    $evidence.displayTopology.logicalMonitors = [WindowsDesktopEvidence]::LogicalMonitorCount()
-    $evidence.displayTopology.activePaths = $null
-    $evidence.displayTopology.activePaths = [WindowsDesktopEvidence]::ActiveDisplayPathCount()
-    $logical = $evidence.displayTopology.logicalMonitors
-    $paths = $evidence.displayTopology.activePaths
-    if ($logical -ne 1 -or $paths -ne 1) {
-        throw "Desktop capture requires exactly one active display (found $logical logical monitors, $paths active display paths); disable extra displays before retrying."
-    }
+    return $false
 }
 
 function Set-DesktopScale([int]$Percent) {
-    Assert-SingleDisplay
-    Select-WindowsDesktopScale $Percent { Assert-SingleDisplay }
+    if ((Get-DisplaySample).scalePercent -eq $Percent) { return }
+    # A missing optional mode/control is not itself fatal. Refusing an unbound
+    # scale control is: even on a one-path desktop the Settings UI can be stale.
+    try {
+        Select-WindowsDesktopScale $Percent $evidence.boundDisplay { Assert-BoundDisplay }
+    } catch [System.NotSupportedException] {
+        $evidence.scaleWriteRefused = $_.Exception.Message
+        throw
+    }
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
-        if ([WindowsDesktopEvidence]::PrimaryScale() -eq $Percent) { return }
+        if ((Get-DisplaySample).scalePercent -eq $Percent) { return }
         Start-Sleep -Milliseconds 500
     }
-    throw "Selected ${Percent}% in Settings, but the primary monitor did not report that scale"
+    throw "Selected ${Percent}% in Settings, but the bound monitor did not report that scale"
 }
 
 function Read-EvidenceLog([string]$Path) {
@@ -114,7 +153,7 @@ function Assert-FrameGeometry($Row, [ValidateSet(96,144)] [int]$TargetDpi) {
 }
 
 function Measure-ClientFrame([IntPtr]$Hwnd, $Row) {
-    Assert-SingleDisplay
+    Assert-BoundDisplay
     if (-not [WindowsDesktopEvidence]::IsWindowVisible($Hwnd)) { throw "App window is no longer visible" }
     $client = [WindowsDesktopEvidence]::ClientOnScreen($Hwnd)
     $frame = [WindowsDesktopEvidence]::Frame($Hwnd)
@@ -151,6 +190,7 @@ function Capture-View([string]$View, [ValidateSet(96,144)] [int]$TargetDpi) {
     $evidence.captures.Add($row)
     $app = $null
     try {
+        Assert-BoundDisplay
         $mode = if ($View -eq "editor") { "schedule" } else { $View }
         $appArgs = @("--snapshot", ('"{0}"' -f $snapshot), "--today", "2026-11-25", "--view", $mode)
         if ($View -eq "editor") { $appArgs += @("--open-task", "aaaaaaaa-0000-4000-8000-000000000001") }
@@ -240,8 +280,8 @@ function Get-MissingCaptureViews($Captures, [ValidateSet(96,144)] [int]$TargetDp
 
 function Restore-DesktopDisplay($OriginalMode, $Evidence) {
     $restoration = $Evidence.displayRestoration
-    # Don't target the primary display or Settings if another output joined during capture.
-    try { Assert-SingleDisplay } catch {
+    # Refuse to write or verify if the original target disappeared or became ambiguous.
+    try { Assert-BoundDisplay } catch {
         $restoration.errors.Add("Restore topology: $($_.Exception.Message)")
         $restoration.status = "failed"
         return
@@ -251,21 +291,19 @@ function Restore-DesktopDisplay($OriginalMode, $Evidence) {
     }
     try {
         $expectedMode = Get-DisplayModeSample $OriginalMode
-        $currentMode = Get-DisplayModeSample ([WindowsDesktopEvidence]::GetMode(-1))
+        $currentMode = Get-DisplaySample
         if (@(Compare-DisplaySample $expectedMode $currentMode).Count) {
-            Assert-SingleDisplay
-            $result = [WindowsDesktopEvidence]::ApplyMode($OriginalMode)
+            $result = Set-BoundDisplayMode $OriginalMode
             $Evidence.restoreDisplayMode = $result
-            if ($result -ne 0) { throw "ChangeDisplaySettings returned $result" }
+            if ($result -ne 0) { throw "ChangeDisplaySettingsEx returned $result" }
             Start-Sleep -Milliseconds 800
         }
     } catch { $restoration.errors.Add("Mode restore: $($_.Exception.Message)") }
     try {
         $initialScale = $Evidence.initialDisplay.scalePercent
-        if ([WindowsDesktopEvidence]::PrimaryScale() -ne $initialScale) { Set-DesktopScale $initialScale }
+        Set-DesktopScale $initialScale
     } catch { $restoration.errors.Add("Scale restore: $($_.Exception.Message)") }
     try {
-        Assert-SingleDisplay
         $Evidence.restoredDisplay = Get-DisplaySample
         foreach ($difference in (Compare-DisplaySample $Evidence.initialDisplay $Evidence.restoredDisplay)) {
             $restoration.errors.Add("Restore readback mismatch: $difference")
@@ -282,6 +320,7 @@ function Complete-Evidence($Evidence, [string]$Directory) {
 
     $failures = @(
         if ($Evidence.error) { $Evidence.error }
+        if ($Evidence.scaleWriteRefused) { $Evidence.scaleWriteRefused }
         if ($Evidence.baseline.status -ne "captured") { "Missing qualified 100% frames: $($Evidence.baseline.missing -join ', ')" }
         if ($Evidence.displayRestoration.status -ne "verified") {
             "Desktop restoration $($Evidence.displayRestoration.status): $($Evidence.displayRestoration.errors -join '; ')"
@@ -325,13 +364,14 @@ try {
         throw "The script is not running on an accessible interactive Windows desktop"
     }
     $priorDpiContext = [WindowsDesktopEvidence]::EnterPhysicalCoordinates()
-    Assert-SingleDisplay
-    $originalMode = [WindowsDesktopEvidence]::GetMode(-1)
+    $evidence.boundDisplay = Read-SingleDisplay
+    Assert-BoundDisplay
+    $originalMode = [WindowsDesktopEvidence]::GetMode($evidence.boundDisplay.DeviceName, -1)
     $evidence.initialDisplay = Get-DisplaySample $originalMode
     $env:KSHIFT_SMOKE_SECONDS = "120" # watchdog only; capture normally closes the process first
     $env:KSHIFT_SMOKE_EDIT = "0"
-    Set-EvidenceDisplaySize 1296 816
-    if ([WindowsDesktopEvidence]::PrimaryScale() -ne 100) { Set-DesktopScale 100 }
+    Set-DesktopScale 100
+    [void](Set-EvidenceDisplaySize 1296 816)
     foreach ($view in (Get-CaptureViews)) {
         Capture-View $view 96
         if ($evidence.error) { throw $evidence.error }
@@ -342,7 +382,9 @@ try {
             $evidence.optional150.note = "150% not attempted because the mandatory baseline is incomplete."
         } else {
             try {
-                Set-EvidenceDisplaySize 1936 1216
+                if (-not (Set-EvidenceDisplaySize 1936 1216)) {
+                    throw "No usable display mode for minimum 1936x1216; not changing scale."
+                }
                 Set-DesktopScale 150
                 foreach ($view in (Get-CaptureViews)) {
                     Capture-View $view 144
