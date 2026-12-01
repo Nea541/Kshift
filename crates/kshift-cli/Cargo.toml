@@ -1,0 +1,27 @@
+[package]
+name = "kshift-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Headless typed Kshift capability CLI"
+
+[lib]
+name = "kshift_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kshift-cli"
+path = "src/main.rs"
+
+[dependencies]
+contract.workspace = true
+kshift-client = { path = "../kshift-client" }
+kshift-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-std", "io-util"] }
+tokio-util.workspace = true
+uuid.workspace = true

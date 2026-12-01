@@ -14,6 +14,7 @@ use tonic::{Request, Response, Status};
 use uuid::Uuid;
 
 const TOKEN: &str = "smoke-token";
+const VIEWER_TOKEN: &str = "viewer-token";
 
 fn project_id() -> Uuid {
     Uuid::from_u128(0x11111111_2222_4333_8444_555555555555)
@@ -58,6 +59,7 @@ struct State {
     plan_task_version: AtomicU64,
     plan_status: std::sync::Mutex<kshift_core::TaskStatus>,
     conflict_on_update: bool,
+    delay_ms: u64,
 }
 
 #[derive(Clone)]
@@ -66,6 +68,12 @@ struct MockService {
 }
 
 impl MockService {
+    async fn apply_delay(&self) {
+        if self.state.delay_ms > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(self.state.delay_ms)).await;
+        }
+    }
+
     fn snapshot(&self) -> ProjectSnapshot {
         ProjectSnapshot {
             project: Project {
@@ -144,6 +152,7 @@ impl contract::KshiftService for MockService {
         request: Request<v1::ListProjectsRequest>,
     ) -> Result<Response<v1::ListProjectsResponse>, Status> {
         authorize(&request)?;
+        self.apply_delay().await;
         Ok(Response::new(v1::ListProjectsResponse {
             projects: vec![contract::project_to_proto(&self.snapshot().project)],
         }))
@@ -153,7 +162,11 @@ impl contract::KshiftService for MockService {
         &self,
         request: Request<v1::GetProjectSnapshotRequest>,
     ) -> Result<Response<v1::GetProjectSnapshotResponse>, Status> {
-        authorize(&request)?;
+        let is_viewer = authorize(&request)?;
+        if is_viewer {
+            return Err(Status::permission_denied("project access denied"));
+        }
+        self.apply_delay().await;
         let requested = Uuid::parse_str(&request.into_inner().project_id)
             .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
         if requested != project_id() {
@@ -398,15 +411,16 @@ impl contract::KshiftService for MockService {
 }
 
 #[allow(clippy::result_large_err)]
-fn authorize<T>(request: &Request<T>) -> Result<(), Status> {
-    let expected = format!("Bearer {TOKEN}");
-    if request
+fn authorize<T>(request: &Request<T>) -> Result<bool, Status> {
+    let token = request
         .metadata()
         .get("authorization")
         .and_then(|value| value.to_str().ok())
-        == Some(expected.as_str())
-    {
-        Ok(())
+        .and_then(|value| value.strip_prefix("Bearer "));
+    if token == Some(TOKEN) {
+        Ok(false)
+    } else if token == Some(VIEWER_TOKEN) {
+        Ok(true)
     } else {
         Err(Status::unauthenticated("missing smoke token"))
     }
@@ -430,12 +444,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ready_file = PathBuf::from(arg_value(&args, "--ready-file")?);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let address = listener.local_addr()?;
+    let delay_ms = args
+        .iter()
+        .position(|arg| arg == "--delay-ms")
+        .and_then(|index| args.get(index + 1))
+        .map(|value| value.parse::<u64>())
+        .transpose()?
+        .unwrap_or(0);
     let state = Arc::new(State {
         revision: AtomicU64::new(1),
         tasks: std::sync::Mutex::new(vec![seed_task()]),
         plan_task_version: AtomicU64::new(1),
         plan_status: std::sync::Mutex::new(kshift_core::TaskStatus::Todo),
         conflict_on_update: args.iter().any(|arg| arg == "--conflict-on-update"),
+        delay_ms,
     });
     let service = MockService { state };
     std::fs::write(

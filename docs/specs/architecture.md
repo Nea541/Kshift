@@ -85,6 +85,8 @@ flowchart LR
 | `kshift-core` | R3 计划深度类型、共享投影和内存参考 store | 不包含协议、UI、SQLx 或生产数据库连接；不得成为第二写入路径 |
 | `kshift-contract` | protobuf、error、snapshot、event 和 schema version | 不包含 UI 类型或业务编排 |
 | `kshift-client` | TLS、认证、deadline、取消、重试、revision 和缓存 | 不持有数据库凭据或业务规则 |
+| `kshift-cli` | catalog-driven typed dispatch、CLI 输入/输出和稳定退出码 | 不直接调用 tonic、SQLx、server 或数据库；不复制业务规则 |
+| `kshift-mcp` | 只读 MCP stdio adapter | 不注册写工具；不复制共享投影 |
 | `kshift-server` | 托管唯一 Core Runtime；gRPC、鉴权、PostgreSQL repository、事务、审计和 outbox 适配 | 不包含 UI 状态或第二套业务规则 |
 | `kshift-ffi` | C ABI、opaque handle、bounded buffer 和错误映射；同时提供 rlib 供 Windows host 使用 | 不承载产品页面 |
 | migrations | `sqlx` migration 和 digest | 不在 server 启动时自动执行 |

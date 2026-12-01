@@ -27,13 +27,14 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 | [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 纯 UI 或平台系统例外登记格式 |
 | [`fixtures/manifest.v1.json`](../capabilities/fixtures/manifest.v1.json) | adapter 与 canonical payload 的 golden fixture 清单 |
 
-`kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 必须按 catalog 做显式 typed dispatch。
+`kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 按 catalog 做显式 typed dispatch。首版 CLI 开放 `project.list`、`project.overview`、`task.search`、`task.get` 和 `mindmap.get`，具体用法见 [CLI 文档](cli.md)。
 
 ## 门禁
 
 ```sh
 python3 scripts/check_capability_catalog.py
 python3 scripts/test_check_capability_catalog.py
+scripts/test-cli-contract.sh
 ```
 
 检查内容包括：
@@ -46,6 +47,7 @@ python3 scripts/test_check_capability_catalog.py
 - Core API 和 FFI binding 指向实际方法、导出和 C header 符号。
 - `adapter_schemas` 和 golden fixtures 覆盖与 canonical payload 不同的 adapter 载荷。
 - MCP 工具名称存在于真实 dispatch match。
+- active CLI exposure 的 `cli_dispatch` 存在于 `kshift-cli` typed dispatch。
 - migration 引用的 capability 存在。
 - UI-only 例外不承载业务状态，且有 owner、替代验收和复核日期。
 

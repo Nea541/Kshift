@@ -860,6 +860,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kshift-cli"
+version = "0.1.0"
+dependencies = [
+ "kshift-client",
+ "kshift-contract",
+ "kshift-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "uuid",
+]
+
+[[package]]
 name = "kshift-client"
 version = "0.1.0"
 dependencies = [

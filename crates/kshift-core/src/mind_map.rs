@@ -88,14 +88,20 @@ pub enum MindMapError {
     },
 }
 
+/// Validate a mind-map node limit against the published capability contract.
+pub fn validate_mind_map_node_limit(node_limit: usize) -> Result<(), MindMapError> {
+    if node_limit == 0 || node_limit > MAX_MIND_MAP_NODE_LIMIT {
+        return Err(MindMapError::InvalidNodeLimit);
+    }
+    Ok(())
+}
+
 /// Project tasks into a deterministic, revision-pinned read-only mind map.
 pub fn project_task_mind_map(
     snapshot: &ProjectSnapshot,
     node_limit: usize,
 ) -> Result<MindMapProjection, MindMapError> {
-    if node_limit == 0 || node_limit > MAX_MIND_MAP_NODE_LIMIT {
-        return Err(MindMapError::InvalidNodeLimit);
-    }
+    validate_mind_map_node_limit(node_limit)?;
     if let Some(task) = snapshot
         .tasks
         .iter()

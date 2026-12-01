@@ -15,7 +15,7 @@ description: 说明 Kshift MCP Server 的只读 stdio 入口、配置环境变�
 
 # Kshift MCP Server
 
-> 结论：`kshift-mcp` 是只读 stdio MCP adapter。它通过共享 `kshift-client` 读取 Kshift server，不直接访问 PostgreSQL，也不复制 Core API 业务规则。工具名称和输入 Schema 从 canonical capability catalog 派生。
+> 结论：`kshift-mcp` 是只读 stdio MCP adapter。它通过共享 `kshift-client` 读取 Kshift server，不直接访问 PostgreSQL，也不复制 Core API 业务规则。工具名称和输入 Schema 从 canonical capability catalog 派生；overview、task 和 mind-map 输出复用 `kshift-core` 的共享投影。
 
 ## 启动
 
@@ -43,7 +43,7 @@ cargo run -p kshift-mcp
 - `get_task`
 - `get_mind_map`
 
-`get_mind_map` 使用任务父子关系和依赖关系生成只读导图投影。写入工具不注册；调用 `create_task`、`update_task` 等名称会返回 `read_only` 错误。
+`get_mind_map` 使用任务父子关系和依赖关系生成只读导图投影。写入工具不注册；调用 `create_task`、`update_task` 等名称会返回 `read_only` 错误。CLI 与 MCP 的只读语义由 [`scripts/test-cli-contract.sh`](../scripts/test-cli-contract.sh) 对照验收。
 
 ## 资源
 

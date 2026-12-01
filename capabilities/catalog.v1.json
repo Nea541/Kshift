@@ -291,7 +291,7 @@
         "core": "derived",
         "client": "active",
         "ffi": "not_applicable",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "active",
         "ui": "active"
       },
@@ -1092,7 +1092,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "active",
         "ui": "active"
       },
@@ -1280,7 +1280,7 @@
         "core": "derived",
         "client": "active",
         "ffi": "not_applicable",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "active",
         "ui": "active"
       },
@@ -1480,7 +1480,7 @@
         "core": "derived",
         "client": "active",
         "ffi": "not_applicable",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "active",
         "ui": "active"
       },
@@ -1596,7 +1596,7 @@
         "core": "derived",
         "client": "active",
         "ffi": "not_applicable",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "active",
         "ui": "active"
       },

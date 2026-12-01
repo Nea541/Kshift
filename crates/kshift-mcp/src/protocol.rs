@@ -1,10 +1,11 @@
 //! Minimal MCP stdio JSON-RPC adapter.
 
-use std::collections::HashMap;
-
 use contract::capability_catalog;
-use domain::{ProjectSnapshot, Task, TaskPriority, TaskStatus};
-use kshift_core::{project_task_mind_map, DEFAULT_MIND_MAP_NODE_LIMIT, MAX_MIND_MAP_NODE_LIMIT};
+use kshift_core::{
+    project_overview, project_task_mind_map, search_project_tasks, task_summary,
+    DEFAULT_MIND_MAP_NODE_LIMIT, DEFAULT_TASK_SEARCH_LIMIT, MAX_MIND_MAP_NODE_LIMIT,
+    MAX_TASK_SEARCH_LIMIT,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -14,7 +15,6 @@ use crate::{McpBackend, McpError};
 
 const PROTOCOL_VERSION: &str = "2025-06-18";
 const MAX_LIST_PROJECTS: usize = 100;
-const MAX_TASK_SEARCH_LIMIT: usize = 200;
 
 #[derive(Debug, Deserialize)]
 struct JsonRpcRequest {
@@ -220,47 +220,26 @@ where
             Ok(snapshot) => snapshot,
             Err(error) => return Ok(tool_error(error)),
         };
-        Ok(tool_ok(project_overview(&snapshot)))
+        Ok(tool_ok(json!(project_overview(&snapshot))))
     }
 
     async fn tool_search_tasks(&self, arguments: &Value) -> Result<Value, JsonRpcError> {
         let project_id = required_uuid(arguments, "project_id")?;
         let query = arguments.get("query").and_then(Value::as_str).unwrap_or("");
-        if query.chars().count() > 200 {
-            return Ok(tool_error(McpError::InvalidArgument(
-                "query must not exceed 200 characters".to_owned(),
-            )));
-        }
-        let query = query.to_lowercase();
-        let limit = limit_arg(arguments, "limit", 50, MAX_TASK_SEARCH_LIMIT)?;
+        let limit = limit_arg(
+            arguments,
+            "limit",
+            DEFAULT_TASK_SEARCH_LIMIT,
+            MAX_TASK_SEARCH_LIMIT,
+        )?;
         let snapshot = match self.backend.get_snapshot(project_id).await {
             Ok(snapshot) => snapshot,
             Err(error) => return Ok(tool_error(error)),
         };
-        let mut matches = snapshot
-            .tasks
-            .iter()
-            .filter(|task| {
-                query.is_empty()
-                    || task.title.to_lowercase().contains(&query)
-                    || task.description_markdown.to_lowercase().contains(&query)
-            })
-            .collect::<Vec<_>>();
-        matches.sort_by_key(|task| task.id);
-        let total_matches = matches.len();
-        let tasks = matches
-            .iter()
-            .take(limit)
-            .map(|task| task_summary(task))
-            .collect::<Vec<_>>();
-        Ok(tool_ok(json!({
-            "project_id": project_id,
-            "revision": snapshot.project.current_revision,
-            "query": query,
-            "tasks": tasks,
-            "total_matches": total_matches,
-            "truncated": total_matches > limit
-        })))
+        match search_project_tasks(&snapshot, query, limit) {
+            Ok(result) => Ok(tool_ok(json!(result))),
+            Err(error) => Ok(tool_error(McpError::InvalidArgument(error.to_string()))),
+        }
     }
 
     async fn tool_get_task(&self, arguments: &Value) -> Result<Value, JsonRpcError> {
@@ -275,7 +254,7 @@ where
                 "task {task_id} was not found in project"
             ))));
         };
-        Ok(tool_ok(task_summary(task)))
+        Ok(tool_ok(json!(task_summary(task))))
     }
 
     async fn tool_get_mind_map(&self, arguments: &Value) -> Result<Value, JsonRpcError> {
@@ -329,7 +308,7 @@ where
             .await
             .map_err(mcp_error_to_rpc)?;
         let value = match kind {
-            "snapshot" => project_overview(&snapshot),
+            "snapshot" => json!(project_overview(&snapshot)),
             "mind-map" => json!(
                 project_task_mind_map(&snapshot, DEFAULT_MIND_MAP_NODE_LIMIT).map_err(|error| {
                     JsonRpcError::internal(format!("mind-map projection failed: {error}"))
@@ -389,63 +368,6 @@ fn resource_contents(uri: &str, value: Value) -> Value {
             "text": value.to_string()
         }]
     })
-}
-
-fn project_overview(snapshot: &ProjectSnapshot) -> Value {
-    let mut status_counts: HashMap<String, usize> = HashMap::new();
-    let mut priority_counts: HashMap<String, usize> = HashMap::new();
-    for task in &snapshot.tasks {
-        *status_counts
-            .entry(status_name(task.status).to_owned())
-            .or_default() += 1;
-        *priority_counts
-            .entry(priority_name(task.priority).to_owned())
-            .or_default() += 1;
-    }
-    json!({
-        "project": snapshot.project,
-        "revision": snapshot.project.current_revision,
-        "generated_at": snapshot.generated_at,
-        "member_count": snapshot.members.len(),
-        "task_count": snapshot.tasks.len(),
-        "status_counts": status_counts,
-        "priority_counts": priority_counts
-    })
-}
-
-fn task_summary(task: &Task) -> Value {
-    json!({
-        "id": task.id,
-        "title": task.title,
-        "status": status_name(task.status),
-        "priority": priority_name(task.priority),
-        "assignee_ids": task.assignee_ids,
-        "planned_on": task.planned_on,
-        "starts_on": task.starts_on,
-        "due_on": task.due_on,
-        "parent_task_id": task.parent_task_id,
-        "dependency_task_ids": task.dependency_task_ids,
-        "version": task.version
-    })
-}
-
-fn status_name(status: TaskStatus) -> &'static str {
-    match status {
-        TaskStatus::Todo => "todo",
-        TaskStatus::InProgress => "in_progress",
-        TaskStatus::Blocked => "blocked",
-        TaskStatus::Done => "done",
-    }
-}
-
-fn priority_name(priority: TaskPriority) -> &'static str {
-    match priority {
-        TaskPriority::None => "none",
-        TaskPriority::Low => "low",
-        TaskPriority::Medium => "medium",
-        TaskPriority::High => "high",
-        TaskPriority::Urgent => "urgent",
-    }
 }
 
 fn required_uuid(arguments: &Value, key: &str) -> Result<Uuid, JsonRpcError> {
@@ -519,6 +441,7 @@ where
 
 #[cfg(test)]
 mod tests {
+    use domain::{Task, TaskPriority, TaskStatus};
     use kshift_client::ProjectSummary;
 
     use super::*;
@@ -545,7 +468,7 @@ mod tests {
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
         };
-        let summary = task_summary(&task);
+        let summary = serde_json::to_value(task_summary(&task)).unwrap();
         assert_eq!(summary["status"], "in_progress");
         assert_eq!(summary["priority"], "high");
     }
