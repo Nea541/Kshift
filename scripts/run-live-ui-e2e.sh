@@ -5,8 +5,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 scenario="${1:-p0}"
-if [[ "$#" -gt 1 || ( "$scenario" != p0 && "$scenario" != mcp ) ]]; then
-  echo "Usage: $0 [p0|mcp]" >&2
+if [[ "$#" -gt 1 || ( "$scenario" != p0 && "$scenario" != mcp && "$scenario" != mcp-r3 ) ]]; then
+  echo "Usage: $0 [p0|mcp|mcp-r3]" >&2
   exit 2
 fi
 umask 077
@@ -101,7 +101,7 @@ psql "$admin_url" -Atc 'SELECT 1' >/dev/null
 psql "$admin_url" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$database_name\""
 database_created=1
 packages=(-p kshift-server)
-if [[ "$scenario" == mcp ]]; then
+if [[ "$scenario" != p0 ]]; then
   packages+=(-p kshift-mcp)
 fi
 ./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" "${packages[@]}" >/dev/null
@@ -153,6 +153,10 @@ start_server() {
 
 start_server
 
+fixture_command=(--summary-file "$scratch/fixture.json")
+if [[ "$scenario" == mcp-r3 ]]; then
+  fixture_command=(--r3-seed "$scratch/r3-fixture.json")
+fi
 env "${fixture_env[@]}" \
   KSHIFT_ENDPOINT="$endpoint" \
   KSHIFT_CA_PATH="$ca_path" \
@@ -161,7 +165,7 @@ env "${fixture_env[@]}" \
   KSHIFT_E2E_SECOND_USER_ID="$second_user_id" \
   KSHIFT_E2E_PRIMARY_DATE="$primary_date" \
   KSHIFT_E2E_SECONDARY_DATE="$secondary_date" \
-  "$root/target/debug/examples/live_ui_fixture" --summary-file "$scratch/fixture.json"
+  "$root/target/debug/examples/live_ui_fixture" "${fixture_command[@]}"
 
 p0_env=(
   "KSHIFT_ENDPOINT=$endpoint"
@@ -188,6 +192,13 @@ done
 if [[ "$scenario" == mcp ]]; then
   source "$root/scripts/live-ui-mcp-scenario.sh"
   run_live_mcp_scenario
+  exit 0
+fi
+
+if [[ "$scenario" == mcp-r3 ]]; then
+  source "$root/scripts/live-ui-mcp-scenario.sh"
+  source "$root/scripts/live-ui-r3-scenario.sh"
+  run_live_r3_scenario
   exit 0
 fi
 

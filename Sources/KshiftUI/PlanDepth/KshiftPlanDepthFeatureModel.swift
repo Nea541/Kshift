@@ -94,11 +94,49 @@ public final class KshiftPlanDepthFeatureModel {
         guard pendingTaskID == nil else { throw KshiftPlanDepthError.unavailable }
         pendingTaskID = preview.rootTaskID
         defer { pendingTaskID = nil }
-        _ = try await boundary.executeLinkedReschedule(preview, reason: reason, commandID: commandID)
+        let committed = try await boundary.executeLinkedReschedule(preview, reason: reason, commandID: commandID)
         // Reload is separate from the confirmed write: a read failure must not prompt a second command.
         await load()
+        #if DEBUG
+        recordLiveSchedule(reason: reason, operation: "linked", revision: committed.committedRevision,
+                           ids: committed.changes.map(\.taskID), commandID: commandID)
+        #endif
         capabilities.perform(.success)
     }
+
+    #if DEBUG
+    /// Record only the opt-in synthetic fixture, never its confirmation token or task notes.
+    private func recordLiveSchedule(reason: String, operation: String, revision: UInt64, ids: [UUID], commandID: UUID? = nil) {
+        let environment = ProcessInfo.processInfo.environment
+        guard reason == environment["KSHIFT_R3_LIVE_REASON"],
+              let name = environment["KSHIFT_R3_LIVE_RECEIPT"], !name.isEmpty,
+              phase == .loaded, let snapshot, snapshot.revision == revision else { return }
+        let selected = Set(ids)
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        // The Swift FFI adapter represents wire civil dates at local midnight.
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        let rows: [[String: Any]] = snapshot.tasks.filter { selected.contains($0.id) }.map { task in
+            ["id": task.id.uuidString.lowercased(), "title": task.title,
+             "starts_on": formatter.string(from: task.startsOn), "due_on": formatter.string(from: task.dueOn),
+             "status": task.status.rawValue, "version": task.version]
+        }
+        let destination = name.hasPrefix("/")
+            ? URL(fileURLWithPath: name)
+            : FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        var data: [String: Any] = ["operation": operation, "project_id": projectID.uuidString.lowercased(),
+                                  "revision": revision, "tasks": rows]
+        if let commandID { data["command_id"] = commandID.uuidString.lowercased() }
+        do {
+            try JSONSerialization.data(withJSONObject: data, options: [.sortedKeys, .prettyPrinted])
+                .write(to: destination, options: .atomic)
+        } catch {
+            print("R3 live GUI receipt could not be saved: \(error.localizedDescription)")
+        }
+    }
+    #endif
 
     public func refreshPredictions(taskIDs: [UUID]) async {
         guard let revision = snapshot?.revision, !taskIDs.isEmpty else { return }
@@ -184,6 +222,9 @@ public final class KshiftPlanDepthFeatureModel {
             )
             apply(updated)
             phase = .loaded
+            #if DEBUG
+            recordLiveSchedule(reason: reason, operation: "single", revision: updated.revision, ids: [taskID])
+            #endif
             capabilities.perform(.success)
             return true
         } catch {

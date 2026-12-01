@@ -16,7 +16,8 @@ wait_for_log() {
 watch_before_write() {
   local out="$1" offset
   offset=$(wc -l <"$server_log")
-  env "${p0_env[@]}" "$root/target/debug/examples/live_ui_fixture" --watch \
+  env "${p0_env[@]}" KSHIFT_E2E_WATCH_PROJECT="${r3_project:-11111111-2222-4333-8444-555555555555}" \
+    "$root/target/debug/examples/live_ui_fixture" --watch \
     >"$out/watch.jsonl" 2>"$out/watch.stderr" &
   watch_pid=$!
   wait_for_log '"event":"initial_snapshot"' "$out/watch.jsonl" "$watch_pid"
