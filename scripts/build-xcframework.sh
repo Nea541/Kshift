@@ -8,20 +8,12 @@ HEADERS="$ROOT/include"
 
 cd "$ROOT"
 
-if command -v cargo >/dev/null 2>&1; then
-  CARGO=(cargo)
-elif command -v rustup >/dev/null 2>&1; then
-  export RUSTUP_TOOLCHAIN=stable
-  export PATH="$(dirname "$(rustup which rustc)"):$PATH"
-  CARGO=(cargo)
-else
-  echo "cargo or rustup is required" >&2
-  exit 1
-fi
+RUST=(./scripts/rust-toolchain.sh run)
+installed_targets="$("${RUST[@]}" rustup target list --installed)"
 
 for target in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do
-  if ! rustup target list --installed | grep -qx "$target"; then
-    echo "missing Rust target: $target" >&2
+  if ! grep -Fxq "$target" <<< "$installed_targets"; then
+    echo "Missing pinned Rust target: $target; run: rustup target add --toolchain $(./scripts/rust-toolchain.sh channel) $target" >&2
     exit 1
   fi
 done
@@ -29,9 +21,9 @@ done
 export MACOSX_DEPLOYMENT_TARGET=26.0
 export IPHONEOS_DEPLOYMENT_TARGET=26.0
 
-"${CARGO[@]}" build --locked -p kshift-ffi --release --target aarch64-apple-darwin
-"${CARGO[@]}" build --locked -p kshift-ffi --release --target aarch64-apple-ios
-"${CARGO[@]}" build --locked -p kshift-ffi --release --target aarch64-apple-ios-sim
+"${RUST[@]}" cargo build --locked -p kshift-ffi --release --target aarch64-apple-darwin
+"${RUST[@]}" cargo build --locked -p kshift-ffi --release --target aarch64-apple-ios
+"${RUST[@]}" cargo build --locked -p kshift-ffi --release --target aarch64-apple-ios-sim
 
 mkdir -p "$BUILD_DIR"
 if [[ -e "$OUTPUT" ]]; then

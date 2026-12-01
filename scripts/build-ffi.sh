@@ -2,6 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
 target_name="${1:-all}"
 if [[ -z "${CARGO_HOME:-}" ]]; then
   export CARGO_HOME="$root/.build/cargo-home"
@@ -10,15 +11,6 @@ if [[ -z "${CARGO_HOME:-}" ]]; then
     ln -s "$HOME/.cargo/registry" "$CARGO_HOME/registry"
   fi
 fi
-if [[ -n "${CARGO:-}" ]]; then
-  cargo_bin="$CARGO"
-elif command -v cargo >/dev/null 2>&1; then
-  cargo_bin="$(command -v cargo)"
-else
-  toolchain_bin="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin"
-  cargo_bin="$toolchain_bin/cargo"
-fi
-export PATH="$(dirname "$cargo_bin"):$PATH"
 profile="${KSHIFT_RUST_PROFILE:-debug}"
 profile_flag=()
 offline_flag=()
@@ -36,7 +28,7 @@ build_target() {
   local destination="$root/.build/ffi/$label"
   local host_copy="$root/target/$profile/libkshift_ffi.a"
 
-  "$cargo_bin" build -p kshift-ffi --target "$triple" --locked ${profile_flag[@]} ${offline_flag[@]}
+  ./scripts/rust-toolchain.sh run cargo build -p kshift-ffi --target "$triple" --locked ${profile_flag[@]} ${offline_flag[@]}
   mkdir -p "$destination" "$(dirname "$host_copy")"
   cp "$source" "$destination/libkshift_ffi.a"
   cp "$source" "$host_copy"

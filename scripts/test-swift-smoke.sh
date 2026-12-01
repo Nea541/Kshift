@@ -7,20 +7,9 @@ mkdir -p "$BUILD_DIR"
 
 cd "$ROOT"
 
-if command -v cargo >/dev/null 2>&1; then
-  CARGO=(cargo)
-elif command -v rustup >/dev/null 2>&1; then
-  export RUSTUP_TOOLCHAIN=stable
-  export PATH="$(dirname "$(rustup which rustc)"):$PATH"
-  CARGO=(cargo)
-else
-  echo "cargo or rustup is required" >&2
-  exit 1
-fi
-
 export MACOSX_DEPLOYMENT_TARGET=26.0
-"${CARGO[@]}" build --locked -p kshift-ffi
-"${CARGO[@]}" build --locked -p kshift-client --example mock_server
+./scripts/rust-toolchain.sh run cargo build --locked -p kshift-ffi
+./scripts/rust-toolchain.sh run cargo build --locked -p kshift-client --example mock_server
 
 READY_FILE="$BUILD_DIR/server-ready.txt"
 SERVER_LOG="$BUILD_DIR/server.log"

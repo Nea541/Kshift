@@ -2,12 +2,11 @@
 set -euo pipefail
 
 if [[ "$(uname -s)" != 'Darwin' ]]; then
-echo 'server launchd restart test requires macOS' >&2
+  echo 'server launchd restart test requires macOS' >&2
   exit 2
 fi
-export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH"
 : "${TEST_DATABASE_URL:?TEST_DATABASE_URL must point to a disposable PostgreSQL 18 maintenance database}"
-for command in cargo psql openssl plutil launchctl jq python3 git; do
+for command in psql openssl plutil launchctl jq python3 git; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "missing required command: $command" >&2
     exit 2
@@ -16,6 +15,7 @@ done
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+./scripts/rust-toolchain.sh run cargo --version
 uid="$(id -u)"
 label="com.wyz541.kshift.server-test.$$"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/kshift-server-launchd.XXXXXX")"
@@ -174,7 +174,7 @@ with Path(path).open('wb') as handle:
 PY
 plutil -lint "$plist" >/dev/null
 
-cargo build --locked -p kshift-client --example launchd_probe
+./scripts/rust-toolchain.sh run cargo build --locked -p kshift-client --example launchd_probe
 probe="$root/target/debug/examples/launchd_probe"
 
 run_probe() {

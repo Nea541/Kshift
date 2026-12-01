@@ -52,9 +52,6 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-rust_bin="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin"
-cargo_bin="$rust_bin/cargo"
-export PATH="$rust_bin:$PATH"
 export CARGO_HOME="$root/.build/cargo-home"
 mkdir -p "$CARGO_HOME"
 if [[ ! -e "$CARGO_HOME/registry" && -d "$HOME/.cargo/registry" ]]; then
@@ -77,8 +74,8 @@ done
 psql "$admin_url" -Atc 'SELECT 1' >/dev/null
 
 psql "$admin_url" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$database_name\""
-"$cargo_bin" build "${cargo_flags[@]}" -p kshift-server >/dev/null
-"$cargo_bin" build "${cargo_flags[@]}" -p kshift-client --example live_ui_fixture >/dev/null
+./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" -p kshift-server >/dev/null
+./scripts/rust-toolchain.sh run cargo build "${cargo_flags[@]}" -p kshift-client --example live_ui_fixture >/dev/null
 
 export KSHIFT_DATABASE_URL="$database_url"
 export KSHIFT_DB_MIN_CONNECTIONS=1

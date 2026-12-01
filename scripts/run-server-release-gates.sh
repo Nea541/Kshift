@@ -5,10 +5,9 @@ if [[ "$(uname -s)" != 'Darwin' ]]; then
   echo 'server release gates require macOS' >&2
   exit 2
 fi
-export PATH="$HOME/.rustup/toolchains/1.99.1-aarch64-apple-darwin/bin:$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH"
 : "${TEST_DATABASE_URL:?TEST_DATABASE_URL must point to a disposable PostgreSQL 18 maintenance database}"
 : "${KSHIFT_PREVIOUS_SERVER_BUNDLE_ARCHIVE:?KSHIFT_PREVIOUS_SERVER_BUNDLE_ARCHIVE must point to the previous released server bundle}"
-for command in cargo psql createdb dropdb pg_dump pg_restore openssl plutil launchctl jq python3 git node shasum; do
+for command in psql createdb dropdb pg_dump pg_restore openssl plutil launchctl jq python3 git node shasum; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "missing required command: $command" >&2
     exit 2
@@ -17,6 +16,7 @@ done
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+./scripts/rust-toolchain.sh run cargo --version
 version="${KSHIFT_VERSION:-0.1.0}"
 channel="${KSHIFT_CHANNEL:-stable}"
 source_commit="$(git rev-parse HEAD)"

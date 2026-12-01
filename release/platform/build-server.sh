@@ -26,7 +26,7 @@ if [[ "$channel" != 'stable' && "$channel" != 'preview' ]]; then
 fi
 
 cd "$root"
-cargo build --locked --release --target "$target" -p kshift-server
+./scripts/rust-toolchain.sh run cargo build --locked --release --target "$target" -p kshift-server
 mkdir -p "$output_dir"
 staging="$(mktemp -d "$TMPDIR/kshift-server-bundle.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT

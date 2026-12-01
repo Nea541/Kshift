@@ -1,6 +1,9 @@
 #!/bin/zsh
 set -euo pipefail
 
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
 port="${KSHIFT_TEST_DB_PORT:-55433}"
 image="${KSHIFT_POSTGRES_IMAGE:-docker.m.daocloud.io/library/postgres:18}"
 container="kshift-r3-pg-${port}-$$"
@@ -32,4 +35,4 @@ if [[ "$ready" != "1" ]]; then
 fi
 
 KSHIFT_TEST_DATABASE_URL="postgres://postgres:kshift_test@127.0.0.1:${port}/kshift_test" \
-  cargo test -p kshift-plan-store
+  ./scripts/rust-toolchain.sh run cargo test -p kshift-plan-store

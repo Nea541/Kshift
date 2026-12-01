@@ -1,8 +1,7 @@
 SHELL := /bin/zsh
-RUST_BIN := $(HOME)/.rustup/toolchains/stable-aarch64-apple-darwin/bin
 CARGO_HOME := $(CURDIR)/.build/cargo-home
-CARGO := $(RUST_BIN)/cargo
-RUST_ENV := PATH="$(RUST_BIN):$$PATH" CARGO_HOME="$(CARGO_HOME)"
+RUST_ENV := CARGO_HOME="$(CARGO_HOME)"
+CARGO := ./scripts/rust-toolchain.sh run cargo
 BUILD_DIR := $(CURDIR)/build
 DERIVED_DATA := $(BUILD_DIR)/DerivedData
 MACOS_APP := $(DERIVED_DATA)/Build/Products/Debug/Kshift-macOS.app

@@ -21,9 +21,11 @@ on:
       - "swift-tests/**"
       - "fixtures/tls/**"
       - "scripts/build-xcframework.sh"
+      - "scripts/rust-toolchain.sh"
       - "scripts/test-swift-smoke.sh"
       - "scripts/verify-xcframework.sh"
       - "Package.swift"
+      - ".github/actions/setup-rust/action.yml"
       - ".github/workflows/r1-client-ffi.yml"
   push:
     branches:
@@ -47,9 +49,11 @@ on:
       - "swift-tests/**"
       - "fixtures/tls/**"
       - "scripts/build-xcframework.sh"
+      - "scripts/rust-toolchain.sh"
       - "scripts/test-swift-smoke.sh"
       - "scripts/verify-xcframework.sh"
       - "Package.swift"
+      - ".github/actions/setup-rust/action.yml"
       - ".github/workflows/r1-client-ffi.yml"
 
 jobs:
@@ -60,11 +64,9 @@ jobs:
       IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
         with:
-          components: rustfmt, clippy
-      - name: Install iOS Rust targets
-        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - name: Rust format
         run: cargo fmt --all -- --check
       - name: Rust lint

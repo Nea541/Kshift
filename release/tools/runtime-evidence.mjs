@@ -25,6 +25,7 @@ const RUST_INPUT_PATHS = [
   'rust-toolchain.toml',
   'rustfmt.toml',
   'schemas',
+  'scripts/rust-toolchain.sh',
 ]
 const INPUT_PATHS = {
   server: [
