@@ -239,6 +239,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let dueDate: String
     public let startsOn: String?
     public let tags: [String]
+    public let parentID: String?
+    public let dependencyTaskIDs: [String]
     public let position: Int64
     public let version: UInt64
     public let updatedAt: String
@@ -256,6 +258,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         dueDate: String,
         startsOn: String? = nil,
         tags: [String] = [],
+        parentID: String? = nil,
+        dependencyTaskIDs: [String] = [],
         position: Int64,
         version: UInt64,
         updatedAt: String,
@@ -272,6 +276,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         self.dueDate = dueDate
         self.startsOn = startsOn
         self.tags = tags
+        self.parentID = parentID
+        self.dependencyTaskIDs = dependencyTaskIDs
         self.position = position
         self.version = version
         self.updatedAt = updatedAt
@@ -290,6 +296,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         case dueDate = "due_date"
         case startsOn = "starts_on"
         case tags
+        case parentID = "parent_task_id"
+        case dependencyTaskIDs = "dependency_task_ids"
         case position
         case version
         case updatedAt = "updated_at"
@@ -315,6 +323,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         dueDate = try container.decode(String.self, forKey: .dueDate)
         startsOn = try container.decodeIfPresent(String.self, forKey: .startsOn)
         tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+        parentID = try container.decodeIfPresent(String.self, forKey: .parentID)
+        dependencyTaskIDs = try container.decodeIfPresent([String].self, forKey: .dependencyTaskIDs) ?? []
         position = try container.decode(Int64.self, forKey: .position)
         version = try container.decode(UInt64.self, forKey: .version)
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
@@ -367,6 +377,8 @@ public struct CreateTaskCommand: Sendable {
     public let position: Int64?
     public let startDate: String?
     public let tags: [String]
+    public let parentTaskID: String?
+    public let dependencyTaskIDs: [String]
 
     public init(
         title: String,
@@ -377,7 +389,9 @@ public struct CreateTaskCommand: Sendable {
         dueDate: String,
         position: Int64? = nil,
         startDate: String? = nil,
-        tags: [String] = []
+        tags: [String] = [],
+        parentTaskID: String? = nil,
+        dependencyTaskIDs: [String] = []
     ) {
         self.title = title
         self.notes = notes
@@ -388,6 +402,8 @@ public struct CreateTaskCommand: Sendable {
         self.position = position
         self.startDate = startDate
         self.tags = tags
+        self.parentTaskID = parentTaskID
+        self.dependencyTaskIDs = dependencyTaskIDs
     }
 }
 
@@ -403,6 +419,8 @@ public struct UpdateTaskCommand: Sendable {
     public let position: Int64
     public let startDate: String?
     public let tags: [String]?
+    public let parentTaskID: String?
+    public let dependencyTaskIDs: [String]?
 
     public init(
         taskID: String,
@@ -415,7 +433,9 @@ public struct UpdateTaskCommand: Sendable {
         dueDate: String,
         position: Int64,
         startDate: String? = nil,
-        tags: [String]? = nil
+        tags: [String]? = nil,
+        parentTaskID: String? = nil,
+        dependencyTaskIDs: [String]? = nil
     ) {
         self.taskID = taskID
         self.expectedTaskVersion = expectedTaskVersion
@@ -428,6 +448,8 @@ public struct UpdateTaskCommand: Sendable {
         self.position = position
         self.startDate = startDate
         self.tags = tags
+        self.parentTaskID = parentTaskID
+        self.dependencyTaskIDs = dependencyTaskIDs
     }
 }
 

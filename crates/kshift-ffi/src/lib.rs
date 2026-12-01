@@ -21,7 +21,7 @@ use std::ptr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use contract::{MAX_ATTACHMENT_BYTES, MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES};
+use contract::{v1, MAX_ATTACHMENT_BYTES, MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES};
 use domain::CommandEnvelope;
 use kshift_client::{
     AuthToken, ClientConfig, ClientEvent, KshiftClient, ReconnectNotice, ResetNotice,
@@ -47,6 +47,8 @@ const MAX_LIST_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_EXECUTE_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_PLAN_DEPTH_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_PLAN_REPORT_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
+const MAX_GITHUB_WORK_ITEMS_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
+const GITHUB_WORK_ITEM_PAGE_LIMIT: usize = 10;
 const MAX_STREAM_ITEM_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const EVENT_QUEUE_ITEMS: usize = 64;
 const EVENT_QUEUE_BYTES: usize = 32 * 1024 * 1024;
@@ -261,6 +263,73 @@ pub extern "C" fn kshift_client_get_plan_depth_snapshot(
     })
 }
 
+/// List bounded GitHub projection objects for one project.
+///
+/// Up to ten provider pages are fetched so the shared work list can render a
+/// useful initial projection without putting GitHub objects into the project
+/// snapshot. The caller receives only provider identities, normalized list
+/// metadata and freshness; raw bodies remain Source Reader RPCs.
+#[no_mangle]
+pub extern "C" fn kshift_client_list_github_work_items(
+    client: *mut c_void,
+    project_id_utf8: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let project_id = read_project_id(project_id_utf8)?;
+        let cancel = resolve_cancel(cancel)?;
+        let budget = deadline(deadline_ms);
+        let started = std::time::Instant::now();
+        let result = slot.runtime.block_on(async {
+            let mut objects = Vec::new();
+            let mut page_token = None;
+            let mut permission = None;
+            let mut has_more = false;
+            for _ in 0..GITHUB_WORK_ITEM_PAGE_LIMIT {
+                if cancel.is_cancelled() {
+                    return Err(kshift_client::ClientError::Cancelled);
+                }
+                let remaining = budget
+                    .checked_sub(started.elapsed())
+                    .filter(|remaining| !remaining.is_zero())
+                    .ok_or(kshift_client::ClientError::DeadlineExceeded)?;
+                let response = slot
+                    .core
+                    .list_github_objects(
+                        v1::ListGitHubObjectsRequest {
+                            project_id: project_id.to_string(),
+                            binding_id: None,
+                            kinds: Vec::new(),
+                            page_size: 100,
+                            page_token: page_token.clone(),
+                            include_tombstoned: false,
+                        },
+                        Some(remaining),
+                    )
+                    .await?;
+                objects.extend(response.objects);
+                permission = response.permission;
+                page_token = response.next_page_token;
+                has_more = page_token.is_some();
+                if !has_more {
+                    break;
+                }
+            }
+            Ok::<_, kshift_client::ClientError>(GitHubWorkItemsJson {
+                objects: objects.iter().map(github_object_json).collect(),
+                permission: permission.as_ref().map(github_permission_json),
+                next_page_token: page_token,
+                truncated: has_more,
+            })
+        })?;
+        write_bounded_json(&result, out_json, MAX_GITHUB_WORK_ITEMS_BYTES)
+    })
+}
+
+/// Return a cached project snapshot without a network request.
 /// Return a cached project snapshot without a network request.
 #[no_mangle]
 pub extern "C" fn kshift_client_get_cached_snapshot(
@@ -755,6 +824,150 @@ struct PlanReportJson<'a> {
     html: String,
 }
 
+#[derive(Serialize)]
+struct GitHubWorkItemsJson {
+    objects: Vec<GitHubObjectJson>,
+    permission: Option<GitHubPermissionJson>,
+    next_page_token: Option<String>,
+    truncated: bool,
+}
+
+#[derive(Serialize)]
+struct GitHubObjectJson {
+    object_id: String,
+    binding_id: String,
+    kind: &'static str,
+    external_object_id: String,
+    parent_external_object_id: Option<String>,
+    source_version: String,
+    title: Option<String>,
+    workflow_state: Option<String>,
+    author_login: Option<String>,
+    source_url: String,
+    external_updated_at: Option<String>,
+    last_synced_at: Option<String>,
+    freshness: &'static str,
+    metadata_json: String,
+    is_truncated: bool,
+    visibility: &'static str,
+    tombstoned_at: Option<String>,
+}
+
+#[derive(Serialize)]
+struct GitHubPermissionJson {
+    allowed: bool,
+    effective_access: &'static str,
+    reason: &'static str,
+    checked_at: Option<String>,
+    source_version: Option<String>,
+    github_user_id: Option<i64>,
+}
+
+fn github_object_json(value: &v1::GitHubObject) -> GitHubObjectJson {
+    GitHubObjectJson {
+        object_id: value.object_id.clone(),
+        binding_id: value.binding_id.clone(),
+        kind: github_object_kind(value.kind),
+        external_object_id: value.external_object_id.clone(),
+        parent_external_object_id: value.parent_external_object_id.clone(),
+        source_version: value.source_version.clone(),
+        title: value.title.clone(),
+        workflow_state: value.workflow_state.clone(),
+        author_login: value.author_login.clone(),
+        source_url: value.source_url.clone(),
+        external_updated_at: value
+            .external_updated_at
+            .as_ref()
+            .and_then(timestamp_string),
+        last_synced_at: value.last_synced_at.as_ref().and_then(timestamp_string),
+        freshness: github_freshness(value.freshness),
+        metadata_json: value.metadata_json.clone(),
+        is_truncated: value.is_truncated,
+        visibility: github_visibility(value.visibility),
+        tombstoned_at: value.tombstoned_at.as_ref().and_then(timestamp_string),
+    }
+}
+
+fn github_permission_json(value: &v1::GitHubPermissionInfo) -> GitHubPermissionJson {
+    GitHubPermissionJson {
+        allowed: value.allowed,
+        effective_access: github_effective_access(value.effective_access),
+        reason: github_permission_reason(value.reason),
+        checked_at: value.checked_at.as_ref().and_then(timestamp_string),
+        source_version: value.source_version.clone(),
+        github_user_id: value.github_user_id,
+    }
+}
+
+fn timestamp_string(value: &prost_types::Timestamp) -> Option<String> {
+    chrono::DateTime::<chrono::Utc>::from_timestamp(value.seconds, value.nanos as u32)
+        .map(|value| value.to_rfc3339())
+}
+
+fn github_object_kind(value: i32) -> &'static str {
+    match v1::GitHubObjectKind::try_from(value).unwrap_or(v1::GitHubObjectKind::Unspecified) {
+        v1::GitHubObjectKind::Repository => "repository",
+        v1::GitHubObjectKind::Issue => "issue",
+        v1::GitHubObjectKind::Discussion => "discussion",
+        v1::GitHubObjectKind::PullRequest => "pull_request",
+        v1::GitHubObjectKind::Commit => "commit",
+        v1::GitHubObjectKind::Review => "review",
+        v1::GitHubObjectKind::CheckRun => "check_run",
+        v1::GitHubObjectKind::Unspecified => "unspecified",
+    }
+}
+
+fn github_freshness(value: i32) -> &'static str {
+    match v1::GitHubFreshness::try_from(value).unwrap_or(v1::GitHubFreshness::Unspecified) {
+        v1::GitHubFreshness::Backfilling => "backfilling",
+        v1::GitHubFreshness::Fresh => "fresh",
+        v1::GitHubFreshness::Stale => "stale",
+        v1::GitHubFreshness::Unauthorized => "unauthorized",
+        v1::GitHubFreshness::Error => "error",
+        v1::GitHubFreshness::Disabled => "disabled",
+        v1::GitHubFreshness::Unspecified => "unknown",
+    }
+}
+
+fn github_visibility(value: i32) -> &'static str {
+    match v1::GitHubObjectVisibility::try_from(value)
+        .unwrap_or(v1::GitHubObjectVisibility::Unspecified)
+    {
+        v1::GitHubObjectVisibility::Visible => "visible",
+        v1::GitHubObjectVisibility::Inaccessible => "inaccessible",
+        v1::GitHubObjectVisibility::Deleted => "deleted",
+        v1::GitHubObjectVisibility::Unknown => "unknown",
+        v1::GitHubObjectVisibility::Unspecified => "unspecified",
+    }
+}
+
+fn github_effective_access(value: i32) -> &'static str {
+    match v1::GitHubEffectiveAccess::try_from(value)
+        .unwrap_or(v1::GitHubEffectiveAccess::Unspecified)
+    {
+        v1::GitHubEffectiveAccess::None => "none",
+        v1::GitHubEffectiveAccess::Read => "read",
+        v1::GitHubEffectiveAccess::Write => "write",
+        v1::GitHubEffectiveAccess::Admin => "admin",
+        v1::GitHubEffectiveAccess::Unspecified => "unspecified",
+    }
+}
+
+fn github_permission_reason(value: i32) -> &'static str {
+    match v1::GitHubPermissionReason::try_from(value)
+        .unwrap_or(v1::GitHubPermissionReason::Unspecified)
+    {
+        v1::GitHubPermissionReason::Allowed => "allowed",
+        v1::GitHubPermissionReason::KshiftProjectDenied => "kshift_project_denied",
+        v1::GitHubPermissionReason::GithubRepoDenied => "github_repo_denied",
+        v1::GitHubPermissionReason::AppPermissionDenied => "app_permission_denied",
+        v1::GitHubPermissionReason::AuthorizationMissing => "authorization_missing",
+        v1::GitHubPermissionReason::PermissionUnverified => "permission_unverified",
+        v1::GitHubPermissionReason::ConnectionUnauthorized => "connection_unauthorized",
+        v1::GitHubPermissionReason::Unspecified => "unspecified",
+    }
+}
+
 fn client_event_json(event: &ClientEvent) -> Result<Vec<u8>, FfiError> {
     let value = match event {
         ClientEvent::Snapshot(snapshot) => json!({"kind": "snapshot", "value": snapshot}),
@@ -832,6 +1045,46 @@ mod tests {
             default_deadline_ms: 1000,
             max_response_bytes: 16 * 1024 * 1024,
         }
+    }
+
+    #[test]
+    fn github_work_item_projection_serializes_stable_list_fields() {
+        let object = v1::GitHubObject {
+            object_id: "projection-1".to_owned(),
+            binding_id: "binding-1".to_owned(),
+            kind: v1::GitHubObjectKind::Issue as i32,
+            external_object_id: "224".to_owned(),
+            parent_external_object_id: Some("223".to_owned()),
+            source_version: "v1".to_owned(),
+            title: Some("Parent".to_owned()),
+            workflow_state: Some("OPEN".to_owned()),
+            author_login: Some("wyz541".to_owned()),
+            source_url: "https://github.com/wyz541/Kshift/issues/224".to_owned(),
+            external_updated_at: Some(prost_types::Timestamp {
+                seconds: 1_796_000_000,
+                nanos: 0,
+            }),
+            last_synced_at: Some(prost_types::Timestamp {
+                seconds: 1_796_000_120,
+                nanos: 0,
+            }),
+            freshness: v1::GitHubFreshness::Stale as i32,
+            metadata_json: "{\"number\":224}".to_owned(),
+            is_truncated: false,
+            visibility: v1::GitHubObjectVisibility::Visible as i32,
+            tombstoned_at: None,
+        };
+        let value = serde_json::to_value(github_object_json(&object)).unwrap();
+
+        assert_eq!(value["kind"], "issue");
+        assert_eq!(value["parent_external_object_id"], "223");
+        assert_eq!(value["freshness"], "stale");
+        assert_eq!(value["visibility"], "visible");
+        assert_eq!(value["metadata_json"], "{\"number\":224}");
+        assert!(value["external_updated_at"]
+            .as_str()
+            .unwrap()
+            .contains("2026"));
     }
 
     #[test]

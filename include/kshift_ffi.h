@@ -80,6 +80,11 @@ KshiftStatus kshift_client_get_snapshot(KshiftClientHandle client,
                                          uint64_t deadline_ms,
                                          KshiftCancelHandle cancel,
                                          KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_github_work_items(KshiftClientHandle client,
+                                                   KshiftSlice project_id_utf8,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
 KshiftStatus kshift_client_get_plan_depth_snapshot(KshiftClientHandle client,
                                                      KshiftSlice project_id_utf8,
                                                      uint64_t deadline_ms,

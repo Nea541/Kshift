@@ -65,6 +65,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - `PROTO-015`：GitHub projection 使用 binding-local revision。`GitHubProjectionEvent` 只携带对象 identity、tombstone identity 或 repository-updated 标记，不内嵌正文或评论；大 payload 通过 `GetGitHubSourceDocument` 和 comment cursor 分页读取。Configure/Register/Bind/Reconcile 和 #230 的 typed mutation submit/get/list/reconcile/retry/abandon 均为兼容新增 RPC。旧客户端可忽略新增字段与 RPC；写入不进入 `ProjectSnapshot`。
 - `PROTO-016`：GitHub write operation 使用 `(client_id, command_id)` 幂等。同一键不同 actor、project、binding 或规范化 mutation digest 必须返回冲突，不得重放旧结果。`pending` 只代表持久化，`confirmed` 必须有 provider identity 或只读回读，`failed` 必须可证明未生效或明确拒绝，`unknown` 必须先 `ReconcileGitHubOperation`；`RetryGitHubOperation` 不得把 unknown 重发为非幂等写入。
 - `PROTO-017`：GitHub operation request summary、result summary 和审计只能包含 bounded metadata 与 SHA-256。token、完整 body、raw webhook 和 secret value 禁止出现在 gRPC 错误、摘要、事件、审计或 FFI 输出。GitHub actor ID/login 是 operation 的可归因 evidence。
+- `PROTO-018`：FFI Work Item 列表入口必须使用有界 pages、返回 provider identity、kind、parent identity、source version、freshness、visibility 和摘要 metadata，不得内嵌 raw body 或 comments。原生 sub-issue 只由 GitHub `parent_external_object_id` 表达，FFI/UI 不得据标题相似度推导父子关系。
 
 ### 2.2 GitHubService RPC
 

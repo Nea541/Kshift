@@ -1,0 +1,459 @@
+import KshiftCore
+import KshiftPresentation
+import SwiftUI
+
+struct WorkListView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var session: WorkListSession
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isShowingFilter = false
+    @State private var isShowingSaveView = false
+    @State private var newViewName = ""
+    @FocusState private var listHasFocus: Bool
+
+    private let initialLayout: WorkListLayout?
+    private let initialSelectedObjectID: String?
+
+    init(
+        model: AppModel,
+        session: WorkListSession,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) {
+        self.model = model
+        self.session = session
+        self.initialLayout = environment["KSHIFT_WORK_LIST_LAYOUT"].flatMap(WorkListLayout.init(rawValue:))
+        self.initialSelectedObjectID = environment["KSHIFT_WORK_LIST_INITIAL_ITEM"]
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            toolbar
+            Divider()
+            if let error = model.workItemProjectionError {
+                projectionErrorBanner(error)
+            }
+            content
+            if !session.checkedItemIDs.isEmpty {
+                checkedBar
+            }
+        }
+        .background(.clear)
+        .onAppear {
+            session.synchronizeWithProject()
+            session.applyInitialConfiguration(
+                layout: initialLayout,
+                selectedObjectID: initialSelectedObjectID
+            )
+        }
+        .onChange(of: model.selectedProjectID) { _, _ in
+            session.synchronizeWithProject()
+        }
+        .onChange(of: model.workItems) { _, _ in
+            session.synchronizeWithProject()
+        }
+        .onDisappear { session.saveCurrentPreferences() }
+        .alert("保存当前视图", isPresented: $isShowingSaveView) {
+            TextField("视图名称", text: $newViewName)
+            Button("保存") {
+                session.saveView(named: newViewName)
+                newViewName = ""
+            }
+            Button("取消", role: .cancel) { newViewName = "" }
+        } message: {
+            Text("保存筛选、分组、排序、布局、列配置和展开状态。")
+        }
+        .accessibilityIdentifier("work-list-view")
+    }
+
+    private var toolbar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    searchField
+                    layoutPicker
+                    groupingMenu
+                    filterButton
+                    savedViewsMenu
+                    if session.query.layout == .table {
+                        columnsMenu
+                    }
+                    expandCollapseMenu
+                    Spacer(minLength: 12)
+                }
+                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+            }
+
+            WorkListSummaryBar(aggregate: session.aggregate)
+                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(.bar)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField(
+                "搜索事项、编号、作者",
+                text: Binding(
+                    get: { session.query.filter.searchText },
+                    set: { session.query.filter.searchText = $0 }
+                )
+            )
+            .textFieldStyle(.plain)
+            .frame(width: horizontalSizeClass == .compact ? 150 : 220)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityIdentifier("work-list-search")
+    }
+
+    private var layoutPicker: some View {
+        HStack(spacing: 2) {
+            ForEach(WorkListLayout.allCases) { layout in
+                Button {
+                    session.query.layout = layout
+                } label: {
+                    Image(systemName: layout.symbol)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            session.query.layout == layout ? Color.accentColor.opacity(0.16) : .clear,
+                            in: RoundedRectangle(cornerRadius: 7)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help(layout.title)
+                .accessibilityLabel(layout.title)
+                .accessibilityAddTraits(session.query.layout == layout ? .isSelected : [])
+                .accessibilityIdentifier("work-layout-\(layout.rawValue)")
+            }
+        }
+        .padding(2)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    private var groupingMenu: some View {
+        Menu {
+            Toggle(
+                "层级优先",
+                isOn: Binding(
+                    get: { session.query.groupingMode == .hierarchy },
+                    set: { if $0 { session.query.groupingMode = .hierarchy } }
+                )
+            )
+            Toggle(
+                "字段优先",
+                isOn: Binding(
+                    get: { session.query.groupingMode == .field },
+                    set: { if $0 { session.query.groupingMode = .field } }
+                )
+            )
+            Divider()
+            Picker("字段", selection: $session.query.groupField) {
+                ForEach(WorkListGroupField.allCases) { field in
+                    Text(field.title).tag(field)
+                }
+            }
+            .disabled(session.query.groupingMode != .field)
+            Divider()
+            Picker("排序", selection: $session.query.sort) {
+                ForEach(WorkItemSortOption.allCases) { option in
+                    Text(option.title).tag(option)
+                }
+            }
+        } label: {
+            if horizontalSizeClass == .compact {
+                Image(systemName: "square.stack.3d.up")
+                    .frame(width: 28, height: 28)
+            } else {
+                Label(
+                    session.query.groupingMode == .hierarchy
+                        ? "层级优先"
+                        : "按\(session.query.groupField.title)",
+                    systemImage: "square.stack.3d.up"
+                )
+                .font(.caption.weight(.semibold))
+            }
+        }
+        .menuStyle(.button)
+        .fixedSize()
+        .help(session.query.groupingMode == .hierarchy ? "层级优先" : "按\(session.query.groupField.title)分组")
+        .accessibilityLabel("分组与排序")
+        .accessibilityIdentifier("work-list-grouping")
+    }
+
+    private var filterButton: some View {
+        Button {
+            isShowingFilter.toggle()
+        } label: {
+            Label(
+                "筛选",
+                systemImage: session.query.filter.isActive
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle"
+            )
+            .font(.caption.weight(.semibold))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 9)
+        .frame(height: 32)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .popover(isPresented: $isShowingFilter, arrowEdge: .bottom) {
+            WorkListFilterPopover(model: model, session: session)
+        }
+        .accessibilityIdentifier("work-list-filter")
+    }
+
+    private var savedViewsMenu: some View {
+        Menu {
+            Button("保存当前视图…") {
+                isShowingSaveView = true
+            }
+            if !session.savedViews.isEmpty {
+                Divider()
+            }
+            ForEach(session.savedViews) { view in
+                Button {
+                    session.applySavedView(view.id)
+                } label: {
+                    if session.activeSavedViewID == view.id {
+                        Label(view.name, systemImage: "checkmark")
+                    } else {
+                        Text(view.name)
+                    }
+                }
+                Button("删除 \(view.name)", role: .destructive) {
+                    session.deleteSavedView(view.id)
+                }
+            }
+        } label: {
+            Label("视图", systemImage: "bookmark")
+                .font(.caption.weight(.semibold))
+        }
+        .menuStyle(.button)
+        .fixedSize()
+        .accessibilityIdentifier("work-list-saved-views")
+    }
+
+    private var columnsMenu: some View {
+        Menu {
+            ForEach(WorkListColumn.allCases) { column in
+                Toggle(
+                    column.title,
+                    isOn: Binding(
+                        get: { session.query.visibleColumns.contains(column) },
+                        set: { selected in
+                            if selected {
+                                session.query.visibleColumns.insert(column)
+                            } else if session.query.visibleColumns.count > 1 {
+                                session.query.visibleColumns.remove(column)
+                            }
+                        }
+                    )
+                )
+            }
+        } label: {
+            Label("列", systemImage: "rectangle.split.3x1")
+                .font(.caption.weight(.semibold))
+        }
+        .menuStyle(.button)
+        .fixedSize()
+        .accessibilityIdentifier("work-table-columns")
+    }
+
+    private var expandCollapseMenu: some View {
+        Menu {
+            Button("全部展开") { session.expandAll() }
+            Button("全部折叠") { session.collapseAll() }
+            Button("重新载入视图") { session.synchronizeWithProject() }
+        } label: {
+            Image(systemName: "chevron.up.chevron.down")
+                .frame(width: 28, height: 28)
+        }
+        .menuStyle(.button)
+        .accessibilityLabel("展开与折叠")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if horizontalSizeClass == .compact {
+            compactContent
+        } else {
+            HStack(spacing: 0) {
+                layoutContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .focusable()
+                    .focused($listHasFocus)
+                    .onKeyPress(.downArrow) {
+                        session.selectNext(1)
+                        return .handled
+                    }
+                    .onKeyPress(.upArrow) {
+                        session.selectNext(-1)
+                        return .handled
+                    }
+                    .onKeyPress(.rightArrow) {
+                        if let id = session.selectedItemID, session.projection.childIDs(of: id).isEmpty == false {
+                            session.expandedItemIDs.insert(id)
+                        }
+                        return .handled
+                    }
+                    .onKeyPress(.leftArrow) {
+                        if let id = session.selectedItemID, session.expandedItemIDs.contains(id) {
+                            session.expandedItemIDs.remove(id)
+                        }
+                        return .handled
+                    }
+                    .onKeyPress(.escape) {
+                        session.clearSelection()
+                        return .handled
+                    }
+                    .onTapGesture { listHasFocus = true }
+
+                if let item = session.selectedItem {
+                    Divider()
+                    WorkItemPeek(model: model, session: session, item: item) {
+                        session.clearSelection()
+                    }
+                    .frame(width: 350)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy(duration: 0.22), value: session.selectedItemID)
+        }
+    }
+
+    private var compactContent: some View {
+        layoutContent
+            .focusable()
+            .focused($listHasFocus)
+            .onKeyPress(.downArrow) {
+                session.selectNext(1)
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                session.selectNext(-1)
+                return .handled
+            }
+            .onTapGesture { listHasFocus = true }
+            .sheet(item: Binding(
+                get: { session.selectedItem },
+                set: { if $0 == nil { session.clearSelection() } }
+            )) { item in
+                WorkItemPeek(model: model, session: session, item: item) {
+                    session.clearSelection()
+                }
+                .presentationDetents([.medium, .large])
+            }
+    }
+
+    @ViewBuilder
+    private var layoutContent: some View {
+        switch session.query.layout {
+        case .list:
+            WorkListHierarchyList(model: model, session: session, compact: horizontalSizeClass == .compact)
+        case .table:
+            if horizontalSizeClass == .compact {
+                VStack(spacing: 0) {
+                    compactTableNotice
+                    WorkListHierarchyList(model: model, session: session, compact: true)
+                }
+            } else {
+                WorkTableLayout(model: model, session: session)
+            }
+        case .board:
+            WorkBoardLayout(model: model, session: session)
+        case .timeline:
+            WorkTimelineLayout(model: model, session: session)
+        }
+    }
+
+    private var compactTableNotice: some View {
+        Text("窄屏使用层级卡片；Table 仅在常规宽度显示完整列。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(.thinMaterial, in: Capsule())
+            .padding(.top, 5)
+            .accessibilityIdentifier("work-table-compact-fallback")
+    }
+
+    private var checkedBar: some View {
+        HStack(spacing: 10) {
+            Label("\(session.checkedItemIDs.count) 项已选择", systemImage: "checkmark.circle")
+                .font(.caption.weight(.semibold))
+            Spacer()
+            Button("清除选择") { session.clearChecked() }
+                .buttonStyle(.glass)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(.bar)
+        .accessibilityIdentifier("work-list-checked-bar")
+    }
+
+    private func projectionErrorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color(hex: "#FF9F0A"))
+            Text("GitHub projection 不可用：\(message)")
+                .font(.caption)
+                .lineLimit(2)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color(hex: "#FF9F0A").opacity(0.08))
+        .accessibilityIdentifier("work-list-projection-error")
+    }
+}
+
+private struct WorkListSummaryBar: View {
+    let aggregate: WorkItemAggregate
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                metric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue)
+                metric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green)
+                metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
+                metric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red)
+                metric("Review", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
+                metric("Stale", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
+                HStack(spacing: 6) {
+                    ProgressView(value: aggregate.progress)
+                        .frame(width: 86)
+                        .tint(.green)
+                    Text("\(Int((aggregate.progress * 100).rounded()))%")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                }
+                .padding(.horizontal, 9)
+                .frame(height: 28)
+                .background(.quaternary.opacity(0.35), in: Capsule())
+            }
+        }
+    }
+
+    private func metric(_ title: String, value: String, symbol: String, tint: Color) -> some View {
+        Label {
+            HStack(spacing: 4) {
+                Text(title)
+                Text(value)
+                    .monospacedDigit()
+                    .fontWeight(.bold)
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+        }
+        .font(.caption)
+        .padding(.horizontal, 9)
+        .frame(height: 28)
+        .background(.quaternary.opacity(0.35), in: Capsule())
+    }
+}

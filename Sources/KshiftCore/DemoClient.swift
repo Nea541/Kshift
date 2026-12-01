@@ -1,4 +1,5 @@
 import Foundation
+import KshiftPresentation
 
 /// Deterministic local data for Debug builds, previews, and UI evidence.
 ///
@@ -82,6 +83,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                 dueDate: command.dueDate,
                 startsOn: command.startDate,
                 tags: command.tags,
+                parentID: command.parentTaskID,
+                dependencyTaskIDs: command.dependencyTaskIDs,
                 position: command.position ?? 1_024,
                 version: 1,
                 updatedAt: Self.timestamp,
@@ -104,6 +107,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                     dueDate: command.dueDate,
                     startsOn: command.startDate,
                     tags: command.tags ?? task.tags,
+                    parentID: command.parentTaskID ?? task.parentID,
+                    dependencyTaskIDs: command.dependencyTaskIDs ?? task.dependencyTaskIDs,
                     position: command.position,
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
@@ -134,6 +139,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                     dueDate: command.dueDate,
                     startsOn: command.startDate,
                     tags: task.tags,
+                    parentID: task.parentID,
+                    dependencyTaskIDs: task.dependencyTaskIDs,
                     position: command.position,
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
@@ -157,6 +164,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                     dueDate: task.dueDate,
                     startsOn: task.startsOn,
                     tags: task.tags,
+                    parentID: task.parentID,
+                    dependencyTaskIDs: task.dependencyTaskIDs,
                     position: task.position,
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
@@ -181,6 +190,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                     dueDate: task.dueDate,
                     startsOn: task.startsOn,
                     tags: task.tags,
+                    parentID: task.parentID,
+                    dependencyTaskIDs: task.dependencyTaskIDs,
                     position: task.position,
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
@@ -294,11 +305,11 @@ public actor DemoKshiftClient: KshiftClientProtocol {
                 """,
                 tags: ["launch"]
             ),
-            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"]),
+            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"]),
             task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, date: today, position: 3_072, tags: ["launch"]),
             task(id: "task-tomorrow", projectID: focus.id, title: "Tomorrow", assigneeIDs: [], date: tomorrow),
             task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"]),
-            task(id: "task-review-window", projectID: focus.id, title: "Review window", status: .inProgress, priority: .high, assigneeIDs: ["person-noah"], date: yesterday, startsOn: threeDaysEarlier, position: 5_120, tags: ["review"]),
+            task(id: "task-review-window", projectID: focus.id, title: "Review window", status: .inProgress, priority: .high, assigneeIDs: ["person-noah"], date: yesterday, startsOn: threeDaysEarlier, position: 5_120, tags: ["review"], parentID: "task-launch-brief"),
         ]
         let customerTasks = [
             task(id: "customer-task", projectID: customer.id, title: "Call customer", date: today),
@@ -336,7 +347,9 @@ public actor DemoKshiftClient: KshiftClientProtocol {
         startsOn: String? = nil,
         position: Int64 = 1_024,
         notes: String = "",
-        tags: [String] = []
+        tags: [String] = [],
+        parentID: String? = nil,
+        dependencyTaskIDs: [String] = []
     ) -> TaskItem {
         TaskItem(
             id: id,
@@ -349,6 +362,8 @@ public actor DemoKshiftClient: KshiftClientProtocol {
             dueDate: date,
             startsOn: startsOn,
             tags: tags,
+            parentID: parentID,
+            dependencyTaskIDs: dependencyTaskIDs,
             position: position,
             version: 1,
             updatedAt: timestamp,
@@ -368,5 +383,291 @@ public enum KshiftClientFactory {
             return DemoKshiftClient(actorID: resolvedActorID)
         }
         return RustClient(actorID: resolvedActorID, environment: environment)
+    }
+}
+
+extension DemoKshiftClient: WorkItemProjectionProviding {
+    private static let githubFixtureUpdatedAt: Date = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        return calendar.date(
+            from: DateComponents(year: 2026, month: 12, day: 6, hour: 13, minute: 46)
+        ) ?? .distantPast
+    }()
+
+    public func workItemProjection(projectID: String) async throws -> WorkItemExternalProjection {
+        guard projectID == projects.first?.id else {
+            return WorkItemExternalProjection()
+        }
+        return Self.githubFixture(projectID: projectID)
+    }
+
+    private static func githubFixture(projectID: String) -> WorkItemExternalProjection {
+        func payload(
+            _ objectID: String,
+            kind: WorkItemKind,
+            title: String,
+            summary: String,
+            status: WorkItemStatus,
+            priority: WorkItemPriority = .none,
+            labels: [String] = [],
+            dueDate: String? = nil,
+            number: Int? = nil,
+            author: String? = "wyz541",
+            branch: String? = nil,
+            sha: String? = nil,
+            review: WorkItemReviewState = .none,
+            checks: WorkItemCheckState = .none,
+            freshness: WorkItemFreshness = .fresh,
+            rawState: String? = nil
+        ) -> WorkItem {
+            let workItemID = WorkItemID(
+                projectID: projectID,
+                provider: .github,
+                kind: kind,
+                objectID: objectID
+            )
+            let webPath = switch kind {
+            case .issue: "issues/\(number ?? 0)"
+            case .pullRequest: "pull/\(number ?? 0)"
+            case .discussion: "discussions/\(number ?? 0)"
+            case .commit: "commit/\(sha ?? objectID)"
+            default: ""
+            }
+            return WorkItem(
+                id: workItemID,
+                kind: kind,
+                title: title,
+                summary: summary,
+                status: status,
+                priority: priority,
+                assigneeIDs: number == 227 ? ["person-mia"] : [],
+                labels: labels,
+                startDate: nil,
+                dueDate: dueDate,
+                position: Int64(number ?? 10_000),
+                updatedAt: githubFixtureUpdatedAt,
+                source: WorkItemSource(
+                    provider: .github,
+                    displayName: "wyz541/Kshift",
+                    bindingID: "demo-github-binding",
+                    objectID: "projection-\(objectID)",
+                    externalObjectID: objectID,
+                    webURL: webPath.isEmpty ? nil : "https://github.com/wyz541/Kshift/\(webPath)",
+                    sourceVersion: "demo-source-v1",
+                    externalUpdatedAt: githubFixtureUpdatedAt,
+                    lastSyncedAt: githubFixtureUpdatedAt.addingTimeInterval(120),
+                    freshness: freshness,
+                    isTruncated: false,
+                    visibility: .visible,
+                    metadata: WorkItemSourceMetadata(
+                        number: number,
+                        authorLogin: author,
+                        branch: branch,
+                        shortSHA: sha,
+                        rawState: rawState,
+                        isDraft: false,
+                        reviewState: review,
+                        checkState: checks
+                    )
+                )
+            )
+        }
+
+        let issueParentID = WorkItemID(
+            projectID: projectID,
+            provider: .github,
+            kind: .issue,
+            objectID: "issue-224"
+        )
+        let issue228ID = WorkItemID(
+            projectID: projectID,
+            provider: .github,
+            kind: .issue,
+            objectID: "issue-228"
+        )
+        let items: [WorkItem] = [
+            payload(
+                "issue-224",
+                kind: .issue,
+                title: "GitHub 项目操作层",
+                summary: "统一项目视图、同步、原文和受控写入。",
+                status: .inProgress,
+                priority: .high,
+                labels: ["feature", "area:client", "area:ui"],
+                dueDate: "2026-12-20",
+                number: 224,
+                author: "wyz541"
+            ),
+            payload(
+                "issue-225",
+                kind: .issue,
+                title: "确定 GitHub 认证、同步与权限边界",
+                summary: "GitHub App、用户授权、轮询对账和事实源决策。",
+                status: .done,
+                priority: .high,
+                labels: ["research"],
+                dueDate: "2026-12-01",
+                number: 225
+            ),
+            payload(
+                "issue-226",
+                kind: .issue,
+                title: "项目 Tabs 与 GitHub import",
+                summary: "每个 Tab 绑定一个项目，并提供项目切换与导入入口。",
+                status: .inProgress,
+                priority: .high,
+                labels: ["task", "area:ui"],
+                dueDate: "2026-12-08",
+                number: 226
+            ),
+            payload(
+                "issue-227",
+                kind: .issue,
+                title: "共享 Work List 与父子事项层级",
+                summary: "List、Table、Board、Timeline 复用同一 Work Item。",
+                status: .review,
+                priority: .high,
+                labels: ["task", "area:ui", "needs:evidence"],
+                dueDate: "2026-12-10",
+                number: 227,
+                review: .pending
+            ),
+            payload(
+                "issue-228",
+                kind: .issue,
+                title: "GitHub 同步与轮询对账",
+                summary: "GitHub App 出站轮询、回填、freshness 和 Source 原文。",
+                status: .done,
+                priority: .high,
+                labels: ["task", "area:server"],
+                dueDate: "2026-12-03",
+                number: 228,
+                checks: .passing
+            ),
+            payload(
+                "issue-229",
+                kind: .issue,
+                title: "原文 Source Reader",
+                summary: "多实例 modeless window 与原文字段隔离。",
+                status: .todo,
+                priority: .medium,
+                labels: ["task", "area:macos"],
+                dueDate: "2026-12-12",
+                number: 229
+            ),
+            payload(
+                "issue-230",
+                kind: .issue,
+                title: "受控 GitHub 写入",
+                summary: "权限交集、幂等、unknown 和审计。",
+                status: .blocked,
+                priority: .medium,
+                labels: ["task", "area:security"],
+                dueDate: "2026-11-28",
+                number: 230,
+                freshness: .fresh
+            ),
+            payload(
+                "issue-231",
+                kind: .issue,
+                title: "验收 GitHub 项目操作层",
+                summary: "端到端验证项目 Tabs、Work List、同步和原文窗口。",
+                status: .todo,
+                priority: .high,
+                labels: ["acceptance"],
+                dueDate: "2026-12-24",
+                number: 231
+            ),
+            payload(
+                "discussion-211",
+                kind: .discussion,
+                title: "RFC：Kshift GitHub 项目中枢",
+                summary: "围绕终局画像、Tabs、List 和 Source Reader 形成共识。",
+                status: .review,
+                priority: .medium,
+                labels: ["rfc", "discussion"],
+                number: 211,
+                review: .pending
+            ),
+            payload(
+                "pull-239",
+                kind: .pullRequest,
+                title: "feat(github): read-only sync and reconciliation",
+                summary: "GitHub Issue、PR、Discussion、Commit 和 Check 投影。",
+                status: .done,
+                priority: .high,
+                labels: ["pull-request"],
+                number: 239,
+                branch: "issue/228-github-sync",
+                review: .approved,
+                checks: .passing,
+                rawState: "merged"
+            ),
+            payload(
+                "commit-dd121bf",
+                kind: .commit,
+                title: "Merge pull request #234 from issue/225",
+                summary: "记录 GitHub 集成事实源和权限边界决策。",
+                status: .done,
+                priority: .none,
+                labels: ["commit"],
+                sha: "dd121bf",
+                rawState: "included"
+            ),
+            payload(
+                "issue-233",
+                kind: .issue,
+                title: "历史 Work List 数据待对账",
+                summary: "演示 stale 状态不会伪装为 fresh。",
+                status: .inProgress,
+                priority: .low,
+                labels: ["stale"],
+                dueDate: "2026-12-05",
+                number: 233,
+                freshness: .stale
+            ),
+        ]
+
+        let hierarchyLinks = [225, 226, 227, 228, 229, 230, 231].map { number in
+            WorkItemHierarchyLink(
+                child: WorkItemID(
+                    projectID: projectID,
+                    provider: .github,
+                    kind: .issue,
+                    objectID: "issue-\(number)"
+                ),
+                parent: issueParentID,
+                kind: .nativeSubIssue
+            )
+        }
+        let links: [WorkItemLink] = [
+            WorkItemLink(
+                source: WorkItemID(projectID: projectID, provider: .github, kind: .discussion, objectID: "discussion-211"),
+                target: issueParentID,
+                kind: .relatesTo
+            ),
+            WorkItemLink(
+                source: WorkItemID(projectID: projectID, provider: .github, kind: .pullRequest, objectID: "pull-239"),
+                target: issue228ID,
+                kind: .relatesTo
+            ),
+            WorkItemLink(
+                source: WorkItemID(projectID: projectID, provider: .github, kind: .commit, objectID: "commit-dd121bf"),
+                target: issue228ID,
+                kind: .relatesTo
+            ),
+            WorkItemLink(
+                source: WorkItemID(projectID: projectID, provider: .github, kind: .issue, objectID: "issue-230"),
+                target: WorkItemID(projectID: projectID, provider: .github, kind: .issue, objectID: "issue-229"),
+                kind: .blockedBy
+            ),
+            WorkItemLink(
+                source: WorkItemID(projectID: projectID, provider: .github, kind: .issue, objectID: "issue-229"),
+                target: WorkItemID(projectID: projectID, provider: .github, kind: .issue, objectID: "issue-230"),
+                kind: .blocks
+            ),
+        ]
+        return WorkItemExternalProjection(items: items, hierarchyLinks: hierarchyLinks, links: links)
     }
 }

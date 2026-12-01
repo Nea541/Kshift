@@ -76,6 +76,8 @@ flowchart LR
 ### 2.2 GitHub 外部适配器
 
 - `ARC-018`：GitHub API 调用和 GitHub 凭据只能存在于 `kshift-server` 的 outbound integration adapter。该 adapter 必须通过 Core API 执行授权、同步写入和审计；UI host 只消费 `kshift-ffi` projection，不得直接持有 GitHub client。
+- `ARC-019`：共享 Work Item 层级、关系校验、筛选、分组和派生统计必须放在 `KshiftPresentation` 的纯投影层；UI 视图只负责渲染、焦点和临时状态，不得各自实现父子或依赖状态机。
+- `ARC-020`：外部 GitHub Work Item 只能通过已授权的 bounded projection 注入 UI；UI 不得直接调用 GitHub，不得为 provider 同步、权限或 freshness 另建客户端状态机。
 
 ## 3. Rust workspace
 

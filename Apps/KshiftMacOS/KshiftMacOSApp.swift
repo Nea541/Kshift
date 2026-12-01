@@ -98,14 +98,17 @@
         Button("人员排期") { model.activeModel?.viewMode = .peopleSchedule }
           .keyboardShortcut("1", modifiers: .command)
           .disabled(model.activeModel == nil)
-        Button("看板") { model.activeModel?.viewMode = .board }
+        Button("工作列表") { model.activeModel?.viewMode = .workList }
           .keyboardShortcut("2", modifiers: .command)
           .disabled(model.activeModel == nil)
-        Button("日历") { model.activeModel?.viewMode = .calendar }
+        Button("看板") { model.activeModel?.viewMode = .board }
           .keyboardShortcut("3", modifiers: .command)
           .disabled(model.activeModel == nil)
-        Button("表格") { model.activeModel?.viewMode = .table }
+        Button("日历") { model.activeModel?.viewMode = .calendar }
           .keyboardShortcut("4", modifiers: .command)
+          .disabled(model.activeModel == nil)
+        Button("表格") { model.activeModel?.viewMode = .table }
+          .keyboardShortcut("5", modifiers: .command)
           .disabled(model.activeModel == nil)
 
         Divider()

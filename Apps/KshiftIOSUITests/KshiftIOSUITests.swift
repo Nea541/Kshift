@@ -860,6 +860,62 @@ final class KshiftIOSUITests: XCTestCase {
         }
     }
 
+    func testWorkListHierarchyLayoutsAndPeek() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_USE_FFI"] = "0"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "work_list"
+        app.launchEnvironment["KSHIFT_WORK_LIST_LAYOUT"] = "list"
+        app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
+        app.launch()
+
+        XCTAssertTrue(app.descendants(matching: .any)["project-tabs"].firstMatch.waitForExistence(timeout: 5))
+        let workList = app.descendants(matching: .any)["work-list-view"].firstMatch
+        XCTAssertTrue(workList.waitForExistence(timeout: 8), app.debugDescription)
+        let parent = app.descendants(matching: .any)["work-item-github-issue-issue-224"].firstMatch
+        XCTAssertTrue(parent.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(parent.label.contains("子事项 2 完成"))
+        attachScreenshot(app, named: "ios-work-list-hierarchy")
+
+        parent.tap()
+        let peek = app.descendants(matching: .any)["work-item-peek"].firstMatch
+        XCTAssertTrue(peek.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", "项目摘要"))
+                .firstMatch.waitForExistence(timeout: 3),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-work-list-peek")
+        app.buttons["work-item-peek-close"].firstMatch.tap()
+
+        app.buttons["work-layout-board"].firstMatch.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["work-board-card-github-issue-issue-224"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-work-list-board")
+
+        app.buttons["work-layout-timeline"].firstMatch.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["work-timeline-row-github-issue-issue-224"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-work-list-timeline")
+
+        let tableButton = app.buttons["work-layout-table"].firstMatch
+        tableButton.tap()
+        XCTAssertTrue(tableButton.isSelected)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["work-item-github-issue-issue-224"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+    }
+
     private func assertQuickEditorCanCancel(in app: XCUIApplication) {
         let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)

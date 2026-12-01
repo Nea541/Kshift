@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -492,6 +492,16 @@
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"
         }
+      ]
+    },
+    {
+      "id": "swiftui.github.objects.list",
+      "platform": "shared-swiftui",
+      "capability": "github.objects.list",
+      "surface": "Shared Work List GitHub Issue, PR, Discussion and Commit projection",
+      "source": "Sources/KshiftUI/WorkList/AppModel+WorkList.swift",
+      "markers": [
+        "externalWorkItems"
       ]
     }
   ]

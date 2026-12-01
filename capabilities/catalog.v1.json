@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "capabilities": [
     {
       "id": "event.watch",
@@ -1612,6 +1612,104 @@
       },
       "confirmation": {
         "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.objects.list",
+      "since": 1,
+      "summary": "List bounded authorized GitHub object projections for one project",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "objects",
+          "truncated"
+        ],
+        "properties": {
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "permission": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "next_page_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "derived"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListGitHubObjects"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "list_github_objects"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_github_work_items"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
       }
     },
     {

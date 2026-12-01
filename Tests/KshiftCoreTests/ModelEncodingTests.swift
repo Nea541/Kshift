@@ -1,4 +1,5 @@
 import XCTest
+import KshiftPresentation
 @testable import KshiftCore
 
 final class ModelEncodingTests: XCTestCase {
@@ -52,6 +53,154 @@ final class ModelEncodingTests: XCTestCase {
         let json = try XCTUnwrap(String(data: data, encoding: .utf8))
 
         XCTAssertTrue(json.contains("\"assignee_ids\":[\"person-mia\",\"person-noah\"]"))
+    }
+
+    func testCreateTaskFFIEncodingCarriesParentAndDependencies() throws {
+        let envelope = CommandEnvelope(
+            requestID: "req-hierarchy",
+            expectedRevision: 4,
+            actorID: "person-mia",
+            command: .create(
+                CreateTaskCommand(
+                    title: "Child task",
+                    notes: "",
+                    status: .todo,
+                    priority: .medium,
+                    assigneeIDs: [],
+                    dueDate: "2026-11-13",
+                    parentTaskID: "parent-1",
+                    dependencyTaskIDs: ["dep-1", "dep-2"]
+                )
+            )
+        )
+        let data = try RustClient.encodeCommand(
+            projectID: "project-1",
+            envelope: envelope,
+            clientID: "client-1"
+        )
+        let json = try XCTUnwrap(String(data: data, encoding: .utf8))
+
+        XCTAssertTrue(json.contains("\"parent_task_id\":\"parent-1\""))
+        XCTAssertTrue(json.contains("\"dependency_task_ids\":[\"dep-1\",\"dep-2\"]"))
+    }
+
+    func testGitHubWorkItemFFIMappingPreservesKindsAndNativeSubIssues() throws {
+        let json = """
+        {
+          "objects": [
+            {
+              "object_id": "projection-224",
+              "binding_id": "binding-1",
+              "kind": "issue",
+              "external_object_id": "224",
+              "parent_external_object_id": null,
+              "source_version": "2026-12-01T00:00:00Z",
+              "title": "Parent issue",
+              "workflow_state": "OPEN",
+              "author_login": "wyz541",
+              "source_url": "https://github.com/wyz541/Kshift/issues/224",
+              "external_updated_at": "2026-12-01T00:00:00Z",
+              "last_synced_at": "2026-12-01T00:05:00Z",
+              "freshness": "fresh",
+              "metadata_json": "{\\\"number\\\":224,\\\"labels\\\":[\\\"P1\\\",\\\"feature\\\"],\\\"assignees\\\":[\\\"wyz541\\\"]}",
+              "is_truncated": false,
+              "visibility": "visible"
+            },
+            {
+              "object_id": "projection-225",
+              "binding_id": "binding-1",
+              "kind": "issue",
+              "external_object_id": "225",
+              "parent_external_object_id": "224",
+              "source_version": "2026-12-01T00:00:00Z",
+              "title": "Child issue",
+              "workflow_state": "CLOSED",
+              "author_login": "wyz541",
+              "source_url": "https://github.com/wyz541/Kshift/issues/225",
+              "external_updated_at": "2026-12-01T00:00:00Z",
+              "last_synced_at": "2026-12-01T00:05:00Z",
+              "freshness": "stale",
+              "metadata_json": "{\\\"number\\\":225,\\\"labels\\\":[\\\"research\\\"],\\\"assignees\\\":[]}",
+              "is_truncated": true,
+              "visibility": "visible"
+            },
+            {
+              "object_id": "projection-pr-239",
+              "binding_id": "binding-1",
+              "kind": "pull_request",
+              "external_object_id": "239",
+              "parent_external_object_id": null,
+              "source_version": "2026-12-01T00:00:00Z",
+              "title": "Sync PR",
+              "workflow_state": "OPEN",
+              "author_login": "wyz541",
+              "source_url": "https://github.com/wyz541/Kshift/pull/239",
+              "external_updated_at": "2026-12-01T00:00:00Z",
+              "last_synced_at": "2026-12-01T00:05:00Z",
+              "freshness": "fresh",
+              "metadata_json": "{\\\"number\\\":239,\\\"merged\\\":true,\\\"head_ref\\\":\\\"issue/228\\\",\\\"head_sha\\\":\\\"965ec8f111ba8bfc\\\"}",
+              "is_truncated": false,
+              "visibility": "visible"
+            },
+            {
+              "object_id": "projection-discussion-211",
+              "binding_id": "binding-1",
+              "kind": "discussion",
+              "external_object_id": "211",
+              "parent_external_object_id": null,
+              "source_version": "2026-12-01T00:00:00Z",
+              "title": "RFC",
+              "workflow_state": "OPEN",
+              "author_login": "wyz541",
+              "source_url": "https://github.com/wyz541/Kshift/discussions/211",
+              "external_updated_at": "2026-12-01T00:00:00Z",
+              "last_synced_at": "2026-12-01T00:05:00Z",
+              "freshness": "fresh",
+              "metadata_json": "{\\\"number\\\":211}",
+              "is_truncated": false,
+              "visibility": "visible"
+            },
+            {
+              "object_id": "projection-commit-dd121bf",
+              "binding_id": "binding-1",
+              "kind": "commit",
+              "external_object_id": "dd121bf",
+              "parent_external_object_id": null,
+              "source_version": "dd121bf",
+              "title": "Merge #234",
+              "workflow_state": null,
+              "author_login": "wyz541",
+              "source_url": "https://github.com/wyz541/Kshift/commit/dd121bf",
+              "external_updated_at": "2026-12-01T00:00:00Z",
+              "last_synced_at": "2026-12-01T00:05:00Z",
+              "freshness": "fresh",
+              "metadata_json": "{}",
+              "is_truncated": false,
+              "visibility": "visible"
+            }
+          ],
+          "permission": {"allowed": true, "effective_access": "read", "reason": "allowed"},
+          "next_page_token": null,
+          "truncated": false
+        }
+        """
+        let projection = try RustClient.decodeGitHubWorkItems(
+            Data(json.utf8),
+            projectID: "project-1"
+        )
+
+        XCTAssertEqual(projection.items.map(\.kind), [.issue, .issue, .pullRequest, .discussion, .commit])
+        XCTAssertEqual(projection.hierarchyLinks.count, 1)
+        XCTAssertEqual(projection.hierarchyLinks.first?.kind, .nativeSubIssue)
+        XCTAssertEqual(projection.items[0].priority, .high)
+        XCTAssertEqual(projection.items[1].status, .done)
+        XCTAssertEqual(projection.items[1].source.freshness, .stale)
+        XCTAssertTrue(projection.items[1].source.isTruncated)
+        XCTAssertEqual(projection.items[2].status, .done)
+        XCTAssertEqual(projection.items[2].source.metadata.branch, "issue/228")
+        XCTAssertEqual(projection.items[2].source.metadata.shortSHA, "965ec8f")
+        XCTAssertEqual(projection.items[3].status, .review)
+        XCTAssertEqual(projection.items[4].status, .done)
     }
 
     func testProjectDatesDoNotMoveWhenUserTimeZoneChanges() throws {

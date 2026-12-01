@@ -50,8 +50,12 @@ private struct WorkspaceTabContentView: View {
             ProgressView("正在加载 \(tab.projectName)…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
-            if let model = tab.model {
-                ProjectWorkspaceContentView(model: model, workspace: workspace)
+            if let model = tab.model, let workListSession = tab.workListSession {
+                ProjectWorkspaceContentView(
+                    model: model,
+                    workspace: workspace,
+                    workListSession: workListSession
+                )
             } else {
                 unavailableView("项目已标记为就绪，但缺少工作区状态。")
             }
@@ -82,6 +86,7 @@ private struct WorkspaceTabContentView: View {
 struct ProjectWorkspaceContentView: View {
     @ObservedObject private var model: AppModel
     @ObservedObject private var workspace: WorkspaceModel
+    @ObservedObject private var workListSession: WorkListSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -90,9 +95,10 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingProjectAudit = false
     @State private var isShowingPlanDepth = false
 
-    init(model: AppModel, workspace: WorkspaceModel) {
+    init(model: AppModel, workspace: WorkspaceModel, workListSession: WorkListSession) {
         self.model = model
         self.workspace = workspace
+        self.workListSession = workListSession
     }
 
     var body: some View {
@@ -299,6 +305,7 @@ struct ProjectWorkspaceContentView: View {
             model: model,
             workspace: workspace,
             project: model.selectedProject,
+            workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
             onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil
         )
