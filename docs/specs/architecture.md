@@ -147,7 +147,7 @@ sequenceDiagram
 - `SYNC-013`：慢消费者超过有界 channel 时必须断开，并要求重新 snapshot。
 - `SYNC-014`：R3 snapshot、command 和 report 使用专用 typed RPC；Swift host 只读取 FFI JSON projection。
 - `SYNC-015`：R3 plan snapshot revision 必须等于项目 revision；不一致时拒绝 R3 写入。
-- `SYNC-016`：普通任务命令与 R3 命令必须由唯一 Core Runtime 协调同一权威提交。两入口交替写入时，共享任务的 ID、起止日期、状态和实体版本必须在同一已提交项目 revision 下从两种读投影一致可见；各投影可有专属字段，但不得维护第二套任务事实。业务变更、改期历史（若有）与 `SYNC-001` / `SYNC-002` 的审计、幂等结果和 outbox 不得分开提交；不得只推进 revision 再异步补内容。重放必须重新鉴权，将身份、项目及规范化命令内容与幂等键绑定，不得重复写入或返回其他命令的结果。
+- `SYNC-016`：普通任务命令与 R3 命令必须由唯一 Core Runtime 协调同一权威提交。两入口交替写入时，共享任务的 ID、起止日期、状态和实体版本必须在同一已提交项目 revision 下从两种读投影一致可见；各投影可有专属字段，但不得维护第二套任务事实。业务变更、改期历史（若有）与 `SYNC-001` / `SYNC-002` 的审计、幂等结果和 outbox 不得分开提交；不得只推进 revision 再异步补内容。服务端必须在同一权威提交内记录幂等键与 actor、project 及规范化命令内容的绑定；跨入口的重试与键冲突按[协议幂等规则](../contracts/protocol-v0.1.md#42-幂等)处理。
 - `SYNC-017`：v0.3.0 发布必须在真实 server 上证明 GUI 改期（单任务及显式联动）后，独立 MCP 进程通过共享 client 读取同一项目的已提交 revision **及共享任务内容**（日期、状态、实体版本）。只对比 revision 或使用 mock/进程内 MCP 不通过；还须证明过期编辑没有部分写入、普通/R3 交替写不丢内容，且 watch 断线后可按既有规则回放或重建到一致快照。
 
 ## 6. 客户端缓存

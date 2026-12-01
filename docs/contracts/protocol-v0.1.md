@@ -49,14 +49,14 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 - `PROTO-006`：R3 service 从认证身份取得 actor 和 role。Client 不得提交可信 actor 或 role。
 - `PROTO-007`：R3 snapshot revision 必须等于项目 revision。两者不一致时返回 `FAILED_PRECONDITION`。
 - `PROTO-008`：R3 command 使用 `request_id` 保持重试幂等。
-- `PROTO-009`：R3 reschedule command 必须包含 task ID、expected entity version、新的自然日期范围和 reason。Server 必须生成 append-only reschedule event。
+- `PROTO-009`：旧单任务 `ExecutePlanDepthCommand` RPC 的 `ReschedulePlanTaskCommand` 分支必须包含 task ID、expected entity version、新的自然日期范围和 reason。Server 必须生成 append-only reschedule event。 显式联动改走 `PROTO-011`；旧客户端的单任务行为不变。
 - `PROTO-010`：`PlanDepthSnapshot.reschedules` 必须保留 previous/new dates、delay days、overdue-at-change、reason、actor、occurred_at 和 revision。新增字段必须保持旧客户端可忽略。
 
 ### 2.1 联动改期与预测的兼容边界
 
 以下条款约束新能力的合同，不声明现有服务已提供新 RPC、字段或 FFI 入口。领域语义以 [KS-DOMAIN `FR-R3-026` 至 `FR-R3-029`](../specs/domain.md#61-r3-计划深度) 为准。
 
-- `PROTO-011`：保留 `ReschedulePlanTaskCommand` 和现有 FFI 的单任务语义。联动必须使用独立 typed 命令及有界只读预览；不可在旧单任务命令上增加可能被旧 server 忽略的联动开关。预览与提交必须绑定 `project_id`、根任务、同一 revision、受影响任务 ID/预期版本以及被确认的日期差异；提交必须携带幂等标识和改期原因。成功结果必须可标识已提交 revision 和实际受影响任务。旧端不支持新能力时明确报不支持，不得降级写入。并发或预览状态过期按第 4.4 节映射冲突，其余拒绝按第 7 节已有错误类别呈现。
+- `PROTO-011`：保留 `ReschedulePlanTaskCommand` 和现有 FFI 的单任务语义。联动必须使用独立 typed 命令及有界只读预览；不可在旧单任务命令上增加可能被旧 server 忽略的联动开关。预览与提交必须绑定 `project_id`、根任务、同一 revision、受影响任务 ID/预期版本以及被确认的日期差异；提交必须提供第 4.2 节的幂等标识 `(client_id, command_id)` 和改期原因。成功结果必须可标识已提交 revision 和实际受影响任务。旧端不支持新能力时明确报不支持，不得降级写入。首次提交才校验 revision、实体版本和预览状态，过期按第 4.4 节映射冲突；成功重放遵循第 4.2 节，其余拒绝按第 7 节已有错误类别呈现。
 - `PROTO-012`：预测必须从授权项目的固定快照获取，通过有界且有类型的只读查询或兼容投影分别表达已计算、未知与不适用，不得用事实 `delay_days` 或缺省零值编码未知。客户端与 FFI 保留预测的 revision、计算日期、算法版本和解释，不在外壳重算。
 - `PROTO-013`：普通与 R3 投影对共享任务字段的一致性和 outbox 连续性遵循 [KS-ARCH `SYNC-016` / `SYNC-017`](../specs/architecture.md#5-写入和事件流)。在没有单响应定版字段时，独立 MCP 验收可在无其他写入的夹具中，用任务读取前后的项目 revision 夹读；两次 revision 均须等于 GUI 提交 revision，并比对共享任务内容。此约束不引入 MCP 写操作。
 
@@ -110,9 +110,9 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 ### 4.2 幂等
 
 - `(client_id, command_id)` 在 server 内唯一。
-- 重复命令返回首次提交结果。
+- 收到同一 `(client_id, command_id)` 的请求时先重新鉴权；若有成功记录，且 actor、project 与规范化命令内容（含原命令前置条件）完全匹配，则直接返回原成功结果，不重复写入。同键但任一项不同须拒绝，不返回原结果。
 - 幂等记录保留 7 天。
-- 重复请求不得产生第二次写入。
+- 没有同键成功记录时，才按首次提交检查当前 revision、实体版本和预览是否过期或已消费（按命令适用）。提交成功但响应丢失时，在成功记录保留期内原样重试携带的旧 revision 或已失效预览不影响成功重放。
 - 命令 ID 不能跨项目复用。
 - 冲突不是成功结果。冲突不得写入幂等成功表。
 
