@@ -1,0 +1,252 @@
+{
+  "capturedAtUtc": "2026-12-01T12:18:29.9239375Z",
+  "commit": "4e825a115ad48d59830d6e705ed9c59a5ba7146d",
+  "captureScriptCommit": "4e825a115ad48d59830d6e705ed9c59a5ba7146d",
+  "appSha256": "2b0f7c5538f64b407ea3d064046206ab443d8952a543fa554e036451eca9d60a",
+  "snapshotSha256": "d5dee958090053c6c0f563f49d13ff015a3bb28d975a8ce7c79a5cb01a33e5e4",
+  "os": {
+    "caption": "Microsoft Windows Server 2025 Datacenter",
+    "version": "10.0.26100",
+    "build": "26100",
+    "architecture": "64-bit"
+  },
+  "machine": {
+    "manufacturer": "Microsoft Corporation",
+    "model": "Virtual Machine",
+    "hypervisorPresent": true
+  },
+  "runner": {
+    "environment": "github-hosted",
+    "os": "Windows",
+    "arch": "X64",
+    "imageOS": "win25-vs2026",
+    "imageVersion": "20261123.321.1"
+  },
+  "actions": {
+    "runId": "46641432716",
+    "attempt": "1",
+    "ref": "refs/pull/210/merge",
+    "sha": "4e825a115ad48d59830d6e705ed9c59a5ba7146d"
+  },
+  "shellSessionId": 2,
+  "userInteractive": true,
+  "inputDesktopWin32Error": 0,
+  "captureMethod": "GDI CopyFromScreen of the visible client area (physical coordinates, Per-Monitor V2 capture thread)",
+  "displayAttempts": [
+    {
+      "widthPx": 1440,
+      "heightPx": 900,
+      "frequencyHz": 64,
+      "cdsTest": 0,
+      "changeDisplaySettings": 0
+    },
+    {
+      "note": "No usable display mode for minimum 1936x1216."
+    }
+  ],
+  "captures": [
+    {
+      "view": "schedule",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "schedule-100pct.log",
+      "stderr": "schedule-100pct.err.log",
+      "pid": 7040,
+      "sessionId": 2,
+      "hwnd": "0x10015e",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 61,
+      "png": "schedule-100pct.png",
+      "exitCode": 0
+    },
+    {
+      "view": "board",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "board-100pct.log",
+      "stderr": "board-100pct.err.log",
+      "pid": 2840,
+      "sessionId": 2,
+      "hwnd": "0x50166",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 37,
+      "png": "board-100pct.png",
+      "exitCode": 0
+    },
+    {
+      "view": "calendar",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "calendar-100pct.log",
+      "stderr": "calendar-100pct.err.log",
+      "pid": 7772,
+      "sessionId": 2,
+      "hwnd": "0xf01d2",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 44,
+      "png": "calendar-100pct.png",
+      "exitCode": 0
+    },
+    {
+      "view": "table",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "table-100pct.log",
+      "stderr": "table-100pct.err.log",
+      "pid": 1396,
+      "sessionId": 2,
+      "hwnd": "0x130164",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 52,
+      "png": "table-100pct.png",
+      "exitCode": 0
+    },
+    {
+      "view": "editor",
+      "status": "captured",
+      "expectedScalePercent": 100,
+      "stdout": "editor-100pct.log",
+      "stderr": "editor-100pct.err.log",
+      "pid": 10004,
+      "sessionId": 2,
+      "hwnd": "0x15015e",
+      "display": {
+        "widthPx": 1440,
+        "heightPx": 900,
+        "frequencyHz": 64,
+        "scalePercent": 100,
+        "systemDpi": 96
+      },
+      "windowDpi": 96,
+      "windowScalePercent": 100,
+      "client": {
+        "xPx": 8,
+        "yPx": 8,
+        "widthPx": 1280,
+        "heightPx": 800,
+        "widthDip": 1280,
+        "heightDip": 800
+      },
+      "frame": {
+        "widthPx": 1296,
+        "heightPx": 839
+      },
+      "foreground": true,
+      "layout1280x800": true,
+      "sampledColors": 84,
+      "png": "editor-100pct.png",
+      "exitCode": 0
+    }
+  ],
+  "initialDisplay": {
+    "widthPx": 1024,
+    "heightPx": 768,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  },
+  "scaleAttempt": "Display Settings did not expose an identifiable Scale combo box in this session",
+  "finalDisplayBeforeRestore": {
+    "widthPx": 1440,
+    "heightPx": 900,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  },
+  "restoreDisplayMode": 0,
+  "restoredDisplay": {
+    "widthPx": 1024,
+    "heightPx": 768,
+    "frequencyHz": 64,
+    "scalePercent": 100,
+    "systemDpi": 96
+  }
+}
