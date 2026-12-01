@@ -349,3 +349,44 @@ async fn recover_conflict(
             .await?;
     Ok(row.map(|(snapshot, revision)| (snapshot.0, revision as u64)))
 }
+
+/// Immutable rollback checkpoint written under the authoritative project transaction.
+/// Ordinary task data is not read from this table for the current projection.
+pub async fn retain_checkpoint(
+    tx: &mut Transaction<'_, Postgres>,
+    snapshot: &PlanDepthSnapshot,
+    shared_tasks: &[domain::Task],
+    actor: Uuid,
+    action: &str,
+    summary: &str,
+    restored_from: Option<u64>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("INSERT INTO kshift.plan_state (project_id, revision, payload, shared_tasks, actor_id, action, summary, restored_from_revision, content_sha256) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (project_id, revision) DO NOTHING")
+        .bind(snapshot.project.id.parse::<Uuid>().map_err(|error| sqlx::Error::Encode(Box::new(error)))?)
+        .bind(snapshot.project.revision as i64).bind(sqlx::types::Json(snapshot)).bind(sqlx::types::Json(shared_tasks))
+        .bind(actor).bind(action).bind(summary).bind(restored_from.map(|value| value as i64)).bind(snapshot.content_sha256())
+        .execute(&mut **tx).await?;
+    Ok(())
+}
+
+pub async fn latest_checkpoint(
+    tx: &mut Transaction<'_, Postgres>,
+    project: Uuid,
+) -> Result<Option<PlanDepthSnapshot>, sqlx::Error> {
+    Ok(sqlx::query_scalar::<_, sqlx::types::Json<PlanDepthSnapshot>>("SELECT payload FROM kshift.plan_state WHERE project_id = $1 ORDER BY revision DESC LIMIT 1")
+        .bind(project).fetch_optional(&mut **tx).await?.map(|snapshot| snapshot.0))
+}
+
+pub type RollbackCheckpoint = (
+    sqlx::types::Json<PlanDepthSnapshot>,
+    Option<sqlx::types::Json<Vec<domain::Task>>>,
+);
+
+pub async fn rollback_checkpoint(
+    tx: &mut Transaction<'_, Postgres>,
+    project: Uuid,
+    revision: i64,
+) -> Result<Option<RollbackCheckpoint>, sqlx::Error> {
+    sqlx::query_as("SELECT payload, shared_tasks FROM kshift.plan_state WHERE project_id = $1 AND revision = $2")
+        .bind(project).bind(revision).fetch_optional(&mut **tx).await
+}

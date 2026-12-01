@@ -109,6 +109,13 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "plan.predictions",
+      "state": "known_gap",
+      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "plan.report",
       "state": "known_gap",
       "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
@@ -126,6 +133,20 @@
       "capability": "plan.snapshot",
       "state": "known_gap",
       "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.task.linked_reschedule",
+      "state": "known_gap",
+      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "plan.task.linked_reschedule_preview",
+      "state": "known_gap",
+      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },

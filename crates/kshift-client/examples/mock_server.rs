@@ -135,6 +135,8 @@ impl MockService {
                 position: 0,
                 version: self.state.plan_task_version.load(Ordering::SeqCst),
                 completed_at: None,
+                starts_on_is_fallback: false,
+                due_on_is_fallback: false,
             }],
             dependencies: Vec::new(),
             reschedules: Vec::new(),
@@ -340,6 +342,27 @@ impl contract::KshiftService for MockService {
     }
 
     #[allow(clippy::result_large_err)]
+    async fn preview_linked_reschedule(
+        &self,
+        _: Request<v1::PreviewLinkedRescheduleRequest>,
+    ) -> Result<Response<v1::PreviewLinkedRescheduleResponse>, Status> {
+        Err(Status::unimplemented("not provided by fixture"))
+    }
+
+    async fn execute_linked_reschedule(
+        &self,
+        _: Request<v1::ExecuteLinkedRescheduleRequest>,
+    ) -> Result<Response<v1::ExecuteLinkedRescheduleResponse>, Status> {
+        Err(Status::unimplemented("not provided by fixture"))
+    }
+
+    async fn get_plan_predictions(
+        &self,
+        _: Request<v1::GetPlanPredictionsRequest>,
+    ) -> Result<Response<v1::GetPlanPredictionsResponse>, Status> {
+        Err(Status::unimplemented("not provided by fixture"))
+    }
+
     async fn get_plan_depth_report(
         &self,
         request: Request<v1::GetPlanDepthReportRequest>,
@@ -353,13 +376,13 @@ impl contract::KshiftService for MockService {
         }
         let parse = |value: &str, field: &str| {
             NaiveDate::parse_from_str(value, "%Y-%m-%d")
-                .map_err(|_| Status::invalid_argument(format!("{field} must use YYYY-MM-DD")))
+                .map_err(|_| format!("{field} must use YYYY-MM-DD"))
         };
         let range = kshift_core::ReportRange {
-            starts_on: parse(&request.starts_on, "starts_on")?,
-            ends_on: parse(&request.ends_on, "ends_on")?,
+            starts_on: parse(&request.starts_on, "starts_on").map_err(Status::invalid_argument)?,
+            ends_on: parse(&request.ends_on, "ends_on").map_err(Status::invalid_argument)?,
         };
-        let today = parse(&request.today, "today")?;
+        let today = parse(&request.today, "today").map_err(Status::invalid_argument)?;
         let report = kshift_core::PlanDepthStore::new(self.plan_snapshot())
             .and_then(|store| store.report(&range, today))
             .map_err(|error| Status::failed_precondition(error.to_string()))?;

@@ -382,6 +382,9 @@ message PlanTask {
   int64 position = 12;
   uint64 version = 13;
   optional string completed_at = 14;
+  // True when the legacy non-optional display date was filled from planned_on.
+  bool starts_on_is_fallback = 15;
+  bool due_on_is_fallback = 16;
 }
 
 // PlanTaskDependency is one directed dependency edge.
@@ -493,12 +496,111 @@ message ExecutePlanDepthCommandRequest {
   string project_id = 2;
   uint64 expected_revision = 3;
   PlanCommand command = 4;
+  // Optional for legacy R3 clients. New callers supply the installation ID.
+  string client_id = 5;
 }
 
 // ExecutePlanDepthCommandResponse returns the committed R3 snapshot.
 message ExecutePlanDepthCommandResponse {
   PlanDepthSnapshot snapshot = 1;
   PlanActorRole actor_role = 2;
+}
+
+// A signed read-only preview, limited to 50 changed tasks including the root.
+message PreviewLinkedRescheduleRequest {
+  string project_id = 1;
+  string root_task_id = 2;
+  uint64 expected_revision = 3;
+  string starts_on = 4;
+  string due_on = 5;
+}
+
+message LinkedDateChange {
+  string task_id = 1;
+  uint64 expected_version = 2;
+  string previous_starts_on = 3;
+  string previous_due_on = 4;
+  string new_starts_on = 5;
+  string new_due_on = 6;
+}
+
+message LinkedReschedulePreview {
+  string project_id = 1;
+  string root_task_id = 2;
+  uint64 source_revision = 3;
+  repeated LinkedDateChange changes = 4;
+  int64 expires_at_unix_seconds = 5;
+  string confirmation_token = 6;
+}
+
+message PreviewLinkedRescheduleResponse {
+  LinkedReschedulePreview preview = 1;
+}
+
+message ExecuteLinkedRescheduleRequest {
+  string client_id = 1;
+  string command_id = 2;
+  LinkedReschedulePreview preview = 3;
+  string reason = 4;
+}
+
+message ExecuteLinkedRescheduleResponse {
+  uint64 committed_revision = 1;
+  repeated LinkedDateChange changes = 2;
+}
+
+message GetPlanPredictionsRequest {
+  string project_id = 1;
+  uint64 expected_revision = 2;
+  repeated string task_ids = 3;
+}
+
+message CalculatedPlanPrediction {
+  string earliest_start = 1;
+  string earliest_finish = 2;
+  uint64 predicted_delay_days = 3;
+  oneof basis {
+    string current_start = 4;
+    string as_of_date = 5;
+    PredictionPredecessor predecessor = 6;
+  }
+}
+
+message PredictionPredecessor {
+  string task_id = 1;
+  string finish = 2;
+}
+
+message UnknownPlanPrediction {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_INVALID_PLAN_DATES = 1;
+    REASON_MISSING_COMPLETION = 2;
+    REASON_MISSING_PREDECESSOR = 3;
+    REASON_DEPENDENCY_CYCLE = 4;
+    REASON_DATE_OVERFLOW = 5;
+    REASON_BUDGET_EXCEEDED = 6;
+  }
+  Reason reason = 1;
+  string task_id = 2;
+}
+
+message PlanPredictionNotApplicable {}
+
+message PlanPrediction {
+  string task_id = 1;
+  oneof outcome {
+    CalculatedPlanPrediction calculated = 2;
+    UnknownPlanPrediction unknown = 3;
+    PlanPredictionNotApplicable not_applicable = 4;
+  }
+}
+
+message GetPlanPredictionsResponse {
+  uint64 source_revision = 1;
+  string as_of_date = 2;
+  string algorithm_version = 3;
+  repeated PlanPrediction predictions = 4;
 }
 
 // PlanReportRange is an inclusive natural-date range.
@@ -564,5 +666,8 @@ service KshiftService {
   rpc WatchProjectChanges(WatchProjectChangesRequest) returns (stream WatchProjectChangesResponse);
   rpc GetPlanDepthSnapshot(GetPlanDepthSnapshotRequest) returns (GetPlanDepthSnapshotResponse);
   rpc ExecutePlanDepthCommand(ExecutePlanDepthCommandRequest) returns (ExecutePlanDepthCommandResponse);
+  rpc PreviewLinkedReschedule(PreviewLinkedRescheduleRequest) returns (PreviewLinkedRescheduleResponse);
+  rpc ExecuteLinkedReschedule(ExecuteLinkedRescheduleRequest) returns (ExecuteLinkedRescheduleResponse);
+  rpc GetPlanPredictions(GetPlanPredictionsRequest) returns (GetPlanPredictionsResponse);
   rpc GetPlanDepthReport(GetPlanDepthReportRequest) returns (GetPlanDepthReportResponse);
 }

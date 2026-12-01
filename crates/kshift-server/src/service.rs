@@ -1,3 +1,5 @@
+mod schedule;
+
 use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -14,10 +16,9 @@ use domain::{
 };
 use futures_util::{Stream, StreamExt};
 use kshift_core::{
-    PlanActorRole, PlanCommandEnvelope, PlanDepthSnapshot, PlanHistoryEntry, PlanProject, PlanTask,
-    ReportRange, TaskDependency, PLAN_SCHEMA_VERSION,
+    PlanActorRole, PlanCommandEnvelope, PlanDepthSnapshot, PlanDepthStore, PlanHistoryEntry,
+    PlanProject, PlanTask, PlanTaskReschedule, ReportRange, TaskDependency, PLAN_SCHEMA_VERSION,
 };
-use kshift_plan_store::{PlanSnapshotStore, PlanStoreError};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Postgres, Transaction};
@@ -57,7 +58,7 @@ pub struct KshiftApi {
 
 struct ApiInner {
     pool: PgPool,
-    plan_store: PlanSnapshotStore,
+    preview_key: [u8; 32],
     auth: TokenAuthenticator,
     notifications: NotificationHub,
     settings: ApiSettings,
@@ -78,7 +79,14 @@ impl KshiftApi {
     ) -> Self {
         Self {
             inner: Arc::new(ApiInner {
-                plan_store: PlanSnapshotStore::new(pool.clone()),
+                preview_key: Sha256::digest(
+                    [
+                        Uuid::new_v4().as_bytes().as_slice(),
+                        Uuid::new_v4().as_bytes().as_slice(),
+                    ]
+                    .concat(),
+                )
+                .into(),
                 pool,
                 auth,
                 notifications,
@@ -182,9 +190,20 @@ impl KshiftApi {
             .begin()
             .await
             .map_err(|error| database_error(error, "begin command transaction"))?;
-        lock_command_key(&mut tx, parsed).await?;
+        lock_command_key(
+            &mut tx,
+            parsed.envelope.client_id,
+            parsed.envelope.command_id,
+        )
+        .await?;
 
-        if let Some(existing) = load_existing_result(&mut tx, parsed).await? {
+        if let Some(existing) = load_existing_result(
+            &mut tx,
+            parsed.envelope.client_id,
+            parsed.envelope.command_id,
+        )
+        .await?
+        {
             validate_replay(actor, parsed, &existing)?;
             authorize_for_replay(
                 &mut tx,
@@ -307,27 +326,23 @@ impl KshiftApi {
             }
         };
 
+        sqlx::query("UPDATE kshift.audit_log SET project_revision = $4 WHERE project_id = $1 AND client_id = $2 AND command_id = $3 AND project_revision IS NULL")
+            .bind(event.project_id).bind(parsed.envelope.client_id).bind(event.command_id).bind(to_i64(event.revision, "audit revision")?)
+            .execute(&mut *tx).await.map_err(|error| database_error(error, "pin ordinary audit revision"))?;
+        self.retain_ordinary_plan_state(&mut tx, actor, &event, parsed.envelope.command.name())
+            .await?;
         let response = command_response(&event);
         let response_payload = response.encode_to_vec();
-        sqlx::query(
-            r#"
-            INSERT INTO kshift.command_result (
-                client_id, command_id, project_id, actor_id, request_digest,
-                response_payload, created_at, expires_at
-            )
-            VALUES ($1, $2, $3, $4, $5, $6, now(), now() + make_interval(days => $7))
-            "#,
+        store_command_result(
+            &mut tx,
+            parsed.envelope.client_id,
+            parsed.envelope.command_id,
+            parsed.envelope.project_id,
+            actor.id,
+            &parsed.request_digest,
+            response_payload,
         )
-        .bind(parsed.envelope.client_id)
-        .bind(parsed.envelope.command_id)
-        .bind(parsed.envelope.project_id)
-        .bind(actor.id)
-        .bind(&parsed.request_digest)
-        .bind(response_payload)
-        .bind(IDEMPOTENCY_RETENTION_DAYS)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "store idempotent command result"))?;
+        .await?;
 
         tx.commit()
             .await
@@ -682,6 +697,40 @@ impl contract::KshiftService for KshiftApi {
             .map_err(|error| error.to_status())
     }
 
+    async fn preview_linked_reschedule(
+        &self,
+        request: Request<v1::PreviewLinkedRescheduleRequest>,
+    ) -> Result<Response<v1::PreviewLinkedRescheduleResponse>, Status> {
+        self.preview_linked(request)
+            .await
+            .map(|preview| {
+                Response::new(v1::PreviewLinkedRescheduleResponse {
+                    preview: Some(preview),
+                })
+            })
+            .map_err(|error| error.to_status())
+    }
+
+    async fn execute_linked_reschedule(
+        &self,
+        request: Request<v1::ExecuteLinkedRescheduleRequest>,
+    ) -> Result<Response<v1::ExecuteLinkedRescheduleResponse>, Status> {
+        self.execute_linked(request)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn get_plan_predictions(
+        &self,
+        request: Request<v1::GetPlanPredictionsRequest>,
+    ) -> Result<Response<v1::GetPlanPredictionsResponse>, Status> {
+        self.get_predictions(request)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
     async fn get_plan_depth_report(
         &self,
         request: Request<v1::GetPlanDepthReportRequest>,
@@ -693,199 +742,6 @@ impl contract::KshiftService for KshiftApi {
             .await
             .map(Response::new)
             .map_err(|error| error.to_status())
-    }
-}
-
-impl KshiftApi {
-    async fn get_plan_depth_snapshot_inner(
-        &self,
-        request: Request<v1::GetPlanDepthSnapshotRequest>,
-        request_id: Uuid,
-    ) -> Result<v1::GetPlanDepthSnapshotResponse, ApiError> {
-        let _rpc_permit = self.acquire_rpc_slot().await?;
-        let actor = self.authenticate(&request).await?;
-        let project_id = parse_uuid(&request.into_inner().project_id, "project_id")?;
-        let (role, current_revision) = self.plan_project_access(&actor, project_id).await?;
-        let snapshot = tokio::time::timeout(
-            self.inner.settings.timeouts.unary_request,
-            self.ensure_plan_depth_snapshot(&actor, project_id, current_revision),
-        )
-        .await
-        .map_err(|_| ApiError::DeadlineExceeded)??;
-        tracing::info!(
-            request_id = %request_id,
-            user_id = %actor.id,
-            project_id = %project_id,
-            revision = snapshot.project.revision,
-            "plan depth snapshot completed"
-        );
-        Ok(v1::GetPlanDepthSnapshotResponse {
-            snapshot: Some(plan_depth_snapshot_to_proto(&snapshot)),
-            actor_role: plan_actor_role_to_proto(role) as i32,
-        })
-    }
-
-    async fn execute_plan_depth_command_inner(
-        &self,
-        request: Request<v1::ExecutePlanDepthCommandRequest>,
-        request_id: Uuid,
-    ) -> Result<v1::ExecutePlanDepthCommandResponse, ApiError> {
-        let _rpc_permit = self.acquire_rpc_slot().await?;
-        let actor = self.authenticate(&request).await?;
-        let input = parse_execute_plan_depth_command(request.get_ref())?;
-        let (role, current_revision) = self.plan_project_access(&actor, input.project_id).await?;
-        let _write_permit = self
-            .inner
-            .write_slots
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| {
-                ApiError::ResourceExhausted("write transaction limit reached".to_owned())
-            })?;
-        tracing::info!(
-            request_id = %request_id,
-            command_request_id = %input.request_id,
-            user_id = %actor.id,
-            project_id = %input.project_id,
-            "plan depth command started"
-        );
-        let response =
-            tokio::time::timeout(self.inner.settings.timeouts.write_transaction, async {
-                self.ensure_plan_depth_snapshot(&actor, input.project_id, current_revision)
-                    .await?;
-                let envelope = PlanCommandEnvelope {
-                    request_id: input.request_id.to_string(),
-                    project_id: input.project_id,
-                    expected_revision: input.expected_revision,
-                    actor_id: actor.id.to_string(),
-                    actor_role: role,
-                    command: input.command,
-                };
-                let response = self
-                    .inner
-                    .plan_store
-                    .execute(envelope)
-                    .await
-                    .map_err(plan_store_error)?;
-                if let Some(error) = response.error {
-                    return Err(plan_error_to_api(error));
-                }
-                Ok(response)
-            })
-            .await
-            .map_err(|_| ApiError::DeadlineExceeded)??;
-        tracing::info!(
-            request_id = %request_id,
-            command_request_id = %input.request_id,
-            user_id = %actor.id,
-            project_id = %input.project_id,
-            revision = response.snapshot.project.revision,
-            "plan depth command completed"
-        );
-        Ok(plan_command_response_to_proto(&response, role))
-    }
-
-    async fn get_plan_depth_report_inner(
-        &self,
-        request: Request<v1::GetPlanDepthReportRequest>,
-        request_id: Uuid,
-    ) -> Result<v1::GetPlanDepthReportResponse, ApiError> {
-        let _rpc_permit = self.acquire_rpc_slot().await?;
-        let actor = self.authenticate(&request).await?;
-        let request = request.into_inner();
-        let project_id = parse_uuid(&request.project_id, "project_id")?;
-        let range = ReportRange {
-            starts_on: parse_date(&request.starts_on, "starts_on")?,
-            ends_on: parse_date(&request.ends_on, "ends_on")?,
-        };
-        let today = parse_date(&request.today, "today")?;
-        let (_role, current_revision) = self.plan_project_access(&actor, project_id).await?;
-        let report = tokio::time::timeout(self.inner.settings.timeouts.unary_request, async {
-            self.ensure_plan_depth_snapshot(&actor, project_id, current_revision)
-                .await?;
-            self.inner
-                .plan_store
-                .report(project_id, &range, today)
-                .await
-                .map_err(plan_store_error)
-        })
-        .await
-        .map_err(|_| ApiError::DeadlineExceeded)??;
-        tracing::info!(
-            request_id = %request_id,
-            user_id = %actor.id,
-            project_id = %project_id,
-            revision = report.source_revision,
-            task_count = report.tasks.len(),
-            "plan depth report completed"
-        );
-        Ok(v1::GetPlanDepthReportResponse {
-            report: Some(plan_report_to_proto(&report)),
-        })
-    }
-
-    async fn plan_project_access(
-        &self,
-        actor: &AuthenticatedUser,
-        project_id: Uuid,
-    ) -> Result<(PlanActorRole, u64), ApiError> {
-        let mut tx = self
-            .inner
-            .pool
-            .begin()
-            .await
-            .map_err(|error| database_error(error, "begin plan role transaction"))?;
-        let access = load_authorized_project(&mut tx, actor, project_id, false).await?;
-        let current_revision = access.project.current_revision_u64()?;
-        let role = plan_actor_role_from_project(access.role);
-        tx.commit()
-            .await
-            .map_err(|error| database_error(error, "commit plan role transaction"))?;
-        Ok((role, current_revision))
-    }
-
-    async fn ensure_plan_depth_snapshot(
-        &self,
-        actor: &AuthenticatedUser,
-        project_id: Uuid,
-        current_revision: u64,
-    ) -> Result<PlanDepthSnapshot, ApiError> {
-        match self.inner.plan_store.load(project_id).await {
-            Ok(store) if store.snapshot().project.revision == current_revision => {
-                Ok(store.snapshot().clone())
-            }
-            Ok(_) => Err(ApiError::FailedPrecondition(
-                "plan depth snapshot is out of sync with the project revision".to_owned(),
-            )),
-            Err(PlanStoreError::NotInitialized) => {
-                let project = self.snapshot(actor, project_id).await?;
-                if project.project.current_revision != current_revision {
-                    return Err(ApiError::Conflict {
-                        current_revision: Some(project.project.current_revision),
-                        entity_id: None,
-                        current_entity_version: None,
-                    });
-                }
-                let snapshot = plan_snapshot_from_project(&project)?;
-                self.inner
-                    .plan_store
-                    .initialize(&snapshot, actor.id)
-                    .await
-                    .map_err(plan_store_error)?;
-                let snapshot = self
-                    .inner
-                    .plan_store
-                    .load(project_id)
-                    .await
-                    .map(|store| store.snapshot().clone())
-                    .map_err(plan_store_error)?;
-                if snapshot.project.revision != current_revision {
-                    return Err(ApiError::Internal);
-                }
-                Ok(snapshot)
-            }
-            Err(error) => Err(plan_store_error(error)),
-        }
     }
 }
 
@@ -1293,9 +1149,9 @@ async fn apply_create_task(
         INSERT INTO kshift.task (
             id, project_id, title, description_markdown, status, priority,
             planned_on, starts_on, due_on, tags, parent_task_id, version,
-            created_by, updated_by, created_at, updated_at
+            created_by, updated_by, created_at, updated_at, completed_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13, CASE WHEN $5 = 'done' THEN $13 END)
         "#,
     )
     .bind(draft.task_id)
@@ -1434,6 +1290,7 @@ async fn apply_update_task(
         UPDATE kshift.task SET
             title = $3,
             description_markdown = $4,
+            completed_at = CASE WHEN $5 <> 'done' THEN NULL WHEN status <> 'done' THEN $14 ELSE completed_at END,
             status = $5,
             priority = $6,
             planned_on = $7,
@@ -1735,14 +1592,11 @@ fn command_response(event: &ChangeEvent) -> v1::ExecuteCommandResponse {
 
 async fn lock_command_key(
     tx: &mut Transaction<'_, Postgres>,
-    parsed: &ParsedCommand,
+    client: Uuid,
+    command: Uuid,
 ) -> Result<(), ApiError> {
-    let key = format!(
-        "{}:{}",
-        parsed.envelope.client_id, parsed.envelope.command_id
-    );
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(key)
+        .bind(format!("{client}:{command}"))
         .execute(&mut **tx)
         .await
         .map_err(|error| database_error(error, "lock idempotency key"))?;
@@ -1751,20 +1605,27 @@ async fn lock_command_key(
 
 async fn load_existing_result(
     tx: &mut Transaction<'_, Postgres>,
-    parsed: &ParsedCommand,
+    client: Uuid,
+    command: Uuid,
 ) -> Result<Option<CommandResultRow>, ApiError> {
-    sqlx::query_as::<_, CommandResultRow>(
-        r#"
-        SELECT project_id, actor_id, request_digest, response_payload
-        FROM kshift.command_result
-        WHERE client_id = $1 AND command_id = $2
-        "#,
-    )
-    .bind(parsed.envelope.client_id)
-    .bind(parsed.envelope.command_id)
-    .fetch_optional(&mut **tx)
-    .await
-    .map_err(|error| database_error(error, "load idempotency record"))
+    sqlx::query_as::<_, CommandResultRow>("SELECT project_id, actor_id, request_digest, response_payload FROM kshift.command_result WHERE client_id = $1 AND command_id = $2")
+        .bind(client).bind(command).fetch_optional(&mut **tx).await
+        .map_err(|error| database_error(error, "load idempotency record"))
+}
+
+async fn store_command_result(
+    tx: &mut Transaction<'_, Postgres>,
+    client: Uuid,
+    command: Uuid,
+    project: Uuid,
+    actor: Uuid,
+    digest: &[u8],
+    payload: Vec<u8>,
+) -> Result<(), ApiError> {
+    sqlx::query("INSERT INTO kshift.command_result (client_id, command_id, project_id, actor_id, request_digest, response_payload, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, now(), now() + make_interval(days => $7))")
+        .bind(client).bind(command).bind(project).bind(actor).bind(digest).bind(payload).bind(IDEMPOTENCY_RETENTION_DAYS)
+        .execute(&mut **tx).await.map_err(|error| database_error(error, "store idempotent command result"))?;
+    Ok(())
 }
 
 fn validate_replay(
@@ -1799,7 +1660,7 @@ async fn authorize_for_replay(
         }
         _ => {
             let role = project_role_for_actor(tx, actor, project_id).await?;
-            if role.can_read() {
+            if role.can_write() {
                 Ok(())
             } else {
                 Err(ApiError::PermissionDenied)
@@ -1968,11 +1829,11 @@ async fn load_project_audit(
 ) -> Result<Vec<ProjectAuditEntry>, ApiError> {
     let mut rows = sqlx::query_as::<_, AuditRow>(
         r#"
-        SELECT a.id, e.revision, a.actor_id, a.command_name, a.entity_type,
+        SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision, a.actor_id, a.command_name, a.entity_type,
                a.entity_id, a.before_data, a.after_data, a.occurred_at
         FROM kshift.audit_log a
         LEFT JOIN kshift.change_event e
-          ON e.project_id = a.project_id AND e.command_id = a.command_id
+          ON a.project_revision IS NULL AND e.project_id = a.project_id AND e.command_id = a.command_id
         WHERE a.project_id = $1
         ORDER BY a.occurred_at DESC, a.id DESC
         LIMIT $2
@@ -2560,8 +2421,9 @@ fn plan_snapshot_from_project(project: &ProjectSnapshot) -> Result<PlanDepthSnap
                 estimate_minutes: 0,
                 position: i64::try_from(index).map_err(|_| ApiError::Internal)?,
                 version: task.version,
-                completed_at: (task.status == TaskStatus::Done)
-                    .then(|| task.updated_at.to_rfc3339()),
+                completed_at: None,
+                starts_on_is_fallback: task.starts_on.is_none(),
+                due_on_is_fallback: task.due_on.is_none(),
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -2637,20 +2499,6 @@ fn initials(value: &str) -> String {
         .take(2)
         .collect::<String>()
         .to_uppercase()
-}
-
-fn plan_store_error(error: PlanStoreError) -> ApiError {
-    match error {
-        PlanStoreError::Domain(error) => plan_error_to_api(error),
-        PlanStoreError::NotInitialized => {
-            ApiError::FailedPrecondition("plan depth snapshot is not initialized".to_owned())
-        }
-        PlanStoreError::InvalidProjectIdentifier | PlanStoreError::InvalidActorIdentifier => {
-            ApiError::InvalidArgument("plan depth identifier is invalid".to_owned())
-        }
-        PlanStoreError::Database(error) => database_error(error, "plan depth store"),
-        PlanStoreError::Serialization(_) => ApiError::Internal,
-    }
 }
 
 fn parse_date(value: &str, field: &str) -> Result<NaiveDate, ApiError> {
@@ -2772,6 +2620,10 @@ fn audit_summary(
         "update_task" => "更新任务",
         "delete_task" => "删除任务",
         "batch_update_tasks" => "批量更新任务",
+        "linked_reschedule" => "联动改期",
+        "task_rescheduled" => "改期",
+        "status_changed" => "更新任务状态",
+        "rollback" => "回退项目",
         _ => "更新项目",
     };
     format!("{verb} {label}")

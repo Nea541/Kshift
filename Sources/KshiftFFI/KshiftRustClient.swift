@@ -283,6 +283,42 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public func previewLinkedReschedule(
+        _ request: Data, deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(request) { slice in
+            kshift_client_preview_linked_reschedule(handle, slice, deadlineMilliseconds, cancel?.rawHandle, &buffer)
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func executeLinkedReschedule(
+        _ request: Data, deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(request) { slice in
+            kshift_client_execute_linked_reschedule(handle, slice, deadlineMilliseconds, cancel?.rawHandle, &buffer)
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func getPlanPredictions(
+        _ request: Data, deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(request) { slice in
+            kshift_client_get_plan_predictions(handle, slice, deadlineMilliseconds, cancel?.rawHandle, &buffer)
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func planDepthReport(
         projectID: String,
         startsOn: String,

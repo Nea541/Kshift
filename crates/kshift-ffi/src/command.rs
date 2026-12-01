@@ -9,6 +9,7 @@ use crate::error::FfiError;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PlanDepthCommandRequestDto {
+    client_id: Option<String>,
     request_id: String,
     project_id: String,
     expected_revision: u64,
@@ -90,6 +91,11 @@ pub fn plan_depth_command_from_json(
         },
     };
     Ok(contract::PlanDepthCommandInput {
+        client_id: dto
+            .client_id
+            .as_deref()
+            .map(|id| parse_uuid("client_id", id))
+            .transpose()?,
         request_id: parse_uuid("request_id", &dto.request_id)?,
         project_id: parse_uuid("project_id", &dto.project_id)?,
         expected_revision: dto.expected_revision,

@@ -858,7 +858,7 @@ extension RustClient {
         projectID: UUID,
         _ command: KshiftPlanDepthCommand
     ) async throws -> KshiftPlanDepthSnapshot {
-        let request = Self.planDepthCommandRequest(projectID: projectID, command: command)
+        let request = Self.planDepthCommandRequest(projectID: projectID, clientID: clientID, command: command)
         let commandData: Data
         do {
             commandData = try JSONEncoder().encode(request)
@@ -910,14 +910,81 @@ extension RustClient {
         }
     }
 
+    public func previewLinkedReschedule(
+        projectID: UUID, rootTaskID: UUID, expectedRevision: UInt64,
+        startsOn: Date, dueOn: Date
+    ) async throws -> KshiftLinkedPreview {
+        struct Request: Encodable {
+            let project_id: UUID
+            let root_task_id: UUID
+            let expected_revision: UInt64
+            let starts_on: String
+            let due_on: String
+        }
+        return try await scheduling(Request(
+            project_id: projectID, root_task_id: rootTaskID, expected_revision: expectedRevision,
+            starts_on: Self.planDepthDateString(startsOn), due_on: Self.planDepthDateString(dueOn)
+        )) { try $0.previewLinkedReschedule($1, deadlineMilliseconds: $2) }
+    }
+
+    public func executeLinkedReschedule(
+        _ preview: KshiftLinkedPreview, reason: String, commandID: UUID
+    ) async throws -> KshiftLinkedResult {
+        struct Request: Encodable {
+            let client_id: String
+            let command_id: UUID
+            let preview: KshiftLinkedPreview
+            let reason: String
+        }
+        return try await scheduling(Request(client_id: clientID, command_id: commandID, preview: preview, reason: reason)) {
+            try $0.executeLinkedReschedule($1, deadlineMilliseconds: $2)
+        }
+    }
+
+    public func fetchPredictions(
+        projectID: UUID, expectedRevision: UInt64, taskIDs: [UUID]
+    ) async throws -> KshiftPlanPredictions {
+        struct Request: Encodable {
+            let project_id: UUID
+            let expected_revision: UInt64
+            let task_ids: [UUID]
+        }
+        return try await scheduling(Request(project_id: projectID, expected_revision: expectedRevision, task_ids: taskIDs)) {
+            try $0.getPlanPredictions($1, deadlineMilliseconds: $2)
+        }
+    }
+
+    private func scheduling<Input: Encodable, Output: Decodable & Sendable>(
+        _ input: Input, invoke: @escaping @Sendable (KshiftFFI.KshiftClient, Data, UInt64) throws -> Data
+    ) async throws -> Output {
+        do {
+            let client = try requireClient()
+            let deadline = deadlineMilliseconds
+            let data = try JSONEncoder().encode(input)
+            return try await Task.detached {
+                try JSONDecoder().decode(Output.self, from: invoke(client, data, deadline))
+            }.value
+        } catch let error as KshiftCFFIError {
+            if error.message.contains("does not support this scheduling capability") {
+                throw KshiftPlanDepthError.schedulingUnsupported
+            }
+            if error.status == KshiftFFIStatus.invalidArgument {
+                throw KshiftPlanDepthError.invalidSchedule
+            }
+            throw Self.planDepthError(error)
+        }
+    }
+
     private static func planDepthCommandRequest(
         projectID: UUID,
+        clientID: String,
         command: KshiftPlanDepthCommand
     ) -> FFIPlanDepthCommandRequest {
         switch command {
         case let .setTaskStatus(taskID, status, expectedTaskVersion, expectedRevision):
             return FFIPlanDepthCommandRequest(
                 requestID: UUID().uuidString,
+                clientID: clientID,
                 projectID: projectID.uuidString,
                 expectedRevision: expectedRevision,
                 command: .setTaskStatus(
@@ -929,6 +996,7 @@ extension RustClient {
         case let .rescheduleTask(taskID, startsOn, dueOn, reason, expectedTaskVersion, expectedRevision):
             return FFIPlanDepthCommandRequest(
                 requestID: UUID().uuidString,
+                clientID: clientID,
                 projectID: projectID.uuidString,
                 expectedRevision: expectedRevision,
                 command: .rescheduleTask(
@@ -942,6 +1010,7 @@ extension RustClient {
         case let .rollback(targetRevision, reason, expectedRevision):
             return FFIPlanDepthCommandRequest(
                 requestID: UUID().uuidString,
+                clientID: clientID,
                 projectID: projectID.uuidString,
                 expectedRevision: expectedRevision,
                 command: .rollback(targetRevision: targetRevision, reason: reason)
@@ -1230,12 +1299,14 @@ extension RustClient {
 
 private struct FFIPlanDepthCommandRequest: Encodable {
     let requestID: String
+    let clientID: String
     let projectID: String
     let expectedRevision: UInt64
     let command: FFIPlanDepthCommand
 
     enum CodingKeys: String, CodingKey {
         case requestID = "request_id"
+        case clientID = "client_id"
         case projectID = "project_id"
         case expectedRevision = "expected_revision"
         case command

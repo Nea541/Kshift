@@ -18,6 +18,8 @@ public final class KshiftPlanDepthFeatureModel {
     public private(set) var report: KshiftWorkReport?
     public private(set) var reportPresentation: KshiftReportPresentation?
     public private(set) var pendingTaskID: UUID?
+    public private(set) var predictions: [UUID: KshiftTaskPrediction.Outcome] = [:]
+    public private(set) var predictionAsOfDate: String?
     public private(set) var isReporting = false
     public private(set) var exportStatus: String?
     public var selectedMode: KshiftPlanDepthViewMode = .board
@@ -74,6 +76,64 @@ public final class KshiftPlanDepthFeatureModel {
         } catch {
             phase = .failed(errorMessage(error))
         }
+    }
+
+    public func previewLinked(taskID: UUID, startsOn: Date, dueOn: Date) async throws -> KshiftLinkedPreview {
+        guard pendingTaskID == nil, let snapshot, viewerRole.canWrite else {
+            throw KshiftPlanDepthError.unavailable
+        }
+        pendingTaskID = taskID
+        defer { pendingTaskID = nil }
+        return try await boundary.previewLinkedReschedule(
+            projectID: projectID, rootTaskID: taskID, expectedRevision: snapshot.revision,
+            startsOn: startsOn, dueOn: dueOn
+        )
+    }
+
+    public func confirmLinked(_ preview: KshiftLinkedPreview, reason: String, commandID: UUID) async throws {
+        guard pendingTaskID == nil else { throw KshiftPlanDepthError.unavailable }
+        pendingTaskID = preview.rootTaskID
+        defer { pendingTaskID = nil }
+        _ = try await boundary.executeLinkedReschedule(preview, reason: reason, commandID: commandID)
+        // Reload is separate from the confirmed write: a read failure must not prompt a second command.
+        await load()
+        capabilities.perform(.success)
+    }
+
+    public func refreshPredictions(taskIDs: [UUID]) async {
+        guard let revision = snapshot?.revision, !taskIDs.isEmpty else { return }
+        var results: [UUID: KshiftTaskPrediction.Outcome] = [:]
+        var asOf: String?
+        var algorithm: String?
+        do {
+            for offset in stride(from: 0, to: taskIDs.count, by: 50) {
+                let batch = Array(taskIDs[offset..<min(offset + 50, taskIDs.count)])
+                let read = try await boundary.fetchPredictions(projectID: projectID, expectedRevision: revision, taskIDs: batch)
+                guard read.sourceRevision == revision, asOf == nil || asOf == read.asOfDate,
+                    algorithm == nil || algorithm == read.algorithmVersion else { return }
+                asOf = read.asOfDate
+                algorithm = read.algorithmVersion
+                for row in read.predictions { results[row.taskID] = row.outcome }
+            }
+            guard !Task.isCancelled, snapshot?.revision == revision else { return }
+            if predictionAsOfDate != asOf { predictions = [:] }
+            predictionAsOfDate = asOf
+            predictions.merge(results) { _, fresh in fresh }
+        } catch {
+            guard !Task.isCancelled, snapshot?.revision == revision else { return }
+            for id in taskIDs { predictions[id] = nil }
+        }
+    }
+
+    public func schedulingError(_ error: Error) -> String {
+        if let error = error as? KshiftPlanDepthError {
+            switch error {
+            case .revisionConflict, .versionConflict: return "项目或预览已变化。请刷新后重新预览并确认。"
+            case .invalidSchedule: return "无法联动：须整段平移，所有受影响任务须有起止日期，最多 50 个任务。"
+            default: break
+            }
+        }
+        return errorMessage(error)
     }
 
     public func toggle(_ task: KshiftPlanTaskPresentation) async {
@@ -206,6 +266,10 @@ public final class KshiftPlanDepthFeatureModel {
     }
 
     private func apply(_ snapshot: KshiftPlanDepthSnapshot) {
+        if self.snapshot?.revision != snapshot.revision {
+            predictions = [:]
+            predictionAsOfDate = nil
+        }
         self.snapshot = snapshot
         rebuildPresentation()
     }
@@ -231,6 +295,8 @@ public final class KshiftPlanDepthFeatureModel {
             return "无法读取计划深度。请稍后重试。"
         }
         switch error {
+        case .schedulingUnsupported:
+            return "当前服务不支持此排期功能。不会改用单任务保存。"
         case .unavailable:
             return "共享服务不可用。请检查内网连接。"
         case .unauthorized:

@@ -109,3 +109,22 @@ final class KshiftPlanDepthPresentationTests: XCTestCase {
         XCTAssertEqual(report.tasks.count, presentation.rows.count)
     }
 }
+
+extension KshiftPlanDepthPresentationTests {
+    func testPredictionProjectionDoesNotReuseTheFactDelayLabel() throws {
+        let task = UUID(uuidString: "e0000000-0000-4000-8000-000000000003")!
+        func decode(_ outcome: String) throws -> KshiftTaskPrediction.Outcome {
+            let row = "{\"task_id\":\"\(task)\",\"outcome\":\(outcome)}"
+            return try JSONDecoder().decode(KshiftTaskPrediction.self, from: Data(row.utf8)).outcome
+        }
+        let predicted = try decode(#"{"kind":"calculated","earliest_finish":"2026-12-04","predicted_delay_days":2,"basis":{"kind":"as_of_date"}}"#)
+        XCTAssertEqual(predicted.label, "预计延期 2 天")
+        XCTAssertNotEqual(predicted.accessibilityLabel, "延期 2 天")
+        let noDelay = try decode(#"{"kind":"calculated","earliest_finish":"2026-12-04","predicted_delay_days":0,"basis":{"kind":"current_start"}}"#)
+        XCTAssertEqual(noDelay.accessibilityLabel, "预计不延期")
+        let unknown = try decode("{\"kind\":\"unknown\",\"reason\":\"missing_completion\",\"task_id\":\"\(task)\"}")
+        XCTAssertEqual(unknown.label, "预计延期未知")
+        XCTAssertEqual(unknown.accessibilityLabel, "预计延期未知：前置任务缺少真实完成时间")
+        XCTAssertNil(try decode(#"{"kind":"not_applicable"}"#).label)
+    }
+}

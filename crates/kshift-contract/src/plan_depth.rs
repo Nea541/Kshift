@@ -16,6 +16,8 @@ use crate::{v1, ApiError};
 pub struct PlanDepthCommandInput {
     /// Stable request identity used for retry tracking.
     pub request_id: Uuid,
+    /// Installation identity, absent only for legacy R3 callers.
+    pub client_id: Option<Uuid>,
     /// Project that owns the command.
     pub project_id: Uuid,
     /// Snapshot revision that the caller observed.
@@ -32,6 +34,11 @@ pub fn parse_execute_plan_depth_command(
     let project_id = parse_uuid(&request.project_id, "project_id")?;
     let command = parse_plan_command(request.command.as_ref())?;
     Ok(PlanDepthCommandInput {
+        client_id: if request.client_id.is_empty() {
+            None
+        } else {
+            Some(parse_uuid(&request.client_id, "client_id")?)
+        },
         request_id,
         project_id,
         expected_revision: request.expected_revision,
@@ -81,6 +88,7 @@ pub fn plan_depth_command_to_proto(
         }
     };
     Ok(v1::ExecutePlanDepthCommandRequest {
+        client_id: input.client_id.map(|id| id.to_string()).unwrap_or_default(),
         request_id: input.request_id.to_string(),
         project_id: input.project_id.to_string(),
         expected_revision: input.expected_revision,
@@ -152,6 +160,8 @@ pub fn plan_depth_snapshot_to_proto(value: &PlanDepthSnapshot) -> v1::PlanDepthS
                 position: task.position,
                 version: task.version,
                 completed_at: task.completed_at.clone(),
+                starts_on_is_fallback: task.starts_on_is_fallback,
+                due_on_is_fallback: task.due_on_is_fallback,
             })
             .collect(),
         dependencies: value
@@ -330,6 +340,8 @@ fn plan_task_from_proto(value: v1::PlanTask) -> Result<PlanTask, ApiError> {
         position: value.position,
         version: value.version,
         completed_at: value.completed_at,
+        starts_on_is_fallback: value.starts_on_is_fallback,
+        due_on_is_fallback: value.due_on_is_fallback,
     })
 }
 
@@ -569,6 +581,7 @@ mod tests {
     #[test]
     fn reschedule_command_round_trips() {
         let input = PlanDepthCommandInput {
+            client_id: None,
             request_id: Uuid::new_v4(),
             project_id: Uuid::new_v4(),
             expected_revision: 7,
@@ -588,6 +601,7 @@ mod tests {
     #[test]
     fn status_command_round_trips_without_client_actor_fields() {
         let input = PlanDepthCommandInput {
+            client_id: None,
             request_id: Uuid::new_v4(),
             project_id: Uuid::new_v4(),
             expected_revision: 7,

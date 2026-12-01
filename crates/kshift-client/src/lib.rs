@@ -17,6 +17,7 @@ mod retry;
 mod secret;
 
 pub use cache::{AttachmentCache, CacheStats, EventApplyResult, SnapshotCache};
+pub use client::schedule::{PlanPredictions, TaskPrediction};
 pub use client::{
     ClientEvent, CommandOutcome, KshiftClient, PlanDepthSession, ProjectSummary, ReconnectNotice,
     ResetNotice, WatchExit,
