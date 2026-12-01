@@ -75,6 +75,81 @@ class ToolchainTests(unittest.TestCase):
             [["project.yml", number] for number in ("1", "7", "8", "9", "11")],
         )
 
+    def test_static_guard_covers_option_order_and_continuations(self):
+        (self.root / "scripts/build.sh").write_text(
+            'rustup which rustc --toolchain stable\n'
+            'rustup which "rustc" --toolchain=stable\n'
+            'rustup which rustc --toolchain \\\n'
+            '    stable\n'
+            'rustup which --toolchain \\\n'
+            '    "$channel" rustc\n'
+            'rustup which "$binary" \\\n'
+            '    --toolchain \\\n'
+            '    stable\n'
+        )
+        (self.root / "project.yml").write_text(
+            'env:\n'
+            '  RUSTUP_TOOLCHAIN: # set by build configuration\n'
+            '    # read the next value\n'
+            '    stable\n'
+            'other:\n'
+            '  KSHIFT_CHANNEL:\n'
+            '    stable\n'
+            'pinned:\n'
+            '  RUSTUP_TOOLCHAIN:\n'
+            '    ${{ steps.toolchain.outputs.channel }}\n'
+            'unset:\n'
+            '  RUSTUP_TOOLCHAIN:\n'
+            '  stable: release\n'
+            'block:\n'
+            '  "RUSTUP_TOOLCHAIN": >-\n'
+            '    "stable"\n'
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["project.yml", "2"], ["project.yml", "15"], ["scripts/build.sh", "1"],
+             ["scripts/build.sh", "2"], ["scripts/build.sh", "3"], ["scripts/build.sh", "7"]],
+        )
+
+    def test_static_guard_ignores_powershell_block_comments_and_diagnostic_text(self):
+        (self.root / "scripts/build.ps1").write_text(
+            '<#\n'
+            '  cargo +stable build\n'
+            '  $env:RUSTUP_TOOLCHAIN="stable"\n'
+            '#> Write-Warning "Do not run cargo +stable build"\n'
+            'Write-Host "<#"; cargo +stable build\n'
+            '<# cargo +stable #> $env:RUSTUP_TOOLCHAIN="stable"\n'
+        )
+        (self.root / "Makefile").write_text(
+            '$(warning Do not use `cargo +stable`)\n'
+            '$(info $(shell cargo +stable --version))\n'
+        )
+        (self.root / "project.yml").write_text(
+            'steps:\n'
+            '  - run: echo "::warning::do not use cargo +stable"\n'
+            '  - shell: pwsh\n'
+            '    run: |\n'
+            '      <# cargo +stable #>\n'
+            '      Write-Warning "do not use cargo +stable"\n'
+            '      <# ignore #> cargo +stable --version\n'
+            '      Write-Warning "do not use ``cargo +stable``"\n'
+        )
+        (self.root / "scripts/build.sh").write_text(
+            'echo \'Do not use `cargo +stable`\'\n'
+            'printf "%s\\n" "do not use cargo +stable; use the pin" >&2\n'
+            'print("do not use cargo +stable")\n'
+            'echo cargo +stable is unsupported; cargo +stable build\n'
+            'echo "$(cargo +stable --version)"\n'
+            'echo "$(date) Do not use cargo +stable"\n'
+            'PATH=toolchains/stable-aarch64/bin:$PATH echo ok\n'
+            'if true; then echo "do not use cargo +stable"; fi\n'
+        )
+        self.assertEqual(
+            [line.split(":", 2)[:2] for line in violations(self.root)],
+            [["Makefile", "2"], ["project.yml", "7"], ["scripts/build.ps1", "5"], ["scripts/build.ps1", "6"],
+             ["scripts/build.sh", "4"], ["scripts/build.sh", "5"], ["scripts/build.sh", "7"]],
+        )
+
     def test_runs_via_rustup_and_binds_rustc_even_with_ambient_overrides(self):
         tools = self.root / "runner-bin"
         toolchain = self.root / "custom toolchain" / "bin"
