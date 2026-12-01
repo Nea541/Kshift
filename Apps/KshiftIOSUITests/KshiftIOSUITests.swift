@@ -832,6 +832,15 @@ final class KshiftIOSUITests: XCTestCase {
             format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
             "task-", title + "，待处理"
         )).firstMatch
+        // With the workspace tab bar the new card can be outside the lazy column's viewport.
+        if !taskCard.waitForExistence(timeout: 2) {
+            let actorID = try XCTUnwrap(environment["KSHIFT_ACTOR_ID"])
+            let column = app.scrollViews["board-column-\(actorID)"].firstMatch
+            XCTAssertTrue(column.waitForExistence(timeout: 5), app.debugDescription)
+            for _ in 0..<4 where !taskCard.exists {
+                column.swipeUp()
+            }
+        }
         XCTAssertTrue(taskCard.waitForExistence(timeout: 8), app.debugDescription)
         let versionFields = try XCTUnwrap(taskCard.value as? String)
             .components(separatedBy: "，")
