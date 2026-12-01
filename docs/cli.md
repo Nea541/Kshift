@@ -44,7 +44,9 @@ kshift-cli call task.search --input-file query.json
 kshift-cli call mindmap.get --input-file -
 ```
 
-`--input` 与 `--input-file` 互斥。输入必须是单个 JSON object，最大 1 MiB；`--input-file -` 从 stdin 读取。未提供输入时使用 `{}`，只有 Schema 不要求字段的能力可以成功。
+`--input` 与 `--input-file` 互斥。输入必须是单个 JSON object，最大 1 MiB；文件在读取前检查大小，`--input-file -` 从 stdin 读取且可被 Ctrl-C 取消。未提供输入时使用 `{}`，只有 Schema 不要求字段的能力可以成功。
+
+所有 catalog 输入约束在创建 client 和联网前完成校验，包括 required、UUID、query 长度、`limit` 和 `node_limit` 范围；显式 `null` 不作为缺省值。
 
 ## 环境配置
 
@@ -118,6 +120,7 @@ scripts/test-cli-contract.sh
 
 - canonical catalog 输出和 read-only 过滤。
 - 5 个只读能力的真实共享 client/gRPC 路径。
-- 成功、参数、认证、not-found、deadline 和 cancellation 语义。
+- 成功、参数、认证、permission denied、not-found、deadline、文件上限和 cancellation 语义。
+- 本地 stdin 读取收到 SIGINT 时返回 `cancelled`。
 - CLI 与 MCP 对同一只读能力的结果与错误分类一致性。
 - MCP 写工具继续保持 `read_only`。

@@ -1,5 +1,5 @@
 use std::env;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::time::Duration;
 
 use contract::{
@@ -10,7 +10,7 @@ use kshift_client::{
     AuthToken, ClientConfig, KshiftClient, DEFAULT_DEADLINE, MAX_DEADLINE, MAX_RESPONSE_BYTES,
 };
 use serde_json::Value;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use tokio_util::sync::CancellationToken;
 
 use crate::args::{Command, InputSource, ParsedArgs, USAGE};
@@ -116,7 +116,7 @@ async fn execute_call_inner(
         .as_deref()
         .ok_or_else(|| CliError::not_exposed(capability_id))?;
 
-    let input = read_input(input).await?;
+    let input = read_input(input, cancellation).await?;
     let request = dispatch::prepare(capability_id, cli_dispatch, &input)?;
     let deadline = selected_deadline(deadline)?;
     let client = client_from_env(deadline).await?;
@@ -164,29 +164,73 @@ fn required_env(name: &str) -> Result<String, CliError> {
     env::var(name).map_err(|_| CliError::invalid_config(format!("{name} is required")))
 }
 
-async fn read_input(input: Option<InputSource>) -> Result<Value, CliError> {
+async fn read_input(
+    input: Option<InputSource>,
+    cancellation: &CancellationToken,
+) -> Result<Value, CliError> {
     let Some(input) = input else {
         return Ok(Value::Object(serde_json::Map::new()));
     };
     let bytes = match input {
         InputSource::Inline(value) => value.into_bytes(),
         InputSource::File(path) if path == std::path::Path::new("-") => {
+            let (sender, receiver) = tokio::sync::oneshot::channel();
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
+                let result = std::io::stdin()
+                    .lock()
+                    .take((MAX_CLI_INPUT_BYTES + 1) as u64)
+                    .read_to_end(&mut bytes)
+                    .map(|_| bytes);
+                let _ = sender.send(result);
+            });
+            tokio::select! {
+                result = receiver => {
+                    result
+                        .map_err(|error| {
+                            CliError::usage(format!(
+                                "failed to receive CLI input from stdin: {error}"
+                            ))
+                        })?
+                        .map_err(|error| {
+                            CliError::usage(format!("failed to read CLI input from stdin: {error}"))
+                        })?
+                }
+                _ = cancellation.cancelled() => {
+                    return Err(kshift_client::ClientError::Cancelled.into());
+                }
+            }
+        }
+        InputSource::File(path) => {
+            let file = std::fs::File::open(&path).map_err(|error| {
+                CliError::usage(format!(
+                    "failed to open input file {}: {error}",
+                    path.display()
+                ))
+            })?;
+            let metadata = file.metadata().map_err(|error| {
+                CliError::usage(format!(
+                    "failed to inspect input file {}: {error}",
+                    path.display()
+                ))
+            })?;
+            if metadata.len() > MAX_CLI_INPUT_BYTES as u64 {
+                return Err(CliError::usage(format!(
+                    "input file {} exceeds {} bytes",
+                    path.display(),
+                    MAX_CLI_INPUT_BYTES
+                )));
+            }
             let mut bytes = Vec::new();
-            tokio::io::stdin()
-                .take((MAX_CLI_INPUT_BYTES + 1) as u64)
-                .read_to_end(&mut bytes)
-                .await
-                .map_err(|error| {
-                    CliError::usage(format!("failed to read CLI input from stdin: {error}"))
-                })?;
+            let mut reader = file.take((MAX_CLI_INPUT_BYTES + 1) as u64);
+            reader.read_to_end(&mut bytes).map_err(|error| {
+                CliError::usage(format!(
+                    "failed to read input file {}: {error}",
+                    path.display()
+                ))
+            })?;
             bytes
         }
-        InputSource::File(path) => std::fs::read(&path).map_err(|error| {
-            CliError::usage(format!(
-                "failed to read input file {}: {error}",
-                path.display()
-            ))
-        })?,
     };
     if bytes.len() > MAX_CLI_INPUT_BYTES {
         return Err(CliError::usage(format!(
@@ -342,6 +386,30 @@ mod tests {
         .await;
         assert_eq!(outcome.exit_code, 2);
         assert!(outcome.stdout.is_empty());
+        assert_eq!(error_value(&outcome)["error"]["code"], "invalid_argument");
+    }
+
+    #[tokio::test]
+    async fn oversized_input_file_is_rejected_before_configuration() {
+        let path =
+            std::env::temp_dir().join(format!("kshift-cli-input-{}.json", uuid::Uuid::new_v4()));
+        let file = std::fs::File::create(&path).unwrap();
+        file.set_len((MAX_CLI_INPUT_BYTES + 1) as u64).unwrap();
+        drop(file);
+
+        let outcome = execute(
+            vec![
+                "call".to_owned(),
+                "project.list".to_owned(),
+                "--input-file".to_owned(),
+                path.to_string_lossy().into_owned(),
+            ],
+            &CancellationToken::new(),
+        )
+        .await;
+        std::fs::remove_file(&path).unwrap();
+
+        assert_eq!(outcome.exit_code, 2);
         assert_eq!(error_value(&outcome)["error"]["code"], "invalid_argument");
     }
 

@@ -158,6 +158,16 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "no typed dispatch"):
             self.validate(catalog)
 
+    def test_active_cli_dispatch_must_match_capability_id(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        project_overview = self.capability(catalog, "project.overview")
+        project_overview["bindings"]["cli_dispatch"] = "project.list"
+        with self.assertRaisesRegex(
+            MODULE.ValidationError,
+            "CLI dispatch must equal capability id",
+        ):
+            self.validate(catalog)
+
     def test_known_gap_requires_metadata(self) -> None:
         catalog = copy.deepcopy(self.base)
         gap = self.capability(catalog, "plan.snapshot")

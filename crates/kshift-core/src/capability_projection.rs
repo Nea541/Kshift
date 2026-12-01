@@ -132,18 +132,24 @@ pub fn task_summary(task: &Task) -> TaskSummaryProjection {
     }
 }
 
-/// Search a snapshot with deterministic ordering and bounded results.
-pub fn search_project_tasks(
-    snapshot: &ProjectSnapshot,
-    query: &str,
-    limit: usize,
-) -> Result<TaskSearchProjection, ProjectionError> {
+/// Validate task-search bounds against the published capability contract.
+pub fn validate_task_search(query: &str, limit: usize) -> Result<(), ProjectionError> {
     if query.chars().count() > MAX_TASK_SEARCH_QUERY_CHARS {
         return Err(ProjectionError::QueryTooLong);
     }
     if limit == 0 || limit > MAX_TASK_SEARCH_LIMIT {
         return Err(ProjectionError::InvalidSearchLimit);
     }
+    Ok(())
+}
+
+/// Search a snapshot with deterministic ordering and bounded results.
+pub fn search_project_tasks(
+    snapshot: &ProjectSnapshot,
+    query: &str,
+    limit: usize,
+) -> Result<TaskSearchProjection, ProjectionError> {
+    validate_task_search(query, limit)?;
 
     let query = query.to_lowercase();
     let mut matches = snapshot

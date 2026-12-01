@@ -402,6 +402,10 @@ def validate_catalog(
                     cli_dispatch in cli_dispatch_names,
                     f"{cap_id}: CLI capability has no typed dispatch: {cli_dispatch}",
                 )
+            _require(
+                cli_dispatch == cap_id,
+                f"{cap_id}: CLI dispatch must equal capability id, got {cli_dispatch!r}",
+            )
 
 
 def validate_auxiliary_files(

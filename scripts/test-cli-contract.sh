@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
+if [[ "$TARGET_DIR" != /* ]]; then
+  TARGET_DIR="$ROOT/$TARGET_DIR"
+fi
 READY_FILE="$TMP_DIR/server-ready.txt"
 SERVER_LOG="$TMP_DIR/mock-server.log"
 PROJECT_ID="11111111-2222-4333-8444-555555555555"
@@ -27,6 +30,7 @@ SERVER_PID=$!
 cleanup() {
   kill "$SERVER_PID" 2>/dev/null || true
   wait "$SERVER_PID" 2>/dev/null || true
+  python3 -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$TMP_DIR"
 }
 trap cleanup EXIT
 
@@ -61,6 +65,7 @@ import json
 import os
 import signal
 import subprocess
+import tempfile
 import time
 
 ROOT = os.environ["KSHIFT_TEST_ROOT"]
@@ -136,7 +141,7 @@ def run_cli(*args: str, expect: int = 0, env=None):
     return value
 
 
-def mcp_call(name: str, arguments: dict) -> dict:
+def mcp_call(name: str, arguments: dict, token: str = "smoke-token") -> dict:
     request = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -146,7 +151,7 @@ def mcp_call(name: str, arguments: dict) -> dict:
     completed = subprocess.run(
         [MCP],
         cwd=ROOT,
-        env=cli_env(KSHIFT_MCP_DEADLINE_SECS="5"),
+        env=cli_env(KSHIFT_MCP_DEADLINE_SECS="5", KSHIFT_TOKEN=token),
         input=json.dumps(request) + "\n",
         text=True,
         capture_output=True,
@@ -238,6 +243,52 @@ assert invalid["error"]["code"] == "invalid_argument"
 unauthorized = run_cli("call", "project.list", expect=3, env=cli_env(KSHIFT_TOKEN="wrong-token"))
 assert unauthorized["error"]["code"] == "unauthenticated"
 
+denied = run_cli(
+    "call",
+    "project.overview",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID}),
+    expect=4,
+    env=cli_env(KSHIFT_TOKEN="viewer-token"),
+)
+assert denied["error"]["code"] == "permission_denied"
+
+mcp_denied = mcp_call(
+    "get_project_overview", {"project_id": PROJECT_ID}, token="viewer-token"
+)
+assert mcp_denied["isError"] is True
+assert mcp_denied["structuredContent"]["error"]["code"] == denied["error"]["code"]
+
+for capability, payload in [
+    ("task.search", {"project_id": PROJECT_ID, "limit": None}),
+    ("task.search", {"project_id": PROJECT_ID, "limit": 201}),
+    ("task.search", {"project_id": PROJECT_ID, "query": "x" * 201}),
+    ("mindmap.get", {"project_id": PROJECT_ID, "node_limit": None}),
+    ("mindmap.get", {"project_id": PROJECT_ID, "node_limit": 1001}),
+    ("project.overview", {}),
+    ("project.overview", {"project_id": "not-a-uuid"}),
+]:
+    invalid_before_config = run_cli(
+        "call", capability, "--input", json.dumps(payload), expect=2, env=clean_env()
+    )
+    assert invalid_before_config["error"]["code"] == "invalid_argument"
+
+with tempfile.NamedTemporaryFile(prefix="kshift-cli-oversize-", delete=False) as oversized:
+    oversized.write(b" " * (1024 * 1024 + 1))
+    oversized_path = oversized.name
+try:
+    oversized_error = run_cli(
+        "call",
+        "project.list",
+        "--input-file",
+        oversized_path,
+        expect=2,
+        env=clean_env(),
+    )
+    assert oversized_error["error"]["code"] == "invalid_argument"
+finally:
+    os.unlink(oversized_path)
+
 missing = run_cli(
     "call",
     "project.overview",
@@ -280,6 +331,33 @@ assert process.returncode == 130, f"cancel exit={process.returncode}, stderr={st
 assert stdout == "", f"cancel stdout must be empty: {stdout}"
 cancelled = json.loads(stderr)
 assert cancelled["error"]["code"] == "cancelled"
+
+stdin_process = subprocess.Popen(
+    [CLI, "call", "project.list", "--input-file", "-"],
+    cwd=ROOT,
+    env=clean_env(),
+    stdin=subprocess.PIPE,
+    text=True,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+)
+assert stdin_process.stdin is not None
+stdin_process.stdin.write('{"project_id":')
+stdin_process.stdin.flush()
+time.sleep(0.2)
+stdin_process.send_signal(signal.SIGINT)
+stdin_process.wait(timeout=10)
+assert stdin_process.stdout is not None
+assert stdin_process.stderr is not None
+stdin_stdout = stdin_process.stdout.read()
+stdin_stderr = stdin_process.stderr.read()
+stdin_process.stdin.close()
+assert stdin_process.returncode == 130, (
+    f"stdin cancel exit={stdin_process.returncode}, stderr={stdin_stderr}"
+)
+assert stdin_stdout == "", f"stdin cancel stdout must be empty: {stdin_stdout}"
+stdin_cancelled = json.loads(stdin_stderr)
+assert stdin_cancelled["error"]["code"] == "cancelled"
 
 print("CLI contract checks passed")
 PY
