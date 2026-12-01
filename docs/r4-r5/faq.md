@@ -62,6 +62,18 @@ Kshift 使用项目角色、用户 GitHub repository permission 和 App installa
 
 GitHub 原文和投影会保留最后成功时间并显示 freshness。连接失效、权限撤销或对账失败分别进入 `unauthorized`、`stale` 或 `error`，不会把旧数据伪装成 fresh。完整对账未完成时也不会删除未扫描对象。
 
+## 右侧 Peek 和 GitHub 原文窗口有什么区别？
+
+右侧 Peek 展示 Kshift 加工后的项目上下文、关系和下一步动作。独立原文窗口只展示 GitHub body、comments 和来源元数据；Kshift context 放在单独侧栏并标记“不是 GitHub 原文”。两者不能把 summary 或 AI 结论混进原文。
+
+## 同一 Issue 可以打开多个原文窗口吗？
+
+可以。macOS 默认按 source identity 聚焦已有窗口；`⌘⇧O` 或“复制窗口”会显式创建第二个实例。不同项目、不同 Issue/PR/Discussion 可以同时打开。关闭窗口不会改变项目 Tab、筛选、滚动或 Peek 状态。
+
+## 原文显示 stale 或 unauthorized 时还能看吗？
+
+`stale` 可以显示最后一次成功 projection，但必须显示最后同步时间，不能当作当前事实。`unauthorized`、`permission_unverified` 和 `deleted` 会隐藏 GitHub-derived body/comments；需要重新授权、请求仓库权限或到 GitHub 核对对象状态。
+
 ## 如何启用 GitHub 写入？
 
 必须同时设置 `KSHIFT_GITHUB_ENABLED=true` 和 `KSHIFT_GITHUB_WRITE_ENABLED=true`，并确保 Kshift 用户、GitHub App installation 和用户 GitHub 授权都有目标 repository 的写权限。只设置写入开关会在启动时被拒绝；UI 入口仍由后续 UI 集成 Issue 提供。

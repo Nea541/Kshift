@@ -139,7 +139,7 @@ flowchart TB
 - `UI-WORK-006`：Table 必须支持列配置、保存视图、批量选择、筛选、排序和稳定排序提示；保存视图必须按项目持久化。
 - `UI-WORK-007`：Timeline 必须显示父项/子项跨度、自然日期网格与 Today 标记；缺日期事项仍以行存在，不得伪造日期。
 - `UI-WORK-008`：选择行必须打开右侧 Peek；Peek 关闭后不得重置筛选、分组、排序或滚动位置。Peek 只显示 Kshift 加工后的事项摘要、关系、进度、来源和 freshness。
-- `UI-WORK-009`：Peek 必须提供稳定的 Source Reader callback/环境接口，但不得自行请求或渲染 provider 原文。原始正文、评论和 Source Reader 由后续独立入口交付。
+- `UI-WORK-009`：Peek 必须通过稳定 `KshiftOpenSourceRequest` 环境 callback 移交 provider identity，不得自行请求或渲染 provider 原文。Source Reader 消费该 request 并打开独立原文窗口/sheet。
 - `UI-WORK-010`：Compact 宽度必须使用层级卡片 List，不得横向压缩完整 Table；Table 布局在 compact 宽度必须明确回退到卡片 List。
 - `UI-WORK-011`：Work List 的键盘选择、展开/折叠、Peek 关闭和无障碍标签必须覆盖层级、状态、来源、父子进度、逾期和 stale 信息。
 
@@ -235,6 +235,15 @@ flowchart TB
 - `UI-PPL-038`：Compact `NavigationStack` 不承载 toolbar items 时，必须使用 `.toolbarVisibility(.hidden, for: .automatic)` 隐藏空 navigation bar。Project title 必须直接位于 status bar 下方。System search 必须保留在 bottom toolbar 并保持可用。
 - `UI-PPL-039`：Compact PeopleSchedule 的纵向人员列表末尾必须保留不小于 floating add button 直径加两倍外边距（`FloatingAddButtonMetrics.clearance`，当前 88pt）的底部 inset。滚动到底部时，最后一张人员卡片必须完整位于 floating add button 上方并保持可交互；标准字号、Accessibility XXXL 和 Dark Mode 均适用。Floating add button 的 48pt 视觉尺寸和 44pt 最小触控目标不变。
 
+### 7.2 GitHub 原文 Source Reader
+
+- `UI-SRC-001`：macOS Source Reader 必须使用应用级 modeless `WindowGroup`；同一 source 默认聚焦已有窗口，不同 source 可同时打开多个窗口，显式复制必须创建独立实例。iOS compact 使用 full-screen sheet。
+- `UI-SRC-002`：原文正文、comments、作者、来源时间和深链属于 GitHub source 区；Kshift project、binding、permission、freshness 和本地 identity 必须放在明确标注“不是 GitHub 原文”的独立 context 区，禁止在原文区注入 summary、AI 结论、进度或关系推断。
+- `UI-SRC-003`：Body 必须先于 comments 展示；comments 按 provider position 稳定排序并按 comment identity 去重。分页加载后继续维持 provider order，不得按客户端到达顺序重排。
+- `UI-SRC-004`：fresh、backfilling、stale、unauthorized、deleted、error 和 disabled 必须有显式状态。unauthorized 与 deleted 必须隐藏 GitHub-derived body/comments；stale/error 可显示最后成功 projection，但必须标记最后同步时间且不得显示为 fresh。
+- `UI-SRC-005`：关闭 macOS 原文窗口不得改变项目 Tab、筛选、滚动或 Peek；关闭 iOS full-screen sheet 后必须恢复原项目上下文。原文窗口不得承担项目切换、任务编辑、评论或 Merge。
+- `UI-SRC-006`：键盘路径必须提供 `⌘O` 打开/聚焦当前 source、`⌘⇧O` 显式复制、`Esc` 关闭当前 macOS 原文窗口；Window menu 必须能管理和恢复 modeless windows。
+
 ## 8. 关联合同
 
 UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snapshot/event 和稳定错误。
@@ -250,6 +259,7 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 - Swift 测试：`swift test`
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`
 - 人员排期证据：[People Schedule Evidence](../evidence/people-schedule/README.md)
+- GitHub Source Reader 证据：[Source Reader Evidence](../evidence/source-reader/README.md)
 - macOS/iOS live P0 E2E：`make live-ui-e2e`
 - 无障碍证据：[Accessibility Evidence](../evidence/accessibility/README.md)
 - 迁移来源：[ADR-0002](../adr/0002-macos-ios-first.md)、[ADR-0003](../adr/0003-native-liquid-glass-boundary.md)、[ADR-0009](../adr/0009-single-day-plan-ui.md)

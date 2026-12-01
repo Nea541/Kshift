@@ -2787,6 +2787,122 @@
       }
     },
     {
+      "id": "github.source.get",
+      "since": 1,
+      "summary": "Read one paginated raw GitHub source document and comments",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "object_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comment_page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "comment_page_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "object",
+          "body_markdown",
+          "body_is_truncated",
+          "comments",
+          "permission"
+        ],
+        "properties": {
+          "object": {
+            "type": "object"
+          },
+          "body_markdown": {
+            "type": "string"
+          },
+          "body_is_truncated": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "array"
+          },
+          "next_comment_page_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permission": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "not_found": "refresh_source",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "forbidden",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetGitHubSourceDocument"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": null
+        },
+        "client": {
+          "method": "get_github_source_document"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_github_source_document"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
       "id": "mindmap.get",
       "since": 1,
       "summary": "Read the revision-pinned task graph as a bounded mind-map projection",

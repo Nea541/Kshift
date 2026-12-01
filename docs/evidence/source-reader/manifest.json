@@ -1,0 +1,49 @@
+{
+  "issue": 229,
+  "captured_at": "2026-12-02",
+  "macos": "27.2",
+  "ios": "27.0 Simulator iPhone 18 Pro",
+  "fixtures": "KshiftSourceReaderDemo deterministic fixture via DemoSourceReaderBoundary",
+  "files": [
+    {
+      "path": "ios-source-reader-sheet-closed.png",
+      "sha256": "acfdddbf883adb74e474061bdc03d2feaf021f107aae7ea46d29741c1749ecff",
+      "bytes": 476126
+    },
+    {
+      "path": "ios-source-reader-sheet.png",
+      "sha256": "f603a1a7ca8d7daf1be1974338442ecab507b4f6fbbb48a9a253adb288f7dbb8",
+      "bytes": 338864
+    },
+    {
+      "path": "macos-different-project-pr.png",
+      "sha256": "30c59b8ba7ca4f108bd2de947279f51290a0f52996350530ed5f1194cd08708b",
+      "bytes": 545459
+    },
+    {
+      "path": "macos-multi-discussion-a.png",
+      "sha256": "6739d08b880f8c69f473d19558da7a87dc1c8305b0aa8e718d29d424fb8204d0",
+      "bytes": 610814
+    },
+    {
+      "path": "macos-multi-discussion-b.png",
+      "sha256": "6739d08b880f8c69f473d19558da7a87dc1c8305b0aa8e718d29d424fb8204d0",
+      "bytes": 610814
+    },
+    {
+      "path": "macos-multiwindow-contact-sheet.png",
+      "sha256": "53cca822eaaf1309f7fcafaeefc74b975f7c58dc692d1c99bc7e2f6b3695d9d9",
+      "bytes": 372014
+    },
+    {
+      "path": "macos-single-window.png",
+      "sha256": "6739d08b880f8c69f473d19558da7a87dc1c8305b0aa8e718d29d424fb8204d0",
+      "bytes": 610814
+    },
+    {
+      "path": "macos-stale-issue.png",
+      "sha256": "e06c7be69b6946964181a1cae63753ce05daba8998e4c2bafa28b5c156b9542c",
+      "bytes": 558168
+    }
+  ]
+}

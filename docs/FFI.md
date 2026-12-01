@@ -27,6 +27,7 @@ description: 说明 Kshift C ABI 的函数、所有权、Swift 加载规则和�
 | `kshift_client_get_plan_depth_snapshot` | 返回 R3 snapshot 和 server role JSON |
 | `kshift_client_execute_plan_depth_command` | 执行 R3 status 或 rollback command JSON |
 | `kshift_client_get_plan_depth_report` | 返回绑定 source revision 的报告 JSON |
+| `kshift_client_get_github_source_document` | 返回有界 GitHub 原文、分页 comments、permission 和 freshness JSON |
 | `kshift_client_watch_project` / `kshift_subscription_next` | 创建和轮询事件订阅 |
 | `kshift_cancel_token_*` | 创建、取消和释放 cancel token |
 | `kshift_last_error_json` | 返回当前线程的最后错误 |

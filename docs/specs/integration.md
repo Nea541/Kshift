@@ -159,6 +159,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - #229 消费原文 Source Reader、原始正文与派生显示分区、freshness 和深链契约。
 - #230 消费受控写入、权限交集、幂等、未知结果和审计契约。
 - #231 执行端到端验收，并证明未把 summary 冒充原文。
+- Source Reader 实现与窗口/状态证据：[#229 Source Reader Evidence](../evidence/source-reader/README.md)。
 - 合同和检查：`python3 scripts/check_spec_governance.py`、`python3 scripts/check_docs.py`、`./scripts/check-r0.sh`。
 - 决策证据：[GitHub Integration Decision Evidence](../evidence/github-integration-boundaries.md)。
 

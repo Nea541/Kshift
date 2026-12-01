@@ -100,6 +100,26 @@
       ]
     },
     {
+      "id": "swiftui.github.source.get",
+      "platform": "shared-swiftui",
+      "capability": "github.source.get",
+      "surface": "Modeless GitHub Source Reader and compact full-screen reader",
+      "source": "Sources/KshiftUI/SourceReader/SourceReaderViewModel.swift",
+      "markers": [
+        "boundary.loadSourceDocument("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "client.githubSourceDocument("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_get_github_source_document"
+        }
+      ]
+    },
+    {
       "id": "swiftui.plan.report",
       "platform": "shared-swiftui",
       "capability": "plan.report",

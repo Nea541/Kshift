@@ -7,7 +7,12 @@ import KshiftPresentation
 /// The shared UI only sees `KshiftClientProtocol`. This type keeps the
 /// protobuf and transport details below the Swift package boundary and maps
 /// the FFI JSON projection into the presentation models used by the planner.
-public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @unchecked Sendable {
+public final class RustClient:
+    KshiftClientProtocol,
+    KshiftPlanDepthBoundary,
+    KshiftSourceReaderBoundary,
+    @unchecked Sendable
+{
     public let actorID: String
 
     private let clientID: String
@@ -123,6 +128,32 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                 deadlineMilliseconds: self.deadlineMilliseconds
             )
             return try Self.decodeSnapshot(data)
+        }.value
+    }
+
+    public func loadSourceDocument(
+        identity: SourceReaderIdentity,
+        commentPageToken: String?,
+        commentPageSize: UInt32
+    ) async throws -> SourceReaderPage {
+        let client = try requireClient()
+        return try await Task.detached {
+            do {
+                let data = try client.githubSourceDocument(
+                    projectID: identity.project.projectID,
+                    objectID: identity.objectID,
+                    commentPageSize: commentPageSize,
+                    commentPageToken: commentPageToken,
+                    deadlineMilliseconds: self.deadlineMilliseconds
+                )
+                return try JSONDecoder().decode(SourceReaderPage.self, from: data)
+            } catch let error as KshiftCFFIError {
+                throw Self.sourceReaderError(from: error)
+            } catch let error as SourceReaderError {
+                throw error
+            } catch {
+                throw SourceReaderError.invalidResponse(error.localizedDescription)
+            }
         }.value
     }
 
@@ -270,6 +301,23 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                 taskID: error.entityID
             )
         )
+    }
+
+    private static func sourceReaderError(from error: KshiftCFFIError) -> SourceReaderError {
+        switch error.status {
+        case KshiftFFIStatus.unauthenticated:
+            .unauthorized("GitHub 用户授权已失效，请重新授权。")
+        case KshiftFFIStatus.permissionDenied:
+            .permissionDenied("没有读取该 GitHub 原文的权限。")
+        case KshiftFFIStatus.notFound:
+            .notFound("GitHub 原文不存在，可能已被删除。")
+        case KshiftFFIStatus.unavailable, KshiftFFIStatus.deadlineExceeded, KshiftFFIStatus.resourceExhausted:
+            .unavailable(error.message)
+        case KshiftFFIStatus.protocolError:
+            .invalidResponse(error.message)
+        default:
+            .transport(error.message)
+        }
     }
 
     private static func affectedTaskIDs(for command: TaskCommand) -> [String] {
