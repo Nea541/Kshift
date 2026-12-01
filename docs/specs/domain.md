@@ -3,7 +3,7 @@ slug: /specs/domain
 title: KS-DOMAIN Kshift 任务领域规范
 type: standard
 status: active
-updated: "2026-11-27"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 项目
@@ -91,7 +91,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `FR-CON-004`：客户端禁止自动合并任务内容。
 - `FR-CON-005`：客户端禁止自动覆盖冲突。
 - `FR-CON-006`：UI 必须允许用户刷新或重新提交。
-- `FR-CON-007`：成功命令必须保持幂等。相同 `(client_id, command_id)` 返回同一结果。
+- `FR-CON-007`：成功命令必须保持幂等；按 `SYNC-016` 和[协议幂等规则](../contracts/protocol-v0.1.md#42-幂等)区分成功重放与首次提交。
 
 ## 6.1 R3 计划深度
 
@@ -113,14 +113,17 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `FR-R3-016`：回退记录必须保存 `restored_from_revision` 和恢复内容 SHA-256。
 - `FR-R3-017`：报告必须固定一个 `source_revision`。
 - `FR-R3-018`：工作报告、统计、打印和 PNG 导出必须读取同一个 report snapshot。
-- `FR-R3-019`：任务改期必须使用 typed `RescheduleTask` command。命令必须携带 task ID、expected entity version、新的 `starts_on` / `due_on`、原因和 request ID。
+- `FR-R3-019`：旧单任务改期必须使用 typed `RescheduleTask` command。命令必须携带 task ID、expected entity version、新的 `starts_on` / `due_on`、原因和 request ID。 显式联动使用 `FR-R3-026` / `FR-R3-027` 的独立 typed 命令。
 - `FR-R3-020`：只有 `starts_on` 或 `due_on` 实际变化时才允许生成 append-only reschedule event。事件必须保存 previous/new dates、`delay_days`、`was_overdue_at_change`、reason、actor、occurred_at 和 revision。
 - `FR-R3-021`：原始计划基线由最早 retained reschedule event 的 previous dates 确定，不得被后续改期覆盖。当前计划始终是任务当前的 `starts_on` / `due_on`。
 - `FR-R3-022`：`delay_days` 必须按自然日计算，等于 `new due_on - previous due_on` 的正数；截止日期提前或只改变开始日期时不得伪造负数延期。
 - `FR-R3-023`：`was_overdue_at_change` 必须由服务端按项目时区计算。旧 `due_on` 已早于改期日且任务未完成时为 true。阻塞状态本身不得使该字段为 true。
-- `FR-R3-024`：改期任务更新、reschedule event、任务版本递增、项目 revision 和审计记录必须在同一事务内提交。任一版本或 revision 过期时整次改期拒绝。
+- `FR-R3-024`：改期任务更新、reschedule event、任务版本递增、项目 revision 和审计记录必须在同一事务内提交。首次提交时任一版本或 revision 过期则整次改期拒绝；成功重放按 `FR-CON-007` 处理。
 - `FR-R3-025`：改期历史只能追加。回退必须恢复目标 revision 的完整 reschedule 链，不得删除已有 retained history。
-- `FR-R3-026`：当前产品尚未实现子任务联动。首版改期只作用于被选中的任务，禁止自动改写父任务、子任务或依赖任务的日期。
+- `FR-R3-026`：默认改期只作用于被选中的任务。联动必须选择独立的显式命令并确认服务端预览。仅允许根任务的起止日期以相同、非零的有符号自然日数整体平移（项目时区；不按 24 小时换算）；单独拉长或缩短仍走单任务改期。沿同项目父子树遍历所有层级，平移根任务及所有未完成后代，保持各自的含首尾自然日工期。已完成后代本身不改，但仍检查其后代；不沿祖先或依赖边改写，不跨项目。最多改变 **50 个任务（含根）**，并受 [协议大小限制](../contracts/protocol-v0.1.md#8-大小限制) 约束；不得截断或拆批提交。
+- `FR-R3-027`：联动预览只读，必须返回固定 revision 下的受影响任务集合、各任务预期版本及起止日期前后差异。首次提交时服务端以同一授权和权威状态验证项目、根任务、预览 revision、受影响集合和全部实体版本。缺失/无效日期、平移越界、零位移、非等量平移、项目归属不符、权限不足、超限或前置条件变化，均整笔拒绝；不得悄悄跳过或退回单任务提交。冲突后须刷新并重新预览/确认。成功时每个实际变化任务恰好追加一条 `FR-R3-020` 事件并递增一次实体版本；整个命令只产生一个新项目 revision，符合 `FR-R3-024` / `FR-R3-025` 与 `SYNC-016`。
+- `FR-R3-028`：延期预测是只读的自然日关键路径下界，不是实际延期或完成承诺。以固定 `source_revision` 的同项目任务图和项目时区中的 `as_of_date` 计算；未完成任务最早开始为当前 `starts_on`、`as_of_date` 及所有直接前置任务完成日次日的最大值。已完成的前置使用可信 `completed_at` 在项目时区的真实完成日；未完成的前置递归使用其预测完成日。完成后的非状态编辑不得改变真实完成日。预测完成日为最早开始加上当前起止日期的含首尾自然日工期减一天；预计延期为预测完成日与当前 `due_on` 的非负日差。已完成任务不显示预测。不得假定进度百分比、剩余工时、人力或工作日历。
+- `FR-R3-029`：预测结果必须携带 `source_revision`、`as_of_date`、算法版本及可解释依据（决定下界的日期或前置任务）。预测只使用权威起止日期和真实完成记录，不得使用投影中以 `planned_on` 补全的起止日期，或以 `updated_at` 推定完成时间。起止日期或真实完成时间缺失、不可信或无效、前置无法解析或预测、依赖成环、日期越界或计算超出预算时，受影响任务返回“未知”及原因，不填零、不猜日期；未受影响且输入完整的任务仍可给出结果。预测不得修改任务、历史、事实 `delay_days`、项目 revision 或 outbox；项目自然日变化后须按新的 `as_of_date` 计算。
 
 ## 7. 历史与审计
 

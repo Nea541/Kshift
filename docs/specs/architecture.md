@@ -3,7 +3,7 @@ slug: /specs/architecture
 title: KS-ARCH Kshift 架构与同步规范
 type: standard
 status: active
-updated: "2026-11-26"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 架构
@@ -69,7 +69,7 @@ flowchart LR
 - `ARC-013`：所有适配器必须保留 command/request ID、trace ID、deadline、取消信号、项目 revision 和实体版本，并返回结构化业务错误及恢复线索。
 - `ARC-014`：跨适配器验收必须覆盖成功、幂等重放、revision 冲突、实体冲突、权限拒绝、取消和错误映射；同一语义不得因入口不同而改变。
 - `ARC-015`：Core API 先作为 `kshift-server` 内的 shell 无关应用服务模块；是否需要独立 crate 由后续评审决定。现有 `kshift-core` 继续承载 R3 共享投影和内存参考 store，不得成为生产写入路径，也不得被提升为第二套业务内核。
-- `ARC-016`：MCP 首版必须是只读 adapter。不得注册 MCP 写工具；开放任何 MCP 写能力前必须建立新的 Research、更新本 Spec 并增加人工确认与审计合同。
+- `ARC-016`：MCP 必须保持只读（包括 v0.3.0）。不得注册写入或待提交提案工具，不得通过读工具产生业务写入。未来如开放写入工作流，只允许 S3 边界：MCP 可经共享 client 请求只读预览或生成待确认命令，不持有提交权限；只有经授权的 GUI 会话在用户查看差异并显式确认后才能提交。Core 必须在提交时重新鉴权并校验 revision、实体版本和命令内容；提案 ID 或客户端自报确认不是授权。启用前必须另建 Research，批准并合并 Spec 与人工确认、权限隔离、幂等、失效和审计合同。
 - `ARC-017`：MCP 默认输出必须是紧凑摘要或分页结果，不得返回完整 project snapshot。列表、搜索和导图节点必须有明确上限。
 
 ## 3. Rust workspace
@@ -147,6 +147,8 @@ sequenceDiagram
 - `SYNC-013`：慢消费者超过有界 channel 时必须断开，并要求重新 snapshot。
 - `SYNC-014`：R3 snapshot、command 和 report 使用专用 typed RPC；Swift host 只读取 FFI JSON projection。
 - `SYNC-015`：R3 plan snapshot revision 必须等于项目 revision；不一致时拒绝 R3 写入。
+- `SYNC-016`：普通任务命令与 R3 命令必须由唯一 Core Runtime 协调同一权威提交。两入口交替写入时，共享任务的 ID、起止日期、状态和实体版本必须在同一已提交项目 revision 下从两种读投影一致可见；各投影可有专属字段，但不得维护第二套任务事实。业务变更、改期历史（若有）与 `SYNC-001` / `SYNC-002` 的审计、幂等结果和 outbox 不得分开提交；不得只推进 revision 再异步补内容。服务端必须在同一权威提交内记录幂等键与 actor、project 及规范化命令内容的绑定；跨入口的重试与键冲突按[协议幂等规则](../contracts/protocol-v0.1.md#42-幂等)处理。
+- `SYNC-017`：v0.3.0 发布必须在真实 server 上证明 GUI 改期（单任务及显式联动）后，独立 MCP 进程通过共享 client 读取同一项目的已提交 revision **及共享任务内容**（日期、状态、实体版本）。只对比 revision 或使用 mock/进程内 MCP 不通过；还须证明过期编辑没有部分写入、普通/R3 交替写不丢内容，且 watch 断线后可按既有规则回放或重建到一致快照。
 
 ## 6. 客户端缓存
 
