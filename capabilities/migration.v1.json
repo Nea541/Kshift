@@ -6,7 +6,7 @@
     {
       "capability": "event.watch",
       "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "next_step": "Route WatchProjectChanges through a shell-neutral Core API read boundary while preserving snapshot reset and reconnect semantics.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },

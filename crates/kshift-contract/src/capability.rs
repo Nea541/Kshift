@@ -144,6 +144,9 @@ pub struct Capability {
     pub exposure: CapabilityExposure,
     /// Implementation bindings.
     pub bindings: CapabilityBindings,
+    /// Optional adapter-specific JSON Schema overrides.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub adapter_schemas: BTreeMap<String, Value>,
 }
 
 /// Canonical capability catalog document.
@@ -155,6 +158,24 @@ pub struct CapabilityCatalog {
     pub catalog_version: u64,
     /// Sorted capability descriptors.
     pub capabilities: Vec<Capability>,
+}
+
+impl Capability {
+    /// Return an adapter-specific input schema when one is declared.
+    pub fn input_schema_for(&self, surface: &str) -> &Value {
+        self.adapter_schemas
+            .get(surface)
+            .and_then(|schemas| schemas.get("input_schema"))
+            .unwrap_or(&self.input_schema)
+    }
+
+    /// Return an adapter-specific output schema when one is declared.
+    pub fn output_schema_for(&self, surface: &str) -> &Value {
+        self.adapter_schemas
+            .get(surface)
+            .and_then(|schemas| schemas.get("output_schema"))
+            .unwrap_or(&self.output_schema)
+    }
 }
 
 impl CapabilityCatalog {

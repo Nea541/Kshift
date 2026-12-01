@@ -28,25 +28,123 @@
         "additionalProperties": false
       },
       "output_schema": {
-        "type": "object",
-        "required": [
-          "project_id",
-          "revision",
-          "event"
-        ],
-        "properties": {
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "snapshot"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
           },
-          "revision": {
-            "type": "integer"
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "change"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
           },
-          "event": {
-            "type": "object"
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "reset_required"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "current_revision",
+                  "minimum_retained_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "current_revision": {
+                    "type": "integer"
+                  },
+                  "minimum_retained_revision": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "reconnecting"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "attempt",
+                  "retry_in_ms"
+                ],
+                "properties": {
+                  "attempt": {
+                    "type": "integer"
+                  },
+                  "retry_in_ms": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "error"
+              },
+              "value": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
           }
-        },
-        "additionalProperties": true
+        ]
       },
       "errors": [
         "invalid_argument",
@@ -132,7 +230,10 @@
         "required": [
           "project_id",
           "revision",
+          "generated_at",
           "nodes",
+          "edges",
+          "total_nodes",
           "truncated"
         ],
         "properties": {
@@ -141,13 +242,22 @@
             "format": "uuid"
           },
           "revision": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
           },
           "nodes": {
             "type": "array"
           },
           "edges": {
             "type": "array"
+          },
+          "total_nodes": {
+            "type": "integer",
+            "minimum": 0
           },
           "truncated": {
             "type": "boolean"
@@ -241,11 +351,15 @@
       "output_schema": {
         "type": "object",
         "required": [
-          "report"
+          "report",
+          "html"
         ],
         "properties": {
           "report": {
             "type": "object"
+          },
+          "html": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -314,9 +428,8 @@
         "required": [
           "request_id",
           "project_id",
-          "expected_project_revision",
-          "target_revision",
-          "reason"
+          "expected_revision",
+          "command"
         ],
         "properties": {
           "request_id": {
@@ -327,16 +440,39 @@
             "type": "string",
             "format": "uuid"
           },
-          "expected_project_revision": {
+          "expected_revision": {
             "type": "integer",
             "minimum": 1
           },
-          "target_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "reason": {
-            "type": "string"
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "rollback"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "target_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "target_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -521,12 +657,8 @@
         "required": [
           "request_id",
           "project_id",
-          "expected_project_revision",
-          "task_id",
-          "expected_entity_version",
-          "starts_on",
-          "due_on",
-          "reason"
+          "expected_revision",
+          "command"
         ],
         "properties": {
           "request_id": {
@@ -537,28 +669,54 @@
             "type": "string",
             "format": "uuid"
           },
-          "expected_project_revision": {
+          "expected_revision": {
             "type": "integer",
             "minimum": 1
           },
-          "task_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "expected_entity_version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "starts_on": {
-            "type": "string",
-            "format": "date"
-          },
-          "due_on": {
-            "type": "string",
-            "format": "date"
-          },
-          "reason": {
-            "type": "string"
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "reschedule_task"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "task_id",
+                  "expected_version",
+                  "starts_on",
+                  "due_on",
+                  "reason"
+                ],
+                "properties": {
+                  "task_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "starts_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "due_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -654,10 +812,8 @@
         "required": [
           "request_id",
           "project_id",
-          "expected_project_revision",
-          "task_id",
-          "status",
-          "expected_entity_version"
+          "expected_revision",
+          "command"
         ],
         "properties": {
           "request_id": {
@@ -668,20 +824,44 @@
             "type": "string",
             "format": "uuid"
           },
-          "expected_project_revision": {
+          "expected_revision": {
             "type": "integer",
             "minimum": 1
           },
-          "task_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string"
-          },
-          "expected_entity_version": {
-            "type": "integer",
-            "minimum": 1
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "set_task_status"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "task_id",
+                  "status",
+                  "expected_version"
+                ],
+                "properties": {
+                  "task_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -778,19 +958,33 @@
         "additionalProperties": false
       },
       "output_schema": {
-        "type": "object",
-        "required": [
-          "projects"
-        ],
-        "properties": {
-          "projects": {
-            "type": "array",
-            "items": {
-              "type": "object"
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "time_zone",
+            "current_revision"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            },
+            "time_zone": {
+              "type": "string"
+            },
+            "current_revision": {
+              "type": "integer",
+              "minimum": 1
             }
-          }
-        },
-        "additionalProperties": false
+          },
+          "additionalProperties": false
+        }
       },
       "errors": [
         "invalid_argument",
@@ -837,6 +1031,57 @@
         },
         "mcp_tool": "list_projects",
         "cli_dispatch": "project.list"
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "projects",
+              "total",
+              "truncated"
+            ],
+            "properties": {
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "time_zone",
+                    "current_revision"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "time_zone": {
+                      "type": "string"
+                    },
+                    "current_revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     },
     {
@@ -862,29 +1107,69 @@
       "output_schema": {
         "type": "object",
         "required": [
-          "project_id",
+          "project",
           "revision",
-          "task_count"
+          "generated_at",
+          "member_count",
+          "task_count",
+          "status_counts",
+          "priority_counts"
         ],
         "properties": {
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
+          "project": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "time_zone",
+              "current_revision"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "time_zone": {
+                "type": "string"
+              },
+              "current_revision": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": true
           },
           "revision": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
           },
-          "task_count": {
-            "type": "integer"
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
           },
           "member_count": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0
           },
-          "audit_count": {
-            "type": "integer"
+          "task_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "priority_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "additionalProperties": false
@@ -1172,6 +1457,7 @@
         "required": [
           "project_id",
           "revision",
+          "query",
           "tasks",
           "total_matches",
           "truncated"
@@ -1182,16 +1468,21 @@
             "format": "uuid"
           },
           "revision": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
           },
           "query": {
             "type": "string"
           },
           "tasks": {
-            "type": "array"
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           },
           "total_matches": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0
           },
           "truncated": {
             "type": "boolean"
@@ -1379,7 +1670,7 @@
         "type": "object",
         "required": [
           "command_id",
-          "project_revision",
+          "revision",
           "event"
         ],
         "properties": {
@@ -1387,7 +1678,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "project_revision": {
+          "revision": {
             "type": "integer",
             "minimum": 1
           },
@@ -1455,6 +1746,168 @@
         },
         "mcp_tool": null,
         "cli_dispatch": "task.update"
+      },
+      "adapter_schemas": {
+        "ffi": {
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "project_id",
+              "command"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_project_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "command": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "update_task"
+                  },
+                  "value": {
+                    "type": "object",
+                    "required": [
+                      "task_id",
+                      "expected_entity_version"
+                    ],
+                    "properties": {
+                      "task_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "expected_entity_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "description_markdown": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "priority": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assignee_ids": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "planned_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "starts_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "due_on": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "tags": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "parent_task_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dependency_task_ids": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "command_id",
+              "revision",
+              "event"
+            ],
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "event": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     }
   ]

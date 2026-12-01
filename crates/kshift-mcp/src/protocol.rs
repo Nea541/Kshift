@@ -352,7 +352,7 @@ fn tool_definitions() -> Vec<Value> {
             json!({
                 "name": tool_name,
                 "description": capability.summary,
-                "inputSchema": capability.input_schema
+                "inputSchema": capability.input_schema_for("mcp")
             })
         })
         .collect()

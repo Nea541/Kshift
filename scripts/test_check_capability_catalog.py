@@ -21,31 +21,37 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.base = MODULE.load_catalog()
-        cls.rpc_names, cls.command_variants = MODULE.proto_bindings()
+        cls.rpc_names, cls.rpc_variants = MODULE.proto_bindings()
         cls.core_methods = MODULE.core_api_methods()
-        cls.ffi_names = MODULE.ffi_symbols()
+        cls.ffi_names = MODULE.ffi_exports()
+        cls.ffi_header_names = MODULE.ffi_header_symbols()
+        cls.mcp_dispatch_names = MODULE.mcp_dispatch_tools()
         cls.migration = MODULE.json.loads(MODULE.MIGRATION_PATH.read_text())
         cls.ui_exceptions = MODULE.json.loads(MODULE.UI_EXCEPTIONS_PATH.read_text())
+        cls.fixture_manifest = MODULE.json.loads(MODULE.FIXTURE_MANIFEST_PATH.read_text())
 
     def validate(self, catalog: dict) -> None:
         MODULE.validate_catalog(
             catalog,
             rpc_names=self.rpc_names,
-            command_variants=self.command_variants,
+            rpc_variants=self.rpc_variants,
             core_methods=self.core_methods,
             ffi_names=self.ffi_names,
+            ffi_header_names=self.ffi_header_names,
+            mcp_dispatch_names=self.mcp_dispatch_names,
         )
 
     def capability(self, catalog: dict, cap_id: str) -> dict:
         return next(item for item in catalog["capabilities"] if item["id"] == cap_id)
 
-    def test_base_catalog_is_valid(self) -> None:
+    def test_base_catalog_and_fixtures_are_valid(self) -> None:
         self.validate(copy.deepcopy(self.base))
         MODULE.validate_auxiliary_files(
             copy.deepcopy(self.base),
             copy.deepcopy(self.migration),
             copy.deepcopy(self.ui_exceptions),
         )
+        MODULE.validate_fixtures(copy.deepcopy(self.base), copy.deepcopy(self.fixture_manifest))
 
     def test_duplicate_id_fails(self) -> None:
         catalog = copy.deepcopy(self.base)
@@ -59,10 +65,18 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "unknown gRPC RPC"):
             self.validate(catalog)
 
-    def test_unknown_command_variant_fails(self) -> None:
+    def test_variant_must_belong_to_bound_rpc(self) -> None:
         catalog = copy.deepcopy(self.base)
-        self.capability(catalog, "task.update")["bindings"]["command_variant"] = "unknown_command"
-        with self.assertRaisesRegex(MODULE.ValidationError, "unknown command variant"):
+        update = self.capability(catalog, "task.update")
+        update["bindings"]["grpc"]["rpc"] = "ListProjects"
+        with self.assertRaisesRegex(MODULE.ValidationError, "does not carry command variant"):
+            self.validate(catalog)
+
+    def test_unexpected_variant_on_non_command_rpc_fails(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        project_list = self.capability(catalog, "project.list")
+        project_list["bindings"]["command_variant"] = "update_task"
+        with self.assertRaisesRegex(MODULE.ValidationError, "does not carry command variants"):
             self.validate(catalog)
 
     def test_unknown_core_method_fails(self) -> None:
@@ -71,10 +85,34 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "unknown Core API method"):
             self.validate(catalog)
 
+    def test_active_core_exposure_requires_binding(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["core_api"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "active Core exposure needs a method"):
+            self.validate(catalog)
+
+    def test_core_command_must_match_variant(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "task.update")["bindings"]["core_api"]["command"] = "typo"
+        with self.assertRaisesRegex(MODULE.ValidationError, "Core command binding must match"):
+            self.validate(catalog)
+
     def test_unknown_ffi_symbol_fails(self) -> None:
         catalog = copy.deepcopy(self.base)
         self.capability(catalog, "project.list")["bindings"]["ffi_symbol"]["symbol"] = "missing"
-        with self.assertRaisesRegex(MODULE.ValidationError, "unknown FFI symbol"):
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown FFI export"):
+            self.validate(catalog)
+
+    def test_ffi_symbol_must_be_in_header(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["ffi_symbol"]["symbol"] = "kshift_not_in_header"
+        with self.assertRaisesRegex(MODULE.ValidationError, "unknown FFI export"):
+            self.validate(catalog)
+
+    def test_active_ffi_exposure_requires_binding(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "project.list")["bindings"]["ffi_symbol"] = None
+        with self.assertRaisesRegex(MODULE.ValidationError, "active FFI exposure needs a symbol"):
             self.validate(catalog)
 
     def test_mcp_write_exposure_fails(self) -> None:
@@ -83,6 +121,12 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         update["exposure"]["mcp"] = "active"
         update["bindings"]["mcp_tool"] = "update_task"
         with self.assertRaisesRegex(MODULE.ValidationError, "MCP must remain read-only"):
+            self.validate(catalog)
+
+    def test_mcp_tool_requires_dispatch_arm(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        self.capability(catalog, "task.get")["bindings"]["mcp_tool"] = "get_task_v2"
+        with self.assertRaisesRegex(MODULE.ValidationError, "MCP tool has no dispatch arm"):
             self.validate(catalog)
 
     def test_active_cli_requires_dispatch(self) -> None:
@@ -106,11 +150,27 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "cover every catalog capability"):
             MODULE.validate_auxiliary_files(self.base, migration, self.ui_exceptions)
 
+    def test_migration_state_must_match_catalog(self) -> None:
+        migration = copy.deepcopy(self.migration)
+        migration["items"][0]["state"] = "planned"
+        with self.assertRaisesRegex(MODULE.ValidationError, "migration state must match catalog status"):
+            MODULE.validate_auxiliary_files(self.base, migration, self.ui_exceptions)
+
+    def test_migration_review_window_is_bounded(self) -> None:
+        migration = copy.deepcopy(self.migration)
+        migration["items"][0]["review_by"] = "2099-01-01"
+        with self.assertRaisesRegex(MODULE.ValidationError, "exceeds 180 days"):
+            MODULE.validate_auxiliary_files(self.base, migration, self.ui_exceptions)
+
     def test_ui_exception_cannot_own_business_state(self) -> None:
         exceptions = copy.deepcopy(self.ui_exceptions)
         exceptions["items"].append(
             {
                 "id": "ui.business",
+                "platform": "shared-swiftui",
+                "surface": "Sources/KshiftUI",
+                "kind": "ephemeral",
+                "reason": "test",
                 "contains_business_state": True,
                 "owner": "@wyz541",
                 "verification": "tests",
@@ -118,6 +178,23 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
             }
         )
         with self.assertRaisesRegex(MODULE.ValidationError, "must not contain business state"):
+            MODULE.validate_auxiliary_files(self.base, self.migration, exceptions)
+
+    def test_ui_exception_requires_reason_and_review_window(self) -> None:
+        exceptions = copy.deepcopy(self.ui_exceptions)
+        exceptions["items"].append(
+            {
+                "id": "ui.incomplete",
+                "platform": "shared-swiftui",
+                "surface": "Sources/KshiftUI",
+                "kind": "ephemeral",
+                "contains_business_state": False,
+                "owner": "@wyz541",
+                "verification": "tests",
+                "review_by": "2099-01-01",
+            }
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "reason required"):
             MODULE.validate_auxiliary_files(self.base, self.migration, exceptions)
 
 
