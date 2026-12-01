@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""Validate UI capability mappings, platform boundaries and UI-only exceptions."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Iterable
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOG_PATH = Path("capabilities/catalog.v1.json")
+UI_MAP_PATH = Path("capabilities/ui-map.v1.json")
+UI_EXCEPTIONS_PATH = Path("capabilities/ui-exceptions.v1.json")
+ACTIVE_UI_STATES = {"active", "derived"}
+EXCEPTION_KINDS = {"ephemeral", "local_preference", "platform_system"}
+
+
+class ValidationError(ValueError):
+    """Raised when UI capability governance is inconsistent."""
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValidationError(message)
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValidationError(f"cannot read {path}: {error}") from error
+    _require(isinstance(value, dict), f"{path}: expected a JSON object")
+    return value
+
+
+def _parse_date(value: Any, path: str) -> dt.date:
+    _require(isinstance(value, str), f"{path} must be YYYY-MM-DD")
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError as error:
+        raise ValidationError(f"{path} must be YYYY-MM-DD") from error
+
+
+def _resolve_inside(root: Path, relative: str, path: str) -> Path:
+    _require(isinstance(relative, str) and relative, f"{path} must be a non-empty relative path")
+    candidate = Path(relative)
+    _require(not candidate.is_absolute(), f"{path} must be relative")
+    resolved = (root / candidate).resolve()
+    _require(
+        resolved.is_relative_to(root.resolve()),
+        f"{path} escapes repository root: {relative}",
+    )
+    return resolved
+
+
+def _is_under(path: Path, roots: Iterable[Path]) -> bool:
+    return any(path.is_relative_to(root.resolve()) for root in roots)
+
+
+def _iter_files(root: Path, suffixes: set[str]) -> Iterable[Path]:
+    if not root.exists():
+        return
+    for path in root.rglob("*"):
+        if path.is_file() and path.suffix in suffixes:
+            yield path
+
+
+def _cargo_dependency_names(path: Path) -> set[str]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise ValidationError(f"cannot read {path}: {error}") from error
+    names: set[str] = set()
+    section = ""
+    dependency_pattern = re.compile(r"^([A-Za-z0-9_-]+)\s*=")
+    for raw_line in lines:
+        line = raw_line.split("#", 1)[0].strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line.strip("[]").strip()
+            continue
+        if not section.endswith("dependencies"):
+            continue
+        match = dependency_pattern.match(line)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
+def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    platforms = ui_map.get("platforms")
+    _require(isinstance(platforms, list) and platforms, "ui-map.platforms must be non-empty")
+    by_id: dict[str, dict[str, Any]] = {}
+    for index, platform in enumerate(platforms):
+        _require(isinstance(platform, dict), f"ui-map.platforms[{index}] must be an object")
+        platform_id = platform.get("id")
+        _require(isinstance(platform_id, str) and platform_id, "platform id required")
+        _require(platform_id not in by_id, f"duplicate UI platform {platform_id}")
+        targets = platform.get("targets")
+        _require(isinstance(targets, list) and targets, f"{platform_id}: targets required")
+        _require(all(isinstance(item, str) and item for item in targets), f"{platform_id}: invalid target")
+        roots = platform.get("roots")
+        _require(isinstance(roots, list) and roots, f"{platform_id}: roots required")
+        resolved_roots = [
+            _resolve_inside(root, item, f"{platform_id}.roots[{root_index}]")
+            for root_index, item in enumerate(roots)
+        ]
+        for resolved in resolved_roots:
+            _require(resolved.exists(), f"{platform_id}: missing UI root {resolved.relative_to(root)}")
+        platform["_resolved_roots"] = resolved_roots
+        by_id[platform_id] = platform
+    return by_id
+
+
+def validate_platform_dependencies(
+    root: Path, platforms: dict[str, dict[str, Any]]
+) -> None:
+    for platform_id, platform in platforms.items():
+        roots = platform["_resolved_roots"]
+        forbidden_imports = set(platform.get("forbidden_swift_imports", []))
+        import_pattern = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
+        for ui_root in roots:
+            for path in _iter_files(ui_root, {".swift"}):
+                source = path.read_text(encoding="utf-8")
+                for module in import_pattern.findall(source):
+                    _require(
+                        module not in forbidden_imports,
+                        f"{platform_id}: {path.relative_to(root)} directly imports forbidden module {module}",
+                    )
+                for pattern in platform.get("forbidden_swift_source_patterns", []):
+                    _require(
+                        pattern not in source,
+                        f"{platform_id}: {path.relative_to(root)} contains forbidden source pattern {pattern!r}",
+                    )
+
+        forbidden_modules = set(platform.get("forbidden_rust_modules", []))
+        use_pattern = re.compile(r"\b(?:use|extern\s+crate)\s+([A-Za-z_][A-Za-z0-9_]*)")
+        for ui_root in roots:
+            for path in _iter_files(ui_root, {".rs"}):
+                source = path.read_text(encoding="utf-8")
+                for module in use_pattern.findall(source):
+                    _require(
+                        module not in forbidden_modules,
+                        f"{platform_id}: {path.relative_to(root)} directly uses forbidden module {module}",
+                    )
+                for pattern in platform.get("forbidden_rust_source_patterns", []):
+                    _require(
+                        pattern not in source,
+                        f"{platform_id}: {path.relative_to(root)} contains forbidden source pattern {pattern!r}",
+                    )
+
+        forbidden_dependencies = set(platform.get("forbidden_cargo_dependencies", []))
+        for ui_root in roots:
+            for manifest in ui_root.rglob("Cargo.toml"):
+                dependencies = _cargo_dependency_names(manifest)
+                blocked = sorted(dependencies & forbidden_dependencies)
+                _require(
+                    not blocked,
+                    f"{platform_id}: {manifest.relative_to(root)} has forbidden dependencies {blocked}",
+                )
+
+
+def validate_mappings(
+    root: Path,
+    catalog: dict[str, Any],
+    ui_map: dict[str, Any],
+    platforms: dict[str, dict[str, Any]],
+) -> None:
+    capabilities = catalog.get("capabilities")
+    _require(isinstance(capabilities, list) and capabilities, "catalog.capabilities required")
+    by_id = {
+        capability.get("id"): capability
+        for capability in capabilities
+        if isinstance(capability, dict)
+    }
+    ui_active = {
+        capability_id
+        for capability_id, capability in by_id.items()
+        if isinstance(capability.get("exposure"), dict)
+        and capability["exposure"].get("ui") in ACTIVE_UI_STATES
+    }
+
+    mappings = ui_map.get("mappings")
+    _require(isinstance(mappings, list) and mappings, "ui-map.mappings must be non-empty")
+    mapping_ids: set[str] = set()
+    mapped_capabilities: set[str] = set()
+    for index, mapping in enumerate(mappings):
+        _require(isinstance(mapping, dict), f"ui-map.mappings[{index}] must be an object")
+        mapping_id = mapping.get("id")
+        _require(isinstance(mapping_id, str) and mapping_id, "UI mapping id required")
+        _require(mapping_id not in mapping_ids, f"duplicate UI mapping {mapping_id}")
+        mapping_ids.add(mapping_id)
+
+        platform_id = mapping.get("platform")
+        _require(platform_id in platforms, f"{mapping_id}: unknown platform {platform_id}")
+        platform = platforms[platform_id]
+
+        capability_id = mapping.get("capability")
+        _require(capability_id in by_id, f"{mapping_id}: unregistered capability {capability_id}")
+        _require(
+            capability_id in ui_active,
+            f"{mapping_id}: capability {capability_id} is not UI active/derived",
+        )
+        mapped_capabilities.add(capability_id)
+
+        for field in ("surface",):
+            _require(isinstance(mapping.get(field), str) and mapping[field], f"{mapping_id}: {field} required")
+        markers = mapping.get("markers")
+        _require(isinstance(markers, list) and markers, f"{mapping_id}: markers required")
+        _require(all(isinstance(marker, str) and marker for marker in markers), f"{mapping_id}: invalid marker")
+
+        source = _resolve_inside(root, mapping.get("source"), f"{mapping_id}.source")
+        _require(source.exists() and source.is_file(), f"{mapping_id}: source does not exist")
+        _require(
+            _is_under(source, platform["_resolved_roots"]),
+            f"{mapping_id}: source is outside {platform_id} roots",
+        )
+        source_text = source.read_text(encoding="utf-8")
+        missing = [marker for marker in markers if marker not in source_text]
+        _require(not missing, f"{mapping_id}: source markers not found: {missing}")
+
+    extra_mappings = sorted(mapped_capabilities - ui_active)
+    _require(not extra_mappings, f"UI mappings require active UI exposure: {extra_mappings}")
+
+
+def validate_exceptions(
+    root: Path,
+    ui_exceptions: dict[str, Any],
+    platforms: dict[str, dict[str, Any]],
+    today: dt.date,
+) -> None:
+    _require(ui_exceptions.get("schema_version") == 1, "ui-exceptions.schema_version must be 1")
+    updated = _parse_date(ui_exceptions.get("updated"), "ui-exceptions.updated")
+    _require(updated <= today, "ui-exceptions.updated cannot be in the future")
+    items = ui_exceptions.get("items")
+    _require(isinstance(items, list), "ui-exceptions.items must be an array")
+    ids: set[str] = set()
+    for index, item in enumerate(items):
+        _require(isinstance(item, dict), f"ui-exceptions.items[{index}] must be an object")
+        exception_id = item.get("id")
+        _require(isinstance(exception_id, str) and exception_id, "UI exception id required")
+        _require(exception_id not in ids, f"duplicate UI exception {exception_id}")
+        ids.add(exception_id)
+
+        platform_id = item.get("platform")
+        _require(platform_id in platforms, f"{exception_id}: unknown platform {platform_id}")
+        platform = platforms[platform_id]
+        surface = _resolve_inside(root, item.get("surface"), f"{exception_id}.surface")
+        _require(surface.exists() and surface.is_file(), f"{exception_id}: surface does not exist")
+        _require(
+            _is_under(surface, platform["_resolved_roots"]),
+            f"{exception_id}: surface is outside {platform_id} roots",
+        )
+
+        reason = item.get("reason")
+        _require(isinstance(reason, str) and len(reason) >= 20, f"{exception_id}: reason required")
+        owner = item.get("owner")
+        _require(isinstance(owner, str) and owner.startswith("@"), f"{exception_id}: owner required")
+        verification = item.get("verification")
+        _require(
+            isinstance(verification, str) and verification,
+            f"{exception_id}: verification required",
+        )
+        _require(
+            item.get("kind") in EXCEPTION_KINDS,
+            f"{exception_id}: invalid UI-only exception kind",
+        )
+        _require(
+            item.get("contains_business_state") is False,
+            f"{exception_id}: UI-only exceptions must not contain business state",
+        )
+        review_by = _parse_date(item.get("review_by"), f"{exception_id}.review_by")
+        _require(review_by >= today, f"{exception_id}: review_by is expired")
+        _require(
+            0 <= (review_by - updated).days <= 180,
+            f"{exception_id}: review_by must be within 180 days of updated",
+        )
+
+
+def validate_repository(
+    root: Path = ROOT,
+    *,
+    catalog_path: Path = CATALOG_PATH,
+    ui_map_path: Path = UI_MAP_PATH,
+    ui_exceptions_path: Path = UI_EXCEPTIONS_PATH,
+    today: dt.date | None = None,
+) -> tuple[int, int, int]:
+    root = root.resolve()
+    today = today or dt.date.today()
+    catalog = _load_json(root / catalog_path)
+    ui_map = _load_json(root / ui_map_path)
+    ui_exceptions = _load_json(root / ui_exceptions_path)
+    _require(ui_map.get("schema_version") == 1, "ui-map.schema_version must be 1")
+    _parse_date(ui_map.get("updated"), "ui-map.updated")
+    platforms = validate_platforms(root, ui_map)
+    validate_platform_dependencies(root, platforms)
+    validate_mappings(root, catalog, ui_map, platforms)
+    validate_exceptions(root, ui_exceptions, platforms, today)
+    return len(platforms), len(ui_map["mappings"]), len(ui_exceptions["items"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--catalog", type=Path, default=CATALOG_PATH)
+    parser.add_argument("--ui-map", type=Path, default=UI_MAP_PATH)
+    parser.add_argument("--ui-exceptions", type=Path, default=UI_EXCEPTIONS_PATH)
+    parser.add_argument("--today", type=dt.date.fromisoformat)
+    args = parser.parse_args(argv)
+    try:
+        platform_count, mapping_count, exception_count = validate_repository(
+            args.root,
+            catalog_path=args.catalog,
+            ui_map_path=args.ui_map,
+            ui_exceptions_path=args.ui_exceptions,
+            today=args.today,
+        )
+    except (ValidationError, OSError) as error:
+        print(f"UI capability boundary check failed: {error}", file=sys.stderr)
+        return 1
+    print(
+        "UI capability boundary check passed: "
+        f"{platform_count} platforms, {mapping_count} mappings, {exception_count} exceptions."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

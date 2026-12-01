@@ -11,11 +11,19 @@ on:
       - "crates/kshift-domain/**"
       - "crates/kshift-contract/**"
       - "crates/kshift-server/**"
+      - "crates/kshift-cli/**"
       - "capabilities/**"
       - "crates/kshift-mcp/**"
       - "schemas/capability-catalog.schema.json"
+      - "schemas/ui-capability-map.schema.json"
+      - "schemas/ui-exceptions.schema.json"
       - "scripts/check_capability_catalog.py"
       - "scripts/test_check_capability_catalog.py"
+      - "scripts/check_ui_capability_boundaries.py"
+      - "scripts/check-platform-boundaries.sh"
+      - "scripts/check-r0.sh"
+      - "docs/capability-catalog.md"
+      - "scripts/test_check_ui_capability_boundaries.py"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -32,11 +40,19 @@ on:
       - "crates/kshift-domain/**"
       - "crates/kshift-contract/**"
       - "crates/kshift-server/**"
+      - "crates/kshift-cli/**"
       - "capabilities/**"
       - "crates/kshift-mcp/**"
       - "schemas/capability-catalog.schema.json"
+      - "schemas/ui-capability-map.schema.json"
+      - "schemas/ui-exceptions.schema.json"
       - "scripts/check_capability_catalog.py"
       - "scripts/test_check_capability_catalog.py"
+      - "scripts/check_ui_capability_boundaries.py"
+      - "scripts/check-platform-boundaries.sh"
+      - "scripts/check-r0.sh"
+      - "docs/capability-catalog.md"
+      - "scripts/test_check_ui_capability_boundaries.py"
       - "migrations/**"
       - "scripts/rust-toolchain.sh"
       - ".github/actions/setup-rust/action.yml"
@@ -70,5 +86,7 @@ jobs:
       - run: buf lint
       - run: python3 scripts/test_check_capability_catalog.py
       - run: python3 scripts/check_capability_catalog.py
+      - run: python3 scripts/test_check_ui_capability_boundaries.py
+      - run: python3 scripts/check_ui_capability_boundaries.py
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace

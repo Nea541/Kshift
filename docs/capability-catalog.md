@@ -24,7 +24,10 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 | [`catalog.v1.json`](../capabilities/catalog.v1.json) | capability id、Schema、effects、auth、errors、revision、recovery、exposure 和 bindings |
 | [`capability-catalog.schema.json`](../schemas/capability-catalog.schema.json) | catalog 的 JSON Schema Draft 2019-09 |
 | [`migration.v1.json`](../capabilities/migration.v1.json) | 现有能力迁移状态、下一步和复核日期 |
-| [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 纯 UI 或平台系统例外登记格式 |
+| [`ui-map.v1.json`](../capabilities/ui-map.v1.json) | macOS/iOS SwiftUI 与 Windows gpui UI surface 到 capability id 的机器可读映射 |
+| [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 只允许纯呈现或平台系统状态的例外登记 |
+| [`ui-capability-map.schema.json`](../schemas/ui-capability-map.schema.json) | UI platform、root、禁止依赖和 mapping 的 JSON Schema |
+| [`ui-exceptions.schema.json`](../schemas/ui-exceptions.schema.json) | UI-only 例外字段、枚举、owner 和复核时间 Schema |
 | [`fixtures/manifest.v1.json`](../capabilities/fixtures/manifest.v1.json) | adapter 与 canonical payload 的 golden fixture 清单 |
 
 `kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 按 catalog 做显式 typed dispatch。首版 CLI 开放 `project.list`、`project.overview`、`task.search`、`task.get` 和 `mindmap.get`，具体用法见 [CLI 文档](cli.md)。
@@ -35,6 +38,9 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 python3 scripts/check_capability_catalog.py
 python3 scripts/test_check_capability_catalog.py
 scripts/test-cli-contract.sh
+python3 scripts/check_ui_capability_boundaries.py
+python3 scripts/test_check_ui_capability_boundaries.py
+./scripts/check-platform-boundaries.sh
 ```
 
 检查内容包括：
@@ -49,7 +55,19 @@ scripts/test-cli-contract.sh
 - MCP 工具名称存在于真实 dispatch match。
 - active CLI exposure 的 `cli_dispatch` 存在于 `kshift-cli` typed dispatch。
 - migration 引用的 capability 存在。
-- UI-only 例外不承载业务状态，且有 owner、替代验收和复核日期。
+- 每个 UI mapping 只能引用 catalog 中已登记且 `exposure.ui=active|derived` 的 capability。
+- mapping 的 platform、source 和 marker 必须存在；source 不得越出声明平台 root。
+- macOS/iOS SwiftUI 与 Windows gpui 不得直接依赖 client、gRPC、HTTP 或 DB。
+- UI-only 例外不承载业务状态，路径不越界、未过期，且有 owner、替代验收和不超过 180 天的复核日期。
+
+## UI mapping 规则
+
+- `platform` 只登记 `shared-swiftui` 和 `windows-gpui`；前者 targets 为 macOS/iOS，后者为 Windows。
+- 每个 `mapping` 对应一个实际 UI surface，例如编辑保存、拖动、批量状态、计划深度加载或报告生成。
+- 从已加载 snapshot 派生的本地搜索和详情可以作为 `derived` capability 映射，但不得复制权限、冲突、幂等或状态机。
+- 删除 catalog 能力但保留 mapping 时，边界检查失败。
+- 未登记到 catalog 的 UI command 不得伪造 mapping；必须先由 catalog owner 登记 capability。
+- UI-only 例外只登记 `ephemeral`、`local_preference` 或 `platform_system`，不能作为缺失业务 capability 的逃生口。
 
 ## 修改规则
 
@@ -58,3 +76,4 @@ scripts/test-cli-contract.sh
 - 破坏性 protobuf 变化仍必须新增 package major。
 - 已知边界缺口使用 `known_gap`，记录 owner、原因和不超过 180 天的复核日期。
 - 不新增内容重复的第二份 capability snapshot。
+- 新增 UI command surface 时，同一个 PR 更新 catalog、`ui-map.v1.json` 和跨适配器测试。

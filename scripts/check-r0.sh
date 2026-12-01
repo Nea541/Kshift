@@ -28,6 +28,19 @@ python3 scripts/check_capability_catalog.py
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
   ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/ui-capability-map.schema.json \
+  -d capabilities/ui-map.v1.json
+
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/ui-exceptions.schema.json \
+  -d capabilities/ui-exceptions.v1.json
+
+python3 scripts/test_check_ui_capability_boundaries.py
+python3 scripts/check_ui_capability_boundaries.py
+
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
   -s schemas/release-manifest.schema.json \
   -d schemas/examples/release-manifest.example.json
 

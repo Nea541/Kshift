@@ -13,7 +13,8 @@ keywords:
   - 无障碍
   - 性能
   - 平台边界
-description: 定义 Kshift 的平台范围、共享 SwiftUI、Windows gpui 层、人员排期、Liquid Glass、无障碍、性能与唯一日计划入口。
+  - capability
+description: 定义 Kshift 的平台范围、共享 SwiftUI、Windows gpui、capability 边界、人员排期、Liquid Glass、无障碍和唯一日计划入口。
 ---
 
 # KS-UI Kshift 界面与无障碍规范
@@ -71,6 +72,18 @@ flowchart TB
 - `UI-REU-005`：SwiftUI 或系统组件已覆盖需求时，禁止新增 AppKit 或 UIKit 实现。
 - `UI-REU-006`：`#if os(...)` 只允许出现在 app entry、capability adapter 和 platform style resolver。
 - `UI-REU-007`：两端可以自适应窗口尺寸。行为、验收语义和业务状态必须一致。
+
+## 3.1 Capability 边界
+
+- `UI-CAP-001`：UI 只能调用 `capabilities/catalog.v1.json` 中 `exposure.ui` 为 `active` 或 `derived` 的 capability id。
+- `UI-CAP-002`：macOS、iOS 和 Windows 的实际 UI surface 必须登记在 `capabilities/ui-map.v1.json`，并通过 `./scripts/check-platform-boundaries.sh`。
+- `UI-CAP-003`：SwiftUI 和 Windows gpui 不得直接依赖 `kshift-client`、gRPC、HTTP、PostgreSQL、`tonic` 或 `sqlx`。业务写入只通过 `kshift-ffi` typed command。
+- `UI-CAP-004`：从已加载 snapshot 派生的搜索、详情、排序和筛选可以作为 `derived` projection 映射，但不得复制服务端权限、冲突、幂等或状态机。
+- `UI-CAP-005`：新增或改变 UI command surface 时，PR 必须先由 catalog owner 登记 capability，再同步更新 UI mapping、跨适配器测试和适用的 CLI 证据；未登记 command 不得用 UI-only 例外绕过。
+- `UI-CAP-006`：纯呈现、临时选择、布局、本地 preference 和平台系统行为可以登记为 UI-only 例外；例外必须仅出现在 `capabilities/ui-exceptions.v1.json`，且 `contains_business_state=false`。
+- `UI-CAP-007`：UI-only 例外必须有 platform、surface、kind、reason、owner、替代验收和不超过 180 天的 `review_by`。路径越界、过期或承载业务状态时，边界检查必须失败。
+- `UI-CAP-008`：mapping 的 source 和 marker 必须可被机器验证；只有说明文字、没有实际 UI source 的映射无效。
+- `UI-CAP-009`：UI 视觉不是 capability 合同。纯视觉调整不需要新增业务 capability，但必须声明无 capability 变化并运行现有边界检查。
 
 ## 4. 唯一日计划 UI
 
@@ -202,6 +215,8 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 ## 9. 验收入口
 
 - 平台边界：`./scripts/check-platform-boundaries.sh`
+- UI capability mapping：`python3 scripts/check_ui_capability_boundaries.py`
+- UI capability fixtures：`python3 scripts/test_check_ui_capability_boundaries.py`
 - Swift 测试：`swift test`
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`
 - 人员排期证据：[People Schedule Evidence](../evidence/people-schedule/README.md)

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "items": [
+    {
+      "id": "ui.outside",
+      "platform": "shared-swiftui",
+      "surface": "Outside/Exception.swift",
+      "kind": "ephemeral",
+      "reason": "This exception points outside the declared UI roots on purpose.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "fixture test",
+      "review_by": "2027-03-01"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "platforms": [
+    {
+      "id": "windows-gpui",
+      "targets": [
+        "Windows"
+      ],
+      "roots": [
+        "crates/kshift-windows-gpui"
+      ],
+      "forbidden_cargo_dependencies": [
+        "kshift-client"
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "windows.test",
+      "platform": "windows-gpui",
+      "capability": "task.update",
+      "surface": "test surface",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
+      "markers": [
+        "execute_command_json"
+      ]
+    }
+  ]
+}
