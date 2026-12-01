@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "platforms": [
+    {
+      "id": "shared-swiftui",
+      "targets": [
+        "macOS",
+        "iOS"
+      ],
+      "roots": [
+        "Sources/KshiftUI"
+      ],
+      "forbidden_swift_imports": [
+        "KshiftClient",
+        "CKshiftFFI",
+        "GRPC",
+        "NIO",
+        "Network",
+        "FoundationNetworking",
+        "PostgresNIO",
+        "SQLKit",
+        "SwiftProtobuf"
+      ],
+      "forbidden_swift_source_patterns": [
+        "KSHIFT_DATABASE_URL",
+        "URLRequest",
+        "URLRequest(",
+        "URLSession",
+        "import KshiftClient",
+        "postgres://"
+      ],
+      "forbidden_rust_modules": [],
+      "forbidden_rust_source_patterns": [],
+      "forbidden_cargo_dependencies": []
+    },
+    {
+      "id": "windows-gpui",
+      "targets": [
+        "Windows"
+      ],
+      "roots": [
+        "crates/kshift-windows-gpui"
+      ],
+      "forbidden_swift_imports": [],
+      "forbidden_swift_source_patterns": [],
+      "forbidden_rust_modules": [
+        "kshift_client",
+        "kshift_server",
+        "kshift_store",
+        "tonic",
+        "hyper",
+        "reqwest",
+        "sqlx",
+        "postgres",
+        "tokio_postgres"
+      ],
+      "forbidden_rust_source_patterns": [
+        "KSHIFT_DATABASE_URL",
+        "execute_plan_depth_command",
+        "http://",
+        "https://",
+        "postgres://"
+      ],
+      "forbidden_cargo_dependencies": [
+        "kshift-client",
+        "kshift-server",
+        "kshift-store",
+        "tonic",
+        "hyper",
+        "reqwest",
+        "sqlx",
+        "postgres",
+        "tokio-postgres"
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "swiftui.test",
+      "platform": "shared-swiftui",
+      "capability": "task.not_registered",
+      "surface": "test surface",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        "run()"
+      ]
+    },
+    {
+      "id": "windows.test",
+      "platform": "windows-gpui",
+      "capability": "task.not_registered",
+      "surface": "windows test surface",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
+      "markers": [
+        "execute_command_json"
+      ]
+    }
+  ]
+}

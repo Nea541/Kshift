@@ -1,5 +1,50 @@
 {
   "schema_version": 1,
   "updated": "2026-12-01",
-  "items": []
+  "items": [
+    {
+      "id": "ui.shared.filter-popover",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/FilterPopover.swift",
+      "kind": "ephemeral",
+      "reason": "Filter chips, selection styling and popover dismissal are transient presentation state over an already loaded snapshot.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter PeopleScheduleTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.accessibility-overrides",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/KshiftAccessibilityOverrides.swift",
+      "kind": "platform_system",
+      "reason": "Accessibility environment overrides only adapt rendering and focus behavior for UI tests and previews.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter PeopleScheduleTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.theme-tokens",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Theme.swift",
+      "kind": "ephemeral",
+      "reason": "Theme values affect presentation and contrast only; they do not read or persist product state.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter PeopleScheduleTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.windows.schedule-layout",
+      "platform": "windows-gpui",
+      "surface": "crates/kshift-windows/src/schedule.rs",
+      "kind": "ephemeral",
+      "reason": "Windows schedule rows and lane geometry are deterministic presentation calculations over the loaded snapshot.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "cargo test -p kshift-windows",
+      "review_by": "2027-03-01"
+    }
+  ]
 }

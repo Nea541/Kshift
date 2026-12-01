@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/ui-exceptions.schema.json",
+  "title": "Kshift UI-only exceptions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "updated": {"type": "string", "format": "date"},
+    "items": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/exception"}
+    }
+  },
+  "$defs": {
+    "exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "surface",
+        "kind",
+        "reason",
+        "owner",
+        "contains_business_state",
+        "verification",
+        "review_by"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^ui\\.[a-z0-9_.-]+$"},
+        "platform": {"type": "string", "minLength": 1},
+        "surface": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["ephemeral", "local_preference", "platform_system"]},
+        "reason": {"type": "string", "minLength": 20},
+        "owner": {"type": "string", "pattern": "^@[A-Za-z0-9-]+$"},
+        "contains_business_state": {"const": false},
+        "verification": {"type": "string", "minLength": 1},
+        "review_by": {"type": "string", "format": "date"}
+      }
+    }
+  }
+}

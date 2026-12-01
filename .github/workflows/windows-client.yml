@@ -15,6 +15,17 @@ on:
       - "crates/kshift-ffi/**"
       - "crates/kshift-windows/**"
       - "crates/kshift-windows-gpui/**"
+      - "capabilities/**"
+      - "schemas/ui-capability-map.schema.json"
+      - "schemas/ui-exceptions.schema.json"
+      - "scripts/check_ui_capability_boundaries.py"
+      - "scripts/check-platform-boundaries.sh"
+      - "scripts/check-r0.sh"
+      - "docs/capability-catalog.md"
+      - "scripts/test_check_ui_capability_boundaries.py"
+      - "docs/specs/governance.md"
+      - "docs/specs/ui.md"
+      - ".github/pull_request_template.md"
       - ".github/workflows/windows-client.yml"
       - "scripts/run-windows-ui-evidence.ps1"
   push:
@@ -30,6 +41,17 @@ on:
       - "crates/kshift-ffi/**"
       - "crates/kshift-windows/**"
       - "crates/kshift-windows-gpui/**"
+      - "capabilities/**"
+      - "schemas/ui-capability-map.schema.json"
+      - "schemas/ui-exceptions.schema.json"
+      - "scripts/check_ui_capability_boundaries.py"
+      - "scripts/check-platform-boundaries.sh"
+      - "scripts/check-r0.sh"
+      - "docs/capability-catalog.md"
+      - "scripts/test_check_ui_capability_boundaries.py"
+      - "docs/specs/governance.md"
+      - "docs/specs/ui.md"
+      - ".github/pull_request_template.md"
       - ".github/workflows/windows-client.yml"
       - "scripts/run-windows-ui-evidence.ps1"
 
@@ -73,6 +95,11 @@ jobs:
           rustc --version --verbose
           cargo --version
           rustc --version | grep -F "rustc ${PINNED_CHANNEL} "
+      - name: Check capability UI boundaries
+        shell: bash
+        run: |
+          python3 scripts/test_check_ui_capability_boundaries.py
+          python3 scripts/check_ui_capability_boundaries.py
       - name: Check library formatting
         shell: bash
         run: cargo fmt -p kshift-windows --check

@@ -250,6 +250,9 @@ mod tests {
             "task.search",
             "task.get",
             "mindmap.get",
+            "task.create",
+            "task.delete",
+            "task.batch_update",
             "task.update",
             "plan.snapshot",
         ] {

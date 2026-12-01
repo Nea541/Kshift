@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "items": [
+    {
+      "id": "ui.expired",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/AppModel.swift",
+      "kind": "ephemeral",
+      "reason": "This exception is intentionally expired for the negative fixture.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "fixture test",
+      "review_by": "2026-11-30"
+    }
+  ]
+}

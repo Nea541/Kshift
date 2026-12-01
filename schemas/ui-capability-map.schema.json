@@ -1,0 +1,493 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/ui-capability-map.schema.json",
+  "title": "Kshift UI capability map",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "updated",
+    "platforms",
+    "mappings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "updated": {
+      "type": "string",
+      "format": "date"
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/platform"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "shared-swiftui"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "windows-gpui"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mappings": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/mapping"
+      }
+    }
+  },
+  "$defs": {
+    "platform": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "id",
+        "targets",
+        "roots",
+        "forbidden_swift_imports",
+        "forbidden_swift_source_patterns",
+        "forbidden_rust_modules",
+        "forbidden_rust_source_patterns",
+        "forbidden_cargo_dependencies"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "shared-swiftui",
+            "windows-gpui"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "macOS",
+              "iOS",
+              "Windows"
+            ]
+          }
+        },
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_swift_imports": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_swift_source_patterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_rust_modules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_rust_source_patterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_cargo_dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "shared-swiftui"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "targets": {
+                "const": [
+                  "macOS",
+                  "iOS"
+                ]
+              },
+              "forbidden_swift_imports": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "KshiftClient"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "CKshiftFFI"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "GRPC"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "NIO"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "Network"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "FoundationNetworking"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "PostgresNIO"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "SQLKit"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "SwiftProtobuf"
+                    }
+                  }
+                ],
+                "maxItems": 9
+              },
+              "forbidden_swift_source_patterns": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "KSHIFT_DATABASE_URL"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "URLRequest"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "URLRequest("
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "URLSession"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "import KshiftClient"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "postgres://"
+                    }
+                  }
+                ],
+                "maxItems": 6
+              },
+              "forbidden_rust_modules": {
+                "maxItems": 0
+              },
+              "forbidden_rust_source_patterns": {
+                "maxItems": 0
+              },
+              "forbidden_cargo_dependencies": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "windows-gpui"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "targets": {
+                "const": [
+                  "Windows"
+                ]
+              },
+              "forbidden_swift_imports": {
+                "maxItems": 0
+              },
+              "forbidden_swift_source_patterns": {
+                "maxItems": 0
+              },
+              "forbidden_rust_modules": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "kshift_client"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "kshift_server"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "kshift_store"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "tonic"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "hyper"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "reqwest"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "sqlx"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "postgres"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "tokio_postgres"
+                    }
+                  }
+                ],
+                "maxItems": 9
+              },
+              "forbidden_rust_source_patterns": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "KSHIFT_DATABASE_URL"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "execute_plan_depth_command"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "http://"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "https://"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "postgres://"
+                    }
+                  }
+                ],
+                "maxItems": 5
+              },
+              "forbidden_cargo_dependencies": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "kshift-client"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "kshift-server"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "kshift-store"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "tonic"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "hyper"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "reqwest"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "sqlx"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "postgres"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "tokio-postgres"
+                    }
+                  }
+                ],
+                "maxItems": 9
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "capability",
+        "surface",
+        "source",
+        "markers"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]+$"
+        },
+        "platform": {
+          "enum": [
+            "shared-swiftui",
+            "windows-gpui"
+          ]
+        },
+        "capability": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "markers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "adapter_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "marker"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "marker": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

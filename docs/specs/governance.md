@@ -3,7 +3,7 @@ slug: /specs/governance
 title: KS-GOV Kshift 工程治理规范
 type: standard
 status: active
-updated: "2026-11-24"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 工程治理
@@ -13,7 +13,8 @@ keywords:
   - Spec
   - Workflow
   - Worktree
-description: 定义 Kshift 的 Issue、PR、Project、证据、决策、Worktree、关单门禁和本地构建规则。
+  - Capability
+description: 定义 Kshift 的 Issue、PR、Project、capability DoD、证据、决策、Worktree、关单门禁和本地构建规则。
 ---
 
 # KS-GOV Kshift 工程治理规范
@@ -67,6 +68,12 @@ description: 定义 Kshift 的 Issue、PR、Project、证据、决策、Worktree
 - `KS-GOV-033`：关闭前必须在 Issue 写入 `kshift-close-gate` 机器可读记录；记录包含 Issue、状态、Worktree、branch、生成物、证据目标、检查、批准人和批准时间。
 - `KS-GOV-034`：关闭门禁必须重新运行 Issue 关系审计和 Worktree 审计；检查失败时 fail closed，不得关闭 Issue。
 - `KS-GOV-035`：关闭后审计必须报告缺少有效 `kshift-close-gate` 记录的 Issue。
+- `KS-GOV-036`：PR 必须登记受影响的 capability id 和 `capabilities/catalog.v1.json` snapshot 校验结果；不涉及产品能力时写明原因，不得留空。
+- `KS-GOV-037`：新增或改变产品能力时，实现 PR 必须同步更新 catalog、受影响 adapter schema/fixture、UI mapping 和对应跨适配器测试。只更新其中一层属于未完成交付。
+- `KS-GOV-038`：UI-only 例外只允许纯呈现或平台系统状态。例外必须记录 platform、surface、kind、reason、owner、`contains_business_state=false`、替代验收和不超过 180 天的复核日期。
+- `KS-GOV-039`：Definition of Done 以可执行证据为准。模板复选框不能替代 `check-r0.sh`、`check-platform-boundaries.sh`、相关测试、CLI 成功路径和跨适配器结果。
+- `KS-GOV-040`：PR 的 `## Capability 合同` 由 `pr-governance.yml` 自动校验。Capability ID、catalog snapshot、CLI 路径、跨适配器测试、UI mapping 和 UI-only 例外不得留空；不适用项必须写明原因。门禁只对后续 `pull_request` 事件执行，不批量追溯历史 PR。
+- `KS-GOV-041`：PR 的 `## 验收证据` 表必须显式包含 capability catalog、UI boundary、cross-adapter 和 CLI contract 行；结果只能是 `PASS` / `通过`，或带原因的 `不适用`。
 
 ## 3. 决策流程
 
@@ -109,7 +116,7 @@ description: 定义 Kshift 的 Issue、PR、Project、证据、决策、Worktree
 | Bug | 环境、复现、期望、实际、影响、回归证据和 Spec |
 | Research | 决策问题、来源 Discussion、Owner、Decision owner 和预期输出 |
 | Acceptance | 验收矩阵、环境、证据、阻断问题和结论 |
-| PR | 追踪、变更、验收证据、文档影响、风险与回滚、未覆盖和检查 |
+| PR | 追踪、capability 合同、变更、验收证据、文档影响、风险与回滚、未覆盖和检查 |
 
 详细程序见以下文档。详细文档不得覆盖本 Spec。
 
@@ -249,6 +256,19 @@ make audit-closed-issues LIMIT=100
 ```
 
 记录 schema、三种状态和失败条件见 [关单门禁](../governance/close-gate.md)。
+
+### 6.7 Capability Definition of Done 和 PR 检查
+
+- [ ] 已列出新增、修改或消费的 capability id。
+- [ ] catalog snapshot 已确认未变或已更新，并记录校验命令与实际结果。
+- [ ] Core API、client、FFI、MCP、CLI 和 UI 的受影响 binding 已分别验证；不适用项写明原因。
+- [ ] 至少一个真实成功路径覆盖服务调用和适配器边界；只有类型检查或静态扫描不算端到端成功。
+- [ ] macOS、iOS SwiftUI 或 Windows gpui 受影响时，已更新 `capabilities/ui-map.v1.json`。
+- [ ] 新增 UI-only 例外通过 `schemas/ui-exceptions.schema.json` 和 `check_ui_capability_boundaries.py`。
+- [ ] PR body 已通过 `check_pr_capability_evidence.py` 的 capability 证据校验。
+- [ ] `## 验收证据` 表包含 catalog、UI boundary、cross-adapter 和 CLI contract 的明确结果。
+- [ ] PR 已记录 Worktree、branch、文档/FAQ/Release note 影响、风险与回滚，以及未运行项原因。
+- [ ] 用户可见行为变化已附 Before/After；纯文档、检查或门禁变更写明无视觉变化。
 
 ## 7. 本地构建
 

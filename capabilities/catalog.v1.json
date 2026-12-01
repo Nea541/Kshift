@@ -293,7 +293,7 @@
         "ffi": "not_applicable",
         "cli": "active",
         "mcp": "active",
-        "ui": "active"
+        "ui": "not_applicable"
       },
       "bindings": {
         "grpc": {
@@ -1282,7 +1282,7 @@
         "ffi": "not_applicable",
         "cli": "active",
         "mcp": "active",
-        "ui": "active"
+        "ui": "not_applicable"
       },
       "bindings": {
         "grpc": {
@@ -1394,6 +1394,443 @@
         },
         "ffi_symbol": {
           "symbol": "kshift_client_get_snapshot"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "task.batch_update",
+      "since": 1,
+      "summary": "Atomically update a bounded set of tasks",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "mutations"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mutations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "optional_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "required"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot",
+        "unauthenticated": "reauthenticate",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "batch_update_tasks",
+        "core_api": {
+          "method": "execute_command",
+          "command": "batch_update_tasks"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "task.create",
+      "since": 1,
+      "summary": "Create one task in an authorized project",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "draft"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "draft": {
+            "type": "object",
+            "required": [
+              "title",
+              "status",
+              "priority",
+              "assignee_ids",
+              "planned_on"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description_markdown": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "string"
+              },
+              "assignee_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "planned_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "starts_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "due_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "parent_task_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "dependency_task_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "optional_input_and_output",
+        "entity": "output"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "required"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot",
+        "unauthenticated": "reauthenticate",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "create_task",
+        "core_api": {
+          "method": "execute_command",
+          "command": "create_task"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "task.delete",
+      "since": 1,
+      "summary": "Delete one task with optimistic concurrency",
+      "status": "active",
+      "effect": "destructive",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "task_id",
+          "expected_entity_version"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_entity_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "reset_required",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "optional_input_and_output",
+        "entity": "required_input_and_output"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "required"
+      },
+      "recovery": {
+        "conflict": "refresh_entity_and_retry",
+        "reset_required": "refresh_snapshot",
+        "unauthenticated": "reauthenticate",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "delete_task",
+        "core_api": {
+          "method": "execute_command",
+          "command": "delete_task"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
         },
         "mcp_tool": null,
         "cli_dispatch": null

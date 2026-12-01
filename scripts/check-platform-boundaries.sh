@@ -38,4 +38,6 @@ if grep -R -n "KshiftDayPlanFeatureView" Apps Sources >/dev/null 2>&1; then
   fail "parallel day-plan UI is forbidden by ADR-0009"
 fi
 
+python3 scripts/check_ui_capability_boundaries.py
+
 echo "Platform boundary check passed."

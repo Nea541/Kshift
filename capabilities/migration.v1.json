@@ -74,6 +74,27 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "task.batch_update",
+      "state": "active",
+      "next_step": "Retain the current shared SwiftUI batch-status UI path and verify it under capability boundary CI.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.create",
+      "state": "active",
+      "next_step": "Retain the current shared SwiftUI create-task flow and verify it under capability boundary CI.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.delete",
+      "state": "active",
+      "next_step": "Retain the current confirmed shared SwiftUI delete flow and verify it under capability boundary CI.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "task.get",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
