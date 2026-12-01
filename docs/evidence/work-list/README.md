@@ -82,7 +82,7 @@ Executed in `/Users/wyz/repo/_worktrees/Kshift/issue-227-work-list` on 2026-12-0
 | `cargo fmt --all -- --check` | Passed |
 | `./scripts/check-r0.sh` | Passed; Mermaid extraction skipped because `MERMAID_EXTRACTOR` is unset |
 | `python3 scripts/check_spec_governance.py` | Passed: 8 Active Specs, 465 unique rule IDs/texts |
-| `python3 scripts/check_docs.py` | Passed: 103 Markdown, 7 JSON, 100 unique slugs |
+| `python3 scripts/check_docs.py` | Passed: 105 Markdown, 7 JSON, 102 unique slugs |
 | `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 227` | 0 errors, 0 warnings |
 | `git diff --check` | Passed |
 
