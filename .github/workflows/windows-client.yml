@@ -29,6 +29,7 @@ on:
       - ".github/workflows/windows-client.yml"
       - "scripts/run-windows-ui-evidence.ps1"
       - "scripts/capture-windows-desktop-evidence.ps1"
+      - "scripts/test-windows-desktop-evidence.ps1"
       - "scripts/WindowsDesktopEvidence.cs"
   push:
     branches: [main]
@@ -57,6 +58,7 @@ on:
       - ".github/workflows/windows-client.yml"
       - "scripts/run-windows-ui-evidence.ps1"
       - "scripts/capture-windows-desktop-evidence.ps1"
+      - "scripts/test-windows-desktop-evidence.ps1"
       - "scripts/WindowsDesktopEvidence.cs"
 
 permissions:
@@ -75,6 +77,9 @@ jobs:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Test desktop evidence gates
+        shell: pwsh
+        run: ./scripts/test-windows-desktop-evidence.ps1
       - name: Read pinned toolchain
         id: toolchain
         shell: bash
