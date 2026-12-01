@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-02",
+  "screenshots": [
+    {
+      "path": "docs/evidence/acceptance-231/screenshots/macos/github-import-backfill.png",
+      "description": "Current-build macOS GitHub import/backfill main path",
+      "bytes": 313604,
+      "sha256": "bb03640b59eec1749b0514fa2da80e3fa96db49fa1dac7b0433049125febd515"
+    },
+    {
+      "path": "docs/evidence/acceptance-231/screenshots/macos/work-list-restoration.png",
+      "description": "Current-build macOS Work List selected bottom item, restored Peek and stale context",
+      "bytes": 483617,
+      "sha256": "6babd5d24825b34aa40974d05948ab3f15d0e196af004a8eded61f685ee93dce"
+    },
+    {
+      "path": "docs/evidence/project-tabs/macos-project-tabs.png",
+      "description": "Merged macOS project tabs",
+      "bytes": 288402,
+      "sha256": "e462acaf85fd39a005cf6076c765c6c6c9f6bd1b541daa102a0787d5d61dbdb1"
+    },
+    {
+      "path": "docs/evidence/work-list/macos-work-list.png",
+      "description": "Merged macOS hierarchical Work List",
+      "bytes": 586228,
+      "sha256": "fb52015ed6f77631c53627e5f661681297e8432df34da40a33b64cbfeff1c6fa"
+    },
+    {
+      "path": "docs/evidence/work-list/macos-work-list-peek.png",
+      "description": "Merged macOS Work List Peek with Kshift-derived context",
+      "bytes": 799558,
+      "sha256": "2cf67725347201833aad37d76ffec250a76813bc37dbb3d298fd0e18e238e633"
+    },
+    {
+      "path": "docs/evidence/work-list/macos-work-table.png",
+      "description": "Merged macOS Work List Table",
+      "bytes": 865484,
+      "sha256": "f5e745b2f1ca8dd2516365e73160a17e98f23ba0604045d04a4e776fffbae4a9"
+    },
+    {
+      "path": "docs/evidence/work-list/macos-work-board.png",
+      "description": "Merged macOS Work List Board",
+      "bytes": 1099957,
+      "sha256": "c9e1dbd68d1ad68d5e2042da1952bbf8ab75ddd7d3c7e5a819afdf21bc9b127d"
+    },
+    {
+      "path": "docs/evidence/work-list/macos-work-timeline.png",
+      "description": "Merged macOS Work List Timeline",
+      "bytes": 567248,
+      "sha256": "cb0c27b545c05cefb1c9522d6e5dc57267fa479ee9f22df189f459e1f400c631"
+    },
+    {
+      "path": "docs/evidence/work-list-restoration/macos-restored-bottom-peek.png",
+      "description": "Merged macOS restoration evidence",
+      "bytes": 440975,
+      "sha256": "b72f6c04f676c59a0ace0cf39c56699a959b5840b2bb4c0f3531bee1fda1381e"
+    },
+    {
+      "path": "docs/evidence/work-list-restoration/ios-contact-sheet.png",
+      "description": "Merged iOS compact Work List restoration contact sheet",
+      "bytes": 584494,
+      "sha256": "36f619b3891736e2bb3e9e3088852c2679a2407b9912af2d4cb17a6cf841d92a"
+    },
+    {
+      "path": "docs/evidence/source-reader/macos-multiwindow-contact-sheet.png",
+      "description": "Merged macOS Source Reader multi-window contact sheet",
+      "bytes": 372014,
+      "sha256": "53cca822eaaf1309f7fcafaeefc74b975f7c58dc692d1c99bc7e2f6b3695d9d9"
+    },
+    {
+      "path": "docs/evidence/source-reader/ios-source-reader-sheet.png",
+      "description": "Merged iOS compact Source Reader",
+      "bytes": 338864,
+      "sha256": "f603a1a7ca8d7daf1be1974338442ecab507b4f6fbbb48a9a253adb288f7dbb8"
+    },
+    {
+      "path": "docs/evidence/source-reader/ios-source-reader-sheet-closed.png",
+      "description": "Merged iOS compact Source Reader closed context restoration",
+      "bytes": 476126,
+      "sha256": "acfdddbf883adb74e474061bdc03d2feaf021f107aae7ea46d29741c1749ecff"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/evidence-contact-sheet.png",
+      "description": "Merged GitHub import macOS/iOS contact sheet",
+      "bytes": 369233,
+      "sha256": "904e709b53310d9514e849c89b0b88d6ad5ad55d57a7708f2f76ebc5c50a70b5"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/macos/fresh-tab.png",
+      "description": "Merged macOS fresh GitHub binding tab",
+      "bytes": 252873,
+      "sha256": "2f641a5527839f8747e70eb847261ecc4479dd6f6ca58732948676e6939db855"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/macos/stale.png",
+      "description": "Merged macOS stale sync recovery",
+      "bytes": 277782,
+      "sha256": "3c45a6afb278117c23a4908c8d5b5b977c9fd61ec57cb5986500b9d332f2a684"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/macos/unauthorized.png",
+      "description": "Merged macOS unauthorized recovery without repository content",
+      "bytes": 201133,
+      "sha256": "9c4ea6f200e9f1fd1ef28f95d66a9ea5f70cd93e929e11177e7b4b854b775f04"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/ios/repository-selection.png",
+      "description": "Merged iOS compact repository selection",
+      "bytes": 498201,
+      "sha256": "bc0dcc97ecb54d26887c07f0e11e8ddea0473804923e6b6535a4433cac2200ce"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/ios/backfill.png",
+      "description": "Merged iOS compact first backfill",
+      "bytes": 439365,
+      "sha256": "e8b9e05105af5d414d223842e9ffb9e227eb56cc1e51ae2cfda74f4d6c968598"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/ios/stale.png",
+      "description": "Merged iOS compact stale recovery",
+      "bytes": 449072,
+      "sha256": "e5140f26cca7eb01c376604df7baeb779fcb7b302fe0ffa3ccb263004009a449"
+    },
+    {
+      "path": "docs/evidence/issue-252-github-import/ios/reauthorization.png",
+      "description": "Merged iOS compact reauthorization",
+      "bytes": 435148,
+      "sha256": "b103dfbdc69e69fa43c119a54411b2f627533de1aaad103ebdfe2cdb89075b2b"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-create-confirmation.png",
+      "description": "Merged iOS GitHub create confirmation",
+      "bytes": 291417,
+      "sha256": "bd49210938fb15e8da7a85068dff7c69ea1396f545a43879fa69a967c3570d26"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-create-confirmed.png",
+      "description": "Merged iOS GitHub create confirmed",
+      "bytes": 272872,
+      "sha256": "7c8d40688a6765b52d217884002e8c7b14cd17fd32b7aac38d2a5c0edfb6e907"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-create-pr-confirmation.png",
+      "description": "Merged iOS PR confirmation with existing branches",
+      "bytes": 324369,
+      "sha256": "44269e1c0efa612ace25130f4390a3364ebe0c7a52965fac2cb8a04ce4d8f363"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-create-pr-confirmed.png",
+      "description": "Merged iOS PR confirmed",
+      "bytes": 274823,
+      "sha256": "e6359ce098c8290cac03ddd660f39c34030d2eab28295627cefa820330fc8684"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-operation-pending.png",
+      "description": "Merged iOS operation pending",
+      "bytes": 1004918,
+      "sha256": "6693ed6e9c321b2f5ce1832c9c273c54c579344a3c916eaad6ecf955ef5370a7"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-operation-confirmed.png",
+      "description": "Merged iOS operation confirmed",
+      "bytes": 1001197,
+      "sha256": "63e29610536de62ecb365972ee36a98f6657bd623d8a42ee8228a597c14e231a"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-operation-failed.png",
+      "description": "Merged iOS operation failed",
+      "bytes": 997179,
+      "sha256": "50fb22151b641cabdbc35ce32942bad170eba8ae662db95c6f26e8d7d8301ed1"
+    },
+    {
+      "path": "docs/evidence/issue-230-github-write-ui/screenshots/ios-github-operation-unknown.png",
+      "description": "Merged iOS operation unknown recovery actions",
+      "bytes": 997800,
+      "sha256": "c65f05b1002f452f4941bb72bd328c76190bfeae00a3b62203b8415043e94128"
+    }
+  ]
+}
