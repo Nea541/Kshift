@@ -244,6 +244,15 @@ flowchart TB
 - `UI-SRC-005`：关闭 macOS 原文窗口不得改变项目 Tab、筛选、滚动或 Peek；关闭 iOS full-screen sheet 后必须恢复原项目上下文。原文窗口不得承担项目切换、任务编辑、评论或 Merge。
 - `UI-SRC-006`：键盘路径必须提供 `⌘O` 打开/聚焦当前 source、`⌘⇧O` 显式复制、`Esc` 关闭当前 macOS 原文窗口；Window menu 必须能管理和恢复 modeless windows。
 
+### 7.3 GitHub 导入与项目同步状态
+
+- `UI-GH-IMP-001`：Project Launcher 的 GitHub 导入必须是单一路径的状态流：授权检查、Repository 选择、目标项目确认、binding/回填提交、success/error/retry。macOS 与 iOS compact 共享同一 SwiftUI 实现。
+- `UI-GH-IMP-002`：界面必须明确 GitHub 是唯一外部导入源；无 connection 时显示管理员配置缺失，无用户授权时显示 `GitHub 授权需要更新`/`需要 GitHub 用户授权` 和可用的恢复动作，不得展示未经权限交集过滤的私有 Repository。
+- `UI-GH-IMP-003`：Project Tab 必须显示 Repository 全名、GitHub source、backfill/fresh/stale/unauthorized/error 状态和 pending checkpoint 数量。Project Launcher 已有项目行与左上角项目切换器必须使用同一 binding 状态。
+- `UI-GH-IMP-004`：首次回填中必须显示真实 completed/total checkpoint 进度；stale/error 必须提供立即对账，unauthorized 必须提供重新授权入口。失败项目、binding 或远端内容不得被自动删除。
+- `UI-GH-IMP-005`：重复导入同一 Repository 必须聚焦已有项目 Tab；不得新增重复项目、binding 或追踪 Tab。创建新项目与导入到已有项目的选择必须在提交前可见。
+
+
 ## 8. 关联合同
 
 UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snapshot/event 和稳定错误。
@@ -260,6 +269,7 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`
 - 人员排期证据：[People Schedule Evidence](../evidence/people-schedule/README.md)
 - GitHub Source Reader 证据：[Source Reader Evidence](../evidence/source-reader/README.md)
+- GitHub 导入、binding 与回填证据：[GitHub Import Evidence](../evidence/issue-252-github-import/README.md)
 - macOS/iOS live P0 E2E：`make live-ui-e2e`
 - 无障碍证据：[Accessibility Evidence](../evidence/accessibility/README.md)
 - 迁移来源：[ADR-0002](../adr/0002-macos-ios-first.md)、[ADR-0003](../adr/0003-native-liquid-glass-boundary.md)、[ADR-0009](../adr/0009-single-day-plan-ui.md)

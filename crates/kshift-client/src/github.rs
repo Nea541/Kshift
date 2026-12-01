@@ -36,6 +36,36 @@ impl KshiftClient {
             .map_err(ClientError::from)
     }
 
+    /// List server-side GitHub App connections visible to an administrator.
+    pub async fn list_github_connections(
+        &self,
+        message: v1::ListGitHubConnectionsRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ListGitHubConnectionsResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .list_git_hub_connections(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Read the current user's GitHub authorization status for one connection.
+    pub async fn get_github_authorization_status(
+        &self,
+        message: v1::GetGitHubAuthorizationStatusRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::GetGitHubAuthorizationStatusResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .get_git_hub_authorization_status(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
     /// List bounded repositories visible to one installation.
     pub async fn list_github_repositories(
         &self,
@@ -76,6 +106,22 @@ impl KshiftClient {
         self.github_service
             .clone()
             .bind_git_hub_repository(request)
+            .await
+            .map(|response| response.into_inner())
+            .map_err(ClientError::from)
+    }
+
+    /// Import one installation repository into a project, reusing the stable
+    /// repository binding and existing project when it was already imported.
+    pub async fn import_github_repository(
+        &self,
+        message: v1::ImportGitHubRepositoryRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ImportGitHubRepositoryResponse, ClientError> {
+        let (request, _) = self.github_request(message, deadline).await?;
+        self.github_service
+            .clone()
+            .import_git_hub_repository(request)
             .await
             .map(|response| response.into_inner())
             .map_err(ClientError::from)

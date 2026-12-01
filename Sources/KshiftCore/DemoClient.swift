@@ -80,6 +80,20 @@ public actor DemoKshiftClient:
         return project
     }
 
+    public func registerGitHubImportedProject(_ project: ProjectSummary) async {
+        if !projects.contains(where: { $0.id == project.id }) {
+            projects.append(project)
+        }
+        if snapshots[project.id] == nil {
+            snapshots[project.id] = ProjectSnapshot(
+                project: project,
+                people: snapshots.values.first?.people ?? [],
+                tasks: [],
+                audit: []
+            )
+        }
+    }
+
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
         guard let snapshot = snapshots[projectID] else {
             throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")

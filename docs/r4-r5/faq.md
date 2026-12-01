@@ -98,9 +98,25 @@ timeout、5xx 或损坏响应发生时，GitHub 可能已经执行了写入。Ks
 
 会。Work List 按 `tabID + projectID` 在本机保存选中事项、Peek 是否打开，以及 List、Table、Board 和 Timeline 各自稳定的滚动锚点。切换项目 Tab 或重启应用后会恢复真实 SwiftUI 滚动位置。若选中对象已删除或失去权限，Kshift 会清除无效 Peek 并显示降级提示；仅被当前筛选排除的有效对象不会丢失恢复状态。
 
-## 为什么 GitHub 导入会显示 pending？
+## GitHub 导入现在包含哪些步骤？
 
-GitHub 导入需要服务端完成用户授权、repository allowlist、稳定 binding 和首次回填。UI 连接器尚未接通时，Kshift 会保留入口并显示 pending，不会在本地伪造项目或假装导入成功。
+Project Launcher 会依次检查 GitHub App connection、当前用户 GitHub authorization、Repository candidate、目标项目和 binding。Repository 列表只包含 App installation 与用户 repository permission 交集内的仓库；UI 不直接访问 GitHub HTTP。
+
+## 为什么看不到某个私有 Repository？
+
+请确认 Kshift 项目角色、GitHub App installation repository selection 和当前用户的 GitHub repository permission 同时允许访问。缺少授权时界面会显示重新授权或管理员配置入口，而不是列出未授权仓库。
+
+## 重复导入同一个 Repository 会怎样？
+
+Kshift 使用 `(host, repository_id)` 稳定去重。若 Repository 已有 active binding，会返回原项目和 binding，并聚焦已有项目 Tab；不会创建重复项目、binding 或追踪 Tab。
+
+## 首次回填为什么不是一瞬间完成？
+
+binding 创建和首次回填是两个阶段。界面会显示 completed/total/pending stream checkpoint、最新 run 状态和对象计数；只有完整 checkpoint 完成后才显示 fresh。失败时保留项目、binding 和已有 projection，并提供 retry/reconcile。
+
+## 为什么项目 Tab 显示“同步已过期”或“需重新授权”？
+
+`stale` 表示最后一次成功同步超过 freshness 预算；`unauthorized` 表示 connection 或用户授权失效。stale/error 可以手动对账；unauthorized 需要重新授权。界面不会把旧 GitHub 数据伪装成 fresh，也不会在未授权时展示 GitHub-derived 内容。
 
 ## GitHub 写入界面如何避免伪成功？
 

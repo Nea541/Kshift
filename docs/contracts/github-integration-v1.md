@@ -3,8 +3,8 @@ slug: /contracts/github-integration-v1
 title: Kshift GitHub Integration Contract v1
 type: reference
 status: active
-version: "1.1"
-updated: "2026-12-01"
+version: "1.2"
+updated: "2026-12-02"
 keywords:
   - GitHub
   - 合同
@@ -22,7 +22,7 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 
 | 项目 | 值 |
 | --- | --- |
-| 版本 | `1.0` |
+| 版本 | `1.2` |
 | 状态 | `active` |
 | 当前 Active Spec | [KS-INT](../specs/integration.md) |
 | 首个交付范围 | GitHub.com 只读闭环；不含 GitHub Projects/Project fields |
@@ -261,7 +261,19 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 4. 增加 migration、迁移回滚前备份和兼容测试。
 5. 任何无法兼容的 wire 语义变化升级 package major version。
 
-#228 已新增 [`github.proto`](../../proto/kshift/v1/github.proto) 的只读 `GitHubService`、binding-local projection revision 和 `0003_github_sync.sql`。#230 在同一个 `kshift.v1` package 中兼容新增 typed mutation、operation、attempt/reconcile RPC 和 `0004_github_write.sql`；没有删除、重排或复用已有 field number。
+#228 已新增 [`github.proto`](../../proto/kshift/v1/github.proto) 的只读 `GitHubService`、binding-local projection revision 和 `0003_github_sync.sql`。#230 在同一个 `kshift.v1` package 中兼容新增 typed mutation、operation、attempt/reconcile RPC 和 `0004_github_write.sql`。#252 兼容新增 GitHub connection/auth/repository discovery、atomic import、binding list、sync checkpoint progress 和 reconcile 字段；没有删除、重排或复用已有 field number。
+
+`#252` 新增的导入闭环 wire 边界为：
+
+| RPC | 语义 |
+| --- | --- |
+| `ListGitHubConnections` | Admin 读取已配置 App connection，不返回 secret |
+| `GetGitHubAuthorizationStatus` | 返回当前用户 GitHub 授权状态和可选恢复 URL，不把 installation token 当作用户身份 |
+| `ListGitHubRepositories` | 返回 App installation 与用户 repository permission 交集内的候选 |
+| `ImportGitHubRepository` | 以 stable repository ID 去重；在单事务中创建或复用 project/binding，并初始化 backfill checkpoint |
+| `ListGitHubBindings` | 返回项目 binding、freshness、错误和权限拒绝原因 |
+| `GetGitHubSyncStatus` | 增加 completed/total/pending streams、latest run state、pages/objects 统计和最近错误 |
+| `TriggerGitHubReconcile` | 以 request identity 排队完整对账，不伪装同步完成 |
 
 `#230` 新增的 wire 边界为：
 

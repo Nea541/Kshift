@@ -129,6 +129,20 @@ public enum KshiftRuntimeEnvironment {
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
             fetch: platform.fetchReleaseResource
         )
+        let gitHubImportBoundary: any GitHubImportBoundary
+        if environment["KSHIFT_DEMO_MODE"] == "1", environment["KSHIFT_USE_FFI"] != "1" {
+            let mode = environment["KSHIFT_GITHUB_IMPORT_DEMO_STATE"]
+                .flatMap(DemoGitHubImportState.init(rawValue:))
+                ?? .active
+            gitHubImportBoundary = DemoGitHubImportBoundary(
+                mode: mode,
+                demoClient: client as? DemoKshiftClient
+            )
+        } else if let client = client as? any GitHubImportClientProtocol {
+            gitHubImportBoundary = LiveGitHubImportBoundary(client: client)
+        } else {
+            gitHubImportBoundary = DemoGitHubImportBoundary(mode: .unauthorized)
+        }
 
         return WorkspaceModel(
             client: client,
@@ -146,7 +160,8 @@ public enum KshiftRuntimeEnvironment {
                 )
             },
             preferencesStore: workspacePreferencesStore,
-            workListPreferencesStore: workListPreferencesStore
+            workListPreferencesStore: workListPreferencesStore,
+            gitHubImportBoundary: gitHubImportBoundary
         )
     }
 

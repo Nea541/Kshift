@@ -19,7 +19,7 @@ final class KshiftProjectTabsUITests: XCTestCase {
         attachScreenshot(app, named: "ios-project-tabs")
     }
 
-    func testCreateProjectAndGitHubPendingEntryAreVisible() {
+    func testCreateProjectAndGitHubImportSelectionAreVisible() {
         let app = launch()
         app.buttons["new-project-tab"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["project-launcher"].waitForExistence(timeout: 5), app.debugDescription)
@@ -34,15 +34,65 @@ final class KshiftProjectTabsUITests: XCTestCase {
 
         app.buttons["new-project-tab"].tap()
         app.buttons["GitHub 导入"].tap()
-        XCTAssertTrue(app.textFields["github-import-repository-id"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts["GitHub 是当前唯一外部导入源"].waitForExistence(timeout: 5), app.debugDescription)
-        attachScreenshot(app, named: "ios-project-launcher-github")
+        XCTAssertTrue(app.descendants(matching: .any)["github-repository-101"].waitForExistence(timeout: 8), app.debugDescription)
+        attachScreenshot(app, named: "ios-project-launcher-github-repositories")
     }
 
-    private func launch() -> XCUIApplication {
+    func testGitHubRepositoryImportReachesBackfillTab() {
+        let app = launch()
+        openGitHubImport(app)
+
+        let repository = app.descendants(matching: .any)["github-repository-101"]
+        XCTAssertTrue(repository.waitForExistence(timeout: 8), app.debugDescription)
+        repository.tap()
+        XCTAssertTrue(app.textFields["github-import-project-name"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["github-import-submit"].tap()
+
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "首次回填"))
+                .firstMatch.waitForExistence(timeout: 8),
+            app.debugDescription
+        )
+        attachScreenshot(app, named: "ios-github-import-backfill")
+    }
+
+    func testGitHubReauthorizationStateIsExplicit() {
+        let app = launch(gitHubState: "reauth")
+        openGitHubImport(app)
+
+        XCTAssertTrue(app.staticTexts["GitHub 授权需要更新"].waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.buttons["github-import-open-authorization"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["github-import-recheck-authorization"].waitForExistence(timeout: 5), app.debugDescription)
+        attachScreenshot(app, named: "ios-github-import-reauthorization")
+    }
+
+    func testGitHubStaleBindingShowsRecoveryBanner() {
+        let app = launch(gitHubState: "stale")
+        openGitHubImport(app)
+
+        let repository = app.descendants(matching: .any)["github-repository-101"]
+        XCTAssertTrue(repository.waitForExistence(timeout: 8), app.debugDescription)
+        repository.tap()
+        app.buttons["github-import-submit"].tap()
+
+        XCTAssertTrue(app.staticTexts["GitHub 同步已过期"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["github-sync-reconcile"].waitForExistence(timeout: 5), app.debugDescription)
+        attachScreenshot(app, named: "ios-github-import-stale")
+    }
+
+    private func openGitHubImport(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["new-project-tab"].waitForExistence(timeout: 8), app.debugDescription)
+        app.buttons["new-project-tab"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["project-launcher"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["GitHub 导入"].tap()
+    }
+
+    private func launch(gitHubState: String = "active") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchEnvironment["KSHIFT_GITHUB_IMPORT_DEMO_STATE"] = gitHubState
         app.launch()
         return app
     }

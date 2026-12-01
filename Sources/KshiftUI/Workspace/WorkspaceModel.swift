@@ -17,17 +17,19 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var activeTabID: UUID?
     @Published public private(set) var isBootstrapping = false
     @Published public private(set) var isCreatingProject = false
-    @Published public private(set) var gitHubImportState: GitHubImportUIState = .idle
+    @Published public private(set) var isRefreshingGitHub = false
     @Published public private(set) var errorMessage: String?
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
+    public let gitHubImportFlow: GitHubImportFlowModel
 
     private let tabModelFactory: TabModelFactory
     private let preferencesStore: WorkspacePreferencesStore
     private let workListPreferencesStore: WorkListPreferencesStore
     private let gitHubImportBoundary: any GitHubImportBoundary
     private var hasBootstrapped = false
+    private var gitHubMonitorTask: Task<Void, Never>?
 
     public init(
         client: any KshiftClientProtocol,
@@ -35,14 +37,20 @@ public final class WorkspaceModel: ObservableObject {
         tabModelFactory: @escaping TabModelFactory,
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
-        gitHubImportBoundary: any GitHubImportBoundary = PendingGitHubImportBoundary()
+        gitHubImportBoundary: (any GitHubImportBoundary)? = nil
     ) {
+        let boundary = gitHubImportBoundary ?? DemoGitHubImportBoundary()
         self.client = client
         self.platform = platform
         self.tabModelFactory = tabModelFactory
         self.preferencesStore = preferencesStore
         self.workListPreferencesStore = workListPreferencesStore
-        self.gitHubImportBoundary = gitHubImportBoundary
+        self.gitHubImportBoundary = boundary
+        self.gitHubImportFlow = GitHubImportFlowModel(boundary: boundary)
+        self.gitHubImportFlow.onImported = { [weak self] outcome in
+            guard let self else { return }
+            await self.handleGitHubImport(outcome)
+        }
     }
 
     public var activeTab: ProjectTabSession? {
@@ -71,6 +79,8 @@ public final class WorkspaceModel: ObservableObject {
             if let activeTabID {
                 await activateTab(activeTabID)
             }
+            await refreshGitHubBindings()
+            startGitHubMonitor()
         } catch {
             tabs = [ProjectTabSession(state: .failed(error.localizedDescription))]
             activeTabID = tabs.first?.id
@@ -81,7 +91,11 @@ public final class WorkspaceModel: ObservableObject {
 
     public func refreshProjects() async {
         do {
-            let loaded = try await client.projects()
+            let existing = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
+            var loaded = try await client.projects()
+            for index in loaded.indices {
+                loaded[index].githubBinding = existing[loaded[index].id]?.githubBinding
+            }
             projects = loaded
             for tab in tabs {
                 if let projectID = tab.projectID,
@@ -94,6 +108,7 @@ public final class WorkspaceModel: ObservableObject {
                 }
             }
             persistWorkspace()
+            await refreshGitHubBindings()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -243,54 +258,105 @@ public final class WorkspaceModel: ObservableObject {
         }
     }
 
-    public func importFromGitHub(_ request: GitHubRepositoryImportRequest) async {
-        let repositoryID = request.repositoryID.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fullName = request.fullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard request.host == "github.com" else {
-            gitHubImportState = .failed("首版只支持 GitHub.com。")
-            return
-        }
-        guard !repositoryID.isEmpty, repositoryID.allSatisfy(\.isNumber) else {
-            gitHubImportState = .failed("请输入 GitHub 数字 repository ID。")
-            return
-        }
-        guard fullName.contains("/") else {
-            gitHubImportState = .failed("请输入 owner/repository 形式的仓库名称。")
-            return
-        }
+    public func refreshGitHubBindings() async {
+        guard !isRefreshingGitHub else { return }
+        isRefreshingGitHub = true
+        defer { isRefreshingGitHub = false }
 
-        gitHubImportState = .submitting
-        do {
-            let result = try await gitHubImportBoundary.importRepository(
-                GitHubRepositoryImportRequest(
-                    host: request.host,
-                    repositoryID: repositoryID,
-                    fullName: fullName
+        for project in projects {
+            do {
+                let result = try await gitHubImportBoundary.bindings(projectID: project.id)
+                guard let binding = result.bindings.first else { continue }
+                let effective = binding.withPermission(
+                    allowed: result.permissionAllowed,
+                    reason: result.permissionReason
                 )
-            )
-            switch result {
-            case let .pending(message):
-                gitHubImportState = .pending(message)
-            case let .unauthorized(message):
-                gitHubImportState = .unauthorized(message)
-            case let .failed(message):
-                gitHubImportState = .failed(message)
-            case let .completed(projectID):
-                await refreshProjects()
-                guard project(withID: projectID) != nil else {
-                    gitHubImportState = .failed("GitHub 导入返回了不存在的项目。")
-                    return
+                var snapshot: GitHubSyncSnapshot?
+                if result.permissionAllowed {
+                    snapshot = try? await gitHubImportBoundary.syncStatus(
+                        projectID: project.id,
+                        bindingID: binding.bindingID
+                    )
                 }
-                gitHubImportState = .idle
-                await openProject(projectID: projectID, behavior: .currentTab)
+                applyGitHubSync(
+                    projectID: project.id,
+                    binding: snapshot?.binding ?? effective,
+                    snapshot: snapshot
+                )
+            } catch {
+                continue
             }
-        } catch {
-            gitHubImportState = .failed(error.localizedDescription)
         }
     }
 
-    public func resetGitHubImportState() {
-        gitHubImportState = .idle
+    /// Deterministic UI evidence entry. It is only invoked by the macOS
+    /// release-evidence harness and does not affect normal Workspace startup.
+    public func prepareGitHubImportEvidence(mode: String) async {
+        openLauncherInNewTab()
+        await gitHubImportFlow.start(projects: projects)
+        guard mode == "backfill" || mode == "stale" || mode == "fresh" else { return }
+        guard let repository = gitHubImportFlow.repositories.first else { return }
+        gitHubImportFlow.selectRepository(repository)
+        gitHubImportFlow.target = .newProject
+        gitHubImportFlow.projectName = "Kshift GitHub"
+        gitHubImportFlow.timeZone = "Asia/Shanghai"
+        await gitHubImportFlow.importSelectedRepository()
+    }
+
+    public func reconcileGitHub(_ tab: ProjectTabSession) async {
+        guard let projectID = tab.projectID,
+              let binding = tab.githubBinding
+        else { return }
+        do {
+            _ = try await gitHubImportBoundary.reconcile(
+                projectID: projectID,
+                bindingID: binding.bindingID
+            )
+            await refreshGitHubBindings()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleGitHubImport(_ outcome: GitHubRepositoryImportOutcome) async {
+        if let index = projects.firstIndex(where: { $0.id == outcome.project.id }) {
+            projects[index].githubBinding = outcome.binding
+        } else {
+            var project = outcome.project
+            project.githubBinding = outcome.binding
+            projects.append(project)
+        }
+        applyGitHubSync(
+            projectID: outcome.project.id,
+            binding: outcome.binding,
+            snapshot: nil
+        )
+        await openProject(projectID: outcome.project.id, behavior: .currentTab)
+        await refreshGitHubBindings()
+    }
+
+    private func applyGitHubSync(
+        projectID: String,
+        binding: GitHubBindingSummary,
+        snapshot: GitHubSyncSnapshot?
+    ) {
+        if let index = projects.firstIndex(where: { $0.id == projectID }) {
+            projects[index].githubBinding = binding
+        }
+        for tab in tabs where tab.projectID == projectID {
+            tab.updateGitHubSync(binding: binding, snapshot: snapshot)
+        }
+    }
+
+    private func startGitHubMonitor() {
+        guard gitHubMonitorTask == nil else { return }
+        gitHubMonitorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(8))
+                guard let self else { return }
+                await self.refreshGitHubBindings()
+            }
+        }
     }
 
     public func clearError() {

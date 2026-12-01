@@ -45,6 +45,7 @@ struct MacReleaseEvidenceCoordinator: View {
   let launchUptime: TimeInterval
   let screenshotPath: String?
   let metricsPath: String?
+  let gitHubImportEvidenceMode: String?
   @State private var window: NSWindow?
 
   var body: some View {
@@ -54,6 +55,20 @@ struct MacReleaseEvidenceCoordinator: View {
         AppKitWindowAccessor { window = $0 }
       }
       .task {
+        if let mode = gitHubImportEvidenceMode {
+          await model.prepareGitHubImportEvidence(mode: mode)
+          for _ in 0..<120 {
+            if gitHubImportEvidenceReady(mode), window != nil {
+              try? await Task.sleep(for: .milliseconds(900))
+              runEvidence()
+              return
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+          }
+          writeFailure("GitHub import evidence did not become ready")
+          NSApplication.shared.terminate(nil)
+          return
+        }
         for _ in 0..<300 {
           if model.activeModel?.hasLoaded == true, window != nil {
             try? await Task.sleep(for: .milliseconds(750))
@@ -65,6 +80,19 @@ struct MacReleaseEvidenceCoordinator: View {
         writeFailure("model or window did not become ready")
         NSApplication.shared.terminate(nil)
       }
+  }
+
+  private func gitHubImportEvidenceReady(_ mode: String) -> Bool {
+    switch mode {
+    case "repositories":
+      return model.gitHubImportFlow.phase == .repositorySelection
+    case "unauthorized", "reauth":
+      return model.gitHubImportFlow.phase == .authorization
+    case "backfill", "stale", "fresh":
+      return model.activeTab?.githubBinding != nil
+    default:
+      return model.activeModel?.hasLoaded == true
+    }
   }
 
   private func runEvidence() {

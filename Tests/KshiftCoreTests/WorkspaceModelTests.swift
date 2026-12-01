@@ -158,27 +158,150 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(requests.map(\.name), ["Release Train"])
     }
 
-    func testGitHubImportRemainsPendingWithoutCreatingFakeProject() async {
-        let context = makeContext()
+    func testGitHubImportLoadsRepositoriesCreatesProjectAndShowsBackfillProgress() async throws {
+        let importedProject = ProjectSummary(
+            id: "project-github-imported",
+            name: "Kshift GitHub",
+            code: "KSHIFTGITHUB",
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: Fixture.people.map(\.id),
+            revision: 1
+        )
+        var snapshots = [
+            Fixture.focus.id: Fixture.focusSnapshot,
+            Fixture.customer.id: Fixture.customerSnapshot,
+        ]
+        snapshots[importedProject.id] = ProjectSnapshot(
+            project: importedProject,
+            people: Fixture.people,
+            tasks: [],
+            audit: []
+        )
+        let client = FakeKshiftClient(
+            projects: [Fixture.focus, Fixture.customer],
+            snapshots: snapshots
+        )
+        let boundary = FakeGitHubImportBoundary(importedProject: importedProject)
+        let context = makeContext(client: client, boundary: boundary)
+        defer { context.cleanup() }
+        await client.addProject(
+            importedProject,
+            snapshot: ProjectSnapshot(
+                project: importedProject,
+                people: Fixture.people,
+                tasks: [],
+                audit: []
+            )
+        )
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        await workspace.gitHubImportFlow.start(projects: workspace.projects)
+        XCTAssertEqual(workspace.gitHubImportFlow.phase, .repositorySelection)
+        XCTAssertEqual(workspace.gitHubImportFlow.repositories.map(\.fullName), ["wyz541/Kshift"])
+
+        workspace.gitHubImportFlow.selectRepository(try XCTUnwrap(boundary.repository))
+        workspace.gitHubImportFlow.projectName = "Kshift GitHub"
+        workspace.gitHubImportFlow.timeZone = "Asia/Shanghai"
+        await workspace.gitHubImportFlow.importSelectedRepository()
+
+        XCTAssertTrue(workspace.gitHubImportFlow.importCompleted)
+        XCTAssertTrue(boundary.syncStatusCalls > 0)
+        XCTAssertEqual(workspace.projects.first(where: { $0.id == importedProject.id })?.name, "Kshift GitHub")
+        XCTAssertEqual(workspace.activeTab?.projectID, importedProject.id)
+        XCTAssertEqual(workspace.activeTab?.state, .ready)
+        XCTAssertEqual(workspace.activeTab?.repositoryFullName, "wyz541/Kshift")
+        XCTAssertEqual(workspace.activeTab?.githubPendingCount, 3)
+        XCTAssertEqual(workspace.activeTab?.githubHealthTitle, "回填 2/5")
+    }
+
+    func testDuplicateGitHubImportReusesExistingProjectAndTab() async throws {
+        let importedProject = ProjectSummary(
+            id: "project-github-imported",
+            name: "Kshift GitHub",
+            code: "KSHIFTGITHUB",
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: Fixture.people.map(\.id),
+            revision: 1
+        )
+        let binding = FakeGitHubImportBoundary.makeBinding(
+            project: importedProject,
+            permissionAllowed: true
+        )
+        let existingProject = importedProject
+        let existingSnapshot = ProjectSnapshot(
+            project: existingProject,
+            people: Fixture.people,
+            tasks: [],
+            audit: []
+        )
+        let client = FakeKshiftClient(
+            projects: [Fixture.focus, existingProject],
+            snapshots: [
+                Fixture.focus.id: Fixture.focusSnapshot,
+                existingProject.id: existingSnapshot,
+            ]
+        )
+        let boundary = FakeGitHubImportBoundary(
+            importedProject: existingProject,
+            binding: binding,
+            reusedExisting: true
+        )
+        let context = makeContext(client: client, boundary: boundary)
         defer { context.cleanup() }
         let workspace = context.workspace()
         await workspace.bootstrap()
-        let originalProjectCount = workspace.projects.count
-        let originalTab = workspace.activeTabID
+        await workspace.openProject(existingProject, behavior: .newTab)
+        let existingTabID = try XCTUnwrap(workspace.activeTabID)
+        let projectCount = workspace.projects.count
+        let tabCount = workspace.tabs.count
 
-        await workspace.importFromGitHub(
-            GitHubRepositoryImportRequest(
-                repositoryID: "123456789",
-                fullName: "wyz541/Kshift"
-            )
+        await workspace.gitHubImportFlow.start(projects: workspace.projects)
+        workspace.gitHubImportFlow.selectRepository(try XCTUnwrap(boundary.repository))
+        await workspace.gitHubImportFlow.importSelectedRepository()
+
+        XCTAssertTrue(workspace.gitHubImportFlow.reusedExisting)
+        XCTAssertEqual(workspace.projects.count, projectCount)
+        XCTAssertEqual(workspace.tabs.count, tabCount)
+        XCTAssertEqual(workspace.activeTabID, existingTabID)
+    }
+
+    func testUnauthorizedGitHubBindingExposesRecoveryWithoutSyncContent() async {
+        let importedProject = ProjectSummary(
+            id: "project-github-restricted",
+            name: "Restricted GitHub",
+            code: "RESTRICTED",
+            colorHex: "#FF9F0A",
+            timeZone: "Asia/Shanghai",
+            memberIDs: Fixture.people.map(\.id),
+            revision: 1
         )
+        let client = FakeKshiftClient(
+            projects: [importedProject],
+            snapshots: [
+                importedProject.id: ProjectSnapshot(
+                    project: importedProject,
+                    people: Fixture.people,
+                    tasks: [],
+                    audit: []
+                ),
+            ]
+        )
+        let boundary = FakeGitHubImportBoundary(
+            importedProject: importedProject,
+            permissionAllowed: false
+        )
+        let context = makeContext(client: client, boundary: boundary)
+        defer { context.cleanup() }
+        let workspace = context.workspace()
 
-        guard case let .pending(message) = workspace.gitHubImportState else {
-            return XCTFail("Expected a pending GitHub import state, got \(workspace.gitHubImportState)")
-        }
-        XCTAssertTrue(message.contains("尚未启用"))
-        XCTAssertEqual(workspace.projects.count, originalProjectCount)
-        XCTAssertEqual(workspace.activeTabID, originalTab)
+        await workspace.bootstrap()
+
+        XCTAssertEqual(workspace.activeTab?.githubHealthTitle, "需重新授权")
+        XCTAssertEqual(workspace.activeTab?.githubPendingCount, 0)
+        XCTAssertEqual(boundary.syncStatusCalls, 0)
     }
 
     func testWorkspaceTabsRestoreWithActiveTab() async throws {
@@ -261,14 +384,20 @@ final class WorkspaceModelTests: XCTestCase {
         )
     }
 
-    private func makeContext(client: FakeKshiftClient = Fixture.client()) -> WorkspaceTestContext {
+    private func makeContext(
+        client: FakeKshiftClient = Fixture.client(),
+        boundary: FakeGitHubImportBoundary = FakeGitHubImportBoundary(
+            importedProject: Fixture.focus
+        )
+    ) -> WorkspaceTestContext {
         let suiteName = "WorkspaceModelTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         return WorkspaceTestContext(
             suiteName: suiteName,
             defaults: defaults,
-            client: client
+            client: client,
+            gitHubImportBoundary: boundary
         )
     }
 }
@@ -278,13 +407,20 @@ private struct WorkspaceTestContext {
     let suiteName: String
     let defaults: UserDefaults
     let client: FakeKshiftClient
+    let gitHubImportBoundary: FakeGitHubImportBoundary
     let workspaceStore: WorkspacePreferencesStore
     let workListStore: WorkListPreferencesStore
 
-    init(suiteName: String, defaults: UserDefaults, client: FakeKshiftClient) {
+    init(
+        suiteName: String,
+        defaults: UserDefaults,
+        client: FakeKshiftClient,
+        gitHubImportBoundary: FakeGitHubImportBoundary
+    ) {
         self.suiteName = suiteName
         self.defaults = defaults
         self.client = client
+        self.gitHubImportBoundary = gitHubImportBoundary
         workspaceStore = WorkspacePreferencesStore(defaults: defaults)
         workListStore = WorkListPreferencesStore(defaults: defaults)
     }
@@ -302,11 +438,157 @@ private struct WorkspaceTestContext {
                 )
             },
             preferencesStore: workspaceStore,
-            workListPreferencesStore: workListStore
+            workListPreferencesStore: workListStore,
+            gitHubImportBoundary: gitHubImportBoundary
         )
     }
 
     func cleanup() {
         defaults.removePersistentDomain(forName: suiteName)
+    }
+}
+
+@MainActor
+private final class FakeGitHubImportBoundary: GitHubImportBoundary {
+    let importedProject: ProjectSummary
+    let binding: GitHubBindingSummary
+    let permissionAllowed: Bool
+    let reusedExisting: Bool
+    private(set) var syncStatusCalls = 0
+
+    init(
+        importedProject: ProjectSummary,
+        binding: GitHubBindingSummary? = nil,
+        permissionAllowed: Bool = true,
+        reusedExisting: Bool = false
+    ) {
+        self.importedProject = importedProject
+        self.permissionAllowed = permissionAllowed
+        self.reusedExisting = reusedExisting
+        self.binding = binding ?? Self.makeBinding(
+            project: importedProject,
+            permissionAllowed: permissionAllowed
+        )
+    }
+
+    static func makeBinding(
+        project: ProjectSummary,
+        permissionAllowed: Bool
+    ) -> GitHubBindingSummary {
+        GitHubBindingSummary(
+            bindingID: "binding-\(project.id)",
+            projectID: project.id,
+            connectionID: "connection-demo",
+            repository: repository,
+            freshness: .backfilling,
+            projectionRevision: 3,
+            version: 1,
+            lastSuccessAt: nil,
+            lastAttemptAt: Date(),
+            errorClass: nil,
+            errorSummary: nil,
+            permissionAllowed: permissionAllowed,
+            permissionReason: permissionAllowed ? "allowed" : "authorization_missing"
+        )
+    }
+
+    static let repository = GitHubRepositorySummary(
+        repositoryID: 101,
+        fullName: "wyz541/Kshift",
+        visibility: "private",
+        defaultBranch: "main",
+        archived: false,
+        sourceURL: URL(string: "https://github.com/wyz541/Kshift")!
+    )
+
+    let repository = FakeGitHubImportBoundary.repository
+
+    func connections() async throws -> [GitHubConnectionSummary] {
+        [
+            GitHubConnectionSummary(
+                id: "connection-demo",
+                host: "github.com",
+                state: .active,
+                appID: 1,
+                installationID: 2,
+                providerVersion: "3.18",
+                clientID: "client-demo"
+            ),
+        ]
+    }
+
+    func authorizationStatus(connectionID: String) async throws -> GitHubAuthorizationStatus {
+        GitHubAuthorizationStatus(
+            connectionID: connectionID,
+            state: .active,
+            githubUserID: 9001,
+            login: "wyz541",
+            checkedAt: Date(),
+            actionURL: nil,
+            message: "active"
+        )
+    }
+
+    func repositories(
+        connectionID: String,
+        pageToken: String?
+    ) async throws -> GitHubRepositoryPage {
+        _ = connectionID
+        _ = pageToken
+        return GitHubRepositoryPage(repositories: [repository])
+    }
+
+    func bindings(projectID: String) async throws -> GitHubBindingsResult {
+        guard projectID == importedProject.id else {
+            return GitHubBindingsResult(
+                bindings: [],
+                permissionAllowed: true,
+                permissionReason: "allowed"
+            )
+        }
+        return GitHubBindingsResult(
+            bindings: [binding],
+            permissionAllowed: permissionAllowed,
+            permissionReason: permissionAllowed ? "allowed" : "authorization_missing"
+        )
+    }
+
+    func importRepository(
+        _ request: GitHubRepositoryImportRequest
+    ) async throws -> GitHubRepositoryImportOutcome {
+        _ = request
+        return GitHubRepositoryImportOutcome(
+            project: importedProject,
+            binding: binding,
+            reusedExisting: reusedExisting
+        )
+    }
+
+    func syncStatus(projectID: String, bindingID: String) async throws -> GitHubSyncSnapshot {
+        syncStatusCalls += 1
+        return GitHubSyncSnapshot(
+            binding: binding,
+            scanGeneration: 1,
+            backfillComplete: false,
+            completedStreams: 2,
+            totalStreams: 5,
+            pendingStreams: 3,
+            runState: "running",
+            pagesSeen: 6,
+            objectsSeen: 90,
+            objectsChanged: 70,
+            runStartedAt: Date(),
+            lastErrorClass: nil,
+            lastErrorSummary: nil
+        )
+    }
+
+    func reconcile(projectID: String, bindingID: String) async throws -> GitHubReconcileReceipt {
+        _ = projectID
+        return GitHubReconcileReceipt(
+            bindingID: bindingID,
+            scanGeneration: 2,
+            alreadyRunning: false
+        )
     }
 }

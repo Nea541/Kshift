@@ -3,7 +3,7 @@ slug: /specs/architecture
 title: KS-ARCH Kshift 架构与同步规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-02"
 owner: "@wyz541"
 keywords:
   - 架构
@@ -79,6 +79,7 @@ flowchart LR
 - `ARC-019`：共享 Work Item 层级、关系校验、筛选、分组和派生统计必须放在 `KshiftPresentation` 的纯投影层；UI 视图只负责渲染、焦点和临时状态，不得各自实现父子或依赖状态机。
 - `ARC-020`：外部 GitHub Work Item 只能通过已授权的 bounded projection 注入 UI；UI 不得直接调用 GitHub，不得为 provider 同步、权限或 freshness 另建客户端状态机。
 
+- `ARC-021`：GitHub 导入、Repository 候选、binding 复用、sync status 和 reconcile 必须通过 `GitHubService` typed RPC 与 `kshift-ffi` JSON adapter 暴露。它们不得强制塞入本地 task `CommandEnvelope`，但必须继续经过 server 鉴权、project authorization、事务、幂等、deadline、取消和审计。
 ## 3. Rust workspace
 
 | Crate | 责任 | 禁止事项 |

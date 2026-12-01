@@ -494,6 +494,163 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn import_repository_reuses_binding_and_reports_backfill_checkpoint() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let connection = repository::configure_connection(
+        &db.pool,
+        admin_id,
+        None,
+        "github.com",
+        "https://github.com",
+        "https://api.github.com",
+        "https://api.github.com/graphql",
+        123,
+        "client-id",
+        456,
+        "file:/tmp/app-private-key.pem",
+        "file:/tmp/client-secret",
+        None,
+        "3.18",
+        "github.com-v1",
+    )
+    .await
+    .unwrap();
+    repository::activate_connection(&db.pool, connection.id)
+        .await
+        .unwrap();
+    repository::register_user_identity(
+        &db.pool,
+        admin_id,
+        connection.id,
+        9001,
+        "octocat",
+        "envelope:user-token",
+        "envelope:refresh-token",
+        Utc::now() + ChronoDuration::hours(1),
+        Some(Utc::now() + ChronoDuration::days(30)),
+        &serde_json::json!({"contents": "read"}),
+    )
+    .await
+    .unwrap();
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([
+            (
+                "envelope:user-token".to_owned(),
+                "user-token-value".to_owned(),
+            ),
+            (
+                "envelope:refresh-token".to_owned(),
+                "refresh-token-value".to_owned(),
+            ),
+        ])
+        .await,
+    );
+    let authenticator =
+        TokenAuthenticator::from_entries([("github-api-token".to_owned(), admin_id)]).unwrap();
+    let github = kshift_server::github::GitHubApi::new(
+        db.pool.clone(),
+        authenticator,
+        source.clone(),
+        secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let project_id = uuid::Uuid::new_v4();
+    let imported = github
+        .import_git_hub_repository(request(
+            v1::ImportGitHubRepositoryRequest {
+                connection_id: connection.id.to_string(),
+                repository_id: 42,
+                project_id: project_id.to_string(),
+                project_name: "Imported Kshift".to_owned(),
+                time_zone: "Asia/Shanghai".to_owned(),
+                client_id: uuid::Uuid::new_v4().to_string(),
+                command_id: uuid::Uuid::new_v4().to_string(),
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("repository import should succeed")
+        .into_inner();
+    assert!(!imported.reused_existing);
+    assert_eq!(
+        imported.project.as_ref().unwrap().id,
+        project_id.to_string()
+    );
+    let binding_id = imported.binding.as_ref().unwrap().binding_id.clone();
+
+    let status = github
+        .get_git_hub_sync_status(request(
+            v1::GetGitHubSyncStatusRequest {
+                project_id: project_id.to_string(),
+                binding_id: binding_id.clone(),
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("new import should expose sync status")
+        .into_inner();
+    assert!(!status.backfill_complete);
+    assert_eq!(status.total_streams, 5);
+    assert_eq!(status.pending_streams, 5);
+
+    let duplicate = github
+        .import_git_hub_repository(request(
+            v1::ImportGitHubRepositoryRequest {
+                connection_id: connection.id.to_string(),
+                repository_id: 42,
+                project_id: uuid::Uuid::new_v4().to_string(),
+                project_name: "Duplicate Must Not Win".to_owned(),
+                time_zone: "UTC".to_owned(),
+                client_id: uuid::Uuid::new_v4().to_string(),
+                command_id: uuid::Uuid::new_v4().to_string(),
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("duplicate import should reuse existing binding")
+        .into_inner();
+    assert!(duplicate.reused_existing);
+    assert_eq!(
+        duplicate.project.as_ref().unwrap().id,
+        project_id.to_string()
+    );
+    assert_eq!(duplicate.project.as_ref().unwrap().name, "Imported Kshift");
+
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source,
+        secrets,
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    assert!(worker.run_once().await.unwrap());
+    let status = github
+        .get_git_hub_sync_status(request(
+            v1::GetGitHubSyncStatusRequest {
+                project_id: project_id.to_string(),
+                binding_id,
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("backfilled import should expose sync status")
+        .into_inner();
+    assert!(status.backfill_complete);
+    assert_eq!(status.completed_streams, 5);
+    assert_eq!(status.pending_streams, 0);
+    assert!(status.objects_seen > 0);
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn permission_intersection_hides_github_content() {
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -550,6 +707,37 @@ async fn permission_intersection_hides_github_content() {
         GitHubIntegrationConfig::default(),
         tokio_util::sync::CancellationToken::new(),
     );
+    let repositories = github
+        .list_git_hub_repositories(request(
+            v1::ListGitHubRepositoriesRequest {
+                connection_id: connection_id.to_string(),
+                page_size: 20,
+                page_token: None,
+            },
+            "viewer-kshift-token",
+        ))
+        .await
+        .expect("repository discovery should filter unauthorized candidates")
+        .into_inner();
+    assert!(repositories.repositories.is_empty());
+
+    let bindings = github
+        .list_git_hub_bindings(request(
+            v1::ListGitHubBindingsRequest {
+                project_id: project_id.to_string(),
+            },
+            "viewer-kshift-token",
+        ))
+        .await
+        .expect("binding list should expose only authorization state")
+        .into_inner();
+    assert!(!bindings.permission.unwrap().allowed);
+    assert!(bindings.bindings[0].repository.is_none());
+    assert_eq!(
+        bindings.bindings[0].error_summary.as_deref(),
+        Some("GitHub authorization is required")
+    );
+
     let denied = github
         .list_git_hub_objects(request(
             v1::ListGitHubObjectsRequest {

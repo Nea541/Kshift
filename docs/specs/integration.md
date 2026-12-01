@@ -3,7 +3,7 @@ slug: /specs/integration
 title: KS-INT Kshift GitHub 集成规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-02"
 owner: "@wyz541"
 keywords:
   - GitHub
@@ -50,6 +50,15 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-MAP-005`：import 是“创建或复用项目 + 创建或复用 repository binding + 启动 backfill”的单一可观察流程。任一步失败时项目必须显示明确状态，不得伪装为已完成导入。
 - `INT-MAP-006`：Issue、Discussion 和 Pull Request 可作为带 `source_type` 与 stable external identity 的项目工作项进入统一列表；Commit 默认是仓库上下文和关联证据，不得仅因出现在同一分支就自动生成工作项。
 - `INT-MAP-007`：v1 不读取或写入 GitHub Projects/Project fields。Kshift workflow status、priority 和 rank 属于 Kshift local overlay；GitHub Project 导入必须另建 Decision Issue 和合同变更。
+
+### 3.1 导入用户闭环
+
+- `INT-IMPORT-001`：GitHub 导入必须由 `kshift-server` 完成 authorization status、Repository 候选过滤、项目创建、stable binding 和首次回填调度。UI 只能通过 `kshift-ffi` typed client 读取候选和有界状态，禁止直接访问 GitHub HTTP。
+- `INT-IMPORT-002`：Repository 候选必须同时满足 Kshift 管理员权限、App installation operation permission 和当前用户 GitHub repository permission；被拒绝的 Repository 不得出现在候选列表中。
+- `INT-IMPORT-003`：导入以 `(host, repository_id)` 去重。同一 Repository 已存在 active binding 时，server 必须返回已有项目与 binding，不得创建第二个项目、第二个 Tab 或第二个 active binding。
+- `INT-IMPORT-004`：新项目与 binding 必须在同一事务中提交；首次回填只能异步推进。`accepted`、`backfilling`、`pending checkpoint`、`fresh`、`stale`、`unauthorized` 和 `error` 必须可区分，绝不把 binding 创建伪报为同步完成。
+- `INT-IMPORT-005`：`GetGitHubSyncStatus` 必须暴露 completed/total/pending stream 数量、最新 run 状态、最近 checkpoint 统计和错误分类；UI 仅可基于这些值显示真实进度和恢复入口。
+
 
 ## 4. 事实源
 

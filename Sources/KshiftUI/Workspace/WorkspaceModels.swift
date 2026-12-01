@@ -42,6 +42,8 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
     @Published public private(set) var state: ProjectTabState
     @Published public private(set) var model: AppModel?
     @Published var workListSession: WorkListSession?
+    @Published public private(set) var githubBinding: GitHubBindingSummary?
+    @Published public private(set) var githubSync: GitHubSyncSnapshot?
 
     public init(
         id: UUID = UUID(),
@@ -52,15 +54,44 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectID = project?.id
         projectName = project?.name ?? "新项目"
         self.state = state ?? (project == nil ? .launcher : .idle)
+        githubBinding = project?.githubBinding
     }
 
     public var isLauncher: Bool { projectID == nil }
+
+    public var repositoryFullName: String? {
+        githubBinding?.repository?.fullName
+    }
+
+    public var githubPendingCount: UInt32 {
+        githubSync?.pendingStreams ?? 0
+    }
+
+    public var githubHealthTitle: String? {
+        guard let binding = githubBinding else { return nil }
+        if !binding.permissionAllowed { return "需重新授权" }
+        switch binding.freshness {
+        case .backfilling:
+            if let sync = githubSync {
+                return "回填 \(sync.completedStreams)/\(sync.totalStreams)"
+            }
+            return "正在回填"
+        case .fresh: return "已同步"
+        case .stale: return "同步已过期"
+        case .unauthorized: return "需重新授权"
+        case .error: return "同步失败"
+        case .disabled: return "同步已停用"
+        case .unknown: return "状态未知"
+        }
+    }
 
     public var canClose: Bool { true }
 
     func bind(_ project: ProjectSummary) {
         projectID = project.id
         projectName = project.name
+        githubBinding = project.githubBinding
+        githubSync = nil
         model = nil
         workListSession = nil
         state = .idle
@@ -68,11 +99,22 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
 
     func updateProjectMetadata(_ project: ProjectSummary) {
         projectName = project.name
+        githubBinding = project.githubBinding
+    }
+
+    func updateGitHubSync(
+        binding: GitHubBindingSummary,
+        snapshot: GitHubSyncSnapshot?
+    ) {
+        githubBinding = binding
+        githubSync = snapshot
     }
 
     func markLauncher() {
         projectID = nil
         projectName = "新项目"
+        githubBinding = nil
+        githubSync = nil
         model = nil
         workListSession = nil
         state = .launcher

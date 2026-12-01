@@ -13,6 +13,7 @@ use super::{
     model::{object_id, GitHubObjectPage},
     secret::SecretValue,
 };
+use crate::auth::AuthenticatedUser;
 
 /// Connection row needed by the outbound worker. Secret fields are references.
 #[derive(Clone, Debug)]
@@ -71,6 +72,28 @@ pub struct BindingRecord {
     pub error_class: Option<String>,
     pub error_summary: Option<String>,
     pub source_url: String,
+}
+
+/// Result of an idempotent repository import.
+#[derive(Clone, Debug)]
+pub struct ImportRepositoryResult {
+    pub project: domain::Project,
+    pub binding: BindingRecord,
+    pub reused_existing: bool,
+}
+
+/// Observable backfill progress for one binding.
+#[derive(Clone, Debug, Default)]
+pub struct SyncProgressRecord {
+    pub backfill_complete: bool,
+    pub completed_streams: u32,
+    pub total_streams: u32,
+    pub pending_streams: u32,
+    pub run_state: Option<String>,
+    pub pages_seen: u32,
+    pub objects_seen: u64,
+    pub objects_changed: u64,
+    pub run_started_at: Option<DateTime<Utc>>,
 }
 
 /// Work item claimed by one worker invocation.
@@ -518,6 +541,211 @@ pub async fn list_repositories(
     .await
     .map_err(|error| database_error(error, "list GitHub repositories"))?;
     Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// List configured GitHub connections newest first.
+pub async fn list_connections(pool: &PgPool) -> Result<Vec<ConnectionRecord>, ApiError> {
+    let rows = sqlx::query_as::<_, ConnectionDbRow>(
+        r#"
+        SELECT id, host, web_base, rest_base, graphql_url, provider_version,
+               capability_profile, app_id, client_id, installation_id,
+               app_private_key_ref, client_secret_ref, webhook_secret_ref, state
+        FROM kshift.github_connection
+        ORDER BY host, created_at
+        "#,
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|error| database_error(error, "list GitHub connections"))?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Import a repository into a project, reusing an existing binding when the
+/// repository stable identity was already imported.
+#[allow(clippy::too_many_arguments)]
+pub async fn import_repository(
+    pool: &PgPool,
+    actor: &AuthenticatedUser,
+    connection_id: Uuid,
+    repository: &GitHubRepositoryPageData,
+    project_id: Uuid,
+    project_name: &str,
+    time_zone: &str,
+    client_id: Uuid,
+    command_id: Uuid,
+    retention_days: i32,
+) -> Result<ImportRepositoryResult, ApiError> {
+    if !actor.is_admin {
+        return Err(ApiError::PermissionDenied);
+    }
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| database_error(error, "begin GitHub import transaction"))?;
+    let lock_key = format!(
+        "github-repository-import:{connection_id}:{}",
+        repository.repository_id
+    );
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(lock_key)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "lock GitHub repository import"))?;
+    let connection_state = sqlx::query_scalar::<_, String>(
+        "SELECT state FROM kshift.github_connection WHERE id = $1 FOR UPDATE",
+    )
+    .bind(connection_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub connection for import"))?
+    .ok_or_else(|| ApiError::NotFound("GitHub connection not found".to_owned()))?;
+    if connection_state != "active" {
+        return Err(ApiError::FailedPrecondition(
+            "GitHub connection is not active".to_owned(),
+        ));
+    }
+    let repository_row = upsert_import_repository_tx(&mut tx, connection_id, repository).await?;
+    let existing_binding = sqlx::query_as::<_, BindingDbRow>(
+        r#"
+        SELECT b.id, b.project_id, b.connection_id, b.repository_uuid,
+               r.repository_id, r.full_name, r.visibility, r.default_branch, r.archived,
+               b.state, b.freshness, b.projection_revision, b.version,
+               s.last_success_at, s.last_attempt_at, s.next_poll_at,
+               s.error_class, s.error_summary, r.source_url
+        FROM kshift.github_project_binding b
+        JOIN kshift.github_repository r ON r.id = b.repository_uuid
+        JOIN kshift.github_sync_state s ON s.binding_id = b.id
+        WHERE b.repository_uuid = $1 AND b.state = 'enabled'
+        FOR UPDATE OF b
+        "#,
+    )
+    .bind(repository_row.id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load imported GitHub binding"))?;
+    if let Some(binding) = existing_binding {
+        let project = load_project_tx(&mut tx, binding.project_id).await?;
+        tx.commit()
+            .await
+            .map_err(|error| database_error(error, "commit reused GitHub import"))?;
+        return Ok(ImportRepositoryResult {
+            project,
+            binding: binding.into(),
+            reused_existing: true,
+        });
+    }
+
+    let project_exists =
+        sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM kshift.project WHERE id = $1)")
+            .bind(project_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| database_error(error, "check import project"))?;
+    if !project_exists {
+        let name = project_name.trim();
+        let time_zone = time_zone.trim();
+        if name.is_empty() || time_zone.is_empty() {
+            return Err(ApiError::InvalidArgument(
+                "project_name and time_zone are required for a new project".to_owned(),
+            ));
+        }
+        if time_zone.parse::<chrono_tz::Tz>().is_err() {
+            return Err(ApiError::InvalidArgument(
+                "time_zone must be a valid IANA time zone".to_owned(),
+            ));
+        }
+        crate::service::create_project_with_event(
+            &mut tx,
+            actor,
+            project_id,
+            command_id,
+            name,
+            time_zone,
+            retention_days,
+        )
+        .await?;
+    } else {
+        let occupied = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM kshift.github_project_binding WHERE project_id = $1 AND state <> 'disabled')",
+        )
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "check project GitHub binding"))?;
+        if occupied {
+            return Err(ApiError::FailedPrecondition(
+                "project already has an active GitHub binding".to_owned(),
+            ));
+        }
+    }
+
+    let binding_id = Uuid::new_v4();
+    let now = Utc::now();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_project_binding (
+            id, project_id, connection_id, repository_uuid, role, is_primary,
+            state, freshness, projection_revision, version, created_by, created_at, updated_at
+        )
+        VALUES ($1,$2,$3,$4,'read',true,'enabled','backfilling',0,1,$5,$6,$6)
+        "#,
+    )
+    .bind(binding_id)
+    .bind(project_id)
+    .bind(connection_id)
+    .bind(repository_row.id)
+    .bind(actor.id)
+    .bind(now)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| command_database_error(error, "create imported GitHub binding"))?;
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_sync_state (
+            binding_id, scan_generation, backfill_complete, next_poll_at, updated_at
+        )
+        VALUES ($1, 1, false, $2, $2)
+        "#,
+    )
+    .bind(binding_id)
+    .bind(now)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| command_database_error(error, "initialize imported GitHub sync state"))?;
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.audit_log (
+            id, project_id, actor_id, client_id, command_id, command_name,
+            entity_type, entity_id, before_data, after_data, occurred_at
+        )
+        VALUES ($1,$2,$3,$4,$5,'import_github_repository','github_binding',$6,NULL,$7,$8)
+        "#,
+    )
+    .bind(Uuid::new_v4())
+    .bind(project_id)
+    .bind(actor.id)
+    .bind(client_id)
+    .bind(command_id)
+    .bind(binding_id)
+    .bind(serde_json::json!({
+        "connection_id": connection_id,
+        "repository_id": repository.repository_id,
+        "full_name": repository.full_name,
+    }))
+    .bind(now)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| command_database_error(error, "audit imported GitHub binding"))?;
+    let binding = load_binding_tx(&mut tx, project_id, binding_id).await?;
+    let project = load_project_tx(&mut tx, project_id).await?;
+    tx.commit()
+        .await
+        .map_err(|error| database_error(error, "commit imported GitHub binding"))?;
+    Ok(ImportRepositoryResult {
+        project,
+        binding: binding.into(),
+        reused_existing: false,
+    })
 }
 
 /// Create or reuse a binding and initialize its sync state.
@@ -2118,6 +2346,134 @@ pub async fn resolve_secret(
     resolver.resolve(secret_ref).await.map_err(|error| {
         tracing::warn!(error = %error, secret_ref, "failed to resolve GitHub secret reference");
         ApiError::FailedPrecondition("GitHub secret reference is unavailable".to_owned())
+    })
+}
+
+async fn upsert_import_repository_tx(
+    tx: &mut Transaction<'_, Postgres>,
+    connection_id: Uuid,
+    repository: &GitHubRepositoryPageData,
+) -> Result<RepositoryDbRow, ApiError> {
+    let digest =
+        Sha256::digest(serde_json::to_vec(&repository.metadata).map_err(|_| ApiError::Internal)?)
+            .to_vec();
+    let now = Utc::now();
+    sqlx::query_as::<_, RepositoryDbRow>(
+        r#"
+        INSERT INTO kshift.github_repository (
+            id, connection_id, repository_id, full_name, visibility, default_branch,
+            archived, allowlisted, source_url, external_updated_at, last_synced_at,
+            metadata_sha256, created_at, updated_at
+        )
+        VALUES ($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12,$12)
+        ON CONFLICT (connection_id, repository_id) DO UPDATE SET
+            full_name = EXCLUDED.full_name,
+            visibility = EXCLUDED.visibility,
+            default_branch = EXCLUDED.default_branch,
+            archived = EXCLUDED.archived,
+            allowlisted = true,
+            source_url = EXCLUDED.source_url,
+            external_updated_at = EXCLUDED.external_updated_at,
+            last_synced_at = EXCLUDED.last_synced_at,
+            metadata_sha256 = EXCLUDED.metadata_sha256,
+            updated_at = EXCLUDED.updated_at
+        RETURNING id, connection_id, repository_id, full_name, visibility, default_branch,
+                  archived, allowlisted, source_url, external_updated_at, last_synced_at
+        "#,
+    )
+    .bind(Uuid::new_v4())
+    .bind(connection_id)
+    .bind(repository.repository_id)
+    .bind(&repository.full_name)
+    .bind(&repository.visibility)
+    .bind(&repository.default_branch)
+    .bind(repository.archived)
+    .bind(&repository.source_url)
+    .bind(repository.external_updated_at)
+    .bind(now)
+    .bind(digest)
+    .bind(now)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(|error| command_database_error(error, "upsert imported GitHub repository"))
+}
+
+async fn load_project_tx(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+) -> Result<domain::Project, ApiError> {
+    let row = sqlx::query_as::<_, (Uuid, String, String, i64, DateTime<Utc>, DateTime<Utc>)>(
+        "SELECT id, name, time_zone, current_revision, created_at, updated_at FROM kshift.project WHERE id = $1",
+    )
+    .bind(project_id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load imported project"))?
+    .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?;
+    Ok(domain::Project {
+        id: row.0,
+        name: row.1,
+        time_zone: row.2,
+        current_revision: to_u64(row.3)?,
+        created_at: row.4,
+        updated_at: row.5,
+    })
+}
+
+/// Read stream checkpoints and the latest sync run for progress display.
+pub async fn load_sync_progress(
+    pool: &PgPool,
+    binding_id: Uuid,
+) -> Result<SyncProgressRecord, ApiError> {
+    let state = sqlx::query_as::<_, (bool, i64)>(
+        "SELECT backfill_complete, scan_generation FROM kshift.github_sync_state WHERE binding_id = $1",
+    )
+    .bind(binding_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| database_error(error, "load GitHub sync progress"))?
+    .ok_or_else(|| ApiError::NotFound("GitHub sync state not found".to_owned()))?;
+    let completed = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM kshift.github_sync_cursor WHERE binding_id = $1 AND scan_generation = $2 AND stream_completed = true",
+    )
+    .bind(binding_id)
+    .bind(state.1)
+    .fetch_one(pool)
+    .await
+    .map_err(|error| database_error(error, "count completed GitHub streams"))?;
+    let latest = sqlx::query_as::<_, (String, i32, i32, i32, DateTime<Utc>)>(
+        r#"
+        SELECT state, pages_seen, objects_seen, objects_changed, started_at
+        FROM kshift.github_sync_run
+        WHERE binding_id = $1
+        ORDER BY started_at DESC
+        LIMIT 1
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| database_error(error, "load latest GitHub sync run"))?;
+    let total_streams = 5_u32;
+    let completed_streams = u32::try_from(completed.max(0))
+        .unwrap_or(total_streams)
+        .min(total_streams);
+    Ok(SyncProgressRecord {
+        backfill_complete: state.0,
+        completed_streams,
+        total_streams,
+        pending_streams: total_streams.saturating_sub(completed_streams),
+        run_state: latest.as_ref().map(|row| row.0.clone()),
+        pages_seen: latest.as_ref().map(|row| row.1.max(0) as u32).unwrap_or(0),
+        objects_seen: latest
+            .as_ref()
+            .map(|row| u64::try_from(row.2.max(0)).unwrap_or_default())
+            .unwrap_or(0),
+        objects_changed: latest
+            .as_ref()
+            .map(|row| u64::try_from(row.3.max(0)).unwrap_or_default())
+            .unwrap_or(0),
+        run_started_at: latest.map(|row| row.4),
     })
 }
 

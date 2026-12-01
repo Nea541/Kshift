@@ -214,6 +214,176 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public func githubConnections(
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = kshift_client_list_github_connections(
+            handle,
+            deadlineMilliseconds,
+            cancel?.rawHandle,
+            &buffer
+        )
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubAuthorizationStatus(
+        connectionID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(connectionID.utf8)) { slice in
+            kshift_client_get_github_authorization_status(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubRepositories(
+        connectionID: String,
+        pageSize: UInt32 = 50,
+        pageToken: String? = nil,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var payload: [String: Any] = [
+            "connection_id": connectionID,
+            "page_size": pageSize,
+        ]
+        if let pageToken {
+            payload["page_token"] = pageToken
+        }
+        let input = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_list_github_repositories(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubBindings(
+        projectID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(projectID.utf8)) { slice in
+            kshift_client_list_github_bindings(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func importGitHubRepository(
+        connectionID: String,
+        repositoryID: Int64,
+        projectID: String,
+        projectName: String,
+        timeZone: String,
+        clientID: String,
+        commandID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        let payload: [String: Any] = [
+            "connection_id": connectionID,
+            "repository_id": repositoryID,
+            "project_id": projectID,
+            "project_name": projectName,
+            "time_zone": timeZone,
+            "client_id": clientID,
+            "command_id": commandID,
+        ]
+        let input = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_import_github_repository(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubSyncStatus(
+        projectID: String,
+        bindingID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        let input = try JSONSerialization.data(
+            withJSONObject: ["project_id": projectID, "binding_id": bindingID],
+            options: [.sortedKeys]
+        )
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_get_github_sync_status(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func triggerGitHubReconcile(
+        projectID: String,
+        bindingID: String,
+        requestID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        let input = try JSONSerialization.data(
+            withJSONObject: [
+                "project_id": projectID,
+                "binding_id": bindingID,
+                "request_id": requestID,
+            ],
+            options: [.sortedKeys]
+        )
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_trigger_github_reconcile(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func snapshot(
         projectID: String,
         deadlineMilliseconds: UInt64 = 10_000,

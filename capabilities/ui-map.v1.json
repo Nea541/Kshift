@@ -753,6 +753,154 @@
           "marker": "#[serde(rename = \"update_task\")]"
         }
       ]
+    },
+    {
+      "id": "swiftui.github.connections.list",
+      "platform": "shared-swiftui",
+      "capability": "github.connections.list",
+      "surface": "Kshift github.connections.list",
+      "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
+      "markers": [
+        "boundary.connections()"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.githubConnections("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_list_github_connections"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.authorization.get",
+      "platform": "shared-swiftui",
+      "capability": "github.authorization.get",
+      "surface": "Kshift github.authorization.get",
+      "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
+      "markers": [
+        "boundary.authorizationStatus("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.githubAuthorizationStatus("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_get_github_authorization_status"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.repositories.list",
+      "platform": "shared-swiftui",
+      "capability": "github.repositories.list",
+      "surface": "Kshift github.repositories.list",
+      "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
+      "markers": [
+        "boundary.repositories("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.githubRepositories("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_list_github_repositories"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.bindings.list",
+      "platform": "shared-swiftui",
+      "capability": "github.bindings.list",
+      "surface": "Kshift github.bindings.list",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "gitHubImportBoundary.bindings("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.githubBindings("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_list_github_bindings"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.repository.import",
+      "platform": "shared-swiftui",
+      "capability": "github.repository.import",
+      "surface": "Kshift github.repository.import",
+      "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
+      "markers": [
+        "boundary.importRepository("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.importGitHubRepository("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_import_github_repository"
+        },
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.sync.status.get",
+      "platform": "shared-swiftui",
+      "capability": "github.sync.status.get",
+      "surface": "Kshift github.sync.status.get",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "gitHubImportBoundary.syncStatus("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.githubSyncStatus("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_get_github_sync_status"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.github.sync.reconcile",
+      "platform": "shared-swiftui",
+      "capability": "github.sync.reconcile",
+      "surface": "Kshift github.sync.reconcile",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "gitHubImportBoundary.reconcile("
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient+GitHubImport.swift",
+          "marker": "client.triggerGitHubReconcile("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_trigger_github_reconcile"
+        },
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        }
+      ]
     }
   ]
 }

@@ -16,10 +16,10 @@ public final class RustClient:
 {
     public let actorID: String
 
-    private let clientID: String
-    private let client: KshiftClient?
-    private let setupError: String?
-    private let deadlineMilliseconds: UInt64
+    let clientID: String
+    let client: KshiftClient?
+    let setupError: String?
+    let deadlineMilliseconds: UInt64
 
     public init(
         actorID: String = "person-mia",
@@ -418,7 +418,7 @@ public final class RustClient:
         }
     }
 
-    private func requireClient() throws -> KshiftClient {
+    func requireClient() throws -> KshiftClient {
         guard let client else {
             throw KshiftClientError.ffiUnavailable(setupError ?? "Rust FFI 客户端尚未配置。")
         }
@@ -638,7 +638,7 @@ public final class RustClient:
         return try JSONEncoder().encode(body)
     }
 
-    private static func mapProjectSummary(_ value: OfficialProjectSummary) -> ProjectSummary {
+    fileprivate static func mapProjectSummary(_ value: OfficialProjectSummary) -> ProjectSummary {
         ProjectSummary(
             id: value.id,
             name: value.name,
@@ -753,12 +753,12 @@ public final class RustClient:
         ProjectRole(rawValue: value.lowercased()) ?? .editor
     }
 
-    private static func projectCode(from name: String) -> String {
+    static func projectCode(from name: String) -> String {
         let code = name.uppercased().prefix(12)
         return String(code)
     }
 
-    private static func projectColor(from id: String) -> String {
+    static func projectColor(from id: String) -> String {
         let palette = ["#0A84FF", "#30D158", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF"]
         let index = id.utf8.reduce(0) { ($0 + Int($1)) % palette.count }
         return palette[index]

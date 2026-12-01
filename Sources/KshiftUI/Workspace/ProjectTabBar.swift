@@ -1,3 +1,4 @@
+import KshiftCore
 import SwiftUI
 
 struct ProjectTabBar: View {
@@ -67,20 +68,40 @@ private struct ProjectTabChip: View {
             } label: {
                 HStack(spacing: 7) {
                     statusIndicator
-                    Text(tab.projectName)
-                        .lineLimit(1)
-                        .font(.callout.weight(isActive ? .semibold : .regular))
-                    if !tab.state.isReady {
-                        Text(tab.state.title)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(tab.projectName)
                             .lineLimit(1)
+                            .font(.callout.weight(isActive ? .semibold : .regular))
+                        if let githubLine = githubLine {
+                            Text(githubLine)
+                                .font(.caption2)
+                                .foregroundStyle(githubLineColor)
+                                .lineLimit(1)
+                        } else if !tab.state.isReady {
+                            Text(tab.state.title)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .frame(minHeight: 30)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .contextMenu {
+                if tab.githubBinding != nil {
+                    Button("立即刷新同步状态") {
+                        Swift.Task { await workspace.refreshGitHubBindings() }
+                    }
+                    Button("手动对账") {
+                        Swift.Task { await workspace.reconcileGitHub(tab) }
+                    }
+                }
+                Button("打开项目启动器") {
+                    workspace.openLauncherInNewTab()
+                }
+            }
             .accessibilityLabel(tabAccessibilityLabel)
             .accessibilityValue(isActive ? "已激活" : "未激活")
             .accessibilityIdentifier("project-tab-\(tab.projectID ?? tab.id.uuidString)")
@@ -114,21 +135,62 @@ private struct ProjectTabChip: View {
 
     @ViewBuilder
     private var statusIndicator: some View {
-        switch tab.state {
-        case .loading:
+        if tab.githubBinding?.freshness == .backfilling,
+           tab.githubBinding?.permissionAllowed != false {
             ProgressView().controlSize(.mini)
-        case .ready:
-            Circle().fill(.green).frame(width: 7, height: 7)
-        case .failed, .unavailable:
-            Circle().fill(.orange).frame(width: 7, height: 7)
-        case .launcher, .idle:
-            Circle().fill(.secondary.opacity(0.55)).frame(width: 7, height: 7)
+        } else if let freshness = effectiveGitHubFreshness {
+            Circle()
+                .fill(githubStatusColor(freshness))
+                .frame(width: 7, height: 7)
+        } else {
+            switch tab.state {
+            case .loading:
+                ProgressView().controlSize(.mini)
+            case .ready:
+                Circle().fill(.green).frame(width: 7, height: 7)
+            case .failed, .unavailable:
+                Circle().fill(.orange).frame(width: 7, height: 7)
+            case .launcher, .idle:
+                Circle().fill(.secondary.opacity(0.55)).frame(width: 7, height: 7)
+            }
+        }
+    }
+
+    private var effectiveGitHubFreshness: GitHubSyncFreshness? {
+        guard let binding = tab.githubBinding else { return nil }
+        if !binding.permissionAllowed { return .unauthorized }
+        return tab.githubSync?.binding.freshness ?? binding.freshness
+    }
+
+    private var githubLine: String? {
+        guard let repository = tab.repositoryFullName else { return nil }
+        let health = tab.githubHealthTitle ?? "GitHub"
+        let pending = tab.githubPendingCount > 0 ? " · \(tab.githubPendingCount) pending" : ""
+        return "\(repository) · \(health)\(pending)"
+    }
+
+    private var githubLineColor: Color {
+        guard let freshness = effectiveGitHubFreshness else { return .secondary }
+        return githubStatusColor(freshness)
+    }
+
+    private func githubStatusColor(_ freshness: GitHubSyncFreshness) -> Color {
+        switch freshness {
+        case .fresh: .green
+        case .backfilling: .blue
+        case .stale: .orange
+        case .unauthorized: .orange
+        case .error: .red
+        case .disabled, .unknown: .secondary
         }
     }
 
     private var tabAccessibilityLabel: String {
         if let message = tab.state.errorMessage {
             return "\(tab.projectName)，\(tab.state.title)，\(message)"
+        }
+        if let githubLine {
+            return "\(tab.projectName)，\(githubLine)"
         }
         return "\(tab.projectName)，\(tab.state.title)"
     }

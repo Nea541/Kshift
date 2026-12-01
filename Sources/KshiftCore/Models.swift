@@ -8,6 +8,7 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
     public let timeZone: String
     public let memberIDs: [String]
     public let revision: UInt64
+    public var githubBinding: GitHubBindingSummary?
 
     public init(
         id: String,
@@ -16,7 +17,8 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         colorHex: String,
         timeZone: String,
         memberIDs: [String],
-        revision: UInt64
+        revision: UInt64,
+        githubBinding: GitHubBindingSummary? = nil
     ) {
         self.id = id
         self.name = name
@@ -25,6 +27,7 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         self.timeZone = timeZone
         self.memberIDs = memberIDs
         self.revision = revision
+        self.githubBinding = githubBinding
     }
 
     enum CodingKeys: String, CodingKey {
@@ -35,6 +38,7 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         case timeZone = "time_zone"
         case memberIDs = "member_ids"
         case revision
+        case githubBinding = "github_binding"
     }
 }
 

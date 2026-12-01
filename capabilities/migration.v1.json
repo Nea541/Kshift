@@ -11,9 +11,30 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "github.authorization.get",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.bindings.list",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "github.comment.create",
       "state": "active",
       "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.connections.list",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
@@ -109,9 +130,37 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "github.repositories.list",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.repository.import",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "github.source.get",
       "state": "active",
       "next_step": "Retain the #229 shared Source Reader read path and its modeless/compact window evidence.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.sync.reconcile",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "github.sync.status.get",
+      "state": "active",
+      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },

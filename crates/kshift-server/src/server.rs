@@ -100,7 +100,8 @@ pub async fn serve(
         std::sync::Arc::new(github::AppInstallationTokenSource),
         config.github.clone(),
         shutdown.clone(),
-    );
+    )
+    .with_retention_days(config.retention_days);
     let github_service = GitHubServiceServer::new(github_api)
         .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
         .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
