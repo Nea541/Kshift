@@ -101,13 +101,16 @@ struct PlannerView: View {
                     Image(systemName: "plus")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
+                        .frame(
+                            width: FloatingAddButtonMetrics.diameter,
+                            height: FloatingAddButtonMetrics.diameter
+                        )
                         .background(Color(hex: "#003F80"), in: Circle())
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular, in: Capsule())
-                .padding(20)
+                .padding(FloatingAddButtonMetrics.margin)
                 .accessibilityLabel("添加任务")
                 .accessibilityIdentifier("add-task")
             }
@@ -480,4 +483,13 @@ struct SummaryMetric: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title) \(value)")
     }
+}
+
+/// Geometry of the compact floating add-task button. Scrolling lists that sit
+/// under the button reserve `clearance` at their end so the last row can
+/// scroll fully above it (#176).
+enum FloatingAddButtonMetrics {
+    static let diameter: CGFloat = 48
+    static let margin: CGFloat = 20
+    static var clearance: CGFloat { diameter + margin * 2 }
 }

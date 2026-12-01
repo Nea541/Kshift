@@ -97,7 +97,9 @@ struct PeopleScheduleView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
-                .padding(.bottom, 88)
+                // Keep the last person card scrollable above the floating
+                // add button (#176).
+                .padding(.bottom, FloatingAddButtonMetrics.clearance)
             }
             .scrollIndicators(.visible)
             .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
