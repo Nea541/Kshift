@@ -13,11 +13,13 @@ PR_TEMPLATE = ROOT / ".github/pull_request_template.md"
 CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 PROTOCOL_CONTRACT = ROOT / "docs/contracts/protocol-v0.1.md"
 RELEASE_CONTRACT = ROOT / "docs/contracts/release-v0.1.md"
+GITHUB_INTEGRATION_CONTRACT = ROOT / "docs/contracts/github-integration-v1.md"
 
 SPECS = {
     "KS-CORE": "docs/specs/core.md",
     "KS-DOMAIN": "docs/specs/domain.md",
     "KS-ARCH": "docs/specs/architecture.md",
+    "KS-INT": "docs/specs/integration.md",
     "KS-OPS": "docs/specs/operations.md",
     "KS-UI": "docs/specs/ui.md",
     "KS-RELEASE": "docs/specs/release.md",
@@ -67,6 +69,7 @@ def main() -> int:
         CONTRIBUTING,
         PROTOCOL_CONTRACT,
         RELEASE_CONTRACT,
+        GITHUB_INTEGRATION_CONTRACT,
         ROOT / "docs/decisions/decision-register.md",
         ROOT / "docs/decisions/open-questions.md",
         *[ROOT / relative for relative in SPECS.values()],
@@ -83,6 +86,9 @@ def main() -> int:
     if not index_front or index_front.get("status") != "active":
         errors.append("docs/specs/index.md: status must be active")
     index_text = INDEX.read_text()
+    expected_count = f"{len(SPECS)} 篇 Active Spec"
+    if expected_count not in index_text:
+        errors.append(f"docs/specs/index.md: must declare {expected_count}")
 
     seen_ids: dict[str, pathlib.Path] = {}
     seen_texts: dict[str, tuple[str, pathlib.Path]] = {}
@@ -166,6 +172,12 @@ def main() -> int:
             errors.append(f"protocol contract must link to {link}")
     if "[KS-RELEASE](../specs/release.md)" not in RELEASE_CONTRACT.read_text():
         errors.append("release contract must link to KS-RELEASE")
+    github_contract_text = GITHUB_INTEGRATION_CONTRACT.read_text()
+    if "[KS-INT](../specs/integration.md)" not in github_contract_text:
+        errors.append("GitHub integration contract must link to KS-INT")
+    for state in ("backfilling", "fresh", "stale", "unauthorized", "error", "disabled"):
+        if f"`{state}`" not in github_contract_text:
+            errors.append(f"GitHub integration contract must declare freshness state {state}")
 
     pr_text = PR_TEMPLATE.read_text()
     if "- Active Spec:" not in pr_text or "docs/specs/index.md" not in pr_text:

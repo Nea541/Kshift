@@ -16,7 +16,7 @@ description: 定义 Kshift v1 的产品目标、用户、场景、范围、非�
 
 # KS-CORE Kshift 产品核心规范
 
-> 结论：Kshift v1 是只在内网运行的 macOS、iOS 和 Windows 共享任务工作台。首版解决小团队共享任务、并发编辑和多平台一致性问题。
+> 结论：Kshift v1 是只在内网运行的 macOS、iOS 和 Windows 项目管理工作台。首版解决小团队共享任务、并发编辑、GitHub 项目元信息聚合和多平台一致性问题。
 
 ## 1. 适用范围
 
@@ -34,13 +34,14 @@ description: 定义 Kshift v1 的产品目标、用户、场景、范围、非�
 
 ## 2. 产品定义
 
-Kshift 要解决小团队的任务协作问题。团队需要按项目、人员和自然日期查看同一组任务。
+Kshift 要解决小团队的项目协作问题。团队需要按项目、人员和自然日期查看同一组任务，并把 GitHub Issue、Discussion、PR 和 Commit 元信息放回统一项目上下文。
 
-当前问题有三项。
+当前问题有四项。
 
 1. 任务分散在表格、聊天和个人清单中。
-2. 多人修改容易互相覆盖。
-3. macOS 和 iOS 很难保持同一业务语义。
+2. 项目元信息分散在 GitHub 与本地计划工具之间。
+3. 多人修改容易互相覆盖。
+4. macOS 和 iOS 很难保持同一业务语义。
 
 Kshift v1 的目标如下。
 
@@ -48,6 +49,7 @@ Kshift v1 的目标如下。
 - 提供多人并发编辑。
 - 提供 macOS 和 iOS 的共享界面。
 - 提供可备份、可恢复、可内网发布的运行方式。
+- 提供 GitHub 项目导入、只读统一视图和原文 Source Reader 的项目上下文。
 
 Kshift 对齐 `wooduan-taskboard` 的可观察用户能力。Kshift 不复制参考产品的源码或技术栈。
 
@@ -73,6 +75,7 @@ Kshift 对齐 `wooduan-taskboard` 的可观察用户能力。Kshift 不复制参
 | `SCN-006` | 用户按状态、优先级或负责人筛选 | 结果保持项目隔离 |
 | `SCN-007` | 用户断网后继续查看内存快照 | 写入禁用并提示重连 |
 | `SCN-008` | Admin 创建备份并恢复测试库 | 数据通过不变量检查 |
+| `SCN-009` | 用户导入 GitHub repository 并打开项目 | 只看到该项目仓库对象；GitHub 原文与 Kshift 派生视图可区分 |
 
 首轮内网试用不设采用率、节省时间等量化业务成功指标：当前没有可靠基线、样本和测量周期（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-026）。试用后按上表记录已覆盖场景及完成结果、阻断、反馈和样本限制，由产品 owner 复盘并决定是否立独立量化指标 Issue。只收集所需的脱敏记录；不得以通过工程门禁宣称业务目标达成。发布判断见 [KS-RELEASE](release.md)。
 
@@ -93,12 +96,13 @@ Kshift 对齐 `wooduan-taskboard` 的可观察用户能力。Kshift 不复制参
 - 受限数据库管理。
 - 备份、恢复、服务和日志管理。
 - GitHub 内网 Release。
+- GitHub.com repository import、Issue/sub-issues、Discussion、PR、review/check 和 Commit 的只读项目视图。
 
 以下内容状态为 `rejected`。
 
 - Web 产品。
 - Android 客户端。
-- 外部平台导入。
+- 除 GitHub 以外的通用外部平台导入或 Connector 市场。
 - 公网部署。
 - 离线写入和离线写队列。
 - 客户端直接连接 PostgreSQL。
@@ -138,12 +142,13 @@ flowchart LR
 | --- | --- |
 | 项目、成员、任务、日期和历史 | [KS-DOMAIN](domain.md) |
 | 运行时边界、同步、缓存和数据库 | [KS-ARCH](architecture.md) |
+| GitHub 认证、事实源、仓库映射和同步边界 | [KS-INT](integration.md) |
 | 安全、容量、备份和部署 | [KS-OPS](operations.md) |
 | 平台、共享 UI、Liquid Glass 和无障碍 | [KS-UI](ui.md) |
 | 质量门禁和 Release | [KS-RELEASE](release.md) |
 | Issue、PR、标签和 Project | [KS-GOV](governance.md) |
 
-本 Spec 不直接定义接口。产品范围约束 [Protocol Contract](../contracts/protocol-v0.1.md) 和 [Release Contract](../contracts/release-v0.1.md)。
+本 Spec 不直接定义接口。产品范围约束 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md) 和 [Release Contract](../contracts/release-v0.1.md)。
 
 ## 7. 验收入口
 

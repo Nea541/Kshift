@@ -3,19 +3,19 @@ slug: /spec/traceability
 title: Kshift Spec 追踪表
 type: reference
 status: active
-updated: "2026-11-14"
+updated: "2026-12-01"
 keywords:
   - 追踪
   - Discussion
   - Spec
   - 历史来源
-description: 把 Discussion #1 的章节映射到领域 Active Spec、决策过程和历史来源。
+description: 把 Discussion #1 与后续 Decision Issue 映射到领域 Active Spec、决策过程和历史来源。
 source: https://github.com/wyz541/Kshift/discussions/1
 ---
 
 # Kshift Spec 追踪表
 
-> 结论：每个核心章节能追踪到 Discussion #1、Decision Issue 和 Active Spec。历史 ADR 只补充来源。
+> 结论：核心章节可追踪到 Discussion #1、Decision Issue 和 Active Spec；后续领域决策使用独立 Research Issue 并回写对应 Active Spec。历史 ADR 只补充来源。
 
 ## 1. 来源基线
 
@@ -57,6 +57,7 @@ source: https://github.com/wyz541/Kshift/discussions/1
 | 协议大小上限 | [KS-ARCH](../specs/architecture.md)、[KS-OPS](../specs/operations.md) | `DEC-027` | [0006](../adr/0006-grpc-protobuf-ffi.md) |
 | GitHub 多平台 Release | [KS-RELEASE](../specs/release.md) | `DEC-013` | [0007](../adr/0007-github-release-orchestrator.md) |
 | GitHub 事项分流与治理 | [KS-GOV](../specs/governance.md) | Issue #23、Issue #34 | [Active Spec 索引](../specs/index.md) |
+| GitHub 项目中枢与集成边界 | [KS-CORE](../specs/core.md)、[KS-INT](../specs/integration.md) | [#225](https://github.com/wyz541/Kshift/issues/225) | [Discussion #211](https://github.com/wyz541/Kshift/discussions/211) |
 
 ## 3. 下游 Issue 入口
 
@@ -70,6 +71,12 @@ source: https://github.com/wyz541/Kshift/discussions/1
 | [#7](https://github.com/wyz541/Kshift/issues/7) | [KS-DOMAIN](../specs/domain.md)、[KS-UI](../specs/ui.md) | 0002、0003、0008 | protobuf |
 | [#8](https://github.com/wyz541/Kshift/issues/8) | [KS-DOMAIN](../specs/domain.md)、[KS-ARCH](../specs/architecture.md)、[KS-RELEASE](../specs/release.md) | 0001、0005 | protobuf |
 | [#9](https://github.com/wyz541/Kshift/issues/9) | [KS-OPS](../specs/operations.md)、[KS-RELEASE](../specs/release.md)、[KS-GOV](../specs/governance.md) | 0004、0007 | protobuf、Release schema |
+| [#226](https://github.com/wyz541/Kshift/issues/226) | [KS-INT](../specs/integration.md)、[KS-UI](../specs/ui.md) | — | GitHub Integration Contract |
+| [#227](https://github.com/wyz541/Kshift/issues/227) | [KS-DOMAIN](../specs/domain.md)、[KS-INT](../specs/integration.md)、[KS-UI](../specs/ui.md) | — | GitHub Integration Contract |
+| [#228](https://github.com/wyz541/Kshift/issues/228) | [KS-ARCH](../specs/architecture.md)、[KS-INT](../specs/integration.md)、[KS-OPS](../specs/operations.md) | — | GitHub Integration Contract、protobuf |
+| [#229](https://github.com/wyz541/Kshift/issues/229) | [KS-INT](../specs/integration.md)、[KS-UI](../specs/ui.md) | — | GitHub Integration Contract、protobuf |
+| [#230](https://github.com/wyz541/Kshift/issues/230) | [KS-INT](../specs/integration.md)、[KS-OPS](../specs/operations.md)、[KS-GOV](../specs/governance.md) | — | GitHub Integration Contract、protobuf |
+| [#231](https://github.com/wyz541/Kshift/issues/231) | [KS-INT](../specs/integration.md)、[KS-RELEASE](../specs/release.md) | — | GitHub Integration Contract、Release schema |
 
 ## 4. 变更规则
 

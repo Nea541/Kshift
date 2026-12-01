@@ -4,7 +4,7 @@ title: Kshift Spec v0.1
 type: standard
 status: historical
 version: "0.2"
-updated: "2026-11-14"
+updated: "2026-12-01"
 superseded_by: /specs
 keywords:
   - 历史 Spec
@@ -16,7 +16,7 @@ source: https://github.com/wyz541/Kshift/discussions/1
 
 # Kshift Spec v0.1
 
-> 结论：本文件只保存历史入口。当前规则已迁入 7 篇领域 Active Spec。
+> 结论：本文件只保存历史入口。当前规则已迁入领域 Active Spec，当前入口见 Active Spec 索引。
 
 ## 1. 历史状态
 

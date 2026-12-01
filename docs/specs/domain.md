@@ -22,7 +22,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 本 Spec 约束项目、成员、任务、负责人、自然日期、视图、并发、历史和附件的业务语义。
 
-本 Spec 不定义传输格式、数据库事务实现、UI 外观或运维程序。接口细节见 [Protocol Contract](../contracts/protocol-v0.1.md)。
+本 Spec 不定义传输格式、数据库事务实现、UI 外观或运维程序。GitHub object identity、原生 sub-issue authority 和 repository binding 见 [KS-INT](integration.md)。接口细节见 [Protocol Contract](../contracts/protocol-v0.1.md)。
 
 ## 2. 项目与成员
 
@@ -135,6 +135,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 ## 8. 关联合同
 
+- [KS-INT](integration.md)：GitHub 原生 sub-issue、外部对象身份和本地父子关系分型。
 - [Protocol Contract](../contracts/protocol-v0.1.md)：ID、负责人集合、时区、命令、快照和审计记录。
 - [kshift.proto](../../proto/kshift/v1/kshift.proto)：`kshift.v1` 类型定义。
 

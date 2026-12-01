@@ -1,11 +1,11 @@
 # Kshift
 
-结论：Kshift 是只在内网运行的 macOS、iOS 和 Windows 共享任务工作台。Rust server 是业务状态唯一写入权威。
+结论：Kshift 是只在内网提供入站服务的 macOS、iOS 和 Windows 项目管理工作台。Rust server 是业务状态唯一写入权威，也是 GitHub 出站集成的唯一适配器。
 
 ## 当前状态
 
 - 阶段：R1 Rust 服务核心、R1 Rust client/FFI 和 R2 共享 SwiftUI 基座。
-- Active Spec：7 篇领域 Spec，状态 `active`。
+- Active Spec：8 篇领域 Spec，状态 `active`。
 - 正式评审：[R0 Spec Review](docs/reviews/2026-11-13-r0-spec-review.md)。
 - 实现状态：Rust server、Rust client、C ABI、R2 日计划 UI 和 R3 计划深度切片可构建；macOS/iOS live P0 E2E 已验证。
 - R4/R5 基座：备份、恢复、RBAC、部署和 Release 合同已加入。
@@ -23,7 +23,8 @@
 | 业务逻辑 | Rust 唯一 owner |
 | 服务 | Rust server、gRPC、PostgreSQL 18 |
 | 部署 | 内网 macOS 开发机 |
-| 同步 | revisioned snapshot 和 transactional outbox |
+| 同步 | revisioned snapshot、transactional outbox、GitHub outbound polling/reconciliation |
+| GitHub | GitHub.com 首版只读；GitHub 自有字段保持来源权威 |
 | 发布 | GitHub 多平台 Release |
 
 ## 系统边界
@@ -37,6 +38,7 @@ flowchart LR
   CL -->|"gRPC over TLS"| SV["Rust server"]
   SV -->|"SQL transaction"| DB[("PostgreSQL 18")]
   SV -->|"snapshot / events"| CL
+  SV -->|"HTTPS outbound"| GH["GitHub API"]
 ```
 
 ## R1 服务核心
