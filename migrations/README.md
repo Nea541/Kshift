@@ -17,18 +17,37 @@ database migration digest match the embedded migrations.
 ## R3 migration
 
 `0002_plan_depth.sql` adds R3 snapshot, immutable history state and attachment
-content tables. `0003_shared_plan_commit.sql` adds trusted completion, immutable
+content tables. `0004_shared_plan_commit.sql` adds trusted completion, immutable
 shared-task rollback checkpoints, and audit revision anchors. The additive
 migration does not change the compatible event contract (schema version `3`);
-the expected migration count is `3`.
+the expected migration count is `4` (including `0003_github_sync.sql`).
 
-Before applying 0003, take a backup. It carries forward the last committed R3
-status and reschedule when no later ordinary revision authored a fork; existing
-Done rows remain unknown unless a trusted completion was recorded after cutover.
-A divergent legacy fork that cannot be safely carried forward fails migration:
-review the retained R3 and ordinary history before deciding which facts to
-restore. Legacy checkpoints without authoritative ordinary task facts are not
-eligible rollback targets; new writes retain pinned rollback checkpoints.
+Before applying 0004, stop old writers and take a backup. Migration carries
+forward the last committed R3 status and reschedule when no later ordinary
+revision authored a fork. A divergent legacy fork that cannot be safely carried
+forward fails migration; compare retained R3 and ordinary history before
+choosing a repair. Existing Done rows keep unknown completion rather than
+using `updated_at`.
+
+- **Pending legacy commands:** Before stopping the old version, let outstanding
+  requests settle where possible. The old success snapshot did not keep the
+  original normalized request, so it cannot establish a safe replay. After
+  cutover, a project-scoped old R3 request ID remains reserved; an authorized
+  retry returns `FAILED_PRECONDITION`, never the old response and never a new
+  write. Reload the project, compare current state and retained history with the
+  intended edit, and submit a *new, explicitly confirmed* command only if it is
+  still needed. New commands use the normal seven-day verified replay contract.
+- **Retained rollback targets:** 0004 backfills targets when the undiverged
+  ordinary task rows match the R3 baseline and the supported R3 history is
+  contiguous. Nullable dates, assignees, tags, and other ordinary-only facts
+  come from that verified baseline, while status/dates/history come from the
+  target R3 checkpoint. Raw retained payloads and checksums are not rewritten.
+  An unprovable target returns `FAILED_PRECONDITION` with no mutation; use a
+  recoverable checkpoint or a backup, not reconstructed guesses.
+- **Watch cutover:** Projects with old R3 commits advance one revision to a
+  durable reset boundary. All pre-cutover cursors, including the old head, get
+  `ResetRequired`. Fetch a new snapshot at or after that boundary and resume
+  watch from its revision. No old delta is fabricated.
 
 `kshift.plan_snapshot` remains a legacy migration source only. The server reads
 current task facts from `kshift.task` and keeps `kshift.plan_state` as revisioned

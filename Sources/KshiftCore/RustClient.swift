@@ -1230,6 +1230,9 @@ extension RustClient {
             return .revisionConflict(currentRevision: 0)
         }
         if error.status == KshiftFFIStatus.invalidState {
+            if error.message.hasPrefix("legacy R3 request cannot be verified") {
+                return .legacyCommandRecovery
+            }
             if error.message.contains("依赖") || error.message.contains("循环") {
                 return .dependencyCycle
             }

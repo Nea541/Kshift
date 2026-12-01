@@ -375,7 +375,6 @@ impl KshiftApi {
             let _user_permit = user_permit;
             let mut notification_receiver = notification_receiver;
             let mut cursor = since_revision;
-            let mut current_revision = since_revision;
             let mut heartbeat_due = false;
             let mut ticker = tokio::time::interval(heartbeat_interval);
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -387,7 +386,7 @@ impl KshiftApi {
                     _ = shutdown.cancelled() => return,
                     _ = sender.closed() => return,
                     result = fetch_event_page(
-                        &pool, &actor, project_id, cursor, current_revision, batch_size,
+                        &pool, &actor, project_id, cursor, batch_size,
                     ) => result,
                 };
                 let page = match result {
@@ -403,7 +402,7 @@ impl KshiftApi {
                         return;
                     }
                 };
-                current_revision = page.current_revision;
+                let current_revision = page.current_revision;
 
                 if let Some(reset) = page.reset {
                     let response = v1::WatchProjectChangesResponse {
@@ -430,6 +429,12 @@ impl KshiftApi {
                         return;
                     }
                     cursor = event.revision;
+                }
+
+                if cursor < current_revision {
+                    // A full page may be followed by another page or by a missing
+                    // tail revision. Check before sending a heartbeat or waiting.
+                    continue;
                 }
 
                 if heartbeat_due {
@@ -2215,7 +2220,6 @@ async fn fetch_event_page(
     actor: &AuthenticatedUser,
     project_id: Uuid,
     since_revision: u64,
-    previous_current_revision: u64,
     batch_size: i64,
 ) -> Result<EventPage, ApiError> {
     let mut tx = pool
@@ -2239,6 +2243,26 @@ async fn fetch_event_page(
                 current_revision,
                 current_revision,
                 ResetReason::AheadOfServer,
+            )),
+        });
+    }
+
+    let watch_floor = sqlx::query_scalar::<_, Option<i64>>(
+        "SELECT legacy_watch_floor FROM kshift.project WHERE id = $1",
+    )
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "read legacy watch boundary"))?
+    .and_then(|revision| u64::try_from(revision).ok());
+    if let Some(floor) = watch_floor.filter(|floor| since_revision < *floor) {
+        return Ok(EventPage {
+            current_revision,
+            events: Vec::new(),
+            reset: Some(reset_required(
+                current_revision,
+                floor,
+                ResetReason::CorruptStream,
             )),
         });
     }
@@ -2303,9 +2327,14 @@ async fn fetch_event_page(
         .await
         .map_err(|error| database_error(error, "commit event stream query"))?;
 
-    if rows.is_empty()
-        && current_revision != previous_current_revision
-        && current_revision > since_revision
+    // The revision and this page came from the same snapshot. A short page
+    // that falls short of its head proves a hole, independent of prior polls.
+    if (rows.len() as i64) < batch_size
+        && rows
+            .last()
+            .and_then(|row| u64::try_from(row.revision).ok())
+            .unwrap_or(since_revision)
+            < current_revision
     {
         return Ok(EventPage {
             current_revision,

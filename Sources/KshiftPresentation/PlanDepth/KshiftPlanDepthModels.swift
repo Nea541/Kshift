@@ -391,6 +391,7 @@ public enum KshiftPlanDepthCommand: Equatable, Sendable {
 
 public enum KshiftPlanDepthError: Error, Equatable, Sendable {
     case schedulingUnsupported
+    case legacyCommandRecovery
     case unavailable
     case unauthorized
     case notFound

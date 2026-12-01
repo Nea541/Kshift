@@ -295,6 +295,8 @@ public final class KshiftPlanDepthFeatureModel {
             return "无法读取计划深度。请稍后重试。"
         }
         switch error {
+        case .legacyCommandRecovery:
+            return "升级前的请求可能已经保存。请刷新并核对任务排期和改期历史，再决定是否提交新的改期。"
         case .schedulingUnsupported:
             return "当前服务不支持此排期功能。不会改用单任务保存。"
         case .unavailable:

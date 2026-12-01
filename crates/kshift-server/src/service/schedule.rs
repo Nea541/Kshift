@@ -8,6 +8,8 @@ use kshift_core::{PlanCommand, PlanCommandResponse};
 use super::*;
 
 const PREVIEW_SECONDS: i64 = 300;
+const KSHIFT_LEGACY_PLAN_RECOVERY: &str =
+    "legacy R3 request cannot be verified; reload and reconcile before issuing a new command";
 
 #[derive(Clone, Copy)]
 struct WriteIdentity {
@@ -363,7 +365,19 @@ impl KshiftApi {
             };
             let mut plan = PlanDepthStore::with_history(
                 before,
-                target.iter().map(|(plan, _)| plan.0.clone()).collect(),
+                target
+                    .iter()
+                    .map(|(plan, _, legacy)| {
+                        let mut plan = plan.0.clone();
+                        if *legacy {
+                            // v2 projected updated_at as completion; it is not proof.
+                            for task in &mut plan.tasks {
+                                task.completed_at = None;
+                            }
+                        }
+                        plan
+                    })
+                    .collect(),
             )
             .map_err(plan_error_to_api)?;
             let response = plan.execute(&PlanCommandEnvelope {
@@ -407,9 +421,9 @@ impl KshiftApi {
                     vec![(Some(before.clone()), Some(after), None)]
                 }
                 PlanCommand::Rollback { .. } => {
-                    let Some((_, Some(shared))) = target else {
+                    let Some((_, Some(shared), _)) = target else {
                         return Err(ApiError::FailedPrecondition(
-                            "rollback revision lacks authoritative shared task facts".into(),
+                            "回退目标缺少可验证的历史任务数据".into(),
                         ));
                     };
                     rollback_mutations(
@@ -552,6 +566,16 @@ async fn begin_plan_command(
             ));
         }
         return Ok((access, Some(stored.response_payload)));
+    }
+    // The v2 record proves the request identity was spent but cannot attest
+    // its original normalized content. Never return it or run it as new.
+    if kshift_plan_store::legacy_request_used(tx, key.project, key.command)
+        .await
+        .map_err(|e| database_error(e, "check legacy R3 request identity"))?
+    {
+        return Err(ApiError::FailedPrecondition(
+            KSHIFT_LEGACY_PLAN_RECOVERY.into(),
+        ));
     }
     Ok((access, None))
 }

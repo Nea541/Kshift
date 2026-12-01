@@ -37,3 +37,13 @@ description: Verification of shared task authority, linked rescheduling, read-on
 - Swift：预测文案/AX 标签与事实分开，iOS/macOS 编译及真实 client→FFI→server 界面验证。
 
 未覆盖：未手动开启 VoiceOver 听读，也未对本次新 UI 路径执行完整的超大字号×明暗交叉矩阵。独立 MCP 进程及多端发布验收由 #192/#193 收口；本 Issue 不将其算作通过。MCP 和 CLI 未新增入口。
+
+## 独立评审修复：旧库升级
+
+用 PostgreSQL 18.6 实际依次应用 `0001` / `0002`，通过旧 `PlanSnapshotStore` 提交 r3（普通 outbox 只到 r2），然后应用 `0003_github_sync` 和 `0004_shared_plan_commit`。测试覆盖：
+
+- 模拟旧响应丢失。新服务拒绝不可验证的旧请求、同 ID 内容篡改及换 `client_id`，有权限的其他 actor 也拿不到原结果，Viewer 先被拒权；revision、审计、结果、outbox 和历史行数不变。新格式成功记录的正常重放测试仍保留。
+- 可证明的 r2 原始快照、r3 改期结果都可以回退：日期和历史链随目标恢复，普通任务标签和 nullable 日期不丢失，旧 Done 的 `updated_at` 不冒充真实完成时间。不可证明的历史目标明确拒绝，且不产生部分写入。
+- 从 r1、r2、旧 head r3 重连均获 `ResetRequired`，从重建的 r4 快照恢复 watch 后可收到 r5 真实事件；另验无切换标记时缺尾的 outbox 页面也会正确 reset。
+
+对应集成测试：`cargo test -p kshift-server --test legacy_plan_upgrade`（需 `TEST_DATABASE_URL` 指向 PostgreSQL 18 实例）。

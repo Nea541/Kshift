@@ -380,6 +380,7 @@ pub async fn latest_checkpoint(
 pub type RollbackCheckpoint = (
     sqlx::types::Json<PlanDepthSnapshot>,
     Option<sqlx::types::Json<Vec<domain::Task>>>,
+    bool,
 );
 
 pub async fn rollback_checkpoint(
@@ -387,6 +388,17 @@ pub async fn rollback_checkpoint(
     project: Uuid,
     revision: i64,
 ) -> Result<Option<RollbackCheckpoint>, sqlx::Error> {
-    sqlx::query_as("SELECT payload, shared_tasks FROM kshift.plan_state WHERE project_id = $1 AND revision = $2")
+    sqlx::query_as("SELECT payload, shared_tasks, legacy_checkpoint FROM kshift.plan_state WHERE project_id = $1 AND revision = $2")
         .bind(project).bind(revision).fetch_optional(&mut **tx).await
+}
+
+/// Legacy R3 IDs are reserved in their original project namespace. The old
+/// stored snapshot alone is not a proof of which request produced it.
+pub async fn legacy_request_used(
+    tx: &mut Transaction<'_, Postgres>,
+    project: Uuid,
+    request: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM kshift.legacy_plan_request WHERE project_id = $1 AND request_id = $2)")
+        .bind(project).bind(request).fetch_one(&mut **tx).await
 }
