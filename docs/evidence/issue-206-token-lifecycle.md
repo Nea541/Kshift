@@ -29,8 +29,9 @@ description: 记录非生产 PostgreSQL/TLS 环境的凭据轮换、撤销和订
 
 ## 命令与覆盖边界
 
-- `cargo test --workspace`：通过。设置 `TEST_DATABASE_URL` 和 `KSHIFT_TEST_DATABASE_URL` 指向专用临时集群；实际执行 Rust workspace、服务 PostgreSQL 集成、Plan Store PostgreSQL 持久化及 `token_lifecycle_over_tls_with_process_restart`。Plan Store 使用本机 PostgreSQL 等价测试入口，未走 Docker wrapper（本机 Docker daemon 未运行）。
+- 以 `989854d` 为基线重新运行 `cargo test --locked --workspace`：161 项通过、无失败或忽略。设置 `TEST_DATABASE_URL` 和 `KSHIFT_TEST_DATABASE_URL` 指向专用临时集群；实际执行 Rust workspace、服务 PostgreSQL 集成、Plan Store PostgreSQL 持久化、CLI/Core/gRPC/FFI 一致性及 `token_lifecycle_over_tls_with_process_restart`。Plan Store 使用本机 PostgreSQL 等价测试入口，未走 Docker wrapper（本机 Docker daemon 未运行）。
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets --all-features -- -D warnings`、`buf format -d`、`buf lint`：通过。
 - `./scripts/check-r0.sh`：通过；可选 Mermaid 解析因未设置 `MERMAID_EXTRACTOR` 而跳过。
-- `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 206`：通过，0 errors / 0 warnings。
+- Capability catalog、UI capability boundaries 和 `bash scripts/test-cli-contract.sh`：通过；受测认证路径使用既有 `project.snapshot` / `event.watch`，未变更能力或 UI mapping。
+- `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 206 --pr 232`：通过，0 errors / 0 warnings。
 - 实际 LaunchDaemon / 独立部署账号现场验收、macOS ACL 检查、图形客户端真人凭据注入与生产故障演练不在本次测试内。目标主机部署验收见 [#181](https://github.com/wyz541/Kshift/issues/181)。该方案无热重载，轮换/撤销会中断同一服务实例上所有订阅；已交付到客户端的数据不能收回。
