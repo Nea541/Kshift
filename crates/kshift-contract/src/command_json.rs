@@ -28,7 +28,7 @@ enum CommandDto {
     CreateProject(CreateProjectDto),
     AddProjectMember(AddProjectMemberDto),
     CreateTask(CreateTaskDto),
-    UpdateTask(UpdateTaskDto),
+    UpdateTask(Value),
     DeleteTask(DeleteTaskDto),
     BatchUpdateTasks(BatchUpdateTasksDto),
 }
@@ -45,7 +45,7 @@ enum TaskMutationDto {
     #[serde(rename = "create_task")]
     Create(CreateTaskDto),
     #[serde(rename = "update_task")]
-    Update(UpdateTaskDto),
+    Update(Value),
     #[serde(rename = "delete_task")]
     Delete(DeleteTaskDto),
 }
@@ -89,35 +89,6 @@ struct CreateTaskDto {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct UpdateTaskDto {
-    task_id: String,
-    expected_entity_version: u64,
-    #[serde(default)]
-    title: PatchField<String>,
-    #[serde(default)]
-    description_markdown: PatchField<String>,
-    #[serde(default)]
-    status: PatchField<TaskStatusDto>,
-    #[serde(default)]
-    priority: PatchField<TaskPriorityDto>,
-    #[serde(default)]
-    assignee_ids: PatchField<Vec<String>>,
-    #[serde(default)]
-    planned_on: PatchField<String>,
-    #[serde(default)]
-    starts_on: PatchField<String>,
-    #[serde(default)]
-    due_on: PatchField<String>,
-    #[serde(default)]
-    tags: PatchField<Vec<String>>,
-    #[serde(default)]
-    parent_task_id: PatchField<String>,
-    #[serde(default)]
-    dependency_task_ids: PatchField<Vec<String>>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct DeleteTaskDto {
     task_id: String,
     expected_entity_version: u64,
@@ -132,12 +103,12 @@ struct TaskUpdateInputDto {
     expected_project_revision: u64,
     task_id: String,
     expected_entity_version: u64,
-    patch: TaskPatchDto,
+    patch: UpdateTaskPatchDto,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TaskPatchDto {
+struct UpdateTaskPatchDto {
     #[serde(default)]
     title: PatchField<String>,
     #[serde(default)]
@@ -247,11 +218,7 @@ pub fn parse_command_json(bytes: &[u8]) -> Result<CommandEnvelope, ApiError> {
                 .transpose()?,
             dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
         },
-        CommandDto::UpdateTask(value) => Command::UpdateTask {
-            task_id: parse_uuid("task_id", &value.task_id)?,
-            expected_entity_version: value.expected_entity_version,
-            patch: task_patch_from_update(value)?,
-        },
+        CommandDto::UpdateTask(value) => update_task_command(value)?,
         CommandDto::DeleteTask(value) => Command::DeleteTask {
             task_id: parse_uuid("task_id", &value.task_id)?,
             expected_entity_version: value.expected_entity_version,
@@ -426,11 +393,7 @@ fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
                 .transpose()?,
             dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
         }),
-        TaskMutationDto::Update(value) => Ok(TaskMutation::UpdateTask {
-            task_id: parse_uuid("task_id", &value.task_id)?,
-            expected_entity_version: value.expected_entity_version,
-            patch: task_patch_from_update(value)?,
-        }),
+        TaskMutationDto::Update(value) => update_task_mutation(value),
         TaskMutationDto::Delete(value) => Ok(TaskMutation::DeleteTask {
             task_id: parse_uuid("task_id", &value.task_id)?,
             expected_entity_version: value.expected_entity_version,
@@ -438,102 +401,111 @@ fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
     }
 }
 
-fn task_patch_from_update(value: UpdateTaskDto) -> Result<TaskPatch, ApiError> {
-    task_patch_from_fields(
-        value.title,
-        value.description_markdown,
-        value.status,
-        value.priority,
-        value.assignee_ids,
-        value.planned_on,
-        value.starts_on,
-        value.due_on,
-        value.tags,
-        value.parent_task_id,
-        value.dependency_task_ids,
-    )
-}
-
-fn task_patch_from_dto(value: TaskPatchDto) -> Result<TaskPatch, ApiError> {
-    task_patch_from_fields(
-        value.title,
-        value.description_markdown,
-        value.status,
-        value.priority,
-        value.assignee_ids,
-        value.planned_on,
-        value.starts_on,
-        value.due_on,
-        value.tags,
-        value.parent_task_id,
-        value.dependency_task_ids,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn task_patch_from_fields(
-    title: PatchField<String>,
-    description_markdown: PatchField<String>,
-    status: PatchField<TaskStatusDto>,
-    priority: PatchField<TaskPriorityDto>,
-    assignee_ids: PatchField<Vec<String>>,
-    planned_on: PatchField<String>,
-    starts_on: PatchField<String>,
-    due_on: PatchField<String>,
-    tags: PatchField<Vec<String>>,
-    parent_task_id: PatchField<String>,
-    dependency_task_ids: PatchField<Vec<String>>,
-) -> Result<TaskPatch, ApiError> {
-    Ok(TaskPatch {
-        title: maybe_scalar(title, |value| value),
-        description_markdown: maybe_scalar(description_markdown, |value| value),
-        status: maybe_scalar(status, task_status),
-        priority: maybe_scalar(priority, task_priority),
-        assignee_ids: maybe_uuid_list("assignee_ids", assignee_ids)?,
-        planned_on: maybe_date("planned_on", planned_on)?,
-        starts_on: maybe_optional_date("starts_on", starts_on)?,
-        due_on: maybe_optional_date("due_on", due_on)?,
-        tags: maybe_string_list(tags),
-        parent_task_id: maybe_optional_uuid("parent_task_id", parent_task_id)?,
-        dependency_task_ids: maybe_uuid_list("dependency_task_ids", dependency_task_ids)?,
+fn update_task_command(value: Value) -> Result<Command, ApiError> {
+    let (task_id, expected_entity_version, patch) = parse_update_task_value(value)?;
+    Ok(Command::UpdateTask {
+        task_id,
+        expected_entity_version,
+        patch,
     })
 }
 
-fn maybe_scalar<T, U>(value: PatchField<T>, map: impl FnOnce(T) -> U) -> Maybe<U> {
+fn update_task_mutation(value: Value) -> Result<TaskMutation, ApiError> {
+    let (task_id, expected_entity_version, patch) = parse_update_task_value(value)?;
+    Ok(TaskMutation::UpdateTask {
+        task_id,
+        expected_entity_version,
+        patch,
+    })
+}
+
+fn parse_update_task_value(value: Value) -> Result<(Uuid, u64, TaskPatch), ApiError> {
+    let Value::Object(mut object) = value else {
+        return Err(ApiError::InvalidArgument(
+            "update_task value must be an object".to_owned(),
+        ));
+    };
+    let task_id = object.remove("task_id").ok_or_else(|| {
+        ApiError::InvalidArgument("task_id is required for update_task".to_owned())
+    })?;
+    let expected_entity_version = object.remove("expected_entity_version").ok_or_else(|| {
+        ApiError::InvalidArgument("expected_entity_version is required for update_task".to_owned())
+    })?;
+    let task_id: String = serde_json::from_value(task_id).map_err(|_| {
+        ApiError::InvalidArgument("task_id must be a UUID string for update_task".to_owned())
+    })?;
+    let expected_entity_version: u64 =
+        serde_json::from_value(expected_entity_version).map_err(|_| {
+            ApiError::InvalidArgument(
+                "expected_entity_version must be a nonzero integer for update_task".to_owned(),
+            )
+        })?;
+    let patch: UpdateTaskPatchDto =
+        serde_json::from_value(Value::Object(object)).map_err(|error| {
+            ApiError::InvalidArgument(format!("invalid update_task patch: {error}"))
+        })?;
+    Ok((
+        parse_uuid("task_id", &task_id)?,
+        expected_entity_version,
+        task_patch_from_dto(patch)?,
+    ))
+}
+
+fn task_patch_from_dto(value: UpdateTaskPatchDto) -> Result<TaskPatch, ApiError> {
+    Ok(TaskPatch {
+        title: required_scalar("title", value.title, |value| value)?,
+        description_markdown: required_scalar(
+            "description_markdown",
+            value.description_markdown,
+            |value| value,
+        )?,
+        status: required_scalar("status", value.status, task_status)?,
+        priority: required_scalar("priority", value.priority, task_priority)?,
+        assignee_ids: required_uuid_list("assignee_ids", value.assignee_ids)?,
+        planned_on: required_date("planned_on", value.planned_on)?,
+        starts_on: optional_date("starts_on", value.starts_on)?,
+        due_on: optional_date("due_on", value.due_on)?,
+        tags: required_scalar("tags", value.tags, |value| value)?,
+        parent_task_id: optional_uuid("parent_task_id", value.parent_task_id)?,
+        dependency_task_ids: required_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
+    })
+}
+
+fn required_scalar<T, U>(
+    field: &'static str,
+    value: PatchField<T>,
+    map: impl FnOnce(T) -> U,
+) -> Result<Maybe<U>, ApiError> {
     match value {
-        PatchField::Unset => Maybe::Unset,
-        PatchField::Null => Maybe::Null,
-        PatchField::Value(value) => Maybe::Value(map(value)),
+        PatchField::Unset => Ok(Maybe::Unset),
+        PatchField::Null => Err(patch_null_error(field)),
+        PatchField::Value(value) => Ok(Maybe::Value(map(value))),
     }
 }
 
-fn maybe_uuid_list(
+fn required_uuid_list(
     field: &'static str,
     value: PatchField<Vec<String>>,
 ) -> Result<Maybe<Vec<Uuid>>, ApiError> {
     match value {
         PatchField::Unset => Ok(Maybe::Unset),
-        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Null => Err(patch_null_error(field)),
         PatchField::Value(values) => Ok(Maybe::Value(parse_uuid_list(field, values)?)),
     }
 }
 
-fn maybe_string_list(value: PatchField<Vec<String>>) -> Maybe<Vec<String>> {
-    maybe_scalar(value, |values| values)
-}
-
-fn maybe_date(
+fn required_date(
     field: &'static str,
     value: PatchField<String>,
 ) -> Result<Maybe<NaiveDate>, ApiError> {
     match value {
         PatchField::Unset => Ok(Maybe::Unset),
-        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Null => Err(patch_null_error(field)),
         PatchField::Value(value) => Ok(Maybe::Value(parse_date(field, &value)?)),
     }
 }
 
-fn maybe_optional_date(
+fn optional_date(
     field: &'static str,
     value: PatchField<String>,
 ) -> Result<Maybe<Option<NaiveDate>>, ApiError> {
@@ -545,7 +517,7 @@ fn maybe_optional_date(
     }
 }
 
-fn maybe_optional_uuid(
+fn optional_uuid(
     field: &'static str,
     value: PatchField<String>,
 ) -> Result<Maybe<Option<Uuid>>, ApiError> {
@@ -555,6 +527,10 @@ fn maybe_optional_uuid(
         PatchField::Value(value) if value.is_empty() => Ok(Maybe::Null),
         PatchField::Value(value) => Ok(Maybe::Value(Some(parse_uuid(field, &value)?))),
     }
+}
+
+fn patch_null_error(field: &'static str) -> ApiError {
+    ApiError::InvalidArgument(format!("patch.{field} cannot be null"))
 }
 
 fn parse_uuid_list(field: &'static str, values: Vec<String>) -> Result<Vec<Uuid>, ApiError> {
@@ -614,6 +590,38 @@ mod tests {
     const PROJECT_ID: &str = "11111111-1111-4111-8111-111111111111";
     const TASK_ID: &str = "44444444-4444-4444-8444-444444444444";
 
+    fn cli_task_update_with_patch(patch: Value) -> Value {
+        json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "task_id": TASK_ID,
+            "expected_entity_version": 2,
+            "patch": patch
+        })
+    }
+
+    fn ffi_task_update_with_patch(patch: Value) -> Value {
+        let mut value = json!({
+            "task_id": TASK_ID,
+            "expected_entity_version": 2
+        });
+        for (key, patch_value) in patch.as_object().expect("patch object") {
+            value[key] = patch_value.clone();
+        }
+        json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "command": {
+                "type": "update_task",
+                "value": value
+            }
+        })
+    }
+
     #[test]
     fn flat_cli_update_preserves_absent_null_and_value() {
         let input = json!({
@@ -663,6 +671,66 @@ mod tests {
     }
 
     #[test]
+    fn non_nullable_patch_fields_are_rejected_by_both_json_shapes() {
+        for field in [
+            "title",
+            "description_markdown",
+            "status",
+            "priority",
+            "assignee_ids",
+            "planned_on",
+            "tags",
+            "dependency_task_ids",
+        ] {
+            let patch = json!({field: null});
+            assert!(
+                parse_task_update_json(
+                    &serde_json::to_vec(&cli_task_update_with_patch(patch.clone())).unwrap()
+                )
+                .is_err(),
+                "CLI accepted null for {field}"
+            );
+            assert!(
+                parse_command_json(
+                    &serde_json::to_vec(&ffi_task_update_with_patch(patch)).unwrap()
+                )
+                .is_err(),
+                "FFI accepted null for {field}"
+            );
+        }
+    }
+
+    #[test]
+    fn nullable_patch_fields_preserve_explicit_null_in_both_json_shapes() {
+        let patch_json = json!({
+            "starts_on": null,
+            "due_on": null,
+            "parent_task_id": null
+        });
+        let cli = parse_task_update_json(
+            &serde_json::to_vec(&cli_task_update_with_patch(patch_json.clone())).unwrap(),
+        )
+        .unwrap();
+        let Command::UpdateTask { patch, .. } = cli.command().command.clone() else {
+            panic!("expected update command");
+        };
+        assert!(matches!(patch.starts_on, Maybe::Null));
+        assert!(matches!(patch.due_on, Maybe::Null));
+        assert!(matches!(patch.parent_task_id, Maybe::Null));
+
+        let ffi = parse_command_json(
+            &serde_json::to_vec(&ffi_task_update_with_patch(patch_json)).unwrap(),
+        )
+        .unwrap();
+        let Command::UpdateTask { patch, .. } = ffi.command else {
+            panic!("expected update command");
+        };
+        assert!(matches!(patch.starts_on, Maybe::Null));
+        assert!(matches!(patch.due_on, Maybe::Null));
+        assert!(matches!(patch.parent_task_id, Maybe::Null));
+    }
+
+    #[test]
     fn command_outcome_includes_authoritative_entity_version() {
         let task_id = Uuid::parse_str(TASK_ID).unwrap();
         let event = ChangeEvent {
@@ -678,9 +746,9 @@ mod tests {
                 task: domain::Task {
                     id: task_id,
                     project_id: Uuid::parse_str(PROJECT_ID).unwrap(),
-                    title: "Updated".to_owned(),
+                    title: "Updated task".to_owned(),
                     description_markdown: String::new(),
-                    status: TaskStatus::Todo,
+                    status: TaskStatus::Done,
                     priority: TaskPriority::Medium,
                     assignee_ids: Vec::new(),
                     planned_on: NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
@@ -690,8 +758,8 @@ mod tests {
                     parent_task_id: None,
                     dependency_task_ids: Vec::new(),
                     version: 3,
-                    created_by: Uuid::nil(),
-                    updated_by: Uuid::nil(),
+                    created_by: Uuid::parse_str("22222222-2222-4222-8222-222222222222").unwrap(),
+                    updated_by: Uuid::parse_str("22222222-2222-4222-8222-222222222222").unwrap(),
                     created_at: chrono::Utc
                         .with_ymd_and_hms(2026, 12, 1, 0, 0, 0)
                         .single()
@@ -710,6 +778,16 @@ mod tests {
             Some(task_id),
         )
         .unwrap();
+        let canonical: Value = serde_json::from_str(include_str!(
+            "../../../capabilities/fixtures/task.update.canonical.output.json"
+        ))
+        .unwrap();
+        let ffi: Value = serde_json::from_str(include_str!(
+            "../../../capabilities/fixtures/task.update.ffi.output.json"
+        ))
+        .unwrap();
+        assert_eq!(canonical, ffi);
+        assert_eq!(value, canonical);
         assert_eq!(value["entity_version"], 3);
         assert_eq!(value["event"]["changes"][0]["type"], "task_updated");
     }

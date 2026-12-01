@@ -1,6 +1,6 @@
 use std::{collections::HashMap, net::TcpListener, path::PathBuf, time::Duration};
 
-use contract::{v1, KshiftService};
+use contract::{v1, v1::command_envelope::Command as ProtoCommand, KshiftService};
 use kshift_cli::{execute, CliOutcome};
 use kshift_ffi::host::HostClient;
 use kshift_server::{
@@ -280,7 +280,102 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
         assert_eq!(task.version, 2);
     }
 
-    let before_replay_revision = after_cross_adapter.revision;
+    let presence_task_id = task_ids[8];
+    let seeded = KshiftService::execute_command(
+        &api.api,
+        request(
+            update_task_patch_request(
+                project_id,
+                Uuid::new_v4(),
+                presence_task_id,
+                after_cross_adapter.revision,
+                1,
+                v1::TaskPatch {
+                    title: Some("Presence target".to_owned()),
+                    description_markdown: Some("preserve me".to_owned()),
+                    status: Some(v1::TaskStatus::InProgress as i32),
+                    priority: Some(v1::TaskPriority::High as i32),
+                    assignee_ids: Some(v1::StringList {
+                        values: vec![admin_id.to_string()],
+                    }),
+                    planned_on: None,
+                    starts_on: Some("2026-11-13".to_owned()),
+                    due_on: Some("2026-11-20".to_owned()),
+                    tags: Some(v1::StringList {
+                        values: vec!["keep".to_owned(), "remove".to_owned()],
+                    }),
+                    parent_task_id: Some(task_ids[4].to_string()),
+                    dependency_task_ids: Some(v1::StringList {
+                        values: vec![task_ids[5].to_string()],
+                    }),
+                },
+            ),
+            api.token(admin_id),
+        ),
+    )
+    .await
+    .expect("presence seed update should succeed")
+    .into_inner();
+    assert_eq!(first_task_change(&seeded).version, 2);
+
+    let seeded_snapshot = snapshot(&api, project_id, api.token(admin_id)).await;
+    let seeded_task = seeded_snapshot
+        .tasks
+        .iter()
+        .find(|task| task.id == presence_task_id.to_string())
+        .expect("seeded task");
+    assert_eq!(seeded_task.starts_on.as_deref(), Some("2026-11-13"));
+    assert_eq!(seeded_task.due_on.as_deref(), Some("2026-11-20"));
+    assert_eq!(
+        seeded_task.parent_task_id.as_deref(),
+        Some(task_ids[4].to_string().as_str())
+    );
+    assert_eq!(seeded_task.assignee_ids, vec![admin_id.to_string()]);
+    assert_eq!(seeded_task.tags, vec!["keep", "remove"]);
+    assert_eq!(
+        seeded_task.dependency_task_ids,
+        vec![task_ids[5].to_string()]
+    );
+
+    let presence_input = cli_patch_input(
+        Uuid::new_v4(),
+        project_id,
+        presence_task_id,
+        seeded_snapshot.revision,
+        2,
+        json!({
+            "starts_on": null,
+            "due_on": null,
+            "parent_task_id": null,
+            "assignee_ids": [],
+            "tags": [],
+            "dependency_task_ids": []
+        }),
+    );
+    let presence_outcome = run_cli_update(&presence_input, None).await;
+    let presence_result = success_result(&presence_outcome);
+    assert_eq!(presence_result["entity_version"], 3);
+
+    let presence_snapshot = snapshot(&api, project_id, api.token(admin_id)).await;
+    let present_task = presence_snapshot
+        .tasks
+        .iter()
+        .find(|task| task.id == presence_task_id.to_string())
+        .expect("presence-updated task");
+    assert_eq!(present_task.version, 3);
+    assert_eq!(present_task.title, "Presence target");
+    assert_eq!(present_task.description_markdown, "preserve me");
+    assert_eq!(present_task.status, v1::TaskStatus::InProgress as i32);
+    assert_eq!(present_task.priority, v1::TaskPriority::High as i32);
+    assert_eq!(present_task.planned_on, "2026-11-13");
+    assert_eq!(present_task.starts_on, None);
+    assert_eq!(present_task.due_on, None);
+    assert_eq!(present_task.parent_task_id, None);
+    assert!(present_task.assignee_ids.is_empty());
+    assert!(present_task.tags.is_empty());
+    assert!(present_task.dependency_task_ids.is_empty());
+
+    let before_replay_revision = presence_snapshot.revision;
     let replay = run_cli_update(&cli_input, None).await;
     let replay_result = success_result(&replay);
     assert_eq!(replay_result, cli_result);
@@ -486,13 +581,36 @@ fn first_task_change(response: &v1::ExecuteCommandResponse) -> &v1::Task {
     }
 }
 
-fn cli_update_input(
+fn update_task_patch_request(
+    project_id: Uuid,
+    command_id: Uuid,
+    task_id: Uuid,
+    expected_revision: u64,
+    expected_entity_version: u64,
+    patch: v1::TaskPatch,
+) -> v1::ExecuteCommandRequest {
+    v1::ExecuteCommandRequest {
+        command: Some(v1::CommandEnvelope {
+            client_id: Uuid::new_v4().to_string(),
+            command_id: command_id.to_string(),
+            project_id: project_id.to_string(),
+            expected_project_revision: Some(expected_revision),
+            command: Some(ProtoCommand::UpdateTask(v1::UpdateTaskCommand {
+                task_id: task_id.to_string(),
+                expected_entity_version,
+                patch: Some(patch),
+            })),
+        }),
+    }
+}
+
+fn cli_patch_input(
     command_id: Uuid,
     project_id: Uuid,
     task_id: Uuid,
     expected_revision: u64,
     expected_entity_version: u64,
-    title: &str,
+    patch: Value,
 ) -> Value {
     json!({
         "client_id": Uuid::new_v4(),
@@ -501,8 +619,26 @@ fn cli_update_input(
         "expected_project_revision": expected_revision,
         "task_id": task_id,
         "expected_entity_version": expected_entity_version,
-        "patch": {"title": title}
+        "patch": patch
     })
+}
+
+fn cli_update_input(
+    command_id: Uuid,
+    project_id: Uuid,
+    task_id: Uuid,
+    expected_revision: u64,
+    expected_entity_version: u64,
+    title: &str,
+) -> Value {
+    cli_patch_input(
+        command_id,
+        project_id,
+        task_id,
+        expected_revision,
+        expected_entity_version,
+        json!({"title": title}),
+    )
 }
 
 fn ffi_update_input(

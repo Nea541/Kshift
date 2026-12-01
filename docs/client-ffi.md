@@ -136,7 +136,7 @@ Command envelope 使用 UUID、`expected_project_revision` 和 tagged command。
 }
 ```
 
-`kshift_client_execute_command` 的成功 JSON 包含 `command_id`、新的项目 `revision`、commit event 中的权威任务 `entity_version` 和 event 投影。相同 `(client_id, command_id)` 的幂等重放返回同一结果，不增加 revision 或 outbox event。credential 和完整 patch payload 不写入日志。
+`kshift_client_execute_command` 的成功 JSON 包含 `command_id`、新的项目 `revision`、commit event 中的权威任务 `entity_version` 和 event 投影。相同 `(client_id, command_id)` 的幂等重放返回同一结果，不增加 revision 或 outbox event。`update_task` 的 patch 仅允许 `starts_on`、`due_on`、`parent_task_id` 为 `null`；present empty 的 `assignee_ids`、`tags`、`dependency_task_ids` 表示清空。credential 和完整 patch payload 不写入日志。
 
 ## 构建
 

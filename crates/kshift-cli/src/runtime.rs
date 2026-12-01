@@ -498,6 +498,15 @@ mod tests {
                 "patch": {"unknown": "Updated"}
             }),
             serde_json::json!({
+                "client_id": "22222222-2222-4222-8222-222222222222",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 4,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 2,
+                "patch": {"title": null}
+            }),
+            serde_json::json!({
                 "client_id": "00000000-0000-0000-0000-000000000000",
                 "command_id": "33333333-3333-4333-8333-333333333333",
                 "project_id": "11111111-1111-4111-8111-111111111111",

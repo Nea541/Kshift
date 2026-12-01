@@ -258,6 +258,18 @@
                 "input_and_output",
                 "required_input_and_output"
               ]
+            },
+            "ffi_project_revision": {
+              "type": "string",
+              "enum": [
+                "none",
+                "input",
+                "output",
+                "input_and_output",
+                "optional_input_and_output",
+                "required_input_and_output",
+                "report_source"
+              ]
             }
           }
         },

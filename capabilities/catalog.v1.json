@@ -2103,77 +2103,72 @@
             "type": "object",
             "properties": {
               "title": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": "string",
+                "minLength": 1
               },
               "description_markdown": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": "string"
               },
               "status": {
-                "type": [
-                  "string",
-                  "null"
+                "type": "string",
+                "enum": [
+                  "todo",
+                  "in_progress",
+                  "blocked",
+                  "done"
                 ]
               },
               "priority": {
-                "type": [
-                  "string",
-                  "null"
+                "type": "string",
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
                 ]
               },
               "assignee_ids": {
-                "type": [
-                  "array",
-                  "null"
-                ],
+                "type": "array",
                 "items": {
                   "type": "string",
                   "format": "uuid"
                 }
               },
               "planned_on": {
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "type": "string",
+                "format": "date"
               },
               "starts_on": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "format": "date"
               },
               "due_on": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "format": "date"
               },
               "tags": {
-                "type": [
-                  "array",
-                  "null"
-                ],
+                "type": "array",
                 "items": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1
                 }
               },
               "parent_task_id": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "format": "uuid"
               },
               "dependency_task_ids": {
-                "type": [
-                  "array",
-                  "null"
-                ],
+                "type": "array",
                 "items": {
                   "type": "string",
                   "format": "uuid"
@@ -2221,6 +2216,7 @@
         "reset_required",
         "already_exists",
         "failed_precondition",
+        "resource_exhausted",
         "unavailable",
         "deadline_exceeded",
         "cancelled",
@@ -2228,8 +2224,9 @@
         "internal"
       ],
       "revision": {
-        "project": "optional_input_and_output",
-        "entity": "required_input_and_output"
+        "project": "required_input_and_output",
+        "entity": "required_input_and_output",
+        "ffi_project_revision": "optional_input_and_output"
       },
       "idempotency": {
         "key": "command_id",
@@ -2324,77 +2321,72 @@
                         "minimum": 1
                       },
                       "title": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
+                        "type": "string",
+                        "minLength": 1
                       },
                       "description_markdown": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
+                        "type": "string"
                       },
                       "status": {
-                        "type": [
-                          "string",
-                          "null"
+                        "type": "string",
+                        "enum": [
+                          "todo",
+                          "in_progress",
+                          "blocked",
+                          "done"
                         ]
                       },
                       "priority": {
-                        "type": [
-                          "string",
-                          "null"
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "low",
+                          "medium",
+                          "high",
+                          "urgent"
                         ]
                       },
                       "assignee_ids": {
-                        "type": [
-                          "array",
-                          "null"
-                        ],
+                        "type": "array",
                         "items": {
                           "type": "string",
                           "format": "uuid"
                         }
                       },
                       "planned_on": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
+                        "type": "string",
+                        "format": "date"
                       },
                       "starts_on": {
                         "type": [
                           "string",
                           "null"
-                        ]
+                        ],
+                        "format": "date"
                       },
                       "due_on": {
                         "type": [
                           "string",
                           "null"
-                        ]
+                        ],
+                        "format": "date"
                       },
                       "tags": {
-                        "type": [
-                          "array",
-                          "null"
-                        ],
+                        "type": "array",
                         "items": {
-                          "type": "string"
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "parent_task_id": {
                         "type": [
                           "string",
                           "null"
-                        ]
+                        ],
+                        "format": "uuid"
                       },
                       "dependency_task_ids": {
-                        "type": [
-                          "array",
-                          "null"
-                        ],
+                        "type": "array",
                         "items": {
                           "type": "string",
                           "format": "uuid"

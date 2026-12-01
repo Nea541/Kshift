@@ -299,6 +299,74 @@ mod tests {
             .unwrap()
             .iter()
             .any(|value| value == "expected_project_revision"));
+        assert_eq!(
+            update.revision.get("project").map(String::as_str),
+            Some("required_input_and_output")
+        );
+        assert_eq!(
+            update
+                .revision
+                .get("ffi_project_revision")
+                .map(String::as_str),
+            Some("optional_input_and_output")
+        );
+        assert!(update
+            .errors
+            .iter()
+            .any(|value| value == "resource_exhausted"));
+    }
+
+    #[test]
+    fn task_update_patch_nullability_and_enums_match_domain_semantics() {
+        let update = capability_catalog().capability("task.update").unwrap();
+        let patch = &update.input_schema["properties"]["patch"]["properties"];
+        let nullable = patch
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, schema)| {
+                schema["type"]
+                    .as_array()
+                    .is_some_and(|types| types.iter().any(|value| value == "null"))
+            })
+            .map(|(field, _)| field.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(nullable, vec!["due_on", "parent_task_id", "starts_on"]);
+        assert_eq!(
+            patch["status"]["enum"],
+            serde_json::json!(["todo", "in_progress", "blocked", "done"])
+        );
+        assert_eq!(
+            patch["priority"]["enum"],
+            serde_json::json!(["none", "low", "medium", "high", "urgent"])
+        );
+        for field in ["planned_on", "starts_on", "due_on"] {
+            assert_eq!(patch[field]["format"], "date");
+        }
+    }
+
+    #[test]
+    fn task_update_patch_field_sets_match_canonical_and_ffi_schemas() {
+        let update = capability_catalog().capability("task.update").unwrap();
+        let canonical = update.input_schema["properties"]["patch"]["properties"]
+            .as_object()
+            .expect("canonical patch object");
+        let ffi = update.adapter_schemas["ffi"]["input_schema"]["properties"]["command"]
+            ["properties"]["value"]["properties"]
+            .as_object()
+            .expect("FFI patch object");
+        let mut ffi_patch_fields = ffi.keys().cloned().collect::<Vec<_>>();
+        ffi_patch_fields.retain(|field| field != "task_id" && field != "expected_entity_version");
+        let mut canonical_fields = canonical.keys().cloned().collect::<Vec<_>>();
+        canonical_fields.sort();
+        ffi_patch_fields.sort();
+        assert_eq!(canonical_fields, ffi_patch_fields);
+        for field in canonical_fields {
+            assert_eq!(
+                canonical[&field], ffi[&field],
+                "field schema drift: {field}"
+            );
+        }
     }
 
     #[test]

@@ -48,7 +48,7 @@ kshift-cli call task.update --input-file update.json --confirm
 
 `--input` 与 `--input-file` 互斥。输入必须是单个 JSON object，最大 1 MiB；文件在读取前检查大小，`--input-file -` 从 stdin 读取且可被 Ctrl-C 取消。未提供输入时使用 `{}`，只有 Schema 不要求字段的能力可以成功。
 
-所有 catalog 输入约束在创建 client 和联网前完成校验，包括 required、UUID、query 长度、`limit`/`node_limit` 范围、写命令的 project/entity version、patch 字段名和字段值格式；显式 `null` 不作为可选输入缺省值。`task.update` 的 `patch` 保留 absent、`null`、value 三种语义，未知 patch 字段直接拒绝。
+所有 catalog 输入约束在创建 client 和联网前完成校验，包括 required、UUID、query 长度、`limit`/`node_limit` 范围、写命令的 project/entity version、patch 字段名和字段值格式。`task.update` 的 `patch` 保留 absent、`null`、value 三种语义；只有 `starts_on`、`due_on`、`parent_task_id` 允许显式 `null`，其他字段为 `null` 时返回 `invalid_argument`。空数组是有效值，用于清空 `assignee_ids`、`tags` 或 `dependency_task_ids`。status/priority 使用固定 enum，日期字段使用 `YYYY-MM-DD`，未知 patch 字段直接拒绝。
 
 ## 环境配置
 
