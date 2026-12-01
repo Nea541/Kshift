@@ -308,7 +308,8 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                     startsOn: value.startDate,
                     dueOn: value.dueDate,
                     tags: value.tags,
-                    dependencyTaskIDs: []
+                    parentTaskID: value.parentTaskID,
+                    dependencyTaskIDs: value.dependencyTaskIDs
                 )
             )
         case let .update(value):
@@ -325,7 +326,8 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                     startsOn: value.startDate,
                     dueOn: value.dueDate,
                     tags: value.tags,
-                    dependencyTaskIDs: nil
+                    parentTaskID: value.parentTaskID,
+                    dependencyTaskIDs: value.dependencyTaskIDs
                 )
             )
         case let .delete(taskID, expectedTaskVersion):
@@ -468,6 +470,8 @@ public final class RustClient: KshiftClientProtocol, KshiftPlanDepthBoundary, @u
                 dueDate: task.dueOn ?? task.plannedOn,
                 startsOn: task.startsOn,
                 tags: task.tags ?? [],
+                parentID: task.parentTaskID,
+                dependencyTaskIDs: task.dependencyTaskIDs ?? [],
                 position: Int64(index) * 1_024,
                 version: task.version,
                 updatedAt: task.updatedAt,
@@ -607,6 +611,60 @@ private struct OfficialProjectMember: Decodable {
     }
 }
 
+private struct OfficialGitHubWorkItems: Decodable {
+    let objects: [OfficialGitHubObject]
+    let permission: OfficialGitHubPermission?
+    let next_page_token: String?
+    let truncated: Bool
+}
+
+private struct OfficialGitHubPermission: Decodable {
+    let allowed: Bool
+    let effective_access: String
+    let reason: String
+}
+
+private struct OfficialGitHubObject: Decodable {
+    let object_id: String
+    let binding_id: String
+    let kind: String
+    let external_object_id: String
+    let parent_external_object_id: String?
+    let source_version: String
+    let title: String?
+    let workflow_state: String?
+    let author_login: String?
+    let source_url: String
+    let external_updated_at: String?
+    let last_synced_at: String?
+    let freshness: String
+    let metadata_json: String
+    let is_truncated: Bool
+    let visibility: String
+}
+
+private struct OfficialGitHubMetadata: Decodable {
+    let number: Int?
+    let labels: [String]?
+    let assignees: [String]?
+    let draft: Bool?
+    let merged: Bool?
+    let headRef: String?
+    let headSHA: String?
+    let bodyIsTruncated: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case number
+        case labels
+        case assignees
+        case draft
+        case merged
+        case headRef = "head_ref"
+        case headSHA = "head_sha"
+        case bodyIsTruncated = "body_is_truncated"
+    }
+}
+
 private struct OfficialTask: Decodable {
     let id: String
     let projectID: String
@@ -619,6 +677,8 @@ private struct OfficialTask: Decodable {
     let startsOn: String?
     let dueOn: String?
     let tags: [String]?
+    let parentTaskID: String?
+    let dependencyTaskIDs: [String]?
     let version: UInt64
     let updatedBy: String
     let updatedAt: String
@@ -635,6 +695,8 @@ private struct OfficialTask: Decodable {
         case startsOn = "starts_on"
         case dueOn = "due_on"
         case tags
+        case parentTaskID = "parent_task_id"
+        case dependencyTaskIDs = "dependency_task_ids"
         case version
         case updatedBy = "updated_by"
         case updatedAt = "updated_at"
@@ -733,6 +795,7 @@ private struct FFICreateTask: Encodable {
     let startsOn: String?
     let dueOn: String?
     let tags: [String]
+    let parentTaskID: String?
     let dependencyTaskIDs: [String]
 
     enum CodingKeys: String, CodingKey {
@@ -745,6 +808,7 @@ private struct FFICreateTask: Encodable {
         case startsOn = "starts_on"
         case dueOn = "due_on"
         case tags
+        case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
     }
 }
@@ -761,6 +825,7 @@ private struct FFIUpdateTask: Encodable {
     let startsOn: String?
     let dueOn: String?
     let tags: [String]?
+    let parentTaskID: String?
     let dependencyTaskIDs: [String]?
 
     init(
@@ -775,6 +840,7 @@ private struct FFIUpdateTask: Encodable {
         startsOn: String? = nil,
         dueOn: String? = nil,
         tags: [String]? = nil,
+        parentTaskID: String? = nil,
         dependencyTaskIDs: [String]? = nil
     ) {
         self.taskID = taskID
@@ -788,6 +854,7 @@ private struct FFIUpdateTask: Encodable {
         self.startsOn = startsOn
         self.dueOn = dueOn
         self.tags = tags
+        self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
     }
 
@@ -803,6 +870,7 @@ private struct FFIUpdateTask: Encodable {
         case startsOn = "starts_on"
         case dueOn = "due_on"
         case tags
+        case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
     }
 
@@ -819,6 +887,7 @@ private struct FFIUpdateTask: Encodable {
         try container.encodeIfPresent(startsOn, forKey: .startsOn)
         try container.encodeIfPresent(dueOn, forKey: .dueOn)
         try container.encodeIfPresent(tags, forKey: .tags)
+        try container.encodeIfPresent(parentTaskID, forKey: .parentTaskID)
         try container.encodeIfPresent(dependencyTaskIDs, forKey: .dependencyTaskIDs)
     }
 }
@@ -1662,5 +1731,239 @@ private struct RustPlanReportStatisticsDTO: Decodable {
         case overdueCount = "overdue_count"
         case crossDayCount = "cross_day_count"
         case totalEstimateMinutes = "total_estimate_minutes"
+    }
+}
+
+
+extension RustClient: WorkItemProjectionProviding {
+    public func workItemProjection(projectID: String) async throws -> WorkItemExternalProjection {
+        let client = try requireClient()
+        do {
+            return try await Task.detached { [client, deadlineMilliseconds] in
+                let data = try client.githubWorkItems(
+                    projectID: projectID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+                return try Self.decodeGitHubWorkItems(data, projectID: projectID)
+            }.value
+        } catch let error as KshiftCFFIError {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    static func decodeGitHubWorkItems(
+        _ data: Data,
+        projectID: String
+    ) throws -> WorkItemExternalProjection {
+        let response: OfficialGitHubWorkItems
+        do {
+            response = try JSONDecoder().decode(OfficialGitHubWorkItems.self, from: data)
+        } catch {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        }
+
+        var items: [WorkItem] = []
+        var issueIDByExternal: [String: WorkItemID] = [:]
+        var parentExternalByChild: [WorkItemID: String] = [:]
+
+        for (index, object) in response.objects.enumerated() {
+            guard let kind = githubWorkItemKind(object.kind) else { continue }
+            let metadata = (try? JSONDecoder().decode(
+                OfficialGitHubMetadata.self,
+                from: Data(object.metadata_json.utf8)
+            )) ?? OfficialGitHubMetadata(
+                number: nil,
+                labels: nil,
+                assignees: nil,
+                draft: nil,
+                merged: nil,
+                headRef: nil,
+                headSHA: nil,
+                bodyIsTruncated: nil
+            )
+            let itemID = WorkItemID(
+                projectID: projectID,
+                provider: .github,
+                kind: kind,
+                objectID: object.object_id
+            )
+            let freshness = githubWorkItemFreshness(object.freshness)
+            let reviewState = githubReviewState(kind: kind, metadata: metadata, object: object)
+            let checkState = githubCheckState(kind: kind, metadata: metadata, object: object)
+            let status = githubWorkItemStatus(
+                kind: kind,
+                object: object,
+                metadata: metadata,
+                checkState: checkState,
+                reviewState: reviewState
+            )
+            let source = WorkItemSource(
+                provider: .github,
+                displayName: "GitHub",
+                bindingID: object.binding_id,
+                objectID: object.object_id,
+                externalObjectID: object.external_object_id,
+                webURL: object.source_url,
+                sourceVersion: object.source_version,
+                externalUpdatedAt: githubTimestamp(object.external_updated_at),
+                lastSyncedAt: githubTimestamp(object.last_synced_at),
+                freshness: freshness,
+                isTruncated: object.is_truncated || (metadata.bodyIsTruncated ?? false),
+                visibility: githubWorkItemVisibility(object.visibility),
+                metadata: WorkItemSourceMetadata(
+                    number: metadata.number,
+                    authorLogin: object.author_login,
+                    branch: metadata.headRef,
+                    shortSHA: metadata.headSHA.map { String($0.prefix(7)) },
+                    rawState: object.workflow_state,
+                    isDraft: metadata.draft ?? false,
+                    reviewState: reviewState,
+                    checkState: checkState
+                )
+            )
+            let item = WorkItem(
+                id: itemID,
+                kind: kind,
+                title: object.title ?? "\(kind.title) \(object.external_object_id)",
+                summary: "来自 GitHub 的项目投影；原始正文和评论由 Source Reader 提供。",
+                status: status,
+                priority: githubWorkItemPriority(labels: metadata.labels ?? []),
+                assigneeIDs: metadata.assignees ?? [],
+                labels: metadata.labels ?? [],
+                startDate: nil,
+                dueDate: nil,
+                position: Int64(10_000 + index),
+                updatedAt: githubTimestamp(object.external_updated_at),
+                source: source
+            )
+            items.append(item)
+            if kind == .issue {
+                issueIDByExternal[object.external_object_id] = itemID
+            }
+            if let parentExternal = object.parent_external_object_id {
+                parentExternalByChild[itemID] = parentExternal
+            }
+        }
+
+        let hierarchyLinks = parentExternalByChild.compactMap { child, parentExternal -> WorkItemHierarchyLink? in
+            guard let parent = issueIDByExternal[parentExternal] else { return nil }
+            return WorkItemHierarchyLink(child: child, parent: parent, kind: .nativeSubIssue)
+        }
+        return WorkItemExternalProjection(
+            items: items,
+            hierarchyLinks: hierarchyLinks,
+            links: []
+        )
+    }
+
+    private static func githubWorkItemKind(_ value: String) -> WorkItemKind? {
+        switch value {
+        case "issue": .issue
+        case "discussion": .discussion
+        case "pull_request": .pullRequest
+        case "commit": .commit
+        case "review": .review
+        case "check_run": .checkRun
+        default: nil
+        }
+    }
+
+    private static func githubWorkItemFreshness(_ value: String) -> WorkItemFreshness {
+        switch value {
+        case "fresh": .fresh
+        case "backfilling": .backfilling
+        case "stale": .stale
+        case "unauthorized": .unauthorized
+        case "error": .error
+        case "disabled": .disabled
+        default: .unknown
+        }
+    }
+
+    private static func githubWorkItemVisibility(_ value: String) -> WorkItemVisibility {
+        switch value {
+        case "visible": .visible
+        case "inaccessible": .inaccessible
+        case "deleted": .deleted
+        default: .unknown
+        }
+    }
+
+    private static func githubReviewState(
+        kind: WorkItemKind,
+        metadata: OfficialGitHubMetadata,
+        object: OfficialGitHubObject
+    ) -> WorkItemReviewState {
+        guard kind == .review else { return .none }
+        switch object.workflow_state?.lowercased() {
+        case "approved": return .approved
+        case "changes_requested": return .changesRequested
+        case "pending", "commented": return .pending
+        default: return .unknown
+        }
+    }
+
+    private static func githubCheckState(
+        kind: WorkItemKind,
+        metadata: OfficialGitHubMetadata,
+        object: OfficialGitHubObject
+    ) -> WorkItemCheckState {
+        guard kind == .checkRun else { return .none }
+        switch object.workflow_state?.lowercased() {
+        case "success", "completed": return .passing
+        case "failure", "failed", "cancelled", "timed_out": return .failing
+        case "queued", "in_progress", "pending": return .pending
+        default: return .unknown
+        }
+    }
+
+    private static func githubWorkItemStatus(
+        kind: WorkItemKind,
+        object: OfficialGitHubObject,
+        metadata: OfficialGitHubMetadata,
+        checkState: WorkItemCheckState,
+        reviewState: WorkItemReviewState
+    ) -> WorkItemStatus {
+        let raw = object.workflow_state?.lowercased()
+        if kind == .commit || metadata.merged == true || raw == "closed" || raw == "merged" {
+            return .done
+        }
+        if kind == .checkRun {
+            return checkState == .failing ? .blocked : (checkState == .pending ? .inProgress : .done)
+        }
+        if kind == .review {
+            return reviewState == .changesRequested ? .blocked : .review
+        }
+        if metadata.draft == true {
+            return .inProgress
+        }
+        if kind == .pullRequest {
+            return .inProgress
+        }
+        if kind == .discussion {
+            return raw == "open" ? .review : .todo
+        }
+        if (metadata.labels ?? []).contains(where: { $0.lowercased() == "blocked" }) {
+            return .blocked
+        }
+        return .todo
+    }
+
+    private static func githubWorkItemPriority(labels: [String]) -> WorkItemPriority {
+        let normalized = Set(labels.map { $0.uppercased() })
+        if normalized.contains("P0") || normalized.contains("URGENT") { return .urgent }
+        if normalized.contains("P1") || normalized.contains("HIGH") { return .high }
+        if normalized.contains("P2") || normalized.contains("MEDIUM") { return .medium }
+        if normalized.contains("P3") || normalized.contains("LOW") { return .low }
+        return .none
+    }
+
+    private static func githubTimestamp(_ value: String?) -> Date? {
+        guard let value else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: value) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)
     }
 }

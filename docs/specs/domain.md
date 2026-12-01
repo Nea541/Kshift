@@ -83,6 +83,16 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 日历的“今天”（`FR-VIEW-006`）跟随项目时区的自然日变化，不自动改动用户所选日期；按“今天”时读取当前日期。
 
+## 5.1 Work Item 投影与关系
+
+- `FR-WORK-001`：共享 Work Item 投影必须区分 Kshift Task、GitHub Issue、Pull Request、Discussion、Commit、Review 和 Check；投影不得把外部对象自动转换为本地 Task。
+- `FR-WORK-002`：GitHub 原生 sub-issue 与 Kshift local parent/child 必须使用不同关系类型。两者可以同时存在，但不得因标题、项目或普通链接被合并。
+- `FR-WORK-003`：`blocks`、`blocked_by` 和 `relates_to` 必须独立建模，不得复用父子关系的方向或语义。
+- `FR-WORK-004`：父子图必须检测自引用、多个父事项、缺失目标和循环。循环节点仍可显示，但不得递归展开或静默删除其原始关系。
+- `FR-WORK-005`：父事项状态必须显式保存。子事项完成数、阻塞数、逾期数、Review 数和 stale 数只能派生展示，不得回写父状态。自动关闭父事项必须使用独立、显式且可审计的命令。
+- `FR-WORK-006`：层级优先分组必须保留匹配事项的祖先上下文；字段优先分组必须对同一筛选结果使用稳定字段顺序和排序。
+- `FR-WORK-007`：Work Item 筛选、排序、分组和派生统计必须基于同一已授权 projection 和项目自然日，不得由各视图重复计算不同状态。
+
 ## 6. 并发与冲突
 
 - `FR-CON-001`：服务端必须在事务内检查 revision 和实体版本。

@@ -223,6 +223,25 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public func githubWorkItems(
+        projectID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(projectID.utf8)) { slice in
+            kshift_client_list_github_work_items(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func planDepthSnapshot(
         projectID: String,
         deadlineMilliseconds: UInt64 = 10_000,

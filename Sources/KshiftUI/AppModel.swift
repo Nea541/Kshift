@@ -5,6 +5,7 @@ import Foundation
 
 public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
     case peopleSchedule = "people_schedule"
+    case workList = "work_list"
     case board
     case calendar
     case table
@@ -14,6 +15,7 @@ public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashab
     public var title: String {
         switch self {
         case .peopleSchedule: "人员排期"
+        case .workList: "工作列表"
         case .board: "看板"
         case .calendar: "日历"
         case .table: "表格"
@@ -23,6 +25,7 @@ public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashab
     public var symbol: String {
         switch self {
         case .peopleSchedule: "person.3.sequence.fill"
+        case .workList: "list.bullet.rectangle"
         case .board: "rectangle.3.group"
         case .calendar: "calendar"
         case .table: "tablecells"
@@ -116,6 +119,8 @@ public struct TaskDraft: Identifiable {
     public var startDate: Date?
     public var dueDate: Date
     public var tags: [String]
+    public var parentTaskID: String?
+    public var dependencyTaskIDs: [String]
     public var position: Int64
 
     public init(
@@ -130,6 +135,8 @@ public struct TaskDraft: Identifiable {
         startDate: Date? = nil,
         dueDate: Date,
         tags: [String] = [],
+        parentTaskID: String? = nil,
+        dependencyTaskIDs: [String] = [],
         position: Int64 = 1024
     ) {
         self.projectID = projectID
@@ -143,6 +150,8 @@ public struct TaskDraft: Identifiable {
         self.startDate = startDate
         self.dueDate = dueDate
         self.tags = tags
+        self.parentTaskID = parentTaskID
+        self.dependencyTaskIDs = dependencyTaskIDs
         self.position = position
     }
 
@@ -219,6 +228,10 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var isLoading = false
     @Published public private(set) var hasLoaded = false
     @Published public private(set) var updateState: KshiftUpdateState = .idle
+    @Published public internal(set) var externalWorkItems: [WorkItem] = []
+    @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = []
+    @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = []
+    @Published public internal(set) var workItemProjectionError: String?
 
     public let client: any KshiftClientProtocol
     private let platform: any KshiftPlatformCapabilities
@@ -443,6 +456,7 @@ public final class AppModel: ObservableObject {
             if let selectedProjectID {
                 snapshot = try await client.snapshot(projectID: selectedProjectID)
                 applyPreferences(for: selectedProjectID)
+                await refreshExternalWorkItems(projectID: selectedProjectID)
                 hasLoaded = true
             }
         } catch {
@@ -455,6 +469,10 @@ public final class AppModel: ObservableObject {
         guard projectID != snapshot?.project.id || snapshot == nil else { return }
         persistCurrentPreferences()
         isLoading = true
+        externalWorkItems = []
+        externalWorkItemHierarchyLinks = []
+        externalWorkItemLinks = []
+        workItemProjectionError = nil
         defer { isLoading = false }
         do {
             let loadedSnapshot = try await client.snapshot(projectID: projectID)
@@ -472,6 +490,7 @@ public final class AppModel: ObservableObject {
             viewScrollAnchors = [:]
             isApplyingPreferences = false
             applyPreferences(for: projectID)
+            await refreshExternalWorkItems(projectID: projectID)
             selectedTasksChanged()
             conflict = nil
             hasLoaded = true
@@ -540,6 +559,7 @@ public final class AppModel: ObservableObject {
             if let project = snapshot?.project {
                 replaceProjectSummary(project)
             }
+            await refreshExternalWorkItems(projectID: projectID)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -686,7 +706,9 @@ public final class AppModel: ObservableObject {
                     dueDate: dueDate,
                     position: draft.position,
                     startDate: startDate,
-                    tags: draft.tags
+                    tags: draft.tags,
+                    parentTaskID: draft.parentTaskID,
+                    dependencyTaskIDs: draft.dependencyTaskIDs
                 )
             )
         } else {
@@ -700,7 +722,9 @@ public final class AppModel: ObservableObject {
                     dueDate: dueDate,
                     position: draft.position,
                     startDate: startDate,
-                    tags: draft.tags
+                    tags: draft.tags,
+                    parentTaskID: draft.parentTaskID,
+                    dependencyTaskIDs: draft.dependencyTaskIDs
                 )
             )
         }
@@ -946,6 +970,8 @@ public final class AppModel: ObservableObject {
             startDate: KshiftDate.date(from: task.scheduleStartDate, calendar: projectCalendar),
             dueDate: KshiftDate.date(from: task.dueDate, calendar: projectCalendar) ?? selectedDate,
             tags: task.tags,
+            parentTaskID: task.parentID,
+            dependencyTaskIDs: task.dependencyTaskIDs,
             position: task.position
         )
     }
