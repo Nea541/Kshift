@@ -7,15 +7,15 @@ updated: "2026-12-01"
 keywords:
   - CLI
   - capability
-  - 只读
+  - 写闭环
   - gRPC
   - TLS
-description: 说明 Kshift 只读 CLI 的能力发现、调用、配置、输出、错误和验收入口。
+description: 说明 Kshift CLI 的能力发现、只读调用、确认式写入、输出、错误和验收入口。
 ---
 
 # Kshift CLI
 
-> 结论：`kshift-cli` 是 headless capability adapter。它按 canonical catalog 做 fail-closed typed dispatch，通过共享 `kshift-client` 调用正式 gRPC/Core Runtime 路径，不直连数据库，也不复制 MCP 或 server 的业务规则。
+> 结论：`kshift-cli` 是 headless capability adapter。它按 canonical catalog 做 fail-closed typed dispatch，通过共享 `kshift-client` 调用正式 gRPC/Core Runtime 路径；写能力还要求显式 `--confirm`。CLI 不直连数据库，也不复制 MCP 或 server 的业务规则。
 
 ## 构建与能力发现
 
@@ -27,7 +27,7 @@ cargo build --locked -p kshift-cli
 
 不带过滤条件时，`capabilities --compact` 与 [`capabilities/catalog.v1.json`](../capabilities/catalog.v1.json) 的 JSON 语义完全一致。`--read-only` 只保留 `effect: read` 的 capability。
 
-## 首批只读能力
+## 当前能力
 
 | Capability | 输入要点 | 说明 |
 | --- | --- | --- |
@@ -36,17 +36,19 @@ cargo build --locked -p kshift-cli
 | `task.search` | `project_id`、可选 `query` / `limit` | 大小写不敏感的有限结果搜索 |
 | `task.get` | `project_id`、`task_id` | 返回单个任务摘要和 entity version |
 | `mindmap.get` | `project_id`、可选 `node_limit` | 返回 revision-pinned 任务导图投影 |
+| `task.update` | `client_id`、`command_id`、`project_id`、`expected_project_revision`、`task_id`、`expected_entity_version`、`patch` | 通过 Core API 更新一个任务，并要求 `--confirm` |
 
 ```sh
 kshift-cli call project.list
 kshift-cli call project.overview --input '{"project_id":"11111111-2222-4333-8444-555555555555"}'
 kshift-cli call task.search --input-file query.json
 kshift-cli call mindmap.get --input-file -
+kshift-cli call task.update --input-file update.json --confirm
 ```
 
 `--input` 与 `--input-file` 互斥。输入必须是单个 JSON object，最大 1 MiB；文件在读取前检查大小，`--input-file -` 从 stdin 读取且可被 Ctrl-C 取消。未提供输入时使用 `{}`，只有 Schema 不要求字段的能力可以成功。
 
-所有 catalog 输入约束在创建 client 和联网前完成校验，包括 required、UUID、query 长度、`limit` 和 `node_limit` 范围；显式 `null` 不作为缺省值。
+所有 catalog 输入约束在创建 client 和联网前完成校验，包括 required、UUID、query 长度、`limit`/`node_limit` 范围、写命令的 project/entity version、patch 字段名和字段值格式；显式 `null` 不作为可选输入缺省值。`task.update` 的 `patch` 保留 absent、`null`、value 三种语义，未知 patch 字段直接拒绝。
 
 ## 环境配置
 
@@ -79,9 +81,24 @@ export KSHIFT_TOKEN='agent-scoped-token'
 - `exposure.cli: active`。
 - `bindings.cli_dispatch` 对应真实 typed dispatch。
 
-未登记、未启用或没有 dispatch 的能力不会被动态反射调用。`--read-only` 会在创建 client 和发起网络请求前拒绝 `write` 或 `destructive` 能力。
+未登记、未启用或没有 dispatch 的能力不会被动态反射调用。`cli_dispatch` 必须与 capability id 一致。`--read-only` 会在创建 client 和发起网络请求前拒绝 `write` 或 `destructive` 能力。
 
-首版不提供 `task.update`、删除、批量更新、成员管理、Plan Depth 写入或 MCP 写工具。
+当前只开放 `task.update` 一个写能力。删除、批量更新、成员管理、Plan Depth 写入和 MCP 写工具仍不开放。
+
+## 写命令确认
+
+`task.update` 必须显式传入 `--confirm`。没有确认时 CLI 在读取连接配置、创建 client 或发网络请求之前返回 `confirmation_required`，退出码为 `2`。只读能力不接受 `--confirm`；`--read-only` 优先拒绝写能力。
+
+写请求必须携带非零 `expected_project_revision`。`expected_project_revision` 防止覆盖已前进的项目 revision，`expected_entity_version` 防止覆盖已前进的任务版本。同一个 `(client_id, command_id)` 重放由 server 的幂等结果返回，不增加 project revision 或 outbox event。
+
+成功结果包含：
+
+- `command_id`。
+- 新的项目 `revision`。
+- commit event 中权威任务的 `entity_version`。
+- 标准 event 投影。
+
+冲突错误保留当前 project revision 或 entity version，便于调用者 refresh 后重试。token 只从环境读取，不写入参数、stdout、stderr 或验收证据。
 
 ## 输出和退出码
 
@@ -89,6 +106,12 @@ export KSHIFT_TOKEN='agent-scoped-token'
 
 ```json
 {"ok":true,"capability":"project.overview","catalog_version":1,"result":{"revision":5,"task_count":1}}
+```
+
+写命令结果示例：
+
+```json
+{"ok":true,"capability":"task.update","catalog_version":1,"result":{"command_id":"33333333-3333-4333-8333-333333333333","revision":6,"entity_version":2,"event":{}}}
 ```
 
 失败只写一行结构化 JSON 到 stderr，stdout 为空：
@@ -100,7 +123,7 @@ export KSHIFT_TOKEN='agent-scoped-token'
 | 退出码 | 语义 |
 | ---: | --- |
 | `0` | 成功 |
-| `2` | 参数、配置、未知能力、未暴露能力或 read-only 拒绝 |
+| `2` | 参数、配置、未知能力、未暴露能力、缺少确认或 read-only 拒绝 |
 | `3` | 认证失败 |
 | `4` | 项目授权失败 |
 | `5` | 实体不存在 |
@@ -114,13 +137,18 @@ export KSHIFT_TOKEN='agent-scoped-token'
 ```sh
 cargo test --locked -p kshift-cli
 scripts/test-cli-contract.sh
+TEST_DATABASE_URL='<disposable-postgresql-18-maintenance-db>' \
+  cargo test --locked -p kshift-server --test cli_write_conformance
 ```
 
 `test-cli-contract.sh` 使用 `kshift-client` 的 loopback TLS mock server 验证：
 
 - canonical catalog 输出和 read-only 过滤。
-- 5 个只读能力的真实共享 client/gRPC 路径。
+- 5 个只读能力和 `task.update` 的真实共享 client/gRPC 路径。
+- 写命令缺少 `--confirm` 时在联网前拒绝，确认后成功更新。
 - 成功、参数、认证、permission denied、not-found、deadline、文件上限和 cancellation 语义。
 - 本地 stdin 读取收到 SIGINT 时返回 `cancelled`。
 - CLI 与 MCP 对同一只读能力的结果与错误分类一致性。
 - MCP 写工具继续保持 `read_only`。
+
+`cli_write_conformance` 使用真实 PostgreSQL 18、TLS gRPC server、Core API、gRPC、FFI 和 CLI 验证同一 `task.update` 语义，包括幂等重放、project revision 冲突、entity version 冲突、权限拒绝、deadline、取消以及 token 不进入输出。

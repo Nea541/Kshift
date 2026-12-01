@@ -118,12 +118,17 @@ impl HostClient {
         }
         let command =
             command::command_from_json(command_json.as_bytes()).map_err(host_error_json)?;
+        let entity_id = match &command.command {
+            domain::Command::UpdateTask { task_id, .. }
+            | domain::Command::DeleteTask { task_id, .. } => Some(*task_id),
+            _ => None,
+        };
         let cancel = CancellationToken::new();
         let outcome = self
             .runtime
             .block_on(self.core.execute_command(&command, None, &cancel))
             .map_err(|error| host_error_json(FfiError::Client(error)))?;
-        let bytes = crate::command_outcome_json(&outcome).map_err(host_error_json)?;
+        let bytes = crate::command_outcome_json(&outcome, entity_id).map_err(host_error_json)?;
         if bytes.len() > MAX_HOST_JSON_BYTES {
             return Err(host_error_json(FfiError::MessageTooLarge {
                 field: "execute_response",

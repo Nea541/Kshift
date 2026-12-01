@@ -281,6 +281,27 @@ mod tests {
     }
 
     #[test]
+    fn task_update_cli_write_contract_is_active_and_confirmed() {
+        let update = capability_catalog().capability("task.update").unwrap();
+        assert_eq!(update.effect, CapabilityEffect::Write);
+        assert_eq!(update.exposure.cli, ExposureState::Active);
+        assert_eq!(update.bindings.cli_dispatch.as_deref(), Some("task.update"));
+        assert_eq!(
+            update
+                .confirmation
+                .as_ref()
+                .and_then(|value| value.get("cli"))
+                .map(String::as_str),
+            Some("required")
+        );
+        assert!(update.input_schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|value| value == "expected_project_revision"));
+    }
+
+    #[test]
     fn plan_writes_remain_explicit_known_gaps() {
         let catalog = capability_catalog();
         for id in [

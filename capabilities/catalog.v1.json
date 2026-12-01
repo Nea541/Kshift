@@ -2070,6 +2070,7 @@
           "command_id",
           "project_id",
           "task_id",
+          "expected_project_revision",
           "expected_entity_version",
           "patch"
         ],
@@ -2189,7 +2190,8 @@
         "required": [
           "command_id",
           "revision",
-          "event"
+          "event",
+          "entity_version"
         ],
         "properties": {
           "command_id": {
@@ -2202,6 +2204,10 @@
           },
           "event": {
             "type": "object"
+          },
+          "entity_version": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "additionalProperties": false
@@ -2243,7 +2249,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "planned",
+        "cli": "active",
         "mcp": "forbidden",
         "ui": "active"
       },
@@ -2408,7 +2414,8 @@
             "required": [
               "command_id",
               "revision",
-              "event"
+              "event",
+              "entity_version"
             ],
             "properties": {
               "command_id": {
@@ -2421,6 +2428,10 @@
               },
               "event": {
                 "type": "object"
+              },
+              "entity_version": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "additionalProperties": false

@@ -1386,6 +1386,8 @@ async fn update_task(
     .await?;
     tracing::info!(
         request_id = %request_id,
+        client_id = %parsed.envelope.client_id,
+        command_id = %parsed.envelope.command_id,
         project_id = %project_id,
         revision,
         entity_id = %task_id,

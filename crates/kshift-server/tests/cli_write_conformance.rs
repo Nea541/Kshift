@@ -1,0 +1,569 @@
+use std::{collections::HashMap, net::TcpListener, path::PathBuf, time::Duration};
+
+use contract::{v1, KshiftService};
+use kshift_cli::{execute, CliOutcome};
+use kshift_ffi::host::HostClient;
+use kshift_server::{
+    auth::TokenAuthenticator,
+    config::{ApiLimits, ApiTimeouts, DatabaseConfig, ServerConfig, TlsConfig},
+    core_api::{CoreApi, CoreCommandRequest, ExecutionContext},
+    notifications::NotificationHub,
+    server,
+};
+use serde_json::{json, Value};
+use tokio_util::sync::CancellationToken;
+use uuid::Uuid;
+
+mod common;
+
+use common::*;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    let viewer_id = Uuid::new_v4();
+    db.seed_user(admin_id, "CLI Admin", true).await;
+    db.seed_user(viewer_id, "CLI Viewer", false).await;
+    let admin_token = format!("admin-token-{}", Uuid::new_v4());
+    let viewer_token = format!("viewer-token-{}", Uuid::new_v4());
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([
+            (admin_id, admin_token.clone()),
+            (viewer_id, viewer_token.clone()),
+        ]),
+    );
+
+    let project_id = Uuid::new_v4();
+    KshiftService::execute_command(
+        &api.api,
+        request(
+            create_project(project_id, Uuid::new_v4(), "CLI write"),
+            api.token(admin_id),
+        ),
+    )
+    .await
+    .expect("project should be created");
+    KshiftService::execute_command(
+        &api.api,
+        request(
+            add_member(
+                project_id,
+                Uuid::new_v4(),
+                viewer_id,
+                v1::ProjectRole::Viewer,
+                1,
+            ),
+            api.token(admin_id),
+        ),
+    )
+    .await
+    .expect("viewer should be added");
+
+    let mut revision = 2;
+    let mut task_ids = Vec::new();
+    for index in 0..9 {
+        revision += 1;
+        let response = KshiftService::execute_command(
+            &api.api,
+            request(
+                create_task(
+                    project_id,
+                    Uuid::new_v4(),
+                    Uuid::new_v4(),
+                    &format!("Task {index}"),
+                    "",
+                    revision - 1,
+                ),
+                api.token(admin_id),
+            ),
+        )
+        .await
+        .expect("task should be created")
+        .into_inner();
+        let task = created_task(response);
+        task_ids.push(Uuid::parse_str(&task.id).expect("task UUID"));
+    }
+    assert_eq!(revision, 11);
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("repository root");
+    let port = TcpListener::bind("127.0.0.1:0")
+        .expect("ephemeral listener")
+        .local_addr()
+        .expect("listener address")
+        .port();
+    let address = format!("127.0.0.1:{port}");
+    let shutdown = CancellationToken::new();
+    let server_task = tokio::spawn(server::serve(
+        ServerConfig {
+            bind_address: address,
+            database: DatabaseConfig {
+                url: "postgres://redacted@127.0.0.1/unused".to_owned(),
+                min_connections: 1,
+                max_connections: 8,
+                acquire_timeout: Duration::from_secs(5),
+                statement_timeout: Duration::from_secs(15),
+                lock_timeout: Duration::from_secs(5),
+                idle_in_transaction_timeout: Duration::from_secs(30),
+            },
+            auth_file: PathBuf::from("/unused"),
+            tls: Some(TlsConfig {
+                certificate_path: root.join("fixtures/tls/server.pem"),
+                private_key_path: root.join("fixtures/tls/server-key.pem"),
+            }),
+            allow_insecure: false,
+            limits: ApiLimits {
+                unary_rpc: 100,
+                write_transactions: 8,
+                event_streams: 32,
+                streams_per_user: 1,
+            },
+            timeouts: ApiTimeouts {
+                unary_request: Duration::from_secs(15),
+                write_transaction: Duration::from_secs(10),
+            },
+            heartbeat_interval: Duration::from_secs(15),
+            event_batch_size: 128,
+            event_channel_capacity: 64,
+            notification_channel_capacity: 256,
+            retention_days: 7,
+            log_filter: "kshift_server=error".to_owned(),
+        },
+        db.pool.clone(),
+        TokenAuthenticator::from_entries([
+            (admin_token.clone(), admin_id),
+            (viewer_token.clone(), viewer_id),
+        ])
+        .expect("authenticator"),
+        NotificationHub::new(256),
+        shutdown.clone(),
+    ));
+    wait_for_server(port).await;
+
+    let endpoint = format!("https://localhost:{port}");
+    configure_cli(&endpoint, &root, &admin_token);
+
+    let current_revision = snapshot(&api, project_id, api.token(admin_id))
+        .await
+        .revision;
+    let core_command_id = Uuid::new_v4();
+    let core_request = update_task_title(
+        project_id,
+        core_command_id,
+        task_ids[0],
+        "Cross-adapter update",
+        current_revision,
+        1,
+    );
+    let parsed = contract::parse_execute_command(&core_request).expect("core command");
+    let core_outcome = CoreApi::execute_command(
+        &api.api,
+        &ExecutionContext::new(admin_id, true, Uuid::new_v4()),
+        CoreCommandRequest {
+            envelope: parsed.envelope,
+            request_digest: parsed.request_digest,
+        },
+    )
+    .await
+    .expect("Core API update should succeed");
+    let core_task = core_outcome
+        .event
+        .changes
+        .iter()
+        .find_map(|change| match change {
+            domain::Change::TaskUpdated { task } => Some(task),
+            _ => None,
+        })
+        .expect("Core update event task");
+    assert_eq!(core_task.version, 2);
+    assert_eq!(core_task.title, "Cross-adapter update");
+
+    let current_revision = snapshot(&api, project_id, api.token(admin_id))
+        .await
+        .revision;
+    let grpc_command_id = Uuid::new_v4();
+    let grpc_response = KshiftService::execute_command(
+        &api.api,
+        request(
+            update_task_title(
+                project_id,
+                grpc_command_id,
+                task_ids[1],
+                "Cross-adapter update",
+                current_revision,
+                1,
+            ),
+            api.token(admin_id),
+        ),
+    )
+    .await
+    .expect("gRPC update should succeed")
+    .into_inner();
+    let grpc_task = first_task_change(&grpc_response);
+    assert_eq!(grpc_task.version, 2);
+    assert_eq!(grpc_task.title, "Cross-adapter update");
+
+    let current_revision = snapshot(&api, project_id, api.token(admin_id))
+        .await
+        .revision;
+    let ffi_command_id = Uuid::new_v4();
+    let ffi_input = ffi_update_input(
+        ffi_command_id,
+        project_id,
+        task_ids[2],
+        current_revision,
+        1,
+        "Cross-adapter update",
+    );
+    let ffi_endpoint = endpoint.clone();
+    let ffi_root = root.clone();
+    let ffi_token = admin_token.clone();
+    let ffi_payload = serde_json::to_string(&ffi_input).unwrap();
+    let ffi_text = tokio::task::spawn_blocking(move || {
+        let ffi_client = HostClient::connect(
+            &ffi_endpoint,
+            std::fs::read(ffi_root.join("fixtures/tls/ca.pem")).expect("CA"),
+            Some("localhost".to_owned()),
+            Some(Duration::from_secs(5)),
+        )
+        .expect("FFI host client");
+        ffi_client.set_token(&ffi_token).expect("FFI token");
+        ffi_client
+            .execute_command_json(&ffi_payload)
+            .expect("FFI update should succeed")
+    })
+    .await
+    .expect("FFI blocking task");
+    let ffi_result: Value = serde_json::from_str(&ffi_text).expect("FFI result JSON");
+    assert_eq!(ffi_result["revision"], current_revision + 1);
+    assert_eq!(ffi_result["entity_version"], 2);
+
+    let current_revision = snapshot(&api, project_id, api.token(admin_id))
+        .await
+        .revision;
+    let cli_command_id = Uuid::new_v4();
+    let cli_input = cli_update_input(
+        cli_command_id,
+        project_id,
+        task_ids[3],
+        current_revision,
+        1,
+        "Cross-adapter update",
+    );
+    let cli_outcome = run_cli_update(&cli_input, None).await;
+    let cli_result = success_result(&cli_outcome);
+    assert_eq!(cli_result["revision"], current_revision + 1);
+    assert_eq!(cli_result["entity_version"], 2);
+    assert_eq!(cli_result["event"]["changes"][0]["type"], "task_updated");
+    assert_eq!(
+        cli_result["event"]["changes"][0]["value"]["task"]["title"],
+        "Cross-adapter update"
+    );
+    assert!(!cli_outcome.stdout.contains(&admin_token));
+    assert!(!cli_outcome.stderr.contains(&admin_token));
+    assert!(!ffi_text.contains(&admin_token));
+
+    let after_cross_adapter = snapshot(&api, project_id, api.token(admin_id)).await;
+    for task_id in &task_ids[..4] {
+        let task = after_cross_adapter
+            .tasks
+            .iter()
+            .find(|task| task.id == task_id.to_string())
+            .expect("updated task");
+        assert_eq!(task.title, "Cross-adapter update");
+        assert_eq!(task.version, 2);
+    }
+
+    let before_replay_revision = after_cross_adapter.revision;
+    let replay = run_cli_update(&cli_input, None).await;
+    let replay_result = success_result(&replay);
+    assert_eq!(replay_result, cli_result);
+    assert_eq!(
+        snapshot(&api, project_id, api.token(admin_id))
+            .await
+            .revision,
+        before_replay_revision
+    );
+    let replay_events = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM kshift.change_event WHERE command_id = $1",
+    )
+    .bind(cli_command_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let replay_results = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM kshift.command_result WHERE command_id = $1",
+    )
+    .bind(cli_command_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(replay_events, 1);
+    assert_eq!(replay_results, 1);
+
+    let current_revision = snapshot(&api, project_id, api.token(admin_id))
+        .await
+        .revision;
+    let project_conflict = run_cli_update(
+        &cli_update_input(
+            Uuid::new_v4(),
+            project_id,
+            task_ids[4],
+            current_revision - 1,
+            1,
+            "Stale project",
+        ),
+        Some(6),
+    )
+    .await;
+    let project_error = error_payload(&project_conflict);
+    assert_eq!(project_error["error"]["code"], "conflict");
+    assert_eq!(project_error["error"]["current_revision"], current_revision);
+
+    let entity_conflict = run_cli_update(
+        &cli_update_input(
+            Uuid::new_v4(),
+            project_id,
+            task_ids[3],
+            current_revision,
+            1,
+            "Stale entity",
+        ),
+        Some(6),
+    )
+    .await;
+    let entity_error = error_payload(&entity_conflict);
+    assert_eq!(entity_error["error"]["code"], "conflict");
+    assert_eq!(entity_error["error"]["entity_id"], task_ids[3].to_string());
+    assert_eq!(entity_error["error"]["entity_version"], 2);
+
+    std::env::set_var("KSHIFT_TOKEN", &viewer_token);
+    let denied = run_cli_update(
+        &cli_update_input(
+            Uuid::new_v4(),
+            project_id,
+            task_ids[5],
+            current_revision,
+            1,
+            "Denied",
+        ),
+        Some(4),
+    )
+    .await;
+    assert_eq!(error_payload(&denied)["error"]["code"], "permission_denied");
+    std::env::set_var("KSHIFT_TOKEN", &admin_token);
+
+    let mut lock = db.pool.begin().await.expect("deadline lock transaction");
+    sqlx::query("SELECT id FROM kshift.task WHERE id = $1 FOR UPDATE")
+        .bind(task_ids[6])
+        .execute(&mut *lock)
+        .await
+        .expect("lock deadline task");
+    let deadline = run_cli_update(
+        &cli_update_input(
+            Uuid::new_v4(),
+            project_id,
+            task_ids[6],
+            current_revision,
+            1,
+            "Deadline",
+        ),
+        Some(7),
+    )
+    .await;
+    drop(lock);
+    assert_eq!(
+        error_payload(&deadline)["error"]["code"],
+        "deadline_exceeded"
+    );
+
+    let mut lock = db.pool.begin().await.expect("cancel lock transaction");
+    sqlx::query("SELECT id FROM kshift.task WHERE id = $1 FOR UPDATE")
+        .bind(task_ids[7])
+        .execute(&mut *lock)
+        .await
+        .expect("lock cancel task");
+    let cancellation = CancellationToken::new();
+    let cancel_for_call = cancellation.clone();
+    let cancel_input = cli_update_input(
+        Uuid::new_v4(),
+        project_id,
+        task_ids[7],
+        current_revision,
+        1,
+        "Cancelled",
+    );
+    let cancel_task = tokio::spawn(async move {
+        let args = cli_args(&cancel_input, Some(5_000));
+        execute(args, &cancel_for_call).await
+    });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    cancellation.cancel();
+    let cancelled = tokio::time::timeout(Duration::from_secs(5), cancel_task)
+        .await
+        .expect("cancelled CLI should stop")
+        .expect("CLI task join");
+    drop(lock);
+    assert_eq!(cancelled.exit_code, 130);
+    assert_eq!(error_payload(&cancelled)["error"]["code"], "cancelled");
+
+    let final_snapshot = snapshot(&api, project_id, api.token(admin_id)).await;
+    for index in [4usize, 5, 6, 7] {
+        let task = final_snapshot
+            .tasks
+            .iter()
+            .find(|task| task.id == task_ids[index].to_string())
+            .expect("unchanged task");
+        assert_eq!(task.version, 1);
+        assert!(task.title.starts_with("Task "));
+    }
+
+    shutdown.cancel();
+    tokio::time::timeout(Duration::from_secs(5), server_task)
+        .await
+        .expect("server shutdown timeout")
+        .expect("server task join")
+        .expect("server shutdown");
+    db.cleanup().await;
+}
+
+fn configure_cli(endpoint: &str, root: &std::path::Path, token: &str) {
+    std::env::set_var("KSHIFT_ENDPOINT", endpoint);
+    std::env::set_var("KSHIFT_CA_PATH", root.join("fixtures/tls/ca.pem"));
+    std::env::set_var("KSHIFT_TLS_DOMAIN", "localhost");
+    std::env::set_var("KSHIFT_TOKEN", token);
+    std::env::remove_var("KSHIFT_CLI_DEADLINE_MS");
+}
+
+async fn wait_for_server(port: u16) {
+    for _ in 0..100 {
+        if tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .is_ok()
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("server did not become ready");
+}
+
+async fn snapshot(api: &TestApi, project_id: Uuid, token: &str) -> v1::GetProjectSnapshotResponse {
+    KshiftService::get_project_snapshot(
+        &api.api,
+        request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            token,
+        ),
+    )
+    .await
+    .expect("snapshot should succeed")
+    .into_inner()
+}
+
+fn first_task_change(response: &v1::ExecuteCommandResponse) -> &v1::Task {
+    let event = response
+        .result
+        .as_ref()
+        .and_then(|result| result.event.as_ref())
+        .expect("command event");
+    let change = event
+        .changes
+        .first()
+        .and_then(|change| change.change.as_ref())
+        .expect("task change");
+    match change {
+        v1::change::Change::TaskUpserted(change) => change.task.as_ref().expect("task"),
+        other => panic!("expected task upsert, got {other:?}"),
+    }
+}
+
+fn cli_update_input(
+    command_id: Uuid,
+    project_id: Uuid,
+    task_id: Uuid,
+    expected_revision: u64,
+    expected_entity_version: u64,
+    title: &str,
+) -> Value {
+    json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": command_id,
+        "project_id": project_id,
+        "expected_project_revision": expected_revision,
+        "task_id": task_id,
+        "expected_entity_version": expected_entity_version,
+        "patch": {"title": title}
+    })
+}
+
+fn ffi_update_input(
+    command_id: Uuid,
+    project_id: Uuid,
+    task_id: Uuid,
+    expected_revision: u64,
+    expected_entity_version: u64,
+    title: &str,
+) -> Value {
+    json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": command_id,
+        "project_id": project_id,
+        "expected_project_revision": expected_revision,
+        "command": {
+            "type": "update_task",
+            "value": {
+                "task_id": task_id,
+                "expected_entity_version": expected_entity_version,
+                "title": title
+            }
+        }
+    })
+}
+
+fn cli_args(input: &Value, deadline_ms: Option<u64>) -> Vec<String> {
+    let mut args = vec![
+        "call".to_owned(),
+        "task.update".to_owned(),
+        "--input".to_owned(),
+        input.to_string(),
+        "--confirm".to_owned(),
+    ];
+    if let Some(deadline_ms) = deadline_ms {
+        args.push("--deadline-ms".to_owned());
+        args.push(deadline_ms.to_string());
+    }
+    args
+}
+
+async fn run_cli_update(input: &Value, expected_exit: Option<u8>) -> CliOutcome {
+    let outcome = execute(cli_args(input, Some(5_000)), &CancellationToken::new()).await;
+    assert_eq!(outcome.exit_code, expected_exit.unwrap_or(0));
+    if outcome.exit_code == 0 {
+        assert!(outcome.stderr.is_empty());
+        assert_eq!(outcome.stdout.lines().count(), 1);
+    } else {
+        assert!(outcome.stdout.is_empty());
+        assert_eq!(outcome.stderr.lines().count(), 1);
+    }
+    outcome
+}
+
+fn success_result(outcome: &CliOutcome) -> Value {
+    let value: Value = serde_json::from_str(outcome.stdout.trim()).expect("success JSON");
+    assert_eq!(value["ok"], true);
+    assert_eq!(value["capability"], "task.update");
+    value["result"].clone()
+}
+
+fn error_payload(outcome: &CliOutcome) -> Value {
+    serde_json::from_str(outcome.stderr.trim()).expect("error JSON")
+}

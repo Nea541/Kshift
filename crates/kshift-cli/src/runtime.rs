@@ -41,8 +41,19 @@ pub async fn execute(args: Vec<String>, cancellation: &CancellationToken) -> Cli
         Command::Call {
             capability,
             input,
+            confirm,
             deadline,
-        } => execute_call(parsed.read_only, &capability, input, deadline, cancellation).await,
+        } => {
+            execute_call(
+                parsed.read_only,
+                &capability,
+                input,
+                confirm,
+                deadline,
+                cancellation,
+            )
+            .await
+        }
     }
 }
 
@@ -76,10 +87,19 @@ async fn execute_call(
     read_only: bool,
     capability_id: &str,
     input: Option<InputSource>,
+    confirm: bool,
     deadline: Option<Duration>,
     cancellation: &CancellationToken,
 ) -> CliOutcome {
-    let result = execute_call_inner(read_only, capability_id, input, deadline, cancellation).await;
+    let result = execute_call_inner(
+        read_only,
+        capability_id,
+        input,
+        confirm,
+        deadline,
+        cancellation,
+    )
+    .await;
     match result {
         Ok(value) => CliOutcome::success(&capability_success(
             capability_id,
@@ -94,6 +114,7 @@ async fn execute_call_inner(
     read_only: bool,
     capability_id: &str,
     input: Option<InputSource>,
+    confirm: bool,
     deadline: Option<Duration>,
     cancellation: &CancellationToken,
 ) -> Result<Value, CliError> {
@@ -101,9 +122,15 @@ async fn execute_call_inner(
     let capability = catalog
         .capability(capability_id)
         .ok_or_else(|| CliError::unknown_capability(capability_id))?;
+    let is_write = capability.effect != CapabilityEffect::Read;
 
-    if read_only && capability.effect != CapabilityEffect::Read {
+    if read_only && is_write {
         return Err(CliError::read_only(capability_id));
+    }
+    if !is_write && confirm {
+        return Err(CliError::usage(format!(
+            "--confirm is only valid for write capabilities: {capability_id}"
+        )));
     }
     if capability.status != CapabilityStatus::Active
         || capability.exposure.cli != ExposureState::Active
@@ -115,6 +142,30 @@ async fn execute_call_inner(
         .cli_dispatch
         .as_deref()
         .ok_or_else(|| CliError::not_exposed(capability_id))?;
+    if cli_dispatch != capability_id {
+        return Err(CliError::not_exposed(capability_id));
+    }
+    if is_write {
+        let confirmation = capability
+            .confirmation
+            .as_ref()
+            .and_then(|value| value.get("cli"))
+            .map(String::as_str);
+        if confirmation != Some("required") {
+            return Err(CliError::new(
+                "protocol_error",
+                format!("write capability has no CLI confirmation contract: {capability_id}"),
+                false,
+                8,
+            ));
+        }
+        if !confirm {
+            return Err(CliError::confirmation_required(capability_id));
+        }
+    }
+    if cancellation.is_cancelled() {
+        return Err(kshift_client::ClientError::Cancelled.into());
+    }
 
     let input = read_input(input, cancellation).await?;
     let request = dispatch::prepare(capability_id, cli_dispatch, &input)?;
@@ -363,13 +414,31 @@ mod tests {
         assert_eq!(unknown.exit_code, 2);
         assert_eq!(error_value(&unknown)["error"]["code"], "unknown_capability");
 
-        let not_exposed = execute(
+        let unconfirmed = execute(
             vec!["call".to_owned(), "task.update".to_owned()],
             &cancellation,
         )
         .await;
-        assert_eq!(not_exposed.exit_code, 2);
-        assert_eq!(error_value(&not_exposed)["error"]["code"], "not_exposed");
+        assert_eq!(unconfirmed.exit_code, 2);
+        assert_eq!(
+            error_value(&unconfirmed)["error"]["code"],
+            "confirmation_required"
+        );
+
+        let confirm_read = execute(
+            vec![
+                "call".to_owned(),
+                "project.list".to_owned(),
+                "--confirm".to_owned(),
+            ],
+            &cancellation,
+        )
+        .await;
+        assert_eq!(confirm_read.exit_code, 2);
+        assert_eq!(
+            error_value(&confirm_read)["error"]["code"],
+            "invalid_argument"
+        );
     }
 
     #[tokio::test]
@@ -387,6 +456,94 @@ mod tests {
         assert_eq!(outcome.exit_code, 2);
         assert!(outcome.stdout.is_empty());
         assert_eq!(error_value(&outcome)["error"]["code"], "invalid_argument");
+    }
+
+    #[tokio::test]
+    async fn invalid_write_input_is_rejected_before_network_configuration() {
+        let base = serde_json::json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": "33333333-3333-4333-8333-333333333333",
+            "project_id": "11111111-1111-4111-8111-111111111111",
+            "expected_project_revision": 4,
+            "task_id": "44444444-4444-4444-8444-444444444444",
+            "expected_entity_version": 2,
+            "patch": {"title": "Updated"}
+        });
+        for input in [
+            serde_json::json!({
+                "client_id": "22222222-2222-4222-8222-222222222222",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 4,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 2,
+                "patch": {}
+            }),
+            serde_json::json!({
+                "client_id": "22222222-2222-4222-8222-222222222222",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 0,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 2,
+                "patch": {"title": "Updated"}
+            }),
+            serde_json::json!({
+                "client_id": "22222222-2222-4222-8222-222222222222",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 4,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 2,
+                "patch": {"unknown": "Updated"}
+            }),
+            serde_json::json!({
+                "client_id": "00000000-0000-0000-0000-000000000000",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 4,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 2,
+                "patch": {"title": "Updated"}
+            }),
+            serde_json::json!({
+                "client_id": "22222222-2222-4222-8222-222222222222",
+                "command_id": "33333333-3333-4333-8333-333333333333",
+                "project_id": "11111111-1111-4111-8111-111111111111",
+                "expected_project_revision": 4,
+                "task_id": "44444444-4444-4444-8444-444444444444",
+                "expected_entity_version": 0,
+                "patch": {"title": "Updated"}
+            }),
+        ] {
+            let outcome = execute(
+                vec![
+                    "call".to_owned(),
+                    "task.update".to_owned(),
+                    "--input".to_owned(),
+                    input.to_string(),
+                    "--confirm".to_owned(),
+                ],
+                &CancellationToken::new(),
+            )
+            .await;
+            assert_eq!(outcome.exit_code, 2);
+            assert_eq!(error_value(&outcome)["error"]["code"], "invalid_argument");
+        }
+
+        let valid = execute(
+            vec![
+                "call".to_owned(),
+                "task.update".to_owned(),
+                "--input".to_owned(),
+                base.to_string(),
+                "--confirm".to_owned(),
+            ],
+            &CancellationToken::new(),
+        )
+        .await;
+        assert_eq!(valid.exit_code, 2);
+        assert_eq!(error_value(&valid)["error"]["code"], "invalid_config");
     }
 
     #[tokio::test]
