@@ -230,11 +230,14 @@ final class AppModelTests: XCTestCase {
             projects: [project],
             snapshots: [project.id: snapshot]
         )
+        let preferences = PlannerViewPreferencesStore(keyPrefix: "kshift.tests.\(UUID())")
+        defer { preferences.remove(projectID: project.id) }
         let model = AppModel(
             client: client,
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
             userTimeZone: TimeZone(identifier: "America/Los_Angeles"),
-            now: { now }
+            now: { now },
+            preferencesStore: preferences
         )
 
         await model.bootstrap()
