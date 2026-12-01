@@ -61,6 +61,7 @@ python3 scripts/test_check_pr_capability_evidence.py
 - mapping 的 platform、source 和 marker 必须存在；source 不得越出声明平台 root。
 - 写能力的 mapping 必须通过 `adapter_evidence` 同时固定 shared Swift client（`Sources/KshiftCore/RustClient.swift`）和 `crates/kshift-ffi/src/command.rs` 的实际 command adapter 调用点；Rust `kshift-client` crate 是 Rust adapter，不是 Swift UI 的直接依赖。
 - `shared-swiftui` 和 `windows-gpui` 固定存在；每个平台必须声明 Swift import、Swift source pattern、Rust module、Rust source pattern 和 Cargo dependency 禁止策略，且不能删除 `URLSession` / `URLRequest` / `import KshiftClient`、`kshift_client` / `tonic` / `sqlx`、HTTP/DB 等核心 token。
+- 五个禁止策略数组必须与 canonical token 集完全相等；Cargo 依赖通过 `tomllib` 解析，并同时检查 dependency key、`value.package` alias、workspace 和 target dependencies。
 - Windows mapping 必须指向 `crates/kshift-windows-gpui/**` 的真实 gpui call site，不得指向共享 helper。
 - SwiftUI `TaskCommand` / `CommandEnvelope` 调用面必须逐一映射到 `task.create`、`task.update`、`task.delete` 或 `task.batch_update`。
 - macOS/iOS SwiftUI 与 Windows gpui 不得直接依赖 client、gRPC、HTTP 或 DB。

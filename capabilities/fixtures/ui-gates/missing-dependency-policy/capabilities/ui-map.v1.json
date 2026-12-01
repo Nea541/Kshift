@@ -12,16 +12,23 @@
         "Sources/KshiftUI"
       ],
       "forbidden_swift_imports": [
-        "GRPC",
         "KshiftClient",
+        "CKshiftFFI",
+        "GRPC",
         "NIO",
+        "Network",
+        "FoundationNetworking",
         "PostgresNIO",
-        "SQLKit"
+        "SQLKit",
+        "SwiftProtobuf"
       ],
       "forbidden_swift_source_patterns": [
+        "KSHIFT_DATABASE_URL",
         "URLRequest",
+        "URLRequest(",
         "URLSession",
-        "import KshiftClient"
+        "import KshiftClient",
+        "postgres://"
       ],
       "forbidden_rust_modules": [],
       "forbidden_rust_source_patterns": [],
@@ -38,16 +45,22 @@
       "forbidden_swift_imports": [],
       "forbidden_swift_source_patterns": [],
       "forbidden_rust_source_patterns": [
+        "KSHIFT_DATABASE_URL",
+        "execute_plan_depth_command",
         "http://",
         "https://",
         "postgres://"
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client",
-        "postgres",
+        "kshift-server",
+        "kshift-store",
+        "tonic",
+        "hyper",
+        "reqwest",
         "sqlx",
-        "tokio-postgres",
-        "tonic"
+        "postgres",
+        "tokio-postgres"
       ]
     }
   ],

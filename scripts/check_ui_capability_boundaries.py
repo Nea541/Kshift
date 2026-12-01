@@ -37,25 +37,55 @@ REQUIRED_POLICY_TOKENS = {
     "shared-swiftui": {
         "forbidden_swift_imports": {
             "KshiftClient",
-            "PostgresNIO",
-            "SQLKit",
+            "CKshiftFFI",
             "GRPC",
             "NIO",
+            "Network",
+            "FoundationNetworking",
+            "PostgresNIO",
+            "SQLKit",
+            "SwiftProtobuf",
         },
-        "forbidden_swift_source_patterns": {"URLSession", "URLRequest", "import KshiftClient"},
+        "forbidden_swift_source_patterns": {
+            "KSHIFT_DATABASE_URL",
+            "URLRequest",
+            "URLRequest(",
+            "URLSession",
+            "import KshiftClient",
+            "postgres://",
+        },
+        "forbidden_rust_modules": set(),
+        "forbidden_rust_source_patterns": set(),
+        "forbidden_cargo_dependencies": set(),
     },
     "windows-gpui": {
+        "forbidden_swift_imports": set(),
+        "forbidden_swift_source_patterns": set(),
         "forbidden_rust_modules": {
             "kshift_client",
+            "kshift_server",
+            "kshift_store",
             "tonic",
+            "hyper",
+            "reqwest",
             "sqlx",
             "postgres",
             "tokio_postgres",
         },
-        "forbidden_rust_source_patterns": {"http://", "https://", "postgres://"},
+        "forbidden_rust_source_patterns": {
+            "KSHIFT_DATABASE_URL",
+            "execute_plan_depth_command",
+            "http://",
+            "https://",
+            "postgres://",
+        },
         "forbidden_cargo_dependencies": {
             "kshift-client",
+            "kshift-server",
+            "kshift-store",
             "tonic",
+            "hyper",
+            "reqwest",
             "sqlx",
             "postgres",
             "tokio-postgres",
@@ -101,6 +131,11 @@ EXCEPTION_FORBIDDEN_MARKERS = (
     "model.execute",
     "client.execute",
     "update_command_json",
+    "toggleDone",
+    "setStatusForSelection",
+    "reassignBoardTask",
+    "moveScheduleTask",
+    "resizeScheduleTask",
 )
 ADAPTER_BRANCH_MARKERS = {
     "swiftui.task.create": {"case let .create(value):"},
@@ -117,6 +152,7 @@ WRITE_ADAPTER_REQUIRED_SOURCES = {
     "Sources/KshiftCore/RustClient.swift",
     "crates/kshift-ffi/src/command.rs",
 }
+FFI_COMMAND_VARIANTS = {"create_task", "update_task", "delete_task", "batch_update_tasks"}
 
 
 class ValidationError(ValueError):
@@ -178,7 +214,10 @@ def _cargo_dependency_names(path: Path) -> set[str]:
 
     def collect(table: Any) -> None:
         if isinstance(table, dict):
-            names.update(str(key) for key in table)
+            for key, value in table.items():
+                names.add(str(key))
+                if isinstance(value, dict) and isinstance(value.get("package"), str):
+                    names.add(value["package"])
 
     for key in ("dependencies", "dev-dependencies", "build-dependencies"):
         collect(document.get(key))
@@ -215,10 +254,13 @@ def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str
                 f"{platform_id}: dependency policy {policy} must be a string array",
             )
         for policy, required_tokens in REQUIRED_POLICY_TOKENS.get(platform_id, {}).items():
-            missing_tokens = sorted(required_tokens - set(platform[policy]))
+            actual_tokens = set(platform[policy])
+            missing_tokens = sorted(required_tokens - actual_tokens)
+            extra_tokens = sorted(actual_tokens - required_tokens)
             _require(
-                not missing_tokens,
-                f"{platform_id}: dependency policy {policy} is missing required tokens {missing_tokens}",
+                not missing_tokens and not extra_tokens,
+                f"{platform_id}: dependency policy {policy} must match canonical tokens; "
+                f"missing required tokens={missing_tokens}, unexpected tokens={extra_tokens}",
             )
         roots = platform.get("roots")
         _require(isinstance(roots, list) and roots, f"{platform_id}: roots required")
@@ -322,6 +364,24 @@ def validate_write_adapter_sources(adapter_evidence: list[dict[str, Any]]) -> No
     )
 
 
+def validate_ffi_command_marker(
+    capability: dict[str, Any], adapter_evidence: list[dict[str, Any]]
+) -> None:
+    variant = (capability.get("bindings") or {}).get("command_variant")
+    if variant not in FFI_COMMAND_VARIANTS:
+        return
+    ffi_markers = [
+        evidence.get("marker")
+        for evidence in adapter_evidence
+        if isinstance(evidence, dict)
+        and evidence.get("source") == "crates/kshift-ffi/src/command.rs"
+    ]
+    _require(
+        any(isinstance(marker, str) and variant in marker for marker in ffi_markers),
+        f"{capability.get('id')}: FFI adapter evidence must contain command token {variant}",
+    )
+
+
 def validate_mappings(
     root: Path,
     catalog: dict[str, Any],
@@ -397,6 +457,7 @@ def validate_mappings(
                 f"{mapping_id}: write capability mapping needs adapter_evidence",
             )
             validate_write_adapter_sources(adapter_evidence)
+            validate_ffi_command_marker(capability, adapter_evidence)
         for index, evidence in enumerate(adapter_evidence):
             _require(isinstance(evidence, dict), f"{mapping_id}: adapter_evidence[{index}] must be an object")
             evidence_source = _resolve_inside(

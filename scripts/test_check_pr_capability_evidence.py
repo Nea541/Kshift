@@ -30,7 +30,7 @@ Part of #219
 
 - Capability ID：`task.update`
 - Catalog snapshot：`capabilities/catalog.v1.json @ {digest}`
-- CLI 成功路径：`不适用；本分支不包含 CLI 实现`
+- CLI 成功路径：PASS；`bash scripts/test-cli-contract.sh`
 - 跨适配器测试：PASS；client、FFI、UI mapping tests
 - UI mapping：`swiftui.task.update.editor`、`windows.task.update.editor`
 - UI-only 例外：`ui.shared.filter-popover`
@@ -43,7 +43,7 @@ Part of #219
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS |
 | UI boundary | `./scripts/check-platform-boundaries.sh` | PASS |
 | Cross-adapter | `cargo test --locked --workspace` | PASS |
-| CLI contract | `r1-service` conditional step | 不适用；CLI 尚未合并 |
+| CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 """
 
 
@@ -100,9 +100,55 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "cross-adapter evidence"):
             self.validate(body)
 
+    def test_snapshot_cannot_be_not_applicable_for_applicable_capability(self) -> None:
+        body = valid_body().replace(
+            f"- Catalog snapshot：`capabilities/catalog.v1.json @ {hashlib.sha256((ROOT / 'capabilities/catalog.v1.json').read_bytes()).hexdigest()}`",
+            "- Catalog snapshot：不适用；本 PR 不适用",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "Catalog snapshot cannot be 不适用"):
+            self.validate(body)
+
+    def test_mapping_cannot_be_not_applicable_for_applicable_capability(self) -> None:
+        body = valid_body().replace(
+            "- UI mapping：`swiftui.task.update.editor`、`windows.task.update.editor`",
+            "- UI mapping：不适用；本 PR 不适用",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "UI mapping cannot be 不适用"):
+            self.validate(body)
+
+    def test_adapter_cannot_be_not_applicable_for_applicable_capability(self) -> None:
+        body = valid_body().replace(
+            "- 跨适配器测试：PASS；client、FFI、UI mapping tests",
+            "- 跨适配器测试：不适用；本 PR 不适用",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "cross-adapter evidence cannot be 不适用"):
+            self.validate(body)
+
+    def test_cli_not_applicable_requires_catalog_support(self) -> None:
+        body = valid_body().replace(
+            "- CLI 成功路径：PASS；`bash scripts/test-cli-contract.sh`",
+            "- CLI 成功路径：不适用；该能力没有 CLI exposure",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "CLI N/A is not supported"):
+            self.validate(body)
+
+    def test_cli_not_applicable_allowed_when_catalog_has_no_cli_exposure(self) -> None:
+        digest = hashlib.sha256((ROOT / "capabilities/catalog.v1.json").read_bytes()).hexdigest()
+        body = valid_body().replace("`task.update`", "`task.delete`", 1)
+        body = body.replace("`swiftui.task.update.editor`、`windows.task.update.editor`", "`swiftui.task.delete`")
+        body = body.replace(
+            "- CLI 成功路径：PASS；`bash scripts/test-cli-contract.sh`",
+            "- CLI 成功路径：不适用；该能力没有 CLI exposure",
+        )
+        body = body.replace(
+            "| CLI contract | `bash scripts/test-cli-contract.sh` | PASS |",
+            "| CLI contract | capability metadata | 不适用；该能力没有 CLI exposure |",
+        )
+        self.validate(body)
+
     def test_not_applicable_result_without_reason_fails(self) -> None:
         body = valid_body().replace(
-            "| CLI contract | `r1-service` conditional step | 不适用；CLI 尚未合并 |",
+            "| CLI contract | `bash scripts/test-cli-contract.sh` | PASS |",
             "| CLI contract | `r1-service` conditional step | 不适用 |",
         )
         with self.assertRaisesRegex(MODULE.ValidationError, "不适用 with a reason"):
@@ -126,7 +172,7 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
 
     def test_cli_claim_without_command_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "CLI evidence"):
-            self.validate(valid_body().replace("`不适用；本分支不包含 CLI 实现`", "`已手工验证`", 1))
+            self.validate(valid_body().replace("PASS；`bash scripts/test-cli-contract.sh`", "`已手工验证`", 1))
 
 
 if __name__ == "__main__":

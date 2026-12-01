@@ -132,6 +132,11 @@ def validate_body(root: Path, body: str) -> None:
     catalog = _load_json(root / CATALOG_PATH)
     ui_map = _load_json(root / UI_MAP_PATH)
     ui_exceptions = _load_json(root / UI_EXCEPTIONS_PATH)
+    catalog_by_id = {
+        item["id"]: item
+        for item in catalog.get("capabilities", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
     catalog_ids = {item["id"] for item in catalog.get("capabilities", []) if isinstance(item, dict)}
     mapping_ids = {item["id"] for item in ui_map.get("mappings", []) if isinstance(item, dict)}
     exception_ids = {item["id"] for item in ui_exceptions.get("items", []) if isinstance(item, dict)}
@@ -142,6 +147,29 @@ def validate_body(root: Path, body: str) -> None:
         _require(bool(referenced), "Capability ID must list registered ids or '不适用；原因'")
         unknown = sorted(referenced - catalog_ids)
         _require(not unknown, f"unknown capability ids in PR body: {unknown}")
+        _require(
+            not _is_not_applicable_with_reason(snapshot_value),
+            "Catalog snapshot cannot be 不适用 when Capability ID is applicable",
+        )
+        _require(
+            not _is_not_applicable_with_reason(mapping_value),
+            "UI mapping cannot be 不适用 when Capability ID is applicable",
+        )
+        _require(
+            not _is_not_applicable_with_reason(adapter_value),
+            "cross-adapter evidence cannot be 不适用 when Capability ID is applicable",
+        )
+        if _is_not_applicable_with_reason(cli_value):
+            unsupported_cli = sorted(
+                capability_id
+                for capability_id in referenced
+                if catalog_by_id[capability_id].get("exposure", {}).get("cli")
+                not in {"not_applicable", "forbidden"}
+            )
+            _require(
+                not unsupported_cli,
+                f"CLI N/A is not supported by capability metadata for: {unsupported_cli}",
+            )
 
     if not _is_not_applicable_with_reason(snapshot_value):
         digest = hashlib.sha256((root / CATALOG_PATH).read_bytes()).hexdigest()
