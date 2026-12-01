@@ -103,6 +103,9 @@ pub struct Task {
     /// Entity version.
     #[serde(default)]
     pub version: u64,
+    /// Last update, as projected by FFI (UTC RFC 3339).
+    #[serde(default)]
+    pub updated_at: String,
 }
 
 /// Task status.

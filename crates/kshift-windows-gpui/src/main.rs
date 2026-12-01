@@ -1,13 +1,15 @@
 //! Kshift Windows Preview client shell.
 //!
-//! The shell renders a people schedule and a typed task editor. All business
+//! The shell renders planner views and a shared typed task editor. All business
 //! data and writes come from `kshift-ffi`; this file owns presentation and
 //! temporary UI state only.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Utc};
+
+mod planner_view;
 use gpui::prelude::*;
 use gpui::{
     div, px, rgb, size, App, Application, Bounds, Context, FocusHandle, Focusable, IntoElement,
@@ -18,6 +20,7 @@ use kshift_windows::editing::{
     self, CommandFailure, CommandIds, CommandOutcome, DataSource, TaskDraft, TextField,
 };
 use kshift_windows::model::{self, Member, Priority, Snapshot, Status};
+use kshift_windows::planner::{self, Mode, Planner};
 use kshift_windows::schedule::{self, PersonRow};
 
 const NAME_WIDTH: f32 = 196.0;
@@ -194,7 +197,7 @@ struct RefreshWorkerResult {
     snapshot: Result<Snapshot, String>,
 }
 
-struct ScheduleView {
+struct PlannerView {
     title: SharedString,
     subtitle: SharedString,
     days: Vec<NaiveDate>,
@@ -209,10 +212,17 @@ struct ScheduleView {
     error: Option<String>,
     editor: Option<EditorState>,
     focus_handle: FocusHandle,
+    search_focus: FocusHandle,
+    planner: Planner,
+    today: NaiveDate,
+    show_filters: bool,
+    smoke_frame_pending: bool,
 }
 
-impl ScheduleView {
-    fn from_loaded(loaded: LoadedSnapshot, anchor: NaiveDate, focus_handle: FocusHandle) -> Self {
+impl PlannerView {
+    fn from_loaded(loaded: LoadedSnapshot, anchor: NaiveDate, mode: Mode, cx: &App) -> Self {
+        let mut planner = Planner::new(anchor);
+        planner.mode = mode;
         let window_start = schedule::week_start(anchor);
         let days = schedule::week_days(window_start);
         let rows = schedule::build_rows(&loaded.snapshot, window_start, DAY_COUNT);
@@ -222,11 +232,9 @@ impl ScheduleView {
             DataSource::Fixture
         };
         let subtitle: SharedString = format!(
-            "Revision {} · {} · 周 {} 至 {}",
+            "Revision {} · {}",
             loaded.snapshot.project.current_revision,
-            source.label(),
-            schedule::date_label(days[0]),
-            schedule::date_label(days[6])
+            source.label()
         )
         .into();
         Self {
@@ -243,15 +251,21 @@ impl ScheduleView {
             notice: None,
             error: None,
             editor: None,
-            focus_handle,
+            focus_handle: cx.focus_handle(),
+            search_focus: cx.focus_handle().tab_stop(true),
+            planner,
+            today: anchor,
+            show_filters: false,
+            smoke_frame_pending: std::env::var_os("KSHIFT_SMOKE_SECONDS").is_some(),
         }
     }
 
-    fn error(message: String, focus_handle: FocusHandle) -> Self {
+    fn error(message: String, cx: &App) -> Self {
+        let today = Utc::now().date_naive();
         Self {
             title: "Kshift".into(),
             subtitle: "无法加载快照".into(),
-            days: schedule::week_days(schedule::week_start(chrono::Local::now().date_naive())),
+            days: schedule::week_days(schedule::week_start(today)),
             rows: Vec::new(),
             tasks: Vec::new(),
             members: Vec::new(),
@@ -262,7 +276,12 @@ impl ScheduleView {
             notice: None,
             error: Some(message),
             editor: None,
-            focus_handle,
+            focus_handle: cx.focus_handle(),
+            search_focus: cx.focus_handle().tab_stop(true),
+            planner: Planner::new(today),
+            today,
+            show_filters: false,
+            smoke_frame_pending: false,
         }
     }
 
@@ -316,11 +335,9 @@ impl ScheduleView {
         self.members = snapshot.members.clone();
         self.tasks = snapshot.tasks.clone();
         self.subtitle = format!(
-            "Revision {} · {} · 周 {} 至 {}",
+            "Revision {} · {}",
             self.current_revision,
-            self.source.label(),
-            schedule::date_label(self.days[0]),
-            schedule::date_label(self.days[6])
+            self.source.label()
         )
         .into();
     }
@@ -550,10 +567,39 @@ impl ScheduleView {
     }
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.as_str();
         if self.editor.is_none() {
+            if key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev();
+                } else {
+                    window.focus_next();
+                }
+                cx.stop_propagation();
+            } else if self.search_focus.is_focused(window) {
+                let query = &mut self.planner.filter.query;
+                let modifiers = &event.keystroke.modifiers;
+                match key {
+                    "escape" => self.focus_handle.focus(window),
+                    "backspace" => {
+                        query.pop();
+                    }
+                    "v" if modifiers.secondary() => {
+                        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                            query.push_str(&text.replace(['\r', '\n'], " "));
+                        }
+                    }
+                    _ if !modifiers.control && !modifiers.alt && !modifiers.platform => {
+                        if let Some(text) = &event.keystroke.key_char {
+                            query.push_str(text);
+                        }
+                    }
+                    _ => {}
+                }
+                cx.notify();
+            }
             return;
         }
-        let key = event.keystroke.key.as_str();
         if key == "escape" {
             self.close_editor(cx);
             return;
@@ -744,6 +790,38 @@ impl ScheduleView {
                     .child(div().text_sm().text_color(rgb(MUTED)).child(counts)),
             )
             .child(timeline)
+    }
+
+    fn render_schedule(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .min_w(px(NAME_WIDTH + DAY_WIDTH * 7.0))
+            .bg(rgb(PANEL))
+            .rounded_md()
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(MUTED))
+                    .bg(rgb(HEADER))
+                    .p_2()
+                    .child(format!(
+                        "人员 × 自然日期 · {} 至 {}",
+                        schedule::date_label(self.days[0]),
+                        schedule::date_label(self.days[6])
+                    )),
+            )
+            .child(self.render_day_headers());
+        for row in &self.rows {
+            list = list.child(self.render_row(row, cx));
+        }
+        div().flex_1().min_h_0().child(
+            div()
+                .id("schedule-view")
+                .size_full()
+                .overflow_scroll()
+                .child(list),
+        )
     }
 
     fn render_text_field(
@@ -1192,7 +1270,7 @@ impl ScheduleView {
     }
 }
 
-impl Render for ScheduleView {
+impl Render for PlannerView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut root = div()
             .relative()
@@ -1230,50 +1308,39 @@ impl Render for ScheduleView {
                     .child(SharedString::from(notice.clone())),
             );
         }
-        root = root
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .bg(rgb(PANEL))
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(BORDER))
-                    .child(
-                        div()
-                            .flex()
-                            .h(px(32.0))
-                            .items_center()
-                            .px_2()
-                            .bg(rgb(HEADER))
-                            .text_sm()
-                            .text_color(rgb(MUTED))
-                            .child("人员 × 自然日期"),
-                    )
-                    .child(self.render_day_headers()),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .bg(rgb(PANEL))
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(BORDER)),
+        let planner = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .gap_2()
+            .child(self.render_planner_toolbar(cx))
+            .child(self.render_planner_content(cx));
+        root = root.child(planner);
+        if self.smoke_frame_pending {
+            println!(
+                "kshift-windows: planner rendered view={:?}",
+                self.planner.mode
             );
-        let mut list = div().flex().flex_col();
-        for row in &self.rows {
-            list = list.child(self.render_row(row, cx));
+            self.smoke_frame_pending = false;
         }
-        root = root.child(list);
         if self.editor.is_some() {
-            root = root.child(self.render_editor(cx));
+            // Prevent a click on a card behind the editor from replacing an unsaved draft.
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .occlude()
+                    .child(self.render_editor(cx)),
+            );
         }
         root
     }
 }
 
-impl Focusable for ScheduleView {
+impl Focusable for PlannerView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
     }
@@ -1297,6 +1364,7 @@ struct CliArgs {
     today: Option<NaiveDate>,
     open_task: Option<String>,
     smoke_edit: bool,
+    mode: Mode,
 }
 
 fn parse_args() -> CliArgs {
@@ -1308,6 +1376,18 @@ fn parse_args() -> CliArgs {
             "--today" => parsed.today = args.next().and_then(|value| schedule::parse_date(&value)),
             "--open-task" => parsed.open_task = args.next(),
             "--smoke-edit" => parsed.smoke_edit = true,
+            "--view" => {
+                parsed.mode = match args.next().as_deref() {
+                    Some("schedule") => Mode::Schedule,
+                    Some("board") => Mode::Board,
+                    Some("calendar") => Mode::Calendar,
+                    Some("table") => Mode::Table,
+                    _ => {
+                        eprintln!("--view expects schedule, board, calendar or table");
+                        std::process::exit(2);
+                    }
+                };
+            }
             other => parsed.snapshot = Some(other.to_owned()),
         }
     }
@@ -1369,9 +1449,7 @@ fn main() {
     }
 
     let args = parse_args();
-    let anchor = args
-        .today
-        .unwrap_or_else(|| chrono::Local::now().date_naive());
+    let mode = args.mode;
     let open_task = args.open_task.clone();
     let smoke_edit = args.smoke_edit
         || std::env::var("KSHIFT_SMOKE_EDIT")
@@ -1396,8 +1474,7 @@ fn main() {
                         ..Default::default()
                     },
                     move |window, cx| {
-                        let view =
-                            cx.new(|cx| ScheduleView::error(message.clone(), cx.focus_handle()));
+                        let view = cx.new(|cx| PlannerView::error(message.clone(), cx));
                         window.focus(&view.read(cx).focus_handle);
                         view
                     },
@@ -1410,6 +1487,9 @@ fn main() {
         }
     };
 
+    let anchor = args
+        .today
+        .unwrap_or_else(|| planner::project_today(Utc::now(), &loaded.snapshot.project.time_zone));
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(WINDOW_WIDTH), px(WINDOW_HEIGHT)), cx);
         cx.open_window(
@@ -1419,7 +1499,7 @@ fn main() {
             },
             move |window, cx| {
                 let view = cx.new(|cx| {
-                    let mut view = ScheduleView::from_loaded(loaded, anchor, cx.focus_handle());
+                    let mut view = PlannerView::from_loaded(loaded, anchor, mode, cx);
                     if let Some(task_id) = open_task.as_deref() {
                         view.open_editor_by_id(task_id);
                         if let Some(editor) = &view.editor {

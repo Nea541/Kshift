@@ -353,6 +353,7 @@ mod tests {
             due_on: Some("2026-11-25".to_owned()),
             tags: vec!["launch".to_owned()],
             version: 3,
+            updated_at: String::new(),
         }
     }
 

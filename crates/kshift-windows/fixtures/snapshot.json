@@ -36,7 +36,8 @@
       "starts_on": "2026-11-23",
       "due_on": "2026-11-25",
       "tags": ["launch"],
-      "version": 3
+      "version": 3,
+      "updated_at": "2026-11-24T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -49,7 +50,8 @@
       "starts_on": "2026-11-24",
       "due_on": "2026-11-27",
       "tags": ["audio"],
-      "version": 2
+      "version": 2,
+      "updated_at": "2026-11-25T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000003",
@@ -61,7 +63,8 @@
       "planned_on": "2026-11-23",
       "due_on": "2026-11-24",
       "tags": [],
-      "version": 1
+      "version": 1,
+      "updated_at": "2026-11-23T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000004",
@@ -74,7 +77,8 @@
       "starts_on": "2026-11-25",
       "due_on": "2026-11-26",
       "tags": ["review"],
-      "version": 4
+      "version": 4,
+      "updated_at": "2026-11-26T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000005",
@@ -87,7 +91,8 @@
       "starts_on": "2026-11-27",
       "due_on": "2026-12-01",
       "tags": [],
-      "version": 1
+      "version": 1,
+      "updated_at": "2026-11-23T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000006",
@@ -100,7 +105,8 @@
       "starts_on": "2026-11-26",
       "due_on": "2026-11-28",
       "tags": ["planning"],
-      "version": 5
+      "version": 5,
+      "updated_at": "2026-11-27T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000007",
@@ -113,7 +119,8 @@
       "starts_on": "2026-11-26",
       "due_on": "2026-11-30",
       "tags": ["launch"],
-      "version": 1
+      "version": 1,
+      "updated_at": "2026-11-22T12:00:00Z"
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000008",
@@ -125,7 +132,8 @@
       "planned_on": "2026-11-23",
       "due_on": "2026-11-23",
       "tags": ["print"],
-      "version": 1
+      "version": 1,
+      "updated_at": "2026-11-21T12:00:00Z"
     }
   ],
   "audit": [],

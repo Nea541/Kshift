@@ -76,7 +76,7 @@ jobs:
       - name: Check library formatting
         shell: bash
         run: cargo fmt -p kshift-windows --check
-      - name: Test layout and editor rules
+      - name: Test planner projections, layout and editor rules
         shell: bash
         run: cargo test -p kshift-windows 2>&1 | tee test.log
       - name: Test FFI host command boundary
@@ -111,6 +111,22 @@ jobs:
           ./target/release/kshift-windows-gpui.exe \
             --snapshot ../kshift-windows/fixtures/snapshot.json \
             --today 2026-11-25 2>&1 | tee ../../window.log
+      - name: Open board, calendar and table
+        timeout-minutes: 5
+        shell: bash
+        working-directory: crates/kshift-windows-gpui
+        env:
+          KSHIFT_SMOKE_SECONDS: "3"
+        run: |
+          set -euo pipefail
+          for view in board calendar table; do
+            ./target/release/kshift-windows-gpui.exe \
+              --snapshot ../kshift-windows/fixtures/snapshot.json \
+              --today 2026-11-25 --view "$view" \
+              2>&1 | tee "../../${view}-window.log"
+            name="${view^}"
+            grep -F "planner rendered view=$name" "../../${view}-window.log"
+          done
       - name: Open the read-only task editor
         timeout-minutes: 5
         shell: bash
@@ -144,6 +160,9 @@ jobs:
             clippy-gpui.log
             build.log
             window.log
+            board-window.log
+            calendar-window.log
+            table-window.log
             editor-window.log
             mock-server-build.log
             evidence/**
