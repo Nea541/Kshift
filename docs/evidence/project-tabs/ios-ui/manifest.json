@@ -1,0 +1,32 @@
+[
+  {
+    "attachments": [
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "062A2669-EC77-4241-9DE9-B2A7667AC126",
+        "deviceName": "iPhone 18 Pro",
+        "exportedFileName": "ios-project-launcher-github.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "ios-project-launcher-github_0_83B0750D-E9E5-4D6C-9F9C-E3262BDA5500.png",
+        "timestamp": 1796133692.108
+      }
+    ],
+    "testIdentifier": "KshiftProjectTabsUITests/testCreateProjectAndGitHubPendingEntryAreVisible()",
+    "testIdentifierURL": "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests/testCreateProjectAndGitHubPendingEntryAreVisible"
+  },
+  {
+    "attachments": [
+      {
+        "configurationName": "Test Scheme Action",
+        "deviceId": "062A2669-EC77-4241-9DE9-B2A7667AC126",
+        "deviceName": "iPhone 18 Pro",
+        "exportedFileName": "ios-project-tabs.png",
+        "isAssociatedWithFailure": false,
+        "suggestedHumanReadableName": "ios-project-tabs_0_FAF10A51-6647-4B77-AC6B-06989BEFB8BB.png",
+        "timestamp": 1796133709.541
+      }
+    ],
+    "testIdentifier": "KshiftProjectTabsUITests/testProjectLauncherOpensExistingProjectInSecondTab()",
+    "testIdentifierURL": "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests/testProjectLauncherOpensExistingProjectInSecondTab"
+  }
+]

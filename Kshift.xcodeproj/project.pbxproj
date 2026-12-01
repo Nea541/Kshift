@@ -11,6 +11,7 @@
 		23CF61EB131DEACF0E426D25 /* KshiftMacOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48779BBA9EE6293471830410 /* KshiftMacOSApp.swift */; };
 		52A64508EF9B03000E0BCCA3 /* KshiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4AECA558F58DEB99A490321C /* KshiftUI */; };
 		5E1AB4FD4A012236D3B71667 /* KshiftUIKitAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = F269D7E9A8C5345CAAAF46AF /* KshiftUIKitAdapter */; };
+		62AE8FBF3D91E1112BF9A530 /* KshiftProjectTabsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8917FE9BE4372B5708E99B /* KshiftProjectTabsUITests.swift */; };
 		6BA0AF0A424CF48C224FDACA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 790F4D6AFF64F95AAFA587B2 /* Assets.xcassets */; };
 		8CABB5B2DF1294ABBADB94A3 /* KshiftPlanDepthUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DE03FFDE60368CECFAA0E2 /* KshiftPlanDepthUITests.swift */; };
 		9C6CB4F483011321C757AB96 /* KshiftIOSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AFCE71B6AD48FCFFDE43BF6 /* KshiftIOSTests.swift */; };
@@ -44,9 +45,9 @@
 /* Begin PBXFileReference section */
 		0FED0CF4AE180AAA688A69A7 /* Kshift-iOS-PlannerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "Kshift-iOS-PlannerUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		41734638E458EDF515508303 /* Kshift-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kshift-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6C10EB0F4F20E969DD55615D /* issue-139-stable-v0.1.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "issue-139-stable-v0.1.0"; path = .; sourceTree = SOURCE_ROOT; };
 		48779BBA9EE6293471830410 /* KshiftMacOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftMacOSApp.swift; sourceTree = "<group>"; };
 		6B1EEED301D5012C43635AE5 /* KshiftIOSUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftIOSUITests.swift; sourceTree = "<group>"; };
-		6C10EB0F4F20E969DD55615D /* issue-139-stable-v0.1.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "issue-139-stable-v0.1.0"; path = .; sourceTree = SOURCE_ROOT; };
 		790F4D6AFF64F95AAFA587B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7A3F0217B2DC3602D48C8267 /* Kshift-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Kshift-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		844311005036A153C4597595 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -54,6 +55,7 @@
 		9F39A45AE2415DDC1E0064FD /* Kshift-iOS-PlannerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "Kshift-iOS-PlannerTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A4DE03FFDE60368CECFAA0E2 /* KshiftPlanDepthUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftPlanDepthUITests.swift; sourceTree = "<group>"; };
 		AAB3FF5A5FC18B63FBFD0848 /* KshiftIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftIOSApp.swift; sourceTree = "<group>"; };
+		DC8917FE9BE4372B5708E99B /* KshiftProjectTabsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftProjectTabsUITests.swift; sourceTree = "<group>"; };
 		E719FA3E87A89C8D09210A1E /* KshiftIOSLiveP0Harness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftIOSLiveP0Harness.swift; sourceTree = "<group>"; };
 		F484C134177AAC4956B468F6 /* MacReleaseEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacReleaseEvidence.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -97,6 +99,7 @@
 			children = (
 				6B1EEED301D5012C43635AE5 /* KshiftIOSUITests.swift */,
 				A4DE03FFDE60368CECFAA0E2 /* KshiftPlanDepthUITests.swift */,
+				DC8917FE9BE4372B5708E99B /* KshiftProjectTabsUITests.swift */,
 			);
 			path = KshiftIOSUITests;
 			sourceTree = "<group>";
@@ -375,6 +378,7 @@
 			files = (
 				B6BDBBC21024D227FB3A8645 /* KshiftIOSUITests.swift in Sources */,
 				8CABB5B2DF1294ABBADB94A3 /* KshiftPlanDepthUITests.swift in Sources */,
+				62AE8FBF3D91E1112BF9A530 /* KshiftProjectTabsUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

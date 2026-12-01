@@ -6,6 +6,7 @@ actor FakeKshiftClient: KshiftClientProtocol {
     private var projectValues: [ProjectSummary]
     private var snapshots: [String: ProjectSnapshot]
     private(set) var recordedEnvelopes: [CommandEnvelope] = []
+    private(set) var createProjectRequests: [(name: String, timeZone: String)] = []
     var nextResponse: CommandResponse?
 
     init(
@@ -18,6 +19,28 @@ actor FakeKshiftClient: KshiftClientProtocol {
 
     func projects() async throws -> [ProjectSummary] {
         projectValues
+    }
+
+    func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        createProjectRequests.append((name, timeZone))
+        let id = "project-created-\(UUID().uuidString.lowercased())"
+        let project = ProjectSummary(
+            id: id,
+            name: name,
+            code: String(name.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(8)),
+            colorHex: "#5E5CE6",
+            timeZone: timeZone,
+            memberIDs: Fixture.people.map(\.id),
+            revision: 1
+        )
+        projectValues.append(project)
+        snapshots[id] = ProjectSnapshot(
+            project: project,
+            people: Fixture.people,
+            tasks: [],
+            audit: []
+        )
+        return project
     }
 
     func snapshot(projectID: String) async throws -> ProjectSnapshot {

@@ -3515,6 +3515,126 @@
       }
     },
     {
+      "id": "project.create",
+      "since": 1,
+      "summary": "Create one project for the authenticated administrator",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "name",
+          "time_zone"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      },
+      "recovery": {
+        "already_exists": "refresh_projects",
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "require_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "create_project",
+        "core_api": {
+          "method": "execute_command",
+          "command": "create_project"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
       "id": "project.list",
       "since": 1,
       "summary": "List projects visible to the authenticated identity",

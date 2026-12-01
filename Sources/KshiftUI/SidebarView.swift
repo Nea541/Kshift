@@ -2,62 +2,61 @@ import KshiftCore
 import SwiftUI
 
 private enum SidebarSelection: Hashable {
-    case project(String)
     case viewMode(PlannerViewMode)
 }
 
 struct SidebarView: View {
     @ObservedObject var model: AppModel
-    var usesNavigationLinks = false
+    @ObservedObject var workspace: WorkspaceModel
+    let project: ProjectSummary?
     @State private var isShowingSettings = false
 
     var body: some View {
-        List(selection: sidebarSelectionBinding) {
-            Section("项目") {
-                ForEach(model.projects) { project in
-                    projectCell(project)
-                        .tag(SidebarSelection.project(project.id))
-                        .accessibilityIdentifier("project-\(project.id)")
-                        .accessibilityLabel("\(project.name)，项目代码 \(project.code)")
-                }
-            }
+        VStack(spacing: 0) {
+            ProjectSwitcherButton(workspace: workspace, project: project)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
 
-            Section("规划视图") {
-                ForEach(PlannerViewMode.allCases) { mode in
-                    HStack {
-                        Label(mode.title, systemImage: mode.symbol)
-                        Spacer()
-                        if model.viewMode == mode {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.tint)
+            Divider()
+
+            List(selection: sidebarSelectionBinding) {
+                Section("规划视图") {
+                    ForEach(PlannerViewMode.allCases) { mode in
+                        HStack {
+                            Label(mode.title, systemImage: mode.symbol)
+                            Spacer()
+                            if model.viewMode == mode {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
+                            }
                         }
+                        .contentShape(Rectangle())
+                        .tag(SidebarSelection.viewMode(mode))
+                        .accessibilityIdentifier("sidebar-view-mode-\(mode.rawValue)")
                     }
-                    .contentShape(Rectangle())
-                    .tag(SidebarSelection.viewMode(mode))
-                    .accessibilityIdentifier("sidebar-view-mode-\(mode.rawValue)")
                 }
-            }
 
-            Section("团队") {
-                ForEach(model.people) { person in
-                    HStack(spacing: 10) {
-                        PersonAvatar(person: person, size: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(person.name)
-                            Text(person.id == model.client.actorID ? "当前用户 · \(person.role.title)" : person.role.title)
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
+                Section("团队") {
+                    ForEach(model.people) { person in
+                        HStack(spacing: 10) {
+                            PersonAvatar(person: person, size: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(person.name)
+                                Text(person.id == model.client.actorID ? "当前用户 · \(person.role.title)" : person.role.title)
+                                    .font(.caption2)
+                                    .foregroundStyle(.primary)
+                            }
                         }
+                        .accessibilityElement(children: .combine)
                     }
-                    .accessibilityElement(children: .combine)
+                }
+
+                Section {
+                    TimelineSummary(model: model)
                 }
             }
-
-            Section {
-                TimelineSummary(model: model)
-            }
+            .listStyle(.sidebar)
         }
-        .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
             HStack {
                 if let actor = model.currentActor {
@@ -86,51 +85,13 @@ struct SidebarView: View {
 
     private var sidebarSelectionBinding: Binding<SidebarSelection?> {
         Binding(
-            get: {
-                guard let projectID = model.selectedProjectID else { return nil }
-                return .project(projectID)
-            },
+            get: { .viewMode(model.viewMode) },
             set: { selection in
-                switch selection {
-                case let .project(projectID):
-                    Swift.Task { await model.selectProject(projectID) }
-                case let .viewMode(mode):
+                if case let .viewMode(mode) = selection {
                     model.viewMode = mode
-                case nil:
-                    break
                 }
             }
         )
-    }
-
-    @ViewBuilder
-    private func projectCell(_ project: ProjectSummary) -> some View {
-        if usesNavigationLinks {
-            NavigationLink {
-                PlannerView(model: model)
-            } label: {
-                projectRow(project)
-            }
-        } else {
-            projectRow(project)
-        }
-    }
-
-    private func projectRow(_ project: ProjectSummary) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(project.name)
-                    .lineLimit(1)
-                Text(project.code)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Circle()
-                .fill(Color(hex: project.colorHex))
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-        }
     }
 }
 

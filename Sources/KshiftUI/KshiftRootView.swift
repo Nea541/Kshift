@@ -3,7 +3,85 @@ import KshiftPresentation
 import SwiftUI
 
 public struct KshiftRootView: View {
+    @ObservedObject private var workspace: WorkspaceModel
+
+    public init(model: WorkspaceModel) {
+        self.workspace = model
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            ProjectTabBar(workspace: workspace)
+
+            if workspace.isBootstrapping, workspace.activeTab == nil {
+                ProgressView("正在加载项目…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let tab = workspace.activeTab {
+                WorkspaceTabContentView(workspace: workspace, tab: tab)
+            } else {
+                ContentUnavailableView(
+                    "没有可打开的项目",
+                    systemImage: "rectangle.stack.badge.plus",
+                    description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
+                )
+            }
+        }
+        .task { await workspace.bootstrap() }
+        .alert("操作失败", isPresented: Binding(
+            get: { workspace.errorMessage != nil },
+            set: { if !$0 { workspace.clearError() } }
+        )) {
+            Button("关闭", role: .cancel) { workspace.clearError() }
+        } message: {
+            Text(workspace.errorMessage ?? "")
+        }
+    }
+}
+
+private struct WorkspaceTabContentView: View {
+    @ObservedObject var workspace: WorkspaceModel
+    @ObservedObject var tab: ProjectTabSession
+
+    var body: some View {
+        switch tab.state {
+        case .launcher:
+            ProjectLauncherView(workspace: workspace, context: .tab)
+        case .idle, .loading:
+            ProgressView("正在加载 \(tab.projectName)…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .ready:
+            if let model = tab.model {
+                ProjectWorkspaceContentView(model: model, workspace: workspace)
+            } else {
+                unavailableView("项目已标记为就绪，但缺少工作区状态。")
+            }
+        case let .unavailable(message):
+            unavailableView(message)
+        case let .failed(message):
+            unavailableView(message)
+        }
+    }
+
+    private func unavailableView(_ message: String) -> some View {
+        ContentUnavailableView {
+            Label("无法打开项目", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("重试") {
+                Swift.Task { await workspace.retry(tab) }
+            }
+            Button("关闭 Tab") {
+                Swift.Task { await workspace.closeTab(tab.id) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct ProjectWorkspaceContentView: View {
     @ObservedObject private var model: AppModel
+    @ObservedObject private var workspace: WorkspaceModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -12,11 +90,12 @@ public struct KshiftRootView: View {
     @State private var isShowingProjectAudit = false
     @State private var isShowingPlanDepth = false
 
-    public init(model: AppModel) {
+    init(model: AppModel, workspace: WorkspaceModel) {
         self.model = model
+        self.workspace = workspace
     }
 
-    public var body: some View {
+    var body: some View {
         rootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
@@ -149,7 +228,6 @@ public struct KshiftRootView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
-        .task { await model.bootstrap() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active, model.hasLoaded {
                 Swift.Task { await model.refresh() }
@@ -199,7 +277,11 @@ public struct KshiftRootView: View {
             }
         } else {
             NavigationSplitView {
-                SidebarView(model: model, usesNavigationLinks: false)
+                SidebarView(
+                    model: model,
+                    workspace: workspace,
+                    project: model.selectedProject
+                )
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
             } detail: {
                 planner
@@ -215,6 +297,8 @@ public struct KshiftRootView: View {
     private var planner: some View {
         PlannerView(
             model: model,
+            workspace: workspace,
+            project: model.selectedProject,
             onOpenPlanDepth: { isShowingPlanDepth = true },
             onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil
         )

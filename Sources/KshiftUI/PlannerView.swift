@@ -3,19 +3,24 @@ import SwiftUI
 
 struct PlannerView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var workspace: WorkspaceModel
+    let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
-    @State private var isShowingProjectPicker = false
 
     init(
         model: AppModel,
+        workspace: WorkspaceModel,
+        project: ProjectSummary?,
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil
     ) {
         self.model = model
+        self.workspace = workspace
+        self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
     }
@@ -136,45 +141,17 @@ struct PlannerView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     if horizontalSizeClass == .regular {
-                        Text(model.selectedProject?.name ?? "Kshift")
+                        Text(project?.name ?? "Kshift")
                             .font(projectTitleFont)
                             .dynamicTypeSize(.large ... .accessibility1)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
                     } else {
-                        Button {
-                            isShowingProjectPicker = true
-                        } label: {
-                            HStack(spacing: 8) {
-                                Text(model.selectedProject?.name ?? "Kshift")
-                                    .font(projectTitleFont)
-                                    .dynamicTypeSize(.large ... .accessibility1)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.5)
-                                Image(systemName: "chevron.up.chevron.down")
-                                    .font(.headline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .accessibilityLabel("切换项目，当前 \(model.selectedProject?.name ?? "Kshift")")
-                        .accessibilityIdentifier("project-switcher")
-                        .confirmationDialog(
-                            "切换项目",
-                            isPresented: $isShowingProjectPicker,
-                            titleVisibility: .visible
-                        ) {
-                            ForEach(model.projects) { project in
-                                Button(project.name) {
-                                    Swift.Task { await model.selectProject(project.id) }
-                                }
-                            }
-                            Button("取消", role: .cancel) {}
-                        }
+                        ProjectSwitcherButton(
+                            workspace: workspace,
+                            project: project,
+                            style: .title
+                        )
                     }
                     Text(selectedDateTitle)
                         .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))

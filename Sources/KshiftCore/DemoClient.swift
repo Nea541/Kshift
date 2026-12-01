@@ -22,6 +22,36 @@ public actor DemoKshiftClient: KshiftClientProtocol {
         projects
     }
 
+    public func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw KshiftClientError.invalidResponse("项目名称不能为空。")
+        }
+        guard TimeZone(identifier: timeZone) != nil else {
+            throw KshiftClientError.invalidResponse("项目时区无效。")
+        }
+
+        let id = "project-\(UUID().uuidString.lowercased())"
+        let people = snapshots.values.first?.people ?? []
+        let project = ProjectSummary(
+            id: id,
+            name: trimmedName,
+            code: Self.projectCode(from: trimmedName),
+            colorHex: "#5E5CE6",
+            timeZone: timeZone,
+            memberIDs: people.map(\.id),
+            revision: 1
+        )
+        projects.append(project)
+        snapshots[id] = ProjectSnapshot(
+            project: project,
+            people: people,
+            tasks: [],
+            audit: []
+        )
+        return project
+    }
+
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
         guard let snapshot = snapshots[projectID] else {
             throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
@@ -198,6 +228,11 @@ public actor DemoKshiftClient: KshiftClientProtocol {
     }
 
     private static let timestamp = "2026-11-13T02:00:00Z"
+
+    private static func projectCode(from name: String) -> String {
+        let code = String(name.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(8))
+        return code.isEmpty ? "PROJECT" : code
+    }
 
     private static func makeState() -> (projects: [ProjectSummary], snapshots: [String: ProjectSnapshot]) {
         var projectCalendar = Calendar(identifier: .gregorian)

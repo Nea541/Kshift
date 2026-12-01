@@ -77,3 +77,11 @@ timeout、5xx 或损坏响应发生时，GitHub 可能已经执行了写入。Ks
 ## GitHub 写入审计会保存正文或 token 吗？
 
 不会。审计保存 bounded 请求摘要、body SHA-256、Kshift/GitHub actor、结果 identity、response digest 和稳定错误分类。token、完整 body、raw webhook 和 operation payload 不进入审计。
+
+## 项目 Tab 和项目切换有什么区别？
+
+一个项目 Tab 是固定的项目追踪上下文。切换 Tab 会恢复该项目的视图、筛选、选中事项和阅读状态；Sidebar 顶部的项目切换器用于把当前 Tab 切换到另一个项目。同一项目不会重复打开多个追踪 Tab。关闭 Tab 不会删除项目。
+
+## 为什么 GitHub 导入会显示 pending？
+
+GitHub 导入需要服务端完成用户授权、repository allowlist、稳定 binding 和首次回填。UI 连接器尚未接通时，Kshift 会保留入口并显示 pending，不会在本地伪造项目或假装导入成功。
