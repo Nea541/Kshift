@@ -105,6 +105,20 @@ public final class KshiftPlanDepthFeatureModel {
     }
 
     #if DEBUG
+    func recordLiveStalePreview(reason: String, preview: KshiftLinkedPreview, commandID: UUID) {
+        let environment = ProcessInfo.processInfo.environment
+        guard reason == environment["KSHIFT_R3_LIVE_REASON"],
+              let path = environment["KSHIFT_R3_LIVE_RECEIPT"], path.hasPrefix("/"),
+              phase == .loaded, let snapshot, snapshot.revision > preview.sourceRevision else { return }
+        let result: [String: Any] = ["command_id": commandID.uuidString.lowercased(),
+                                     "code": "conflict", "preview_revision": preview.sourceRevision,
+                                     "refreshed_revision": snapshot.revision]
+        do {
+            try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+                .write(to: URL(fileURLWithPath: path), options: .atomic)
+        } catch { print("Cannot record R3 GUI conflict: \(error.localizedDescription)") }
+    }
+
     /// Record only the opt-in synthetic fixture, never its confirmation token or task notes.
     private func recordLiveSchedule(reason: String, operation: String, revision: UInt64, ids: [UUID], commandID: UUID? = nil) {
         let environment = ProcessInfo.processInfo.environment

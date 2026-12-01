@@ -1469,6 +1469,23 @@ impl std::fmt::Debug for KshiftClient {
 mod watch_tests {
     use super::*;
 
+    #[tokio::test]
+    async fn watch_retries_local_h2_io_error() {
+        // The client cannot write the HTTP/2 preface after its peer closes.
+        // Use an actual h2 error, not a remote status that merely copies its text.
+        let (connection, peer) = tokio::io::duplex(128);
+        drop(peer);
+        let error = match h2::client::handshake(connection).await {
+            Ok(_) => panic!("closed peer unexpectedly accepted the handshake"),
+            Err(error) => error,
+        };
+        assert!(error.is_io(), "expected a transport I/O error: {error}");
+        let status = tonic::Status::from_error(Box::new(error));
+        let retry = watch_status(status);
+        assert!(matches!(retry, ClientError::Unavailable(_)));
+        assert!(retry.retryable());
+    }
+
     #[test]
     fn watch_does_not_retry_remote_or_protocol_errors() {
         let remote =

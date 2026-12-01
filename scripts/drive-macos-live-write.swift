@@ -3,7 +3,7 @@ import ApplicationServices
 import Foundation
 
 // Drive the already launched fixture app; never target an arbitrary foreground window.
-guard CommandLine.arguments.count == 4, let pid = pid_t(CommandLine.arguments[1]),
+guard (4...5).contains(CommandLine.arguments.count), let pid = pid_t(CommandLine.arguments[1]),
       AXIsProcessTrusted() else {
     fputs("Usage: drive-macos-live-write <pid> <title> <receipt>; requires Accessibility permission\n", stderr)
     exit(2)
@@ -11,6 +11,9 @@ guard CommandLine.arguments.count == 4, let pid = pid_t(CommandLine.arguments[1]
 let app = AXUIElementCreateApplication(pid)
 let title = CommandLine.arguments[2]
 let receipt = CommandLine.arguments[3]
+let undoCompletion = CommandLine.arguments.dropFirst(4).first == "todo"
+let initialStatus = undoCompletion ? "已完成" : "待处理"
+let finalStatus = undoCompletion ? "待处理" : "已完成"
 
 func attribute<T>(_ element: AXUIElement, _ name: String) -> T? {
     var value: CFTypeRef?
@@ -69,7 +72,7 @@ NSRunningApplication(processIdentifier: pid)?.activate()
 let card = require(title) {
     let description: String = attribute($0, "AXDescription") ?? ""
     let id: String = attribute($0, "AXIdentifier") ?? ""
-    return description.hasPrefix(title + "，待处理") && id.hasPrefix("task-")
+    return description.hasPrefix(title + "，" + initialStatus) && id.hasPrefix("task-")
 }
 let id: String = attribute(card, "AXIdentifier") ?? ""
 let toggleID = "toggle-" + id
@@ -82,7 +85,7 @@ repeat {
     if FileManager.default.fileExists(atPath: receipt) {
         _ = require("updated task accessibility label") {
             let description: String = attribute($0, "AXDescription") ?? ""
-            return attribute($0, "AXIdentifier") == id && description.hasPrefix(title + "，已完成")
+            return attribute($0, "AXIdentifier") == id && description.hasPrefix(title + "，" + finalStatus)
         }
         capture("after")
         print("AX pressed task status toggle for \(id); GUI receipt and updated AX label present")

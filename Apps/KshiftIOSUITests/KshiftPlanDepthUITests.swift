@@ -109,11 +109,24 @@ final class KshiftPlanDepthUITests: XCTestCase {
         if env["KSHIFT_R3_LIVE_LARGE_TEXT"] == "1" {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        for key in ["KSHIFT_E2E_GUI_TASK", "KSHIFT_E2E_GUI_RECEIPT", "KSHIFT_NOW"] {
+            if let value = env[key] { app.launchEnvironment[key] = value }
+        }
         app.launch()
         let project = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "project-switcher", "R3 Linkage Fixture")
         ).firstMatch
         XCTAssertTrue(project.waitForExistence(timeout: 15), app.debugDescription)
+        if mode == "ordinary" {
+            let id = try XCTUnwrap(env["KSHIFT_R3_LIVE_CONTROL_ID"])
+            let button = app.buttons["toggle-task-\(id)"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), app.debugDescription)
+            let before = button.label
+            button.tap()
+            expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: button)
+            waitForExpectations(timeout: 8)
+            return
+        }
         app.buttons["open-plan-depth"].tap()
         let gantt = app.buttons["甘特"]
         XCTAssertTrue(gantt.waitForExistence(timeout: 8))
@@ -138,6 +151,19 @@ final class KshiftPlanDepthUITests: XCTestCase {
             XCTAssertTrue(estimateIsVisible(), expected.debugDescription)
             attachScreenshot(app, name: "ios-r3-prediction")
             attachAX(app, name: "ios-r3-observe-ax")
+            if env["KSHIFT_R3_LIVE_LARGE_TEXT"] != "1" {
+                let missing = try XCTUnwrap(env["KSHIFT_R3_LIVE_UNKNOWN_ID"])
+                let missingRow = app.buttons["plan-depth-gantt-task-\(missing)"].firstMatch
+                for _ in 0..<6 where !missingRow.isHittable { scroll.swipeDown() }
+                XCTAssertTrue(missingRow.isHittable, app.debugDescription)
+                missingRow.tap()
+                let reason = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "原因：缺少可信的计划起止日期")).firstMatch
+                XCTAssertTrue(reason.waitForExistence(timeout: 5), app.debugDescription)
+                let window = app.windows.firstMatch.frame
+                for _ in 0..<5 where !window.contains(reason.frame) || !reason.isHittable { app.swipeUp() }
+                XCTAssertTrue(window.contains(reason.frame) && reason.isHittable, reason.debugDescription)
+                attachScreenshot(app, name: "ios-r3-unknown-visible")
+            }
             return
         }
         attachScreenshot(app, name: "ios-r3-prediction")

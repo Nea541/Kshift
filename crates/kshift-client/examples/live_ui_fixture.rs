@@ -309,7 +309,13 @@ async fn seed_r3(
         ("A Root", false, true),
         ("B Child", true, true),
         ("C Missing dates", false, false),
+        ("D Ordinary control", false, true),
     ] {
+        let (start, due) = if title == "D Ordinary control" {
+            (today, today)
+        } else {
+            (first, last)
+        };
         let parent = if has_parent {
             tasks.first().copied()
         } else {
@@ -327,9 +333,9 @@ async fn seed_r3(
                         status: TaskStatus::Todo,
                         priority: TaskPriority::Medium,
                         assignee_ids: vec![actor],
-                        planned_on: first,
-                        starts_on: explicit.then_some(first),
-                        due_on: explicit.then_some(last),
+                        planned_on: start,
+                        starts_on: explicit.then_some(start),
+                        due_on: explicit.then_some(due),
                         tags: Vec::new(),
                         parent_task_id: parent,
                         dependency_task_ids: Vec::new(),
@@ -351,11 +357,11 @@ async fn seed_r3(
             .ok_or("seed create returned no task ID")?;
         tasks.push(id);
     }
-    let [root, child, unknown] = tasks[..] else {
+    let [root, child, unknown, control] = tasks[..] else {
         return Err("invalid number of fixture tasks".into());
     };
     let summary = json!({"project_id": project, "revision": revision, "actor_id": actor,
-        "root": root, "child": child, "unknown": unknown, "starts_on": first, "due_on": last});
+        "root": root, "child": child, "unknown": unknown, "control": control, "control_date": today, "starts_on": first, "due_on": last});
     fs::write(path, serde_json::to_vec_pretty(&summary)?)?;
     println!("{summary}");
     Ok(())
@@ -378,135 +384,56 @@ async fn probe_r3(
     let child: Uuid = field("child")?.parse()?;
     let before = client.get_snapshot(project, None, cancel).await?;
     let revision = before.project.current_revision;
-    let root_task = before
-        .tasks
-        .iter()
-        .find(|task| task.id == root)
-        .ok_or("missing root")?;
     let child_task = before
         .tasks
         .iter()
         .find(|task| task.id == child)
         .ok_or("missing child")?;
     let mut stale = None;
-    let mut ordinary = None;
-    if stage == "between" || stage == "after" {
-        let preview = if stage == "between" {
-            let first = root_task.starts_on.ok_or("missing root start")? + chrono::Days::new(1);
-            let last = root_task.due_on.ok_or("missing root end")? + chrono::Days::new(1);
-            Some(
-                client
-                    .preview_linked_reschedule(
-                        &v1::PreviewLinkedRescheduleRequest {
-                            project_id: project.to_string(),
-                            root_task_id: root.to_string(),
-                            expected_revision: revision,
-                            starts_on: first.to_string(),
-                            due_on: last.to_string(),
-                        },
-                        None,
-                        cancel,
-                    )
-                    .await?,
-            )
-        } else {
-            None
-        };
-        let status = if stage == "between" {
-            TaskStatus::Blocked
-        } else {
-            TaskStatus::InProgress
-        };
-        let outcome = client
-            .execute_command(
-                &envelope(
-                    project,
-                    Some(revision),
-                    Command::UpdateTask {
-                        task_id: child,
-                        expected_entity_version: child_task.version,
-                        patch: TaskPatch {
-                            status: Maybe::Value(status),
-                            ..Default::default()
-                        },
-                    },
-                ),
-                None,
-                cancel,
-            )
+    if stage == "between" {
+        let prior_plan = client
+            .get_plan_depth_snapshot(project, None, cancel)
             .await?;
-        assert_eq!(outcome.revision, revision + 1);
-        ordinary = Some(json!({"revision": outcome.revision, "command_id": outcome.command_id}));
-        if let Some(preview) = preview {
-            let prior = client.get_snapshot(project, None, cancel).await?;
-            let prior_plan = client
-                .get_plan_depth_snapshot(project, None, cancel)
-                .await?;
-            let failed_id = Uuid::new_v4();
-            let error = client
-                .execute_linked_reschedule(
-                    &v1::ExecuteLinkedRescheduleRequest {
-                        client_id: Uuid::new_v4().to_string(),
-                        command_id: failed_id.to_string(),
-                        preview: Some(preview),
-                        reason: "Stale live fixture preview".to_owned(),
+        let mut rejected = Vec::new();
+        for (case, expected_revision, expected_version) in [
+            ("ordinary_stale_revision", revision - 1, child_task.version),
+            ("ordinary_stale_entity", revision, child_task.version + 1),
+        ] {
+            let request = envelope(
+                project,
+                Some(expected_revision),
+                Command::UpdateTask {
+                    task_id: child,
+                    expected_entity_version: expected_version,
+                    patch: TaskPatch {
+                        status: Maybe::Value(TaskStatus::Done),
+                        ..Default::default()
                     },
-                    None,
-                    cancel,
-                )
+                },
+            );
+            let failure = client
+                .execute_command(&request, None, cancel)
                 .await
-                .expect_err("stale preview must reject");
+                .expect_err("stale ordinary update must reject");
             assert!(
-                matches!(error, kshift_client::ClientError::Conflict(_)),
-                "{error}"
+                matches!(failure, kshift_client::ClientError::Conflict(_)),
+                "{failure}"
             );
-            let mut rejected = vec![
-                json!({"case": "linked_stale_preview", "command_id": failed_id, "code": error.code()}),
-            ];
-            for (case, earliest_revision, expected_version) in [
-                ("ordinary_stale_revision", revision, child_task.version + 1),
-                (
-                    "ordinary_stale_entity",
-                    outcome.revision,
-                    child_task.version,
-                ),
-            ] {
-                let request = envelope(
-                    project,
-                    Some(earliest_revision),
-                    Command::UpdateTask {
-                        task_id: child,
-                        expected_entity_version: expected_version,
-                        patch: TaskPatch {
-                            status: Maybe::Value(TaskStatus::Done),
-                            ..Default::default()
-                        },
-                    },
-                );
-                let failure = client
-                    .execute_command(&request, None, cancel)
-                    .await
-                    .expect_err("stale ordinary update must reject");
-                assert!(
-                    matches!(failure, kshift_client::ClientError::Conflict(_)),
-                    "{failure}"
-                );
-                rejected.push(
-                    json!({"case": case, "command_id": request.command_id, "code": failure.code()}),
-                );
-            }
-            let after = client.get_snapshot(project, None, cancel).await?;
-            assert_eq!(prior.project, after.project);
-            assert_eq!(prior.tasks, after.tasks);
-            assert_eq!(prior.audit, after.audit);
-            assert_eq!(
-                prior_plan,
-                client
-                    .get_plan_depth_snapshot(project, None, cancel)
-                    .await?
+            rejected.push(
+                json!({"case": case, "command_id": request.command_id, "code": failure.code()}),
             );
-            stale = Some(json!({"rejected": rejected, "revision": after.project.current_revision}));
         }
+        let after = client.get_snapshot(project, None, cancel).await?;
+        assert_eq!(before.project, after.project);
+        assert_eq!(before.tasks, after.tasks);
+        assert_eq!(before.audit, after.audit);
+        assert_eq!(
+            prior_plan,
+            client
+                .get_plan_depth_snapshot(project, None, cancel)
+                .await?
+        );
+        stale = Some(json!({"rejected": rejected, "revision": revision}));
     }
     let plain = client.get_snapshot(project, None, cancel).await?;
     let plan = client
@@ -531,7 +458,7 @@ async fn probe_r3(
     println!(
         "{}",
         json!({"stage": stage, "project_id": project, "revision": plain.project.current_revision,
-        "plain": plain.tasks, "plan": plan, "ordinary": ordinary, "stale": stale, "prediction": prediction})
+        "plain": plain.tasks, "audit": plain.audit, "plan": plan, "stale": stale, "prediction": prediction})
     );
     Ok(())
 }

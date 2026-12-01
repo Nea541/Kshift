@@ -17,13 +17,47 @@ def require(condition, message):
         raise ValueError(message)
 
 
+MIN_SHORT_EDGE = 360
+MIN_LONG_EDGE = 640
+MIN_SCREEN_BYTES = 4096
+
+
+def check_screen_pixels(path, data, width, height, stride, depth):
+    # Check spread and local structure, not UI identity. Ignore the alpha byte and
+    # sample adjacent RGB pixels in each tile. This rejects blank canvases, a
+    # one-line payload padded to screen size, and uncorrelated random pixels.
+    colors = set()
+    structured_tiles = 0
+    near_pairs = 0
+    pairs = 0
+    for ytile in range(6):
+        for xtile in range(6):
+            local_colors = set()
+            for y in range(10):
+                row = ((ytile * 10 + y) * height // 60) * stride
+                for x in range(10):
+                    offset = row + ((xtile * 10 + x) * (width - 1) // 60) * depth
+                    rgb = data[offset:offset + 3]
+                    neighbor = data[offset + depth:offset + depth + 3]
+                    local_colors.add(rgb)
+                    if max(abs(a - b) for a, b in zip(rgb, neighbor)) <= 8:
+                        near_pairs += 1
+                    pairs += 1
+            colors.update(local_colors)
+            structured_tiles += len(local_colors) >= 4
+    require(len(colors) >= 16 and structured_tiles >= 3,
+            f"{path}: screenshot pixels are blank or lack distributed detail")
+    require(near_pairs >= pairs // 4, f"{path}: screenshot pixels lack local structure (noise)")
+
+
 def screenshot(path):
     data = path.read_bytes()
     require(data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
             and data.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82") and len(data) > 45,
             f"{path}: incomplete or invalid PNG")
     width, height = struct.unpack_from(">II", data, 16)
-    require(0 < width * height <= 16_000_000, f"{path}: invalid screenshot dimensions")
+    require(min(width, height) >= MIN_SHORT_EDGE and max(width, height) >= MIN_LONG_EDGE
+            and width * height <= 16_000_000, f"{path}: screenshot dimensions outside fixture screen bounds")
     # Force ImageIO (via sips) to decode pixels, not merely report dimensions.
     # The decoder must produce a complete uncompressed pixel array at the same size.
     with tempfile.TemporaryDirectory(prefix="kshift-live-image-") as temp:
@@ -42,6 +76,11 @@ def screenshot(path):
         require(sw == width and abs(sh) == height and planes == 1 and raw_format
                 and offset >= (66 if compression == 3 else 54) and bmp.stat().st_size >= offset + stride * height,
                 f"{path}: incomplete decoded pixel array or inconsistent dimensions")
+        with bmp.open("rb") as stream:
+            stream.seek(offset)
+            pixels = stream.read(stride * height)
+        check_screen_pixels(path, pixels, width, height, stride, bits // 8)
+    require(len(data) >= MIN_SCREEN_BYTES, f"{path}: screenshot file is too small for this fixture")
     return {"file": path.name, "width": width, "height": height,
             "sha256": hashlib.sha256(data).hexdigest()}
 

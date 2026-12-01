@@ -3,8 +3,11 @@
 
 import importlib.util
 import json
+import random
+import shutil
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
 import zlib
@@ -19,21 +22,65 @@ def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
 
-PNG_HEADER = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+def png_header(width, height):
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+
+
+def png(width, height, pixels):
+    return png_header(width, height) + chunk(b"IDAT", zlib.compress(pixels)) + PNG_END
+
+
 PNG_END = chunk(b"IEND", b"")
-PNG_COMPLETE = PNG_HEADER + chunk(b"IDAT", zlib.compress(b"\x00\x10\x76\xfe")) + PNG_END
+EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence"
+REAL_IOS = EVIDENCE / "gui-mcp-live/ios/ios-mcp-after.png"
+REAL_MAC = EVIDENCE / "gui-mcp-live/macos/macos-after.png"
 
 
 @unittest.skipUnless(Path("/usr/bin/sips").is_file(), "requires macOS ImageIO")
 class LiveUIArtifactTests(unittest.TestCase):
-    def test_png_with_valid_header_and_end_without_pixels_is_rejected(self):
+    def test_valid_header_without_pixels_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             image = Path(temp) / "capture.png"
-            image.write_bytes(PNG_COMPLETE)
-            self.assertEqual(validator.screenshot(image)["width"], 1)
-            image.write_bytes(PNG_HEADER + b"not pixels" * 3 + PNG_END)
+            image.write_bytes(png_header(1206, 2622) + b"not pixels" * 8 + PNG_END)
             with self.assertRaisesRegex(ValueError, "PNG pixel decode failed"):
                 validator.screenshot(image)
+
+    def test_tiny_and_one_row_pngs_are_rejected(self):
+        cases = ((1, 1), (8, 8), (1206, 1))
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "capture.png"
+            for width, height in cases:
+                with self.subTest(width=width, height=height):
+                    rows = (b"\0" + bytes([31, 126, 202]) * width) * height
+                    image.write_bytes(png(width, height, rows))
+                    with self.assertRaisesRegex(ValueError, "outside fixture screen bounds"):
+                        validator.screenshot(image)
+
+    def test_blank_line_and_random_noise_at_screen_size_are_rejected(self):
+        width, height = 360, 640
+        blank_row = b"\0" + bytes([8, 181, 239]) * width
+        rng = random.Random(192)
+        line = b"\0" + rng.getrandbits(width * 24).to_bytes(width * 3, "little")
+        cases = ((blank_row * height, "lack distributed detail"),
+                 (blank_row * 100 + line + blank_row * (height - 101), "lack distributed detail"),
+                 (b"".join(b"\0" + rng.getrandbits(width * 24).to_bytes(width * 3, "little") for _ in range(height)), "lack local structure"))
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "capture.png"
+            for rows, reason in cases:
+                with self.subTest(reason=reason):
+                    image.write_bytes(png(width, height, rows))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        validator.screenshot(image)
+
+    def test_real_mobile_and_desktop_pngs_pass(self):
+        ios = validator.screenshot(REAL_IOS)
+        self.assertEqual((ios["width"], ios["height"]), (1206, 2622))
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "macos-1778.png"
+            subprocess.run(["/usr/bin/sips", "-z", "1000", "1778", str(REAL_MAC), "--out", str(path)],
+                           check=True, capture_output=True)
+            result = validator.screenshot(path)
+            self.assertEqual((result["width"], result["height"]), (1778, 1000))
 
     def test_ax_version_requires_exact_value_field(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -46,7 +93,7 @@ class LiveUIArtifactTests(unittest.TestCase):
                 manifest.append({"suggestedHumanReadableName": label + "_0_fixture" + suffix,
                                  "exportedFileName": label + suffix, "isAssociatedWithFailure": False})
                 if suffix == ".png":
-                    (attachments / (label + suffix)).write_bytes(PNG_COMPLETE)
+                    shutil.copyfile(REAL_IOS, attachments / (label + suffix))
             (attachments / "manifest.json").write_text(json.dumps([
                 {"testIdentifier": "KshiftIOSUITests/testLiveMCPGuiWrite()", "attachments": manifest}
             ]))

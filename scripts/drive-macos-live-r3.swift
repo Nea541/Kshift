@@ -1,11 +1,12 @@
 import AppKit
 import ApplicationServices
+import CoreGraphics
 import Foundation
 
 let args = CommandLine.arguments
 guard args.count == 6, let pid = pid_t(args[1]),
-      ["single", "linked"].contains(args[4]), AXIsProcessTrusted() else {
-    fputs("Usage: drive-macos-live-r3 <pid> <task-id> <receipt> <single|linked> <reason>; requires Accessibility permission\n", stderr)
+      ["single", "linked", "stale", "observe"].contains(args[4]), AXIsProcessTrusted() else {
+    fputs("Usage: drive-macos-live-r3 <pid> <task-id> <receipt> <single|linked|stale|observe> <reason>; requires Accessibility permission\n", stderr)
     exit(2)
 }
 let task = args[2]
@@ -36,6 +37,28 @@ func capture(_ phase: String) {
         exit(1)
     }
 }
+func captureWindow(_ phase: String) {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    // The fixture's frontmost layer-zero window is the Plan Depth sheet.
+    guard CGPreflightScreenCaptureAccess(), let window = windows.first(where: {
+        ($0[kCGWindowOwnerPID as String] as? Int) == Int(pid) && ($0[kCGWindowLayer as String] as? Int) == 0
+    }), let id = window[kCGWindowNumber as String] as? Int else {
+        fputs("Cannot locate the fixture sheet for screenshot (requires Screen Recording permission)\n", stderr)
+        exit(1)
+    }
+    let image = URL(fileURLWithPath: receipt).deletingLastPathComponent().appendingPathComponent("macos-r3-\(phase).png")
+    let capture = Process()
+    capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    capture.arguments = ["-x", "-o", "-l", String(id), image.path]
+    do {
+        try capture.run()
+        capture.waitUntilExit()
+    } catch { fputs("Window capture failed: \(error)\n", stderr); exit(1) }
+    guard capture.terminationStatus == 0, FileManager.default.fileExists(atPath: image.path) else {
+        fputs("Window capture returned no image\n", stderr); exit(1)
+    }
+}
+
 func require(_ target: String) -> AXUIElement {
     let deadline = Date().addingTimeInterval(12)
     repeat {
@@ -60,6 +83,11 @@ press("open-plan-depth")
 press("甘特")
 _ = require("plan-depth-prediction-\(task)")
 capture("predictions")
+if mode == "observe" {
+    captureWindow("predictions")
+    exit(0)
+}
+if mode == "linked" { captureWindow("light-before") }
 press("plan-depth-gantt-task-\(task)")
 press("plan-depth-reschedule-\(task)")
 press("plan-depth-shift-one-day")
@@ -86,10 +114,20 @@ while (property(input, "AXValue") as String?) != reason && Date() < inputDeadlin
 guard (property(input, "AXValue") as String?) == reason else {
     capture("failure"); fputs("Reason was not accepted by the fixture GUI\n", stderr); exit(1)
 }
-if mode == "linked" {
+if mode == "linked" || mode == "stale" {
     press("plan-depth-preview-linked")
     _ = require("plan-depth-confirm-linked")
     capture("preview")
+    if mode == "stale" {
+        do { try Data().write(to: URL(fileURLWithPath: receipt + ".ready")) }
+        catch { fputs("Cannot signal stale preview: \(error)\n", stderr); exit(1) }
+        let timeout = Date().addingTimeInterval(40)
+        while !FileManager.default.fileExists(atPath: receipt + ".continue") && Date() < timeout {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        guard FileManager.default.fileExists(atPath: receipt + ".continue") else { exit(1) }
+        NSRunningApplication(processIdentifier: pid)?.activate()
+    } else { captureWindow("light-preview") }
     press("plan-depth-confirm-linked")
 } else {
     press("plan-depth-save-reschedule")
@@ -98,8 +136,9 @@ let deadline = Date().addingTimeInterval(12)
 repeat {
     if FileManager.default.fileExists(atPath: receipt) {
         _ = require("plan-depth-prediction-\(task)")
-        capture("committed")
-        print("macOS R3 committed \(mode) through AX")
+        capture(mode == "stale" ? "conflict" : "committed")
+        if mode == "linked" { captureWindow("light-committed") }
+        print("macOS R3 GUI receipt observed for \(mode)")
         exit(0)
     }
     Thread.sleep(forTimeInterval: 0.2)

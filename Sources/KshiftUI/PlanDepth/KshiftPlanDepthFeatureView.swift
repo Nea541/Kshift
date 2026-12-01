@@ -1133,6 +1133,9 @@ public struct KshiftPlanDepthFeatureView: View {
                                 case .revisionConflict, .versionConflict:
                                     linkedPreview = nil
                                     await model.load()
+                                    #if DEBUG
+                                    model.recordLiveStalePreview(reason: linkedReason, preview: preview, commandID: linkedCommandID)
+                                    #endif
                                 default: break
                                 }
                             }
