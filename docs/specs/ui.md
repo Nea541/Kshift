@@ -24,7 +24,7 @@ description: 定义 Kshift 的平台范围、共享 SwiftUI、Windows gpui 层�
 
 本 Spec 约束平台范围、共享 UI、平台 adapter、Liquid Glass、无障碍、性能、唯一日计划入口和 UI 验收门禁。
 
-任务语义见 [KS-DOMAIN](domain.md)。FFI 边界见 [KS-ARCH](architecture.md)。
+任务语义见 [KS-DOMAIN](domain.md)。GitHub 数据、权限和 freshness 语义见 [KS-INT](integration.md)。FFI 边界见 [KS-ARCH](architecture.md)。
 
 ## 2. 平台矩阵
 
@@ -39,7 +39,7 @@ description: 定义 Kshift 的平台范围、共享 SwiftUI、Windows gpui 层�
 | 业务状态 | Rust client 提供的 immutable snapshot 或 event |
 | 视觉核心 | macOS 和 iOS 使用 Apple 原生 Liquid Glass。Windows 使用高对比内容底板。 |
 
-客户端平台为 macOS、iOS 和 Windows。Web、Android 和外部导入不进入首版。Windows 首版只进入 Preview 通道。
+客户端平台为 macOS、iOS 和 Windows。首版允许 GitHub repository import，但不提供其他外部平台导入或通用 Connector 市场。Web 和 Android 不进入首版。Windows 首版只进入 Preview 通道。
 
 ## 2.1 Windows parity 边界
 

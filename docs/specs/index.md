@@ -3,7 +3,7 @@ slug: /specs
 title: Kshift Active Spec 索引
 type: reference
 status: active
-updated: "2026-11-14"
+updated: "2026-12-01"
 keywords:
   - Active Spec
   - 索引
@@ -15,7 +15,7 @@ description: 列出 Kshift 的领域 Spec、稳定 ID、Owner、路径、生命�
 
 # Kshift Active Spec 索引
 
-> 结论：当前规范按稳定领域拆成 7 篇 Active Spec。Issue 保存决策过程。Git 历史保存旧版规范。ADR 只作为历史来源。
+> 结论：当前规范按稳定领域拆成 8 篇 Active Spec。Issue 保存决策过程。Git 历史保存旧版规范。ADR 只作为历史来源。
 
 ## 1. 规范职责
 
@@ -42,6 +42,7 @@ ADR 不在权威顺序中。ADR 只解释历史原因。
 | `KS-CORE` | [core.md](core.md) | `@wyz541` | `active` | 目标、用户、场景、产品范围、非目标和路线 |
 | `KS-DOMAIN` | [domain.md](domain.md) | `@wyz541` | `active` | 项目、成员、任务、日期、查询、并发历史 |
 | `KS-ARCH` | [architecture.md](architecture.md) | `@wyz541` | `active` | 运行时边界、同步、缓存、协议和数据库架构 |
+| `KS-INT` | [integration.md](integration.md) | `@wyz541` | `active` | GitHub 认证、事实源、仓库映射、同步、权限和读写边界 |
 | `KS-OPS` | [operations.md](operations.md) | `@wyz541` | `active` | 安全、容量、备份、恢复和部署 |
 | `KS-UI` | [ui.md](ui.md) | `@wyz541` | `active` | 平台、共享 UI、Liquid Glass、无障碍和性能 |
 | `KS-RELEASE` | [release.md](release.md) | `@wyz541` | `active` | 质量门禁、Release、签名、provenance 和回滚 |
@@ -129,7 +130,7 @@ Spec 不复制 Discussion 全文。Spec 不保存完整的决策选项。
 
 Issue [#35](https://github.com/wyz541/Kshift/issues/35) 完成物理迁移。
 
-- 6 个领域 Spec 已建立，并和 KS-GOV 一起作为当前入口。
+- Issue #35 当时建立 6 个领域 Spec，并和 KS-GOV 一起作为当前入口；后续新领域按独立 Decision Issue 增加。
 - 总 Spec 的状态改为 `historical`，只保留迁移索引。
 - 10 个 ADR 的规则已有 Active Spec 入口。
 - 合同、Issue Forms、PR template 和追踪表已链接 Active Spec。

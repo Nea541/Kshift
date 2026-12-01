@@ -11,18 +11,18 @@ keywords:
   - 备份
   - 恢复
   - 部署
-description: 定义 Kshift 的内网安全、授权、容量、备份、恢复、迁移和部署规则。
+description: 定义 Kshift 的内网安全、出站集成、授权、容量、备份、恢复、迁移和部署规则。
 ---
 
 # KS-OPS Kshift 运行与运维规范
 
-> 结论：Kshift 只在内网运行。数据库使用最小权限角色。备份使用一致性快照。恢复必须进入临时数据库并检查业务不变量。
+> 结论：Kshift 只在内网提供入站服务；受控 GitHub API 出站访问不等于公网暴露。数据库使用最小权限角色。备份使用一致性快照。恢复必须进入临时数据库并检查业务不变量。
 
 ## 1. 适用范围
 
-本 Spec 约束安全、隐私、授权、容量、备份、恢复、数据库部署和运维入口。
+本 Spec 约束安全、隐私、出站集成、授权、容量、备份、恢复、数据库部署和运维入口。
 
-调用链、缓存和数据库角色实现见 [KS-ARCH](architecture.md)。Release 程序和签名门禁见 [KS-RELEASE](release.md)。
+GitHub 认证、secret 和同步细节见 [KS-INT](integration.md)。调用链、缓存和数据库角色实现见 [KS-ARCH](architecture.md)。Release 程序和签名门禁见 [KS-RELEASE](release.md)。
 
 ## 2. 运行和数据库边界
 
@@ -32,6 +32,7 @@ description: 定义 Kshift 的内网安全、授权、容量、备份、恢复�
 | 数据库位置 | 与 Rust server 同机 |
 | 数据库监听 | loopback 或 Unix socket |
 | Server 监听 | 内网接口 |
+| 外部出站 | 仅 server 访问显式 allowlist 的 GitHub HTTPS API |
 | 备份格式 | `pg_dump --format=custom --no-owner --no-acl` |
 | 恢复格式 | `pg_restore` 到临时数据库 |
 | 初始 RPO | 4 小时 |
@@ -67,6 +68,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-016`：首版受控内网使用本地 bearer token（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-017）。每个用户独立签发由密码学安全随机源生成的高熵 token，不得共享。服务器认证文件只保存 SHA-256 hash 到用户 ID 的映射，不保存原始 token。gRPC 使用 TLS，服务端按用户和项目角色授权；首版不接入 LDAP 或 OIDC/SSO。
 - `SEC-017`：通过受控渠道交付原始 token；启动环境仅作当前启动传递，不是长期凭据库。Unix 认证文件必须由运行服务的账户持有，权限精确为 `0600`，父目录不得允许非授权账户替换文件。部署时核验属主及 mode；当前服务的 group/other 权限位检查不能替代这项核验。
 - `SEC-018`：轮换时为同一用户签发新 token，受控替换 hash 文件并重启服务以重新载入；撤销时删除对应 hash，账号离职时同时停用该用户及其项目访问。泄漏时优先撤销，不等正常轮换。当前实现不热重载；撤销操作必须终止旧凭据已建立的订阅，并验证旧 token 的新请求和重连均被拒绝。不得在回滚中重新启用已泄漏或撤销的 token。
+- `SEC-019`：GitHub API 出站只能由服务端 adapter 向显式 allowlist 的 HTTPS origin 发起，并校验证书、API version 和 repository scope。出站能力不得要求、暗示或授权任何公网入站监听。
 
 ## 5. 并发与容量
 
@@ -110,6 +112,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 ## 7. 关联合同
 
 - [Protocol Contract](../contracts/protocol-v0.1.md)：TLS、认证 metadata、deadline、取消、大小上限和错误映射。
+- [GitHub Integration Contract](../contracts/github-integration-v1.md)：GitHub App/user authorization、secret reference、权限交集和同步状态。
 - [Release Contract](../contracts/release-v0.1.md)：数据库版本、migration digest、备份和恢复证据。
 
 ## 8. 验收入口

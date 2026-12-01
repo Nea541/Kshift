@@ -3,7 +3,7 @@ slug: /contracts
 title: Kshift 合同基线
 type: reference
 status: active
-updated: "2026-11-14"
+updated: "2026-12-01"
 keywords:
   - 合同
   - protobuf
@@ -14,7 +14,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 
 # Kshift 合同基线
 
-> 结论：`kshift.v1` 是 Rust client 和 server 的协议基线。Release JSON Schema 是 manifest 和 fragment 的结构基线。
+> 结论：`kshift.v1` 是 Rust client 和 server 的协议基线。GitHub Integration Contract 定义外部身份、同步和写入兼容边界。Release JSON Schema 是 manifest 和 fragment 的结构基线。
 
 ## 1. 文件
 
@@ -33,6 +33,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | --- | --- |
 | 领域语义 | [KS-DOMAIN](../specs/domain.md) |
 | 协议、同步和 FFI | [KS-ARCH](../specs/architecture.md) |
+| GitHub 集成边界 | [KS-INT](../specs/integration.md) |
 | 安全、容量和恢复 | [KS-OPS](../specs/operations.md) |
 | Release 和质量门禁 | [KS-RELEASE](../specs/release.md) |
 
@@ -41,6 +42,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | 文档 | 内容 |
 | --- | --- |
 | [Protocol Contract](protocol-v0.1.md) | 传输、错误、幂等、快照、事件和 FFI 边界 |
+| [GitHub Integration Contract](github-integration-v1.md) | 外部身份、仓库映射、权限、同步、写入和迁移边界 |
 | [Release Contract](release-v0.1.md) | 发布通道、manifest、Promotion 和回滚 |
 
 ## 4. 状态

@@ -16,13 +16,13 @@ description: 定义 Kshift 的运行时边界、Rust workspace、快照、outbox
 
 # KS-ARCH Kshift 架构与同步规范
 
-> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务和持久化适配。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。
+> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。
 
 ## 1. 适用范围
 
 本 Spec 约束运行时边界、Rust crate 责任、协议传输、数据库访问边界、快照、事件流、缓存和兼容性。
 
-安全边界、部署和容量限制见 [KS-OPS](operations.md)。Release JSON Schema 兼容规则见 [KS-RELEASE](release.md)。
+GitHub 认证、事实源、同步和权限语义见 [KS-INT](integration.md)。安全边界、部署和容量限制见 [KS-OPS](operations.md)。Release JSON Schema 兼容规则见 [KS-RELEASE](release.md)。
 
 ## 2. 调用链
 
@@ -37,6 +37,7 @@ flowchart LR
   SV -->|"sqlx transaction"| DB[("PostgreSQL 18")]
   DB -->|"change_event"| SV
   SV -->|"snapshot / stream"| CL
+  SV -->|"outbound HTTPS"| GH["GitHub API"]
 ```
 
 - `ARC-001`：所有 UI host 只调用 `kshift-ffi`。
@@ -71,6 +72,10 @@ flowchart LR
 - `ARC-015`：Core API 先作为 `kshift-server` 内的 shell 无关应用服务模块；是否需要独立 crate 由后续评审决定。现有 `kshift-core` 继续承载 R3 共享投影和内存参考 store，不得成为生产写入路径，也不得被提升为第二套业务内核。
 - `ARC-016`：MCP 必须保持只读（包括 v0.3.0）。不得注册写入或待提交提案工具，不得通过读工具产生业务写入。未来如开放写入工作流，只允许 S3 边界：MCP 可经共享 client 请求只读预览或生成待确认命令，不持有提交权限；只有经授权的 GUI 会话在用户查看差异并显式确认后才能提交。Core 必须在提交时重新鉴权并校验 revision、实体版本和命令内容；提案 ID 或客户端自报确认不是授权。启用前必须另建 Research，批准并合并 Spec 与人工确认、权限隔离、幂等、失效和审计合同。
 - `ARC-017`：MCP 默认输出必须是紧凑摘要或分页结果，不得返回完整 project snapshot。列表、搜索和导图节点必须有明确上限。
+
+### 2.2 GitHub 外部适配器
+
+- `ARC-018`：GitHub API 调用和 GitHub 凭据只能存在于 `kshift-server` 的 outbound integration adapter。该 adapter 必须通过 Core API 执行授权、同步写入和审计；UI host 只消费 `kshift-ffi` projection，不得直接持有 GitHub client。
 
 ## 3. Rust workspace
 
@@ -170,6 +175,7 @@ sequenceDiagram
 | 合同 | 文件 | 版本 |
 | --- | --- | --- |
 | gRPC/protobuf | [`kshift.proto`](../../proto/kshift/v1/kshift.proto) | `kshift.v1` |
+| GitHub integration | [GitHub Integration Contract](../contracts/github-integration-v1.md) | `1.0` |
 
 - `CTR-001`：protobuf package 必须是 `kshift.v1`。
 - `CTR-002`：删除字段时，必须保留 field number 和 field name。
@@ -181,7 +187,7 @@ sequenceDiagram
 - `CTR-010`：单个 event 上限为 256 KiB。
 - `CTR-011`：附件缓存单项上限为 256 MiB。
 
-详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)。
+详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md) 和 [GitHub Integration Contract](../contracts/github-integration-v1.md)。
 
 ## 8. 验收入口
 
