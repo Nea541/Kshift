@@ -3,7 +3,7 @@ slug: /specs/operations
 title: KS-OPS Kshift 运行与运维规范
 type: standard
 status: active
-updated: "2026-11-14"
+updated: "2026-12-01"
 owner: "@wyz541"
 keywords:
   - 安全
@@ -64,6 +64,9 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-013`：Server 必须拒绝客户端提供的 role 或 permission。
 - `SEC-014`：日志必须使用 request、project、client 和 command 标识。
 - `SEC-015`：日志禁止记录 token、数据库密码、完整敏感请求体和附件内容。
+- `SEC-016`：首版受控内网使用本地 bearer token（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-017）。每个用户独立签发由密码学安全随机源生成的高熵 token，不得共享。服务器认证文件只保存 SHA-256 hash 到用户 ID 的映射，不保存原始 token。gRPC 使用 TLS，服务端按用户和项目角色授权；首版不接入 LDAP 或 OIDC/SSO。
+- `SEC-017`：通过受控渠道交付原始 token；启动环境仅作当前启动传递，不是长期凭据库。Unix 认证文件必须由运行服务的账户持有，权限精确为 `0600`，父目录不得允许非授权账户替换文件。部署时核验属主及 mode；当前服务的 group/other 权限位检查不能替代这项核验。
+- `SEC-018`：轮换时为同一用户签发新 token，受控替换 hash 文件并重启服务以重新载入；撤销时删除对应 hash，账号离职时同时停用该用户及其项目访问。泄漏时优先撤销，不等正常轮换。当前实现不热重载；撤销操作必须终止旧凭据已建立的订阅，并验证旧 token 的新请求和重连均被拒绝。不得在回滚中重新启用已泄漏或撤销的 token。
 
 ## 5. 并发与容量
 
@@ -102,7 +105,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `BKP-012`：每月执行一次恢复演练。
 - `BKP-013`：Stable Release 必须保留恢复证据。
 - `BKP-014`：初始 RPO 和 RTO 均为 4 小时。
-- `BKP-015`：备份 provider 状态为 `pending`。
+- `BKP-015`：离机加密备份 provider 仍为 `pending`。备份与恢复负责人 `@wyz541` 须在 **2026-12-18** 前复核并记录 provider 决策（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-025；交付 [#182](https://github.com/wyz541/Kshift/issues/182)）。在此之前每 4 小时保留本机加密备份作为临时兜底；本机副本或本机恢复不能证明离机存储、月度恢复演练或灾难 RPO/RTO 达标，也不豁免 `BKP-007`、`BKP-012`。
 
 ## 7. 关联合同
 

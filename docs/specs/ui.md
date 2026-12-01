@@ -148,7 +148,7 @@ flowchart TB
 - `QA-UI-005`：Reduce Transparency、Increase Contrast 和 Reduce Motion 检查通过。
 - `QA-UI-006`：自动无障碍审计、触控目标和系统文字大小测试通过。
 - `QA-UI-007`：iOS 滚动、拖拽和 Sheet 切换有 XCUITest 性能读数。
-- `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。Windows 不得进入 Stable，直到 Release 门禁和签名决策完成。
+- `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。通过 UI 门禁不等于获得 Stable 签名或分发批准；发布范围由 [KS-RELEASE `REL-011`](release.md#4-单一写入者和-promote) 定义。
 
 ## 7.1 人员排期工作区
 

@@ -226,6 +226,33 @@ test('repository policy permits ad-hoc macOS without notarization', () => {
   assert.ok(policy.stable_signing_global.includes('ad-hoc'))
 })
 
+test('Stable policy and contract exclude Windows even when an asset is marked signed', () => {
+  const root = tempRoot()
+  const manifestPath = completeCandidate(root, approvedPolicy(root), 'ad-hoc')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const policy = JSON.parse(readFileSync(join(REPO, 'release/policy.json'), 'utf8'))
+  assert.deepEqual(policy.stable_required_platforms, ['server', 'macos', 'source'])
+  assert.ok(!Object.hasOwn(policy.stable_signing, 'windows'))
+
+  manifest.gates = Object.entries(policy.stable_required_gates).flatMap(([platform, gates]) =>
+    gates.map((name) => ({ name: `${platform}:${name}`, status: 'passed', evidence: 'test fixture' })),
+  )
+  writeJson(manifestPath, manifest)
+  run(['validate', '--manifest', manifestPath, '--mode', 'stable'])
+
+  manifest.assets.push({
+    ...manifest.assets.find((asset) => asset.platform === 'macos'),
+    name: 'kshift-0.1.0-windows.exe',
+    platform: 'windows',
+    architecture: 'x86_64',
+    signing_status: 'signed',
+    sha256: 'f'.repeat(64),
+  })
+  writeJson(manifestPath, manifest)
+  const result = run(['validate', '--manifest', manifestPath, '--mode', 'stable'], 2)
+  assert.match(result.stderr, /manifest\.assets\[\d+\]\.platform is invalid/)
+})
+
 test('builds a contract-v1 fragment with byte count and SHA-256', () => {
   const root = tempRoot()
   fragment(root, 'macos', { role: 'application', signingStatus: 'signed' })

@@ -87,7 +87,7 @@ printf '%s\n' '{"id":"11111111-1111-4111-8111-111111111111","display_name":"Kshi
   | cargo run -p kshift-server -- bootstrap-user
 ```
 
-5. 从 stdin 计算 bearer token 的 SHA-256。
+5. 为每个用户签发独立的密码学安全随机 token，从 stdin 计算 SHA-256。以下占位值仅作演示，不得把真实 token 写进命令历史。
 
 ```sh
 printf '%s\n' 'replace-with-a-random-token' \
@@ -107,7 +107,7 @@ printf '%s\n' 'replace-with-a-random-token' \
 }
 ```
 
-7. 限制 auth 文件权限。
+7. 让运行 server 的账户持有 auth 文件，并限制权限为 `0600`。核验属主和父目录写权限；轮换或撤销时替换 hash 文件并重启服务，详见 [KS-OPS](docs/specs/operations.md#4-安全与隐私)。
 
 ```sh
 chmod 600 /absolute/path/to/kshift-auth.json
@@ -347,15 +347,17 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 
 ## 当前限制
 
-- 身份认证数据源尚未最终确认。R1 使用可控 bearer token hash。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
+- 首版仅在受控内网使用本地 bearer token/hash、TLS 和服务端角色授权，不接入 LDAP 或 SSO。凭据轮换和撤销演练见 [#206](https://github.com/wyz541/Kshift/issues/206)。
 - 客户端仍需要通过启动环境配置 endpoint、CA 和 token。应用内登录和连接配置尚未实现。
 - UI 已通过 `kshift-ffi` 读取真实 gRPC/PostgreSQL server 数据。
 - iOS 没有 Apple Developer Program 分发环境，只做内部测试；iOS 不进入 Stable 资产。
-- Release 仓库、通道和审批人尚未确认。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
-- 业务成功指标尚未确认。状态：待 [#173](https://github.com/wyz541/Kshift/issues/173) 收敛。
+- `wyz541/Kshift` 是唯一发布权威仓库。对外仅 Preview 和 Stable；修复发新的 Stable patch，不启用独立 Hotfix 通道。
+- 新的 Promote 必须由一名独立 reviewer 批准，禁止自审及管理员直接绕过；环境配置和演练尚未完成，见 [#183](https://github.com/wyz541/Kshift/issues/183)。
+- 首轮试用不定量化业务阈值；发布按工程门禁，试用按 [P0 用户场景](docs/specs/core.md#31-p0-用户场景) 复盘。
+- 离机加密备份存储仍待决定（截止 **2026-12-18**，见 [#182](https://github.com/wyz541/Kshift/issues/182)）；本机加密备份只是暂行兜底，不算离机合规。
 - PostgreSQL 高可用集群不在首版范围。
 - `v0.2.0` Stable 已完成 candidate、Draft、`verify-draft`、same-Draft Promote、latest manifest、本机替换和 macOS 更新检查验证。
-- Stable policy 已批准 server、macOS、source；iOS 仅内部测试，不要求 TestFlight 或 distribution signature。
+- Stable policy 已批准 server、macOS、source；Windows 仅 Preview，未批准 Stable 签名或分发。
 
 ## 安全边界
 
@@ -363,7 +365,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 - 客户端 token 只放在 gRPC `authorization: Bearer ...` metadata。
 - server 日志不记录 token、数据库 URL、密码或完整 command body。
 - auth 文件保存 token hash，不保存 raw token。
-- auth 文件必须为 `0600`。
+- auth 文件须由服务账户持有，权限为 `0600`；父目录禁止非授权账户替换该文件。
 - server 默认拒绝无 TLS 启动。
 - FFI 释放后的 handle 返回明确错误。
 - FFI 不向 Swift 暴露 protobuf、tonic 或 SQLx 类型。
