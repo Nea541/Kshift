@@ -50,6 +50,10 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "forbidden dependencies"):
             self.validate_fixture("direct-cargo-client")
 
+    def test_workspace_client_dependency_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "forbidden dependencies"):
+            self.validate_fixture("workspace-client-dependency")
+
     def test_missing_dependency_policy_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "dependency policy forbidden_rust_modules is required"):
             self.validate_fixture("missing-dependency-policy")
@@ -61,6 +65,10 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
     def test_replaced_core_policy_token_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "missing required tokens"):
             self.validate_fixture("replaced-core-policy-token")
+
+    def test_missing_import_core_token_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing required tokens"):
+            self.validate_fixture("missing-import-core-token")
 
     def test_exposure_mapping_mismatch_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "not UI active/derived"):
@@ -75,6 +83,12 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
             MODULE.validate_adapter_semantics(
                 "swiftui.task.update.move",
                 [{"marker": "case let .update(value):"}],
+            )
+
+    def test_write_mapping_requires_shared_and_ffi_adapter_sources(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing adapter sources"):
+            MODULE.validate_write_adapter_sources(
+                [{"source": "crates/kshift-ffi/src/command.rs"}]
             )
 
     def test_unmapped_swiftui_command_fails(self) -> None:

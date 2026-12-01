@@ -106,6 +106,10 @@
         {
           "source": "crates/kshift-contract/src/plan_depth.rs",
           "marker": "PlanCommand::Rollback"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "plan_depth_command_from_json"
         }
       ]
     },
@@ -136,6 +140,10 @@
         {
           "source": "crates/kshift-contract/src/plan_depth.rs",
           "marker": "PlanCommand::RescheduleTask"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "plan_depth_command_from_json"
         }
       ]
     },
@@ -156,6 +164,10 @@
         {
           "source": "crates/kshift-contract/src/plan_depth.rs",
           "marker": "PlanCommand::SetTaskStatus"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "plan_depth_command_from_json"
         }
       ]
     },
@@ -365,6 +377,10 @@
       ],
       "adapter_evidence": [
         {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .update(value):"
+        },
+        {
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"
         }
@@ -380,6 +396,10 @@
         "TaskDraft::reassignment_command_json"
       ],
       "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .reassign(task, assigneeIDs):"
+        },
         {
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"

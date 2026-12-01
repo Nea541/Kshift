@@ -20,11 +20,13 @@ MAPPING_RE = re.compile(r"\b(?:swiftui|windows)\.[a-z0-9_.-]+\b")
 EXCEPTION_RE = re.compile(r"\bui\.[a-z0-9_.-]+\b")
 SHA256_RE = re.compile(r"\b[0-9a-f]{64}\b")
 EVIDENCE_ROWS = (
+    ("R0", ("check-r0.sh",)),
     ("capability catalog", ("check_capability_catalog.py",)),
     ("UI boundary", ("check-platform-boundaries.sh", "check_ui_capability_boundaries.py")),
     ("cross-adapter", ("cross-adapter", "跨适配器")),
     ("CLI contract", ("cli contract", "cli adapter contract", "cli 契约")),
 )
+NEGATIVE_RESULT_RE = re.compile(r"(\bnot\s+pass\b|\bfail(?:ed)?\b|未通过|失败)", re.IGNORECASE)
 
 
 class ValidationError(ValueError):
@@ -80,8 +82,12 @@ def _evidence_rows(section: str) -> list[tuple[str, str, str]]:
 
 
 def _acceptable_result(result: str) -> bool:
-    if "PASS" in result.upper() or "通过" in result:
-        return True
+    if NEGATIVE_RESULT_RE.search(result):
+        return False
+    for segment in re.split(r"[;；]", result):
+        normalized = re.sub(r"^[\s*`_#>~✅✓-]+", "", segment).lower()
+        if normalized.startswith("pass") or normalized.startswith("通过"):
+            return True
     return _is_not_applicable_with_reason(result)
 
 
@@ -151,8 +157,8 @@ def validate_body(root: Path, body: str) -> None:
 
     if not _is_not_applicable_with_reason(adapter_value):
         _require(
-            len(adapter_value) >= 12 and ("PASS" in adapter_value or "通过" in adapter_value),
-            "cross-adapter evidence must include actual PASS/通过 results, or '不适用；原因'",
+            _acceptable_result(adapter_value),
+            "cross-adapter evidence must start with PASS/通过 after an explicit separator, or use '不适用；原因'",
         )
 
     if not _is_not_applicable_with_reason(mapping_value):

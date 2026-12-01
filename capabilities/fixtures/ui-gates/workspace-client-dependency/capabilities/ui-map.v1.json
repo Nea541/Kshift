@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-01",
+  "platforms": [
+    {
+      "id": "shared-swiftui",
+      "targets": [
+        "macOS",
+        "iOS"
+      ],
+      "roots": [
+        "Sources/KshiftUI"
+      ],
+      "forbidden_swift_imports": [
+        "GRPC",
+        "KshiftClient",
+        "NIO",
+        "PostgresNIO",
+        "SQLKit"
+      ],
+      "forbidden_swift_source_patterns": [
+        "URLRequest",
+        "URLSession",
+        "URLSession.shared",
+        "import KshiftClient"
+      ],
+      "forbidden_rust_modules": [],
+      "forbidden_rust_source_patterns": [],
+      "forbidden_cargo_dependencies": []
+    },
+    {
+      "id": "windows-gpui",
+      "targets": [
+        "Windows"
+      ],
+      "roots": [
+        "crates/kshift-windows-gpui"
+      ],
+      "forbidden_swift_imports": [],
+      "forbidden_swift_source_patterns": [],
+      "forbidden_rust_modules": [
+        "kshift_client",
+        "postgres",
+        "sqlx",
+        "tokio_postgres",
+        "tonic"
+      ],
+      "forbidden_rust_source_patterns": [
+        "http://",
+        "https://",
+        "postgres://"
+      ],
+      "forbidden_cargo_dependencies": [
+        "kshift-client",
+        "postgres",
+        "sqlx",
+        "tokio-postgres",
+        "tonic"
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "windows.test",
+      "platform": "windows-gpui",
+      "capability": "task.update",
+      "surface": "test surface",
+      "source": "crates/kshift-windows-gpui/src/main.rs",
+      "markers": [
+        "execute_command_json"
+      ]
+    },
+    {
+      "id": "shared.test",
+      "platform": "shared-swiftui",
+      "capability": "task.update",
+      "surface": "test surface",
+      "source": "Sources/KshiftUI/AppModel.swift",
+      "markers": [
+        "run()"
+      ]
+    }
+  ]
+}

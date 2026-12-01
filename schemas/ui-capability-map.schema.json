@@ -86,7 +86,13 @@
             "properties": {
               "targets": {"const": ["macOS", "iOS"]},
               "forbidden_swift_imports": {
-                "allOf": [{"contains": {"const": "KshiftClient"}}]
+                "allOf": [
+                  {"contains": {"const": "KshiftClient"}},
+                  {"contains": {"const": "PostgresNIO"}},
+                  {"contains": {"const": "SQLKit"}},
+                  {"contains": {"const": "GRPC"}},
+                  {"contains": {"const": "NIO"}}
+                ]
               },
               "forbidden_swift_source_patterns": {
                 "allOf": [
@@ -107,7 +113,9 @@
                 "allOf": [
                   {"contains": {"const": "kshift_client"}},
                   {"contains": {"const": "tonic"}},
-                  {"contains": {"const": "sqlx"}}
+                  {"contains": {"const": "sqlx"}},
+                  {"contains": {"const": "postgres"}},
+                  {"contains": {"const": "tokio_postgres"}}
                 ]
               },
               "forbidden_rust_source_patterns": {
@@ -121,7 +129,9 @@
                 "allOf": [
                   {"contains": {"const": "kshift-client"}},
                   {"contains": {"const": "tonic"}},
-                  {"contains": {"const": "sqlx"}}
+                  {"contains": {"const": "sqlx"}},
+                  {"contains": {"const": "postgres"}},
+                  {"contains": {"const": "tokio-postgres"}}
                 ]
               }
             }

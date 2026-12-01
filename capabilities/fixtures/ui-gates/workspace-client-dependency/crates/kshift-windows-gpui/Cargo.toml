@@ -1,0 +1,6 @@
+[package]
+name = "ui-test"
+version = "0.1.0"
+
+[dependencies]
+kshift-client.workspace = true

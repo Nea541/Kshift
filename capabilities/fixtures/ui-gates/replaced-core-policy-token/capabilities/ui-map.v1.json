@@ -12,7 +12,11 @@
         "Sources/KshiftUI"
       ],
       "forbidden_swift_imports": [
-        "KshiftClient"
+        "GRPC",
+        "KshiftClient",
+        "NIO",
+        "PostgresNIO",
+        "SQLKit"
       ],
       "forbidden_rust_modules": [],
       "forbidden_rust_source_patterns": [],
@@ -34,8 +38,10 @@
       "forbidden_swift_source_patterns": [],
       "forbidden_rust_modules": [
         "kshift_client",
-        "tonic",
-        "sqlx"
+        "postgres",
+        "sqlx",
+        "tokio_postgres",
+        "tonic"
       ],
       "forbidden_rust_source_patterns": [
         "http://",
@@ -44,8 +50,10 @@
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client",
-        "tonic",
-        "sqlx"
+        "postgres",
+        "sqlx",
+        "tokio-postgres",
+        "tonic"
       ]
     }
   ],

@@ -87,7 +87,7 @@ flowchart TB
 - `UI-CAP-010`：UI mapping 与 catalog 必须双向一致；UI-active capability 缺 mapping，或 mapping 指向非 UI-active capability，均必须失败。
 - `UI-CAP-011`：每个 platform 必须声明非空适用 import/source/module/Cargo 依赖策略，并保留固定核心 token；SwiftUI `TaskCommand` / `CommandEnvelope` 的真实 command call site 必须映射，未登记 command 必须失败。
 - `UI-CAP-012`：Windows mapping 的 source 必须在 `crates/kshift-windows-gpui/**` 且 marker 指向实际 gpui 调用点，不得只映射 `kshift-windows` 中的 helper。
-- `UI-CAP-013`：写能力 mapping 必须用 `adapter_evidence` 固定 shared client 与 `kshift-ffi` 的实际 command 编码位置，防止只登记 UI action 而没有可执行 adapter 路径。
+- `UI-CAP-013`：写能力 mapping 必须用 `adapter_evidence` 同时固定 shared Swift client (`Sources/KshiftCore/RustClient.swift`) 与 `crates/kshift-ffi/src/command.rs`；Rust `kshift-client` crate 不得被 SwiftUI 直接依赖。
 - `UI-CAP-014`：move/reassign 等 Swift presentation command 必须分别匹配 RustClient 的对应 adapter branch，不能复用一个泛化的 `update` marker。
 
 ## 4. 唯一日计划 UI

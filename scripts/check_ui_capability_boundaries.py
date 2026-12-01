@@ -11,6 +11,11 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 fallback for local developer shells.
+    import tomli as tomllib  # type: ignore[no-redef]
+
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = Path("capabilities/catalog.v1.json")
 UI_MAP_PATH = Path("capabilities/ui-map.v1.json")
@@ -30,13 +35,31 @@ REQUIRED_DEPENDENCY_POLICIES = (
 )
 REQUIRED_POLICY_TOKENS = {
     "shared-swiftui": {
-        "forbidden_swift_imports": {"KshiftClient"},
+        "forbidden_swift_imports": {
+            "KshiftClient",
+            "PostgresNIO",
+            "SQLKit",
+            "GRPC",
+            "NIO",
+        },
         "forbidden_swift_source_patterns": {"URLSession", "URLRequest", "import KshiftClient"},
     },
     "windows-gpui": {
-        "forbidden_rust_modules": {"kshift_client", "tonic", "sqlx"},
+        "forbidden_rust_modules": {
+            "kshift_client",
+            "tonic",
+            "sqlx",
+            "postgres",
+            "tokio_postgres",
+        },
         "forbidden_rust_source_patterns": {"http://", "https://", "postgres://"},
-        "forbidden_cargo_dependencies": {"kshift-client", "tonic", "sqlx"},
+        "forbidden_cargo_dependencies": {
+            "kshift-client",
+            "tonic",
+            "sqlx",
+            "postgres",
+            "tokio-postgres",
+        },
     },
 }
 SWIFT_COMMAND_PATTERNS = {
@@ -89,6 +112,10 @@ ADAPTER_BRANCH_MARKERS = {
         "case let .move(value):",
         "case let .reassign(task, assigneeIDs):",
     },
+}
+WRITE_ADAPTER_REQUIRED_SOURCES = {
+    "Sources/KshiftCore/RustClient.swift",
+    "crates/kshift-ffi/src/command.rs",
 }
 
 
@@ -144,26 +171,25 @@ def _iter_files(root: Path, suffixes: set[str]) -> Iterable[Path]:
 
 def _cargo_dependency_names(path: Path) -> set[str]:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as error:
-        raise ValidationError(f"cannot read {path}: {error}") from error
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise ValidationError(f"cannot parse {path}: {error}") from error
     names: set[str] = set()
-    section = ""
-    dependency_pattern = re.compile(r"^([A-Za-z0-9_-]+)\s*=")
-    for raw_line in lines:
-        line = raw_line.split("#", 1)[0].strip()
-        if line.startswith("[") and line.endswith("]"):
-            section = line.strip("[]").strip()
-            for marker in ("dependencies.", "dev-dependencies.", "build-dependencies."):
-                if marker in section:
-                    names.add(section.rsplit(".", 1)[-1])
-                    break
+
+    def collect(table: Any) -> None:
+        if isinstance(table, dict):
+            names.update(str(key) for key in table)
+
+    for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+        collect(document.get(key))
+    workspace = document.get("workspace")
+    if isinstance(workspace, dict):
+        collect(workspace.get("dependencies"))
+    for target in (document.get("target") or {}).values():
+        if not isinstance(target, dict):
             continue
-        if not section.endswith("dependencies"):
-            continue
-        match = dependency_pattern.match(line)
-        if match:
-            names.add(match.group(1))
+        for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+            collect(target.get(key))
     return names
 
 
@@ -283,6 +309,19 @@ def validate_adapter_semantics(mapping_id: str, adapter_evidence: list[dict[str,
     )
 
 
+def validate_write_adapter_sources(adapter_evidence: list[dict[str, Any]]) -> None:
+    present_sources = {
+        evidence.get("source")
+        for evidence in adapter_evidence
+        if isinstance(evidence, dict)
+    }
+    missing = sorted(WRITE_ADAPTER_REQUIRED_SOURCES - present_sources)
+    _require(
+        not missing,
+        f"write capability mapping is missing adapter sources {missing}",
+    )
+
+
 def validate_mappings(
     root: Path,
     catalog: dict[str, Any],
@@ -357,6 +396,7 @@ def validate_mappings(
                 bool(adapter_evidence),
                 f"{mapping_id}: write capability mapping needs adapter_evidence",
             )
+            validate_write_adapter_sources(adapter_evidence)
         for index, evidence in enumerate(adapter_evidence):
             _require(isinstance(evidence, dict), f"{mapping_id}: adapter_evidence[{index}] must be an object")
             evidence_source = _resolve_inside(

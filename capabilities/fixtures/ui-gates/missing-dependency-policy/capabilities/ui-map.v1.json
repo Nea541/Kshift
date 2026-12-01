@@ -12,7 +12,11 @@
         "Sources/KshiftUI"
       ],
       "forbidden_swift_imports": [
-        "KshiftClient"
+        "GRPC",
+        "KshiftClient",
+        "NIO",
+        "PostgresNIO",
+        "SQLKit"
       ],
       "forbidden_swift_source_patterns": [
         "URLRequest",
@@ -40,7 +44,9 @@
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client",
+        "postgres",
         "sqlx",
+        "tokio-postgres",
         "tonic"
       ]
     }

@@ -39,6 +39,7 @@ Part of #219
 
 | 检查 | 结果 |
 | --- | --- |
+| R0 | `./scripts/check-r0.sh` | PASS |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS |
 | UI boundary | `./scripts/check-platform-boundaries.sh` | PASS |
 | Cross-adapter | `cargo test --locked --workspace` | PASS |
@@ -65,12 +66,38 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "UI boundary row"):
             self.validate(body)
 
+    def test_missing_r0_row_fails(self) -> None:
+        body = valid_body().replace(
+            "| R0 | `./scripts/check-r0.sh` | PASS |\n",
+            "",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "R0 row"):
+            self.validate(body)
+
     def test_non_deterministic_evidence_result_fails(self) -> None:
         body = valid_body().replace(
             "| Cross-adapter | `cargo test --locked --workspace` | PASS |",
             "| Cross-adapter | `cargo test --locked --workspace` | 已检查 |",
         )
         with self.assertRaisesRegex(MODULE.ValidationError, "must be PASS/通过"):
+            self.validate(body)
+
+    def test_negative_evidence_results_fail(self) -> None:
+        for negative in ("NOT PASS", "FAIL", "FAILED", "未通过", "失败"):
+            with self.subTest(negative=negative):
+                body = valid_body().replace(
+                    "| Cross-adapter | `cargo test --locked --workspace` | PASS |",
+                    f"| Cross-adapter | `cargo test --locked --workspace` | {negative} |",
+                )
+                with self.assertRaisesRegex(MODULE.ValidationError, "must be PASS/通过"):
+                    self.validate(body)
+
+    def test_negative_cross_adapter_field_fails(self) -> None:
+        body = valid_body().replace(
+            "- 跨适配器测试：PASS；client、FFI、UI mapping tests",
+            "- 跨适配器测试：NOT PASS；client、FFI、UI mapping tests",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "cross-adapter evidence"):
             self.validate(body)
 
     def test_not_applicable_result_without_reason_fails(self) -> None:
