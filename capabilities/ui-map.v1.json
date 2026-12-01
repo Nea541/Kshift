@@ -25,10 +25,12 @@
         "SwiftProtobuf"
       ],
       "forbidden_swift_source_patterns": [
-        "URLSession",
+        "KSHIFT_DATABASE_URL",
+        "URLRequest",
         "URLRequest(",
-        "postgres://",
-        "KSHIFT_DATABASE_URL"
+        "URLSession",
+        "import KshiftClient",
+        "postgres://"
       ],
       "forbidden_rust_modules": [],
       "forbidden_rust_source_patterns": [],
@@ -55,9 +57,11 @@
         "tokio_postgres"
       ],
       "forbidden_rust_source_patterns": [
-        "postgres://",
         "KSHIFT_DATABASE_URL",
-        "execute_plan_depth_command"
+        "execute_plan_depth_command",
+        "http://",
+        "https://",
+        "postgres://"
       ],
       "forbidden_cargo_dependencies": [
         "kshift-client",
@@ -308,7 +312,11 @@
       "adapter_evidence": [
         {
           "source": "Sources/KshiftCore/RustClient.swift",
-          "marker": "case let .update(value):"
+          "marker": "case let .move(value):"
+        },
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .reassign(task, assigneeIDs):"
         },
         {
           "source": "crates/kshift-ffi/src/command.rs",

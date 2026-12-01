@@ -34,7 +34,9 @@
         "targets",
         "roots",
         "forbidden_swift_imports",
+        "forbidden_swift_source_patterns",
         "forbidden_rust_modules",
+        "forbidden_rust_source_patterns",
         "forbidden_cargo_dependencies"
       ],
       "properties": {
@@ -80,11 +82,50 @@
       "allOf": [
         {
           "if": {"properties": {"id": {"const": "shared-swiftui"}}, "required": ["id"]},
-          "then": {"properties": {"targets": {"const": ["macOS", "iOS"]}}}
+          "then": {
+            "properties": {
+              "targets": {"const": ["macOS", "iOS"]},
+              "forbidden_swift_imports": {
+                "allOf": [{"contains": {"const": "KshiftClient"}}]
+              },
+              "forbidden_swift_source_patterns": {
+                "allOf": [
+                  {"contains": {"const": "URLSession"}},
+                  {"contains": {"const": "URLRequest"}},
+                  {"contains": {"const": "import KshiftClient"}}
+                ]
+              }
+            }
+          }
         },
         {
           "if": {"properties": {"id": {"const": "windows-gpui"}}, "required": ["id"]},
-          "then": {"properties": {"targets": {"const": ["Windows"]}}}
+          "then": {
+            "properties": {
+              "targets": {"const": ["Windows"]},
+              "forbidden_rust_modules": {
+                "allOf": [
+                  {"contains": {"const": "kshift_client"}},
+                  {"contains": {"const": "tonic"}},
+                  {"contains": {"const": "sqlx"}}
+                ]
+              },
+              "forbidden_rust_source_patterns": {
+                "allOf": [
+                  {"contains": {"const": "http://"}},
+                  {"contains": {"const": "https://"}},
+                  {"contains": {"const": "postgres://"}}
+                ]
+              },
+              "forbidden_cargo_dependencies": {
+                "allOf": [
+                  {"contains": {"const": "kshift-client"}},
+                  {"contains": {"const": "tonic"}},
+                  {"contains": {"const": "sqlx"}}
+                ]
+              }
+            }
+          }
         }
       ]
     },

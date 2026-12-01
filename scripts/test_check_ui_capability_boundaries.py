@@ -54,6 +54,14 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "dependency policy forbidden_rust_modules is required"):
             self.validate_fixture("missing-dependency-policy")
 
+    def test_missing_source_pattern_policy_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "dependency policy forbidden_swift_source_patterns is required"):
+            self.validate_fixture("missing-source-pattern-policy")
+
+    def test_replaced_core_policy_token_fails(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing required tokens"):
+            self.validate_fixture("replaced-core-policy-token")
+
     def test_exposure_mapping_mismatch_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "not UI active/derived"):
             self.validate_fixture("exposure-mismatch")
@@ -61,6 +69,13 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
     def test_ui_active_capability_without_mapping_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "UI-active capabilities need mappings"):
             self.validate_fixture("ui-active-unmapped")
+
+    def test_move_mapping_rejects_update_adapter_branch(self) -> None:
+        with self.assertRaisesRegex(MODULE.ValidationError, "required branch markers"):
+            MODULE.validate_adapter_semantics(
+                "swiftui.task.update.move",
+                [{"marker": "case let .update(value):"}],
+            )
 
     def test_unmapped_swiftui_command_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "unmapped SwiftUI command"):

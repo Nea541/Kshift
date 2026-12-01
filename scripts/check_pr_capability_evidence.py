@@ -19,6 +19,12 @@ CAPABILITY_RE = re.compile(r"\b[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\b")
 MAPPING_RE = re.compile(r"\b(?:swiftui|windows)\.[a-z0-9_.-]+\b")
 EXCEPTION_RE = re.compile(r"\bui\.[a-z0-9_.-]+\b")
 SHA256_RE = re.compile(r"\b[0-9a-f]{64}\b")
+EVIDENCE_ROWS = (
+    ("capability catalog", ("check_capability_catalog.py",)),
+    ("UI boundary", ("check-platform-boundaries.sh", "check_ui_capability_boundaries.py")),
+    ("cross-adapter", ("cross-adapter", "跨适配器")),
+    ("CLI contract", ("cli contract", "cli adapter contract", "cli 契约")),
+)
 
 
 class ValidationError(ValueError):
@@ -58,12 +64,53 @@ def _extract_unique(pattern: re.Pattern[str], value: str) -> set[str]:
     return {match.rstrip(".,;，。；") for match in pattern.findall(value)}
 
 
+def _evidence_rows(section: str) -> list[tuple[str, str, str]]:
+    rows: list[tuple[str, str, str]] = []
+    for raw_line in section.splitlines():
+        line = raw_line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        if cells[0] in {"检查", "Check"} or set(cells[0]) <= {"-", ":", " "}:
+            continue
+        rows.append((cells[0], cells[1], cells[2]))
+    return rows
+
+
+def _acceptable_result(result: str) -> bool:
+    if "PASS" in result.upper() or "通过" in result:
+        return True
+    return _is_not_applicable_with_reason(result)
+
+
+def _validate_evidence_table(body: str) -> None:
+    start = body.index("## 验收证据")
+    next_heading = body.find("\n## ", start + len("## 验收证据"))
+    section = body[start : next_heading if next_heading >= 0 else len(body)]
+    rows = _evidence_rows(section)
+    _require(bool(rows), "验收证据 must contain a Markdown result table")
+    for label, check_tokens in EVIDENCE_ROWS:
+        matches = [
+            result
+            for check, source, result in rows
+            if any(token in f"{check} {source}".lower() for token in check_tokens)
+        ]
+        _require(bool(matches), f"验收证据 is missing the {label} row")
+        _require(
+            all(_acceptable_result(result) for result in matches),
+            f"验收证据 {label} row must be PASS/通过 or 不适用 with a reason",
+        )
+
+
 def validate_body(root: Path, body: str) -> None:
     root = root.resolve()
     _require(bool(body.strip()), "PR body is empty")
     _require(re.search(r"\b(?:Part of|Closes)\s+#\d+\b", body) is not None, "PR must link an Issue")
     _require("## Capability 合同" in body, "PR body must contain '## Capability 合同'")
     _require("## 验收证据" in body, "PR body must contain '## 验收证据'")
+    _validate_evidence_table(body)
 
     start = body.index("## Capability 合同")
     next_heading = body.find("\n## ", start + len("## Capability 合同"))

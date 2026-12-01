@@ -60,7 +60,7 @@ python3 scripts/test_check_pr_capability_evidence.py
 - UI mapping 与 catalog 必须双向一致：每个 mapping 只能引用已登记的 UI-active capability，每个 UI-active capability 也必须有 mapping。
 - mapping 的 platform、source 和 marker 必须存在；source 不得越出声明平台 root。
 - 写能力的 mapping 必须通过 `adapter_evidence` 同时固定 `kshift-core` / `kshift-ffi` 的实际 command adapter 调用点。
-- `shared-swiftui` 和 `windows-gpui` 固定存在；每个平台必须声明 Swift import、Rust module 和 Cargo dependency 禁止策略。
+- `shared-swiftui` 和 `windows-gpui` 固定存在；每个平台必须声明 Swift import、Swift source pattern、Rust module、Rust source pattern 和 Cargo dependency 禁止策略，且不能删除 `URLSession` / `URLRequest` / `import KshiftClient`、`kshift_client` / `tonic` / `sqlx`、HTTP/DB 等核心 token。
 - Windows mapping 必须指向 `crates/kshift-windows-gpui/**` 的真实 gpui call site，不得指向共享 helper。
 - SwiftUI `TaskCommand` / `CommandEnvelope` 调用面必须逐一映射到 `task.create`、`task.update`、`task.delete` 或 `task.batch_update`。
 - macOS/iOS SwiftUI 与 Windows gpui 不得直接依赖 client、gRPC、HTTP 或 DB。

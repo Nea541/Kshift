@@ -23,9 +23,22 @@ PLATFORM_TARGETS = {
 }
 REQUIRED_DEPENDENCY_POLICIES = (
     "forbidden_swift_imports",
+    "forbidden_swift_source_patterns",
     "forbidden_rust_modules",
+    "forbidden_rust_source_patterns",
     "forbidden_cargo_dependencies",
 )
+REQUIRED_POLICY_TOKENS = {
+    "shared-swiftui": {
+        "forbidden_swift_imports": {"KshiftClient"},
+        "forbidden_swift_source_patterns": {"URLSession", "URLRequest", "import KshiftClient"},
+    },
+    "windows-gpui": {
+        "forbidden_rust_modules": {"kshift_client", "tonic", "sqlx"},
+        "forbidden_rust_source_patterns": {"http://", "https://", "postgres://"},
+        "forbidden_cargo_dependencies": {"kshift-client", "tonic", "sqlx"},
+    },
+}
 SWIFT_COMMAND_PATTERNS = {
     "task.create": (re.compile(r"\.create\s*\("),),
     "task.delete": (re.compile(r"\.delete\s*\(\s*taskID\s*:"),),
@@ -58,7 +71,25 @@ EXCEPTION_FORBIDDEN_MARKERS = (
     "execute_command",
     "CommandEnvelope",
     "TaskCommand",
+    "model.saveTask",
+    "model.setStatus",
+    "model.moveTask",
+    "model.deleteTask",
+    "model.execute",
+    "client.execute",
+    "update_command_json",
 )
+ADAPTER_BRANCH_MARKERS = {
+    "swiftui.task.create": {"case let .create(value):"},
+    "swiftui.task.delete": {"case let .delete(taskID, expectedTaskVersion):"},
+    "swiftui.task.batch_update": {"private func executeBatchStatus"},
+    "swiftui.task.update.editor": {"case let .update(value):"},
+    "swiftui.task.update.e2e-conflict": {"case let .update(value):"},
+    "swiftui.task.update.move": {
+        "case let .move(value):",
+        "case let .reassign(task, assigneeIDs):",
+    },
+}
 
 
 class ValidationError(ValueError):
@@ -157,6 +188,12 @@ def validate_platforms(root: Path, ui_map: dict[str, Any]) -> dict[str, dict[str
                 and all(isinstance(item, str) and item for item in platform[policy]),
                 f"{platform_id}: dependency policy {policy} must be a string array",
             )
+        for policy, required_tokens in REQUIRED_POLICY_TOKENS.get(platform_id, {}).items():
+            missing_tokens = sorted(required_tokens - set(platform[policy]))
+            _require(
+                not missing_tokens,
+                f"{platform_id}: dependency policy {policy} is missing required tokens {missing_tokens}",
+            )
         roots = platform.get("roots")
         _require(isinstance(roots, list) and roots, f"{platform_id}: roots required")
         resolved_roots = [
@@ -230,6 +267,20 @@ def validate_platform_dependencies(
                     not blocked,
                     f"{platform_id}: {manifest.relative_to(root)} has forbidden dependencies {blocked}",
                 )
+
+
+def validate_adapter_semantics(mapping_id: str, adapter_evidence: list[dict[str, Any]]) -> None:
+    required_markers = ADAPTER_BRANCH_MARKERS.get(mapping_id, set())
+    present_markers = {
+        evidence.get("marker")
+        for evidence in adapter_evidence
+        if isinstance(evidence, dict)
+    }
+    missing = sorted(required_markers - present_markers)
+    _require(
+        not missing,
+        f"{mapping_id}: adapter evidence is missing required branch markers {missing}",
+    )
 
 
 def validate_mappings(
@@ -323,6 +374,7 @@ def validate_mappings(
                 marker in evidence_source.read_text(encoding="utf-8"),
                 f"{mapping_id}: adapter evidence marker not found: {marker}",
             )
+        validate_adapter_semantics(mapping_id, adapter_evidence)
         mapping_sources.add((platform_id, mapping["source"], capability_id))
 
     missing_mappings = sorted(ui_active - mapped_capabilities)

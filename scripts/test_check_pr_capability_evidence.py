@@ -39,7 +39,10 @@ Part of #219
 
 | 检查 | 结果 |
 | --- | --- |
-| Capability | PASS |
+| Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS |
+| UI boundary | `./scripts/check-platform-boundaries.sh` | PASS |
+| Cross-adapter | `cargo test --locked --workspace` | PASS |
+| CLI contract | `r1-service` conditional step | 不适用；CLI 尚未合并 |
 """
 
 
@@ -53,6 +56,30 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
     def test_missing_capability_section_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "Capability 合同"):
             self.validate("Part of #219\n\n## 验收证据\n")
+
+    def test_missing_required_evidence_row_fails(self) -> None:
+        body = valid_body().replace(
+            "| UI boundary | `./scripts/check-platform-boundaries.sh` | PASS |\n",
+            "",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "UI boundary row"):
+            self.validate(body)
+
+    def test_non_deterministic_evidence_result_fails(self) -> None:
+        body = valid_body().replace(
+            "| Cross-adapter | `cargo test --locked --workspace` | PASS |",
+            "| Cross-adapter | `cargo test --locked --workspace` | 已检查 |",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "must be PASS/通过"):
+            self.validate(body)
+
+    def test_not_applicable_result_without_reason_fails(self) -> None:
+        body = valid_body().replace(
+            "| CLI contract | `r1-service` conditional step | 不适用；CLI 尚未合并 |",
+            "| CLI contract | `r1-service` conditional step | 不适用 |",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "不适用 with a reason"):
+            self.validate(body)
 
     def test_unknown_capability_fails(self) -> None:
         with self.assertRaisesRegex(MODULE.ValidationError, "unknown capability ids"):

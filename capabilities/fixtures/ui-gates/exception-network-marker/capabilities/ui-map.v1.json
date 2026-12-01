@@ -14,7 +14,11 @@
       "forbidden_swift_imports": [
         "KshiftClient"
       ],
-      "forbidden_swift_source_patterns": [],
+      "forbidden_swift_source_patterns": [
+        "URLRequest",
+        "URLSession",
+        "import KshiftClient"
+      ],
       "forbidden_rust_modules": [],
       "forbidden_rust_source_patterns": [],
       "forbidden_cargo_dependencies": []
@@ -30,13 +34,19 @@
       "forbidden_swift_imports": [],
       "forbidden_swift_source_patterns": [],
       "forbidden_rust_modules": [
-        "kshift_client"
+        "kshift_client",
+        "sqlx",
+        "tonic"
       ],
       "forbidden_rust_source_patterns": [
+        "http://",
+        "https://",
         "postgres://"
       ],
       "forbidden_cargo_dependencies": [
-        "kshift-client"
+        "kshift-client",
+        "sqlx",
+        "tonic"
       ]
     }
   ],
