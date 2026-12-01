@@ -1,0 +1,35 @@
+name: Set up pinned Kshift Rust
+description: Install and verify the compiler selected by rust-toolchain.toml
+inputs:
+  targets:
+    description: Comma-separated extra Rust targets
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Read pinned toolchain
+      id: toolchain
+      shell: bash
+      run: |
+        channel="$(bash scripts/rust-toolchain.sh channel)"
+        echo "Pinned channel: $channel"
+        echo "channel=$channel" >> "$GITHUB_OUTPUT"
+    - name: Install pinned Rust toolchain
+      uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+      with:
+        toolchain: ${{ steps.toolchain.outputs.channel }}
+        components: rustfmt, clippy
+        targets: ${{ inputs.targets }}
+    - name: Record and verify toolchain
+      shell: bash
+      env:
+        PINNED_CHANNEL: ${{ steps.toolchain.outputs.channel }}
+      run: |
+        rustup show active-toolchain
+        rustc --version --verbose
+        cargo --version
+        if [[ "$(rustc --version)" != "rustc $PINNED_CHANNEL "* ]]; then
+          echo "Expected rustc $PINNED_CHANNEL from rust-toolchain.toml" >&2
+          exit 1
+        fi

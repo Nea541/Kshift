@@ -55,6 +55,10 @@ jobs:
           for file in release/*.json release/examples/*.json release/schema/*.json; do
             jq empty "$file"
           done
+      - name: Check pinned Rust toolchain selection
+        run: |
+          python3 scripts/test_rust_toolchain.py
+          python3 scripts/check_rust_toolchain.py
       - name: Python unit tests
         shell: bash
         run: PYTHONPATH=ops python3 -m unittest discover -s ops/tests -p 'test_*.py' -v

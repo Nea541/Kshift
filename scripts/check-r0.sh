@@ -9,6 +9,8 @@ python3 scripts/test_audit_issue_relations.py
 python3 scripts/test_audit_worktrees.py
 python3 scripts/test_close_issue.py
 python3 scripts/check_spec_governance.py
+python3 scripts/test_rust_toolchain.py
+python3 scripts/check_rust_toolchain.py
 
 if command -v buf >/dev/null 2>&1; then
   buf lint
