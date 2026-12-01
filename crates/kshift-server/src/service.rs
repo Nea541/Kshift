@@ -929,7 +929,7 @@ async fn create_project(
     if !actor.is_admin {
         return Err(ApiError::PermissionDenied);
     }
-    let now = Utc::now();
+    let now = durable_timestamp(Utc::now());
     let project_id = parsed.envelope.project_id;
     sqlx::query(
         r#"
@@ -1028,7 +1028,7 @@ async fn add_project_member(
     .fetch_optional(&mut **tx)
     .await
     .map_err(|error| database_error(error, "load previous member role"))?;
-    let now = Utc::now();
+    let now = durable_timestamp(Utc::now());
     sqlx::query(
         r#"
         INSERT INTO kshift.project_member (project_id, user_id, role, created_at, updated_at)
@@ -1097,7 +1097,7 @@ async fn create_task(
         lock_project_for_write(tx, actor, project_id, parsed.envelope.expected_revision).await?;
     let current_revision = project.current_revision_u64()?;
     require_write_role(tx, actor, project_id).await?;
-    let now = Utc::now();
+    let now = durable_timestamp(Utc::now());
     let task = apply_create_task(tx, actor, project_id, draft, now).await?;
     let revision = bump_revision(tx, project_id, current_revision, now).await?;
     let event = ChangeEvent {
@@ -1279,6 +1279,7 @@ async fn apply_update_task(
         });
     }
     let mut updated = domain::update_task(&existing, patch, actor.id).map_err(ApiError::from)?;
+    updated.updated_at = durable_timestamp(updated.updated_at);
     updated.assignee_ids.sort_by_key(ToString::to_string);
     validate_task_links(
         tx,
@@ -1350,7 +1351,7 @@ async fn delete_task(
         lock_project_for_write(tx, actor, project_id, parsed.envelope.expected_revision).await?;
     let current_revision = project.current_revision_u64()?;
     require_write_role(tx, actor, project_id).await?;
-    let now = Utc::now();
+    let now = durable_timestamp(Utc::now());
     let (existing, deleted_version) = apply_delete_task(
         tx,
         actor,
@@ -1410,7 +1411,7 @@ async fn batch_update_tasks(
         lock_project_for_write(tx, actor, project_id, parsed.envelope.expected_revision).await?;
     let current_revision = project.current_revision_u64()?;
     require_write_role(tx, actor, project_id).await?;
-    let now = Utc::now();
+    let now = durable_timestamp(Utc::now());
     let mut changes = Vec::with_capacity(mutations.len());
 
     for mutation in mutations {
@@ -2625,6 +2626,12 @@ fn command_database_error(error: sqlx::Error, operation: &'static str) -> ApiErr
         }
     }
     database_error(error, operation)
+}
+
+// PostgreSQL stores microseconds. Publish the exact same instant in the
+// outbox and idempotent response that a later snapshot reads from the row.
+fn durable_timestamp(value: DateTime<Utc>) -> DateTime<Utc> {
+    DateTime::from_timestamp_micros(value.timestamp_micros()).expect("valid UTC timestamp")
 }
 
 fn prost_types_timestamp(value: DateTime<Utc>) -> prost_types::Timestamp {

@@ -217,7 +217,7 @@ impl KshiftApi {
             {
                 return Err(conflict(revision));
             }
-            let now = Utc::now();
+            let now = durable_timestamp(Utc::now());
             let today = local_today(&snapshot.project.time_zone, now)?;
             let new_revision = revision.checked_add(1).ok_or(ApiError::Internal)?;
             let by_id: HashMap<_, _> = tasks.iter().map(|task| (task.id, task)).collect();
@@ -397,7 +397,7 @@ impl KshiftApi {
                 .first()
                 .cloned()
                 .ok_or(ApiError::Internal)?;
-            let now = Utc::now();
+            let now = durable_timestamp(Utc::now());
             let mutations = match &input.command {
                 PlanCommand::SetTaskStatus {
                     task_id, status, ..
