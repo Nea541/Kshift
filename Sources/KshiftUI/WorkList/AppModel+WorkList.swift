@@ -83,6 +83,7 @@ extension AppModel {
             externalWorkItems = []
             externalWorkItemHierarchyLinks = []
             externalWorkItemLinks = []
+            externalGitHubAccess = .unknown
             workItemProjectionError = nil
             return
         }
@@ -92,12 +93,14 @@ extension AppModel {
             externalWorkItems = projection.items
             externalWorkItemHierarchyLinks = projection.hierarchyLinks
             externalWorkItemLinks = projection.links
+            externalGitHubAccess = projection.githubAccess
             workItemProjectionError = nil
         } catch {
             guard snapshot?.project.id == projectID else { return }
             externalWorkItems = []
             externalWorkItemHierarchyLinks = []
             externalWorkItemLinks = []
+            externalGitHubAccess = .unknown
             workItemProjectionError = error.localizedDescription
         }
     }

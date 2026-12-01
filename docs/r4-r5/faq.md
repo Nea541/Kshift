@@ -76,7 +76,7 @@ GitHub 原文和投影会保留最后成功时间并显示 freshness。连接失
 
 ## 如何启用 GitHub 写入？
 
-必须同时设置 `KSHIFT_GITHUB_ENABLED=true` 和 `KSHIFT_GITHUB_WRITE_ENABLED=true`，并确保 Kshift 用户、GitHub App installation 和用户 GitHub 授权都有目标 repository 的写权限。只设置写入开关会在启动时被拒绝；UI 入口仍由后续 UI 集成 Issue 提供。
+必须同时设置 `KSHIFT_GITHUB_ENABLED=true` 和 `KSHIFT_GITHUB_WRITE_ENABLED=true`，并确保 Kshift 用户、GitHub App installation 和用户 GitHub 授权都有目标 repository 的写权限。只设置写入开关会在启动时被拒绝。共享 SwiftUI 入口位于 Work List（Issue、Discussion、已有 branch 的 PR）和 WorkItemPeek（comment、label、assignee、milestone、close/reopen）；所有提交仍必须经过显式确认和 server operation。
 
 ## 为什么 GitHub 写入显示 unknown，而不是 failed？
 
@@ -101,3 +101,7 @@ timeout、5xx 或损坏响应发生时，GitHub 可能已经执行了写入。Ks
 ## 为什么 GitHub 导入会显示 pending？
 
 GitHub 导入需要服务端完成用户授权、repository allowlist、稳定 binding 和首次回填。UI 连接器尚未接通时，Kshift 会保留入口并显示 pending，不会在本地伪造项目或假装导入成功。
+
+## GitHub 写入界面如何避免伪成功？
+
+确认 sheet 会展示目标对象、仓库、操作摘要、Kshift/GitHub 权限和来源版本；PR 还会分别展示 Head/Base branch 并提示只使用已有 branch，Kshift 不创建、改写或合并 branch。只有用户点击“确认并提交”才创建 operation。pending 只显示轮询状态；unknown 显示 Reconcile、打开 GitHub 和人工结束，不提供自动重复创建。

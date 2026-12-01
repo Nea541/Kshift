@@ -802,19 +802,46 @@ public struct WorkListSavedView: Codable, Identifiable, Hashable, Sendable {
 /// External projection boundary consumed by the presentation layer. The
 /// source provider is responsible for synchronization, permissions and
 /// freshness; this type only carries the already-authorized projection.
+public enum WorkItemGitHubAccess: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
+    case none
+    case read
+    case write
+    case admin
+    case unknown
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .none: "无访问权限"
+        case .read: "只读"
+        case .write: "可写"
+        case .admin: "管理员"
+        case .unknown: "权限未验证"
+        }
+    }
+
+    public var canWrite: Bool {
+        self == .write || self == .admin
+    }
+}
+
 public struct WorkItemExternalProjection: Codable, Hashable, Sendable {
     public var items: [WorkItem]
     public var hierarchyLinks: [WorkItemHierarchyLink]
     public var links: [WorkItemLink]
+    public var githubAccess: WorkItemGitHubAccess
 
     public init(
         items: [WorkItem] = [],
         hierarchyLinks: [WorkItemHierarchyLink] = [],
-        links: [WorkItemLink] = []
+        links: [WorkItemLink] = [],
+        githubAccess: WorkItemGitHubAccess = .unknown
     ) {
         self.items = items
         self.hierarchyLinks = hierarchyLinks
         self.links = links
+        self.githubAccess = githubAccess
     }
 }
 

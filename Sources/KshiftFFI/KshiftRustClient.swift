@@ -277,6 +277,124 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public func submitGitHubMutation(
+        _ input: Data,
+        deadlineMilliseconds: UInt64 = 15_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_submit_github_mutation(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func githubOperation(
+        projectID: String,
+        operationID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(projectID.utf8)) { projectSlice in
+            withSlice(Data(operationID.utf8)) { operationSlice in
+                kshift_client_get_github_operation(
+                    handle,
+                    projectSlice,
+                    operationSlice,
+                    deadlineMilliseconds,
+                    cancel?.rawHandle,
+                    &buffer
+                )
+            }
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func listGitHubOperations(
+        _ input: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            kshift_client_list_github_operations(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func reconcileGitHubOperation(
+        projectID: String,
+        operationID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        try githubOperationAction(
+            projectID: projectID,
+            operationID: operationID,
+            deadlineMilliseconds: deadlineMilliseconds,
+            cancel: cancel,
+            invoke: kshift_client_reconcile_github_operation
+        )
+    }
+
+    public func retryGitHubOperation(
+        projectID: String,
+        operationID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        try githubOperationAction(
+            projectID: projectID,
+            operationID: operationID,
+            deadlineMilliseconds: deadlineMilliseconds,
+            cancel: cancel,
+            invoke: kshift_client_retry_github_operation
+        )
+    }
+
+    public func abandonGitHubOperation(
+        projectID: String,
+        operationID: String,
+        reason: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(projectID.utf8)) { projectSlice in
+            withSlice(Data(operationID.utf8)) { operationSlice in
+                withSlice(Data(reason.utf8)) { reasonSlice in
+                    kshift_client_abandon_github_operation(
+                        handle,
+                        projectSlice,
+                        operationSlice,
+                        reasonSlice,
+                        deadlineMilliseconds,
+                        cancel?.rawHandle,
+                        &buffer
+                    )
+                }
+            }
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func planDepthSnapshot(
         projectID: String,
         deadlineMilliseconds: UInt64 = 10_000,
@@ -301,6 +419,37 @@ public final class KshiftClient: @unchecked Sendable {
         var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
         let status = withSlice(Data(projectID.utf8)) { slice in
             kshift_client_get_cached_snapshot(handle, slice, &buffer)
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    private func githubOperationAction(
+        projectID: String,
+        operationID: String,
+        deadlineMilliseconds: UInt64,
+        cancel: KshiftCancelToken?,
+        invoke: (
+            KshiftClientHandle,
+            KshiftSlice,
+            KshiftSlice,
+            UInt64,
+            KshiftCancelHandle?,
+            UnsafeMutablePointer<KshiftBuffer>
+        ) -> KshiftStatus
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(projectID.utf8)) { projectSlice in
+            withSlice(Data(operationID.utf8)) { operationSlice in
+                invoke(
+                    handle,
+                    projectSlice,
+                    operationSlice,
+                    deadlineMilliseconds,
+                    cancel?.rawHandle,
+                    &buffer
+                )
+            }
         }
         return try readBuffer(status, &buffer)
     }

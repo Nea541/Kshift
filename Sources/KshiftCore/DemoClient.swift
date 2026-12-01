@@ -6,14 +6,41 @@ import KshiftPresentation
 /// The production app uses `RustClient`. This client keeps the shared UI
 /// runnable without a server while the authentication and project-selection
 /// flow is not part of the R2 slice.
-public actor DemoKshiftClient: KshiftClientProtocol {
+public struct DemoGitHubOperationScenario: Sendable {
+    public var followUpStates: [GitHubWriteOperationState]
+    public var errorClass: GitHubWriteErrorClass?
+    public var retryable: Bool
+
+    public init(
+        followUpStates: [GitHubWriteOperationState] = [.confirmed],
+        errorClass: GitHubWriteErrorClass? = nil,
+        retryable: Bool = false
+    ) {
+        self.followUpStates = followUpStates
+        self.errorClass = errorClass
+        self.retryable = retryable
+    }
+}
+
+public actor DemoKshiftClient:
+    KshiftClientProtocol,
+    KshiftGitHubWriteBoundary
+{
     public nonisolated let actorID: String
 
     private var projects: [ProjectSummary]
     private var snapshots: [String: ProjectSnapshot]
+    private var githubOperations: [String: GitHubWriteOperation] = [:]
+    private var githubOperationFollowUps: [String: [GitHubWriteOperationState]] = [:]
+    private let githubOperationScenarios: [DemoGitHubOperationScenario]
+    private var githubOperationScenarioIndex = 0
 
-    public init(actorID: String = "person-mia") {
+    public init(
+        actorID: String = "person-mia",
+        githubOperationScenarios: [DemoGitHubOperationScenario] = []
+    ) {
         self.actorID = actorID
+        self.githubOperationScenarios = githubOperationScenarios
         let state = Self.makeState()
         self.projects = state.projects
         self.snapshots = state.snapshots
@@ -373,14 +400,247 @@ public actor DemoKshiftClient: KshiftClientProtocol {
     }
 }
 
+extension DemoKshiftClient {
+    public func submitGitHubMutation(
+        _ submission: GitHubWriteSubmission
+    ) async throws -> GitHubWriteOperation {
+        if let message = submission.mutation.validationMessage {
+            throw GitHubWriteBoundaryError.invalidArgument(message)
+        }
+        guard !submission.projectID.isEmpty, !submission.bindingID.isEmpty else {
+            throw GitHubWriteBoundaryError.invalidArgument("项目和仓库 binding 不能为空。")
+        }
+        let scenario = nextGitHubScenario()
+        let operationID = UUID().uuidString.lowercased()
+        let now = ISO8601DateFormatter().string(from: Date())
+        let operation = GitHubWriteOperation(
+            operationID: operationID,
+            commandID: submission.commandID,
+            projectID: submission.projectID,
+            bindingID: submission.bindingID,
+            kind: submission.mutation.kind,
+            state: .pending,
+            targetObjectID: submission.mutation.targetObjectID,
+            expectedProjectionRevision: submission.expectedProjectionRevision,
+            expectedSourceVersion: submission.mutation.expectedSourceVersion,
+            requestSummary: demoSummary(for: submission.mutation),
+            attemptCount: 0,
+            retryable: scenario.retryable,
+            requiresReconciliation: false,
+            errorClass: nil,
+            errorMessage: nil,
+            result: nil,
+            createdAt: now,
+            updatedAt: now,
+            completedAt: nil,
+            githubActorID: 9001,
+            githubActorLogin: "octocat"
+        )
+        githubOperations[operationID] = operation
+        githubOperationFollowUps[operationID] = scenario.followUpStates
+        return operation
+    }
+
+    public func getGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        guard var operation = githubOperations[operationID], operation.projectID == projectID else {
+            throw GitHubWriteBoundaryError.notFound("GitHub operation 不存在。")
+        }
+        if operation.state == .pending,
+           var followUps = githubOperationFollowUps[operationID],
+           !followUps.isEmpty {
+            let next = followUps.removeFirst()
+            githubOperationFollowUps[operationID] = followUps
+            operation = applyDemoState(next, to: operation)
+            githubOperations[operationID] = operation
+        }
+        return operation
+    }
+
+    public func listGitHubOperations(
+        projectID: String,
+        bindingID: String?,
+        pageSize: UInt32,
+        pageToken: String?
+    ) async throws -> GitHubWriteOperationPage {
+        let offset = Int(pageToken ?? "0") ?? 0
+        let limit = Int(pageSize == 0 ? 50 : min(pageSize, 100))
+        let values = githubOperations.values
+            .filter { $0.projectID == projectID }
+            .filter { bindingID == nil || $0.bindingID == bindingID }
+            .sorted { ($0.updatedAt ?? "") > ($1.updatedAt ?? "") }
+        let page = Array(values.dropFirst(offset).prefix(limit))
+        let next = offset + page.count < values.count ? String(offset + page.count) : nil
+        return GitHubWriteOperationPage(operations: page, nextPageToken: next)
+    }
+
+    public func reconcileGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        guard var operation = githubOperations[operationID],
+              operation.projectID == projectID,
+              operation.state == .unknown else {
+            throw GitHubWriteBoundaryError.conflict("只有 unknown operation 可以 reconcile。")
+        }
+        operation.state = .pending
+        operation.requiresReconciliation = true
+        operation.errorMessage = "正在只读核对 GitHub 状态。"
+        operation.updatedAt = ISO8601DateFormatter().string(from: Date())
+        githubOperations[operationID] = operation
+        githubOperationFollowUps[operationID] = [.confirmed]
+        return operation
+    }
+
+    public func retryGitHubOperation(
+        projectID: String,
+        operationID: String
+    ) async throws -> GitHubWriteOperation {
+        guard var operation = githubOperations[operationID],
+              operation.projectID == projectID,
+              operation.state == .failed,
+              operation.retryable else {
+            throw GitHubWriteBoundaryError.conflict("该 operation 不允许 retry。")
+        }
+        operation.state = .pending
+        operation.retryable = false
+        operation.errorClass = nil
+        operation.errorMessage = nil
+        operation.updatedAt = ISO8601DateFormatter().string(from: Date())
+        githubOperations[operationID] = operation
+        githubOperationFollowUps[operationID] = [.confirmed]
+        return operation
+    }
+
+    public func abandonGitHubOperation(
+        projectID: String,
+        operationID: String,
+        reason: String
+    ) async throws -> GitHubWriteOperation {
+        guard var operation = githubOperations[operationID],
+              operation.projectID == projectID,
+              operation.state == .unknown || operation.state == .failed else {
+            throw GitHubWriteBoundaryError.conflict("只有 unknown 或 failed operation 可以 abandon。")
+        }
+        guard !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw GitHubWriteBoundaryError.invalidArgument("人工解决说明不能为空。")
+        }
+        operation.state = .failed
+        operation.requiresReconciliation = false
+        operation.retryable = false
+        operation.errorClass = .abandoned
+        operation.errorMessage = "已由用户人工结束。"
+        operation.completedAt = ISO8601DateFormatter().string(from: Date())
+        operation.updatedAt = operation.completedAt
+        githubOperations[operationID] = operation
+        githubOperationFollowUps[operationID] = []
+        return operation
+    }
+
+    private func nextGitHubScenario() -> DemoGitHubOperationScenario {
+        guard !githubOperationScenarios.isEmpty else {
+            return DemoGitHubOperationScenario()
+        }
+        let scenario = githubOperationScenarios[
+            min(githubOperationScenarioIndex, githubOperationScenarios.count - 1)
+        ]
+        githubOperationScenarioIndex += 1
+        return scenario
+    }
+
+    private func applyDemoState(
+        _ state: GitHubWriteOperationState,
+        to original: GitHubWriteOperation
+    ) -> GitHubWriteOperation {
+        var operation = original
+        let now = ISO8601DateFormatter().string(from: Date())
+        operation.state = state
+        operation.updatedAt = now
+        switch state {
+        case .pending:
+            operation.requiresReconciliation = false
+        case .confirmed:
+            operation.requiresReconciliation = false
+            operation.retryable = false
+            operation.errorClass = nil
+            operation.errorMessage = nil
+            operation.completedAt = now
+            operation.result = GitHubWriteOperationResult(
+                externalObjectID: "I_demo_230",
+                externalNumber: 230,
+                sourceURL: "https://github.com/wyz541/Kshift/issues/230",
+                sourceVersion: "demo-write-v1",
+                summary: .object(["title": .string(original.requestSummary["title"]?.stringValue ?? "GitHub write")]),
+                responseSHA256: String(repeating: "a", count: 64)
+            )
+        case .failed:
+            operation.requiresReconciliation = false
+            operation.retryable = original.retryable
+            operation.errorClass = original.errorClass ?? .permissionDenied
+            operation.errorMessage = "GitHub 拒绝写入；请检查权限或来源版本。"
+            operation.completedAt = now
+        case .unknown:
+            operation.requiresReconciliation = true
+            operation.retryable = false
+            operation.errorClass = .ambiguous
+            operation.errorMessage = "请求可能已到达 GitHub，但结果无法确认。"
+            operation.completedAt = nil
+        }
+        return operation
+    }
+
+    private func demoSummary(for mutation: GitHubWriteMutation) -> GitHubJSONValue {
+        var values: [String: GitHubJSONValue] = [
+            "kind": .string(mutation.kind.rawValue),
+            "summary": .string(mutation.summary),
+        ]
+        if let title = mutation.title {
+            values["title"] = .string(title)
+        }
+        if let target = mutation.targetObjectID {
+            values["target_object_id"] = .string(target)
+        }
+        return .object(values)
+    }
+}
+
 public enum KshiftClientFactory {
+    private static func demoGitHubScenarios(
+        _ environment: [String: String]
+    ) -> [DemoGitHubOperationScenario] {
+        switch environment["KSHIFT_GITHUB_WRITE_SCENARIO"] {
+        case "confirmed":
+            [DemoGitHubOperationScenario(followUpStates: [.confirmed])]
+        case "failed":
+            [DemoGitHubOperationScenario(
+                followUpStates: [.failed],
+                errorClass: .permissionDenied,
+                retryable: true
+            )]
+        case "unknown":
+            [DemoGitHubOperationScenario(
+                followUpStates: [.unknown],
+                errorClass: .ambiguous
+            )]
+        case "pending":
+            [DemoGitHubOperationScenario(followUpStates: [])]
+        default:
+            []
+        }
+    }
+
     public static func makeDefault(
         actorID: String? = nil,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> any KshiftClientProtocol {
         let resolvedActorID = actorID ?? environment["KSHIFT_ACTOR_ID"] ?? "person-mia"
         if environment["KSHIFT_DEMO_MODE"] == "1", environment["KSHIFT_USE_FFI"] != "1" {
-            return DemoKshiftClient(actorID: resolvedActorID)
+            return DemoKshiftClient(
+                actorID: resolvedActorID,
+                githubOperationScenarios: demoGitHubScenarios(environment)
+            )
         }
         return RustClient(actorID: resolvedActorID, environment: environment)
     }
@@ -668,6 +928,11 @@ extension DemoKshiftClient: WorkItemProjectionProviding {
                 kind: .blocks
             ),
         ]
-        return WorkItemExternalProjection(items: items, hierarchyLinks: hierarchyLinks, links: links)
+        return WorkItemExternalProjection(
+            items: items,
+            hierarchyLinks: hierarchyLinks,
+            links: links,
+            githubAccess: .write
+        )
     }
 }

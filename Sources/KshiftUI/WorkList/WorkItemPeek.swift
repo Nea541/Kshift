@@ -185,6 +185,8 @@ struct WorkItemPeek: View {
                 .accessibilityIdentifier("work-item-open-source")
             }
 
+            GitHubWritePeekSection(model: model, item: item)
+
             Text("Peek 只显示 Kshift 加工后的事实。原始正文、评论和编辑历史不在此处渲染。")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)

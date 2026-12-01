@@ -44,8 +44,8 @@
 
 /* Begin PBXFileReference section */
 		0FED0CF4AE180AAA688A69A7 /* Kshift-iOS-PlannerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "Kshift-iOS-PlannerUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F3E25F013C7E63B6E578AB4 /* issue-230-github-write-actions */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "issue-230-github-write-actions"; path = .; sourceTree = SOURCE_ROOT; };
 		41734638E458EDF515508303 /* Kshift-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kshift-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		6C10EB0F4F20E969DD55615D /* issue-139-stable-v0.1.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "issue-139-stable-v0.1.0"; path = .; sourceTree = SOURCE_ROOT; };
 		48779BBA9EE6293471830410 /* KshiftMacOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftMacOSApp.swift; sourceTree = "<group>"; };
 		6B1EEED301D5012C43635AE5 /* KshiftIOSUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftIOSUITests.swift; sourceTree = "<group>"; };
 		790F4D6AFF64F95AAFA587B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -107,7 +107,7 @@
 		913F907064FB6F47F615A65E /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				6C10EB0F4F20E969DD55615D /* issue-139-stable-v0.1.0 */,
+				2F3E25F013C7E63B6E578AB4 /* issue-230-github-write-actions */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
