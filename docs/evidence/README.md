@@ -106,3 +106,11 @@ v1 验收当前为失败。阻断项见验收报告。
 | 项目 | 入口 |
 | --- | --- |
 | v0.2.0 Stable release evidence | [v0.2.0-release](v0.2.0-release/README.md) |
+
+## GUI → 独立 MCP live 基线
+
+| 项目 | 入口 |
+| --- | --- |
+| #192 普通 GUI 写入、独立 MCP 只读、隔离及 watch 回放 | [GUI → MCP live 基线](gui-mcp-live/README.md) |
+
+本次只完成普通写入基线；改期、联动与 v0.3.0 发布验收仍需补齐。

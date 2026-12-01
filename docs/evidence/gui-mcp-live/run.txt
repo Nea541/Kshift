@@ -1,0 +1,11 @@
+003afb5ec37f8c7625d1e0ba0f06a56bd6a70780
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Xcode 27.2
+Build version 27B52
+platforms=both
+endpoint=https://localhost:64802
+server=target/debug/kshift-server serve
+gui=Debug app with real Rust FFI
+mcp=target/debug/kshift-mcp (separate stdio processes)
