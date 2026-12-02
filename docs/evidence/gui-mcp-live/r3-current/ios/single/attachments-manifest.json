@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "8925B372-0300-49B4-ACD9-12E0868403D9.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-single-ax_0_BF9B3972-B061-4419-8BE2-9ECF4E062510.txt",
+        "timestamp" : 1796213726.902
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "C4992400-B89E-4C58-BE5E-9A7FF0801397.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-single-committed_0_474D2300-12A2-47BB-A237-B76F63A1AB04.png",
+        "timestamp" : 1796213726.419
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "E21CA3A2-5F5A-43A7-9298-EC48F9846D40.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_0F6D9201-F333-48E5-8590-EFEB8D91F3A8.png",
+        "timestamp" : 1796213713.702
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

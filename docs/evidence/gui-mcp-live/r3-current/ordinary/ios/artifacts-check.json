@@ -1,0 +1,20 @@
+{
+  "result": "passed",
+  "platform": "ios",
+  "task_id": "b2b70280-826f-410d-91b5-76d08b2ed3fe",
+  "screenshots": [
+    {
+      "file": "6D350334-E36E-482E-BD87-9AF52BB5DFF9.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "8551c5ad4d89150682e47057c15fa77f6e812c7925ac7dfc521b70ede7da522a"
+    },
+    {
+      "file": "FFBA5317-E60B-479F-AF6E-2BBE86776F58.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "83f07884872720a4105020d52600bbb2dc9e398fb77d73395ee1185567cdf2d4"
+    }
+  ],
+  "accessibility": "task matched"
+}

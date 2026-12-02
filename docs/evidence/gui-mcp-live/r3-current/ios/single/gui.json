@@ -1,0 +1,15 @@
+{
+  "operation" : "single",
+  "project_id" : "55555555-6666-4777-8888-999999999999",
+  "revision" : 6,
+  "tasks" : [
+    {
+      "due_on" : "2026-11-30",
+      "id" : "2bda8277-dbec-4207-8e7a-0a67efa3599d",
+      "starts_on" : "2026-11-28",
+      "status" : "todo",
+      "title" : "A Root",
+      "version" : 2
+    }
+  ]
+}

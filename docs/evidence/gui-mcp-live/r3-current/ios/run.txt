@@ -1,0 +1,10 @@
+f5758bb0d60940c4a523a1b5e14b5153b1907f8a
+ M docs/evidence/gui-mcp-live/r3/voiceover/macos/SHA256SUMS
+ M docs/evidence/gui-mcp-live/r3/voiceover/macos/provenance.json
+ M docs/evidence/gui-mcp-live/r3/voiceover/macos/runtime.txt
+?? docs/evidence/gui-mcp-live/r3-current/
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Xcode 27.2
+Build version 27B52

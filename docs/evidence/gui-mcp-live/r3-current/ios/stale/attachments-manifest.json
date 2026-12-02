@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "ACA96FBA-2A47-45A0-B043-8EB88369FDDA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-stale-conflict_0_DD433D64-A78C-45B2-AEDF-3D5BBFAC39E1.png",
+        "timestamp" : 1796213928.82
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "0065A87C-66E1-4E86-9E8F-FD287D8B517C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-stale-ax_0_FC159623-8BD7-4412-849F-10F6F7B1A4E1.txt",
+        "timestamp" : 1796213928.627
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "9181873D-8EAF-46DD-A479-AEEFF090278F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-linked-preview_0_1251D694-ED4E-417C-8E4C-957A7DA6C0C8.png",
+        "timestamp" : 1796213925.832
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "67AD12BD-4633-48DC-8488-B65089225110.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_E25318D9-0C1F-40B8-A0C2-E998269D5269.png",
+        "timestamp" : 1796213914.615
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

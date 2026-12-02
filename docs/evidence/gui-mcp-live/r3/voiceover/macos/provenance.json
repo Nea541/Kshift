@@ -39,10 +39,18 @@
         "window_id": 5546
       },
       {
-        "archive": "predicted-delay-caption.png",
+        "archive": null,
         "local_timestamp_from_original_file": "2026-12-02T18:27:17+08:00",
-        "capture_source": "VoiceOver window",
-        "window_id": 5546
+        "capture_source": "VoiceOver window (first observed prediction in system-events-nav.png; byte-identical to archive)",
+        "window_id": 5546,
+        "sha256": "986fb418a66938d4019ca3e69f7d75f269d00ce7d04e288a9964005614885e64"
+      },
+      {
+        "archive": "predicted-delay-caption.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:52+08:00",
+        "capture_source": "VoiceOver window (archived source: live-prediction-caption.png)",
+        "window_id": 5546,
+        "sha256": "986fb418a66938d4019ca3e69f7d75f269d00ce7d04e288a9964005614885e64"
       },
       {
         "archive": "live-gantt-context.png",

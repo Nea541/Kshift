@@ -1,0 +1,24 @@
+{
+  "command_id" : "473d34c8-1336-49c6-85b6-ca3d15978d0d",
+  "operation" : "linked",
+  "project_id" : "55555555-6666-4777-8888-999999999999",
+  "revision" : 8,
+  "tasks" : [
+    {
+      "due_on" : "2026-11-30",
+      "id" : "a631f2cc-93fa-4794-a489-34342ab63950",
+      "starts_on" : "2026-11-28",
+      "status" : "todo",
+      "title" : "B Child",
+      "version" : 2
+    },
+    {
+      "due_on" : "2026-12-01",
+      "id" : "2bda8277-dbec-4207-8e7a-0a67efa3599d",
+      "starts_on" : "2026-11-29",
+      "status" : "todo",
+      "title" : "A Root",
+      "version" : 3
+    }
+  ]
+}

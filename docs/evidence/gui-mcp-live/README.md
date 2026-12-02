@@ -65,4 +65,4 @@ description: 记录普通 GUI 写入到独立只读 MCP 的真实进程基线，
 
 ## #189 合入后的 R3 扩展
 
-本页主体保留普通写入的历史证据。完整的当前 R3 用例、复跑命令、同 revision 的任务对照、日志及明暗/XXXL 证据见 [R3 GUI → 独立 MCP](r3/README.md)。
+本页保留普通写入的历史证据。[早期 R3 GUI → 独立 MCP](r3/README.md) 保留 #233 的用例及无障碍证据；[当前 Core 基线复验](r3-current/README.md) 单独保留 #261/#262 合入后重新实跑的普通与 R3 双端证据。

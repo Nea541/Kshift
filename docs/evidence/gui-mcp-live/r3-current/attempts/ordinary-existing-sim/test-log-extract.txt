@@ -1,0 +1,88 @@
+    t =     9.09s Added attachment named 'ios-mcp-before'
+    t =     9.09s Waiting 8.0s for Button (First Match) to exist
+    t =    10.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    10.13s         Checking existence of `Button (First Match)`
+    t =    10.20s Tap Button (First Match)
+    t =    10.20s     Wait for com.wyz541.kshift.ios to idle
+    t =    10.20s     Find the Button (First Match)
+    t =    10.26s     Check for interrupting elements affecting "为Mia Chen添加任务" Button
+    t =    10.30s     Synthesize event
+    t =    15.61s     Wait for com.wyz541.kshift.ios to idle
+    t =    15.61s Waiting 5.0s for "task-title" Any to exist
+    t =    16.64s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    16.64s         Checking existence of `"task-title" Any`
+    t =    16.93s         Capturing element debug description
+    t =    17.65s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    17.66s         Checking existence of `"task-title" Any`
+    t =    17.96s         Capturing element debug description
+    t =    18.68s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    18.68s         Checking existence of `"task-title" Any`
+    t =    18.97s         Capturing element debug description
+    t =    19.69s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    19.69s         Checking existence of `"task-title" Any`
+    t =    19.98s         Capturing element debug description
+    t =    20.61s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    20.61s         Checking existence of `"task-title" Any`
+    t =    20.92s         Capturing element debug description
+    t =    20.92s     Checking existence of `"task-title" Any`
+    t =    21.22s Collecting debug information to assist test failure triage
+    t =    21.22s     Requesting snapshot of accessibility hierarchy for app with pid 20979
+    t =    21.32s Waiting 8.0s for Button (First Match) to exist
+    t =    22.36s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    22.36s         Checking existence of `Button (First Match)`
+    t =    22.42s Tap Button (First Match)
+    t =    22.42s     Wait for com.wyz541.kshift.ios to idle
+    t =    22.42s     Find the Button (First Match)
+    t =    22.49s     Check for interrupting elements affecting "为Mia Chen添加任务" Button
+    t =    22.52s     Synthesize event
+    t =    27.84s     Wait for com.wyz541.kshift.ios to idle
+    t =    27.85s Waiting 8.0s for "task-title" Any to exist
+    t =    28.89s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    28.89s         Checking existence of `"task-title" Any`
+    t =    29.16s         Capturing element debug description
+    t =    29.89s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    29.89s         Checking existence of `"task-title" Any`
+    t =    30.15s         Capturing element debug description
+    t =    30.87s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    30.87s         Checking existence of `"task-title" Any`
+    t =    31.15s         Capturing element debug description
+    t =    31.87s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    31.88s         Checking existence of `"task-title" Any`
+    t =    32.17s         Capturing element debug description
+    t =    32.91s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    32.92s         Checking existence of `"task-title" Any`
+    t =    33.20s         Capturing element debug description
+    t =    33.92s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    33.92s         Checking existence of `"task-title" Any`
+    t =    34.19s         Capturing element debug description
+    t =    34.91s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    34.91s         Checking existence of `"task-title" Any`
+    t =    35.17s         Capturing element debug description
+    t =    35.85s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    35.85s         Checking existence of `"task-title" Any`
+    t =    36.11s         Capturing element debug description
+    t =    36.11s     Checking existence of `"task-title" Any`
+    t =    36.38s Collecting debug information to assist test failure triage
+    t =    36.38s     Requesting snapshot of accessibility hierarchy for app with pid 20979
+<worktree>/Apps/KshiftIOSUITests/KshiftIOSUITests.swift:1203: error: -[Kshift_iOS_PlannerUITests.KshiftIOSUITests testLiveMCPGuiWrite] : XCTAssertTrue failed
+    t =    36.53s Tear Down
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testLiveMCPGuiWrite]' failed (36.786 seconds).
+Test Suite 'KshiftIOSUITests' failed at 2026-12-02 20:09:37.591.
+	 Executed 1 test, with 1 failure (0 unexpected) in 36.786 (36.790) seconds
+Test Suite 'Kshift-iOS-PlannerUITests.xctest' failed at 2026-12-02 20:09:37.593.
+	 Executed 1 test, with 1 failure (0 unexpected) in 36.786 (36.791) seconds
+Test Suite 'Selected tests' failed at 2026-12-02 20:09:37.593.
+	 Executed 1 test, with 1 failure (0 unexpected) in 36.786 (36.793) seconds
+2026-12-02 20:09:53.459 xcodebuild[20196:10384777] [MT] IDETestOperationsObserverDebug: 58.292 elapsed -- Testing started completed.
+2026-12-02 20:09:53.459 xcodebuild[20196:10384777] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-02 20:09:53.459 xcodebuild[20196:10384777] [MT] IDETestOperationsObserverDebug: 58.292 sec, +58.292 sec -- end
+
+Test session results, code coverage, and logs:
+	<scratch>/20261202-200605-16658/ios/live.xcresult
+
+Failing tests:
+	KshiftIOSUITests.testLiveMCPGuiWrite()
+
+** TEST FAILED **
+
+Testing started

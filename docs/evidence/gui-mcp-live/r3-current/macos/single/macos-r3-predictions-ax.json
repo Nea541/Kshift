@@ -1,0 +1,1595 @@
+[
+  {
+    "AXRole" : "AXApplication",
+    "AXTitle" : "Kshift-macOS"
+  },
+  {
+    "AXIdentifier" : "SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1",
+    "AXRole" : "AXWindow",
+    "AXTitle" : "Kshift Dev"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXIdentifier" : "project-tabs",
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXDescription" : "R3 Linkage Fixture，已加载",
+    "AXIdentifier" : "project-tab-55555555-6666-4777-8888-999999999999",
+    "AXRole" : "AXButton",
+    "AXValue" : "已激活"
+  },
+  {
+    "AXDescription" : "关闭 R3 Linkage Fixture Tab",
+    "AXIdentifier" : "xmark",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "新建项目 Tab",
+    "AXIdentifier" : "new-project-tab",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXIdentifier" : "SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1, SidebarNavigationSplitView",
+    "AXRole" : "AXSplitGroup"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXDescription" : "切换项目，当前 R3 Linkage Fixture",
+    "AXIdentifier" : "project-switcher",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXDescription" : "Sidebar",
+    "AXRole" : "AXOutline"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXDescription" : "规划视图",
+    "AXRole" : "AXHeading"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXIdentifier" : "sidebar-view-mode-people_schedule",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "人员排期"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXIdentifier" : "sidebar-view-mode-work_list",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "工作列表"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXIdentifier" : "sidebar-view-mode-board",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "看板"
+  },
+  {
+    "AXDescription" : "Selected",
+    "AXIdentifier" : "sidebar-view-mode-board",
+    "AXRole" : "AXImage"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXIdentifier" : "sidebar-view-mode-calendar",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "日历"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXIdentifier" : "sidebar-view-mode-table",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "表格"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXDescription" : "团队",
+    "AXRole" : "AXHeading"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Mia Chen, 当前用户 · 管理员"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXRow"
+  },
+  {
+    "AXRole" : "AXCell"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "当前快照"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Revision"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "5"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "今日完成"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "0\/0"
+  },
+  {
+    "AXDescription" : "今日任务完成进度",
+    "AXRole" : "AXProgressIndicator"
+  },
+  {
+    "AXIdentifier" : "ListColumn",
+    "AXRole" : "AXColumn"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Mia Chen"
+  },
+  {
+    "AXDescription" : "设置",
+    "AXIdentifier" : "settings-button",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXSplitter"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "R3 Linkage Fixture"
+  },
+  {
+    "AXDescription" : "计划深度",
+    "AXIdentifier" : "open-plan-depth",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXIdentifier" : "selected-date",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Saturday, November 14"
+  },
+  {
+    "AXDescription" : "前一天",
+    "AXIdentifier" : "chevron.left",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "今天",
+    "AXIdentifier" : "calendar.badge.clock",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "后一天",
+    "AXIdentifier" : "chevron.right",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "选择日期",
+    "AXRole" : "AXDateTimeArea"
+  },
+  {
+    "AXRole" : "AXIncrementor"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXIdentifier" : "sort-menu",
+    "AXRole" : "AXMenuButton",
+    "AXTitle" : "排序"
+  },
+  {
+    "AXDescription" : "筛选任务",
+    "AXIdentifier" : "filter-button",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXIdentifier" : "daily-task-count",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "当日任务 0"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "已完成 0"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "受阻 0"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "完成率 0%"
+  },
+  {
+    "AXIdentifier" : "board-view",
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXRole" : "AXOpaqueProviderGroup"
+  },
+  {
+    "AXDescription" : "Mia Chen，0 项任务",
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Mia Chen"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "0 项"
+  },
+  {
+    "AXIdentifier" : "board-column-11111111-1111-4111-8111-111111111111",
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXDescription" : "Inbox",
+    "AXIdentifier" : "tray",
+    "AXRole" : "AXImage"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "这一天暂无任务"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "拖入任务或新建一项。"
+  },
+  {
+    "AXRole" : "AXOpaqueProviderGroup"
+  },
+  {
+    "AXDescription" : "为Mia Chen添加任务",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "未分配，0 项任务",
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXDescription" : "Person Cropped In A Circle With A Question Mark Badge",
+    "AXIdentifier" : "person.crop.circle.badge.questionmark",
+    "AXRole" : "AXImage"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "未分配"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "0 项"
+  },
+  {
+    "AXIdentifier" : "board-column-unassigned",
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXDescription" : "Inbox",
+    "AXIdentifier" : "tray",
+    "AXRole" : "AXImage"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "这一天暂无任务"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "拖入任务或新建一项。"
+  },
+  {
+    "AXRole" : "AXOpaqueProviderGroup"
+  },
+  {
+    "AXDescription" : "为未分配添加任务",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXToolbar"
+  },
+  {
+    "AXDescription" : "Hide Sidebar",
+    "AXIdentifier" : "",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXDescription" : "规划视图",
+    "AXRole" : "AXRadioGroup"
+  },
+  {
+    "AXDescription" : "Three People In Sequence, Filled",
+    "AXIdentifier" : "person.3.sequence.fill",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "Bulleted List In A Rectangle",
+    "AXIdentifier" : "list.bullet.rectangle",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "Group Of Three Rectangles",
+    "AXIdentifier" : "rectangle.3.group",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "Calendar",
+    "AXIdentifier" : "calendar",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "Table",
+    "AXIdentifier" : "tablecells",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "筛选",
+    "AXIdentifier" : "line.3.horizontal.decrease.circle",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "刷新",
+    "AXIdentifier" : "arrow.clockwise",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "审计",
+    "AXIdentifier" : "project-audit",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "新建任务",
+    "AXIdentifier" : "toolbar-add-task",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXTextField",
+    "AXValue" : ""
+  },
+  {
+    "AXDescription" : "Search",
+    "AXRole" : "AXButton",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "Kshift Dev"
+  },
+  {
+    "AXRole" : "AXSheet"
+  },
+  {
+    "AXRole" : "AXGroup"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "计划深度"
+  },
+  {
+    "AXIdentifier" : "plan-depth-content-scroll",
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "R3 Linkage Fixture"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "r5"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "0 \/ 4 已完成"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "计划视图"
+  },
+  {
+    "AXDescription" : "计划深度视图",
+    "AXRole" : "AXRadioGroup"
+  },
+  {
+    "AXDescription" : "看板",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "甘特",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "历史",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXDescription" : "报告",
+    "AXRole" : "AXRadioButton"
+  },
+  {
+    "AXRole" : "AXTextField",
+    "AXValue" : ""
+  },
+  {
+    "AXDescription" : "负责人",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "状态",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "跨日排期"
+  },
+  {
+    "AXRole" : "AXStaticText",
+    "AXValue" : "11-27 – 12-02"
+  },
+  {
+    "AXIdentifier" : "plan-depth-gantt-scroll",
+    "AXRole" : "AXScrollArea"
+  },
+  {
+    "AXDescription" : "A Root，11-27 至 11-29，负责人Mia Chen，跨日任务",
+    "AXIdentifier" : "plan-depth-gantt-task-33f214fa-9a73-4d2f-b7b9-0a4760a223f8",
+    "AXRole" : "AXButton",
+    "AXValue" : ""
+  },
+  {
+    "AXIdentifier" : "plan-depth-prediction-33f214fa-9a73-4d2f-b7b9-0a4760a223f8",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "预计延期 5 天"
+  },
+  {
+    "AXDescription" : "B Child，11-27 至 11-29，负责人Mia Chen，跨日任务",
+    "AXIdentifier" : "plan-depth-gantt-task-22c5cf52-9f3c-4cb2-9de9-dcef5b250c99",
+    "AXRole" : "AXButton",
+    "AXValue" : ""
+  },
+  {
+    "AXIdentifier" : "plan-depth-prediction-22c5cf52-9f3c-4cb2-9de9-dcef5b250c99",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "预计延期 5 天"
+  },
+  {
+    "AXDescription" : "C Missing dates，11-27 至 11-27，负责人Mia Chen，单日任务",
+    "AXIdentifier" : "plan-depth-gantt-task-512cd154-a611-4bc6-a973-ce72202a2a52",
+    "AXRole" : "AXButton",
+    "AXValue" : ""
+  },
+  {
+    "AXIdentifier" : "plan-depth-prediction-512cd154-a611-4bc6-a973-ce72202a2a52",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "预计延期未知：缺少可信的计划起止日期"
+  },
+  {
+    "AXDescription" : "D Ordinary control，12-02 至 12-02，负责人Mia Chen，单日任务",
+    "AXIdentifier" : "plan-depth-gantt-task-6316aea6-3adb-4c46-a9a6-79e3dc3de86d",
+    "AXRole" : "AXButton",
+    "AXValue" : ""
+  },
+  {
+    "AXIdentifier" : "plan-depth-prediction-6316aea6-3adb-4c46-a9a6-79e3dc3de86d",
+    "AXRole" : "AXStaticText",
+    "AXValue" : "预计不延期"
+  },
+  {
+    "AXRole" : "AXScrollBar"
+  },
+  {
+    "AXRole" : "AXValueIndicator"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "关闭",
+    "AXIdentifier" : "close-plan-depth",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXDescription" : "刷新",
+    "AXRole" : "AXButton"
+  },
+  {
+    "AXRole" : "AXMenuBar"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "Apple"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "_aboutThisMacRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "About This Mac"
+  },
+  {
+    "AXIdentifier" : "_systemInformationRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "System Information"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_systemSettingsRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "System Settings…, 1 update"
+  },
+  {
+    "AXIdentifier" : "_appStoreRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "App Store"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_recentsRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Recent Items"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Applications"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Activity Monitor.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Activity Monitor.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Google Chrome.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Google Chrome.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kite.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kite.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kite.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kite.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kite.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kite.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift-macOS.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kshift-macOS.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift-macOS.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kshift-macOS.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift-macOS.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kshift-macOS.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift-macOS.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kshift-macOS.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kshift.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "OrbStack.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “OrbStack.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Paseo.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Paseo.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "System Settings.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “System Settings.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "UTM.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “UTM.app” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "VoiceOver Utility.app"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “VoiceOver Utility.app” in Finder"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Documents"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Docker 容器原理 - RCSM 能力切片.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Docker 容器原理 - RCSM 能力切片.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kite UI - Windows 11 ARM64.utm"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “Kite UI - Windows 11 ARM64.utm” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "kite-mindmap-advanced-objects.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “kite-mindmap-advanced-objects.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "kite-mindmap-format-v1.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “kite-mindmap-format-v1.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "kite-mindmap-format-v1.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “kite-mindmap-format-v1.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "kite-rust-gpui-capability.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “kite-rust-gpui-capability.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "multi.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “multi.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "readonly.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “readonly.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "swiftui-liquid-glass-rcsm.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “swiftui-liquid-glass-rcsm.xmind” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "system-open-check.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “system-open-check.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "system-open-check2.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “system-open-check2.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "system-open-check3.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “system-open-check3.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "system-open-check4.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “system-open-check4.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "system-open-check5.md"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “system-open-check5.md” in Finder"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "workbench-sample.xmind"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show “workbench-sample.xmind” in Finder"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Servers"
+  },
+  {
+    "AXIdentifier" : "_recentItemRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "OrbStack"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_clearRecentItemsRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Clear Menu"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_forceQuitPanelRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Force Quit…"
+  },
+  {
+    "AXIdentifier" : "_forceQuitRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Force Quit Kshift-macOS"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_sleepRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Sleep"
+  },
+  {
+    "AXIdentifier" : "_restartRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Restart…"
+  },
+  {
+    "AXIdentifier" : "_restartNowRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Restart"
+  },
+  {
+    "AXIdentifier" : "_shutDownRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Shut Down…"
+  },
+  {
+    "AXIdentifier" : "_shutDownNowRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Shut Down"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_lockScreenRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Lock Screen"
+  },
+  {
+    "AXIdentifier" : "_logOutRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Log Out wyz…"
+  },
+  {
+    "AXIdentifier" : "_logOutNowRequested:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Log Out wyz"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "Kshift-macOS"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "orderFrontStandardAboutPanel:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "About Kshift Dev"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Services"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Activity Monitor"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Allocations & Leaks"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "File Activity"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "System Trace"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Time Profile Active Application"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Time Profile App Under Mouse"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Time Profile Entire System"
+  },
+  {
+    "AXIdentifier" : "_processRequest:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Toggle Instruments Recording"
+  },
+  {
+    "AXIdentifier" : "_configureServicesMenu:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Services Settings…"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "hide:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Hide Kshift Dev"
+  },
+  {
+    "AXIdentifier" : "hideOtherApplications:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Hide Others"
+  },
+  {
+    "AXIdentifier" : "unhideAllApplications:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show All"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "terminate:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Quit Kshift Dev"
+  },
+  {
+    "AXIdentifier" : "NSAlternateQuitMenuItem",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Quit and Keep Windows"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "File"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "新建任务"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "新建项目 Tab"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "performClose:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Close"
+  },
+  {
+    "AXIdentifier" : "closeAll:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Close All"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "Edit"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "undo:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Undo"
+  },
+  {
+    "AXIdentifier" : "redo:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Redo"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "cut:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Cut"
+  },
+  {
+    "AXIdentifier" : "copy:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Copy"
+  },
+  {
+    "AXIdentifier" : "paste:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Paste"
+  },
+  {
+    "AXIdentifier" : "delete:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Delete"
+  },
+  {
+    "AXIdentifier" : "selectAll:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Select All"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_NSMenuItemAutoFillIdentifier",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "AutoFill"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "_handleInsertFromContactsCommand:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Contact…"
+  },
+  {
+    "AXIdentifier" : "_handleInsertFromPasswordsCommand:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Passwords…"
+  },
+  {
+    "AXIdentifier" : "_handleInsertFromCreditCardsCommand:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Credit Card…"
+  },
+  {
+    "AXIdentifier" : "startDictation:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Start Dictation…"
+  },
+  {
+    "AXIdentifier" : "orderFrontCharacterPalette:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Emoji & Symbols"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "View"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "toggleTabBar:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show Tab Bar"
+  },
+  {
+    "AXIdentifier" : "toggleTabOverview:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show All Tabs"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "toggleFullScreen:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Enter Full Screen"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "规划"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "刷新共享快照"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "人员排期"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "工作列表"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "看板"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "日历"
+  },
+  {
+    "AXIdentifier" : "menuAction:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "表格"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "删除选中任务"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "清除选择"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "原文"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "打开\/聚焦原文窗口"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "复制原文窗口"
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "Window"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "performMiniaturize:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Minimize"
+  },
+  {
+    "AXIdentifier" : "miniaturizeAll:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Minimize All"
+  },
+  {
+    "AXIdentifier" : "performZoom:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Zoom"
+  },
+  {
+    "AXIdentifier" : "zoomAll:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Zoom All"
+  },
+  {
+    "AXIdentifier" : "_zoomFill:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Fill"
+  },
+  {
+    "AXIdentifier" : "_zoomCenter:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Center"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Move & Resize"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Halves"
+  },
+  {
+    "AXIdentifier" : "_zoomLeft:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Left"
+  },
+  {
+    "AXIdentifier" : "_zoomRight:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Right"
+  },
+  {
+    "AXIdentifier" : "_zoomTop:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Top"
+  },
+  {
+    "AXIdentifier" : "_zoomBottom:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bottom"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Quarters"
+  },
+  {
+    "AXIdentifier" : "_zoomTopLeft:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Top Left"
+  },
+  {
+    "AXIdentifier" : "_zoomTopRight:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Top Right"
+  },
+  {
+    "AXIdentifier" : "_zoomBottomLeft:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bottom Left"
+  },
+  {
+    "AXIdentifier" : "_zoomBottomRight:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bottom Right"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Arrange"
+  },
+  {
+    "AXIdentifier" : "_zoomLeftAndRight:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Left & Right"
+  },
+  {
+    "AXIdentifier" : "_zoomLeftThreeUp:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Left & Quarters"
+  },
+  {
+    "AXIdentifier" : "_zoomRightAndLeft:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Right & Left"
+  },
+  {
+    "AXIdentifier" : "_zoomRightThreeUp:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Right & Quarters"
+  },
+  {
+    "AXIdentifier" : "_zoomTopAndBottom:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Top & Bottom"
+  },
+  {
+    "AXIdentifier" : "_zoomTopThreeUp:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Top & Quarters"
+  },
+  {
+    "AXIdentifier" : "_zoomBottomAndTop:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bottom & Top"
+  },
+  {
+    "AXIdentifier" : "_zoomBottomThreeUp:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bottom & Quarters"
+  },
+  {
+    "AXIdentifier" : "_zoomQuarters:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Quarters"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "_zoomUntile:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Return to Previous Size"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Full Screen Tile"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "arrangeInFront:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Bring All to Front"
+  },
+  {
+    "AXIdentifier" : "alternateArrangeInFront:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Arrange in Front"
+  },
+  {
+    "AXIdentifier" : "_removeWindowFromStageManagerSet:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Remove Window from Set"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "makeKeyAndOrderFront:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift Dev"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXIdentifier" : "selectPreviousTab:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show Previous Tab"
+  },
+  {
+    "AXIdentifier" : "selectNextTab:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Show Next Tab"
+  },
+  {
+    "AXIdentifier" : "moveTabToNewWindow:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Move Tab to New Window"
+  },
+  {
+    "AXIdentifier" : "mergeAllWindows:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Merge All Windows"
+  },
+  {
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : ""
+  },
+  {
+    "AXRole" : "AXMenuBarItem",
+    "AXTitle" : "Help"
+  },
+  {
+    "AXRole" : "AXMenu"
+  },
+  {
+    "AXIdentifier" : "showHelp:",
+    "AXRole" : "AXMenuItem",
+    "AXTitle" : "Kshift Dev Help"
+  }
+]

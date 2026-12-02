@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.84s
+     Running tests/legacy_plan_upgrade.rs (target/debug/deps/legacy_plan_upgrade-5bb4808387a417ba)
+
+running 6 tests
+test legacy_rollback_does_not_guess_when_pre_cutover_baseline_cannot_be_proven ... ok
+test legacy_rollback_restores_seed_and_modified_checkpoint_without_inventing_facts ... ok
+test legacy_lost_response_never_leaks_or_reexecutes_unverifiable_command ... ok
+test short_outbox_page_behind_project_head_is_a_reset_without_cutover_marker ... ok
+test legacy_same_revision_ordinary_commit_blocks_migration_before_overwriting_status ... ok
+test legacy_watch_gap_forces_reset_even_for_old_head_then_continues_from_new_snapshot ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running tests/plan_depth_transport.rs (target/debug/deps/plan_depth_transport-853b419511c15ebf)
+
+running 5 tests
+test plan_depth_transport_reads_writes_and_reports_the_same_revision ... ok
+test linked_replay_after_lost_response_restart_and_new_revision_reauthenticates ... ok
+test linked_outbox_failed_commit_and_concurrent_ordinary_write_never_split_state ... ok
+test rollback_restores_shared_facts_and_retains_the_committed_reschedule_checkpoint ... ok
+test predictions_use_trusted_completion_and_never_write ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/watch_tls_transport.rs (target/debug/deps/watch_tls_transport-19cc3ff619a86c87)
+
+running 1 test
+test tls_grpc_event_watch_emits_change_and_reset_from_core_port ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s

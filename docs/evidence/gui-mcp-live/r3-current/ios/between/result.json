@@ -1,0 +1,31 @@
+{
+  "result": "passed",
+  "stage": "between",
+  "revision": 7,
+  "affected_fixture_tasks": [
+    {
+      "id": "2bda8277-dbec-4207-8e7a-0a67efa3599d",
+      "title": "A Root",
+      "status": "todo",
+      "version": 2,
+      "starts_on": "2026-11-28",
+      "due_on": "2026-11-30"
+    },
+    {
+      "id": "a631f2cc-93fa-4794-a489-34342ab63950",
+      "title": "B Child",
+      "status": "todo",
+      "version": 1,
+      "starts_on": "2026-11-27",
+      "due_on": "2026-11-29"
+    },
+    {
+      "id": "8270bcd4-8c8c-4cb0-a12b-fd848c886658",
+      "title": "D Ordinary control",
+      "starts_on": "2026-12-02",
+      "due_on": "2026-12-02",
+      "status": "done",
+      "version": 2
+    }
+  ]
+}
