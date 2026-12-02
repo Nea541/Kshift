@@ -731,7 +731,7 @@ fn calendar_today_refreshes_in_project_zone_without_moving_selection(cx: &mut Te
     );
 }
 
-use ime::protocol::{Composition, KeyRoute, Protocol};
+use ime::protocol::{Composition, KeyRoute, Owner, Protocol};
 
 #[gpui::test]
 fn changing_search_focus_retires_the_native_composition_not_the_new_editor(
@@ -767,7 +767,7 @@ fn changing_search_focus_retires_the_native_composition_not_the_new_editor(
         "the card click must retire the HWND composition before focus moves"
     );
     assert_eq!(native.composition(true, true, false), [None, None]);
-    assert!(!native.end());
+    assert!(!native.end(false));
     assert_eq!(native.composition(true, false, false), [None, None]);
     assert_eq!(
         cx.read(|cx| planner
@@ -846,6 +846,7 @@ fn dual_native_result_then_new_mark_and_end_only_cancel_uncommitted_text(cx: &mu
         })
     });
     let protocol = Protocol::default();
+    protocol.focus(Some(Owner::Editor));
     protocol.start();
     // Space and 1 can arrive as ordinary Win32 virtual keys during the live
     // session: the OS still gets translation, but the app gets no WM_CHAR.
@@ -880,13 +881,13 @@ fn dual_native_result_then_new_mark_and_end_only_cancel_uncommitted_text(cx: &mu
                 "Ship brief测试zhong"
             );
             assert!(
-                protocol.end(),
+                protocol.end(false),
                 "WM_IME_ENDCOMPOSITION should cancel the remaining preedit"
             );
             view.replace_text_in_range(None, "", window, cx);
             assert_eq!(view.editor.as_ref().unwrap().input_text(), "Ship brief测试");
             assert_eq!(view.marked_text_range(window, cx), None);
-            assert!(!protocol.end());
+            assert!(!protocol.end(false));
         })
     });
 }
@@ -902,6 +903,7 @@ fn native_key_ownership_survives_result_or_cancel_before_key_dispatch(cx: &mut T
     });
     cx.simulate_input("draft");
     let protocol = Protocol::default();
+    protocol.focus(Some(Owner::Editor));
     for (scan, result, key) in [(1, "", "escape"), (28, "测试", "enter")] {
         protocol.start();
         cx.update(|window, cx| {
@@ -919,7 +921,7 @@ fn native_key_ownership_survives_result_or_cancel_before_key_dispatch(cx: &mut T
                 ime::deliver(ime::Delivery::Result, || {
                     view.replace_text_in_range(None, result, window, cx)
                 });
-                assert!(protocol.end());
+                assert!(protocol.end(false));
                 view.replace_text_in_range(None, "", window, cx);
                 assert_eq!(view.marked_text_range(window, cx), None);
             })
@@ -1001,4 +1003,165 @@ fn printable_fallback_and_unrelated_explicit_ranges_cannot_commit_preedit(cx: &m
             );
         })
     });
+}
+
+#[gpui::test]
+fn queued_win32_result_after_end_replaces_the_mark_for_the_same_editor(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        })
+    });
+    cx.simulate_keystrokes("home");
+    let native = cx.read(|cx| planner.read(cx).ime.clone());
+    assert_eq!(native.owner(), Some(Owner::Editor));
+    native.start();
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.replace_and_mark_text_in_range(None, "겨", Some(0..0), window, cx);
+            assert_eq!(view.marked_text_range(window, cx), Some(0..1));
+            assert_eq!(
+                native.key_down(0x39, false, true, true),
+                KeyRoute::TranslateIme
+            );
+            assert!(
+                !native.end(true),
+                "END must not clear a mark with a queued result"
+            );
+            assert_eq!(view.marked_text_range(window, cx), Some(0..1));
+            assert_eq!(
+                native.composition(true, false, false),
+                [Some(Composition::Result), None]
+            );
+            ime::deliver(ime::Delivery::Result, || {
+                view.replace_text_in_range(None, "겨 ", window, cx)
+            });
+            assert_eq!(view.marked_text_range(window, cx), None);
+            assert_eq!(view.editor.as_ref().unwrap().draft.title, "겨 Ship brief");
+            assert_eq!(native.composition(true, false, false), [None, None]);
+            assert!(
+                !native.ime_char(),
+                "don't write the GCS result again via WM_IME_CHAR"
+            );
+        })
+    });
+    cx.simulate_input("x");
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .editor
+            .as_ref()
+            .unwrap()
+            .draft
+            .title
+            .clone()),
+        "겨 xShip brief"
+    );
+}
+
+#[gpui::test]
+fn ordinary_win32_search_accepts_a_direct_result_with_or_without_end(cx: &mut TestAppContext) {
+    let (planner, cx) = open(
+        cx,
+        fixture(FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    let native = cx.read(|cx| planner.read(cx).ime.clone());
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    assert_eq!(native.owner(), Some(Owner::Search));
+    // Neither sequence has a START or a mark. The first has an END just
+    // before the queued result (the Microsoft Korean IME bare-space trace).
+    for (end_first, text) in [(true, " "), (false, "완료")] {
+        assert_eq!(
+            native.key_down(0x39, false, true, true),
+            KeyRoute::TranslateIme
+        );
+        if end_first {
+            assert!(!native.end(true));
+        }
+        assert_eq!(
+            native.composition(true, false, false),
+            [Some(Composition::Result), None]
+        );
+        ime::deliver(ime::Delivery::Result, || cx.simulate_input(text));
+        assert!(!native.ime_char());
+    }
+    assert_eq!(
+        cx.read(|cx| search.read(cx).committed().to_owned()),
+        " 완료"
+    );
+}
+
+#[gpui::test]
+fn schedule_switch_retires_the_search_before_any_visible_mark(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(
+        cx,
+        server.load(),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    cx.simulate_input("ship");
+    let native = cx.read(|cx| planner.read(cx).ime.clone());
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    assert_eq!(native.owner(), Some(Owner::Search));
+    native.start();
+    assert!(!cx.read(|cx| search.read(cx).is_composing()));
+    assert!(!native.end(true)); // queued result, but the owner is about to be removed
+    click(cx, "人员排期");
+    assert_eq!(cx.read(|cx| planner.read(cx).planner.mode), Mode::Schedule);
+    assert_eq!(native.owner(), None);
+    assert!(native.retired());
+    assert_eq!(native.composition(true, false, false), [None, None]);
+    assert!(!native.ime_char());
+    click(cx, "看板");
+    click(cx, "planner-search");
+    assert_eq!(native.owner(), Some(Owner::Search));
+    assert!(!native.end(true));
+    assert_eq!(native.composition(true, false, false), [None, None]);
+    assert_eq!(cx.read(|cx| search.read(cx).committed().to_owned()), "ship");
+    assert_eq!(
+        native.key_down(0x2c, false, true, true),
+        KeyRoute::TranslateIme
+    );
+    assert_eq!(
+        native.composition(true, false, false),
+        [Some(Composition::Result), None]
+    );
+    ime::deliver(ime::Delivery::Result, || cx.simulate_input("中"));
+    assert_eq!(
+        cx.read(|cx| search.read(cx).committed().to_owned()),
+        "ship中"
+    );
+}
+
+#[test]
+fn result_sources_do_not_double_commit_and_end_without_queue_is_final() {
+    let native = Protocol::default();
+    native.focus(Some(Owner::Editor));
+    native.start();
+    assert!(native.end(false));
+    assert_eq!(native.composition(true, false, false), [None, None]);
+    assert!(!native.ime_char());
+    assert_eq!(
+        native.key_down(57, false, true, true),
+        KeyRoute::TranslateIme
+    );
+    assert!(!native.end(true));
+    // The legacy path delivers successive UTF-16 units through GPUI, possibly
+    // a surrogate pair. A second result path for the same key must not repeat it.
+    assert!(native.ime_char());
+    assert!(native.ime_char());
+    assert_eq!(native.composition(true, false, false), [None, None]);
+    assert!(!native.end(false));
+    native.focus(Some(Owner::Search));
+    assert!(native.retired());
+    assert!(!native.ime_char());
 }

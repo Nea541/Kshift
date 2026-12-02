@@ -39,8 +39,8 @@ impl PlannerView {
         for mode in Mode::ALL {
             tabs = tabs.child(
                 control(mode.label(), mode.label(), self.planner.mode == mode).on_click(
-                    cx.listener(move |this, _, _, cx| {
-                        this.select_mode(mode, cx);
+                    cx.listener(move |this, _, window, cx| {
+                        this.select_mode(mode, window, cx);
                     }),
                 ),
             );

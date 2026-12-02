@@ -12,16 +12,20 @@ description = "Kshift Windows gpui shell"
 
 [dependencies]
 chrono = { version = "0.4.45", features = ["serde"] }
-gpui = "0.2.2"
+# Preserve GPUI defaults except windows-manifest: this executable embeds it itself.
+gpui = { version = "0.2.2", default-features = false, features = ["font-kit", "wayland", "x11"] }
 kshift-ffi = { path = "../kshift-ffi" }
 kshift-windows = { path = "../kshift-windows" }
 unicode-segmentation = "1.12"
 
 [dev-dependencies]
-gpui = { version = "0.2.2", features = ["test-support"] }
+gpui = { version = "0.2.2", default-features = false, features = ["test-support"] }
 serde_json = "1"
 tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
 windows = { version = "0.61", features = ["Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+embed-resource = "3.0"

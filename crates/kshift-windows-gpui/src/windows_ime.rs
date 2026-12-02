@@ -22,9 +22,10 @@ use windows::{
             },
             Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::{
-                PostMessageW, RegisterWindowMessageW, TranslateMessage, MSG, WM_CHAR, WM_DEADCHAR,
-                WM_IME_CHAR, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION,
-                WM_KEYDOWN, WM_KILLFOCUS, WM_NCDESTROY, WM_SYSCHAR, WM_SYSKEYDOWN,
+                PeekMessageW, PostMessageW, RegisterWindowMessageW, TranslateMessage, MSG,
+                PM_NOREMOVE, PM_NOYIELD, WM_CHAR, WM_DEADCHAR, WM_IME_CHAR, WM_IME_COMPOSITION,
+                WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION, WM_KEYDOWN, WM_KILLFOCUS,
+                WM_NCDESTROY, WM_SYSCHAR, WM_SYSKEYDOWN,
             },
         },
     },
@@ -142,7 +143,7 @@ unsafe extern "system" fn window_proc(
             return LRESULT(0);
         }
         WM_IME_ENDCOMPOSITION => {
-            if protocol.end() {
+            if protocol.end(has_queued_result(hwnd)) {
                 forward(WM_IME_COMPOSITION, LPARAM(0));
             }
         }
@@ -156,7 +157,15 @@ unsafe extern "system" fn window_proc(
                 }
             }
         }
-        WM_IME_CHAR => return LRESULT(0), // committed result is handled above, never as WM_CHAR
+        WM_IME_CHAR => {
+            // Legacy IMEs can deliver a Unicode unit instead of a GCS result.
+            // GPUI already joins surrogate pairs on the WM_CHAR path. Tag this
+            // delivery as native and never pass it to DefWindowProc a second time.
+            if protocol.ime_char() {
+                return deliver(Delivery::Result, || forward(WM_CHAR, lparam));
+            }
+            return LRESULT(0);
+        }
         WM_CHAR | WM_SYSCHAR | WM_DEADCHAR if protocol.suppress_char(scan_code(lparam)) => {
             return LRESULT(0);
         }
@@ -202,4 +211,28 @@ unsafe extern "system" fn window_proc(
 
 fn scan_code(lparam: LPARAM) -> u16 {
     ((lparam.0 >> 16) & 0x1ff) as u16
+}
+
+/// Some IMM32 devices queue GCS_RESULTSTR after END. As in Chromium/Flutter,
+/// check the next queued composition message without consuming it. Also
+/// recognize the legacy WM_IME_CHAR path without waiting across a new START.
+fn has_queued_result(hwnd: HWND) -> bool {
+    let mut next = MSG::default();
+    let mode = PM_NOREMOVE | PM_NOYIELD;
+    // SAFETY: this is the current thread's live window; `next` is writable.
+    unsafe {
+        if PeekMessageW(
+            &mut next,
+            Some(hwnd),
+            WM_IME_STARTCOMPOSITION,
+            WM_IME_COMPOSITION,
+            mode,
+        )
+        .as_bool()
+        {
+            return next.message == WM_IME_COMPOSITION
+                && next.lParam.0 as u32 & GCS_RESULTSTR.0 != 0;
+        }
+        PeekMessageW(&mut next, Some(hwnd), WM_IME_CHAR, WM_IME_CHAR, mode).as_bool()
+    }
 }

@@ -403,7 +403,13 @@ impl PlannerView {
         }
     }
 
-    fn select_mode(&mut self, mode: Mode, cx: &mut Context<Self>) {
+    fn select_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        if mode == Mode::Schedule && self.planner.mode != Mode::Schedule && self.editor.is_none() {
+            self.leave_search(window, cx);
+            if self.search.read(cx).focus_handle(cx).is_focused(window) {
+                self.focus_handle.focus(window);
+            }
+        }
         self.planner.mode = mode;
         if let Some(prefs) = &self.preferences {
             if let Err(error) = prefs.save(&self.project_id, mode) {
@@ -422,29 +428,73 @@ impl PlannerView {
     }
 
     fn observe_input_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let focus = self.search.read(cx).focus_handle(cx);
-        cx.on_blur(&focus, window, |this, window, cx| {
-            // A card click already retires search before moving focus. Do not
-            // retire a newly started editor composition in the delayed blur.
-            if this.search.read(cx).is_composing() {
-                this.leave_search(window, cx);
-            }
+        let search_focus = self.search.read(cx).focus_handle(cx);
+        cx.on_focus(&search_focus, window, |this, window, cx| {
+            this.sync_ime_owner(window, cx)
         })
         .detach();
+        cx.on_blur(&search_focus, window, |this, window, cx| {
+            // If a card click already moved focus, don't retire the newly
+            // focused editor when the delayed search blur is delivered.
+            this.search
+                .update(cx, |search, cx| search.cancel_preedit(cx));
+            this.sync_ime_owner(window, cx);
+        })
+        .detach();
+        cx.on_blur(&self.focus_handle, window, |this, window, cx| {
+            this.sync_ime_owner(window, cx)
+        })
+        .detach();
+    }
+
+    fn sync_ime_owner(&self, _window: &Window, _cx: &App) {
+        #[cfg(any(windows, test))]
+        {
+            use ime::protocol::Owner;
+            let owner = if self
+                .editor
+                .as_ref()
+                .is_some_and(EditorState::fields_enabled)
+                && self.focus_handle.is_focused(_window)
+            {
+                Some(Owner::Editor)
+            } else if self.editor.is_none()
+                && self.planner.mode != Mode::Schedule
+                && self.search.read(_cx).focus_handle(_cx).is_focused(_window)
+            {
+                Some(Owner::Search)
+            } else {
+                None
+            };
+            if self.ime.focus(owner) {
+                Self::cancel_native_ime(_window);
+            }
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    fn cancel_native_ime(_window: &Window) {
+        #[cfg(windows)]
+        if !cfg!(test) {
+            // GPUI TestPlatform deliberately has no HWND.
+            ime::post_cancel(_window);
+        }
     }
 
     fn retire_ime(&self, _window: &Window) {
         #[cfg(any(windows, test))]
         if self.ime.retire() {
-            #[cfg(windows)]
-            ime::post_cancel(_window);
+            Self::cancel_native_ime(_window);
         }
     }
 
-    fn leave_search(&self, window: &Window, cx: &mut Context<Self>) {
-        // Retire the native composition before moving GPUI focus, while its
-        // HWND is still the same; late results cannot belong to the editor.
-        self.retire_ime(window);
+    fn leave_search(&self, _window: &Window, cx: &mut Context<Self>) {
+        // Fence the native session *before* focus changes or the field is
+        // removed, even when START has arrived but no mark is visible yet.
+        #[cfg(any(windows, test))]
+        if self.ime.owner() == Some(ime::protocol::Owner::Search) && self.ime.focus(None) {
+            Self::cancel_native_ime(_window);
+        }
         self.search
             .update(cx, |search, cx| search.cancel_preedit(cx));
     }
@@ -467,6 +517,7 @@ impl PlannerView {
         self.leave_search(window, cx);
         self.open_editor_by_id(&task_id);
         self.focus_handle.focus(window);
+        self.sync_ime_owner(window, cx);
         if let Some(editor) = &self.editor {
             println!(
                 "kshift-windows: editor opened task={} revision={} version={} editable={}",
@@ -485,6 +536,7 @@ impl PlannerView {
         }
         self.retire_ime(window);
         self.editor = None;
+        self.sync_ime_owner(window, cx);
         cx.notify();
     }
 
@@ -784,6 +836,7 @@ impl PlannerView {
             } else if key == "escape" && search_focused {
                 self.focus_handle.focus(window);
             }
+            self.sync_ime_owner(window, cx);
             return;
         };
         // Windows normally routes composing keys straight to the IME when the
@@ -1509,7 +1562,8 @@ impl PlannerView {
 }
 
 impl Render for PlannerView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_ime_owner(window, cx);
         let mut root = div()
             .relative()
             .flex()

@@ -81,6 +81,10 @@ jobs:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # The acceptance binary must match the PR commit, not a merge ref.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Test desktop evidence gates
         shell: pwsh
         run: ./scripts/test-windows-desktop-evidence.ps1
@@ -141,6 +145,27 @@ jobs:
         shell: bash
         working-directory: crates/kshift-windows-gpui
         run: cargo build --release 2>&1 | tee ../../build.log
+      - name: Verify the embedded Windows activation manifest
+        shell: pwsh
+        run: |
+          $client = (Resolve-Path 'crates/kshift-windows-gpui/target/release/kshift-windows-gpui.exe').Path
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/mt.exe" -File |
+            Sort-Object { [version] $_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$tool) { throw 'Windows SDK mt.exe not found' }
+          $manifest = Join-Path $env:RUNNER_TEMP 'kshift-windows-client.manifest'
+          & $tool.FullName -nologo "-inputresource:$client;#1" "-out:$manifest"
+          if ($LASTEXITCODE) { throw 'Cannot extract RT_MANIFEST #1 from the Release executable' }
+          $xml = [xml](Get-Content -Raw $manifest)
+          $activation = $xml.SelectSingleNode("//*[local-name()='assemblyIdentity' and @name='Microsoft.Windows.Common-Controls']")
+          if (!$activation -or $activation.GetAttribute('version') -ne '6.0.0.0') { throw 'Common Controls v6 activation dependency missing' }
+          Write-Host "Checkout: $(git rev-parse HEAD)"
+          Get-FileHash -Algorithm SHA256 $client | Format-List
+      - name: Upload the native gpui client for interactive acceptance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-client-exe
+          path: crates/kshift-windows-gpui/target/release/kshift-windows-gpui.exe
+          if-no-files-found: error
       - name: Build the TLS mock server
         shell: bash
         run: cargo build --release -p kshift-client --example mock_server 2>&1 | tee mock-server-build.log
