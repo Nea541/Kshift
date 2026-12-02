@@ -1,0 +1,183 @@
+﻿{
+    "timestamp":  "2026-12-02T22:32:56.6902794+08:00",
+    "mode":  "Win32 SendInput software injection; OS cursor/button observations, no app WndProc hook",
+    "scenario":  "unassigned",
+    "pid":  1296,
+    "hwnd":  "0x360192",
+    "session":  1,
+    "sha256":  "afae36909d63710f97c501eabc93e97bb77ad81d8479130db75d1a35519b1e95",
+    "dpi":  144,
+    "client":  [
+                   8,
+                   8,
+                   1920,
+                   1200
+               ],
+    "events":  [
+                   {
+                       "ms":  816,
+                       "action":  "move-to-source",
+                       "requested":  [
+                                         518,
+                                         391
+                                     ],
+                       "cursor":  [
+                                      518,
+                                      391
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  false,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1181,
+                       "action":  "down",
+                       "requested":  [
+                                         518,
+                                         391
+                                     ],
+                       "cursor":  [
+                                      518,
+                                      391
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1305,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         563,
+                                         380
+                                     ],
+                       "cursor":  [
+                                      563,
+                                      380
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1432,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         608,
+                                         368
+                                     ],
+                       "cursor":  [
+                                      608,
+                                      368
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1541,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         653,
+                                         357
+                                     ],
+                       "cursor":  [
+                                      653,
+                                      357
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1723,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         698,
+                                         345
+                                     ],
+                       "cursor":  [
+                                      698,
+                                      345
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  1875,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         743,
+                                         334
+                                     ],
+                       "cursor":  [
+                                      743,
+                                      334
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  2022,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         788,
+                                         323
+                                     ],
+                       "cursor":  [
+                                      788,
+                                      323
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  2171,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         833,
+                                         311
+                                     ],
+                       "cursor":  [
+                                      833,
+                                      311
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  2324,
+                       "action":  "drag-move",
+                       "requested":  [
+                                         878,
+                                         300
+                                     ],
+                       "cursor":  [
+                                      878,
+                                      300
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  2871,
+                       "action":  "up",
+                       "requested":  [
+                                         878,
+                                         300
+                                     ],
+                       "cursor":  [
+                                      878,
+                                      300
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  false,
+                       "appForeground":  true
+                   }
+               ]
+}
