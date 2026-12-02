@@ -1,0 +1,92 @@
+[
+  {
+    "pid": 21058,
+    "timestamp_utc": "2026-12-02T22:44:19Z",
+    "target_is_frontmost": true,
+    "frontmost_pid": 21058,
+    "fields": [
+      {
+        "AXIdentifier": "task-start-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "开始日期, 未设置；选择器显示 November 15, 2026",
+        "AXValue": "未设置；选择器显示 November 15, 2026",
+        "AXFocused": false,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      },
+      {
+        "AXIdentifier": "task-due-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "截止日期, November 15, 2026",
+        "AXValue": "November 15, 2026",
+        "AXFocused": true,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      }
+    ]
+  },
+  {
+    "pid": 21058,
+    "timestamp_utc": "2026-12-02T22:44:19Z",
+    "target_is_frontmost": true,
+    "frontmost_pid": 21058,
+    "fields": [
+      {
+        "AXIdentifier": "task-start-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "开始日期, 未设置；选择器显示 November 16, 2026",
+        "AXValue": "未设置；选择器显示 November 16, 2026",
+        "AXFocused": false,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      },
+      {
+        "AXIdentifier": "task-due-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "截止日期, November 16, 2026",
+        "AXValue": "November 16, 2026",
+        "AXFocused": true,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      }
+    ]
+  },
+  {
+    "pid": 21058,
+    "timestamp_utc": "2026-12-02T22:44:21Z",
+    "target_is_frontmost": true,
+    "frontmost_pid": 21058,
+    "fields": [
+      {
+        "AXIdentifier": "task-start-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "开始日期, 未设置；选择器显示 November 15, 2026",
+        "AXValue": "未设置；选择器显示 November 15, 2026",
+        "AXFocused": false,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      },
+      {
+        "AXIdentifier": "task-due-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "截止日期, November 15, 2026",
+        "AXValue": "November 15, 2026",
+        "AXFocused": true,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      }
+    ]
+  }
+]

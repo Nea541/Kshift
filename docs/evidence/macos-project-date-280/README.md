@@ -56,6 +56,24 @@ description: 记录 #280 原生 AX 回归与 VoiceOver 验收边界。
 
 未改系统 VoiceOver 设置。只退出探针进程，恢复原前台，未关闭其他实例，未改动数据库。
 
+## 最终实机 After：VoiceOver 读出 11 月 15 日
+
+2026-12-03（Asia/Shanghai），通过“系统设置 → 辅助功能 → VoiceOver”完成 **开启 → 关闭 → 开启**；恢复原开启状态，未改变其他偏好。原生 VoiceOver PID 从 `70246` 变为 `17845`（[运行记录](voiceover-after/runtime.txt)）。重新聚焦后，早期仅替换 AX 值的构建实际只能朗读「截止日期，date area」，没有日期：[原生字幕](voiceover-after/value-only-vo-f3.png) / [匹配的 AX](voiceover-after/value-only-ax.json)。因此最终实现把同一个项目日期文本也附加到原生控件的 AX 标签，而不是把字符串 `AXValue` 当成 VoiceOver 成功证据。
+
+最终代码构建 `21b7ee522c65da95fc6f15ab0551beed85c6ca93`。使用标准产物的测试副本 `K280DateVoiceFinal`（独立身份 `com.wyz541.kshift.mac.voice-final-280`，PID `21058`）；只有副本的名称和 bundle 元数据不同，原始文件内容不变。标准构建和副本的可执行文件 SHA-256 都为 `57baf4c86c38b38d47b64410f7212cd0d8712ed5ac93a7461cbc2fc9a3646b6b`，Debug dylib 都为 `3659d99866cc6dcdfdbc6cf675a7bae55690a6e279358ed63ca3083d36a971a1`。同一个 Alpha Project R36/v3 TLS/PG 夹具、同一任务，设备 `Asia/Shanghai`、项目 `Pacific/Kiritimati`、应用用户 `UTC`。
+
+| 覆盖面 | 真实观察 |
+| --- | --- |
+| 截止日期 | [VO–F3](voiceover-after/due-vo-f3.png) 与 [VO–F4](voiceover-after/due-vo-f4.png) 的原始字幕均出现「截止日期, November 15, 2026」。 |
+| 开始日期 | [VO–F3](voiceover-after/start-unset-vo-f3.png) 报「开始日期, 未设置；选择器显示 November 15, 2026」，没有把预填值说成已保存。 |
+| 主日期选择器 | [VO–F3](voiceover-after/planner-vo-f3.png) 报「选择日期, November 15, 2026」。 |
+| 原生 AX 与完整窗口 | [三处 AX 检查点](voiceover-after/native-focused-checkpoints.json)、[原生脚本原始结果](voiceover-after/native-date-probe.json)，和[无裁主窗与编辑器](voiceover-after/full-window.png)（2932×1600）、[原始源码编辑器窗口](voiceover-after/editor-source.png)（1172×1212）。主选择器、编辑器和 Table 均显示同一个项目日。 |
+| 键盘日期调节与只读数据库 | 截止日段 `Up` / `Down` 从 15 日到 16 日再回到 15 日；[焦点与日期](voiceover-after/day-keyboard-checkpoints.json)持续正确，[原生字幕](voiceover-after/day-increment-vo-f3.png)也报 `November 16, 2026`。未保存；[只读 DB 前](voiceover-after/db-before.json)与[只读 DB 后](voiceover-after/db-after.json)除采集时间外完全一致，`starts_on=null`。 |
+
+普通时区对照：同一最终代码的独立原生窗口（项目与用户均为 `UTC`，设备 `Asia/Shanghai`）通过[三控件 AX 标签/值检查](voiceover-after/utc-project-ax.json)，记录 0 条写请求；未在该对照窗口运行 VoiceOver。
+
+字幕直接捕获 VoiceOver 拥有的窗口 `6339`，未用 AX 文本生成、裁剪或拼接。每次原生聚焦后用 VO–Shift–F4 将 VoiceOver 游标移至键盘焦点，再用 VO–F3 / VO–F4 朗读。完成后仅退出探针、恢复原前台，旧 R25 实例保留。真实保存/服务回读不属于本次只读实测。
+
 ## 如何在 Kshift Dev 重跑
 
 用有 Accessibility 权限的终端，对已经启动、打开目标项目的 macOS Debug App 执行。先在 Table 中选中 2026-11-15，按当前地区格式填写期望值：
@@ -74,4 +92,4 @@ swift scripts/test-macos-project-date-ax.swift "$PID" \
 
 脚本只读原生 AX，不改变焦点或提交日期；不匹配会输出诊断并返回非零。在 VoiceOver 原生字幕面板，用与 #278 相同的焦点执行 VO–F3 / VO–F4，截取字幕和完整编辑器窗口，另记录复测 build、fixture revision 与只读 DB 值。真正调整日期并保存只用可丢弃夹具。
 
-目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。真实语音和联机保存仍不由这些测试替代；无保存的实际日期调整见第二次实测。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。
+目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。实际 VoiceOver 见最终实机 After；测试没有替代独立可丢弃夹具的联机保存回读。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。

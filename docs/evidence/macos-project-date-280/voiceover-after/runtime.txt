@@ -1,0 +1,22 @@
+before
+enabled=true frontmost_pid=11888 bundle=com.wyz541.kshift.mac.voice-test-280
+owner=VoiceOver pid=70246 window=5546 layer=3000
+owner=VoiceOver pid=70246 window=5545 layer=2997
+confirmed-off
+enabled=false frontmost_pid=51522 bundle=dev.kdrag0n.MacVirt
+confirmed-on
+enabled=true frontmost_pid=11888 bundle=com.wyz541.kshift.mac.voice-test-280
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+probe-foreground
+enabled=true frontmost_pid=11888 bundle=com.wyz541.kshift.mac.voice-test-280
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+final app before releasing
+enabled=true frontmost_pid=21058 bundle=com.wyz541.kshift.mac.voice-final-280
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+released
+enabled=true frontmost_pid=20056 bundle=com.wyz541.kite
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
