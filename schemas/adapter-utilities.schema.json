@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/adapter-utilities.schema.json",
+  "title": "Kshift adapter utilities",
+  "type": "object",
+  "required": ["schema_version", "updated", "owner", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "updated": {"type": "string", "format": "date"},
+    "owner": {"type": "string", "minLength": 1},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "surface", "symbol", "class", "owner", "reason"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^(ffi|client)\\.[a-z0-9_.-]+$"},
+          "surface": {"type": "string", "enum": ["ffi", "client"]},
+          "symbol": {"type": "string", "minLength": 1},
+          "class": {"const": "local_utility"},
+          "owner": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 8}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

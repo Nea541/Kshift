@@ -168,16 +168,28 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         ):
             self.validate(catalog)
 
+    def _temporary_known_gap(self, catalog: dict) -> dict:
+        gap = self.capability(catalog, "project.overview")
+        gap["status"] = "known_gap"
+        gap["exposure"]["core"] = "forbidden"
+        gap["known_gap"] = {
+            "owner": "@wyz541",
+            "reason": "temporary negative-test gap",
+            "review_by": "2026-12-20",
+        }
+        return gap
+
     def test_known_gap_requires_metadata(self) -> None:
         catalog = copy.deepcopy(self.base)
-        gap = self.capability(catalog, "event.watch")
+        gap = self._temporary_known_gap(catalog)
         gap["known_gap"] = None
         with self.assertRaisesRegex(MODULE.ValidationError, "known_gap metadata required"):
             self.validate(catalog)
 
     def test_known_gap_review_window_is_bounded(self) -> None:
         catalog = copy.deepcopy(self.base)
-        self.capability(catalog, "event.watch")["known_gap"]["review_by"] = "2099-01-01"
+        gap = self._temporary_known_gap(catalog)
+        gap["known_gap"]["review_by"] = "2099-01-01"
         with self.assertRaisesRegex(MODULE.ValidationError, "known_gap review_by exceeds 180 days"):
             self.validate(catalog)
 

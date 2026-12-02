@@ -25,6 +25,7 @@ EVIDENCE_ROWS = (
     ("UI boundary", ("check-platform-boundaries.sh", "check_ui_capability_boundaries.py")),
     ("cross-adapter", ("cross-adapter", "跨适配器")),
     ("CLI contract", ("cli contract", "cli adapter contract", "cli 契约")),
+    ("reverse coverage", ("check_reverse_coverage.py", "反向覆盖")),
 )
 NEGATIVE_RESULT_RE = re.compile(r"(\bnot\s+pass\b|\bfail(?:ed)?\b|未通过|失败)", re.IGNORECASE)
 

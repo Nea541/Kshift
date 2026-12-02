@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-02",
+  "owner": "@wyz541",
+  "items": [
+    {
+      "id": "client.token.clear",
+      "surface": "client",
+      "symbol": "clear_token",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Clears the credential held by one local client instance."
+    },
+    {
+      "id": "client.token.set",
+      "surface": "client",
+      "symbol": "set_token",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Sets the credential held by one local client instance."
+    },
+    {
+      "id": "ffi.attachment.cache.clear",
+      "surface": "ffi",
+      "symbol": "kshift_client_clear_attachment_cache",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Clears local attachment cache entries."
+    },
+    {
+      "id": "ffi.attachment.cache.get",
+      "surface": "ffi",
+      "symbol": "kshift_client_get_cached_attachment",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Reads locally cached attachment bytes."
+    },
+    {
+      "id": "ffi.attachment.cache.put",
+      "surface": "ffi",
+      "symbol": "kshift_client_cache_attachment",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Caches attachment bytes locally after an authorized download."
+    },
+    {
+      "id": "ffi.buffer.free",
+      "surface": "ffi",
+      "symbol": "kshift_buffer_free",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Releases an adapter-owned JSON buffer; ownership is not a business capability."
+    },
+    {
+      "id": "ffi.cache.clear",
+      "surface": "ffi",
+      "symbol": "kshift_client_clear_caches",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Clears local adapter caches."
+    },
+    {
+      "id": "ffi.cache.project.clear",
+      "surface": "ffi",
+      "symbol": "kshift_client_clear_project_cache",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Clears one project from the local adapter cache."
+    },
+    {
+      "id": "ffi.cache.snapshot.get",
+      "surface": "ffi",
+      "symbol": "kshift_client_get_cached_snapshot",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Reads the local snapshot cache."
+    },
+    {
+      "id": "ffi.cancel.cancel",
+      "surface": "ffi",
+      "symbol": "kshift_cancel_token_cancel",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Signals local cancellation for an in-flight operation."
+    },
+    {
+      "id": "ffi.cancel.create",
+      "surface": "ffi",
+      "symbol": "kshift_cancel_token_create",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Creates a local cancellation handle used by an already-authorized call."
+    },
+    {
+      "id": "ffi.cancel.destroy",
+      "surface": "ffi",
+      "symbol": "kshift_cancel_token_destroy",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Releases a local cancellation handle."
+    },
+    {
+      "id": "ffi.client.create",
+      "surface": "ffi",
+      "symbol": "kshift_client_create",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Creates the local FFI runtime handle."
+    },
+    {
+      "id": "ffi.client.destroy",
+      "surface": "ffi",
+      "symbol": "kshift_client_destroy",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Releases the local FFI runtime handle."
+    },
+    {
+      "id": "ffi.error.last.read",
+      "surface": "ffi",
+      "symbol": "kshift_last_error_json",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Reads the last adapter error for diagnostics."
+    },
+    {
+      "id": "ffi.status.name",
+      "surface": "ffi",
+      "symbol": "kshift_status_name",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Maps a typed status enum to a stable diagnostic string."
+    },
+    {
+      "id": "ffi.subscription.destroy",
+      "surface": "ffi",
+      "symbol": "kshift_subscription_destroy",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Releases a local event subscription handle."
+    },
+    {
+      "id": "ffi.subscription.next",
+      "surface": "ffi",
+      "symbol": "kshift_subscription_next",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Polls a bounded local event subscription."
+    },
+    {
+      "id": "ffi.token.clear",
+      "surface": "ffi",
+      "symbol": "kshift_client_clear_token",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Clears the local adapter credential."
+    },
+    {
+      "id": "ffi.token.update",
+      "surface": "ffi",
+      "symbol": "kshift_client_update_token",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Stores a caller-provided credential in the local adapter runtime."
+    }
+  ]
+}

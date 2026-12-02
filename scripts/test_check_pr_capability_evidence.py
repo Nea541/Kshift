@@ -44,6 +44,7 @@ Part of #219
 | UI boundary | `./scripts/check-platform-boundaries.sh` | PASS |
 | Cross-adapter | `cargo test --locked --workspace` | PASS |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
+| Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS |
 """
 
 
@@ -64,6 +65,14 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
             "",
         )
         with self.assertRaisesRegex(MODULE.ValidationError, "UI boundary row"):
+            self.validate(body)
+
+    def test_missing_reverse_coverage_row_fails(self) -> None:
+        body = valid_body().replace(
+            "| Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS |\n",
+            "",
+        )
+        with self.assertRaisesRegex(MODULE.ValidationError, "reverse coverage row"):
             self.validate(body)
 
     def test_missing_r0_row_fails(self) -> None:

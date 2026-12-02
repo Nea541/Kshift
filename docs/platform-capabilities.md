@@ -29,7 +29,7 @@ description: 说明 Kshift 平台系统行为、本地偏好、未来能力、Wi
 | [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 可见 UI-only 例外的 path-scoped 登记 |
 | [`ui-exceptions.schema.json`](../schemas/ui-exceptions.schema.json) | 例外字段、owner、业务状态禁止和 review date 合同 |
 
-平台分类 manifest 不进入 `capabilities/catalog.v1.json`。它帮助 #247 建立反向 surface 覆盖，并让平台系统行为不再成为未登记的黑洞。
+平台分类 manifest 不进入 `capabilities/catalog.v1.json`；reverse coverage gate 把它作为平台表面 authority 纳入统一清零检查。
 
 ## 2. 分类规则
 
@@ -118,7 +118,7 @@ Windows 已有的 task detail、task update、reassign、local search 和 view p
 
 ## 6. 检查
 
-当前检查独立运行，暂不接入 R0/workflow；由 #247 负责集成：
+当前检查已接入 R0、Ops CI 和 platform boundary gate：
 
 ```sh
 python3 scripts/check_platform_capabilities.py --today 2026-12-02

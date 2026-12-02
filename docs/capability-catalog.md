@@ -24,6 +24,8 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 | [`catalog.v1.json`](../capabilities/catalog.v1.json) | capability id、Schema、effects、auth、errors、revision、recovery、exposure 和 bindings |
 | [`capability-catalog.schema.json`](../schemas/capability-catalog.schema.json) | catalog 的 JSON Schema Draft 2019-09 |
 | [`migration.v1.json`](../capabilities/migration.v1.json) | 现有能力迁移状态、下一步和复核日期 |
+| [`adapter-utilities.v1.json`](../capabilities/adapter-utilities.v1.json) | FFI/client 本地工具分类，禁止伪装业务 capability |
+| [`reverse-coverage.v1.json`](../capabilities/reverse-coverage.v1.json) | Plan 内部命令折叠和 MCP denied-tool 显式映射 |
 | [`ui-map.v1.json`](../capabilities/ui-map.v1.json) | macOS/iOS SwiftUI 与 Windows gpui UI surface 到 capability id 的机器可读映射 |
 | [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 只允许纯呈现或平台系统状态的例外登记 |
 | [`ui-capability-map.schema.json`](../schemas/ui-capability-map.schema.json) | UI platform、root、禁止依赖和 mapping 的 JSON Schema |
@@ -38,6 +40,10 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 
 ```sh
 python3 scripts/check_capability_catalog.py
+python3 scripts/test_check_reverse_coverage.py
+python3 scripts/check_reverse_coverage.py
+python3 scripts/test_check_platform_capabilities.py -v
+python3 scripts/check_platform_capabilities.py
 python3 scripts/test_check_capability_catalog.py
 scripts/test-cli-contract.sh
 python3 scripts/check_ui_capability_boundaries.py
@@ -49,7 +55,7 @@ python3 scripts/test_check_pr_capability_evidence.py
 ./scripts/check-platform-boundaries.sh
 ```
 
-平台分类检查当前独立运行；接入 R0/workflow 由 #247 完成。
+平台分类检查已接入 R0、Ops CI 和 reverse coverage gate。
 
 检查内容包括：
 
