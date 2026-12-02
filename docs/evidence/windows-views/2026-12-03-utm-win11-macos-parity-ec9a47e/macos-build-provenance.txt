@@ -1,0 +1,11 @@
+macOS source checkout (evidence branch with unchanged macOS inputs): 697ecbf56eff55e775075470e8cfc752987a59bb
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Xcode 27.2
+Build version 27B52
+Debug executable SHA-256:
+d98bd751337d14c20c7ccb17e16bce1c4ffa8b572237a2d08e26d4e64e9df236
+Debug app code dylib SHA-256:
+930231ff884d8dadc099428ea65d229506105a00300682f042f819a4e3213ec9
+Xcode build: BUILD SUCCEEDED

@@ -1,0 +1,63 @@
+﻿{
+    "timestamp":  "2026-12-03T04:27:08.6172325+08:00",
+    "mode":  "Win32 SendInput software injection; OS cursor/button observations, no app WndProc hook",
+    "scenario":  "drag-refresh",
+    "pid":  7092,
+    "hwnd":  "0x6E035A",
+    "session":  1,
+    "sha256":  "146fdabfad035a983982c60863c0e5e7332c7eb44c5626d92d49097b8e7780d9",
+    "dpi":  144,
+    "client":  [
+                   320,
+                   137,
+                   1920,
+                   1200
+               ],
+    "events":  [
+                   {
+                       "ms":  509,
+                       "action":  "move-to-source",
+                       "requested":  [
+                                         1670,
+                                         1249
+                                     ],
+                       "cursor":  [
+                                      1670,
+                                      1249
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  false,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  851,
+                       "action":  "down",
+                       "requested":  [
+                                         1670,
+                                         1249
+                                     ],
+                       "cursor":  [
+                                      1670,
+                                      1249
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  true,
+                       "appForeground":  true
+                   },
+                   {
+                       "ms":  963,
+                       "action":  "up",
+                       "requested":  [
+                                         1670,
+                                         1249
+                                     ],
+                       "cursor":  [
+                                      1670,
+                                      1249
+                                  ],
+                       "injected":  1,
+                       "leftButtonDown":  false,
+                       "appForeground":  true
+                   }
+               ]
+}

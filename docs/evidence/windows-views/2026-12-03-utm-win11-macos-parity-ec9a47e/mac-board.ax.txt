@@ -1,0 +1,110 @@
+Window: "Kshift Dev", App: Kshift Dev.
+0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+	1 container
+		2 container project-tabs
+			3 scroll area
+				4 button Description: Alpha Project，已加载, Value: 已激活, ID: project-tab-11111111-2222-4333-8444-555555555555
+				5 button Description: 关闭 Alpha Project Tab, ID: xmark
+			6 button Description: 新建项目 Tab, ID: new-project-tab
+		7 split group SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+			8 container
+				9 button Description: 切换项目，当前 Alpha Project, ID: project-switcher
+				10 scroll area
+					11 list Sidebar
+						12 row (selectable) 规划视图
+						13 row (selectable) 人员排期
+						14 row (selectable) 工作列表
+						15 row (selected) Description: Selected, Value: 看板
+						16 row (selectable) 日历
+						17 row (selectable) 表格
+						18 row (selectable) 团队
+						19 row (selectable) Kshift Admin, 当前用户 · 管理员
+						20 row (selectable) Noah Li, 编辑者
+						21 row (selectable)
+						22 row (selectable) Description: 今日任务完成进度, Value: 当前快照
+Revision
+25
+今日完成
+1/2
+0.5
+				23 text Kshift Admin
+				24 button Description: 设置, ID: settings-button
+			25 splitter (disabled, settable, float) 260
+			26 container
+				27 text Alpha Project
+				28 button Description: 计划深度, Help: 打开甘特、历史、附件和报告, ID: open-plan-depth
+				29 text Value: Sunday, November 15, ID: selected-date
+				30 button Description: 前一天, ID: chevron.left
+				31 button Description: 今天, ID: calendar.badge.clock
+				32 button Description: 后一天, ID: chevron.right
+				33 date time area (settable, date) Description: 选择日期, Value: 2026/11/14
+					34 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+						35 increment arrow button
+						36 decrement arrow button
+				37 menu button 排序, ID: sort-menu
+				38 button Description: 筛选任务, ID: filter-button
+				39 scroll area
+					40 text Value: 当日任务 2 已完成 1 受阻 1 完成率 50%, ID: daily-task-count
+				41 scroll area ID: board-view, Secondary Actions: Scroll Left, Scroll Right
+					42 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+						43 container Kshift Admin，1 项任务
+							44 text Kshift Admin 1 项
+							45 scroll area board-column-11111111-1111-4111-8111-111111111111
+								46 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+									47 container Description: Alpha done task，已完成，低优先级, Details: 负责人 Kshift Admin，版本 1，有备注, ID: task-06e249f2-20cc-4558-8faa-49ed98397c00
+										48 button (selected) Description: 标记为待处理, Help: 更新共享任务状态, ID: toggle-task-06e249f2-20cc-4558-8faa-49ed98397c00
+										49 button Description: 查看备注, ID: task-notes-06e249f2-20cc-4558-8faa-49ed98397c00
+										50 menu button 任务操作, ID: ellipsis
+							51 button 为Kshift Admin添加任务
+						52 container Noah Li，1 项任务
+							53 text Noah Li 1 项
+							54 scroll area board-column-22222222-2222-4222-8222-222222222222
+								55 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+									56 container Description: Alpha review task，受阻，中优先级, Details: 负责人 Noah Li，版本 1，有备注, ID: task-5cc3823f-f6d9-4154-aa08-412f254d3ed3
+										57 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-5cc3823f-f6d9-4154-aa08-412f254d3ed3
+										58 button Description: 查看备注, ID: task-notes-5cc3823f-f6d9-4154-aa08-412f254d3ed3
+										59 menu button 任务操作, ID: ellipsis
+							60 button 为Noah Li添加任务
+						61 container 未分配，0 项任务
+							62 image Description: Person Cropped In A Circle With A Question Mark Badge, ID: person.crop.circle.badge.questionmark
+							63 text 未分配 0 项
+							64 scroll area board-column-unassigned
+								65 image Description: Inbox, ID: tray
+								66 text 这一天暂无任务 拖入任务或新建一项。
+								67 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							68 button 为未分配添加任务
+					69 scroll bar (settable, float) 0
+						70 value indicator (settable, float) 0
+						71 increment arrow button
+						72 decrement arrow button
+						73 increment page button
+						74 decrement page button
+	75 toolbar
+		76 button Description: Hide Sidebar, Secondary Actions: Increment, Decrement, Delete, Cancel
+		77 规划视图
+			78 radio button Description: Three People In Sequence, Filled, Value: 0, ID: person.3.sequence.fill
+			79 radio button Description: Bulleted List In A Rectangle, Value: 0, ID: list.bullet.rectangle
+			80 radio button Description: Group Of Three Rectangles, Value: 1, ID: rectangle.3.group
+			81 radio button Description: Calendar, Value: 0, ID: calendar
+			82 radio button Description: Table, Value: 0, ID: tablecells
+		83 button Description: 筛选, Help: 筛选任务, ID: line.3.horizontal.decrease.circle, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		84 button Description: 刷新, Help: 刷新共享快照, ID: arrow.clockwise, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		85 button Description: 审计, Help: 查看项目审计, ID: project-audit, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		86 button Description: 新建任务, ID: toolbar-add-task, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		87 search text field (settable) 搜索任务
+			88 button Search
+	89 close button
+	90 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	91 minimize button
+	92 text Kshift Dev
+93 menu bar
+	94 Kshift-macOS
+	95 File
+	96 Edit
+	97 View
+	98 规划
+	99 原文
+	100 Window
+	101 Help
+
+The focused UI element is 6 button Description: 新建项目 Tab, ID: new-project-tab

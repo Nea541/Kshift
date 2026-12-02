@@ -1,0 +1,121 @@
+Window: "Kshift Dev", App: Kshift Dev.
+0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+	1 container
+		2 container project-tabs
+			3 scroll area
+				4 button Description: Alpha Project，已加载, Value: 已激活, ID: project-tab-11111111-2222-4333-8444-555555555555
+				5 button Description: 关闭 Alpha Project Tab, ID: xmark
+			6 button Description: 新建项目 Tab, ID: new-project-tab
+		7 split group SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+			8 container
+				9 button Description: 切换项目，当前 Alpha Project, ID: project-switcher
+				10 scroll area
+					11 list Sidebar
+						12 row (selectable) 规划视图
+						13 row (selectable) 人员排期
+						14 row (selectable) 工作列表
+						15 row (selectable) 看板
+						16 row (selected) Description: Selected, Value: 日历
+						17 row (selectable) 表格
+						18 row (selectable) 团队
+						19 row (selectable) Kshift Admin, 当前用户 · 管理员
+						20 row (selectable) Noah Li, 编辑者
+						21 row (selectable)
+						22 row (selectable) Description: 今日任务完成进度, Value: 当前快照
+Revision
+25
+今日完成
+1/2
+0.5
+				23 text Kshift Admin
+				24 button Description: 设置, ID: settings-button
+			25 splitter (disabled, settable, float) 260
+			26 container
+				27 text Alpha Project
+				28 button Description: 计划深度, Help: 打开甘特、历史、附件和报告, ID: open-plan-depth
+				29 text Value: Sunday, November 15, ID: selected-date
+				30 button Description: 前一天, ID: chevron.left
+				31 button Description: 今天, ID: calendar.badge.clock
+				32 button Description: 后一天, ID: chevron.right
+				33 date time area (settable, date) Description: 选择日期, Value: 2026/11/14
+					34 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+						35 increment arrow button
+						36 decrement arrow button
+				37 menu button 排序, ID: sort-menu
+				38 button Description: 筛选任务, ID: filter-button
+				39 scroll area
+					40 text Value: 当日任务 2 已完成 1 受阻 1 完成率 50%, ID: daily-task-count
+				41 scroll area ID: calendar-view, Secondary Actions: Scroll Up, Scroll Down
+					42 button Description: 上个月, ID: chevron.left
+					43 text November 2026
+					44 button Description: 下个月, ID: chevron.right
+					45 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+						46 button Description: Nov 1, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-01
+						47 button Description: Nov 2, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-02
+						48 button Description: Nov 3, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-03
+						49 button Description: Nov 4, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-04
+						50 button Description: Nov 5, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-05
+						51 button Description: Nov 6, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-06
+						52 button Description: Nov 7, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-07
+						53 button Description: Nov 8, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-08
+						54 button Description: Nov 9, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-09
+						55 button Description: Nov 10, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-10
+						56 button Description: Nov 11, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-11
+						57 button Description: Nov 12, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-12
+						58 button Description: Nov 13, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-13
+						59 button Description: Nov 14, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-14
+						60 button Description: Nov 15, 2026，2 项任务, Value: 已选择, ID: calendar-day-2026-11-15
+						61 button Description: Nov 16, 2026，0 项任务，今天, Value: 未选择, ID: calendar-day-2026-11-16
+						62 button Description: Nov 17, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-17
+						63 button Description: Nov 18, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-18
+						64 button Description: Nov 19, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-19
+						65 button Description: Nov 20, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-20
+						66 button Description: Nov 21, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-21
+						67 button Description: Nov 22, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-22
+						68 button Description: Nov 23, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-23
+						69 button Description: Nov 24, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-24
+						70 button Description: Nov 25, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-25
+						71 button Description: Nov 26, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-26
+						72 button Description: Nov 27, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-27
+						73 button Description: Nov 28, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-28
+						74 button Description: Nov 29, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-29
+						75 button Description: Nov 30, 2026，0 项任务, Value: 未选择, ID: calendar-day-2026-11-30
+					76 text November 15 2 项任务
+					77 button Description: 添加任务, ID: calendar-add-task
+					78 button Description: Alpha review task, 中优先级, 受阻, ID: calendar-task-5cc3823f-f6d9-4154-aa08-412f254d3ed3
+					79 button (selected) Description: Alpha done task, 低优先级, 已完成, ID: calendar-task-06e249f2-20cc-4558-8faa-49ed98397c00
+					80 scroll bar (settable, float) 0
+						81 value indicator (settable, float) 0
+						82 increment arrow button
+						83 decrement arrow button
+						84 increment page button
+						85 decrement page button
+	86 toolbar
+		87 button Description: Hide Sidebar, Secondary Actions: Increment, Decrement, Delete, Cancel
+		88 规划视图
+			89 radio button Description: Three People In Sequence, Filled, Value: 0, ID: person.3.sequence.fill
+			90 radio button Description: Bulleted List In A Rectangle, Value: 0, ID: list.bullet.rectangle
+			91 radio button Description: Group Of Three Rectangles, Value: 0, ID: rectangle.3.group
+			92 radio button Description: Calendar, Value: 1, ID: calendar
+			93 radio button Description: Table, Value: 0, ID: tablecells
+		94 button Description: 筛选, Help: 筛选任务, ID: line.3.horizontal.decrease.circle, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		95 button Description: 刷新, Help: 刷新共享快照, ID: arrow.clockwise, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		96 button Description: 审计, Help: 查看项目审计, ID: project-audit, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		97 button Description: 新建任务, ID: toolbar-add-task, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		98 search text field (settable) 搜索任务
+			99 button Search
+	100 close button
+	101 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	102 minimize button
+	103 text Kshift Dev
+104 menu bar
+	105 Kshift-macOS
+	106 File
+	107 Edit
+	108 View
+	109 规划
+	110 原文
+	111 Window
+	112 Help
+
+The focused UI element is 6 button Description: 新建项目 Tab, ID: new-project-tab
