@@ -370,17 +370,23 @@ mod tests {
     }
 
     #[test]
-    fn plan_writes_remain_explicit_known_gaps() {
+    fn plan_capabilities_use_the_shell_neutral_core_authority() {
         let catalog = capability_catalog();
         for id in [
+            "plan.snapshot",
+            "plan.report",
+            "plan.predictions",
             "plan.task.set_status",
             "plan.task.reschedule",
+            "plan.task.linked_reschedule_preview",
+            "plan.task.linked_reschedule",
             "plan.rollback",
         ] {
-            let capability = catalog.capability(id).expect("plan write exists");
-            assert_eq!(capability.status, CapabilityStatus::KnownGap);
-            assert!(capability.known_gap.is_some());
-            assert_eq!(capability.exposure.core, ExposureState::Forbidden);
+            let capability = catalog.capability(id).expect("plan capability exists");
+            assert_eq!(capability.status, CapabilityStatus::Active);
+            assert!(capability.known_gap.is_none());
+            assert_eq!(capability.exposure.core, ExposureState::Active);
+            assert!(capability.bindings.core_api.is_some());
         }
     }
 

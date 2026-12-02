@@ -31,8 +31,10 @@ description: 记录 R3 业务不变量、跨平台 UI 门禁和运行证据。
 | 历史 | `kshift-core` | revision、审计、内容摘要 |
 | 回退 | `kshift-core` | Admin 限制、目标版本、恢复证据 |
 | 报告 | `kshift-core` | 单一 source revision、统计和工作报告 |
-| 持久化 | `kshift-plan-store` | snapshot、历史状态、附件内容 |
-| gRPC 边界 | `kshift-server` | R3 snapshot、status/rollback command 和 report RPC |
+| 当前持久化 | PostgreSQL shared task tables | task fact、assignee/dependency、position、estimate、reschedule 和 attachment link |
+| 回滚检查点 | `kshift-plan-store` | 只用于 migration/test fixture 和受控 rollback checkpoint |
+| Core API | `kshift-server::core_api` | snapshot、report、predictions、status、reschedule、linked preview/execute 和 rollback |
+| gRPC 边界 | `kshift-server` | R3 handlers 将 protobuf 适配到同一 Core API 用例 |
 | FFI 边界 | `kshift-ffi` / `KshiftCore.RustClient` | 有界 JSON、server role 和 typed Swift view |
 | 双平台 UI | `KshiftUI` | 同一页面和同一 presentation mapping |
 
@@ -84,7 +86,9 @@ description: 记录 R3 业务不变量、跨平台 UI 门禁和运行证据。
 
 ## 4. 当前限制
 
-- 生产 `RustClient` 通过 R3 gRPC/FFI 边界读取 snapshot、执行 status/rollback command 并读取报告。内存边界只用于 sample 和 preview client。
+- 生产 `RustClient` 通过 R3 gRPC/FFI 边界访问同一 shell-neutral Core API。`PlanSnapshotStore` 只保留给 migration/test fixture，不是 production writer。
+- `kshift.task` 是 task fact 唯一 authority；`plan_state` 只保留 rollback checkpoint，`plan_snapshot` 只作为 legacy migration source。
+- `position` 和 `estimate_minutes` 存在 task row；reschedule 和 attachment link 使用规范化表。`change_event` 是同步 authority，`audit_log` 是长期历史 authority，`command_result` 是幂等 authority。
 - R3 snapshot revision 必须等于项目 revision。两者不一致时，server 拒绝 R3 请求，避免覆盖较新的项目数据。
 - 当前 R3 UI 只写入任务状态和执行回退。附件上传、依赖编辑和子任务编辑仍使用通用 Task RPC 或后续 UI slice。
 - 外部导入、Web、Windows、Android 和离线写入不在本切片范围。

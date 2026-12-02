@@ -7,7 +7,10 @@
 use std::future::Future;
 
 use async_trait::async_trait;
+use chrono::NaiveDate;
+use domain::schedule::{LinkedChange, Prediction};
 use domain::{ChangeEvent, CommandEnvelope, Project, ProjectSnapshot, ResetReason};
+use kshift_core::{PlanActorRole, PlanDepthSnapshot, ReportRange, TaskStatus, WorkReport};
 use thiserror::Error;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -192,6 +195,183 @@ impl From<domain::DomainError> for CoreError {
     }
 }
 
+/// Shell-neutral plan-depth snapshot result.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanSnapshotOutcome {
+    /// Current plan-depth projection.
+    pub snapshot: PlanDepthSnapshot,
+    /// Actor role used by the plan projection.
+    pub actor_role: PlanActorRole,
+}
+
+/// Shell-neutral request for one bounded work report.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanReportRequest {
+    /// Project whose authoritative tasks are reported.
+    pub project_id: Uuid,
+    /// Inclusive natural-date range.
+    pub range: ReportRange,
+    /// Date used for overdue calculations.
+    pub today: NaiveDate,
+}
+
+/// Shell-neutral request for task finish predictions.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanPredictionsRequest {
+    /// Project whose dependency graph is evaluated.
+    pub project_id: Uuid,
+    /// Revision the caller observed.
+    pub expected_revision: u64,
+    /// Unique task identities to predict.
+    pub task_ids: Vec<Uuid>,
+}
+
+/// One task prediction in request order.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanPredictionEntry {
+    /// Predicted task identity.
+    pub task_id: Uuid,
+    /// Predicted outcome.
+    pub prediction: Prediction,
+}
+
+/// Shell-neutral prediction result.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanPredictionsOutcome {
+    /// Authoritative source revision.
+    pub source_revision: u64,
+    /// Local project date used by the algorithm.
+    pub as_of_date: NaiveDate,
+    /// Versioned algorithm identity.
+    pub algorithm_version: String,
+    /// Predictions in request order.
+    pub predictions: Vec<PlanPredictionEntry>,
+}
+
+/// Shell-neutral request to preview one linked reschedule.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanLinkedPreviewRequest {
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Root task whose descendants are affected.
+    pub root_task_id: Uuid,
+    /// Revision the caller observed.
+    pub expected_revision: u64,
+    /// New authoritative start date for the root.
+    pub starts_on: NaiveDate,
+    /// New authoritative due date for the root.
+    pub due_on: NaiveDate,
+}
+
+/// Opaque, short-lived linked-reschedule preview.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PlanLinkedPreview {
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Root task whose descendants are affected.
+    pub root_task_id: Uuid,
+    /// Revision the preview was computed from.
+    pub source_revision: u64,
+    /// Exact changes that must still be current at execution.
+    pub changes: Vec<LinkedChange>,
+    /// Unix timestamp after which the preview is invalid.
+    pub expires_at_unix_seconds: i64,
+    /// Server-issued integrity token.
+    pub confirmation_token: String,
+}
+
+/// Shell-neutral request to execute one confirmed linked reschedule.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanLinkedExecuteRequest {
+    /// Installation idempotency namespace.
+    pub client_id: Uuid,
+    /// Stable command identity.
+    pub command_id: Uuid,
+    /// Confirmed preview returned by the Core API.
+    pub preview: PlanLinkedPreview,
+    /// Human-readable reason bounded by the domain.
+    pub reason: String,
+}
+
+/// Shell-neutral linked-reschedule execution result.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PlanLinkedExecuteOutcome {
+    /// Committed project revision.
+    pub committed_revision: u64,
+    /// Exact committed task date changes.
+    pub changes: Vec<LinkedChange>,
+}
+
+/// Shell-neutral request to set one plan task status.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanTaskStatusRequest {
+    /// Installation idempotency namespace.
+    pub client_id: Uuid,
+    /// Stable command identity.
+    pub request_id: Uuid,
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Revision the caller observed.
+    pub expected_revision: u64,
+    /// Target task identity.
+    pub task_id: Uuid,
+    /// Expected authoritative task version.
+    pub expected_version: u64,
+    /// New status.
+    pub status: TaskStatus,
+}
+
+/// Shell-neutral request to reschedule one plan task.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanTaskRescheduleRequest {
+    /// Installation idempotency namespace.
+    pub client_id: Uuid,
+    /// Stable command identity.
+    pub request_id: Uuid,
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Revision the caller observed.
+    pub expected_revision: u64,
+    /// Target task identity.
+    pub task_id: Uuid,
+    /// Expected authoritative task version.
+    pub expected_version: u64,
+    /// New authoritative start date.
+    pub starts_on: NaiveDate,
+    /// New authoritative due date.
+    pub due_on: NaiveDate,
+    /// Human-readable reason bounded by the domain.
+    pub reason: String,
+}
+
+/// Shell-neutral request to roll back one project to a retained checkpoint.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlanRollbackRequest {
+    /// Installation idempotency namespace.
+    pub client_id: Uuid,
+    /// Stable command identity.
+    pub request_id: Uuid,
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Revision the caller observed.
+    pub expected_revision: u64,
+    /// Retained checkpoint revision.
+    pub target_revision: u64,
+    /// Human-readable rollback reason.
+    pub reason: String,
+}
+
+/// Domain outcome of one committed plan command.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PlanCommandOutcome {
+    /// Committed plan-depth projection.
+    pub snapshot: PlanDepthSnapshot,
+    /// Actor role used by the projection.
+    pub actor_role: PlanActorRole,
+    /// Tasks explicitly affected by the command.
+    pub affected_task_ids: Vec<String>,
+}
+
 /// Shell-neutral use cases implemented by the single authoritative Core Runtime.
 #[async_trait]
 pub trait CoreApi: Send + Sync {
@@ -211,6 +391,62 @@ pub trait CoreApi: Send + Sync {
         context: &ExecutionContext,
         request: CoreCommandRequest,
     ) -> Result<CommandOutcome, CoreError>;
+
+    /// Read the shell-neutral Plan Depth snapshot.
+    async fn plan_snapshot(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+    ) -> Result<PlanSnapshotOutcome, CoreError>;
+
+    /// Build one bounded work report from authoritative task facts.
+    async fn plan_report(
+        &self,
+        context: &ExecutionContext,
+        request: PlanReportRequest,
+    ) -> Result<WorkReport, CoreError>;
+
+    /// Predict finish dates without writing.
+    async fn plan_predictions(
+        &self,
+        context: &ExecutionContext,
+        request: PlanPredictionsRequest,
+    ) -> Result<PlanPredictionsOutcome, CoreError>;
+
+    /// Set one plan task status through the authoritative command transaction.
+    async fn plan_task_set_status(
+        &self,
+        context: &ExecutionContext,
+        request: PlanTaskStatusRequest,
+    ) -> Result<PlanCommandOutcome, CoreError>;
+
+    /// Reschedule one plan task through the authoritative command transaction.
+    async fn plan_task_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanTaskRescheduleRequest,
+    ) -> Result<PlanCommandOutcome, CoreError>;
+
+    /// Preview one linked reschedule without writing.
+    async fn plan_preview_linked_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanLinkedPreviewRequest,
+    ) -> Result<PlanLinkedPreview, CoreError>;
+
+    /// Execute one confirmed linked reschedule.
+    async fn plan_execute_linked_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanLinkedExecuteRequest,
+    ) -> Result<PlanLinkedExecuteOutcome, CoreError>;
+
+    /// Roll back to one retained checkpoint.
+    async fn plan_rollback(
+        &self,
+        context: &ExecutionContext,
+        request: PlanRollbackRequest,
+    ) -> Result<PlanCommandOutcome, CoreError>;
 }
 
 #[cfg(test)]

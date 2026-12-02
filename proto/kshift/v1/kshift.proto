@@ -385,6 +385,8 @@ message PlanTask {
   // True when the legacy non-optional display date was filled from planned_on.
   bool starts_on_is_fallback = 15;
   bool due_on_is_fallback = 16;
+  // Complete assignee set; assignee_id is retained for older R3 clients.
+  repeated string assignee_ids = 17;
 }
 
 // PlanTaskDependency is one directed dependency edge.

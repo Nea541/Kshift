@@ -1,4 +1,8 @@
-//! PostgreSQL persistence for the R3 plan-depth snapshot.
+//! Legacy migration and test-only persistence for historical R3 snapshots.
+//!
+//! Production reads and writes use the authoritative shared task tables and the
+//! shell-neutral Core API. This crate remains for migration verification and
+//! rollback fixtures, not as a second runtime writer.
 
 use chrono::NaiveDate;
 use kshift_core::{
@@ -28,6 +32,9 @@ pub enum PlanStoreError {
 pub struct PlanSnapshotStore {
     pool: PgPool,
 }
+
+// `PlanSnapshotStore` is intentionally retained for migration/test fixtures.
+// Production server code must use `kshift-server` Core API methods instead.
 
 impl PlanSnapshotStore {
     pub fn new(pool: PgPool) -> Self {

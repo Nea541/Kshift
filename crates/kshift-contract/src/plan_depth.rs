@@ -154,6 +154,7 @@ pub fn plan_depth_snapshot_to_proto(value: &PlanDepthSnapshot) -> v1::PlanDepthS
                 status: task_status_to_proto(task.status) as i32,
                 priority: task_priority_to_proto(task.priority) as i32,
                 assignee_id: task.assignee_id.clone(),
+                assignee_ids: task.assignee_ids.clone(),
                 starts_on: task.starts_on.to_string(),
                 due_on: task.due_on.to_string(),
                 estimate_minutes: task.estimate_minutes,
@@ -334,6 +335,7 @@ fn plan_task_from_proto(value: v1::PlanTask) -> Result<PlanTask, ApiError> {
         status: task_status_from_proto(value.status)?,
         priority: task_priority_from_proto(value.priority)?,
         assignee_id: value.assignee_id,
+        assignee_ids: value.assignee_ids,
         starts_on: parse_date(&value.starts_on, "task.starts_on")?,
         due_on: parse_date(&value.due_on, "task.due_on")?,
         estimate_minutes: value.estimate_minutes,
@@ -531,6 +533,7 @@ fn task_status_from_proto(value: i32) -> Result<TaskStatus, ApiError> {
 
 fn task_priority_to_proto(value: TaskPriority) -> v1::TaskPriority {
     match value {
+        TaskPriority::None => v1::TaskPriority::None,
         TaskPriority::Low => v1::TaskPriority::Low,
         TaskPriority::Medium => v1::TaskPriority::Medium,
         TaskPriority::High => v1::TaskPriority::High,
@@ -540,7 +543,7 @@ fn task_priority_to_proto(value: TaskPriority) -> v1::TaskPriority {
 
 fn task_priority_from_proto(value: i32) -> Result<TaskPriority, ApiError> {
     match v1::TaskPriority::try_from(value) {
-        Ok(v1::TaskPriority::None) => Ok(TaskPriority::Low),
+        Ok(v1::TaskPriority::None) => Ok(TaskPriority::None),
         Ok(v1::TaskPriority::Low) => Ok(TaskPriority::Low),
         Ok(v1::TaskPriority::Medium) => Ok(TaskPriority::Medium),
         Ok(v1::TaskPriority::High) => Ok(TaskPriority::High),

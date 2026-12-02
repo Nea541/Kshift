@@ -129,6 +129,7 @@ impl MockService {
                     .unwrap_or_else(|poisoned| poisoned.into_inner()),
                 priority: kshift_core::TaskPriority::Medium,
                 assignee_id: Some(user_id().to_string()),
+                assignee_ids: vec![user_id().to_string()],
                 starts_on: NaiveDate::from_ymd_opt(2026, 11, 13).unwrap(),
                 due_on: NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(),
                 estimate_minutes: 60,

@@ -170,14 +170,14 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
 
     def test_known_gap_requires_metadata(self) -> None:
         catalog = copy.deepcopy(self.base)
-        gap = self.capability(catalog, "plan.snapshot")
+        gap = self.capability(catalog, "event.watch")
         gap["known_gap"] = None
         with self.assertRaisesRegex(MODULE.ValidationError, "known_gap metadata required"):
             self.validate(catalog)
 
     def test_known_gap_review_window_is_bounded(self) -> None:
         catalog = copy.deepcopy(self.base)
-        self.capability(catalog, "plan.snapshot")["known_gap"]["review_by"] = "2099-01-01"
+        self.capability(catalog, "event.watch")["known_gap"]["review_by"] = "2099-01-01"
         with self.assertRaisesRegex(MODULE.ValidationError, "known_gap review_by exceeds 180 days"):
             self.validate(catalog)
 

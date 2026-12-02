@@ -192,6 +192,7 @@ impl LegacyFixture {
                         kshift_core::TaskPriority::Medium
                     },
                     assignee_id: None,
+                    assignee_ids: Vec::new(),
                     starts_on: task.starts_on.unwrap_or(task.planned_on),
                     due_on: task.due_on.unwrap_or(task.planned_on),
                     estimate_minutes: 0,
@@ -261,7 +262,7 @@ impl LegacyFixture {
 
     async fn upgrade(&self) -> TestApi {
         let result = migration::run(&self.db.pool).await.unwrap();
-        assert_eq!(result.migration_count, 5);
+        assert_eq!(result.migration_count, 6);
         TestApi::create(
             self.db.pool.clone(),
             HashMap::from([
