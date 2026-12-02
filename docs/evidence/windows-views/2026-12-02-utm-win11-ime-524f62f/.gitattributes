@@ -1,0 +1,2 @@
+# Preserve the guest's original capture metadata bytes and CRLF.
+*.json -text whitespace=cr-at-eol
