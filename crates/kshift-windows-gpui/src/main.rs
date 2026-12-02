@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 use std::{path::PathBuf, sync::Arc};
 
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 
 mod editor_input;
 mod ime;
@@ -378,6 +378,8 @@ struct RefreshWorkerResult {
 struct PlannerView {
     title: SharedString,
     subtitle: SharedString,
+    schedule_selected_date: NaiveDate,
+    schedule_first_weekday: Weekday,
     days: Vec<NaiveDate>,
     rows: Vec<PersonRow>,
     tasks: Vec<model::Task>,
@@ -417,6 +419,32 @@ impl ProjectClock {
     }
 }
 
+/// Read the effective first day from the Windows user's current regional format,
+/// including custom settings. The app samples this once per planner session.
+fn system_first_weekday() -> Weekday {
+    #[cfg(windows)]
+    {
+        use windows::core::PCWSTR;
+        use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_IFIRSTDAYOFWEEK};
+
+        let mut value = [0u16; 2];
+        // NULL is LOCALE_NAME_USER_DEFAULT. Without LOCALE_NOUSEROVERRIDE,
+        // NLS returns the user's override, or the locale default if unset.
+        let written =
+            unsafe { GetLocaleInfoEx(PCWSTR::null(), LOCALE_IFIRSTDAYOFWEEK, Some(&mut value)) };
+        if written == 2 {
+            return weekday_from_nls(value[0]).unwrap_or(Weekday::Mon);
+        }
+    }
+    Weekday::Mon
+}
+
+#[cfg(any(windows, test))]
+fn weekday_from_nls(value: u16) -> Option<Weekday> {
+    // NLS returns a single ASCII digit (0 Monday … 6 Sunday) and NUL.
+    Weekday::try_from(u8::try_from(value.checked_sub(u16::from(b'0'))?).ok()?).ok()
+}
+
 fn preferences_directory() -> Option<PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
@@ -435,6 +463,7 @@ impl PlannerView {
         loaded: LoadedSnapshot,
         fixed_today: Option<NaiveDate>,
         fixed_view: Option<Mode>,
+        first_weekday: Weekday,
         preferences: Option<ViewPreferences>,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -450,9 +479,14 @@ impl PlannerView {
             || fixed_view.unwrap_or_default(),
             |prefs| prefs.initial_mode(&project_id, fixed_view),
         );
-        let window_start = schedule::week_start(anchor);
+        let window_start = schedule::week_start(anchor, first_weekday);
         let days = schedule::week_days(window_start);
-        let rows = schedule::build_rows(&loaded.snapshot, window_start, DAY_COUNT);
+        let rows = schedule::build_rows(
+            &loaded.snapshot.members,
+            &loaded.snapshot.tasks,
+            window_start,
+            DAY_COUNT,
+        );
         let source = if loaded.server.is_some() {
             DataSource::Server
         } else {
@@ -487,6 +521,8 @@ impl PlannerView {
         Self {
             title: loaded.snapshot.project.name.clone().into(),
             subtitle,
+            schedule_selected_date: anchor,
+            schedule_first_weekday: first_weekday,
             days,
             rows,
             tasks: loaded.snapshot.tasks.clone(),
@@ -516,10 +552,13 @@ impl PlannerView {
 
     fn error(message: String, cx: &mut Context<Self>) -> Self {
         let today = Utc::now().date_naive();
+        let first_weekday = system_first_weekday();
         Self {
             title: "Kshift".into(),
             subtitle: "无法加载快照".into(),
-            days: schedule::week_days(schedule::week_start(today)),
+            schedule_selected_date: today,
+            schedule_first_weekday: first_weekday,
+            days: schedule::week_days(schedule::week_start(today, first_weekday)),
             rows: Vec::new(),
             tasks: Vec::new(),
             members: Vec::new(),
@@ -715,23 +754,33 @@ impl PlannerView {
     fn install_snapshot(&mut self, snapshot: Snapshot) {
         self.clock.time_zone.clone_from(&snapshot.project.time_zone);
         self.today = self.clock.today();
-        let window_start = self
-            .days
-            .first()
-            .copied()
-            .unwrap_or_else(|| schedule::week_start(self.today));
-        self.days = schedule::week_days(window_start);
-        self.rows = schedule::build_rows(&snapshot, window_start, DAY_COUNT);
         self.title = snapshot.project.name.clone().into();
         self.current_revision = snapshot.project.current_revision;
         self.members = snapshot.members.clone();
         self.tasks = snapshot.tasks.clone();
+        self.rebuild_schedule();
         self.subtitle = format!(
             "Revision {} · {}",
             self.current_revision,
             self.source.label()
         )
         .into();
+    }
+
+    fn rebuild_schedule(&mut self) {
+        let start = schedule::week_start(self.schedule_selected_date, self.schedule_first_weekday);
+        self.days = schedule::week_days(start);
+        self.rows = schedule::build_rows(&self.members, &self.tasks, start, DAY_COUNT);
+    }
+
+    fn select_schedule_date(&mut self, date: NaiveDate, cx: &mut Context<Self>) {
+        self.schedule_selected_date = date;
+        self.rebuild_schedule();
+        cx.notify();
+    }
+
+    fn navigate_schedule_week(&mut self, amount: i32, cx: &mut Context<Self>) {
+        self.select_schedule_date(schedule::move_week(self.schedule_selected_date, amount), cx);
     }
 
     fn save_editor(&mut self, cx: &mut Context<Self>) {
@@ -1058,7 +1107,7 @@ impl PlannerView {
         )
     }
 
-    fn render_day_headers(&self) -> impl IntoElement {
+    fn render_day_headers(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut row = div()
             .flex()
             .h(px(44.0))
@@ -1071,9 +1120,14 @@ impl PlannerView {
                     .text_color(rgb(MUTED))
                     .child("成员"),
             );
-        for (index, day) in self.days.iter().enumerate() {
-            let weekend = index >= 5;
+        for &day in &self.days {
+            let selected = day == self.schedule_selected_date;
             let mut cell = div()
+                .id(SharedString::from(format!("schedule-day-{day}")))
+                .focusable()
+                .tab_stop(true)
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, _, cx| this.select_schedule_date(day, cx)))
                 .flex()
                 .flex_col()
                 .w(px(DAY_WIDTH))
@@ -1081,16 +1135,19 @@ impl PlannerView {
                 .child(
                     div()
                         .text_sm()
-                        .text_color(rgb(TEXT))
-                        .child(schedule::weekday_label(*day)),
+                        .text_color(rgb(if selected { ACCENT } else { TEXT }))
+                        .child(schedule::weekday_label(day)),
                 )
                 .child(
                     div()
                         .text_sm()
                         .text_color(rgb(MUTED))
-                        .child(schedule::date_label(*day)),
-                );
-            if weekend {
+                        .child(schedule::date_label(day)),
+                )
+                .border_b_1()
+                .border_color(rgb(if selected { ACCENT } else { BORDER }))
+                .focus(|style| style.border_color(rgb(WARNING)));
+            if schedule::is_weekend(day) {
                 cell = cell.bg(rgb(WEEKEND));
             }
             row = row.child(cell);
@@ -1114,12 +1171,12 @@ impl PlannerView {
             .flex()
             .flex_none()
             .w(px(DAY_WIDTH * DAY_COUNT as f32));
-        for index in 0..DAY_COUNT {
+        for &day in &self.days {
             let mut cell = div().w(px(DAY_WIDTH));
-            if index >= 5 {
+            if schedule::is_weekend(day) {
                 cell = cell.bg(rgb(WEEKEND));
             }
-            if index == DAY_COUNT - 1 {
+            if day.weekday() == Weekday::Sun {
                 cell = cell.debug_selector(|| debug("sunday"));
             }
             timeline = timeline.child(cell);
@@ -1220,7 +1277,7 @@ impl PlannerView {
                         schedule::date_label(self.days[6])
                     )),
             )
-            .child(self.render_day_headers());
+            .child(self.render_day_headers(cx));
         for row in &self.rows {
             list = list.child(self.render_row(row, cx));
         }
@@ -2023,6 +2080,7 @@ fn main() {
                         loaded,
                         args.today,
                         mode,
+                        system_first_weekday(),
                         preferences_directory().map(ViewPreferences::new),
                         cx,
                     );

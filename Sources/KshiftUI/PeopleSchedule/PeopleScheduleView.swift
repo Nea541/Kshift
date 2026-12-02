@@ -123,7 +123,7 @@ struct PeopleScheduleView: View {
         PeopleScheduleLayout.weekBuckets(
             for: model.filteredTasks,
             alwaysInclude: [model.projectToday, model.selectedDate],
-            calendar: model.projectCalendar
+            calendar: model.scheduleCalendar
         )
     }
 

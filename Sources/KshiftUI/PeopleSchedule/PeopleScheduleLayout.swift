@@ -45,7 +45,7 @@ public enum PeopleScheduleLayout {
     /// First day of the calendar week that contains `date`. Matches how
     /// `AppModel.scheduleRangeStart` computes the week scope.
     public static func weekStart(for date: Date, calendar: Calendar) -> Date {
-        calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date))
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start
             ?? calendar.startOfDay(for: date)
     }
 

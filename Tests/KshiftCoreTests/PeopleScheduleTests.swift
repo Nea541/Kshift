@@ -98,6 +98,76 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(model.projectCalendar.component(.month, from: model.scheduleRangeStart), 12)
     }
 
+    func testScheduleWeekMatchesSharedWindowsFixture() async throws {
+        struct WeekFixture: Decodable {
+            struct Span: Decodable {
+                let id: String
+                let start: String
+                let end: String
+            }
+            struct Case: Decodable {
+                let firstWeekday: String
+                let timeZone: String
+                let now: Date
+                let selected: String
+                let previous: [String]
+                let current: [String]
+                let next: [String]
+                let visibleTasks: [[String]]
+            }
+            let tasks: [Span]
+            let cases: [Case]
+        }
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "crates/kshift-windows/fixtures/schedule-week-parity.json")
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        let fixture = try decoder.decode(WeekFixture.self, from: Data(contentsOf: url))
+        for item in fixture.cases {
+            let context = try makeContext()
+            defer { context.cleanup() }
+            let project = ProjectSummary(
+                id: Fixture.focus.id, name: "Week parity", code: "WEEK", colorHex: "#0A84FF",
+                timeZone: item.timeZone, memberIDs: Fixture.people.map(\.id), revision: 25
+            )
+            let tasks = fixture.tasks.map { task(id: $0.id, title: $0.id, start: $0.start, due: $0.end) }
+            let snapshot = ProjectSnapshot(project: project, people: Fixture.people, tasks: tasks, audit: [])
+            let firstWeekday = try XCTUnwrap(["sun": 1, "mon": 2][item.firstWeekday])
+            let model = AppModel(
+                client: FakeKshiftClient(projects: [project], snapshots: [project.id: snapshot]),
+                platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                now: { item.now },
+                scheduleFirstWeekday: firstWeekday,
+                preferencesStore: PlannerViewPreferencesStore(defaults: context.defaults)
+            )
+            await model.bootstrap()
+            model.selectScheduleToday()
+            XCTAssertEqual(model.projectTimeZone.identifier, item.timeZone)
+            XCTAssertEqual(model.selectedDateString, item.selected)
+            let weekday = model.scheduleCalendar.component(.weekday, from: model.selectedDate)
+            for (index, expected) in [item.previous, item.current, item.next].enumerated() {
+                model.moveSchedulePeriod(index == 0 ? -1 : 1)
+                let spans = PeopleScheduleLayout.slices(for: model.tasks, days: model.scheduleDays, calendar: model.scheduleCalendar)
+                XCTAssertEqual(spans.map(\.task.id).sorted(), item.visibleTasks[index])
+                XCTAssertEqual(model.scheduleDays.count, 7)
+                XCTAssertTrue(model.scheduleDays.contains(model.selectedDate))
+                XCTAssertEqual(model.scheduleCalendar.component(.weekday, from: model.selectedDate), weekday)
+                XCTAssertEqual(model.scheduleDays.first, model.scheduleRangeStart)
+                XCTAssertEqual(model.scheduleDays.last, model.scheduleRangeEnd)
+                XCTAssertEqual(
+                    [model.scheduleRangeStart, model.scheduleRangeEnd].map {
+                        KshiftDate.isoString(from: $0, calendar: model.scheduleCalendar)
+                    },
+                    expected
+                )
+            }
+            model.selectScheduleToday()
+            XCTAssertEqual(model.selectedDateString, item.selected)
+        }
+    }
+
     func testLaneAllocationReusesTracksAndKeepsOverlapsSeparate() throws {
         let calendar = projectCalendar
         let days = makeDays(start: "2026-11-01", count: 10, calendar: calendar)

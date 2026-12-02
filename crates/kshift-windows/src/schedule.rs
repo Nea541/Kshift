@@ -3,9 +3,9 @@
 //! These rules mirror the `KS-UI` people-schedule rules: people rows, date
 //! columns, lane packing without overlap, priority tint and status colors.
 
-use chrono::{Datelike, Duration, NaiveDate};
+use chrono::{Datelike, Duration, NaiveDate, Weekday};
 
-use crate::model::{Priority, Snapshot, Status, Task};
+use crate::model::{Member, Priority, Status, Task};
 
 /// P0 tint, matching `UI-PPL-006`.
 pub const PRIORITY_URGENT: u32 = 0xD9_2D_3A;
@@ -78,10 +78,20 @@ pub fn parse_date(value: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d").ok()
 }
 
-/// Monday of the calendar week that contains `date`.
-pub fn week_start(date: NaiveDate) -> NaiveDate {
-    let offset = i64::from(date.weekday().num_days_from_monday());
-    date - Duration::days(offset)
+/// First day of the Gregorian week containing the selected project-local date.
+pub fn week_start(date: NaiveDate, first_weekday: Weekday) -> NaiveDate {
+    date - Duration::days(i64::from(date.weekday().days_since(first_weekday)))
+}
+
+/// Shift the selected date to the same weekday in an adjacent week.
+pub fn move_week(date: NaiveDate, amount: i32) -> NaiveDate {
+    date.checked_add_signed(Duration::weeks(i64::from(amount)))
+        .unwrap_or(date)
+}
+
+/// Weekend shading follows the natural weekday, not the column position.
+pub fn is_weekend(date: NaiveDate) -> bool {
+    matches!(date.weekday(), Weekday::Sat | Weekday::Sun)
 }
 
 /// Seven natural dates starting at `start`.
@@ -166,23 +176,28 @@ pub fn date_label(date: NaiveDate) -> String {
 ///
 /// Rows follow member order. A final row collects tasks with no assignee when
 /// any such task is visible.
-pub fn build_rows(snapshot: &Snapshot, window_start: NaiveDate, day_count: i64) -> Vec<PersonRow> {
-    let mut rows = Vec::with_capacity(snapshot.members.len() + 1);
-    for member in &snapshot.members {
-        let indices = ordered_task_indices(snapshot, window_start, day_count, |task| {
+pub fn build_rows(
+    members: &[Member],
+    tasks: &[Task],
+    window_start: NaiveDate,
+    day_count: i64,
+) -> Vec<PersonRow> {
+    let mut rows = Vec::with_capacity(members.len() + 1);
+    for member in members {
+        let indices = ordered_task_indices(tasks, window_start, day_count, |task| {
             task.assignee_ids.iter().any(|id| id == &member.user_id)
         });
         rows.push(build_row(RowInput {
             id: member.user_id.clone(),
             name: member.display_name.clone(),
             role_label: member.role.label().to_owned(),
-            snapshot,
+            tasks,
             indices,
             window_start,
             day_count,
         }));
     }
-    let unassigned = ordered_task_indices(snapshot, window_start, day_count, |task| {
+    let unassigned = ordered_task_indices(tasks, window_start, day_count, |task| {
         task.assignee_ids.is_empty()
     });
     if !unassigned.is_empty() {
@@ -190,7 +205,7 @@ pub fn build_rows(snapshot: &Snapshot, window_start: NaiveDate, day_count: i64) 
             id: UNASSIGNED_ID.to_owned(),
             name: UNASSIGNED_NAME.to_owned(),
             role_label: String::new(),
-            snapshot,
+            tasks,
             indices: unassigned,
             window_start,
             day_count,
@@ -203,7 +218,7 @@ struct RowInput<'a> {
     id: String,
     name: String,
     role_label: String,
-    snapshot: &'a Snapshot,
+    tasks: &'a [Task],
     indices: Vec<usize>,
     window_start: NaiveDate,
     day_count: i64,
@@ -218,21 +233,20 @@ struct Span {
 }
 
 fn ordered_task_indices(
-    snapshot: &Snapshot,
+    tasks: &[Task],
     window_start: NaiveDate,
     day_count: i64,
     filter: impl Fn(&Task) -> bool,
 ) -> Vec<usize> {
-    let mut indices: Vec<usize> = snapshot
-        .tasks
+    let mut indices: Vec<usize> = tasks
         .iter()
         .enumerate()
         .filter(|(_, task)| filter(task) && visible(task, window_start, day_count))
         .map(|(index, _)| index)
         .collect();
     indices.sort_by(|left, right| {
-        let left = &snapshot.tasks[*left];
-        let right = &snapshot.tasks[*right];
+        let left = &tasks[*left];
+        let right = &tasks[*right];
         right
             .priority
             .cmp(&left.priority)
@@ -268,14 +282,14 @@ fn build_row(input: RowInput<'_>) -> PersonRow {
         id,
         name,
         role_label,
-        snapshot,
+        tasks,
         indices,
         window_start,
         day_count,
     } = input;
     let mut spans = Vec::with_capacity(indices.len());
     for index in &indices {
-        let task = &snapshot.tasks[*index];
+        let task = &tasks[*index];
         if let Some((start, end)) = schedule_span(task) {
             let raw_start = (start - window_start).num_days();
             let raw_end = (end - window_start).num_days();
@@ -308,11 +322,11 @@ fn build_row(input: RowInput<'_>) -> PersonRow {
     let task_count = bars.len();
     let in_progress_count = indices
         .iter()
-        .filter(|index| snapshot.tasks[**index].status == Status::InProgress)
+        .filter(|index| tasks[**index].status == Status::InProgress)
         .count();
     let urgent_count = indices
         .iter()
-        .filter(|index| snapshot.tasks[**index].priority == Priority::Urgent)
+        .filter(|index| tasks[**index].priority == Priority::Urgent)
         .count();
     PersonRow {
         id,
@@ -353,7 +367,7 @@ fn first_fit(spans: &[Span]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::parse;
+    use crate::model::{parse, Snapshot};
 
     const MONDAY: (i32, u32, u32) = (2026, 11, 23);
 
@@ -382,13 +396,62 @@ mod tests {
     }
 
     #[test]
-    fn week_starts_on_monday() {
-        let monday = monday();
-        assert_eq!(week_start(monday), monday);
-        let sunday = monday + Duration::days(6);
-        assert_eq!(week_start(sunday), monday);
-        assert_eq!(week_days(monday).len(), 7);
-        assert_eq!(week_days(monday)[6], sunday);
+    fn schedule_week_matches_shared_swift_fixture() {
+        #[derive(serde::Deserialize)]
+        struct Cases {
+            tasks: Vec<TaskSpan>,
+            cases: Vec<Case>,
+        }
+        #[derive(serde::Deserialize)]
+        struct TaskSpan {
+            id: String,
+            start: String,
+            end: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Case {
+            first_weekday: String,
+            time_zone: String,
+            now: chrono::DateTime<chrono::Utc>,
+            selected: NaiveDate,
+            previous: [NaiveDate; 2],
+            current: [NaiveDate; 2],
+            next: [NaiveDate; 2],
+            visible_tasks: [Vec<String>; 3],
+        }
+        let fixture: Cases =
+            serde_json::from_str(include_str!("../fixtures/schedule-week-parity.json")).unwrap();
+        let source_tasks = fixture
+            .tasks
+            .iter()
+            .map(|span| task(&span.id, "todo", "medium", "", &span.start, &span.end))
+            .collect::<Vec<_>>()
+            .join(",");
+        let snapshot = snapshot(&source_tasks, "");
+        for item in fixture.cases {
+            let selected = crate::planner::project_today(item.now, &item.time_zone);
+            let first_weekday = item.first_weekday.parse::<Weekday>().unwrap();
+            assert_eq!(selected, item.selected);
+            for (index, range) in [item.previous, item.current, item.next].iter().enumerate() {
+                let moved = move_week(selected, index as i32 - 1);
+                assert_eq!(moved.weekday(), selected.weekday());
+                let start = week_start(moved, first_weekday);
+                let days = week_days(start);
+                assert_eq!(days.len(), 7);
+                assert!(days.contains(&moved));
+                assert_eq!([days[0], days[6]], *range);
+                assert_eq!(days.iter().filter(|&&day| is_weekend(day)).count(), 2);
+                assert_eq!(is_weekend(days[0]), first_weekday == Weekday::Sun);
+                let rows = build_rows(&snapshot.members, &snapshot.tasks, start, 7);
+                let mut visible: Vec<_> = rows
+                    .iter()
+                    .flat_map(|row| &row.bars)
+                    .map(|bar| &snapshot.tasks[bar.task_index].id)
+                    .collect();
+                visible.sort();
+                assert!(visible.into_iter().eq(item.visible_tasks[index].iter()));
+            }
+        }
     }
 
     #[test]
@@ -449,7 +512,7 @@ mod tests {
             ),
         ];
         let snapshot = snapshot(&tasks.join(","), r#"{"user_id":"u1","display_name":"Mia"}"#);
-        let rows = build_rows(&snapshot, monday(), 7);
+        let rows = build_rows(&snapshot.members, &snapshot.tasks, monday(), 7);
         assert_eq!(rows.len(), 1);
         let bars = &rows[0].bars;
         assert_eq!(bars.len(), 3);
@@ -472,7 +535,7 @@ mod tests {
             task("c", "todo", "medium", r#""u1""#, "2026-11-26", "2026-11-27"),
         ];
         let snapshot = snapshot(&tasks.join(","), r#"{"user_id":"u1","display_name":"Mia"}"#);
-        let rows = build_rows(&snapshot, monday(), 7);
+        let rows = build_rows(&snapshot.members, &snapshot.tasks, monday(), 7);
         let bars = &rows[0].bars;
         assert_eq!(bars[0].lane, 0);
         assert_eq!(bars[1].lane, 1);
@@ -516,7 +579,7 @@ mod tests {
             ),
         ];
         let snapshot = snapshot(&tasks.join(","), r#"{"user_id":"u1","display_name":"Mia"}"#);
-        let rows = build_rows(&snapshot, monday(), 7);
+        let rows = build_rows(&snapshot.members, &snapshot.tasks, monday(), 7);
         let titles: Vec<&str> = rows[0]
             .bars
             .iter()
@@ -532,7 +595,7 @@ mod tests {
             task("orphan", "todo", "high", " ", "2026-11-24", "2026-11-24"),
         ];
         let snapshot = snapshot(&tasks.join(","), r#"{"user_id":"u1","display_name":"Mia"}"#);
-        let rows = build_rows(&snapshot, monday(), 7);
+        let rows = build_rows(&snapshot.members, &snapshot.tasks, monday(), 7);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[1].id, UNASSIGNED_ID);
         assert_eq!(rows[1].task_count, 1);
@@ -565,7 +628,7 @@ mod tests {
             task("c", "done", "low", r#""u1""#, "2026-12-20", "2026-12-20"),
         ];
         let snapshot = snapshot(&tasks.join(","), r#"{"user_id":"u1","display_name":"Mia"}"#);
-        let rows = build_rows(&snapshot, monday(), 7);
+        let rows = build_rows(&snapshot.members, &snapshot.tasks, monday(), 7);
         assert_eq!(rows[0].task_count, 2);
         assert_eq!(rows[0].in_progress_count, 1);
         assert_eq!(rows[0].urgent_count, 2);
