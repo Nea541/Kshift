@@ -249,40 +249,53 @@ impl EditorState {
             )
     }
 
+    fn set_status(&mut self, status: EditorStatus) {
+        if self.status == status {
+            return;
+        }
+        if self.editable && !self.assignee_only {
+            let section = EditorSection::from(self.field);
+            let viewport = self.fields_scroll.bounds();
+            let y = self.fields_scroll.offset().y;
+            // Read the previous frame before changing the footer, accounting
+            // for GPUI's pixel rounding. Do not pull a manually hidden field
+            // back into view. The one-shot reveal checks the new layout.
+            let was_visible = self
+                .fields_scroll
+                .bounds_for_item(section.index())
+                .is_some_and(|item| {
+                    viewport.size.height > px(0.)
+                        && item.top() + y >= viewport.top() - px(1.)
+                        && item.bottom() + y <= viewport.bottom() + px(1.)
+                });
+            if was_visible && self.reveal_section.get().is_none() {
+                self.reveal_section.set(Some(section));
+            }
+        }
+        self.status = status;
+    }
+
     fn rebase(&mut self, latest: &model::Task, revision: u64) {
         let latest = TaskDraft::from_task(latest);
         let focused_before = self.text_value().to_owned();
-        let section = EditorSection::from(self.field);
-        let viewport = self.fields_scroll.bounds();
-        let scroll_y = self.fields_scroll.offset().y;
-        let was_visible = self
-            .fields_scroll
-            .bounds_for_item(section.index())
-            .is_some_and(|item| {
-                item.top() + scroll_y >= viewport.top()
-                    && item.bottom() + scroll_y <= viewport.bottom()
-            });
         let conflicts = self.draft.rebase(&self.baseline, &latest);
         if self.text_value() != focused_before {
             self.move_end();
         }
         if !conflicts.is_empty() {
-            self.status = EditorStatus::OverlappingEdits(conflicts);
+            self.set_status(EditorStatus::OverlappingEdits(conflicts));
             return;
-        }
-        if was_visible {
-            // If the snapshot grows the form, keep the field the user could see
-            // in view. Do not undo a deliberate wheel scroll away from it.
-            self.reveal_section.set(Some(section));
         }
         self.expected_project_revision = revision;
         let version = latest.expected_entity_version;
         self.baseline = latest;
-        self.status = EditorStatus::ReadyAfterRefresh(if !self.draft.has_changes(&self.baseline) {
-            format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
-        } else {
-            format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
-        });
+        self.set_status(EditorStatus::ReadyAfterRefresh(
+            if !self.draft.has_changes(&self.baseline) {
+                format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
+            } else {
+                format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
+            },
+        ));
     }
 
     fn focus_field(&mut self, field: TextField) {
@@ -729,7 +742,9 @@ impl PlannerView {
             return;
         }
         let Some(server) = &self.server else {
-            editor.status = EditorStatus::Blocked("没有可写的 server session".to_owned());
+            editor.set_status(EditorStatus::Blocked(
+                "没有可写的 server session".to_owned(),
+            ));
             cx.notify();
             return;
         };
@@ -749,7 +764,7 @@ impl PlannerView {
         ) {
             Ok(json) => json,
             Err(error) => {
-                editor.status = EditorStatus::SaveFailed(error);
+                editor.set_status(EditorStatus::SaveFailed(error));
                 cx.notify();
                 return;
             }
@@ -757,7 +772,7 @@ impl PlannerView {
         let client = server.client.clone();
         let project_id = server.project_id.clone();
         let task_id = editor.task_id.clone();
-        editor.status = EditorStatus::Saving;
+        editor.set_status(EditorStatus::Saving);
 
         let task = cx.spawn(async move |view, cx| {
             let result = cx
@@ -832,10 +847,10 @@ impl PlannerView {
                     }
                     Err(message) => {
                         if let Some(editor) = self.editor.as_mut() {
-                            editor.status = EditorStatus::RefreshRequired {
+                            editor.set_status(EditorStatus::RefreshRequired {
                                 committed_revision: outcome.revision,
                                 message: format!("保存已提交，但刷新快照失败：{message}"),
-                            };
+                            });
                         }
                     }
                 }
@@ -852,13 +867,13 @@ impl PlannerView {
                         "kshift-windows: save conflict task={} current_revision={:?} current_entity_version={:?} draft_preserved=true",
                         task_id, failure.current_revision, failure.entity_version
                     );
-                    editor.status = EditorStatus::Conflict(failure);
+                    editor.set_status(EditorStatus::Conflict(failure));
                 } else {
                     eprintln!(
                         "kshift-windows: save failed task={} code={} message={}",
                         task_id, failure.code, failure.message
                     );
-                    editor.status = EditorStatus::SaveFailed(failure.message);
+                    editor.set_status(EditorStatus::SaveFailed(failure.message));
                 }
             }
         }
@@ -872,14 +887,16 @@ impl PlannerView {
             return;
         }
         let Some(server) = &self.server else {
-            editor.status = EditorStatus::Blocked("没有可刷新的 server session".to_owned());
+            editor.set_status(EditorStatus::Blocked(
+                "没有可刷新的 server session".to_owned(),
+            ));
             cx.notify();
             return;
         };
         let client = server.client.clone();
         let project_id = server.project_id.clone();
         let task_id = editor.task_id.clone();
-        editor.status = EditorStatus::Refreshing;
+        editor.set_status(EditorStatus::Refreshing);
 
         let task = cx.spawn(async move |view, cx| {
             let result = cx
@@ -927,8 +944,9 @@ impl PlannerView {
                         .cloned()
                     else {
                         if let Some(editor) = self.editor.as_mut() {
-                            editor.status =
-                                EditorStatus::Blocked("任务已被删除或已无权限读取".to_owned());
+                            editor.set_status(EditorStatus::Blocked(
+                                "任务已被删除或已无权限读取".to_owned(),
+                            ));
                         }
                         return;
                     };
@@ -941,7 +959,7 @@ impl PlannerView {
             },
             Err(message) => {
                 if let Some(editor) = self.editor.as_mut() {
-                    editor.status = EditorStatus::Blocked(format!("刷新失败：{message}"));
+                    editor.set_status(EditorStatus::Blocked(format!("刷新失败：{message}")));
                 }
             }
         }

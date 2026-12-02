@@ -950,6 +950,93 @@ fn editor_reveals_focused_fields_after_a_long_remote_refresh(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn stale_save_keeps_a_visible_date_focused_without_undoing_manual_scroll(cx: &mut TestAppContext) {
+    for manually_scrolled_away in [false, true] {
+        let mut snapshot: Value = serde_json::from_str(FIXTURE).unwrap();
+        snapshot["tasks"][0]["description_markdown"] =
+            json!("Markdown line\n".repeat(8) + "Markdown line");
+        let server = StubServer::from_fixture(&snapshot.to_string());
+        let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+        cx.simulate_resize(size(px(1280.), px(800.)));
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                view.open_editor(FIRST.to_owned(), window, cx)
+            });
+        });
+        cx.simulate_keystrokes("end x tab tab");
+        assert_editor_section_visible(cx, EditorSection::PlannedOn);
+        let field_selector = EditorSection::PlannedOn.selector();
+        if manually_scrolled_away {
+            wheel_editor_fields(cx, px(2000.));
+            assert!(
+                editor_bounds(cx, field_selector).bottom()
+                    > editor_bounds(cx, "editor-fields").bottom()
+            );
+        }
+        let before = editor_bounds(cx, "editor-fields");
+        let offset = |cx: &VisualTestContext| {
+            cx.read(|cx| {
+                planner
+                    .read(cx)
+                    .editor
+                    .as_ref()
+                    .unwrap()
+                    .fields_scroll
+                    .offset()
+                    .y
+            })
+        };
+        let offset_before = offset(cx);
+        server.commit_remote(json!({"description_markdown": "Remote description"}));
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+            "cmd-s"
+        } else {
+            "ctrl-s"
+        });
+        assert_editor_footer_layout(
+            cx,
+            &["editor-status", "editor-status-detail"],
+            &["editor-refresh", "editor-save", "editor-close"],
+        );
+        let after = editor_bounds(cx, "editor-fields");
+        assert!(
+            after.bottom() < before.bottom(),
+            "rejection should grow the footer: {before:?} → {after:?}"
+        );
+        cx.read(|cx| {
+            let editor = planner.read(cx).editor.as_ref().unwrap();
+            assert_eq!(editor.field, TextField::PlannedOn);
+            assert!(
+                matches!(&editor.status, EditorStatus::Conflict(f) if f.entity_version.is_none())
+            );
+        });
+        if manually_scrolled_away {
+            assert_eq!(offset(cx), offset_before);
+            assert!(editor_bounds(cx, field_selector).bottom() > after.bottom());
+        } else {
+            assert!(offset(cx) < offset_before);
+            assert_editor_section_visible(cx, EditorSection::PlannedOn);
+            cx.simulate_keystrokes("backspace");
+            assert_editor_section_visible(cx, EditorSection::PlannedOn);
+            cx.read(|cx| {
+                let editor = planner.read(cx).editor.as_ref().unwrap();
+                assert_eq!(editor.draft.planned_on, "2026-11-2");
+            });
+            cx.simulate_keystrokes("3");
+        }
+        click(cx, "editor-refresh");
+        click(cx, "editor-save");
+        cx.read(|cx| {
+            let view = planner.read(cx);
+            assert!(view.editor.is_none());
+            assert_eq!(view.tasks[0].title, "Ship briefx");
+            assert_eq!(view.tasks[0].description_markdown, "Remote description");
+            assert_eq!(view.tasks[0].planned_on, "2026-11-23");
+        });
+    }
+}
+
+#[gpui::test]
 fn short_editor_scrolls_fields_and_actions_in_one_viewport(cx: &mut TestAppContext) {
     let server = StubServer::new();
     let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
