@@ -1,0 +1,14 @@
+{
+    "timestamp":  "2026-12-03T07:31:26.9926515+08:00",
+    "scenario":  "ordinary-mon-16",
+    "sha256":  "ee0c37c582545c4236660fb3136821c050b8795f423eb810aff92cad47ae6bac",
+    "session":  1,
+    "pid":  4936,
+    "locale":  "zh-CN",
+    "firstBefore":  "6",
+    "firstAtLaunch":  "0",
+    "x64Probe":  "x64 sizeof(void*)=8 locale=zh-CN NULL len2: n=2 err=0 first=0; named len2: n=2 err=0 first=0; NULL len8: n=2 err=0 first=0",
+    "firstRestored":  "6",
+    "date":  "2026-11-16",
+    "project":  "27700000-0000-4000-8000-000000000025"
+}
