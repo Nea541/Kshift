@@ -18,6 +18,8 @@ description: Records the failed editor IME retest and partial search and table r
 
 **Result: not accepted.** The Windows CI Release executable launched and connected to the real TLS test service. In the task editor, the two candidate selection keys did not commit Chinese text and Escape still closed the editor. Searches and table keyboard navigation had mixed results. These captures do not establish complete `UI-WIN-005` acceptance.
 
+The separate [isolated-process retest](isolated-retest/README.md) captures successes on the same EXE as well as an inconclusive handoff. This page remains the historical first trial; do not substitute one run for the other.
+
 ## Provenance and method
 
 - [PR #267](https://github.com/wyz541/Kshift/pull/267), source and Windows CI checkout `524f62fcbcbec06457f30c852622b2e5b5599193`; [run 46867359519, artifact 15595704519](https://github.com/wyz541/Kshift/actions/runs/46867359519/artifacts/15595704519). Windows x86-64 MSVC Release, embedded Common Controls v6 manifest. ZIP SHA-256 `4139adf64f97e78751f9404c14b9e6113554210843c57a269b3ea83d238b4708`. EXE SHA-256 `1a06ba3fde3f62714bf08f6da2169610d28bc12f008f9fd7638beaa84086205c`, verified independently on host and guest. No Debug EXE was used in this run. [Artifact metadata](artifact-metadata.json) · [guest provenance](guest-provenance.json).
