@@ -1330,8 +1330,9 @@ impl PlannerView {
     }
 
     fn render_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let panel = div().id("task-editor");
         let Some(editor) = &self.editor else {
-            return div();
+            return panel;
         };
         let busy = editor.busy();
         let can_save = editor.can_save();
@@ -1347,6 +1348,7 @@ impl PlannerView {
 
         let close = {
             let mut button = div()
+                .debug_selector(|| "editor-close".into())
                 .px_2()
                 .py_1()
                 .rounded_md()
@@ -1364,21 +1366,29 @@ impl PlannerView {
             button
         };
 
-        let mut footer = div().flex().items_center().gap_2().w_full();
-        let mut footer_status = div().flex().flex_col().gap_1().flex_1();
+        // Give copy and actions separate rows: long notices must never consume
+        // the horizontal space reserved for Refresh, Save and Close.
+        let mut actions = div().flex().flex_wrap().items_center().gap_2();
+        let mut status = div()
+            .id("task-editor-status")
+            .debug_selector(|| "editor-status-viewport".into())
+            .flex()
+            .flex_col()
+            .gap_1()
+            .min_w_0()
+            .max_h(px(160.))
+            .overflow_y_scroll();
         match &editor.status {
             EditorStatus::Idle => {}
             EditorStatus::Saving => {
-                footer_status =
-                    footer_status.child(div().text_sm().text_color(rgb(ACCENT)).child("正在保存…"));
+                status = status.child(editor_status_copy("editor-status", ACCENT, "正在保存…"));
             }
-            EditorStatus::SaveFailed(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(schedule::STATUS_BLOCKED))
-                        .child(SharedString::from(message.clone())),
-                );
+            EditorStatus::SaveFailed(message) | EditorStatus::Blocked(message) => {
+                status = status.child(editor_status_copy(
+                    "editor-status",
+                    schedule::STATUS_BLOCKED,
+                    message.clone(),
+                ));
             }
             EditorStatus::Conflict(failure) => {
                 let revision = failure
@@ -1389,22 +1399,20 @@ impl PlannerView {
                     .entity_version
                     .map(|value| value.to_string())
                     .unwrap_or_else(|| "未知".to_owned());
-                footer_status = footer_status
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(schedule::STATUS_BLOCKED))
-                            .child("版本冲突：未覆盖服务器数据。"),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .child(SharedString::from(format!(
-                                "最新 Revision {revision} · Version {version}。刷新后草稿仍会保留。"
-                            ))),
-                    );
-                footer = footer.child(
+                status = status
+                    .child(editor_status_copy(
+                        "editor-status",
+                        schedule::STATUS_BLOCKED,
+                        "版本冲突：未覆盖服务器数据。",
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        format!(
+                            "最新 Revision {revision} · Version {version}。刷新后草稿仍会保留。"
+                        ),
+                    ));
+                actions = actions.child(
                     div()
                         .debug_selector(|| "editor-refresh".into())
                         .px_2()
@@ -1423,33 +1431,24 @@ impl PlannerView {
                 );
             }
             EditorStatus::Refreshing => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(ACCENT))
-                        .child("正在刷新快照…"),
-                );
+                status = status.child(editor_status_copy("editor-status", ACCENT, "正在刷新快照…"));
             }
             EditorStatus::RefreshRequired {
                 committed_revision,
                 message,
             } => {
-                footer_status = footer_status
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(SUCCESS))
-                            .child(SharedString::from(format!(
-                                "Revision {committed_revision} 已提交。"
-                            ))),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .child(SharedString::from(message.clone())),
-                    );
-                footer = footer.child(
+                status = status
+                    .child(editor_status_copy(
+                        "editor-status",
+                        SUCCESS,
+                        format!("Revision {committed_revision} 已提交。"),
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        message.clone(),
+                    ));
+                actions = actions.child(
                     div()
                         .px_2()
                         .py_1()
@@ -1467,12 +1466,11 @@ impl PlannerView {
                 );
             }
             EditorStatus::ReadyAfterRefresh(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(SUCCESS))
-                        .child(SharedString::from(message.clone())),
-                );
+                status = status.child(editor_status_copy(
+                    "editor-status",
+                    SUCCESS,
+                    message.clone(),
+                ));
             }
             EditorStatus::OverlappingEdits(fields) => {
                 let labels = fields
@@ -1487,31 +1485,17 @@ impl PlannerView {
                     })
                     .collect::<Vec<_>>()
                     .join("、");
-                footer_status = footer_status
-                    .min_w_0()
-                    .child(
-                        div()
-                            .debug_selector(|| "editor-overlapping-edits".into())
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .whitespace_normal()
-                            .child(format!("字段冲突：{labels}")),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .whitespace_normal()
-                            .child("不能重试。请记录草稿，关闭后重新编辑。"),
-                    );
-            }
-            EditorStatus::Blocked(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(schedule::STATUS_BLOCKED))
-                        .child(SharedString::from(message.clone())),
-                );
+                status = status
+                    .child(editor_status_copy(
+                        "editor-overlapping-edits",
+                        WARNING,
+                        format!("字段冲突：{labels}"),
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        "不能重试。请记录草稿，关闭后重新编辑。",
+                    ));
             }
         }
 
@@ -1533,31 +1517,24 @@ impl PlannerView {
                     cx.listener(|this, _event, _window, cx| this.save_editor(cx)),
                 );
             }
-            footer = footer.child(save);
+            actions = actions.child(save);
         } else {
-            footer = footer.child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(MUTED))
-                    .child("fixture 模式只读；设置 KSHIFT_ENDPOINT 后可编辑。"),
-            );
+            status = status.child(editor_status_copy(
+                "editor-read-only",
+                MUTED,
+                "fixture 模式只读；设置 KSHIFT_ENDPOINT 后可编辑。",
+            ));
         }
-        footer = footer.child(footer_status).child(close);
 
-        div()
-            .absolute()
-            .right(px(24.0))
-            .top(px(24.0))
-            .w(px(430.0))
-            .max_h(px(WINDOW_HEIGHT - 48.0))
+        // Let the editor fields scroll first so new notices stay next to
+        // the actions even when the form grows taller in a narrow window.
+        let fields = div()
+            .id("task-editor-fields")
             .flex()
             .flex_col()
             .gap_3()
-            .p_4()
-            .rounded_md()
-            .border_1()
-            .border_color(rgb(BORDER))
-            .bg(rgb(EDITOR_PANEL))
+            .min_h_0()
+            .overflow_y_scroll()
             .child(
                 div()
                     .flex()
@@ -1609,13 +1586,39 @@ impl PlannerView {
                     .child(div().text_sm().text_color(rgb(MUTED)).child("负责人"))
                     .child(self.render_assignees(editor, cx)),
             )
-            .child(self.render_text_field("计划日期", TextField::PlannedOn, editor, false, cx))
+            .child(self.render_text_field("计划日期", TextField::PlannedOn, editor, false, cx));
+
+        panel
+            .debug_selector(|| "editor-panel".into())
+            .w(px(430.0))
+            .min_w_0()
+            .max_w_full()
+            .max_h_full()
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .p_4()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(BORDER))
+            .bg(rgb(EDITOR_PANEL))
+            .child(fields)
             .child(
                 div()
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .gap_2()
+                    .min_w_0()
                     .border_t_1()
                     .border_color(rgb(BORDER))
                     .pt_3()
-                    .child(footer),
+                    .when(
+                        !matches!(editor.status, EditorStatus::Idle) || !editor.editable,
+                        |footer| footer.child(status),
+                    )
+                    .child(actions.child(close)),
             )
     }
 }
@@ -1683,6 +1686,10 @@ impl Render for PlannerView {
                     .top_0()
                     .left_0()
                     .size_full()
+                    .p_6()
+                    .flex()
+                    .justify_end()
+                    .items_start()
                     .occlude()
                     .child(self.render_editor(cx)),
             );
@@ -1695,6 +1702,20 @@ impl Focusable for PlannerView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
     }
+}
+
+fn editor_status_copy(
+    selector: &'static str,
+    color: u32,
+    message: impl Into<SharedString>,
+) -> gpui::Div {
+    div()
+        .debug_selector(move || selector.into())
+        .min_w_0()
+        .whitespace_normal()
+        .text_sm()
+        .text_color(rgb(color))
+        .child(message.into())
 }
 
 fn text_on(background: u32) -> u32 {
