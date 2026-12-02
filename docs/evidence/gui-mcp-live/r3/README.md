@@ -31,7 +31,7 @@ description: 真实两端 GUI 写入、独立 MCP 回读、过期预览冲突及
 
 - macOS：[运行](macos/run-output.txt)、[联动 receipt](macos/linked/gui.json)、[回放](macos/linked/watch.jsonl)、[MCP](macos/linked/mcp-r3.jsonl)、[提交前](macos/linked/macos-r3-light-before.png)、[预览](macos/linked/macos-r3-light-preview.png)、[提交后](macos/linked/macos-r3-light-committed.png)、[深色](macos/dark/macos-r3-predictions.png)、[大号字](macos/large/macos-r3-predictions.png)、[根/子 AX](macos/linked/macos-r3-committed-ax.json)。
 - iOS：[运行](ios/run-output.txt)、[联动 receipt](ios/linked/gui.json)、[回放](ios/linked/watch.jsonl)、[MCP](ios/linked/mcp-r3.jsonl)、[数据库终态](ios/outbox.json)、[预览](ios/linked/ios-r3-linked-preview.png)、[联动后](ios/linked/ios-r3-linked-committed.png)、[深色](ios/dark/ios-r3-prediction.png)、[XXXL](ios/xxxl/ios-r3-prediction.png)、[完整未知原因](ios/dark/ios-r3-unknown-visible.png)。
-- **VoiceOver 未验收**：[实际探针](voiceover-probe.txt) 未得到任何 Kshift 朗读文本或语音。Mac 的 VoiceOver 已启用，但 Utility 的 AppleScript 控制未获授权，`last phrase` 和 caption property 返回 `-1728`；没有可捕获的实时字幕面板。需要在获授权的 macOS 桌面开启 VoiceOver AppleScript 控制，或由人工在语音/字幕可见的会话中逐项录制。iOS Simulator 的 `simctl ui` 无 VoiceOver 入口，直接启动也返回错误，且无已连接的物理测试设备；需可用的真机并录制原生 VoiceOver。上述 AX 和截图不代替朗读验收。
+- **VoiceOver 未完整验收**：[iOS 真实 caption 探针](voiceover/README.md) 已取得 Kshift 板面加载、R3 live `预计延期 3 天` 与事实 `延期 2 天` 的真实 caption；macOS [实际探针](voiceover-probe.txt) 未得到 Kshift 朗读文本或语音。Mac 的 VoiceOver 已启用，但 Utility 的 AppleScript 控制未获授权，`last phrase` 和 caption property 返回 `-1728`；没有可捕获的实时字幕面板。需要在获授权的 macOS 桌面开启 VoiceOver AppleScript 控制，或由人工在语音/字幕可见的会话中逐项录制。iOS Simulator 的 `simctl ui` 无 VoiceOver 入口，直接启动也返回错误，且无已连接的物理测试设备；需可用的真机并录制原生 VoiceOver。上述 AX 和截图不代替朗读验收。
 
 ## 重跑与离线复核
 

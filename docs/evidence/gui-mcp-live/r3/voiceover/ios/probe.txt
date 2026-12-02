@@ -1,0 +1,39 @@
+# iOS VoiceOver runtime probe
+date: 2026-12-02T12:13:40+08:00
+device: iPhone 18 Pro
+udid: 062A2669-EC77-4241-9DE9-B2A7667AC126
+runtime: iOS 27.0 (24A434)
+host: macOS 27.0.1, Xcode 27.2
+
+## Accessibility defaults
+    AXSScrollActionDomainMigrationCompleted = 1;
+    AXSSystemUIProcessAppSmartInvertEnabledPreference = 0;
+    AccessibilityEnabled = 1;
+    ApplicationAccessibilityEnabled = 1;
+    AutomationEnabled = 0;
+    BrailleEightDotMode = 0;
+--
+    ReduceMotionEnabled = 0;
+    ReduceTransparencyEnabled = 0;
+    VOTIsRunningKey = 1;
+    VoiceOverTouchBrailleLanguageRotor =     (
+    );
+    VoiceOverTouchEnabled = 1;
+    VoiceOverTouchEnabledByiTunes = 1;
+    VoiceOverTouchLanguageRotor =     (
+                {
+
+## VoiceOverTouch caption preference
+  "voiceOverBrailleTableIdentifier" => "com.apple.scrod.braille.table.duxbury.zh-cn"
+  "VoiceOverCaptionPanelEnabled" => true
+  "VoiceOverHasActiveUserBrailleDisplay" => false
+
+## XCUITest results
+KshiftVoiceOverProbeUITests/testVoiceOverCaptions: PASS
+KshiftVoiceOverProbeUITests/testVoiceOverPredictionAndFactCaptions: PASS
+
+Board caption: Kshift Dev, Launch Room, 已加载
+Factual demo caption: 实现跨日甘特行, 11-30 至 12-03, 原计划 11-30 至 12-01, 延期 2 天, 1…
+R3 live project: R3 Linkage Fixture, revision 3
+Predicted caption: 预计延期 3 天
+Factual caption: Linkage root, 11-29 至 12-01, 原计划 11-27 至 11-29, 延期 2 天, 负责…
