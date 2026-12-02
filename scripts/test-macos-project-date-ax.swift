@@ -60,6 +60,7 @@ func visit(_ element: AXUIElement, depth: Int = 0) {
         ])
         if value != want { mismatches.append("\(id): expected string value \(want)") }
         if !description.contains(label) { mismatches.append("\(id): missing accessible label \(label)") }
+        if !description.contains(want) { mismatches.append("\(id): accessible label does not include \(want)") }
         if !enabled || focused == nil { mismatches.append("\(id): missing enabled/focus state") }
         if !Set(["AXIncrement", "AXDecrement"]).isSubset(of: actions) {
             mismatches.append("\(id): missing native adjustable actions")
