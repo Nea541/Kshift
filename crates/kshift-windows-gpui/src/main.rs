@@ -404,6 +404,7 @@ struct PlannerView {
     today: NaiveDate,
     show_filters: bool,
     smoke_frame_pending: bool,
+    schedule_trace_pending: bool,
 }
 
 struct ProjectClock {
@@ -419,24 +420,50 @@ impl ProjectClock {
     }
 }
 
-/// Read the effective first day from the Windows user's current regional format,
-/// including custom settings. The app samples this once per planner session.
-fn system_first_weekday() -> Weekday {
+/// Sample the effective regional override once, before client or GPUI setup.
+/// This requests the user's locale, independently of the thread/UI locale.
+fn system_first_weekday(trace: bool) -> Weekday {
     #[cfg(windows)]
     {
         use windows::core::PCWSTR;
-        use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_IFIRSTDAYOFWEEK};
+        use windows::Win32::Globalization::{
+            GetLocaleInfoEx, GetThreadLocale, GetUserDefaultLocaleName, LOCALE_IFIRSTDAYOFWEEK,
+        };
 
         let mut value = [0u16; 2];
         // NULL is LOCALE_NAME_USER_DEFAULT. Without LOCALE_NOUSEROVERRIDE,
         // NLS returns the user's override, or the locale default if unset.
         let written =
             unsafe { GetLocaleInfoEx(PCWSTR::null(), LOCALE_IFIRSTDAYOFWEEK, Some(&mut value)) };
-        if written == 2 {
-            return weekday_from_nls(value[0]).unwrap_or(Weekday::Mon);
+        let nls_weekday = if written == 2 {
+            weekday_from_nls(value[0])
+        } else {
+            None
+        };
+        let effective = nls_weekday.unwrap_or(Weekday::Mon);
+        if trace {
+            let error = (written == 0).then(std::io::Error::last_os_error);
+            let mut name = [0u16; 85]; // LOCALE_NAME_MAX_LENGTH, including NUL
+            let name_len = unsafe { GetUserDefaultLocaleName(&mut name) };
+            let user_locale =
+                String::from_utf16_lossy(&name[..name_len.saturating_sub(1) as usize]);
+            let thread_locale = unsafe { GetThreadLocale() };
+            let weekday = nls_weekday.map_or_else(
+                || "unavailable".into(),
+                |day| day.num_days_from_monday().to_string(),
+            );
+            eprintln!(
+                "kshift-schedule startup pid={} locale={user_locale} thread_lcid={thread_locale:#x} error={error:?} nls_result={written} nls_weekday={weekday} effective={effective}",
+                std::process::id(),
+            );
         }
+        effective
     }
-    Weekday::Mon
+    #[cfg(not(windows))]
+    {
+        let _ = trace;
+        Weekday::Mon
+    }
 }
 
 #[cfg(any(windows, test))]
@@ -547,12 +574,12 @@ impl PlannerView {
             today: anchor,
             show_filters: false,
             smoke_frame_pending: std::env::var_os("KSHIFT_SMOKE_SECONDS").is_some(),
+            schedule_trace_pending: schedule_trace_enabled(),
         }
     }
 
-    fn error(message: String, cx: &mut Context<Self>) -> Self {
+    fn error(message: String, first_weekday: Weekday, cx: &mut Context<Self>) -> Self {
         let today = Utc::now().date_naive();
-        let first_weekday = system_first_weekday();
         Self {
             title: "Kshift".into(),
             subtitle: "无法加载快照".into(),
@@ -586,6 +613,7 @@ impl PlannerView {
             today,
             show_filters: false,
             smoke_frame_pending: false,
+            schedule_trace_pending: false,
         }
     }
 
@@ -1883,6 +1911,17 @@ impl Render for PlannerView {
             .child(self.render_planner_toolbar(cx))
             .child(self.render_planner_content(window, cx));
         root = root.child(planner);
+        if self.schedule_trace_pending && self.planner.mode == Mode::Schedule {
+            eprintln!(
+                "kshift-schedule render first={} selected={} start={} end={} columns={}",
+                self.schedule_first_weekday,
+                self.schedule_selected_date,
+                self.days[0],
+                self.days[6],
+                self.days.len(),
+            );
+            self.schedule_trace_pending = false;
+        }
         if self.smoke_frame_pending {
             println!(
                 "kshift-windows: planner rendered view={:?}",
@@ -2017,7 +2056,12 @@ fn required_env(name: &str) -> Result<String, String> {
     std::env::var(name).map_err(|_| format!("缺少环境变量 {name}"))
 }
 
+fn schedule_trace_enabled() -> bool {
+    std::env::var("KSHIFT_SCHEDULE_TRACE").as_deref() == Ok("1")
+}
+
 fn main() {
+    let first_weekday = system_first_weekday(schedule_trace_enabled());
     if let Ok(seconds) = std::env::var("KSHIFT_SMOKE_SECONDS") {
         let seconds: u64 = seconds.parse().unwrap_or(3);
         std::thread::spawn(move || {
@@ -2053,7 +2097,8 @@ fn main() {
                         ..Default::default()
                     },
                     move |window, cx| {
-                        let view = cx.new(|cx| PlannerView::error(message.clone(), cx));
+                        let view =
+                            cx.new(|cx| PlannerView::error(message.clone(), first_weekday, cx));
                         window.focus(&view.read(cx).focus_handle);
                         view
                     },
@@ -2080,7 +2125,7 @@ fn main() {
                         loaded,
                         args.today,
                         mode,
-                        system_first_weekday(),
+                        first_weekday,
                         preferences_directory().map(ViewPreferences::new),
                         cx,
                     );
