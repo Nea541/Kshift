@@ -154,7 +154,7 @@ impl EditorState {
     fn can_save(&self) -> bool {
         self.editable
             && self.preedit.is_none()
-            && self.draft != self.baseline
+            && self.draft.has_changes(&self.baseline)
             && matches!(
                 self.status,
                 EditorStatus::Idle
@@ -165,10 +165,9 @@ impl EditorState {
 
     fn rebase(&mut self, latest: &model::Task, revision: u64) {
         let latest = TaskDraft::from_task(latest);
-        let replace_focused_value = self.text_value() == self.baseline.text_field(self.field)
-            && self.text_value() != latest.text_field(self.field);
+        let focused_before = self.text_value().to_owned();
         let conflicts = self.draft.rebase(&self.baseline, &latest);
-        if replace_focused_value {
+        if self.text_value() != focused_before {
             self.move_end();
         }
         if !conflicts.is_empty() {
@@ -178,7 +177,7 @@ impl EditorState {
         self.expected_project_revision = revision;
         let version = latest.expected_entity_version;
         self.baseline = latest;
-        self.status = EditorStatus::ReadyAfterRefresh(if self.draft == self.baseline {
+        self.status = EditorStatus::ReadyAfterRefresh(if !self.draft.has_changes(&self.baseline) {
             format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
         } else {
             format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
@@ -584,7 +583,7 @@ impl PlannerView {
         };
         editor.assignee_only = true;
         editor.draft.assignee_ids = assignee.into_iter().map(str::to_owned).collect();
-        if editor.draft == editor.baseline {
+        if !editor.draft.has_changes(&editor.baseline) {
             self.close_editor(window, cx);
             return;
         }

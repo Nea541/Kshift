@@ -14,6 +14,7 @@ const PARITY_FIXTURE: &str =
 const FIRST: &str = "aaaaaaaa-0000-4000-8000-000000000001";
 const MIA: &str = "11111111-1111-4111-8111-111111111111";
 const NOAH: &str = "22222222-2222-4222-8222-222222222222";
+const AVA: &str = "33333333-3333-4333-8333-333333333333";
 const ANCHOR: &str = "2026-11-25";
 
 fn fixture(snapshot: &str) -> LoadedSnapshot {
@@ -270,12 +271,13 @@ impl StubServer {
     }
 
     // The independent edit commits before the UI tries to save its old draft.
-    fn commit_remote(&self, changes: &[(&str, &str)]) {
+    fn commit_remote(&self, changes: Value) {
         let mut guard = self.state.lock().unwrap();
         let snapshot = &mut guard.0;
-        for &(field, value) in changes {
-            snapshot["tasks"][0][field] = json!(value);
-        }
+        snapshot["tasks"][0]
+            .as_object_mut()
+            .unwrap()
+            .extend(changes.as_object().unwrap().clone());
         Self::advance_versions(snapshot);
     }
 
@@ -588,7 +590,7 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
         }
     }
     cx.simulate_keystrokes("end x");
-    server.commit_remote(&[("description_markdown", "New remote description")]);
+    server.commit_remote(json!({"description_markdown": "New remote description"}));
     click(cx, "editor-save");
     cx.read(|cx| {
         let editor = planner.read(cx).editor.as_ref().unwrap();
@@ -643,7 +645,7 @@ fn description_retry_keeps_server_title_across_two_refreshes(cx: &mut TestAppCon
     // Keep title focused so the shorter multibyte replacement also tests
     // the caret while the description remains dirty.
     for (title, revision, version) in [("Remote title one", 13, 4), ("远程", 14, 5)] {
-        server.commit_remote(&[("title", title)]);
+        server.commit_remote(json!({"title": title}));
         click(cx, "editor-save");
         click(cx, "editor-refresh");
         cx.read(|cx| {
@@ -691,10 +693,9 @@ fn divergent_title_and_description_keep_drafts_and_block_click_and_keyboard_retr
     click(cx, "表格");
     click(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000001");
     cx.simulate_keystrokes("end x tab end y");
-    server.commit_remote(&[
-        ("title", "Remote title"),
-        ("description_markdown", "Remote description"),
-    ]);
+    server.commit_remote(json!({
+        "title": "Remote title", "description_markdown": "Remote description",
+    }));
     click(cx, "editor-save");
     click(cx, "editor-refresh");
     assert!(cx.debug_bounds("editor-overlapping-edits").is_some());
@@ -732,6 +733,83 @@ fn divergent_title_and_description_keep_drafts_and_block_click_and_keyboard_retr
     );
 }
 
+#[gpui::test]
+fn restoring_the_same_assignees_in_another_order_keeps_save_disabled(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    server.state.lock().unwrap().0["tasks"][0]["assignee_ids"] = json!([MIA, NOAH]);
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    click(cx, "表格");
+    click(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000001");
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            let editor = view.editor.as_mut().unwrap();
+            editor.draft.toggle_assignee(MIA);
+            assert!(editor.can_save());
+            editor.draft.toggle_assignee(MIA);
+            assert_eq!(editor.draft.assignee_ids, [NOAH, MIA]);
+            assert!(!editor.can_save());
+            cx.notify();
+        });
+    });
+    click(cx, "editor-save");
+    assert!(server.state.lock().unwrap().1.is_empty());
+}
+
+#[gpui::test]
+fn equal_assignees_and_dates_converge_and_retry_only_sends_the_title(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    server.state.lock().unwrap().0["tasks"][0]["due_on"] = json!("2026-12-05");
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    click(cx, "表格");
+    click(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000001");
+    cx.simulate_keystrokes("end x");
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            let editor = view.editor.as_mut().unwrap();
+            editor.draft.toggle_assignee(AVA);
+            editor.draft.toggle_assignee(NOAH);
+            editor.draft.planned_on = "2026-12-1".to_owned();
+            editor.focus_field(TextField::PlannedOn);
+            assert_eq!(editor.draft.assignee_ids, [MIA, AVA, NOAH]);
+            cx.notify();
+        });
+    });
+    server.commit_remote(json!({"assignee_ids": [MIA, NOAH, AVA], "planned_on": "2026-12-01"}));
+    click(cx, "editor-save");
+    click(cx, "editor-refresh");
+    cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert!(matches!(editor.status, EditorStatus::ReadyAfterRefresh(_)));
+        assert!(editor.can_save());
+        assert_eq!(editor.draft.assignee_ids, [MIA, NOAH, AVA]);
+        assert_eq!(editor.draft.planned_on, "2026-12-01");
+        assert_eq!(editor.cursor, editor.draft.planned_on.len());
+    });
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert!(planner.editor.is_none());
+        assert_eq!(planner.tasks[0].assignee_ids, [MIA, NOAH, AVA]);
+        assert_eq!(planner.tasks[0].planned_on, "2026-12-01");
+        assert_eq!(planner.tasks[0].version, 5);
+        assert_eq!(planner.current_revision, 14);
+    });
+    let state = server.state.lock().unwrap();
+    assert_eq!(state.1.len(), 2);
+    assert_eq!(
+        state.1[0]["command"]["value"]["assignee_ids"],
+        json!([MIA, NOAH, AVA])
+    );
+    assert_eq!(state.1[0]["command"]["value"]["planned_on"], "2026-12-1");
+    assert_eq!(state.1[1]["expected_project_revision"], 13);
+    assert_eq!(
+        state.1[1]["command"]["value"],
+        json!({
+            "task_id": FIRST, "expected_entity_version": 4, "title": "Ship briefx",
+        })
+    );
+}
+
 fn drag(cx: &mut VisualTestContext, from: &'static str, to: &'static str) {
     let from = center(cx, from);
     let to = center(cx, to);
@@ -764,7 +842,7 @@ fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
         Some(Mode::Board),
         None,
     );
-    server.commit_remote(&[("title", "Remote edit")]);
+    server.commit_remote(json!({"title": "Remote edit"}));
     drag(
         cx,
         "board-11111111-1111-4111-8111-111111111111-aaaaaaaa-0000-4000-8000-000000000001",

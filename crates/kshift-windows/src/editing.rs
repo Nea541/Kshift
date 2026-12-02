@@ -5,8 +5,11 @@
 //! and server. Keeping this layer platform-neutral lets the Windows shell stay
 //! a thin gpui adapter and lets command/conflict behavior run in normal tests.
 
+use std::collections::BTreeSet;
+
+use chrono::NaiveDate;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::model::{Priority, Status, Task};
@@ -73,6 +76,70 @@ pub enum DraftField {
     PlannedOn,
 }
 
+impl DraftField {
+    const ALL: [Self; 6] = [
+        Self::Title,
+        Self::Description,
+        Self::Status,
+        Self::Priority,
+        Self::Assignees,
+        Self::PlannedOn,
+    ];
+
+    fn equivalent(self, left: &TaskDraft, right: &TaskDraft) -> bool {
+        match self {
+            Self::Title => left.title == right.title,
+            Self::Description => left.description_markdown == right.description_markdown,
+            Self::Status => left.status == right.status,
+            Self::Priority => left.priority == right.priority,
+            Self::Assignees => {
+                left.assignee_ids == right.assignee_ids
+                    || left.assignee_set() == right.assignee_set()
+            }
+            Self::PlannedOn => {
+                // Use the command decoder's date grammar. Failed parses are
+                // not equal dates: preserve raw edits for contract validation.
+                left.planned_on == right.planned_on
+                    || matches!(
+                        (
+                            NaiveDate::parse_from_str(&left.planned_on, "%Y-%m-%d"),
+                            NaiveDate::parse_from_str(&right.planned_on, "%Y-%m-%d"),
+                        ),
+                        (Ok(left), Ok(right)) if left == right
+                    )
+            }
+        }
+    }
+
+    fn copy_from(self, draft: &mut TaskDraft, latest: &TaskDraft) {
+        match self {
+            Self::Title => draft.title.clone_from(&latest.title),
+            Self::Description => draft
+                .description_markdown
+                .clone_from(&latest.description_markdown),
+            Self::Status => draft.status = latest.status,
+            Self::Priority => draft.priority = latest.priority,
+            Self::Assignees => draft.assignee_ids.clone_from(&latest.assignee_ids),
+            Self::PlannedOn => draft.planned_on.clone_from(&latest.planned_on),
+        }
+    }
+
+    fn add_change(self, draft: &TaskDraft, baseline: &TaskDraft, fields: &mut Value) {
+        if self.equivalent(draft, baseline) {
+            return;
+        }
+        let (key, value) = match self {
+            Self::Title => ("title", json!(draft.title)),
+            Self::Description => ("description_markdown", json!(draft.description_markdown)),
+            Self::Status => ("status", json!(status_name(draft.status))),
+            Self::Priority => ("priority", json!(priority_name(draft.priority))),
+            Self::Assignees => ("assignee_ids", json!(draft.assignee_set())),
+            Self::PlannedOn => ("planned_on", json!(draft.planned_on)),
+        };
+        fields[key] = value;
+    }
+}
+
 impl TaskDraft {
     /// Build a draft from the current task projection.
     pub fn from_task(task: &Task) -> Self {
@@ -90,15 +157,23 @@ impl TaskDraft {
 
     /// Add or remove one assignee while preserving the remaining order.
     pub fn toggle_assignee(&mut self, user_id: &str) {
-        if let Some(index) = self
-            .assignee_ids
-            .iter()
-            .position(|assignee| assignee == user_id)
-        {
-            self.assignee_ids.remove(index);
+        if self.assignee_ids.iter().any(|id| id == user_id) {
+            self.assignee_ids.retain(|id| id != user_id);
         } else {
             self.assignee_ids.push(user_id.to_owned());
         }
+    }
+
+    fn assignee_set(&self) -> BTreeSet<&str> {
+        self.assignee_ids.iter().map(String::as_str).collect()
+    }
+
+    /// Whether any editable field has changed according to its value semantics.
+    /// Task identity and optimistic-concurrency versions are not editable.
+    pub fn has_changes(&self, baseline: &Self) -> bool {
+        DraftField::ALL
+            .into_iter()
+            .any(|field| !field.equivalent(self, baseline))
     }
 
     /// Return the text for one editable field.
@@ -121,25 +196,17 @@ impl TaskDraft {
 
     /// Rebase the draft against a snapshot of the same task. Compare each
     /// committed edit with the baseline it was made against, not with the new
-    /// snapshot. Adopt untouched values and preserve edits, even on conflict.
+    /// snapshot. Adopt untouched and converged values; keep outstanding edits.
     /// Only grant the latest task version if there are no divergent edits.
     pub fn rebase(&mut self, baseline: &Self, latest: &Self) -> Vec<DraftField> {
         let mut conflicts = Vec::new();
-        macro_rules! merge {
-            ($field:ident, $kind:ident) => {
-                if self.$field == baseline.$field {
-                    self.$field.clone_from(&latest.$field);
-                } else if latest.$field != baseline.$field && self.$field != latest.$field {
-                    conflicts.push(DraftField::$kind);
-                }
-            };
+        for field in DraftField::ALL {
+            if field.equivalent(self, baseline) || field.equivalent(self, latest) {
+                field.copy_from(self, latest);
+            } else if !field.equivalent(baseline, latest) {
+                conflicts.push(field);
+            }
         }
-        merge!(title, Title);
-        merge!(description_markdown, Description);
-        merge!(status, Status);
-        merge!(priority, Priority);
-        merge!(assignee_ids, Assignees);
-        merge!(planned_on, PlannedOn);
         if conflicts.is_empty() {
             self.expected_entity_version = latest.expected_entity_version;
         }
@@ -158,19 +225,9 @@ impl TaskDraft {
         command_id: &str,
     ) -> Result<String, String> {
         let mut fields = json!({});
-        macro_rules! patch {
-            ($field:ident, $value:expr) => {
-                if self.$field != baseline.$field {
-                    fields[stringify!($field)] = json!($value);
-                }
-            };
+        for field in DraftField::ALL {
+            field.add_change(self, baseline, &mut fields);
         }
-        patch!(title, self.title);
-        patch!(description_markdown, self.description_markdown);
-        patch!(status, status_name(self.status));
-        patch!(priority, priority_name(self.priority));
-        patch!(assignee_ids, self.assignee_ids);
-        patch!(planned_on, self.planned_on);
         self.command_json(
             project_id,
             expected_project_revision,
@@ -189,11 +246,8 @@ impl TaskDraft {
         client_id: &str,
         command_id: &str,
     ) -> Result<String, String> {
-        let fields = if self.assignee_ids == baseline.assignee_ids {
-            json!({})
-        } else {
-            json!({"assignee_ids": self.assignee_ids})
-        };
+        let mut fields = json!({});
+        DraftField::Assignees.add_change(self, baseline, &mut fields);
         self.command_json(
             project_id,
             expected_project_revision,
@@ -209,7 +263,7 @@ impl TaskDraft {
         expected_project_revision: u64,
         client_id: &str,
         command_id: &str,
-        mut fields: serde_json::Value,
+        mut fields: Value,
     ) -> Result<String, String> {
         fields["task_id"] = json!(self.task_id);
         fields["expected_entity_version"] = json!(self.expected_entity_version);
@@ -427,7 +481,6 @@ fn unknown_error_message() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
 
     fn task() -> Task {
         Task {
@@ -576,6 +629,125 @@ mod tests {
 
         assert!(draft.rebase(&baseline, &latest).is_empty());
         assert_eq!(draft, latest);
+    }
+
+    fn ids(values: &[&str]) -> Vec<String> {
+        values.iter().map(|id| (*id).to_owned()).collect()
+    }
+
+    fn reassignment_fields(draft: &TaskDraft, baseline: &TaskDraft) -> Value {
+        let command = draft
+            .reassignment_command_json(baseline, "project", 8, "client", "command")
+            .unwrap();
+        serde_json::from_str::<Value>(&command).unwrap()["command"]["value"].clone()
+    }
+
+    #[test]
+    fn assignee_dirty_and_both_patch_paths_use_set_semantics() {
+        let mut baseline = TaskDraft::from_task(&task());
+        baseline.assignee_ids = ids(&["a", "b"]);
+        let mut draft = baseline.clone();
+        draft.toggle_assignee("a");
+        assert!(draft.has_changes(&baseline));
+        assert_eq!(
+            update_fields(&draft, &baseline)["assignee_ids"],
+            json!(["b"])
+        );
+        draft.toggle_assignee("a");
+        assert_eq!(draft.assignee_ids, ["b", "a"]);
+        draft.assignee_ids.push("b".to_owned());
+        // The comparison is symmetric even when one side contains repeats.
+        for (a, b) in [(&draft, &baseline), (&baseline, &draft)] {
+            assert!(!a.has_changes(b));
+            assert!(update_fields(a, b).get("assignee_ids").is_none());
+            assert!(reassignment_fields(a, b).get("assignee_ids").is_none());
+        }
+        draft.toggle_assignee("b"); // Removes every instance of b.
+        assert_eq!(draft.assignee_ids, ["a"]);
+        draft.toggle_assignee("a");
+        assert_eq!(update_fields(&draft, &baseline)["assignee_ids"], json!([]));
+        assert_eq!(
+            reassignment_fields(&draft, &baseline)["assignee_ids"],
+            json!([])
+        );
+        draft.assignee_ids = ids(&["c", "a", "c"]);
+        for patch in [
+            update_fields(&draft, &baseline),
+            reassignment_fields(&draft, &baseline),
+        ] {
+            assert_eq!(patch["assignee_ids"], json!(["a", "c"]));
+        }
+    }
+
+    #[test]
+    fn assignee_rebase_distinguishes_convergence_adoption_and_conflict() {
+        let mut baseline = TaskDraft::from_task(&task());
+        baseline.assignee_ids = ids(&["a"]);
+        let mut latest = baseline.clone();
+        latest.expected_entity_version = 4;
+        let mut draft = baseline.clone();
+        draft.assignee_ids = ids(&["a", "c", "b", "c"]);
+        latest.assignee_ids = ids(&["a", "b", "c"]);
+        assert!(draft.rebase(&baseline, &latest).is_empty());
+        assert_eq!(draft, latest);
+
+        // Adopting a remote clear stays clean; sending our own clear is dirty.
+        let mut draft = latest.clone();
+        let mut cleared = latest.clone();
+        cleared.assignee_ids.clear();
+        cleared.expected_entity_version = 5;
+        assert!(draft.rebase(&latest, &cleared).is_empty());
+        assert_eq!(draft, cleared);
+        draft.assignee_ids = ids(&["c"]);
+        assert_eq!(draft.rebase(&cleared, &latest), [DraftField::Assignees]);
+        assert_eq!(draft.assignee_ids, ["c"]);
+        assert_eq!(draft.expected_entity_version, 5);
+    }
+
+    #[test]
+    fn planned_date_same_day_converges_and_different_days_conflict() {
+        let baseline = TaskDraft::from_task(&task());
+        // A valid unpadded day compares equal to its padded snapshot value.
+        for (wire, display) in [("2026-12-1", "2026-12-01"), ("2026-12-01", "2026-12-1")] {
+            let mut a = baseline.clone();
+            let mut b = baseline.clone();
+            a.planned_on = wire.to_owned();
+            b.planned_on = display.to_owned();
+            b.expected_entity_version = 4;
+            assert!(!a.has_changes(&b));
+            assert!(update_fields(&a, &b).get("planned_on").is_none());
+            assert!(a.rebase(&baseline, &b).is_empty());
+            assert_eq!(a, b);
+        }
+        let mut draft = baseline.clone();
+        draft.planned_on = "2026-12-1".to_owned();
+        let mut latest = baseline.clone();
+        latest.planned_on = "2026-12-02".to_owned();
+        latest.expected_entity_version = 4;
+        assert_eq!(draft.rebase(&baseline, &latest), [DraftField::PlannedOn]);
+        assert_eq!(draft.planned_on, "2026-12-1");
+        assert_eq!(draft.expected_entity_version, 3);
+    }
+
+    #[test]
+    fn empty_and_invalid_planned_dates_are_raw_edits_not_unset_or_equal() {
+        let baseline = TaskDraft::from_task(&task());
+        let mut latest = baseline.clone();
+        latest.title = "Remote title".to_owned();
+        latest.expected_entity_version = 4;
+        for raw in ["", "2026-02-30"] {
+            let mut draft = baseline.clone();
+            draft.planned_on = raw.to_owned();
+            assert!(draft.rebase(&baseline, &latest).is_empty());
+            assert_eq!(draft.planned_on, raw);
+            assert!(draft.has_changes(&latest));
+            assert_eq!(update_fields(&draft, &latest)["planned_on"], raw);
+        }
+        let mut empty = baseline.clone();
+        empty.planned_on.clear();
+        let mut invalid = baseline;
+        invalid.planned_on = "2026-02-30".to_owned();
+        assert!(empty.has_changes(&invalid));
     }
 
     #[test]

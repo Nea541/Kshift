@@ -136,6 +136,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn update_task_distinguishes_equivalent_planned_dates_from_empty_null_and_unset() {
+        let parse = |planned_on: Option<serde_json::Value>| {
+            let mut payload = serde_json::json!({
+                "client_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+                "command_id": "99999999-8888-4777-8666-555555555555",
+                "project_id": "11111111-2222-4333-8444-555555555555",
+                "expected_project_revision": 8,
+                "command": {"type": "update_task", "value": {
+                    "task_id": "22222222-2222-4222-8222-222222222222",
+                    "expected_entity_version": 4,
+                    "assignee_ids": [],
+                }},
+            });
+            if let Some(value) = planned_on {
+                payload["command"]["value"]["planned_on"] = value;
+            }
+            command_from_json(payload.to_string().as_bytes())
+        };
+        assert_eq!(
+            parse(Some(serde_json::json!("2026-12-01"))).unwrap(),
+            parse(Some(serde_json::json!("2026-12-1"))).unwrap(),
+        );
+        for value in ["", "2026-02-30"] {
+            assert!(matches!(
+                parse(Some(serde_json::json!(value))),
+                Err(FfiError::InvalidArgument(message)) if message.contains("planned_on must use YYYY-MM-DD")
+            ));
+        }
+        assert!(matches!(
+            parse(Some(serde_json::Value::Null)),
+            Err(FfiError::InvalidArgument(message)) if message.contains("planned_on cannot be null")
+        ));
+        let Command::UpdateTask { patch, .. } = parse(None).unwrap().command else {
+            panic!("expected task update");
+        };
+        assert_eq!(patch.planned_on, Maybe::Unset);
+        assert_eq!(patch.assignee_ids, Maybe::Value(vec![]));
+    }
+
+    #[test]
     fn parses_atomic_batch_update() {
         let json = br#"{
           "client_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
