@@ -5,12 +5,13 @@ use std::ops::Range;
 
 use gpui::{Bounds, Context, EntityInputHandler, Pixels, UTF16Selection, Window};
 
-use super::{EditorState, PlannerView};
+use super::{ime, EditorState, PlannerView};
 
 pub(super) struct EditorPreedit {
     text: String,
     marked: Range<usize>,
     selection: Range<usize>,
+    dead_key: bool,
 }
 
 pub(super) fn utf8_offset(text: &str, offset: usize) -> usize {
@@ -28,6 +29,13 @@ fn utf8_range(text: &str, range: Range<usize>) -> Range<usize> {
     utf8_offset(text, range.start)..utf8_offset(text, range.end.max(range.start))
 }
 
+/// Explicit mutations must name valid UTF-16 scalar boundaries, not silently
+/// round a malformed request to a different slice.
+pub(super) fn checked_utf8_range(text: &str, range: Range<usize>) -> Option<Range<usize>> {
+    let bytes = utf8_range(text, range.clone());
+    (utf16_range(text, bytes.clone()) == range).then_some(bytes)
+}
+
 fn utf16_range(text: &str, range: Range<usize>) -> Range<usize> {
     text[..range.start].encode_utf16().count()..text[..range.end].encode_utf16().count()
 }
@@ -43,13 +51,17 @@ impl EditorState {
             .map_or(self.cursor..self.cursor, |p| p.selection.clone())
     }
 
-    fn input_target(&self, range: Option<Range<usize>>) -> Range<usize> {
-        if let Some(range) = range {
-            utf8_range(self.input_text(), range)
-        } else if let Some(preedit) = &self.preedit {
-            preedit.marked.clone()
-        } else {
-            self.input_selection()
+    fn input_target(&self, range: Option<Range<usize>>) -> Option<Range<usize>> {
+        match (range, &self.preedit) {
+            (Some(range), Some(preedit)) => {
+                // Don't accidentally copy the remaining provisional text into
+                // the real draft. Updating a composition must replace it whole.
+                let range = checked_utf8_range(self.input_text(), range)?;
+                (range == preedit.marked).then_some(range)
+            }
+            (Some(range), None) => checked_utf8_range(self.input_text(), range),
+            (None, Some(preedit)) => Some(preedit.marked.clone()),
+            (None, None) => Some(self.input_selection()),
         }
     }
 
@@ -106,9 +118,12 @@ impl EntityInputHandler for PlannerView {
         &mut self,
         range: Option<Range<usize>>,
         text: &str,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.focus_handle.is_focused(window) {
+            return;
+        }
         let Some(editor) = self.editor.as_mut().filter(|e| e.fields_enabled()) else {
             return;
         };
@@ -118,7 +133,16 @@ impl EntityInputHandler for PlannerView {
             editor.cancel_preedit(cx);
             return;
         }
-        let target = editor.input_target(range);
+        if editor
+            .preedit
+            .as_ref()
+            .is_some_and(|p| !ime::permits_marked_commit(p.dead_key))
+        {
+            return;
+        }
+        let Some(target) = editor.input_target(range) else {
+            return;
+        };
         let cursor = target.start + text.len();
         if let Some(mut preedit) = editor.preedit.take() {
             preedit.text.replace_range(target, text);
@@ -135,9 +159,12 @@ impl EntityInputHandler for PlannerView {
         range: Option<Range<usize>>,
         text: &str,
         selected: Option<Range<usize>>,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.focus_handle.is_focused(window) {
+            return;
+        }
         let Some(editor) = self.editor.as_mut().filter(|e| e.fields_enabled()) else {
             return;
         };
@@ -146,7 +173,9 @@ impl EntityInputHandler for PlannerView {
             editor.cancel_preedit(cx);
             return;
         }
-        let target = editor.input_target(range);
+        let Some(target) = editor.input_target(range) else {
+            return;
+        };
         let start = target.start;
         let selection = selected.map_or(text.len()..text.len(), |r| utf8_range(text, r));
         let mut visible = editor
@@ -158,6 +187,7 @@ impl EntityInputHandler for PlannerView {
             text: visible,
             marked: start..start + text.len(),
             selection: start + selection.start..start + selection.end,
+            dead_key: ime::delivery() == ime::Delivery::DeadKey,
         });
         cx.notify();
     }

@@ -94,7 +94,8 @@ impl PlannerView {
         );
         if filter.is_active() {
             actions = actions.child(control("filters-reset", "清除条件", false).on_click(
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, _, window, cx| {
+                    this.retire_ime(window);
                     this.planner.filter = Filter::default();
                     this.search.update(cx, |input, cx| input.clear(cx));
                     cx.notify();

@@ -10,6 +10,7 @@ use std::{path::PathBuf, sync::Arc};
 use chrono::{DateTime, NaiveDate, Utc};
 
 mod editor_input;
+mod ime;
 #[cfg(test)]
 mod interaction_tests;
 mod planner_view;
@@ -249,6 +250,8 @@ struct PlannerView {
     editor: Option<EditorState>,
     focus_handle: FocusHandle,
     search: Entity<SearchInput>,
+    #[cfg(any(windows, test))]
+    ime: std::rc::Rc<ime::protocol::Protocol>,
     planner: Planner,
     project_id: String,
     preferences: Option<ViewPreferences>,
@@ -354,6 +357,8 @@ impl PlannerView {
             editor: None,
             focus_handle: cx.focus_handle(),
             search,
+            #[cfg(any(windows, test))]
+            ime: Default::default(),
             planner,
             project_id,
             preferences,
@@ -382,6 +387,8 @@ impl PlannerView {
             editor: None,
             focus_handle: cx.focus_handle(),
             search: cx.new(SearchInput::new),
+            #[cfg(any(windows, test))]
+            ime: Default::default(),
             planner: Planner::new(today),
             project_id: String::new(),
             preferences: None,
@@ -414,6 +421,34 @@ impl PlannerView {
         }
     }
 
+    fn observe_input_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let focus = self.search.read(cx).focus_handle(cx);
+        cx.on_blur(&focus, window, |this, window, cx| {
+            // A card click already retires search before moving focus. Do not
+            // retire a newly started editor composition in the delayed blur.
+            if this.search.read(cx).is_composing() {
+                this.leave_search(window, cx);
+            }
+        })
+        .detach();
+    }
+
+    fn retire_ime(&self, _window: &Window) {
+        #[cfg(any(windows, test))]
+        if self.ime.retire() {
+            #[cfg(windows)]
+            ime::post_cancel(_window);
+        }
+    }
+
+    fn leave_search(&self, window: &Window, cx: &mut Context<Self>) {
+        // Retire the native composition before moving GPUI focus, while its
+        // HWND is still the same; late results cannot belong to the editor.
+        self.retire_ime(window);
+        self.search
+            .update(cx, |search, cx| search.cancel_preedit(cx));
+    }
+
     fn open_editor_by_id(&mut self, task_id: &str) {
         let Some(task) = self.tasks.iter().find(|task| task.id == task_id).cloned() else {
             self.notice = Some(format!("找不到任务 {task_id}"));
@@ -429,6 +464,7 @@ impl PlannerView {
     }
 
     fn open_editor(&mut self, task_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_search(window, cx);
         self.open_editor_by_id(&task_id);
         self.focus_handle.focus(window);
         if let Some(editor) = &self.editor {
@@ -443,10 +479,11 @@ impl PlannerView {
         cx.notify();
     }
 
-    fn close_editor(&mut self, cx: &mut Context<Self>) {
+    fn close_editor(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.editor.as_ref().is_some_and(EditorState::busy) {
             return;
         }
+        self.retire_ime(window);
         self.editor = None;
         cx.notify();
     }
@@ -461,6 +498,7 @@ impl PlannerView {
         if self.editor.is_some() || !self.source.can_edit() {
             return;
         }
+        self.leave_search(window, cx);
         self.open_editor_by_id(task_id);
         let Some(editor) = self.editor.as_mut() else {
             return;
@@ -755,7 +793,7 @@ impl PlannerView {
             return;
         }
         if key == "escape" {
-            self.close_editor(cx);
+            self.close_editor(window, cx);
             cx.stop_propagation();
             return;
         }
@@ -1239,7 +1277,7 @@ impl PlannerView {
             if !busy {
                 button = button.on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, _event, _window, cx| this.close_editor(cx)),
+                    cx.listener(|this, _event, window, cx| this.close_editor(window, cx)),
                 );
             }
             button
@@ -1717,6 +1755,12 @@ fn main() {
                     }
                     view
                 });
+                #[cfg(windows)]
+                assert!(
+                    ime::install(window, view.read(cx).ime.clone()),
+                    "could not install the Windows text-input adapter"
+                );
+                view.update(cx, |this, cx| this.observe_input_focus(window, cx));
                 window.focus(&view.read(cx).focus_handle);
                 view
             },

@@ -47,6 +47,7 @@ fn open(
     cx.add_window_view(|window, cx| {
         let planner =
             PlannerView::from_loaded(loaded, today, view, path.map(ViewPreferences::new), cx);
+        planner.observe_input_focus(window, cx);
         planner.focus_handle.focus(window);
         planner
     })
@@ -218,7 +219,9 @@ fn ime_composition_commit_and_keyboard_selection_keep_filter_across_tabs(cx: &mu
     cx.update(|window, cx| {
         search.update(cx, |input, cx| {
             input.replace_and_mark_text_in_range(None, "fabu", Some(4..4), window, cx);
-            input.replace_text_in_range(None, "发布", window, cx);
+            ime::deliver(ime::Delivery::Result, || {
+                input.replace_text_in_range(None, "发布", window, cx)
+            });
             assert!(input.marked_text_range(window, cx).is_none());
         })
     });
@@ -461,7 +464,9 @@ fn editor_ime_commits_candidates_and_cancels_without_losing_the_draft(cx: &mut T
                 assert_eq!(editor.draft.title, original);
                 assert_eq!(editor.field, TextField::Title);
                 assert!(!editor.can_save());
-                view.replace_text_in_range(None, "测试", window, cx);
+                ime::deliver(ime::Delivery::Result, || {
+                    view.replace_text_in_range(None, "测试", window, cx)
+                });
                 assert_eq!(view.marked_text_range(window, cx), None);
                 assert_eq!(view.editor.as_ref().unwrap().draft.title, expected);
             });
@@ -724,4 +729,276 @@ fn calendar_today_refreshes_in_project_zone_without_moving_selection(cx: &mut Te
         cx.read(|cx| planner.read(cx).planner.selected_date),
         "2026-11-26".parse::<NaiveDate>().unwrap()
     );
+}
+
+use ime::protocol::{Composition, KeyRoute, Protocol};
+
+#[gpui::test]
+fn changing_search_focus_retires_the_native_composition_not_the_new_editor(
+    cx: &mut TestAppContext,
+) {
+    let server = StubServer::new();
+    let (planner, cx) = open(
+        cx,
+        server.load(),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    let native = cx.read(|cx| planner.read(cx).ime.clone());
+    native.start();
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+        })
+    });
+    click(
+        cx,
+        "board-11111111-1111-4111-8111-111111111111-aaaaaaaa-0000-4000-8000-000000000001",
+    );
+    assert!(cx.read(|cx| !search.read(cx).is_composing()));
+    // Win32 and TestPlatform aren't interchangeable: simulate_input is plain
+    // text, not a result from a retired native session. Replay that result at
+    // the actual source boundary instead.
+    assert!(
+        native.retired(),
+        "the card click must retire the HWND composition before focus moves"
+    );
+    assert_eq!(native.composition(true, true, false), [None, None]);
+    assert!(!native.end());
+    assert_eq!(native.composition(true, false, false), [None, None]);
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .editor
+            .as_ref()
+            .unwrap()
+            .draft
+            .title
+            .clone()),
+        "Ship brief"
+    );
+    cx.simulate_input("x");
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .editor
+            .as_ref()
+            .unwrap()
+            .draft
+            .title
+            .clone()),
+        "Ship briefx"
+    );
+    cx.simulate_keystrokes("escape");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+    click(cx, "planner-search");
+    assert_eq!(cx.read(|cx| search.read(cx).committed().to_owned()), "");
+    assert!(!cx.read(|cx| search.read(cx).is_composing()));
+}
+
+#[gpui::test]
+fn repeated_native_search_cancel_does_not_delete_the_restored_selection(cx: &mut TestAppContext) {
+    let (planner, cx) = open(
+        cx,
+        fixture(FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    cx.simulate_input("ship");
+    cx.simulate_keystrokes("shift-left");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+            input.replace_and_mark_text_in_range(None, "", None, window, cx);
+            input.replace_text_in_range(None, "", window, cx);
+            input.replace_text_in_range(None, "", window, cx);
+            let selection = input.selected_text_range(false, window, cx).unwrap();
+            assert_eq!(selection.range, 3..4);
+            assert!(selection.reversed);
+            assert_eq!(input.committed(), "ship");
+        })
+    });
+    cx.simulate_keystrokes("backspace");
+    assert_eq!(cx.read(|cx| search.read(cx).committed().to_owned()), "shi");
+    cx.simulate_keystrokes("shift-left");
+    let cut = if cfg!(target_os = "macos") {
+        "cmd-x"
+    } else {
+        "ctrl-x"
+    };
+    cx.simulate_keystrokes(cut);
+    assert_eq!(cx.read(|cx| search.read(cx).committed().to_owned()), "sh");
+}
+
+#[gpui::test]
+fn dual_native_result_then_new_mark_and_end_only_cancel_uncommitted_text(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        })
+    });
+    let protocol = Protocol::default();
+    protocol.start();
+    // Space and 1 can arrive as ordinary Win32 virtual keys during the live
+    // session: the OS still gets translation, but the app gets no WM_CHAR.
+    for scan in [57, 2] {
+        assert_eq!(
+            protocol.key_down(scan, false, false, true),
+            KeyRoute::TranslateIme
+        );
+        assert!(protocol.suppress_char(scan));
+    }
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+            for part in protocol
+                .composition(true, true, false)
+                .into_iter()
+                .flatten()
+            {
+                match part {
+                    Composition::Result => ime::deliver(ime::Delivery::Result, || {
+                        view.replace_text_in_range(None, "测试", window, cx)
+                    }),
+                    Composition::Preedit => {
+                        view.replace_and_mark_text_in_range(None, "zhong", Some(5..5), window, cx)
+                    }
+                    Composition::Cancel => unreachable!(),
+                }
+            }
+            assert_eq!(view.editor.as_ref().unwrap().draft.title, "Ship brief测试");
+            assert_eq!(
+                view.editor.as_ref().unwrap().input_text(),
+                "Ship brief测试zhong"
+            );
+            assert!(
+                protocol.end(),
+                "WM_IME_ENDCOMPOSITION should cancel the remaining preedit"
+            );
+            view.replace_text_in_range(None, "", window, cx);
+            assert_eq!(view.editor.as_ref().unwrap().input_text(), "Ship brief测试");
+            assert_eq!(view.marked_text_range(window, cx), None);
+            assert!(!protocol.end());
+        })
+    });
+}
+
+#[gpui::test]
+fn native_key_ownership_survives_result_or_cancel_before_key_dispatch(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        })
+    });
+    cx.simulate_input("draft");
+    let protocol = Protocol::default();
+    for (scan, result, key) in [(1, "", "escape"), (28, "测试", "enter")] {
+        protocol.start();
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                view.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+                let expected = if result.is_empty() {
+                    Composition::Cancel
+                } else {
+                    Composition::Result
+                };
+                assert_eq!(
+                    protocol.composition(!result.is_empty(), false, result.is_empty())[0],
+                    Some(expected)
+                );
+                ime::deliver(ime::Delivery::Result, || {
+                    view.replace_text_in_range(None, result, window, cx)
+                });
+                assert!(protocol.end());
+                view.replace_text_in_range(None, "", window, cx);
+                assert_eq!(view.marked_text_range(window, cx), None);
+            })
+        });
+        assert_eq!(
+            protocol.key_down(scan, false, true, true),
+            KeyRoute::TranslateIme,
+            "native {key} is not a GPUI shortcut"
+        );
+        assert_eq!(
+            protocol.key_down(scan, true, false, true),
+            KeyRoute::Suppress,
+            "held {key} cannot slip back into the editor"
+        );
+        assert!(protocol.suppress_char(scan));
+        cx.read(|cx| {
+            let editor = planner.read(cx).editor.as_ref().unwrap();
+            assert_eq!(editor.draft.title, format!("Ship briefdraft{result}"));
+            assert_eq!(editor.field, TextField::Title);
+        });
+    }
+    assert_eq!(
+        protocol.key_down(28, false, false, true),
+        KeyRoute::Application
+    );
+    assert!(!protocol.suppress_char(28));
+    cx.simulate_keystrokes("enter");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().field),
+        TextField::Description
+    );
+    assert_eq!(
+        protocol.key_down(1, false, false, true),
+        KeyRoute::Application
+    );
+    cx.simulate_keystrokes("escape");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+}
+
+#[gpui::test]
+fn printable_fallback_and_unrelated_explicit_ranges_cannot_commit_preedit(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        })
+    });
+    cx.simulate_keystrokes("home");
+    cx.simulate_input("🚀");
+    cx.simulate_keystrokes("end");
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.replace_and_mark_text_in_range(None, "ceshi", None, window, cx)
+        })
+    });
+    // GPUI's test `dispatch_keystroke` falls back to an untagged insertion.
+    cx.simulate_keystrokes("space 1");
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            let original = "🚀Ship brief";
+            ime::deliver(ime::Delivery::Result, || {
+                for range in [0..0, 1..2, 12..16, 12..18] {
+                    view.replace_text_in_range(Some(range), "A", window, cx);
+                    assert_eq!(view.editor.as_ref().unwrap().draft.title, original);
+                    assert_eq!(
+                        view.editor.as_ref().unwrap().input_text(),
+                        "🚀Ship briefceshi"
+                    );
+                }
+            });
+            assert_eq!(view.marked_text_range(window, cx), Some(12..17));
+            ime::deliver(ime::Delivery::Result, || {
+                view.replace_text_in_range(Some(12..17), "测试", window, cx)
+            });
+            assert_eq!(
+                view.editor.as_ref().unwrap().draft.title,
+                "🚀Ship brief测试"
+            );
+        })
+    });
 }

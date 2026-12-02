@@ -12,7 +12,10 @@ use gpui::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::{editor_input::utf8_offset, ACCENT, BORDER, MUTED, PANEL, TEXT, WARNING};
+use super::{
+    editor_input::{checked_utf8_range, utf8_offset},
+    ime, ACCENT, BORDER, MUTED, PANEL, TEXT, WARNING,
+};
 
 actions!(
     planner_search,
@@ -42,6 +45,7 @@ pub(super) struct SearchInput {
     anchor: usize,
     cursor: usize,
     marked: Option<Range<usize>>,
+    marked_dead_key: bool,
     preedit_selection: Option<(usize, usize)>,
     layout: Option<(ShapedLine, Bounds<Pixels>)>,
 }
@@ -55,6 +59,7 @@ impl SearchInput {
             anchor: 0,
             cursor: 0,
             marked: None,
+            marked_dead_key: false,
             preedit_selection: None,
             layout: None,
         }
@@ -145,11 +150,11 @@ impl SearchInput {
         self.move_to(position, extend, cx);
     }
 
-    fn erase(&mut self, right: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn erase(&mut self, right: bool, cx: &mut Context<Self>) {
         if self.selection().is_empty() {
             self.anchor = self.adjacent(right);
         }
-        self.replace_text_in_range(None, "", window, cx);
+        self.replace_committed_selection("", cx);
     }
 
     fn utf16(&self, offset: usize) -> usize {
@@ -161,14 +166,28 @@ impl SearchInput {
             ..utf8_offset(&self.content, range.end.max(range.start))
     }
 
-    fn target(&self, range: Option<Range<usize>>) -> Range<usize> {
-        range
-            .map(|r| self.utf8_range(r))
-            .or(self.marked.clone())
-            .unwrap_or_else(|| self.selection())
+    fn target(&self, range: Option<Range<usize>>) -> Option<Range<usize>> {
+        match (range, &self.marked) {
+            (Some(range), marked) => {
+                let range = checked_utf8_range(&self.content, range)?;
+                marked
+                    .as_ref()
+                    .is_none_or(|mark| *mark == range)
+                    .then_some(range)
+            }
+            (None, marked) => Some(marked.clone().unwrap_or_else(|| self.selection())),
+        }
     }
 
-    fn cancel_preedit(&mut self, cx: &mut Context<Self>) {
+    fn replace_committed_selection(&mut self, text: &str, cx: &mut Context<Self>) {
+        let range = self.selection();
+        let text = text.replace(['\r', '\n'], " ");
+        let caret = range.start + text.len();
+        self.content.replace_range(range, &text);
+        self.commit(caret, cx);
+    }
+
+    pub(super) fn cancel_preedit(&mut self, cx: &mut Context<Self>) {
         if let Some((anchor, cursor)) = self.preedit_selection.take() {
             self.content.clone_from(&self.committed);
             self.marked = None;
@@ -235,14 +254,22 @@ impl EntityInputHandler for SearchInput {
         &mut self,
         range: Option<Range<usize>>,
         text: &str,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if range.is_none() && text.is_empty() && self.is_composing() {
+        if !self.focus.is_focused(window) {
+            return;
+        }
+        if range.is_none() && text.is_empty() {
             self.cancel_preedit(cx);
             return;
         }
-        let range = self.target(range);
+        if self.is_composing() && !ime::permits_marked_commit(self.marked_dead_key) {
+            return;
+        }
+        let Some(range) = self.target(range) else {
+            return;
+        };
         let text = text.replace(['\r', '\n'], " ");
         let caret = range.start + text.len();
         self.content.replace_range(range, &text);
@@ -254,20 +281,26 @@ impl EntityInputHandler for SearchInput {
         range: Option<Range<usize>>,
         text: &str,
         selected: Option<Range<usize>>,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.focus.is_focused(window) {
+            return;
+        }
         if text.is_empty() {
             // An empty GCS_COMPSTR ends preedit without committing a candidate.
             self.cancel_preedit(cx);
             return;
         }
+        let Some(range) = self.target(range) else {
+            return;
+        };
         self.preedit_selection
             .get_or_insert((self.anchor, self.cursor));
-        let range = self.target(range);
         let start = range.start;
         self.content.replace_range(range, text);
         self.marked = Some(start..start + text.len());
+        self.marked_dead_key = ime::delivery() == ime::Delivery::DeadKey;
         let selected = selected.map_or(text.len()..text.len(), |r| {
             utf8_offset(text, r.start)..utf8_offset(text, r.end)
         });
@@ -374,11 +407,11 @@ impl Render for SearchInput {
                 this.anchor = 0;
                 this.move_to(this.content.len(), true, cx);
             }))
-            .on_action(Self::edit_action::<Backspace>(cx, |this, window, cx| {
-                this.erase(false, window, cx)
+            .on_action(Self::edit_action::<Backspace>(cx, |this, _, cx| {
+                this.erase(false, cx)
             }))
-            .on_action(Self::edit_action::<Delete>(cx, |this, window, cx| {
-                this.erase(true, window, cx)
+            .on_action(Self::edit_action::<Delete>(cx, |this, _, cx| {
+                this.erase(true, cx)
             }))
             .on_action(Self::edit_action::<Copy>(cx, |this, _, cx| {
                 if !this.selection().is_empty() {
@@ -387,17 +420,17 @@ impl Render for SearchInput {
                     ));
                 }
             }))
-            .on_action(Self::edit_action::<Cut>(cx, |this, window, cx| {
+            .on_action(Self::edit_action::<Cut>(cx, |this, _, cx| {
                 if !this.selection().is_empty() {
                     cx.write_to_clipboard(ClipboardItem::new_string(
                         this.content[this.selection()].to_owned(),
                     ));
-                    this.replace_text_in_range(None, "", window, cx);
+                    this.replace_committed_selection("", cx);
                 }
             }))
-            .on_action(Self::edit_action::<Paste>(cx, |this, window, cx| {
+            .on_action(Self::edit_action::<Paste>(cx, |this, _, cx| {
                 if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-                    this.replace_text_in_range(None, &text, window, cx);
+                    this.replace_committed_selection(&text, cx);
                 }
             }))
             .child(

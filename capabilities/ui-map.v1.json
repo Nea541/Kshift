@@ -717,6 +717,10 @@
         {
           "source": "crates/kshift-windows-gpui/src/search_input.rs",
           "marker": "impl EntityInputHandler for SearchInput"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/windows_ime.rs",
+          "marker": "WM_IME_ENDCOMPOSITION =>"
         }
       ]
     },
@@ -738,6 +742,10 @@
         {
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/windows_ime.rs",
+          "marker": "deliver(Delivery::Result"
         }
       ]
     },
