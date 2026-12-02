@@ -1,0 +1,4 @@
+﻿timestamp=2026-12-02T12:56:53.7114283+08:00
+foregroundHwnd=0xf032e
+dpi=144
+sessionId=1

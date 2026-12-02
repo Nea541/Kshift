@@ -1,8 +1,8 @@
 ---
 slug: /evidence/windows-views/2026-12-02-utm-win11-150
-title: Windows 11 150% Interactive Environment Evidence
+title: Windows 11 150% Interactive Acceptance Evidence
 type: evidence
-status: blocked
+status: active
 updated: "2026-12-02"
 owner: "@wyz541"
 keywords:
@@ -10,56 +10,72 @@ keywords:
   - 150%
   - 144 DPI
   - UTM
-  - QEMU
   - UI-WIN-005
-description: Records the verified Windows 11 150%/144 DPI environment and the exact remaining blockers for Issue #196; it does not claim UI-WIN-005 acceptance.
+description: Records real Windows 11 150% UI screenshots, Pinyin candidate display, keyboard search persistence and editable conflict evidence for Issue #196.
 ---
 
-# Windows 11 150% Interactive Environment Evidence
+# Windows 11 150% Interactive Acceptance Evidence
 
 ## 结论
 
-This directory records a real interactive Windows VM at **150% scale / 144 DPI** and its successful network reachability to a real Kshift TLS server. It is **not** final `UI-WIN-005` acceptance evidence: the five 150% UI screenshots, Microsoft Pinyin candidate window, physical-keyboard workflow, editable conflict, refresh/reassignment-intent retention, and manual UX review were not completed before the current time-box expired.
+Valid Windows 11 evidence was captured at 150% scale / 144 DPI from the current PR artifact. The five 1280×800-DIP client screenshots, Microsoft Pinyin candidate window, physical-keyboard search persistence, and editable conflict/refresh draft preservation are present.
+
+This does not establish full `UI-WIN-005` acceptance: selecting and committing a Pinyin candidate was not observed as a committed Chinese value, cancelling composition with Escape closed the task editor, and board drag plus dedicated table keyboard navigation were not completed.
 
 ## Environment
 
 | Field | Observed value |
 | --- | --- |
 | Host | macOS 27.0.1 arm64 |
-| Hypervisor | UTM, QEMU 10.0 ARM virtual machine |
-| Guest | Microsoft Windows 11 Pro, build 26300, ARM64 |
+| Hypervisor | UTM / QEMU 10.0 ARM virtual machine |
+| Guest | Windows 11 Pro ARM64, build 26300 |
 | Resources | 4 vCPU, 8 GB RAM |
-| Interactive session | console session 1, user `wyz` |
-| Active displays | one `\\.\DISPLAY1` |
-| Physical display mode | 2048×1280 @ 64 Hz |
-| System scale | 150% |
-| Measured DPI | 144 DPI |
-| Registry proof | `AppliedDPI=144`, scale `DpiValue=2` |
-| Server | real TLS `kshift-server` on PostgreSQL 18.7 |
-| Server fixture | Alpha Project revision 5 and Beta Project revision 3 |
-| VM → server network | `192.168.64.1:18443`, TCP test succeeded |
+| Session | interactive console session 1, user `wyz` |
+| Display | single `\\.\DISPLAY1`, 2048×1280 @ 64 Hz |
+| Scale | 150% |
+| DPI | 144 DPI |
+| App | `windows-client-exe` artifact from Windows run 46803627445 |
+| App SHA-256 | `d7a95dd6717d57735d76875c4d1b6f25ccbb742ad0a26465078d3b5e9494e05d` |
+| Commit | `130e02879ab09aa8706343a6d1f4d75f2446580b` |
+| Server | real TLS `kshift-server`, PostgreSQL 18.7 |
+| Fixture | Alpha Project and Beta Project from `live_ui_fixture` |
 
-Raw environment output is in [display-dpi.json](display-dpi.json), the real-server seed summary is in [real-server-fixture.json](real-server-fixture.json), and the VM-side port probe is in [server-network-probe.txt](server-network-probe.txt).
+## Five-view screenshot gate
 
-## Reproducible setup
+All five PNG files are 1920×1200 pixels and were captured with `GetDpiForWindow=144`; therefore their client area is exactly 1280×800 DIPs.
 
-1. Start the UTM Windows 11 ARM64 VM and sign in to the interactive console session.
-2. Disable UTM automatic display resize and enable Retina Mode in the VM Display settings.
-3. In the interactive Windows session, select a physical mode of at least 2048×1280.
-4. Set the monitor scale to 150% and restart the interactive session.
-5. Confirm `GetDpiForSystem()` returns 144 in a Per-Monitor V2-aware process, while the physical display remains 2048×1280.
-6. Start a real TLS `kshift-server` backed by PostgreSQL 18.x, seed the fixture, and verify the guest can reach the host listener.
+- [schedule-150pct.png](schedule-150pct.png)
+- [board-150pct.png](board-150pct.png)
+- [calendar-150pct.png](calendar-150pct.png)
+- [table-150pct.png](table-150pct.png)
+- [editor-150pct.png](editor-150pct.png)
 
-The exact display query and server setup are not product code. Secrets are intentionally not included.
+Machine-readable capture records: [capture-results.jsonl](capture-results.jsonl). Environment record: [environment.json](environment.json).
+
+## Interaction evidence
+
+### Microsoft Pinyin
+
+[pinyin-candidate-desktop.png](pinyin-candidate-desktop.png) shows the real Microsoft Pinyin candidate window while editing the task title. `pinyin-candidate-meta.txt` records 144 DPI and interactive session 1.
+
+**Partial/failure:** pressing Space or the first candidate number did not produce an observable committed Chinese title value; the title retained the Latin composition text. Pressing Escape while the editor was composing closed the editor through the application-level Escape shortcut. Candidate display is verified; commit and cancel semantics are not accepted.
+
+### Physical keyboard and view state
+
+Search was entered through physical key events. [search-board-keyboard.png](search-board-keyboard.png) shows `server` filtering the board to one matching task; [search-calendar-keyboard.png](search-calendar-keyboard.png) and [search-table-keyboard.png](search-table-keyboard.png) show the same search/filter state after switching views. Home, Shift+Right and Backspace were also exercised in the search field and changed `server` to `erver` while filtering remained active.
+
+**Not run:** board drag and dedicated table keyboard navigation.
+
+### Editable conflict and refresh
+
+1. [conflict-draft.png](conflict-draft.png): Kshift Admin was toggled off, leaving Noah Li as the desired reassignment.
+2. [conflict-save.png](conflict-save.png): save reports `版本冲突：未覆盖服务器数据。` and shows latest Revision 7 while preserving the draft.
+3. [conflict-refreshed.png](conflict-refreshed.png): refresh reports `已刷新到 Revision 7 · Version 3；草稿已保留` and Noah Li remains selected.
+
+These three screenshots were taken with the full Kshift window visible at 144 DPI.
 
 ## Remaining blockers
 
-- The current Windows CI build of `kshift-windows-gpui.exe` had not produced the `windows-client-exe` artifact when the timebox expired. Without a current-commit executable, no UI process or screenshot can be attributed to this environment.
-- No 150% screenshot is claimed. The previously archived 1280×800 / 96 DPI images are not substitutes.
-- Not run: Microsoft Pinyin real candidate window, physical-keyboard search/selection/editing/board drag/table navigation, editable conflict, refresh after conflict preserving reassignment intent, and manual UI/UX review.
-
-## References
-
-- Issue #196: https://github.com/wyz541/Kshift/issues/196
-- Acceptance #197: https://github.com/wyz541/Kshift/issues/197
-- Draft evidence-enabling PR #263: https://github.com/wyz541/Kshift/pull/263
+- Pinyin candidate selection/commit and cancellation behavior did not pass the interactive check above.
+- Board drag-and-drop and dedicated table keyboard navigation remain not run.
+- #196 and #197 remain Open / Blocked; `UI-WIN-005` is not fully accepted.
