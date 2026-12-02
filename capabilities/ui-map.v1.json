@@ -603,7 +603,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail, quick edit and audit lookup from the shared snapshot",
+      "surface": "Task detail, quick edit and audit lookup from the shared snapshot, including macOS project-date accessibility in the editor",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -643,7 +643,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor and quick-edit save for an existing task",
+      "surface": "Task editor and quick-edit save for an existing task, preserving an unset starts_on until explicitly edited",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("

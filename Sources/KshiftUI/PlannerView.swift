@@ -331,6 +331,12 @@ struct PlannerView: View {
         )
         .labelsHidden()
         .environment(\.timeZone, model.projectTimeZone)
+        .modifier(ProjectDateAccessibility(
+            date: model.selectedDate,
+            calendar: model.projectCalendar,
+            isEnabled: model.platformCapabilities.platform == .macOS
+        ))
+        .accessibilityIdentifier("planner-date-picker")
         .fixedSize()
     }
 

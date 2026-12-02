@@ -1033,7 +1033,7 @@ public final class AppModel: ObservableObject {
             status: task.status,
             priority: task.priority,
             assigneeIDs: task.assigneeIDs,
-            startDate: KshiftDate.date(from: task.scheduleStartDate, calendar: projectCalendar),
+            startDate: task.startsOn.flatMap { KshiftDate.date(from: $0, calendar: projectCalendar) },
             dueDate: KshiftDate.date(from: task.dueDate, calendar: projectCalendar) ?? selectedDate,
             tags: task.tags,
             parentTaskID: task.parentID,
