@@ -53,6 +53,10 @@ struct FocusedRowLayout {
 }
 
 impl TableViewport {
+    fn request_focus_reveal(&self) {
+        *self.focused_layout.borrow_mut() = None;
+    }
+
     fn reveal_focused_row(
         &self,
         focused_row: Option<&(usize, FocusHandle)>,
@@ -549,7 +553,14 @@ impl PlannerView {
                 } else {
                     (current + 1).min(row_focus.len() - 1)
                 };
-                row_focus[next].focus(window);
+                if next == current {
+                    // A boundary arrow still requests reveal, even if wheel scrolling
+                    // moved the focused row out of view without changing focus or layout.
+                    this.table_viewport.request_focus_reveal();
+                    cx.notify();
+                } else {
+                    row_focus[next].focus(window);
+                }
                 cx.stop_propagation();
             },
         ));

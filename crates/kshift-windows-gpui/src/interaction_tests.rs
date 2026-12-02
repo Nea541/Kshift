@@ -1042,6 +1042,56 @@ fn table_keyboard_reveal_preserves_manual_scroll_when_focus_has_not_moved(cx: &m
     assert_eq!(scroll.offset().x, manual_x);
 }
 
+fn wheel_table(cx: &mut VisualTestContext, planner: &Entity<PlannerView>, delta: Pixels) {
+    let position = cx.read(|cx| planner.read(cx).table_viewport.scroll.bounds().center());
+    cx.simulate_mouse_move(position, None, Modifiers::default());
+    cx.simulate_event(gpui::ScrollWheelEvent {
+        position,
+        delta: gpui::ScrollDelta::Pixels(point(px(0.), delta)),
+        ..Default::default()
+    });
+}
+
+#[gpui::test]
+fn table_up_at_first_row_reveals_it_after_wheel_scroll(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    assert!(table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    wheel_table(cx, &planner, px(-200.));
+    assert!(!table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    cx.simulate_keystrokes("shift-up");
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(!table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    cx.simulate_keystrokes("up");
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    press_enter(cx);
+    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, FIRST));
+}
+
+#[gpui::test]
+fn table_down_at_last_row_reveals_it_after_wheel_scroll(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    for _ in 1..20 {
+        cx.simulate_keystrokes("down");
+    }
+    assert!(table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
+    wheel_table(cx, &planner, px(200.));
+    assert!(!table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
+    cx.simulate_keystrokes("shift-down");
+    assert!(table_row_focused(cx, &planner, LAST_TABLE_TASK));
+    assert!(!table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
+    cx.simulate_keystrokes("down");
+    assert!(table_row_focused(cx, &planner, LAST_TABLE_TASK));
+    assert!(table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
+    press_enter(cx);
+    cx.read(|cx| {
+        assert_eq!(
+            planner.read(cx).editor.as_ref().unwrap().task_id,
+            LAST_TABLE_TASK
+        )
+    });
+}
+
 #[gpui::test]
 fn table_navigation_does_not_capture_search_ime_or_editor_keys(cx: &mut TestAppContext) {
     let server = StubServer::from_fixture(PARITY_FIXTURE);
