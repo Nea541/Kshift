@@ -20,7 +20,7 @@ database migration digest match the embedded migrations.
 content tables. `0005_shared_plan_commit.sql` adds trusted completion, immutable
 shared-task rollback checkpoints, and audit revision anchors. The additive
 migration does not change the compatible event contract (schema version `3`);
-the expected migration count is `5` (including the two GitHub migrations).
+the expected migration count is `6` (including the two GitHub migrations and 0006 plan authority normalization).
 
 Before applying 0005, stop old writers and take a backup. Migration carries
 forward the last committed R3 status and reschedule when no later ordinary
@@ -57,6 +57,8 @@ using `updated_at`.
   watch from its revision. No old delta is fabricated.
 
 `kshift.plan_snapshot` remains a legacy migration source only. The server reads
-current task facts from `kshift.task` and keeps `kshift.plan_state` as revisioned
-history plus R3-only metadata; it never treats historical task rows as a second
+current task facts from `kshift.task`; position and estimate live on the task,
+reschedule facts live in `kshift.plan_task_reschedule`, and attachment links live
+in `kshift.plan_attachment_link`. `kshift.plan_state` is retained only as a
+rollback checkpoint and legacy migration source; it is never treated as a second
 current authority.

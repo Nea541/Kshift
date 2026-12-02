@@ -43,6 +43,8 @@ pub struct PlanTask {
     pub status: TaskStatus,
     pub priority: TaskPriority,
     pub assignee_id: Option<String>,
+    #[serde(default)]
+    pub assignee_ids: Vec<String>,
     pub starts_on: NaiveDate,
     pub due_on: NaiveDate,
     pub estimate_minutes: u32,
@@ -1054,6 +1056,7 @@ fn task_from_draft(
         status: draft.status,
         priority: draft.priority,
         assignee_id: draft.assignee_id.clone(),
+        assignee_ids: draft.assignee_id.iter().cloned().collect(),
         starts_on: draft.starts_on,
         due_on: draft.due_on,
         estimate_minutes: draft.estimate_minutes,
@@ -1392,6 +1395,7 @@ fn status_key(status: TaskStatus) -> &'static str {
 
 fn priority_key(priority: TaskPriority) -> &'static str {
     match priority {
+        TaskPriority::None => "none",
         TaskPriority::Low => "low",
         TaskPriority::Medium => "medium",
         TaskPriority::High => "high",
@@ -1530,6 +1534,7 @@ pub fn demo_snapshot(today: NaiveDate) -> PlanDepthSnapshot {
         status,
         priority,
         assignee_id: Some(assignee.to_owned()),
+        assignee_ids: vec![assignee.to_owned()],
         starts_on: today + chrono::Duration::days(start_offset),
         due_on: today + chrono::Duration::days(start_offset + length),
         estimate_minutes: estimate,

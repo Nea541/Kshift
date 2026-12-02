@@ -34,6 +34,10 @@ use crate::{
     config::{ApiLimits, ApiTimeouts},
     core_api::{
         run_with_context, CommandOutcome, CoreApi, CoreCommandRequest, CoreError, ExecutionContext,
+        PlanCommandOutcome, PlanLinkedExecuteOutcome, PlanLinkedExecuteRequest, PlanLinkedPreview,
+        PlanLinkedPreviewRequest, PlanPredictionsOutcome, PlanPredictionsRequest,
+        PlanReportRequest, PlanRollbackRequest, PlanSnapshotOutcome, PlanTaskRescheduleRequest,
+        PlanTaskStatusRequest,
     },
     notifications::{NotificationHub, NOTIFICATION_CHANNEL},
 };
@@ -536,6 +540,134 @@ impl CoreApi for KshiftApi {
                 project_revision: event.revision,
                 event,
             })
+        })
+        .await
+    }
+
+    async fn plan_snapshot(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+    ) -> Result<PlanSnapshotOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_snapshot_authoritative(&actor, project_id)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_report(
+        &self,
+        context: &ExecutionContext,
+        request: PlanReportRequest,
+    ) -> Result<kshift_core::WorkReport, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_report_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_predictions(
+        &self,
+        context: &ExecutionContext,
+        request: PlanPredictionsRequest,
+    ) -> Result<PlanPredictionsOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_predictions_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_task_set_status(
+        &self,
+        context: &ExecutionContext,
+        request: PlanTaskStatusRequest,
+    ) -> Result<PlanCommandOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_task_set_status_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_task_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanTaskRescheduleRequest,
+    ) -> Result<PlanCommandOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_task_reschedule_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_preview_linked_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanLinkedPreviewRequest,
+    ) -> Result<PlanLinkedPreview, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_preview_linked_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_execute_linked_reschedule(
+        &self,
+        context: &ExecutionContext,
+        request: PlanLinkedExecuteRequest,
+    ) -> Result<PlanLinkedExecuteOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_execute_linked_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn plan_rollback(
+        &self,
+        context: &ExecutionContext,
+        request: PlanRollbackRequest,
+    ) -> Result<PlanCommandOutcome, CoreError> {
+        run_with_context(context, async {
+            let actor = load_user(&self.inner.pool, context.actor_id)
+                .await
+                .map_err(api_error_to_core)?;
+            self.plan_rollback_authoritative(&actor, request)
+                .await
+                .map_err(api_error_to_core)
         })
         .await
     }
@@ -2471,6 +2603,7 @@ fn plan_snapshot_from_project(project: &ProjectSnapshot) -> Result<PlanDepthSnap
                 status: plan_status(task.status),
                 priority: plan_priority(task.priority),
                 assignee_id: task.assignee_ids.first().map(ToString::to_string),
+                assignee_ids: task.assignee_ids.iter().map(ToString::to_string).collect(),
                 starts_on: task.starts_on.unwrap_or(task.planned_on),
                 due_on: task.due_on.unwrap_or(task.planned_on),
                 estimate_minutes: 0,
@@ -2531,7 +2664,8 @@ fn plan_snapshot_from_project(project: &ProjectSnapshot) -> Result<PlanDepthSnap
 
 fn plan_priority(value: TaskPriority) -> kshift_core::TaskPriority {
     match value {
-        TaskPriority::None | TaskPriority::Low => kshift_core::TaskPriority::Low,
+        TaskPriority::None => kshift_core::TaskPriority::None,
+        TaskPriority::Low => kshift_core::TaskPriority::Low,
         TaskPriority::Medium => kshift_core::TaskPriority::Medium,
         TaskPriority::High => kshift_core::TaskPriority::High,
         TaskPriority::Urgent => kshift_core::TaskPriority::Urgent,

@@ -3775,7 +3775,7 @@
       "id": "plan.predictions",
       "since": 1,
       "summary": "Read natural-date critical-path predictions at one project revision",
-      "status": "known_gap",
+      "status": "active",
       "effect": "read",
       "auth": "project_viewer",
       "input_schema": {
@@ -3944,14 +3944,9 @@
       "recovery": {
         "conflict": "refresh_snapshot_and_retry_read"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "The R3 entry point uses the shared runtime but is not exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -3964,8 +3959,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_predictions"
         },
         "client": {
           "method": "get_plan_predictions"
@@ -3981,7 +3975,7 @@
       "id": "plan.report",
       "since": 1,
       "summary": "Build one revision-pinned plan-depth work report",
-      "status": "known_gap",
+      "status": "active",
       "effect": "read",
       "auth": "project_viewer",
       "input_schema": {
@@ -4075,14 +4069,9 @@
         "unavailable": "retry",
         "permission_denied": "request_access"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "GetPlanDepthReport bypasses the CoreApi trait",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -4095,8 +4084,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_report"
         },
         "client": {
           "method": "get_plan_depth_report"
@@ -4164,7 +4152,7 @@
       "id": "plan.rollback",
       "since": 1,
       "summary": "Restore one retained plan revision as a new revision",
-      "status": "known_gap",
+      "status": "active",
       "effect": "write",
       "auth": "project_editor",
       "input_schema": {
@@ -4271,14 +4259,9 @@
         "conflict": "refresh_entity_and_retry",
         "reset_required": "refresh_snapshot"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "Shares the authoritative project transaction and outbox; the typed R3 entry point is not yet exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -4291,8 +4274,7 @@
         },
         "command_variant": "rollback",
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_rollback"
         },
         "client": {
           "method": "execute_plan_depth_command"
@@ -4308,7 +4290,7 @@
       "id": "plan.snapshot",
       "since": 1,
       "summary": "Read one revisioned plan-depth snapshot and caller role",
-      "status": "known_gap",
+      "status": "active",
       "effect": "read",
       "auth": "project_viewer",
       "input_schema": {
@@ -4360,14 +4342,9 @@
         "permission_denied": "request_access",
         "unavailable": "retry"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "GetPlanDepthSnapshot bypasses the CoreApi trait",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -4380,8 +4357,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_snapshot"
         },
         "client": {
           "method": "get_plan_depth_snapshot"
@@ -4397,7 +4373,7 @@
       "id": "plan.task.linked_reschedule",
       "since": 1,
       "summary": "Commit one confirmed parent/descendant date shift",
-      "status": "known_gap",
+      "status": "active",
       "effect": "write",
       "auth": "project_editor",
       "input_schema": {
@@ -4583,14 +4559,9 @@
         "conflict": "refresh_snapshot_and_reconfirm_preview",
         "transport_loss": "replay_same_command_and_confirmed_preview"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "The R3 entry point uses the shared runtime but is not exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -4603,8 +4574,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_execute_linked_reschedule"
         },
         "client": {
           "method": "execute_linked_reschedule"
@@ -4627,7 +4597,7 @@
       "id": "plan.task.linked_reschedule_preview",
       "since": 1,
       "summary": "Read the authorized, bounded date changes for a linked reschedule",
-      "status": "known_gap",
+      "status": "active",
       "effect": "read",
       "auth": "project_editor",
       "input_schema": {
@@ -4762,14 +4732,9 @@
       "recovery": {
         "conflict": "refresh_snapshot_and_retry_read"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "The R3 entry point uses the shared runtime but is not exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -4782,8 +4747,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_preview_linked_reschedule"
         },
         "client": {
           "method": "preview_linked_reschedule"
@@ -4799,7 +4763,7 @@
       "id": "plan.task.reschedule",
       "since": 1,
       "summary": "Reschedule one plan task and append a reschedule event",
-      "status": "known_gap",
+      "status": "active",
       "effect": "write",
       "auth": "project_editor",
       "input_schema": {
@@ -4921,14 +4885,9 @@
         "conflict": "refresh_entity_and_retry",
         "reset_required": "refresh_snapshot"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "Shares the authoritative project transaction and outbox; the typed R3 entry point is not yet exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -4941,8 +4900,7 @@
         },
         "command_variant": "reschedule_task",
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_task_reschedule"
         },
         "client": {
           "method": "execute_plan_depth_command"
@@ -4958,7 +4916,7 @@
       "id": "plan.task.set_status",
       "since": 1,
       "summary": "Set one plan task status with optimistic concurrency",
-      "status": "known_gap",
+      "status": "active",
       "effect": "write",
       "auth": "project_editor",
       "input_schema": {
@@ -5070,14 +5028,9 @@
         "conflict": "refresh_entity_and_retry",
         "reset_required": "refresh_snapshot"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "Shares the authoritative project transaction and outbox; the typed R3 entry point is not yet exposed through the shell-neutral CoreApi trait.",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "forbidden",
@@ -5090,8 +5043,7 @@
         },
         "command_variant": "set_task_status",
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "plan_task_set_status"
         },
         "client": {
           "method": "execute_plan_depth_command"

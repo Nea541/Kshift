@@ -1,6 +1,12 @@
 //! R3 transports use the same project lock, task facts, result table and outbox as ordinary writes.
 use std::collections::{HashMap, HashSet};
 
+use crate::core_api::{
+    PlanCommandOutcome, PlanLinkedExecuteOutcome, PlanLinkedExecuteRequest, PlanLinkedPreview,
+    PlanLinkedPreviewRequest, PlanPredictionEntry, PlanPredictionsOutcome, PlanPredictionsRequest,
+    PlanReportRequest, PlanRollbackRequest, PlanSnapshotOutcome, PlanTaskRescheduleRequest,
+    PlanTaskStatusRequest,
+};
 use domain::schedule::{self, LinkedChange, Prediction, PredictionBasis, UnknownReason};
 use hmac::{Hmac, Mac};
 use kshift_core::{PlanCommand, PlanCommandResponse};
@@ -56,40 +62,48 @@ impl KshiftApi {
     pub(super) async fn get_plan_depth_snapshot_inner(
         &self,
         request: Request<v1::GetPlanDepthSnapshotRequest>,
-        _: Uuid,
+        request_id: Uuid,
     ) -> Result<v1::GetPlanDepthSnapshotResponse, ApiError> {
         let _permit = self.acquire_rpc_slot().await?;
         let actor = self.authenticate(&request).await?;
-        let id = parse_uuid(&request.into_inner().project_id, "project_id")?;
-        let mut tx = self.read_transaction().await?;
-        let access = load_authorized_project(&mut tx, &actor, id, false).await?;
-        let (snapshot, _) = load_plan(&mut tx, access.project).await?;
+        let project_id = parse_uuid(&request.into_inner().project_id, "project_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let outcome = <Self as CoreApi>::plan_snapshot(self, &context, project_id)
+            .await
+            .map_err(core_error_to_api)?;
         Ok(v1::GetPlanDepthSnapshotResponse {
-            snapshot: Some(plan_depth_snapshot_to_proto(&snapshot)),
-            actor_role: plan_actor_role_to_proto(plan_actor_role_from_project(access.role)) as i32,
+            snapshot: Some(plan_depth_snapshot_to_proto(&outcome.snapshot)),
+            actor_role: plan_actor_role_to_proto(outcome.actor_role) as i32,
         })
     }
 
     pub(super) async fn get_plan_depth_report_inner(
         &self,
         request: Request<v1::GetPlanDepthReportRequest>,
-        _: Uuid,
+        request_id: Uuid,
     ) -> Result<v1::GetPlanDepthReportResponse, ApiError> {
         let _permit = self.acquire_rpc_slot().await?;
         let actor = self.authenticate(&request).await?;
         let request = request.into_inner();
-        let id = parse_uuid(&request.project_id, "project_id")?;
-        let range = ReportRange {
-            starts_on: parse_date(&request.starts_on, "starts_on")?,
-            ends_on: parse_date(&request.ends_on, "ends_on")?,
-        };
-        let today = parse_date(&request.today, "today")?;
-        let mut tx = self.read_transaction().await?;
-        let access = load_authorized_project(&mut tx, &actor, id, false).await?;
-        let (snapshot, _) = load_plan(&mut tx, access.project).await?;
-        let report = PlanDepthStore::new(snapshot)
-            .and_then(|store| store.report(&range, today))
-            .map_err(plan_error_to_api)?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let report = <Self as CoreApi>::plan_report(
+            self,
+            &context,
+            PlanReportRequest {
+                project_id: parse_uuid(&request.project_id, "project_id")?,
+                range: ReportRange {
+                    starts_on: parse_date(&request.starts_on, "starts_on")?,
+                    ends_on: parse_date(&request.ends_on, "ends_on")?,
+                },
+                today: parse_date(&request.today, "today")?,
+            },
+        )
+        .await
+        .map_err(core_error_to_api)?;
         Ok(v1::GetPlanDepthReportResponse {
             report: Some(plan_report_to_proto(&report)),
         })
@@ -102,43 +116,31 @@ impl KshiftApi {
         let _permit = self.acquire_rpc_slot().await?;
         let actor = self.authenticate(&request).await?;
         let request = request.into_inner();
-        let project = parse_uuid(&request.project_id, "project_id")?;
-        let root = parse_uuid(&request.root_task_id, "root_task_id")?;
-        let mut tx = self.read_transaction().await?;
-        let access = load_authorized_project(&mut tx, &actor, project, false).await?;
-        require_plan_role(access.role, false)?;
-        let revision = access.project.current_revision_u64()?;
-        check_expected_revision(revision, request.expected_revision)?;
-        let tasks = load_project_tasks(&mut tx, project).await?;
-        let changes = schedule::linked_changes(
-            project,
-            &tasks,
-            root,
-            parse_date(&request.starts_on, "starts_on")?,
-            parse_date(&request.due_on, "due_on")?,
+        let request_id = Uuid::new_v4();
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let preview = <Self as CoreApi>::plan_preview_linked_reschedule(
+            self,
+            &context,
+            PlanLinkedPreviewRequest {
+                project_id: parse_uuid(&request.project_id, "project_id")?,
+                root_task_id: parse_uuid(&request.root_task_id, "root_task_id")?,
+                expected_revision: request.expected_revision,
+                starts_on: parse_date(&request.starts_on, "starts_on")?,
+                due_on: parse_date(&request.due_on, "due_on")?,
+            },
         )
-        .map_err(|error| ApiError::InvalidArgument(error.into()))?;
-        let mut preview = v1::LinkedReschedulePreview {
-            project_id: project.to_string(),
-            root_task_id: root.to_string(),
-            source_revision: revision,
-            changes: changes.iter().map(change_to_wire).collect(),
-            expires_at_unix_seconds: Utc::now().timestamp() + PREVIEW_SECONDS,
-            confirmation_token: String::new(),
-        };
-        preview.confirmation_token =
-            hex::encode(self.preview_mac(actor.id, &preview).finalize().into_bytes());
-        Ok(preview)
-    }
-
-    fn preview_mac(&self, actor: Uuid, preview: &v1::LinkedReschedulePreview) -> Hmac<Sha256> {
-        let mut mac =
-            Hmac::<Sha256>::new_from_slice(&self.inner.preview_key).expect("valid HMAC key");
-        mac.update(actor.as_bytes());
-        let mut unsigned = preview.clone();
-        unsigned.confirmation_token.clear();
-        mac.update(&unsigned.encode_to_vec());
-        mac
+        .await
+        .map_err(core_error_to_api)?;
+        Ok(v1::LinkedReschedulePreview {
+            project_id: preview.project_id.to_string(),
+            root_task_id: preview.root_task_id.to_string(),
+            source_revision: preview.source_revision,
+            changes: preview.changes.iter().map(change_to_wire).collect(),
+            expires_at_unix_seconds: preview.expires_at_unix_seconds,
+            confirmation_token: preview.confirmation_token,
+        })
     }
 
     pub(super) async fn execute_linked(
@@ -147,21 +149,308 @@ impl KshiftApi {
     ) -> Result<v1::ExecuteLinkedRescheduleResponse, ApiError> {
         let _permit = self.acquire_rpc_slot().await?;
         let actor = self.authenticate(&request).await?;
-        let _write = self.acquire_write_slot()?;
+        let request_id = Uuid::new_v4();
         let request = request.into_inner();
-        let mut preview = request
+        let preview = request
             .preview
             .ok_or_else(|| ApiError::InvalidArgument("confirmed preview is required".into()))?;
-        let project = parse_uuid(&preview.project_id, "project_id")?;
-        let root = parse_uuid(&preview.root_task_id, "root_task_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.write_transaction,
+        );
+        let outcome = <Self as CoreApi>::plan_execute_linked_reschedule(
+            self,
+            &context,
+            PlanLinkedExecuteRequest {
+                client_id: non_nil(&request.client_id, "client_id")?,
+                command_id: non_nil(&request.command_id, "command_id")?,
+                preview: preview_from_wire(preview)?,
+                reason: request.reason,
+            },
+        )
+        .await
+        .map_err(core_error_to_api)?;
+        Ok(v1::ExecuteLinkedRescheduleResponse {
+            committed_revision: outcome.committed_revision,
+            changes: outcome.changes.iter().map(change_to_wire).collect(),
+        })
+    }
+
+    pub(super) async fn execute_plan_depth_command_inner(
+        &self,
+        request: Request<v1::ExecutePlanDepthCommandRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::ExecutePlanDepthCommandResponse, ApiError> {
+        let _permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let mut input = parse_execute_plan_depth_command(request.get_ref())?;
+        normalize_legacy(&mut input.command)?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.write_transaction,
+        );
+        let outcome = match input.command {
+            PlanCommand::SetTaskStatus {
+                task_id,
+                status,
+                expected_version,
+            } => {
+                <Self as CoreApi>::plan_task_set_status(
+                    self,
+                    &context,
+                    PlanTaskStatusRequest {
+                        client_id: input.client_id.unwrap_or(Uuid::nil()),
+                        request_id: input.request_id,
+                        project_id: input.project_id,
+                        expected_revision: input.expected_revision,
+                        task_id: non_nil(&task_id, "task_id")?,
+                        expected_version,
+                        status,
+                    },
+                )
+                .await
+            }
+            PlanCommand::RescheduleTask {
+                task_id,
+                expected_version,
+                starts_on,
+                due_on,
+                reason,
+            } => {
+                <Self as CoreApi>::plan_task_reschedule(
+                    self,
+                    &context,
+                    PlanTaskRescheduleRequest {
+                        client_id: input.client_id.unwrap_or(Uuid::nil()),
+                        request_id: input.request_id,
+                        project_id: input.project_id,
+                        expected_revision: input.expected_revision,
+                        task_id: non_nil(&task_id, "task_id")?,
+                        expected_version,
+                        starts_on,
+                        due_on,
+                        reason,
+                    },
+                )
+                .await
+            }
+            PlanCommand::Rollback {
+                target_revision,
+                reason,
+            } => {
+                <Self as CoreApi>::plan_rollback(
+                    self,
+                    &context,
+                    PlanRollbackRequest {
+                        client_id: input.client_id.unwrap_or(Uuid::nil()),
+                        request_id: input.request_id,
+                        project_id: input.project_id,
+                        expected_revision: input.expected_revision,
+                        target_revision,
+                        reason,
+                    },
+                )
+                .await
+            }
+            _ => return Err(ApiError::Unsupported("unsupported R3 command".into())),
+        }
+        .map_err(core_error_to_api)?;
+        Ok(plan_command_response_to_proto(
+            &PlanCommandResponse {
+                ok: true,
+                request_id: input.request_id.to_string(),
+                snapshot: outcome.snapshot,
+                affected_task_ids: outcome.affected_task_ids,
+                error: None,
+            },
+            outcome.actor_role,
+        ))
+    }
+
+    pub(super) async fn get_predictions(
+        &self,
+        request: Request<v1::GetPlanPredictionsRequest>,
+    ) -> Result<v1::GetPlanPredictionsResponse, ApiError> {
+        let _permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let request = request.into_inner();
+        let context = ExecutionContext::new(actor.id, actor.is_admin, Uuid::new_v4())
+            .with_deadline(
+                tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+            );
+        let outcome = <Self as CoreApi>::plan_predictions(
+            self,
+            &context,
+            PlanPredictionsRequest {
+                project_id: parse_uuid(&request.project_id, "project_id")?,
+                expected_revision: request.expected_revision,
+                task_ids: request
+                    .task_ids
+                    .iter()
+                    .map(|id| non_nil(id, "task_id"))
+                    .collect::<Result<Vec<_>, _>>()?,
+            },
+        )
+        .await
+        .map_err(core_error_to_api)?;
+        Ok(v1::GetPlanPredictionsResponse {
+            source_revision: outcome.source_revision,
+            as_of_date: outcome.as_of_date.to_string(),
+            algorithm_version: outcome.algorithm_version,
+            predictions: outcome
+                .predictions
+                .into_iter()
+                .map(|entry| prediction_to_wire(entry.task_id, entry.prediction))
+                .collect(),
+        })
+    }
+}
+
+struct StoredPlanCommandResult {
+    payload: Vec<u8>,
+    response_format: String,
+}
+
+impl KshiftApi {
+    pub(super) async fn plan_snapshot_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        project_id: Uuid,
+    ) -> Result<PlanSnapshotOutcome, ApiError> {
+        let mut tx = self.read_transaction().await?;
+        let access = load_authorized_project(&mut tx, actor, project_id, false).await?;
+        let (snapshot, _) = load_plan(&mut tx, access.project).await?;
+        Ok(PlanSnapshotOutcome {
+            snapshot,
+            actor_role: plan_actor_role_from_project(access.role),
+        })
+    }
+
+    pub(super) async fn plan_report_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanReportRequest,
+    ) -> Result<kshift_core::WorkReport, ApiError> {
+        let mut tx = self.read_transaction().await?;
+        let access = load_authorized_project(&mut tx, actor, request.project_id, false).await?;
+        let (snapshot, _) = load_plan(&mut tx, access.project).await?;
+        PlanDepthStore::new(snapshot)
+            .and_then(|store| store.report(&request.range, request.today))
+            .map_err(plan_error_to_api)
+    }
+
+    pub(super) async fn plan_predictions_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanPredictionsRequest,
+    ) -> Result<PlanPredictionsOutcome, ApiError> {
+        if request.task_ids.is_empty() || request.task_ids.len() > schedule::MAX_PREDICTION_TASKS {
+            return Err(ApiError::InvalidArgument(
+                "provide between 1 and 50 prediction task IDs".into(),
+            ));
+        }
+        if request.task_ids.iter().collect::<HashSet<_>>().len() != request.task_ids.len() {
+            return Err(ApiError::InvalidArgument(
+                "duplicate prediction task IDs".into(),
+            ));
+        }
+        if request.task_ids.iter().any(Uuid::is_nil) {
+            return Err(ApiError::InvalidArgument("task_id must not be nil".into()));
+        }
+        let mut tx = self.read_transaction().await?;
+        let access = load_authorized_project(&mut tx, actor, request.project_id, false).await?;
+        let revision = access.project.current_revision_u64()?;
+        check_expected_revision(revision, request.expected_revision)?;
+        let tasks = load_project_tasks(&mut tx, request.project_id).await?;
+        let task_ids: HashSet<_> = tasks.iter().map(|task| task.id).collect();
+        if request.task_ids.iter().any(|id| !task_ids.contains(id)) {
+            return Err(ApiError::NotFound("task not found".into()));
+        }
+        let completion = load_completion(&mut tx, request.project_id).await?;
+        let tz: chrono_tz::Tz = access
+            .project
+            .time_zone
+            .parse()
+            .map_err(|_| ApiError::Internal)?;
+        let as_of = Utc::now().with_timezone(&tz).date_naive();
+        let predictions =
+            schedule::predict_schedule(&tasks, &completion, tz, as_of, &request.task_ids);
+        Ok(PlanPredictionsOutcome {
+            source_revision: revision,
+            as_of_date: as_of,
+            algorithm_version: schedule::PREDICTION_ALGORITHM.into(),
+            predictions: request
+                .task_ids
+                .into_iter()
+                .zip(predictions)
+                .map(|(task_id, prediction)| PlanPredictionEntry {
+                    task_id,
+                    prediction,
+                })
+                .collect(),
+        })
+    }
+
+    pub(super) async fn plan_preview_linked_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanLinkedPreviewRequest,
+    ) -> Result<PlanLinkedPreview, ApiError> {
+        let mut tx = self.read_transaction().await?;
+        let access = load_authorized_project(&mut tx, actor, request.project_id, false).await?;
+        require_plan_role(access.role, false)?;
+        let revision = access.project.current_revision_u64()?;
+        check_expected_revision(revision, request.expected_revision)?;
+        let tasks = load_project_tasks(&mut tx, request.project_id).await?;
+        let changes = schedule::linked_changes(
+            request.project_id,
+            &tasks,
+            request.root_task_id,
+            request.starts_on,
+            request.due_on,
+        )
+        .map_err(|error| ApiError::InvalidArgument(error.into()))?;
+        let mut preview = PlanLinkedPreview {
+            project_id: request.project_id,
+            root_task_id: request.root_task_id,
+            source_revision: revision,
+            changes,
+            expires_at_unix_seconds: Utc::now().timestamp() + PREVIEW_SECONDS,
+            confirmation_token: String::new(),
+        };
+        preview.confirmation_token = hex::encode(
+            self.preview_mac_core(actor.id, &preview)
+                .finalize()
+                .into_bytes(),
+        );
+        Ok(preview)
+    }
+
+    fn preview_mac_core(&self, actor: Uuid, preview: &PlanLinkedPreview) -> Hmac<Sha256> {
+        let mut mac =
+            Hmac::<Sha256>::new_from_slice(&self.inner.preview_key).expect("valid HMAC key");
+        mac.update(actor.as_bytes());
+        let mut unsigned = preview.clone();
+        unsigned.confirmation_token.clear();
+        mac.update(&serde_json::to_vec(&unsigned).expect("preview serializes"));
+        mac
+    }
+
+    pub(super) async fn plan_execute_linked_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanLinkedExecuteRequest,
+    ) -> Result<PlanLinkedExecuteOutcome, ApiError> {
+        let _write = self.acquire_write_slot()?;
+        let project = request.preview.project_id;
+        let root = request.preview.root_task_id;
         let identity = WriteIdentity {
-            client: non_nil(&request.client_id, "client_id")?,
-            command: non_nil(&request.command_id, "command_id")?,
+            client: request.client_id,
+            command: request.command_id,
             project,
         };
-        let reason = normalize_reason(&request.reason)?;
-        normalize_preview(&mut preview, project, root)?;
-        let digest = command_digest(b"linked_reschedule", &(preview.encode_to_vec(), reason));
+        let reason = normalize_reason(&request.reason)?.to_owned();
+        let mut preview = request.preview;
+        normalize_preview_core(&mut preview)?;
+        let digest = command_digest(b"linked_reschedule", &(preview.clone(), reason.clone()));
         tokio::time::timeout(self.inner.settings.timeouts.write_transaction, async {
             let mut tx = self
                 .inner
@@ -170,9 +459,9 @@ impl KshiftApi {
                 .await
                 .map_err(|e| database_error(e, "begin linked command"))?;
             let (access, replay) =
-                begin_plan_command(&mut tx, &actor, identity, &digest, false).await?;
+                begin_plan_command_core(&mut tx, actor, identity, &digest, false).await?;
             if let Some(replay) = replay {
-                return decode_replay(replay);
+                return decode_plan_core_replay::<PlanLinkedExecuteOutcome>(replay);
             }
             let revision = access.project.current_revision_u64()?;
             check_expected_revision(revision, preview.source_revision)?;
@@ -180,7 +469,7 @@ impl KshiftApi {
                 hex::decode(&preview.confirmation_token).map_err(|_| conflict(revision))?;
             if preview.expires_at_unix_seconds <= Utc::now().timestamp()
                 || self
-                    .preview_mac(actor.id, &preview)
+                    .preview_mac_core(actor.id, &preview)
                     .verify_slice(&signature)
                     .is_err()
             {
@@ -191,7 +480,7 @@ impl KshiftApi {
                 &mut tx,
                 &snapshot,
                 &tasks,
-                &actor,
+                actor,
                 "baseline",
                 "Authority before linked command",
                 None,
@@ -200,21 +489,17 @@ impl KshiftApi {
             let root_change = preview
                 .changes
                 .iter()
-                .find(|change| change.task_id == preview.root_task_id)
+                .find(|change| change.task_id == root)
                 .ok_or_else(|| conflict(revision))?;
             let changes = schedule::linked_changes(
                 project,
                 &tasks,
                 root,
-                parse_date(&root_change.new_starts_on, "starts_on")?,
-                parse_date(&root_change.new_due_on, "due_on")?,
+                root_change.new_starts_on,
+                root_change.new_due_on,
             )
             .map_err(|_| conflict(revision))?;
-            if !changes
-                .iter()
-                .map(change_to_wire)
-                .eq(preview.changes.iter().cloned())
-            {
+            if changes != preview.changes {
                 return Err(conflict(revision));
             }
             let now = durable_timestamp(Utc::now());
@@ -231,7 +516,7 @@ impl KshiftApi {
                     .checked_add_signed(change.new_starts_on - change.previous_starts_on)
                     .ok_or(ApiError::Internal)?;
                 stamp(&mut after, before.version, actor.id, now)?;
-                let history = PlanTaskReschedule {
+                snapshot.reschedules.push(PlanTaskReschedule {
                     id: Uuid::new_v4().to_string(),
                     task_id: after.id.to_string(),
                     revision: new_revision,
@@ -244,70 +529,123 @@ impl KshiftApi {
                         .max(0),
                     was_overdue_at_change: before.status != TaskStatus::Done
                         && change.previous_due_on < today,
-                    reason: reason.into(),
+                    reason: reason.clone(),
                     actor_id: actor.id.to_string(),
                     occurred_at: now.to_rfc3339(),
-                };
-                snapshot.reschedules.push(history);
+                });
                 mutations.push((Some(before.clone()), Some(after), None));
             }
-            let response = v1::ExecuteLinkedRescheduleResponse {
+            let outcome = PlanLinkedExecuteOutcome {
                 committed_revision: new_revision,
-                changes: preview.changes,
+                changes,
             };
             let commit = PlanCommit {
-                actor: &actor,
+                actor,
                 identity,
                 before_revision: revision,
                 action: "linked_reschedule",
-                summary: reason,
+                summary: &reason,
                 restored_from: None,
                 now,
             };
             self.commit_plan(&mut tx, commit, snapshot, mutations)
                 .await?;
-            store_command_result(
+            store_plan_core_result(
                 &mut tx,
                 identity.client,
                 identity.command,
                 project,
                 actor.id,
                 &digest,
-                response.encode_to_vec(),
+                &outcome,
             )
             .await?;
             tx.commit()
                 .await
                 .map_err(|e| database_error(e, "commit linked reschedule"))?;
-            Ok(response)
+            Ok(outcome)
         })
         .await
         .map_err(|_| ApiError::DeadlineExceeded)?
     }
 
-    pub(super) async fn execute_plan_depth_command_inner(
+    pub(super) async fn plan_task_set_status_authoritative(
         &self,
-        request: Request<v1::ExecutePlanDepthCommandRequest>,
-        _: Uuid,
-    ) -> Result<v1::ExecutePlanDepthCommandResponse, ApiError> {
-        let _permit = self.acquire_rpc_slot().await?;
-        let actor = self.authenticate(&request).await?;
+        actor: &AuthenticatedUser,
+        request: PlanTaskStatusRequest,
+    ) -> Result<PlanCommandOutcome, ApiError> {
+        self.plan_command_authoritative(
+            actor,
+            WriteIdentity {
+                client: request.client_id,
+                command: request.request_id,
+                project: request.project_id,
+            },
+            request.expected_revision,
+            PlanCommand::SetTaskStatus {
+                task_id: request.task_id.to_string(),
+                status: request.status,
+                expected_version: request.expected_version,
+            },
+        )
+        .await
+    }
+
+    pub(super) async fn plan_task_reschedule_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanTaskRescheduleRequest,
+    ) -> Result<PlanCommandOutcome, ApiError> {
+        self.plan_command_authoritative(
+            actor,
+            WriteIdentity {
+                client: request.client_id,
+                command: request.request_id,
+                project: request.project_id,
+            },
+            request.expected_revision,
+            PlanCommand::RescheduleTask {
+                task_id: request.task_id.to_string(),
+                expected_version: request.expected_version,
+                starts_on: request.starts_on,
+                due_on: request.due_on,
+                reason: request.reason,
+            },
+        )
+        .await
+    }
+
+    pub(super) async fn plan_rollback_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        request: PlanRollbackRequest,
+    ) -> Result<PlanCommandOutcome, ApiError> {
+        self.plan_command_authoritative(
+            actor,
+            WriteIdentity {
+                client: request.client_id,
+                command: request.request_id,
+                project: request.project_id,
+            },
+            request.expected_revision,
+            PlanCommand::Rollback {
+                target_revision: request.target_revision,
+                reason: request.reason,
+            },
+        )
+        .await
+    }
+
+    async fn plan_command_authoritative(
+        &self,
+        actor: &AuthenticatedUser,
+        identity: WriteIdentity,
+        expected_revision: u64,
+        mut command: PlanCommand,
+    ) -> Result<PlanCommandOutcome, ApiError> {
         let _write = self.acquire_write_slot()?;
-        let mut input = parse_execute_plan_depth_command(request.get_ref())?;
-        normalize_legacy(&mut input.command)?;
-        let raw_client = &request.get_ref().client_id;
-        // Old R3 clients only had request_id. Keep that namespace separate from installation IDs.
-        let client = if raw_client.is_empty() {
-            Uuid::nil()
-        } else {
-            non_nil(raw_client, "client_id")?
-        };
-        let identity = WriteIdentity {
-            client,
-            command: input.request_id,
-            project: input.project_id,
-        };
-        let digest = command_digest(b"plan_depth", &(input.expected_revision, &input.command));
+        normalize_legacy(&mut command)?;
+        let digest = command_digest(b"plan_depth", &(expected_revision, &command));
         tokio::time::timeout(self.inner.settings.timeouts.write_transaction, async {
             let mut tx = self
                 .inner
@@ -315,26 +653,27 @@ impl KshiftApi {
                 .begin()
                 .await
                 .map_err(|e| database_error(e, "begin R3 command"))?;
-            let rollback = match &input.command {
+            let rollback = match &command {
                 PlanCommand::Rollback {
                     target_revision, ..
                 } => Some(*target_revision),
                 _ => None,
             };
             let (access, replay) =
-                begin_plan_command(&mut tx, &actor, identity, &digest, rollback.is_some()).await?;
+                begin_plan_command_core(&mut tx, actor, identity, &digest, rollback.is_some())
+                    .await?;
             if let Some(replay) = replay {
-                return decode_replay(replay);
+                return decode_plan_core_replay::<PlanCommandOutcome>(replay);
             }
             let revision = access.project.current_revision_u64()?;
-            check_expected_revision(revision, input.expected_revision)?;
+            check_expected_revision(revision, expected_revision)?;
             let role = plan_actor_role_from_project(access.role);
             let (mut before, tasks) = load_plan(&mut tx, access.project).await?;
             retain(
                 &mut tx,
                 &before,
                 &tasks,
-                &actor,
+                actor,
                 "baseline",
                 "Authority before R3 command",
                 None,
@@ -370,7 +709,6 @@ impl KshiftApi {
                     .map(|(plan, _, legacy)| {
                         let mut plan = plan.0.clone();
                         if *legacy {
-                            // v2 projected updated_at as completion; it is not proof.
                             for task in &mut plan.tasks {
                                 task.completed_at = None;
                             }
@@ -380,16 +718,21 @@ impl KshiftApi {
                     .collect(),
             )
             .map_err(plan_error_to_api)?;
-            let response = plan.execute(&PlanCommandEnvelope {
-                request_id: Uuid::new_v4().to_string(),
+            let mut response = plan.execute(&PlanCommandEnvelope {
+                request_id: identity.command.to_string(),
                 project_id: identity.project,
                 expected_revision: revision,
                 actor_id: actor.id.to_string(),
                 actor_role: role,
-                command: input.command.clone(),
+                command: command.clone(),
             });
             if let Some(error) = response.error {
                 return Err(plan_error_to_api(error));
+            }
+            if let Some((target_plan, _, _)) = &target {
+                response.snapshot.reschedules = target_plan.0.reschedules.clone();
+                response.snapshot.attachments = target_plan.0.attachments.clone();
+                response.snapshot.attachment_links = target_plan.0.attachment_links.clone();
             }
             let metadata = response
                 .snapshot
@@ -398,7 +741,7 @@ impl KshiftApi {
                 .cloned()
                 .ok_or(ApiError::Internal)?;
             let now = durable_timestamp(Utc::now());
-            let mutations = match &input.command {
+            let mutations = match &command {
                 PlanCommand::SetTaskStatus {
                     task_id, status, ..
                 } => {
@@ -440,7 +783,7 @@ impl KshiftApi {
                 _ => return Err(ApiError::Unsupported("unsupported R3 command".into())),
             };
             let commit = PlanCommit {
-                actor: &actor,
+                actor,
                 identity,
                 before_revision: revision,
                 action: &metadata.action,
@@ -451,124 +794,65 @@ impl KshiftApi {
             let snapshot = self
                 .commit_plan(&mut tx, commit, response.snapshot, mutations)
                 .await?;
-            let wire = plan_command_response_to_proto(
-                &PlanCommandResponse {
-                    ok: true,
-                    request_id: identity.command.to_string(),
-                    snapshot,
-                    affected_task_ids: response.affected_task_ids,
-                    error: None,
-                },
-                role,
-            );
-            store_command_result(
+            let outcome = PlanCommandOutcome {
+                snapshot,
+                actor_role: role,
+                affected_task_ids: response.affected_task_ids,
+            };
+            store_plan_core_result(
                 &mut tx,
                 identity.client,
                 identity.command,
                 identity.project,
                 actor.id,
                 &digest,
-                wire.encode_to_vec(),
+                &outcome,
             )
             .await?;
             tx.commit()
                 .await
                 .map_err(|e| database_error(e, "commit R3 command"))?;
-            Ok(wire)
+            Ok(outcome)
         })
         .await
         .map_err(|_| ApiError::DeadlineExceeded)?
     }
-
-    pub(super) async fn get_predictions(
-        &self,
-        request: Request<v1::GetPlanPredictionsRequest>,
-    ) -> Result<v1::GetPlanPredictionsResponse, ApiError> {
-        let _permit = self.acquire_rpc_slot().await?;
-        let actor = self.authenticate(&request).await?;
-        let request = request.into_inner();
-        let project = parse_uuid(&request.project_id, "project_id")?;
-        if request.task_ids.is_empty() || request.task_ids.len() > schedule::MAX_PREDICTION_TASKS {
-            return Err(ApiError::InvalidArgument(
-                "provide between 1 and 50 prediction task IDs".into(),
-            ));
-        }
-        let ids = request
-            .task_ids
-            .iter()
-            .map(|id| non_nil(id, "task_id"))
-            .collect::<Result<Vec<_>, _>>()?;
-        if ids.iter().collect::<HashSet<_>>().len() != ids.len() {
-            return Err(ApiError::InvalidArgument(
-                "duplicate prediction task IDs".into(),
-            ));
-        }
-        let mut tx = self.read_transaction().await?;
-        let access = load_authorized_project(&mut tx, &actor, project, false).await?;
-        let revision = access.project.current_revision_u64()?;
-        check_expected_revision(revision, request.expected_revision)?;
-        let tasks = load_project_tasks(&mut tx, project).await?;
-        let task_ids: HashSet<_> = tasks.iter().map(|task| task.id).collect();
-        if ids.iter().any(|id| !task_ids.contains(id)) {
-            return Err(ApiError::NotFound("task not found".into()));
-        }
-        let completion = load_completion(&mut tx, project).await?;
-        let tz: chrono_tz::Tz = access
-            .project
-            .time_zone
-            .parse()
-            .map_err(|_| ApiError::Internal)?;
-        let as_of = Utc::now().with_timezone(&tz).date_naive();
-        let outcomes = schedule::predict_schedule(&tasks, &completion, tz, as_of, &ids);
-        Ok(v1::GetPlanPredictionsResponse {
-            source_revision: revision,
-            as_of_date: as_of.to_string(),
-            algorithm_version: schedule::PREDICTION_ALGORITHM.into(),
-            predictions: ids
-                .into_iter()
-                .zip(outcomes)
-                .map(|(id, outcome)| prediction_to_wire(id, outcome))
-                .collect(),
-        })
-    }
 }
 
-fn command_digest(tag: &[u8], value: &impl serde::Serialize) -> Vec<u8> {
-    let mut hash = Sha256::new();
-    hash.update(b"kshift-command/v1\0");
-    hash.update(tag);
-    hash.update([0]);
-    hash.update(serde_json::to_vec(value).expect("typed command serializes"));
-    hash.finalize().to_vec()
-}
-
-async fn begin_plan_command(
+async fn begin_plan_command_core(
     tx: &mut Transaction<'_, Postgres>,
     actor: &AuthenticatedUser,
     key: WriteIdentity,
     digest: &[u8],
     admin: bool,
-) -> Result<(ProjectAccessRow, Option<Vec<u8>>), ApiError> {
+) -> Result<(ProjectAccessRow, Option<StoredPlanCommandResult>), ApiError> {
     lock_command_key(tx, key.client, key.command).await?;
     load_authorized_project(tx, actor, key.project, true).await?;
-    // Re-read membership after the project lock: a concurrent member change may
-    // have committed while the first SELECT was waiting on that lock.
     let access = load_authorized_project(tx, actor, key.project, false).await?;
     require_plan_role(access.role, admin)?;
-    let stored = load_existing_result(tx, key.client, key.command).await?;
-    if let Some(stored) = stored {
-        if stored.actor_id != actor.id
-            || stored.project_id != key.project
-            || stored.request_digest != digest
-        {
+    let stored = sqlx::query_as::<_, (Uuid, Uuid, Vec<u8>, Vec<u8>, String)>(
+        "SELECT project_id, actor_id, request_digest, response_payload, response_format
+         FROM kshift.command_result WHERE client_id = $1 AND command_id = $2",
+    )
+    .bind(key.client)
+    .bind(key.command)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load plan idempotency record"))?;
+    if let Some((project_id, actor_id, request_digest, payload, response_format)) = stored {
+        if actor_id != actor.id || project_id != key.project || request_digest != digest {
             return Err(ApiError::AlreadyExists(
                 "command_id was already used with a different request".into(),
             ));
         }
-        return Ok((access, Some(stored.response_payload)));
+        return Ok((
+            access,
+            Some(StoredPlanCommandResult {
+                payload,
+                response_format,
+            }),
+        ));
     }
-    // The v2 record proves the request identity was spent but cannot attest
-    // its original normalized content. Never return it or run it as new.
     if kshift_plan_store::legacy_request_used(tx, key.project, key.command)
         .await
         .map_err(|e| database_error(e, "check legacy R3 request identity"))?
@@ -580,15 +864,78 @@ async fn begin_plan_command(
     Ok((access, None))
 }
 
+fn decode_plan_core_replay<T>(stored: StoredPlanCommandResult) -> Result<T, ApiError>
+where
+    T: serde::de::DeserializeOwned,
+{
+    if stored.response_format != "plan_json" {
+        return Err(ApiError::FailedPrecondition(
+            KSHIFT_LEGACY_PLAN_RECOVERY.into(),
+        ));
+    }
+    serde_json::from_slice(&stored.payload).map_err(|_| ApiError::Internal)
+}
+
+async fn store_plan_core_result<T: serde::Serialize>(
+    tx: &mut Transaction<'_, Postgres>,
+    client: Uuid,
+    command: Uuid,
+    project: Uuid,
+    actor: Uuid,
+    digest: &[u8],
+    value: &T,
+) -> Result<(), ApiError> {
+    let payload = serde_json::to_vec(value).map_err(|_| ApiError::Internal)?;
+    sqlx::query(
+        "INSERT INTO kshift.command_result (
+            client_id, command_id, project_id, actor_id, request_digest,
+            response_payload, response_format, created_at, expires_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, 'plan_json', now(),
+            now() + make_interval(days => $7))",
+    )
+    .bind(client)
+    .bind(command)
+    .bind(project)
+    .bind(actor)
+    .bind(digest)
+    .bind(payload)
+    .bind(IDEMPOTENCY_RETENTION_DAYS)
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "store plan idempotent result"))?;
+    Ok(())
+}
+
+fn normalize_preview_core(preview: &mut PlanLinkedPreview) -> Result<(), ApiError> {
+    if preview.project_id.is_nil()
+        || preview.root_task_id.is_nil()
+        || preview.changes.is_empty()
+        || preview.changes.len() > schedule::MAX_LINKED_TASKS
+        || preview.confirmation_token.len() != 64
+    {
+        return Err(ApiError::InvalidArgument(
+            "invalid confirmed preview".into(),
+        ));
+    }
+    preview.confirmation_token.make_ascii_lowercase();
+    preview.changes.sort_by_key(|change| change.task_id);
+    Ok(())
+}
+
+fn command_digest(tag: &[u8], value: &impl serde::Serialize) -> Vec<u8> {
+    let mut hash = Sha256::new();
+    hash.update(b"kshift-command/v1\0");
+    hash.update(tag);
+    hash.update([0]);
+    hash.update(serde_json::to_vec(value).expect("typed command serializes"));
+    hash.finalize().to_vec()
+}
+
 fn require_plan_role(role: ProjectRole, admin: bool) -> Result<(), ApiError> {
     if !role.can_write() || (admin && role != ProjectRole::Admin) {
         return Err(ApiError::PermissionDenied);
     }
     Ok(())
-}
-
-fn decode_replay<M: Message + Default>(payload: Vec<u8>) -> Result<M, ApiError> {
-    M::decode(payload.as_slice()).map_err(|_| ApiError::Internal)
 }
 
 fn non_nil(value: &str, field: &str) -> Result<Uuid, ApiError> {
@@ -665,6 +1012,38 @@ fn normalize_preview(
     }
     preview.changes.sort_by(|a, b| a.task_id.cmp(&b.task_id));
     Ok(())
+}
+
+fn preview_from_wire(
+    mut preview: v1::LinkedReschedulePreview,
+) -> Result<PlanLinkedPreview, ApiError> {
+    let project_id = parse_uuid(&preview.project_id, "project_id")?;
+    let root_task_id = parse_uuid(&preview.root_task_id, "root_task_id")?;
+    normalize_preview(&mut preview, project_id, root_task_id)?;
+    Ok(PlanLinkedPreview {
+        project_id,
+        root_task_id,
+        source_revision: preview.source_revision,
+        changes: preview
+            .changes
+            .iter()
+            .map(|change| {
+                Ok(LinkedChange {
+                    task_id: parse_uuid(&change.task_id, "task_id")?,
+                    expected_version: change.expected_version,
+                    previous_starts_on: parse_date(
+                        &change.previous_starts_on,
+                        "previous_starts_on",
+                    )?,
+                    previous_due_on: parse_date(&change.previous_due_on, "previous_due_on")?,
+                    new_starts_on: parse_date(&change.new_starts_on, "new_starts_on")?,
+                    new_due_on: parse_date(&change.new_due_on, "new_due_on")?,
+                })
+            })
+            .collect::<Result<Vec<_>, ApiError>>()?,
+        expires_at_unix_seconds: preview.expires_at_unix_seconds,
+        confirmation_token: preview.confirmation_token,
+    })
 }
 
 fn change_to_wire(change: &LinkedChange) -> v1::LinkedDateChange {
@@ -753,7 +1132,96 @@ async fn project_plan(
     for (task, shared) in plan.tasks.iter_mut().zip(&project.tasks) {
         task.completed_at = completion.get(&shared.id).map(DateTime::to_rfc3339);
     }
+    apply_normalized_metadata(tx, &mut plan).await?;
+    plan.history = load_plan_history(tx, id).await?;
     Ok((plan, project.tasks))
+}
+
+async fn apply_normalized_metadata(
+    tx: &mut Transaction<'_, Postgres>,
+    plan: &mut PlanDepthSnapshot,
+) -> Result<(), ApiError> {
+    let project_id = project_identifier(&plan.project.id)?;
+    let positions = sqlx::query_as::<_, TaskPlanMetadataRow>(
+        "SELECT id, plan_position, estimate_minutes
+         FROM kshift.task
+         WHERE project_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(project_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load normalized task plan metadata"))?
+    .into_iter()
+    .map(|row| {
+        (
+            row.id.to_string(),
+            (row.plan_position, row.estimate_minutes.max(0) as u32),
+        )
+    })
+    .collect::<HashMap<_, _>>();
+    for task in &mut plan.tasks {
+        if let Some((position, estimate)) = positions.get(&task.id) {
+            task.position = *position;
+            task.estimate_minutes = *estimate;
+        }
+    }
+
+    let rollback_floor = sqlx::query_scalar::<_, Option<i64>>(
+        "SELECT MAX(project_revision)
+         FROM kshift.audit_log
+         WHERE project_id = $1 AND command_name = 'rollback'",
+    )
+    .bind(project_id)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load plan rollback floor"))?;
+    plan.reschedules = sqlx::query_as::<_, PlanRescheduleRow>(
+        "SELECT id, task_id, revision, previous_starts_on, previous_due_on,
+                new_starts_on, new_due_on, delay_days, was_overdue_at_change,
+                reason, actor_id, occurred_at
+         FROM kshift.plan_task_reschedule
+         WHERE project_id = $1
+           AND ($2::bigint IS NULL OR revision > $2)
+         ORDER BY revision ASC, task_id ASC",
+    )
+    .bind(project_id)
+    .bind(rollback_floor)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load normalized reschedule facts"))?
+    .into_iter()
+    .map(PlanRescheduleRow::into_domain)
+    .collect();
+
+    plan.attachments = sqlx::query_as::<_, PlanAttachmentRow>(
+        "SELECT sha256, media_type, byte_size, filename
+         FROM kshift.plan_attachment
+         WHERE project_id = $1
+         ORDER BY sha256",
+    )
+    .bind(project_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load normalized attachment metadata"))?
+    .into_iter()
+    .map(PlanAttachmentRow::into_domain)
+    .collect();
+
+    plan.attachment_links = sqlx::query_as::<_, PlanAttachmentLinkRow>(
+        "SELECT l.sha256, l.task_id
+         FROM kshift.plan_attachment_link l
+         JOIN kshift.task t ON t.id = l.task_id AND t.deleted_at IS NULL
+         WHERE l.project_id = $1
+         ORDER BY l.task_id, l.sha256",
+    )
+    .bind(project_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load normalized attachment links"))?
+    .into_iter()
+    .map(PlanAttachmentLinkRow::into_domain)
+    .collect();
+    Ok(())
 }
 
 fn overlay_plan_metadata(plan: &mut PlanDepthSnapshot, archived: PlanDepthSnapshot) {
@@ -793,16 +1261,74 @@ async fn load_plan(
     tx: &mut Transaction<'_, Postgres>,
     project: ProjectRow,
 ) -> Result<(PlanDepthSnapshot, Vec<Task>), ApiError> {
-    let archived = kshift_plan_store::latest_checkpoint(tx, project.id)
-        .await
-        .map_err(|e| database_error(e, "load retained plan metadata"))?;
-    let (mut plan, tasks) = project_plan(tx, project).await?;
-    if let Some(archived) = archived {
-        overlay_plan_metadata(&mut plan, archived);
-    } else {
-        plan.history.reverse();
-    }
-    Ok((plan, tasks))
+    project_plan(tx, project).await
+}
+
+async fn load_plan_history(
+    tx: &mut Transaction<'_, Postgres>,
+    project_id: Uuid,
+) -> Result<Vec<PlanHistoryEntry>, ApiError> {
+    let rows = sqlx::query_as::<_, PlanHistoryRow>(
+        r#"
+        SELECT DISTINCT ON (COALESCE(a.project_revision, e.revision))
+               a.id,
+               COALESCE(a.project_revision, e.revision) AS revision,
+               a.actor_id,
+               a.command_name AS action,
+               COALESCE(a.after_data->>'summary', a.after_data->>'_command_summary') AS summary,
+               COALESCE(
+                   (a.after_data->>'_restored_from_revision')::bigint,
+                   (a.after_data->>'restored_from_revision')::bigint
+               ) AS restored_from_revision,
+               a.occurred_at
+        FROM kshift.audit_log a
+        LEFT JOIN kshift.change_event e
+          ON a.project_revision IS NULL AND e.project_id = a.project_id AND e.command_id = a.command_id
+        WHERE a.project_id = $1
+        ORDER BY COALESCE(a.project_revision, e.revision) DESC,
+                 CASE a.entity_type WHEN 'project' THEN 0 ELSE 1 END,
+                 a.occurred_at DESC, a.id DESC
+        LIMIT $2
+        "#,
+    )
+    .bind(project_id)
+    .bind(MAX_AUDIT_ENTRIES)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load plan history from audit"))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let revision = row.revision.max(1) as u64;
+            let summary = row
+                .summary
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| row.action.replace('_', " "));
+            PlanHistoryEntry {
+                content_sha256: hex::encode(Sha256::digest(
+                    format!("{}:{}:{}", row.id, row.action, summary).as_bytes(),
+                )),
+                id: row.id.to_string(),
+                revision,
+                actor_id: row.actor_id.to_string(),
+                action: row.action,
+                summary,
+                occurred_at: row.occurred_at.to_rfc3339(),
+                restored_from_revision: row.restored_from_revision.map(|value| value as u64),
+            }
+        })
+        .collect())
+}
+
+#[derive(sqlx::FromRow)]
+struct PlanHistoryRow {
+    id: Uuid,
+    revision: i64,
+    actor_id: Uuid,
+    action: String,
+    summary: Option<String>,
+    restored_from_revision: Option<i64>,
+    occurred_at: DateTime<Utc>,
 }
 
 async fn retain(
@@ -1020,23 +1546,190 @@ impl KshiftApi {
         metadata.history.retain(|entry| entry.revision != revision);
         metadata.project.revision = revision;
         overlay_plan_metadata(&mut plan, metadata);
-        plan.history.insert(
-            0,
-            PlanHistoryEntry {
-                id: Uuid::new_v4().to_string(),
-                revision,
-                actor_id: actor.id.to_string(),
-                action: action.into(),
-                summary: summary.into(),
-                occurred_at: now.to_rfc3339(),
-                restored_from_revision: restored_from,
-                content_sha256: plan.content_sha256(),
-            },
-        );
-        plan.history.truncate(100);
+        plan.history = load_plan_history(tx, identity.project).await?;
+        persist_normalized_metadata(tx, &plan).await?;
         retain(tx, &plan, &tasks, actor, action, summary, restored_from).await?;
         Ok(plan)
     }
+}
+
+async fn persist_normalized_metadata(
+    tx: &mut Transaction<'_, Postgres>,
+    plan: &PlanDepthSnapshot,
+) -> Result<(), ApiError> {
+    let project_id = project_identifier(&plan.project.id)?;
+    for task in &plan.tasks {
+        let task_id = parse_uuid(&task.id, "task.id")?;
+        let position = task.position;
+        let estimate = i32::try_from(task.estimate_minutes).map_err(|_| ApiError::Internal)?;
+        let result = sqlx::query(
+            "UPDATE kshift.task
+             SET plan_position = $3, estimate_minutes = $4
+             WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL",
+        )
+        .bind(task_id)
+        .bind(project_id)
+        .bind(position)
+        .bind(estimate)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| database_error(error, "persist normalized task plan metadata"))?;
+        if result.rows_affected() != 1 {
+            return Err(ApiError::Internal);
+        }
+    }
+
+    for event in &plan.reschedules {
+        let occurred_at = DateTime::parse_from_rfc3339(&event.occurred_at)
+            .map_err(|_| ApiError::Internal)?
+            .with_timezone(&Utc);
+        sqlx::query(
+            "INSERT INTO kshift.plan_task_reschedule (
+                id, project_id, task_id, revision, previous_starts_on,
+                previous_due_on, new_starts_on, new_due_on, delay_days,
+                was_overdue_at_change, reason, actor_id, occurred_at
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(parse_uuid(&event.id, "reschedule.id")?)
+        .bind(project_id)
+        .bind(parse_uuid(&event.task_id, "reschedule.task_id")?)
+        .bind(to_i64(event.revision, "reschedule revision")?)
+        .bind(event.previous_starts_on)
+        .bind(event.previous_due_on)
+        .bind(event.new_starts_on)
+        .bind(event.new_due_on)
+        .bind(event.delay_days)
+        .bind(event.was_overdue_at_change)
+        .bind(&event.reason)
+        .bind(parse_uuid(&event.actor_id, "reschedule.actor_id")?)
+        .bind(occurred_at)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| database_error(error, "persist normalized reschedule fact"))?;
+    }
+
+    let attachment_sha: HashMap<_, _> = plan
+        .attachments
+        .iter()
+        .map(|attachment| (attachment.id.as_str(), attachment.sha256.as_str()))
+        .collect();
+    for link in &plan.attachment_links {
+        let Some(sha256) = attachment_sha.get(link.attachment_id.as_str()) else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT INTO kshift.plan_attachment_link (project_id, sha256, task_id)
+             SELECT $1, $2, $3
+             WHERE EXISTS (
+                 SELECT 1 FROM kshift.plan_attachment
+                 WHERE project_id = $1 AND sha256 = $2
+             )
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(project_id)
+        .bind(*sha256)
+        .bind(parse_uuid(&link.task_id, "attachment_link.task_id")?)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| database_error(error, "persist normalized attachment link"))?;
+    }
+    Ok(())
+}
+
+fn project_identifier(value: &str) -> Result<Uuid, ApiError> {
+    parse_uuid(value, "project.id")
+}
+
+#[derive(sqlx::FromRow)]
+struct TaskPlanMetadataRow {
+    id: Uuid,
+    plan_position: i64,
+    estimate_minutes: i32,
+}
+
+#[derive(sqlx::FromRow)]
+struct PlanRescheduleRow {
+    id: Uuid,
+    task_id: Uuid,
+    revision: i64,
+    previous_starts_on: NaiveDate,
+    previous_due_on: NaiveDate,
+    new_starts_on: NaiveDate,
+    new_due_on: NaiveDate,
+    delay_days: i64,
+    was_overdue_at_change: bool,
+    reason: String,
+    actor_id: Uuid,
+    occurred_at: DateTime<Utc>,
+}
+
+impl PlanRescheduleRow {
+    fn into_domain(self) -> PlanTaskReschedule {
+        PlanTaskReschedule {
+            id: self.id.to_string(),
+            task_id: self.task_id.to_string(),
+            revision: self.revision as u64,
+            previous_starts_on: self.previous_starts_on,
+            previous_due_on: self.previous_due_on,
+            new_starts_on: self.new_starts_on,
+            new_due_on: self.new_due_on,
+            delay_days: self.delay_days,
+            was_overdue_at_change: self.was_overdue_at_change,
+            reason: self.reason,
+            actor_id: self.actor_id.to_string(),
+            occurred_at: self.occurred_at.to_rfc3339(),
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct PlanAttachmentRow {
+    sha256: String,
+    media_type: String,
+    byte_size: i64,
+    filename: String,
+}
+
+impl PlanAttachmentRow {
+    fn into_domain(self) -> kshift_core::AttachmentMetadata {
+        kshift_core::AttachmentMetadata {
+            id: attachment_id(&self.sha256),
+            sha256: self.sha256,
+            media_type: self.media_type,
+            byte_size: self.byte_size as u64,
+            filename: self.filename,
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct PlanAttachmentLinkRow {
+    sha256: String,
+    task_id: Uuid,
+}
+
+impl PlanAttachmentLinkRow {
+    fn into_domain(self) -> kshift_core::AttachmentLink {
+        kshift_core::AttachmentLink {
+            attachment_id: attachment_id(&self.sha256),
+            task_id: self.task_id.to_string(),
+        }
+    }
+}
+
+fn attachment_id(sha256: &str) -> String {
+    let mut value = String::with_capacity(32);
+    value.push_str(&sha256[..8]);
+    value.push('-');
+    value.push_str(&sha256[8..12]);
+    value.push('-');
+    value.push_str(&sha256[12..16]);
+    value.push('-');
+    value.push_str(&sha256[16..20]);
+    value.push('-');
+    value.push_str(&sha256[20..32]);
+    value
 }
 
 async fn persist_plan_task(

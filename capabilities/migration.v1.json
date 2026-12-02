@@ -173,57 +173,57 @@
     },
     {
       "capability": "plan.predictions",
-      "state": "known_gap",
-      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
+      "state": "active",
+      "next_step": "Read predictions through the shell-neutral CoreApi trait without writes.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.report",
-      "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "state": "active",
+      "next_step": "Build reports from authoritative shared task facts through the shell-neutral CoreApi trait.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.rollback",
-      "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "state": "active",
+      "next_step": "Rollback from retained checkpoints through CoreApi while preserving normalized current facts.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.snapshot",
-      "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "state": "active",
+      "next_step": "Expose the snapshot through the shell-neutral CoreApi trait and keep PlanSnapshotStore migration/test-only.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.task.linked_reschedule",
-      "state": "known_gap",
-      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
+      "state": "active",
+      "next_step": "Execute confirmed linked changes through the shared transaction and CoreApi.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.task.linked_reschedule_preview",
-      "state": "known_gap",
-      "next_step": "Route through the shell-neutral CoreApi trait without creating a second runtime or exposing MCP writes.",
+      "state": "active",
+      "next_step": "Preview linked changes through CoreApi using a domain-signed opaque confirmation token.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.task.reschedule",
-      "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "state": "active",
+      "next_step": "Persist normalized reschedule facts through the shared task transaction and CoreApi.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "plan.task.set_status",
-      "state": "known_gap",
-      "next_step": "Decide the authoritative PlanDepth write/read model and route it through Core API before promotion.",
+      "state": "active",
+      "next_step": "Use the shared task transaction, outbox, audit and command_result idempotency through CoreApi.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
