@@ -31,7 +31,7 @@ description: 真实两端 GUI 写入、独立 MCP 回读、过期预览冲突及
 
 - macOS：[运行](macos/run-output.txt)、[联动 receipt](macos/linked/gui.json)、[回放](macos/linked/watch.jsonl)、[MCP](macos/linked/mcp-r3.jsonl)、[提交前](macos/linked/macos-r3-light-before.png)、[预览](macos/linked/macos-r3-light-preview.png)、[提交后](macos/linked/macos-r3-light-committed.png)、[深色](macos/dark/macos-r3-predictions.png)、[大号字](macos/large/macos-r3-predictions.png)、[根/子 AX](macos/linked/macos-r3-committed-ax.json)。
 - iOS：[运行](ios/run-output.txt)、[联动 receipt](ios/linked/gui.json)、[回放](ios/linked/watch.jsonl)、[MCP](ios/linked/mcp-r3.jsonl)、[数据库终态](ios/outbox.json)、[预览](ios/linked/ios-r3-linked-preview.png)、[联动后](ios/linked/ios-r3-linked-committed.png)、[深色](ios/dark/ios-r3-prediction.png)、[XXXL](ios/xxxl/ios-r3-prediction.png)、[完整未知原因](ios/dark/ios-r3-unknown-visible.png)。
-- **VoiceOver 未完整验收**：[iOS 真实 caption 探针](voiceover/README.md) 已取得 Kshift 板面加载、R3 live `预计延期 3 天` 与事实 `延期 2 天` 的真实 caption；macOS [实际探针](voiceover-probe.txt) 未得到 Kshift 朗读文本或语音。Mac 的 VoiceOver 已启用，但 Utility 的 AppleScript 控制未获授权，`last phrase` 和 caption property 返回 `-1728`；没有可捕获的实时字幕面板。需要在获授权的 macOS 桌面开启 VoiceOver AppleScript 控制，或由人工在语音/字幕可见的会话中逐项录制。iOS Simulator 的 `simctl ui` 无 VoiceOver 入口，直接启动也返回错误，且无已连接的物理测试设备；需可用的真机并录制原生 VoiceOver。上述 AX 和截图不代替朗读验收。
+- **真实 VoiceOver 字幕**：[macOS / iOS 核验](voiceover/README.md) 均取得原生 Caption Panel 朗读证据。macOS live 同一任务分别读出 `延期 1 天` 和 `预计延期 4 天`，还读出未知原因；iOS live 分别读出 `延期 2 天` 和 `预计延期 3 天`。两端是独立夹具运行。AX 与普通界面截图不计入朗读验收。
 
 ## 重跑与离线复核
 
@@ -45,7 +45,7 @@ python3 scripts/check-live-r3.py --archive docs/evidence/gui-mcp-live/r3
 (cd docs/evidence/gui-mcp-live/r3 && shasum -a 256 -c screenshots.sha256)
 ```
 
-可用 `KSHIFT_LIVE_UI_ADMIN_URL` 指向专用 PostgreSQL 18。鉴权文件路径须在安全目录；使用默认 home scratch 或同等路径，不要用 `/tmp` 作为 `KSHIFT_LIVE_UI_SCRATCH_ROOT`。Windows R3 GUI 不在范围。#193 还不能将本次 AX 证据算作实际 VoiceOver。
+可用 `KSHIFT_LIVE_UI_ADMIN_URL` 指向专用 PostgreSQL 18。鉴权文件路径须在安全目录；使用默认 home scratch 或同等路径，不要用 `/tmp` 作为 `KSHIFT_LIVE_UI_SCRATCH_ROOT`。Windows R3 GUI 不在范围。#193 可复核单独归档的原生字幕；本页的 AX 证据不算作实际 VoiceOver。
 
 ## iOS 实际过期预览
 
@@ -53,4 +53,4 @@ python3 scripts/check-live-r3.py --archive docs/evidence/gui-mcp-live/r3
 
 [预览](ios/stale/ios-r3-linked-preview.png) · [冲突截图](ios/stale/ios-r3-stale-conflict.png) · [GUI receipt](ios/stale/gui.json) · [竞争写后](ios/stale/competing.json) · [拒绝后](ios/stale/checkpoint.json) · [数据库终态](ios/outbox.json)。竞争写不是 GUI 动作，不影响 r6–r9 全为 GUI 写入的交替证据。
 
-macOS 最后尝试勾选 VoiceOver Utility 的 AppleScript 控制开关，点击与复核都超时，无法确认设定生效；随后 caption property 仍返回 `-1728`。没有输入认证凭据，没有保存任何 AX 内容作为朗读。[记录](voiceover-probe.txt)。
+早期 [VoiceOver 探针](voiceover-probe.txt) 中的 AppleScript 查询仍返回 `-1728`。本次 macOS 后续核验没有开启 VoiceOver AppleScript 控制：重启系统 VoiceOver 后，用系统级按键移动 VoiceOver 光标，并直接截取原生 Caption Panel。

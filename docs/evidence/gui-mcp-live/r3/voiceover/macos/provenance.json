@@ -1,0 +1,122 @@
+{
+  "server_log": {
+    "scope": "Allowlisted extraction from the same run; ephemeral port, unrelated fields and records omitted. Timestamps are UTC.",
+    "startup": [
+      {
+        "timestamp_utc": "2026-12-02T10:09:47.150382Z",
+        "message": "Kshift server is listening",
+        "tls": true
+      }
+    ],
+    "snapshot_reads": [
+      {
+        "timestamp_utc": "2026-12-02T10:14:35.366372Z",
+        "message": "snapshot completed",
+        "revision": 6,
+        "project_id": "55555555-6666-4777-8888-999999999999",
+        "uri": "https://localhost:<port>/kshift.v1.KshiftService/GetProjectSnapshot",
+        "method": "POST",
+        "version": "HTTP/2.0"
+      },
+      {
+        "timestamp_utc": "2026-12-02T10:14:35.380461Z",
+        "message": "snapshot completed",
+        "revision": 6,
+        "project_id": "55555555-6666-4777-8888-999999999999",
+        "uri": "https://localhost:<port>/kshift.v1.KshiftService/GetProjectSnapshot",
+        "method": "POST",
+        "version": "HTTP/2.0"
+      }
+    ]
+  },
+  "capture_timeline": {
+    "scope": "Original screenshot modification times in UTC+08:00, at second resolution. Same-second frames are listed in observed command order; no exact speech onset is asserted.",
+    "frames": [
+      {
+        "archive": null,
+        "local_timestamp_from_original_file": "2026-12-02T18:13:35+08:00",
+        "capture_source": "VoiceOver window (first factual capture; byte-identical to archive)",
+        "window_id": 5546
+      },
+      {
+        "archive": "predicted-delay-caption.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:17+08:00",
+        "capture_source": "VoiceOver window",
+        "window_id": 5546
+      },
+      {
+        "archive": "live-gantt-context.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:52+08:00",
+        "capture_source": "Kshift Dev window (no Caption Panel)",
+        "window_id": 5554
+      },
+      {
+        "archive": "predicted-delay-in-context-redacted.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:52+08:00",
+        "capture_source": "One desktop frame containing both VoiceOver and Kshift Dev windows",
+        "window_id": null,
+        "visible_window_ids": {
+          "VoiceOver": 5546,
+          "Kshift Dev": 5554
+        },
+        "original_png_sha256": "e7a1901a105c31e2dec3ef329e21ce60391e6d474acfc4e78fbe18c26de59a80",
+        "redaction": {
+          "coordinate_convention": "original pixels [left, top, right, bottom); no rescaling",
+          "original_size_px": [
+            3556,
+            2000
+          ],
+          "crop_px": [
+            198,
+            245,
+            2600,
+            1869
+          ],
+          "kept_rectangles_px": [
+            [
+              925,
+              245,
+              2058,
+              849
+            ],
+            [
+              925,
+              849,
+              2600,
+              1647
+            ],
+            [
+              1403,
+              1647,
+              2600,
+              1744
+            ]
+          ],
+          "fill": "#161616",
+          "metadata_removed": true,
+          "kept_rounded_caption_px": {
+            "bounds": [
+              201,
+              1649,
+              1399,
+              1867
+            ],
+            "radius": 58
+          }
+        }
+      },
+      {
+        "archive": "factual-delay-caption.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:53+08:00",
+        "capture_source": "VoiceOver window",
+        "window_id": 5546
+      },
+      {
+        "archive": "unknown-prediction-caption.png",
+        "local_timestamp_from_original_file": "2026-12-02T18:27:53+08:00",
+        "capture_source": "VoiceOver window",
+        "window_id": 5546
+      }
+    ]
+  }
+}
