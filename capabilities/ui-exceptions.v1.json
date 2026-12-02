@@ -3,6 +3,39 @@
   "updated": "2026-12-01",
   "items": [
     {
+      "id": "ui.shared.accessibility-overrides",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/KshiftAccessibilityOverrides.swift",
+      "kind": "platform_system",
+      "reason": "Accessibility environment overrides only adapt rendering and focus behavior for UI tests and previews.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter PeopleScheduleTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.accessibility-settings",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "kind": "platform_system",
+      "reason": "System accessibility preferences are owned by the host platform; the app only opens the appropriate settings destination.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "manual Settings → Accessibility system-settings handoff",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.app-update",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "kind": "platform_system",
+      "reason": "Update check and verification are release-lifecycle operations and do not mutate Kshift project or task state.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter KshiftUpdateTests; manual Check for Updates smoke",
+      "review_by": "2027-03-01"
+    },
+    {
       "id": "ui.shared.filter-popover",
       "platform": "shared-swiftui",
       "surface": "Sources/KshiftUI/FilterPopover.swift",
@@ -14,14 +47,80 @@
       "review_by": "2027-03-01"
     },
     {
-      "id": "ui.shared.accessibility-overrides",
+      "id": "ui.shared.github-authorization-handoff",
       "platform": "shared-swiftui",
-      "surface": "Sources/KshiftUI/KshiftAccessibilityOverrides.swift",
+      "surface": "Sources/KshiftUI/Workspace/GitHubImportFlowView.swift",
       "kind": "platform_system",
-      "reason": "Accessibility environment overrides only adapt rendering and focus behavior for UI tests and previews.",
+      "reason": "GitHub authorization and connector settings are external browser flows; the UI only hands an approved URL to the platform.",
       "owner": "@wyz541",
       "contains_business_state": false,
-      "verification": "swift test --filter PeopleScheduleTests",
+      "verification": "swift test --filter WorkspaceModelTests; manual authorization URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.github-operation-handoff",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "kind": "platform_system",
+      "reason": "Operation result links are external GitHub destinations; GitHub mutation semantics remain in the GitHub capability family.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter GitHubWriteControllerTests; manual operation URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.installer-handoff",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "kind": "platform_system",
+      "reason": "Opening an approved installer or distribution destination is a host operating-system handoff, not business logic.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter KshiftUpdateTests; manual installer handoff smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.release-notes",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "kind": "platform_system",
+      "reason": "Release notes and their URL are release metadata and a browser handoff; they introduce no product capability.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter KshiftUpdateTests; manual release-notes URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.report-print-export",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureView.swift",
+      "kind": "platform_system",
+      "reason": "Print panels, save panels and share sheets are platform presentation and file handoff mechanisms for an existing report.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter KshiftPlanDepthFeatureTests; manual print/export smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.schedule-layout",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "kind": "local_preference",
+      "reason": "Schedule density and column geometry affect presentation only and cannot alter task or project business state.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter WorkspaceModelTests; manual schedule layout smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.shared.source-reader-handoff",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/SourceReader/SourceReaderViews.swift",
+      "kind": "platform_system",
+      "reason": "Opening the original source is a browser handoff; source projection and freshness remain owned by the Source Reader capability.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter SourceReaderTests; manual source URL smoke",
       "review_by": "2027-03-01"
     },
     {
@@ -36,14 +135,36 @@
       "review_by": "2027-03-01"
     },
     {
+      "id": "ui.shared.work-list-preferences",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/WorkList/WorkListFilterPopover.swift",
+      "kind": "local_preference",
+      "reason": "Work List filter, saved-view and layout preferences control local presentation and selection over an already loaded projection.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "swift test --filter WorkListSessionTests",
+      "review_by": "2027-03-01"
+    },
+    {
       "id": "ui.windows.schedule-layout",
       "platform": "windows-gpui",
       "surface": "crates/kshift-windows/src/schedule.rs",
-      "kind": "ephemeral",
-      "reason": "Windows schedule rows and lane geometry are deterministic presentation calculations over the loaded snapshot.",
+      "kind": "local_preference",
+      "reason": "Windows schedule row and lane geometry are deterministic presentation preferences over the loaded snapshot; they do not alter business state.",
       "owner": "@wyz541",
       "contains_business_state": false,
       "verification": "cargo test -p kshift-windows",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "ui.windows.view-preferences",
+      "platform": "windows-gpui",
+      "surface": "crates/kshift-windows-gpui/src/planner_view.rs",
+      "kind": "local_preference",
+      "reason": "Windows view mode and planner layout preferences are device-local presentation state and do not implement business rules.",
+      "owner": "@wyz541",
+      "contains_business_state": false,
+      "verification": "cargo test -p kshift-windows; Windows build smoke",
       "review_by": "2027-03-01"
     }
   ]

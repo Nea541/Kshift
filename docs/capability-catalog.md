@@ -28,6 +28,8 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 | [`ui-exceptions.v1.json`](../capabilities/ui-exceptions.v1.json) | 只允许纯呈现或平台系统状态的例外登记 |
 | [`ui-capability-map.schema.json`](../schemas/ui-capability-map.schema.json) | UI platform、root、禁止依赖和 mapping 的 JSON Schema |
 | [`ui-exceptions.schema.json`](../schemas/ui-exceptions.schema.json) | UI-only 例外字段、枚举、owner 和复核时间 Schema |
+| [`platform-capabilities.v1.json`](../capabilities/platform-capabilities.v1.json) | 平台系统、本地偏好、future capability、Windows 不适用项、local utility 和 debug/evidence harness 分类 |
+| [`platform-capabilities.schema.json`](../schemas/platform-capabilities.schema.json) | 平台分类 manifest 的 JSON Schema Draft 2019-09 |
 | [`fixtures/manifest.v1.json`](../capabilities/fixtures/manifest.v1.json) | adapter 与 canonical payload 的 golden fixture 清单 |
 
 `kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 按 catalog 做显式 typed dispatch。当前 CLI 开放 `project.list`、`project.overview`、`project.audit`、`task.search`、`task.get`、`task.history`、`mindmap.get`，以及要求显式 `--confirm` 的 `project.create`、`project.member.add`、`task.create`、`task.update`、`task.delete` 和 `task.batch_update`，具体用法见 [CLI 文档](cli.md)。
@@ -40,10 +42,14 @@ python3 scripts/test_check_capability_catalog.py
 scripts/test-cli-contract.sh
 python3 scripts/check_ui_capability_boundaries.py
 python3 scripts/test_check_ui_capability_boundaries.py
+python3 scripts/check_platform_capabilities.py
+python3 scripts/test_check_platform_capabilities.py
 python3 scripts/check_pr_capability_evidence.py --body-file <pr-body.md>
 python3 scripts/test_check_pr_capability_evidence.py
 ./scripts/check-platform-boundaries.sh
 ```
+
+平台分类检查当前独立运行；接入 R0/workflow 由 #247 完成。
 
 检查内容包括：
 
@@ -66,6 +72,8 @@ python3 scripts/test_check_pr_capability_evidence.py
 - SwiftUI `TaskCommand` / `CommandEnvelope` 调用面必须逐一映射到 `task.create`、`task.update`、`task.delete` 或 `task.batch_update`。
 - macOS/iOS SwiftUI 与 Windows gpui 不得直接依赖 client、gRPC、HTTP 或 DB。
 - UI-only 例外不承载业务状态或网络/持久化 marker，路径不越界、未过期，且有 owner、替代验收和不超过 180 天的复核日期。
+- 平台系统、本地偏好、future capability 和 not_applicable 面由独立 platform manifest 分类；平台系统/本地偏好必须有匹配 UI exception，future/not_applicable 不得伪造 exception 或 UI mapping。
+- 平台分类 manifest 明确 token update/clear 和 session bootstrap 的 `local_utility` 身份，排除 debug/evidence harness，不把 Windows 缺失产品面伪装成已映射能力。
 - PR 的 `## Capability 合同` 由 `pr-governance.yml` 自动校验 capability id、catalog snapshot、CLI 路径、跨适配器测试、UI mapping 和 UI-only 例外；不适用项必须有原因。
 
 ## UI mapping 规则

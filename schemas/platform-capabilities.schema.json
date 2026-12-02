@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/platform-capabilities.schema.json",
+  "title": "Kshift platform and shell capabilities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "updated",
+    "items",
+    "adapter_utilities",
+    "excluded_product_surfaces"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "updated": {"type": "string", "format": "date"},
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/item"}
+    },
+    "adapter_utilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/adapter_utility"}
+    },
+    "excluded_product_surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/excluded_surface"}
+    }
+  },
+  "$defs": {
+    "platform": {
+      "enum": ["shared-swiftui", "windows-gpui"]
+    },
+    "classification": {
+      "enum": ["platform_system", "local_preference", "future_capability", "not_applicable"]
+    },
+    "source_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "role"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "role": {"enum": ["product_ui", "runtime", "adapter", "config", "absent_review"]},
+        "marker": {"type": ["string", "null"]}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "classification",
+        "summary",
+        "surfaces",
+        "owner",
+        "reason",
+        "verification",
+        "review_by"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^platform\\.[a-z0-9_.-]+$"},
+        "platform": {"$ref": "#/$defs/platform"},
+        "classification": {"$ref": "#/$defs/classification"},
+        "summary": {"type": "string", "minLength": 20},
+        "ui_surface": {"type": "string", "minLength": 1},
+        "surfaces": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/source_ref"}
+        },
+        "exception_id": {"type": "string", "pattern": "^ui\\.[a-z0-9_.-]+$"},
+        "target": {"type": "string", "minLength": 1},
+        "owner": {"type": "string", "pattern": "^@[A-Za-z0-9-]+$"},
+        "reason": {"type": "string", "minLength": 20},
+        "verification": {"type": "string", "minLength": 1},
+        "review_by": {"type": "string", "format": "date"}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"classification": {"enum": ["platform_system", "local_preference"]}},
+            "required": ["classification"]
+          },
+          "then": {"required": ["ui_surface", "exception_id"]}
+        },
+        {
+          "if": {
+            "properties": {"classification": {"enum": ["future_capability", "not_applicable"]}},
+            "required": ["classification"]
+          },
+          "then": {
+            "required": ["target"],
+            "not": {"required": ["ui_surface", "exception_id"]}
+          }
+        },
+        {
+          "if": {
+            "properties": {"classification": {"const": "not_applicable"}},
+            "required": ["classification"]
+          },
+          "then": {
+            "properties": {
+              "surfaces": {
+                "items": {
+                  "properties": {"role": {"const": "absent_review"}},
+                  "required": ["role"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "adapter_utility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "kind",
+        "product_surface",
+        "summary",
+        "surfaces",
+        "owner",
+        "reason",
+        "verification",
+        "review_by"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "platform": {"$ref": "#/$defs/platform"},
+        "kind": {"const": "local_utility"},
+        "product_surface": {"const": false},
+        "summary": {"type": "string", "minLength": 20},
+        "surfaces": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/source_ref"}
+        },
+        "owner": {"type": "string", "pattern": "^@[A-Za-z0-9-]+$"},
+        "reason": {"type": "string", "minLength": 20},
+        "verification": {"type": "string", "minLength": 1},
+        "review_by": {"type": "string", "format": "date"}
+      }
+    },
+    "excluded_surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "platform",
+        "surface",
+        "marker",
+        "owner",
+        "reason",
+        "verification",
+        "review_by"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "platform": {"$ref": "#/$defs/platform"},
+        "surface": {"type": "string", "minLength": 1},
+        "marker": {"type": "string", "minLength": 1},
+        "owner": {"type": "string", "pattern": "^@[A-Za-z0-9-]+$"},
+        "reason": {"type": "string", "minLength": 20},
+        "verification": {"type": "string", "minLength": 1},
+        "review_by": {"type": "string", "format": "date"}
+      }
+    }
+  }
+}
