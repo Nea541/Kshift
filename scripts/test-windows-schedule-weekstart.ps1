@@ -13,7 +13,14 @@ using System.Text;
 
 public static class ScheduleWeekStartNls {
     [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern int GetLocaleInfoEx(string name, uint item, StringBuilder value, int count);
+    private static extern int GetLocaleInfoEx(string name, uint item, StringBuilder value, int count);
+
+    public static int ReadUserFirstDay(StringBuilder value) {
+        // The PowerShell binder converts $null to an empty managed string for
+        // a string parameter. Empty selects the invariant locale, not the user.
+        return GetLocaleInfoEx(null, 0x100c, value, value.Capacity);
+    }
+
     [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool SetLocaleInfoW(uint locale, uint item, string value);
 }
@@ -21,7 +28,7 @@ public static class ScheduleWeekStartNls {
 
 function Get-EffectiveFirstDay {
     $buffer = [System.Text.StringBuilder]::new(8)
-    $count = [ScheduleWeekStartNls]::GetLocaleInfoEx($null, 0x100c, $buffer, $buffer.Capacity)
+    $count = [ScheduleWeekStartNls]::ReadUserFirstDay($buffer)
     $value = $buffer.ToString()
     if ($count -ne 2 -or $value -cnotmatch '^[0-6]$') {
         throw "Cannot read effective first weekday (NLS result: $count)."
@@ -33,7 +40,8 @@ function Set-EffectiveFirstDay([string]$Value) {
     if (-not [ScheduleWeekStartNls]::SetLocaleInfoW(0x0400, 0x100c, $Value)) {
         throw "Cannot set first weekday $Value (Win32 error: $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))."
     }
-    if ((Get-EffectiveFirstDay) -cne $Value) { throw "First weekday readback does not match $Value." }
+    $readback = Get-EffectiveFirstDay
+    if ($readback -cne $Value) { throw "First weekday readback was $readback, expected $Value." }
 }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
