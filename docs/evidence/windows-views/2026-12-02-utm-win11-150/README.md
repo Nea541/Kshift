@@ -11,73 +11,41 @@ keywords:
   - 144 DPI
   - UTM
   - UI-WIN-005
-description: Records real Windows 11 150% UI screenshots, Pinyin candidate display, keyboard search persistence and editable conflict evidence for Issue #196.
+description: Audits partial Windows 11 desktop captures, their artifact provenance and the outstanding acceptance checks for Issue #196.
 ---
 
 # Windows 11 150% Interactive Acceptance Evidence
 
-## 结论
+## Result: partial evidence only
 
-Valid Windows 11 evidence was captured at 150% scale / 144 DPI from the current PR artifact. The five 1280×800-DIP client screenshots, Microsoft Pinyin candidate window, physical-keyboard search persistence, and editable conflict/refresh draft preservation are present.
+The archived captures show the Windows app and several interaction states, but do **not** verify an unobstructed 1280×800-DIP client area at 150%. The images include the Windows taskbar and some text is clipped. Keep them as historical evidence, not as a passing screenshot gate or as evidence for the latest PR head.
 
-This does not establish full `UI-WIN-005` acceptance: selecting and committing a Pinyin candidate was not observed as a committed Chinese value, cancelling composition with Escape closed the task editor, and board drag plus dedicated table keyboard navigation were not completed.
+## Artifact provenance and environment
 
-## Environment
-
-| Field | Observed value |
+| Field | Recorded or verified value |
 | --- | --- |
-| Host | macOS 27.0.1 arm64 |
-| Hypervisor | UTM / QEMU 10.0 ARM virtual machine |
-| Guest | Windows 11 Pro ARM64, build 26300 |
-| Resources | 4 vCPU, 8 GB RAM |
-| Session | interactive console session 1, user `wyz` |
-| Display | single `\\.\DISPLAY1`, 2048×1280 @ 64 Hz |
-| Scale | 150% |
-| DPI | 144 DPI |
-| App | `windows-client-exe` artifact from Windows run 46830507622 |
-| App SHA-256 | `52b97b53070535c3199f0d6ee7cc4c8bd2cff51f235f2ff65586761924f22970` |
-| Commit | `4db69367c4e8e5ebea7f89a7904e7793bb2fba38` |
-| Server | real TLS `kshift-server`, PostgreSQL 18.7 |
-| Fixture | Alpha Project and Beta Project from `live_ui_fixture` |
+| Guest | UTM/QEMU Windows 11 Pro ARM64, build 26300; interactive console session 1 |
+| Display | `2048×1280` physical display, 150% / 144 DPI reported in [environment.json](environment.json) and [display-dpi.json](display-dpi.json) |
+| Historical executable | `windows-client-exe` from [Windows run 46830507622 / artifact 15581371440](https://github.com/wyz541/Kshift/actions/runs/46830507622/artifacts/15581371440); x86-64 Windows executable, not a native ARM64 build |
+| PR source commit | `4db69367c4e8e5ebea7f89a7904e7793bb2fba38` |
+| CI checkout | `c472d02525aca02fef43b928b3a0e9fb6ebfe166` (`refs/pull/263/merge`, per the checkout log) |
+| SHA-256 | ZIP: `097eef7bd7ec88cd02cb0db6c0e9b7755509686c9e9b750326639e52ed46d382`; extracted EXE: `52b97b53070535c3199f0d6ee7cc4c8bd2cff51f235f2ff65586761924f22970` (both reverified from Actions) |
+| Fixture | Real TLS `kshift-server` / PostgreSQL 18.7; Alpha and Beta projects from `live_ui_fixture` ([fixture](real-server-fixture.json), [migration](server-migration.json)) |
 
-## Five-view screenshot gate
+`5f9732357a5682a044d94eac2e5440dd8d63ede2` archived the screenshots; it did not build the executable used in the session. That head has its own [run 46848310683 / artifact 15589351486](https://github.com/wyz541/Kshift/actions/runs/46848310683/artifacts/15589351486); it is not the source of these captures. Hash verification confirms file identity, not desktop acceptance.
 
-All five primary-view PNG files are 1920×1200 pixels and were captured with `GetDpiForWindow=144`; therefore their client area is exactly 1280×800 DIPs. All interaction PNG files in this directory use the same window geometry and DPI.
+## Five-view screenshot check — FAIL (evidence quality)
 
-- [schedule-150pct.png](schedule-150pct.png)
-- [board-150pct.png](board-150pct.png)
-- [calendar-150pct.png](calendar-150pct.png)
-- [table-150pct.png](table-150pct.png)
-- [editor-150pct.png](editor-150pct.png)
-
-Machine-readable capture records: [capture-results.jsonl](capture-results.jsonl). Environment record: [environment.json](environment.json).
+[Schedule](schedule-150pct.png), [Board](board-150pct.png), [Calendar](calendar-150pct.png), [Table](table-150pct.png) and [Editor](editor-150pct.png) each measure 1920×1200 px. All five contain the Windows taskbar in the bottom 49 pixels, so PNG dimensions and the reported 144 DPI do not prove a completely visible 1280×800-DIP client area. The other seven PNGs also show the taskbar. [capture-results.jsonl](capture-results.jsonl) reports client geometry and names five logs, but those logs are not in the archive; the JSONL is not independent proof of an unobstructed capture.
 
 ## Interaction evidence
 
-### Microsoft Pinyin
+| Check | What is actually visible or recorded | Result |
+| --- | --- | --- |
+| Microsoft Pinyin | The [candidate window](pinyin-candidate-desktop.png) is visible in the title editor; the [session note](pinyin-candidate-meta.txt) records 144 DPI. The historical test reported no observable Chinese commit with Space/number selection and Escape closed the editor during composition. The still image does not demonstrate either key sequence. | Candidate display **observed**; selection/commit and cancellation **FAIL (historical report)**, tracked in [#266](https://github.com/wyz541/Kshift/issues/266). |
+| Search across views | [Board](search-board-keyboard.png), [Calendar](search-calendar-keyboard.png) and [Table](search-table-keyboard.png) show `roadmap`, `Shared roadmap task` and project Revision 5. Board shows the same task in both assignee lanes. | **Partial**: the screenshots corroborate the shared filter state, not the method of entry, key sequence or immediate editing after IME cancellation. |
+| Editable conflict and refresh | [Draft](conflict-draft.png): Revision 5 / Task Version 1, Noah Li selected. [Save](conflict-save.png): conflict with latest Revision 6 / Version unknown. [Refresh](conflict-refreshed.png): Revision 6 / Task Version 2, with Noah Li still selected. Conflict/refresh text is clipped on the right. | **Partial**: the displayed states support draft retention through refresh; full notice legibility, confirmed retry and server-side write verification are not established. |
+| Board drag and Table keyboard navigation | The historical frames show neither a drag result nor row navigation by keyboard. | **NOT RUN**. |
+| Manual UI/UX parity and final sign-off | Static screenshots do not establish same-fixture Windows/macOS parity, complete interaction behavior or post-merge UX approval. | **NOT RUN**. |
 
-[pinyin-candidate-desktop.png](pinyin-candidate-desktop.png) shows the real Microsoft Pinyin candidate window while editing the task title. `pinyin-candidate-meta.txt` records 144 DPI and interactive session 1.
-
-**Partial/failure:** pressing Space or the first candidate number did not produce an observable committed Chinese title value; the title retained the Latin composition text. Pressing Escape while the editor was composing closed the editor through the application-level Escape shortcut. Candidate display is verified; commit and cancel semantics are not accepted.
-
-### Physical keyboard and view state
-
-Search was entered through physical key events. [search-board-keyboard.png](search-board-keyboard.png) shows `server` filtering the board to one matching task; [search-calendar-keyboard.png](search-calendar-keyboard.png) and [search-table-keyboard.png](search-table-keyboard.png) show the same search/filter state after switching views. Home, Shift+Right and Backspace were also exercised in the search field and changed `server` to `erver` while filtering remained active.
-
-**Not run:** board drag and dedicated table keyboard navigation.
-
-### Editable conflict and refresh
-
-1. [conflict-draft.png](conflict-draft.png): Kshift Admin was toggled off, leaving Noah Li as the desired reassignment.
-2. [conflict-save.png](conflict-save.png): save reports `版本冲突：未覆盖服务器数据。` and shows latest Revision 7 while preserving the draft.
-3. [conflict-refreshed.png](conflict-refreshed.png): refresh reports `已刷新到 Revision 7 · Version 3；草稿已保留` and Noah Li remains selected.
-
-These three screenshots were taken with the full Kshift window visible at 144 DPI.
-
-## Remaining blockers
-
-- Pinyin candidate selection/commit and cancellation behavior did not pass the interactive check above; tracked as #266.
-- Board drag-and-drop and dedicated table keyboard navigation remain not run.
-- Board drag and dedicated Table keyboard navigation remain not run.
-- Manual full UI/UX acceptance remains incomplete.
-- #196 and #197 remain Open / Blocked; `UI-WIN-005` is not fully accepted.
+The historical [100% baseline](../2026-12-01-github-windows-vm/README.md) is separate. An unobstructed 150% recapture with measurements and logs, a real keyboard retest for #266, Board drop/refresh/retry and Table navigation checks, and manual UX review remain outstanding. These files do not complete `UI-WIN-005` or unblock #196/#197; they do not qualify Windows for Stable.

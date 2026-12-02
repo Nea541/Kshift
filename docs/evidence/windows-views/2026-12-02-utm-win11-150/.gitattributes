@@ -1,0 +1,2 @@
+# Preserve the original Windows capture bytes listed in SHA256SUMS.
+server-network-probe.txt -text whitespace=cr-at-eol
