@@ -39,6 +39,9 @@ use crate::{
         PlanReportRequest, PlanRollbackRequest, PlanSnapshotOutcome, PlanTaskRescheduleRequest,
         PlanTaskStatusRequest,
     },
+    core_watch_api::{
+        CoreWatchApi, CoreWatchEvent, CoreWatchRequest, CoreWatchReset, CoreWatchStream,
+    },
     notifications::{NotificationHub, NOTIFICATION_CHANNEL},
 };
 
@@ -360,16 +363,14 @@ impl KshiftApi {
         project_id: Uuid,
         since_revision: u64,
         request_id: Uuid,
-    ) -> Result<
-        Pin<Box<dyn Stream<Item = Result<v1::WatchProjectChangesResponse, Status>> + Send>>,
-        ApiError,
-    > {
+        cancellation: CancellationToken,
+    ) -> Result<CoreWatchStream, ApiError> {
         let stream_permit = self.acquire_stream_slot().await?;
         let user_permit = self.acquire_user_stream_slot(actor.id).await?;
         let notification_receiver = self.inner.notifications.subscribe();
         let (sender, receiver) = mpsc::channel(self.inner.settings.event_channel_capacity);
         let pool = self.inner.pool.clone();
-        let shutdown = self.inner.shutdown.clone();
+        let shutdown = cancellation;
         let stream_shutdown = shutdown.clone();
         let heartbeat_interval = self.inner.settings.heartbeat_interval;
         let batch_size = self.inner.settings.event_batch_size;
@@ -402,28 +403,20 @@ impl KshiftApi {
                             error = %error,
                             "closing event stream after authorization or database failure"
                         );
-                        let _ = sender.try_send(Err(error.to_status()));
+                        let _ = sender.try_send(Err(api_error_to_core(error)));
                         return;
                     }
                 };
                 let current_revision = page.current_revision;
 
                 if let Some(reset) = page.reset {
-                    let response = v1::WatchProjectChangesResponse {
-                        payload: Some(v1::watch_project_changes_response::Payload::ResetRequired(
-                            reset,
-                        )),
-                    };
-                    let _ = sender.try_send(Ok(response));
+                    let _ = sender.try_send(Ok(CoreWatchEvent::ResetRequired(reset)));
                     return;
                 }
 
                 for event in page.events {
-                    let response = v1::WatchProjectChangesResponse {
-                        payload: Some(v1::watch_project_changes_response::Payload::Event(
-                            change_event_to_proto(&event),
-                        )),
-                    };
+                    let revision = event.revision;
+                    let response = CoreWatchEvent::Change(event);
                     if sender.try_send(Ok(response)).is_err() {
                         tracing::warn!(
                             request_id = %request_id,
@@ -432,7 +425,7 @@ impl KshiftApi {
                         );
                         return;
                     }
-                    cursor = event.revision;
+                    cursor = revision;
                 }
 
                 if cursor < current_revision {
@@ -443,13 +436,9 @@ impl KshiftApi {
 
                 if heartbeat_due {
                     heartbeat_due = false;
-                    let response = v1::WatchProjectChangesResponse {
-                        payload: Some(v1::watch_project_changes_response::Payload::Heartbeat(
-                            v1::Heartbeat {
-                                project_revision: current_revision,
-                                sent_at: Some(prost_types_timestamp(Utc::now())),
-                            },
-                        )),
+                    let response = CoreWatchEvent::Heartbeat {
+                        project_revision: current_revision,
+                        sent_at: Utc::now(),
                     };
                     if sender.try_send(Ok(response)).is_err() {
                         return;
@@ -673,6 +662,29 @@ impl CoreApi for KshiftApi {
     }
 }
 
+#[async_trait::async_trait]
+impl CoreWatchApi for KshiftApi {
+    async fn watch(
+        &self,
+        context: &ExecutionContext,
+        request: CoreWatchRequest,
+    ) -> Result<CoreWatchStream, CoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(CoreError::Cancelled);
+        }
+        let actor = actor_from_context(context);
+        self.watch(
+            actor,
+            request.project_id,
+            request.since_revision,
+            context.request_id,
+            context.cancellation.clone(),
+        )
+        .await
+        .map_err(api_error_to_core)
+    }
+}
+
 fn actor_from_context(context: &ExecutionContext) -> AuthenticatedUser {
     AuthenticatedUser {
         id: context.actor_id,
@@ -795,6 +807,7 @@ impl contract::KshiftService for KshiftApi {
     type WatchProjectChangesStream =
         Pin<Box<dyn Stream<Item = Result<v1::WatchProjectChangesResponse, Status>> + Send>>;
 
+    #[allow(clippy::result_large_err)]
     async fn watch_project_changes(
         &self,
         request: Request<v1::WatchProjectChangesRequest>,
@@ -989,6 +1002,7 @@ impl KshiftApi {
         Ok(response)
     }
 
+    #[allow(clippy::result_large_err)]
     async fn watch_inner(
         &self,
         request: Request<v1::WatchProjectChangesRequest>,
@@ -1011,8 +1025,22 @@ impl KshiftApi {
             since_revision = request.since_revision,
             "event stream opened"
         );
-        self.watch(actor, project_id, request.since_revision, request_id)
-            .await
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id)
+            .with_cancellation(self.inner.shutdown.clone());
+        let stream = <Self as CoreWatchApi>::watch(
+            self,
+            &context,
+            CoreWatchRequest {
+                project_id,
+                since_revision: request.since_revision,
+            },
+        )
+        .await
+        .map_err(core_error_to_api)?;
+        Ok(Box::pin(stream.map(|item| {
+            item.map(core_watch_event_to_proto)
+                .map_err(|error| core_error_to_api(error).to_status())
+        })))
     }
 
     async fn project_role(
@@ -2560,11 +2588,36 @@ fn reset_required(
     current_revision: u64,
     minimum_retained_revision: u64,
     reason: ResetReason,
-) -> v1::ResetRequired {
-    v1::ResetRequired {
+) -> CoreWatchReset {
+    CoreWatchReset {
         current_revision,
-        reason: reset_reason_to_string(reason).to_owned(),
         minimum_retained_revision,
+        reason,
+    }
+}
+
+fn core_watch_event_to_proto(event: CoreWatchEvent) -> v1::WatchProjectChangesResponse {
+    let payload = match event {
+        CoreWatchEvent::Change(event) => {
+            v1::watch_project_changes_response::Payload::Event(change_event_to_proto(&event))
+        }
+        CoreWatchEvent::ResetRequired(reset) => {
+            v1::watch_project_changes_response::Payload::ResetRequired(v1::ResetRequired {
+                current_revision: reset.current_revision,
+                minimum_retained_revision: reset.minimum_retained_revision,
+                reason: reset_reason_to_string(reset.reason).to_owned(),
+            })
+        }
+        CoreWatchEvent::Heartbeat {
+            project_revision,
+            sent_at,
+        } => v1::watch_project_changes_response::Payload::Heartbeat(v1::Heartbeat {
+            project_revision,
+            sent_at: Some(prost_types_timestamp(sent_at)),
+        }),
+    };
+    v1::WatchProjectChangesResponse {
+        payload: Some(payload),
     }
 }
 
@@ -3003,5 +3056,5 @@ struct EventRow {
 struct EventPage {
     current_revision: u64,
     events: Vec<ChangeEvent>,
-    reset: Option<v1::ResetRequired>,
+    reset: Option<CoreWatchReset>,
 }

@@ -1,6 +1,6 @@
 //! Minimal MCP stdio JSON-RPC adapter.
 
-use contract::capability_catalog;
+use contract::{capability_catalog, fixed_mcp_resource, mcp_resource_bindings};
 use kshift_core::{
     project_overview, project_task_mind_map, search_project_tasks, task_summary,
     DEFAULT_MIND_MAP_NODE_LIMIT, DEFAULT_TASK_SEARCH_LIMIT, MAX_MIND_MAP_NODE_LIMIT,
@@ -145,28 +145,28 @@ where
             "tools/list" => Ok(json!({"tools": tool_definitions()})),
             "tools/call" => self.call_tool(params).await,
             "resources/list" => Ok(json!({
-                "resources": [{
-                    "uri": "kshift://projects",
-                    "name": "Visible Kshift projects",
-                    "description": "Projects visible to the authenticated Kshift identity",
-                    "mimeType": "application/json"
-                }]
+                "resources": mcp_resource_bindings()
+                    .iter()
+                    .filter(|binding| !binding.is_template)
+                    .map(|binding| json!({
+                        "uri": binding.uri,
+                        "name": binding.name,
+                        "description": binding.description,
+                        "mimeType": binding.mime_type
+                    }))
+                    .collect::<Vec<_>>()
             })),
             "resources/templates/list" => Ok(json!({
-                "resourceTemplates": [
-                    {
-                        "uriTemplate": "kshift://project/{project_id}/snapshot",
-                        "name": "Project overview",
-                        "description": "Compact project snapshot summary",
-                        "mimeType": "application/json"
-                    },
-                    {
-                        "uriTemplate": "kshift://project/{project_id}/mind-map",
-                        "name": "Task mind map",
-                        "description": "Read-only task graph projection",
-                        "mimeType": "application/json"
-                    }
-                ]
+                "resourceTemplates": mcp_resource_bindings()
+                    .iter()
+                    .filter(|binding| binding.is_template)
+                    .map(|binding| json!({
+                        "uriTemplate": binding.uri,
+                        "name": binding.name,
+                        "description": binding.description,
+                        "mimeType": binding.mime_type
+                    }))
+                    .collect::<Vec<_>>()
             })),
             "resources/read" => self.read_resource(params).await,
             "prompts/list" => Ok(json!({"prompts": []})),
@@ -281,13 +281,20 @@ where
             .get("uri")
             .and_then(Value::as_str)
             .ok_or_else(|| JsonRpcError::invalid_params("resources/read params.uri is required"))?;
-        if uri == "kshift://projects" {
-            let projects = self
-                .backend
-                .list_projects()
-                .await
-                .map_err(mcp_error_to_rpc)?;
-            return Ok(resource_contents(uri, json!({"projects": projects})));
+        if let Some(binding) = fixed_mcp_resource(uri) {
+            return match binding.capability_id {
+                "project.list" => {
+                    let projects = self
+                        .backend
+                        .list_projects()
+                        .await
+                        .map_err(mcp_error_to_rpc)?;
+                    Ok(resource_contents(uri, json!({"projects": projects})))
+                }
+                _ => Err(JsonRpcError::invalid_params(format!(
+                    "unsupported fixed MCP resource: {uri}"
+                ))),
+            };
         }
         let Some(rest) = uri.strip_prefix("kshift://project/") else {
             return Err(JsonRpcError::invalid_params(format!(

@@ -1,15 +1,17 @@
 use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
 
+use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use contract::{
-    operation_to_proto, parse_github_mutation, project_to_proto, v1, ApiError, GitHubService,
+    operation_to_proto, parse_github_mutation, project_to_proto, reset_reason_to_string, v1,
+    ApiError, GitHubService,
 };
 use domain::github_write::{GitHubMutation, GitHubOperation};
 use domain::integration::{
     compute_freshness, GitHubConnectionState, GitHubEffectiveAccess, GitHubFreshness,
     GitHubObjectKind, GitHubPermissionDecision, GitHubPermissionReason,
 };
-use futures_util::Stream;
+use futures_util::{Stream, StreamExt};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
@@ -22,6 +24,13 @@ use uuid::Uuid;
 use crate::{
     auth::{load_user, AuthenticatedUser, TokenAuthenticator},
     config::GitHubIntegrationConfig,
+    core_api::{CoreError, ExecutionContext},
+    core_github_api::{
+        CoreGitHubApi, GitHubCapability, GitHubCoreAuthorization, GitHubCoreGrant,
+        GitHubCoreTarget, GitHubProjectionChange, GitHubProjectionEvent, GitHubWatchEvent,
+        GitHubWatchRequest, GitHubWatchReset, GitHubWatchStream, GITHUB_WATCH_CHANNEL_CAPACITY,
+        GITHUB_WATCH_POLL_INTERVAL, MAX_GITHUB_WATCH_BATCH,
+    },
 };
 
 use super::{
@@ -418,6 +427,245 @@ impl GitHubApi {
     }
 }
 
+impl GitHubApi {
+    async fn authorize_github_capability(
+        &self,
+        actor: &AuthenticatedUser,
+        capability: GitHubCapability,
+        target: &GitHubCoreTarget,
+    ) -> Result<GitHubCoreGrant, ApiError> {
+        if capability.requires_admin() && !actor.is_admin {
+            return Err(ApiError::PermissionDenied);
+        }
+
+        let mut project_role = None;
+        let mut effective_access = GitHubEffectiveAccess::Read;
+        if let Some(project_id) = target.project_id {
+            // Import may create the target project in the same Core operation.
+            if capability != GitHubCapability::RepositoryImport {
+                let role =
+                    repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+                        .await?;
+                if !role.can_read() {
+                    return Err(ApiError::PermissionDenied);
+                }
+                if capability == GitHubCapability::RepositoryBind && !role.can_manage_members() {
+                    return Err(ApiError::PermissionDenied);
+                }
+                if capability.requires_project_write() && !role.can_write() {
+                    return Err(ApiError::PermissionDenied);
+                }
+                project_role = Some(role);
+            }
+        }
+
+        if let Some(binding_id) = target.binding_id {
+            let project_id = target.project_id.ok_or_else(|| {
+                ApiError::InvalidArgument("project_id is required with binding_id".to_owned())
+            })?;
+            let required = if capability.requires_project_write() {
+                GitHubEffectiveAccess::Write
+            } else {
+                GitHubEffectiveAccess::Read
+            };
+            let (_, _, permission) = self
+                .authorize_binding(actor, project_id, binding_id, required)
+                .await?;
+            effective_access = permission.effective_access;
+        } else if capability.requires_project_scope() && target.project_id.is_none() {
+            return Err(ApiError::InvalidArgument(
+                "project_id is required for this GitHub capability".to_owned(),
+            ));
+        }
+
+        Ok(GitHubCoreGrant {
+            actor_id: actor.id,
+            is_admin: actor.is_admin,
+            project_role,
+            effective_access,
+        })
+    }
+
+    #[allow(clippy::result_large_err)]
+    async fn delegate_github_capability(
+        &self,
+        actor: &AuthenticatedUser,
+        capability: GitHubCapability,
+        target: GitHubCoreTarget,
+    ) -> Result<(), Status> {
+        let context = ExecutionContext::new(actor.id, actor.is_admin, Uuid::new_v4());
+        <Self as CoreGitHubApi>::authorize(
+            self,
+            &context,
+            GitHubCoreAuthorization { capability, target },
+        )
+        .await
+        .map(|_| ())
+        .map_err(github_core_error_to_status)
+    }
+
+    #[allow(clippy::result_large_err)]
+    async fn authorize_github_request<T>(
+        &self,
+        request: &Request<T>,
+        capability: GitHubCapability,
+        target: GitHubCoreTarget,
+    ) -> Result<(AuthenticatedUser, GitHubCoreGrant), Status> {
+        let actor = self
+            .authenticate(request)
+            .await
+            .map_err(|error| error.to_status())?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, Uuid::new_v4());
+        let grant = <Self as CoreGitHubApi>::authorize(
+            self,
+            &context,
+            GitHubCoreAuthorization { capability, target },
+        )
+        .await
+        .map_err(github_core_error_to_status)?;
+        Ok((actor, grant))
+    }
+
+    async fn watch_projection_core(
+        &self,
+        context: &ExecutionContext,
+        request: GitHubWatchRequest,
+    ) -> Result<GitHubWatchStream, CoreError> {
+        let actor = AuthenticatedUser {
+            id: context.actor_id,
+            display_name: String::new(),
+            is_admin: context.is_admin,
+        };
+        self.authorize_github_capability(
+            &actor,
+            GitHubCapability::Watch,
+            &GitHubCoreTarget {
+                project_id: Some(request.project_id),
+                binding_id: Some(request.binding_id),
+                connection_id: None,
+            },
+        )
+        .await
+        .map_err(github_api_error_to_core)?;
+
+        let (tx, rx) = mpsc::channel(GITHUB_WATCH_CHANNEL_CAPACITY);
+        let pool = self.pool.clone();
+        let shutdown = context.cancellation.clone();
+        let mut revision = request.since_revision;
+        let binding_id = request.binding_id;
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(GITHUB_WATCH_POLL_INTERVAL);
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                tokio::select! {
+                    _ = shutdown.cancelled() => return,
+                    _ = tx.closed() => return,
+                    _ = interval.tick() => {
+                        let events = match repository::load_projection_events(
+                            &pool,
+                            binding_id,
+                            revision,
+                            MAX_GITHUB_WATCH_BATCH as i64,
+                        )
+                        .await
+                        {
+                            Ok(events) => events,
+                            Err(_) => {
+                                let _ = tx.send(Err(CoreError::Unavailable(
+                                    "GitHub projection stream unavailable".to_owned(),
+                                ))).await;
+                                return;
+                            }
+                        };
+                        for (event_revision, _, payload) in events {
+                            let event = match v1::GitHubProjectionEvent::decode(payload.as_slice()) {
+                                Ok(event) => match github_projection_event_from_proto(event) {
+                                    Ok(event) => event,
+                                    Err(_) => {
+                                        let _ = tx.send(Ok(GitHubWatchEvent::ResetRequired(
+                                            GitHubWatchReset {
+                                                current_revision: event_revision,
+                                                minimum_retained_revision: event_revision,
+                                                reason: domain::ResetReason::CorruptStream,
+                                            },
+                                        ))).await;
+                                        return;
+                                    }
+                                },
+                                Err(_) => {
+                                    let _ = tx.send(Ok(GitHubWatchEvent::ResetRequired(
+                                        GitHubWatchReset {
+                                            current_revision: event_revision,
+                                            minimum_retained_revision: event_revision,
+                                            reason: domain::ResetReason::CorruptStream,
+                                        },
+                                    ))).await;
+                                    return;
+                                }
+                            };
+                            revision = event_revision;
+                            if tx.send(Ok(GitHubWatchEvent::Event(event))).await.is_err() {
+                                return;
+                            }
+                        }
+                        match repository::projection_revision(&pool, binding_id).await {
+                            Ok(current) if current == revision => {
+                                let _ = tx.send(Ok(GitHubWatchEvent::Heartbeat {
+                                    binding_id,
+                                    revision: current,
+                                    sent_at: Utc::now(),
+                                })).await;
+                            }
+                            Ok(current) if current > revision + 1 && revision > 0 => {
+                                let _ = tx.send(Ok(GitHubWatchEvent::ResetRequired(
+                                    GitHubWatchReset {
+                                        current_revision: current,
+                                        minimum_retained_revision: current,
+                                        reason: domain::ResetReason::RetentionGap,
+                                    },
+                                ))).await;
+                                return;
+                            }
+                            Ok(_) => {}
+                            Err(_) => return,
+                        }
+                    }
+                }
+            }
+        });
+        Ok(Box::pin(ReceiverStream::new(rx)))
+    }
+}
+
+#[async_trait]
+impl CoreGitHubApi for GitHubApi {
+    async fn authorize(
+        &self,
+        context: &ExecutionContext,
+        request: GitHubCoreAuthorization,
+    ) -> Result<GitHubCoreGrant, CoreError> {
+        let actor = AuthenticatedUser {
+            id: context.actor_id,
+            display_name: String::new(),
+            is_admin: context.is_admin,
+        };
+        self.authorize_github_capability(&actor, request.capability, &request.target)
+            .await
+            .map_err(github_api_error_to_core)
+    }
+
+    async fn watch(
+        &self,
+        context: &ExecutionContext,
+        request: GitHubWatchRequest,
+    ) -> Result<GitHubWatchStream, CoreError> {
+        if context.cancellation.is_cancelled() {
+            return Err(CoreError::Cancelled);
+        }
+        self.watch_projection_core(context, request).await
+    }
+}
+
 #[tonic::async_trait]
 impl GitHubService for GitHubApi {
     async fn configure_git_hub_connection(
@@ -428,6 +676,12 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::ConnectionConfigure,
+            GitHubCoreTarget::default(),
+        )
+        .await?;
         if !actor.is_admin {
             return Err(ApiError::PermissionDenied.to_status());
         }
@@ -512,6 +766,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::AuthorizationRegister,
+            GitHubCoreTarget {
+                connection_id: Some(parse_uuid(&request.get_ref().connection_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let connection_id = parse_uuid(&input.connection_id)?;
         if !input.access_secret_ref.starts_with("envelope:")
@@ -584,6 +847,12 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::ConnectionsList,
+            GitHubCoreTarget::default(),
+        )
+        .await?;
         if !actor.is_admin {
             return Err(ApiError::PermissionDenied.to_status());
         }
@@ -606,6 +875,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::AuthorizationGet,
+            GitHubCoreTarget {
+                connection_id: Some(parse_uuid(&request.get_ref().connection_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         if !actor.is_admin {
             return Err(ApiError::PermissionDenied.to_status());
         }
@@ -660,6 +938,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::RepositoriesList,
+            GitHubCoreTarget {
+                connection_id: Some(parse_uuid(&request.get_ref().connection_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let connection_id = parse_uuid(&input.connection_id)?;
         let connection = repository::load_connection(&self.pool, connection_id)
@@ -722,6 +1009,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::BindingsList,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let project_id = parse_uuid(&request.get_ref().project_id)?;
         repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
             .await
@@ -784,6 +1080,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::RepositoryBind,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let role = repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
@@ -873,6 +1178,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::RepositoryImport,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         if !actor.is_admin {
             return Err(ApiError::PermissionDenied.to_status());
         }
@@ -944,6 +1258,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::ObjectsList,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = input.binding_id.as_deref().map(parse_uuid).transpose()?;
@@ -1000,6 +1323,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::SourceGet,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let object_id = parse_uuid(&input.object_id)?;
@@ -1129,6 +1461,16 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::SyncStatusGet,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                binding_id: Some(parse_uuid(&request.get_ref().binding_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = parse_uuid(&input.binding_id)?;
@@ -1183,6 +1525,16 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::SyncReconcile,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                binding_id: Some(parse_uuid(&request.get_ref().binding_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = parse_uuid(&input.binding_id)?;
@@ -1208,85 +1560,42 @@ impl GitHubService for GitHubApi {
     type WatchGitHubChangesStream =
         Pin<Box<dyn Stream<Item = Result<v1::WatchGitHubChangesResponse, Status>> + Send>>;
 
+    #[allow(clippy::result_large_err)]
     async fn watch_git_hub_changes(
         &self,
         request: Request<v1::WatchGitHubChangesRequest>,
     ) -> Result<Response<Self::WatchGitHubChangesStream>, Status> {
-        let actor = self
-            .authenticate(&request)
-            .await
-            .map_err(|e| e.to_status())?;
-        let input = request.into_inner();
+        let input = request.get_ref().clone();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = parse_uuid(&input.binding_id)?;
-        self.authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Read)
-            .await
-            .map_err(|e| e.to_status())?;
-        let (tx, rx) = mpsc::channel(32);
-        let pool = self.pool.clone();
-        let shutdown = self.shutdown.clone();
-        let mut revision = input.since_revision;
-        tokio::spawn(async move {
-            let mut interval = tokio::time::interval(Duration::from_secs(1));
-            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            loop {
-                tokio::select! {
-                    _ = shutdown.cancelled() => return,
-                    _ = tx.closed() => return,
-                    _ = interval.tick() => {
-                        match repository::load_projection_events(&pool, binding_id, revision, 128).await {
-                            Ok(events) => {
-                                for (event_revision, _, payload) in events {
-                                    let event = match v1::GitHubProjectionEvent::decode(payload.as_slice()) {
-                                        Ok(event) => event,
-                                        Err(_) => {
-                                            let _ = tx.send(Ok(v1::WatchGitHubChangesResponse {
-                                                payload: Some(v1::watch_git_hub_changes_response::Payload::ResetRequired(v1::ResetRequired {
-                                                    current_revision: event_revision,
-                                                    reason: "corrupt_stream".to_owned(),
-                                                    minimum_retained_revision: event_revision,
-                                                })),
-                                            })).await;
-                                            return;
-                                        }
-                                    };
-                                    revision = event_revision;
-                                    if tx.send(Ok(v1::WatchGitHubChangesResponse {
-                                        payload: Some(v1::watch_git_hub_changes_response::Payload::Event(event)),
-                                    })).await.is_err() {
-                                        return;
-                                    }
-                                }
-                                match repository::projection_revision(&pool, binding_id).await {
-                                    Ok(current) if current == revision => {
-                                        let _ = tx.send(Ok(v1::WatchGitHubChangesResponse {
-                                            payload: Some(v1::watch_git_hub_changes_response::Payload::Heartbeat(v1::Heartbeat {
-                                                project_revision: current,
-                                                sent_at: Some(timestamp(Utc::now())),
-                                            })),
-                                        })).await;
-                                    }
-                                    Ok(current) if current > revision + 1 && revision > 0 => {
-                                        let _ = tx.send(Ok(v1::WatchGitHubChangesResponse {
-                                            payload: Some(v1::watch_git_hub_changes_response::Payload::ResetRequired(v1::ResetRequired {
-                                                current_revision: current,
-                                                reason: "retention_gap".to_owned(),
-                                                minimum_retained_revision: current,
-                                            })),
-                                        })).await;
-                                        return;
-                                    }
-                                    Ok(_) => {}
-                                    Err(_) => return,
-                                }
-                            }
-                            Err(_) => return,
-                        }
-                    }
-                }
-            }
-        });
-        Ok(Response::new(Box::pin(ReceiverStream::new(rx))))
+        let (_actor, _grant) = self
+            .authorize_github_request(
+                &request,
+                GitHubCapability::Watch,
+                GitHubCoreTarget {
+                    project_id: Some(project_id),
+                    binding_id: Some(binding_id),
+                    connection_id: None,
+                },
+            )
+            .await?;
+        let context = ExecutionContext::new(_actor.id, _actor.is_admin, Uuid::new_v4())
+            .with_cancellation(self.shutdown.clone());
+        let stream = <Self as CoreGitHubApi>::watch(
+            self,
+            &context,
+            GitHubWatchRequest {
+                project_id,
+                binding_id,
+                since_revision: input.since_revision,
+            },
+        )
+        .await
+        .map_err(github_core_error_to_status)?;
+        Ok(Response::new(Box::pin(stream.map(|item| {
+            item.map(github_watch_event_to_proto)
+                .map_err(github_core_error_to_status)
+        }))))
     }
 
     async fn submit_git_hub_mutation(
@@ -1310,6 +1619,16 @@ impl GitHubService for GitHubApi {
                 .map_err(|error| error.to_status())?,
         )
         .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            github_capability_for_mutation(&mutation),
+            GitHubCoreTarget {
+                project_id: Some(project_id),
+                binding_id: Some(binding_id),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let (binding, _connection, _permission) = self
             .authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Write)
             .await
@@ -1385,6 +1704,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::OperationGet,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let operation_id = parse_uuid(&input.operation_id)?;
@@ -1407,6 +1735,15 @@ impl GitHubService for GitHubApi {
             .authenticate(&request)
             .await
             .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            &actor,
+            GitHubCapability::OperationList,
+            GitHubCoreTarget {
+                project_id: Some(parse_uuid(&request.get_ref().project_id)?),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = input.binding_id.as_deref().map(parse_uuid).transpose()?;
@@ -1445,7 +1782,9 @@ impl GitHubService for GitHubApi {
         request: Request<v1::ReconcileGitHubOperationRequest>,
     ) -> Result<Response<v1::ReconcileGitHubOperationResponse>, Status> {
         self.require_writes_enabled()?;
-        let (project_id, operation) = self.authorize_operation_action(request, false).await?;
+        let (project_id, operation) = self
+            .authorize_operation_action(request, false, GitHubCapability::OperationReconcile)
+            .await?;
         let operation = write_repository::request_reconcile(
             &self.pool,
             project_id,
@@ -1464,7 +1803,9 @@ impl GitHubService for GitHubApi {
         request: Request<v1::RetryGitHubOperationRequest>,
     ) -> Result<Response<v1::RetryGitHubOperationResponse>, Status> {
         self.require_writes_enabled()?;
-        let (project_id, operation) = self.authorize_operation_action(request, false).await?;
+        let (project_id, operation) = self
+            .authorize_operation_action(request, false, GitHubCapability::OperationRetry)
+            .await?;
         let operation = write_repository::retry_operation(
             &self.pool,
             project_id,
@@ -1484,7 +1825,9 @@ impl GitHubService for GitHubApi {
     ) -> Result<Response<v1::AbandonGitHubOperationResponse>, Status> {
         let input = request.get_ref();
         let reason = input.reason.clone();
-        let (project_id, operation) = self.authorize_operation_action(request, true).await?;
+        let (project_id, operation) = self
+            .authorize_operation_action(request, true, GitHubCapability::OperationAbandon)
+            .await?;
         let operation = write_repository::abandon_operation(
             &self.pool,
             project_id,
@@ -1522,6 +1865,7 @@ impl GitHubApi {
         &self,
         request: Request<T>,
         abandon: bool,
+        capability: GitHubCapability,
     ) -> Result<(Uuid, GitHubOperation), Status>
     where
         T: OperationRequest,
@@ -1550,6 +1894,16 @@ impl GitHubApi {
             .await
             .map_err(|e| e.to_status())?;
         }
+        self.delegate_github_capability(
+            &actor,
+            capability,
+            GitHubCoreTarget {
+                project_id: Some(project_id),
+                binding_id: (!abandon).then_some(operation.binding_id),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
         Ok((project_id, operation))
     }
 }
@@ -1619,6 +1973,158 @@ fn validate_https_base(value: &str, field: &str) -> Result<(), Status> {
     Ok(())
 }
 
+fn github_watch_event_to_proto(event: GitHubWatchEvent) -> v1::WatchGitHubChangesResponse {
+    let payload = match event {
+        GitHubWatchEvent::Event(event) => {
+            let changes = event
+                .changes
+                .into_iter()
+                .map(|change| v1::GitHubProjectionChange {
+                    change: Some(match change {
+                        GitHubProjectionChange::ObjectId(value) => {
+                            v1::git_hub_projection_change::Change::ObjectId(value)
+                        }
+                        GitHubProjectionChange::TombstonedExternalObjectId(value) => {
+                            v1::git_hub_projection_change::Change::TombstonedExternalObjectId(value)
+                        }
+                        GitHubProjectionChange::RepositoryUpdated => {
+                            v1::git_hub_projection_change::Change::RepositoryUpdated(true)
+                        }
+                    }),
+                })
+                .collect();
+            v1::watch_git_hub_changes_response::Payload::Event(v1::GitHubProjectionEvent {
+                binding_id: event.binding_id.to_string(),
+                revision: event.revision,
+                changes,
+                occurred_at: Some(timestamp(event.occurred_at)),
+            })
+        }
+        GitHubWatchEvent::ResetRequired(reset) => {
+            v1::watch_git_hub_changes_response::Payload::ResetRequired(v1::ResetRequired {
+                current_revision: reset.current_revision,
+                minimum_retained_revision: reset.minimum_retained_revision,
+                reason: reset_reason_to_string(reset.reason).to_owned(),
+            })
+        }
+        GitHubWatchEvent::Heartbeat {
+            revision, sent_at, ..
+        } => v1::watch_git_hub_changes_response::Payload::Heartbeat(v1::Heartbeat {
+            project_revision: revision,
+            sent_at: Some(timestamp(sent_at)),
+        }),
+    };
+    v1::WatchGitHubChangesResponse {
+        payload: Some(payload),
+    }
+}
+
+fn github_projection_event_from_proto(
+    event: v1::GitHubProjectionEvent,
+) -> Result<GitHubProjectionEvent, CoreError> {
+    let binding_id = Uuid::parse_str(&event.binding_id).map_err(|_| CoreError::Internal)?;
+    let occurred_at = event
+        .occurred_at
+        .and_then(|value| DateTime::from_timestamp(value.seconds, u32::try_from(value.nanos).ok()?))
+        .ok_or(CoreError::Internal)?;
+    let changes = event
+        .changes
+        .into_iter()
+        .filter_map(|change| match change.change {
+            Some(v1::git_hub_projection_change::Change::ObjectId(value)) => {
+                Some(GitHubProjectionChange::ObjectId(value))
+            }
+            Some(v1::git_hub_projection_change::Change::TombstonedExternalObjectId(value)) => {
+                Some(GitHubProjectionChange::TombstonedExternalObjectId(value))
+            }
+            Some(v1::git_hub_projection_change::Change::RepositoryUpdated(true)) => {
+                Some(GitHubProjectionChange::RepositoryUpdated)
+            }
+            Some(v1::git_hub_projection_change::Change::RepositoryUpdated(false)) | None => None,
+        })
+        .collect();
+    Ok(GitHubProjectionEvent {
+        binding_id,
+        revision: event.revision,
+        changes,
+        occurred_at,
+    })
+}
+
+fn github_core_error_to_api(error: CoreError) -> ApiError {
+    match error {
+        CoreError::InvalidArgument(message) => ApiError::InvalidArgument(message),
+        CoreError::Unauthenticated => ApiError::Unauthenticated,
+        CoreError::PermissionDenied => ApiError::PermissionDenied,
+        CoreError::NotFound(message) => ApiError::NotFound(message),
+        CoreError::Conflict {
+            current_revision,
+            entity_id,
+            current_entity_version,
+        } => ApiError::Conflict {
+            current_revision,
+            entity_id,
+            current_entity_version,
+        },
+        CoreError::ResetRequired {
+            current_revision,
+            minimum_retained_revision,
+            reason,
+        } => ApiError::ResetRequired {
+            current_revision,
+            minimum_retained_revision,
+            reason,
+        },
+        CoreError::AlreadyExists(message) => ApiError::AlreadyExists(message),
+        CoreError::FailedPrecondition(message) => ApiError::FailedPrecondition(message),
+        CoreError::ResourceExhausted(message) => ApiError::ResourceExhausted(message),
+        CoreError::Unavailable(message) => ApiError::Unavailable(message),
+        CoreError::Unsupported(message) => ApiError::Unsupported(message),
+        CoreError::DeadlineExceeded => ApiError::DeadlineExceeded,
+        CoreError::Cancelled => ApiError::Cancelled,
+        CoreError::Internal => ApiError::Internal,
+    }
+}
+
+fn github_core_error_to_status(error: CoreError) -> Status {
+    github_core_error_to_api(error).to_status()
+}
+
+fn github_api_error_to_core(error: ApiError) -> CoreError {
+    match error {
+        ApiError::InvalidArgument(message) => CoreError::InvalidArgument(message),
+        ApiError::Unauthenticated => CoreError::Unauthenticated,
+        ApiError::PermissionDenied => CoreError::PermissionDenied,
+        ApiError::NotFound(message) => CoreError::NotFound(message),
+        ApiError::Conflict {
+            current_revision,
+            entity_id,
+            current_entity_version,
+        } => CoreError::Conflict {
+            current_revision,
+            entity_id,
+            current_entity_version,
+        },
+        ApiError::ResetRequired {
+            current_revision,
+            minimum_retained_revision,
+            reason,
+        } => CoreError::ResetRequired {
+            current_revision,
+            minimum_retained_revision,
+            reason,
+        },
+        ApiError::AlreadyExists(message) => CoreError::AlreadyExists(message),
+        ApiError::ResourceExhausted(message) => CoreError::ResourceExhausted(message),
+        ApiError::FailedPrecondition(message) => CoreError::FailedPrecondition(message),
+        ApiError::Unavailable(message) => CoreError::Unavailable(message),
+        ApiError::Unsupported(message) => CoreError::Unsupported(message),
+        ApiError::DeadlineExceeded => CoreError::DeadlineExceeded,
+        ApiError::Cancelled => CoreError::Cancelled,
+        ApiError::Internal => CoreError::Internal,
+    }
+}
+
 fn fetch_error_to_api(error: GitHubFetchError) -> ApiError {
     match error.class {
         domain::integration::GitHubSyncErrorClass::Unauthorized
@@ -1656,6 +2162,19 @@ fn effective_freshness(
                 .unwrap_or_else(|_| chrono::Duration::minutes(10)),
         )
     })
+}
+
+fn github_capability_for_mutation(mutation: &GitHubMutation) -> GitHubCapability {
+    match mutation {
+        GitHubMutation::CreateIssue { .. } => GitHubCapability::IssueCreate,
+        GitHubMutation::CreateDiscussion { .. } => GitHubCapability::DiscussionCreate,
+        GitHubMutation::AddComment { .. } => GitHubCapability::CommentCreate,
+        GitHubMutation::SetLabels { .. } => GitHubCapability::IssueSetLabels,
+        GitHubMutation::SetAssignees { .. } => GitHubCapability::IssueSetAssignees,
+        GitHubMutation::SetMilestone { .. } => GitHubCapability::IssueSetMilestone,
+        GitHubMutation::SetState { .. } => GitHubCapability::IssueSetState,
+        GitHubMutation::CreatePullRequest { .. } => GitHubCapability::PullRequestCreate,
+    }
 }
 
 fn expected_source_version(mutation: &GitHubMutation) -> Option<String> {

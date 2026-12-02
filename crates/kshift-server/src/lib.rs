@@ -1,6 +1,9 @@
 pub mod auth;
 pub mod config;
 pub mod core_api;
+pub mod core_attachment_api;
+pub mod core_github_api;
+pub mod core_watch_api;
 pub mod db;
 pub mod github;
 pub mod migration;

@@ -1,10 +1,17 @@
 //! Shared protobuf contract and wire/domain conversions.
 
+mod attachment;
 mod capability;
 mod command_json;
 mod github_write;
+mod mcp_resource;
 mod plan_depth;
 
+pub use attachment::{
+    attachment_get_availability, validate_attachment_add, AttachmentAddRequest,
+    AttachmentAddResponse, AttachmentContractError, AttachmentGetAvailability, AttachmentMetadata,
+    ATTACHMENT_STORAGE_MAX_BYTES, MAX_ATTACHMENT_FILENAME_CHARS, MAX_ATTACHMENT_MEDIA_TYPE_BYTES,
+};
 pub use command_json::{
     change_event_value, command_outcome_value, parse_capability_command_json, parse_command_json,
     parse_task_update_json, ParsedCapabilityCommand, ParsedTaskUpdate,
@@ -19,6 +26,10 @@ pub use capability::{
 pub use github_write::{
     mutation_kind_to_proto, mutation_to_proto, operation_error_to_proto, operation_state_to_proto,
     operation_to_proto, parse_github_mutation,
+};
+pub use mcp_resource::{
+    fixed_mcp_resource, mcp_resource_bindings, template_mcp_resource, McpResourceBinding,
+    MCP_RESOURCE_BINDINGS,
 };
 pub use plan_depth::{
     parse_execute_plan_depth_command, plan_actor_role_from_proto, plan_actor_role_to_proto,
