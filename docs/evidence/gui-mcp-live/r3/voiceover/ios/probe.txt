@@ -1,5 +1,5 @@
-# iOS VoiceOver runtime probe
-date: 2026-12-02T12:13:40+08:00
+# iOS VoiceOver runtime probe summary
+date: 2026-12-02T13:48:31+08:00
 device: iPhone 18 Pro
 udid: 062A2669-EC77-4241-9DE9-B2A7667AC126
 runtime: iOS 27.0 (24A434)
@@ -28,9 +28,16 @@ host: macOS 27.0.1, Xcode 27.2
   "VoiceOverCaptionPanelEnabled" => true
   "VoiceOverHasActiveUserBrailleDisplay" => false
 
+## Run times (+08:00)
+
+| Run | Started | Finished | Passed | Failed | Total |
+| --- | --- | --- | ---: | ---: | ---: |
+| Demo fixture | 2026-12-02T13:46:50 | 2026-12-02T13:47:37 | 1 | 0 | 1 |
+| R3 live fixture | 2026-12-02T13:47:40 | 2026-12-02T13:48:31 | 1 | 0 | 1 |
+
 ## XCUITest results
-KshiftVoiceOverProbeUITests/testVoiceOverCaptions: PASS
-KshiftVoiceOverProbeUITests/testVoiceOverPredictionAndFactCaptions: PASS
+KshiftVoiceOverProbeUITests/testVoiceOverCaptions: PASS (1 passed / 0 failed / 0 skipped)
+KshiftVoiceOverProbeUITests/testVoiceOverPredictionAndFactCaptions: PASS (1 passed / 0 failed / 0 skipped)
 
 Board caption: Kshift Dev, Launch Room, 已加载
 Factual demo caption: 实现跨日甘特行, 11-30 至 12-03, 原计划 11-30 至 12-01, 延期 2 天, 1…

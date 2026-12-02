@@ -1,6 +1,7 @@
 import XCTest
 
 final class KshiftVoiceOverProbeUITests: XCTestCase {
+    @MainActor
     private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
@@ -8,6 +9,7 @@ final class KshiftVoiceOverProbeUITests: XCTestCase {
         add(shot)
     }
 
+    @MainActor
     private func activate(_ element: XCUIElement) {
         element.tap(); sleep(1); element.doubleTap()
     }

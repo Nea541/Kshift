@@ -1,0 +1,6 @@
+VoiceOver caption probe: PASS
+Simulator: 062A2669-EC77-4241-9DE9-B2A7667AC126
+Demo: 1 passed / 0 failed; board and factual caption attachments verified
+Live R3: 1 passed / 0 failed; predicted and factual caption attachments verified
+VoiceOverTouchEnabled=1; VOTIsRunningKey=1; VoiceOverCaptionPanelEnabled=true
+Output: /tmp/kshift-192-voiceover-script-final-1796190405
