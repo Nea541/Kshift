@@ -269,6 +269,23 @@ impl StubServer {
         })
     }
 
+    // The independent edit commits before the UI tries to save its old draft.
+    fn commit_remote(&self, changes: &[(&str, &str)]) {
+        let mut guard = self.state.lock().unwrap();
+        let snapshot = &mut guard.0;
+        for &(field, value) in changes {
+            snapshot["tasks"][0][field] = json!(value);
+        }
+        Self::advance_versions(snapshot);
+    }
+
+    fn advance_versions(snapshot: &mut Value) {
+        let revision = &mut snapshot["project"]["current_revision"];
+        *revision = json!(revision.as_u64().unwrap() + 1);
+        let version = &mut snapshot["tasks"][0]["version"];
+        *version = json!(version.as_u64().unwrap() + 1);
+    }
+
     fn load(self: &Arc<Self>) -> LoadedSnapshot {
         let mut loaded = fixture(&self.snapshot_json("").unwrap());
         loaded.server = Some(ServerSession {
@@ -289,28 +306,24 @@ impl PlannerClient for StubServer {
         let mut guard = self.state.lock().unwrap();
         let (snapshot, requests) = &mut *guard;
         requests.push(request.clone());
-        if requests.len() == 1 {
-            snapshot["project"]["current_revision"] = json!(13);
-            snapshot["tasks"][0]["version"] = json!(4);
-            snapshot["tasks"][0]["title"] = json!("Remote edit");
+        let rev = snapshot["project"]["current_revision"].as_u64().unwrap();
+        let version = snapshot["tasks"][0]["version"].as_u64().unwrap();
+        let fields = &request["command"]["value"];
+        assert_eq!(fields["task_id"], FIRST);
+        if request["expected_project_revision"] != rev
+            || fields["expected_entity_version"] != version
+        {
             return Err(
-                json!({"code": "conflict", "current_revision": 13, "entity_version": 4})
+                json!({"code": "conflict", "current_revision": rev, "entity_version": version})
                     .to_string(),
             );
         }
-        let rev = snapshot["project"]["current_revision"].as_u64().unwrap();
-        let version = snapshot["tasks"][0]["version"].as_u64().unwrap();
-        assert_eq!(request["expected_project_revision"], rev);
-        let fields = &request["command"]["value"];
-        assert_eq!(fields["task_id"], FIRST);
-        assert_eq!(fields["expected_entity_version"], version);
         for (key, value) in fields.as_object().unwrap() {
             if !matches!(key.as_str(), "expected_entity_version" | "task_id") {
                 snapshot["tasks"][0][key] = value.clone();
             }
         }
-        snapshot["project"]["current_revision"] = json!(rev + 1);
-        snapshot["tasks"][0]["version"] = json!(version + 1);
+        Self::advance_versions(snapshot);
         Ok(json!({"revision": rev + 1, "command_id": request["command_id"]}).to_string())
     }
 }
@@ -575,38 +588,148 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
         }
     }
     cx.simulate_keystrokes("end x");
+    server.commit_remote(&[("description_markdown", "New remote description")]);
     click(cx, "editor-save");
-    let draft = cx.read(|cx| {
+    cx.read(|cx| {
         let editor = planner.read(cx).editor.as_ref().unwrap();
         assert!(matches!(editor.status, EditorStatus::Conflict(_)));
         assert_eq!(editor.draft.title, "Ship briefx");
+        assert_eq!(
+            editor.draft.description_markdown,
+            "Publish the launch brief."
+        );
         assert!(!editor.can_save());
-        editor.draft.clone()
     });
     click(cx, "editor-refresh");
     cx.read(|cx| {
         let editor = planner.read(cx).editor.as_ref().unwrap();
         assert!(matches!(editor.status, EditorStatus::ReadyAfterRefresh(_)));
         assert_eq!(editor.expected_project_revision, 13);
-        assert_eq!(
-            editor.draft,
-            TaskDraft {
-                expected_entity_version: 4,
-                ..draft
-            }
-        );
+        assert_eq!(editor.draft.expected_entity_version, 4);
+        assert_eq!(editor.draft.title, "Ship briefx");
+        assert_eq!(editor.draft.description_markdown, "New remote description");
     });
     click(cx, "editor-save");
     cx.read(|cx| {
         let planner = planner.read(cx);
         assert!(planner.editor.is_none());
         assert_eq!(planner.tasks[0].title, "Ship briefx");
+        assert_eq!(
+            planner.tasks[0].description_markdown,
+            "New remote description"
+        );
+        assert_eq!(planner.tasks[0].version, 5);
         assert_eq!(planner.current_revision, 14);
     });
     let state = server.state.lock().unwrap();
     assert_eq!(state.1.len(), 2);
     assert_ne!(state.1[0]["command_id"], state.1[1]["command_id"]);
-    assert_eq!(state.1[1]["command"]["value"]["title"], "Ship briefx");
+    for (request, rev, version) in [(&state.1[0], 12, 3), (&state.1[1], 13, 4)] {
+        assert_eq!(request["expected_project_revision"], rev);
+        assert_eq!(
+            request["command"]["value"],
+            json!({"task_id": FIRST, "expected_entity_version": version, "title": "Ship briefx"})
+        );
+    }
+}
+
+#[gpui::test]
+fn description_retry_keeps_server_title_across_two_refreshes(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    click(cx, "表格");
+    click(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000001");
+    cx.simulate_keystrokes("tab end x tab tab");
+    // Keep title focused so the shorter multibyte replacement also tests
+    // the caret while the description remains dirty.
+    for (title, revision, version) in [("Remote title one", 13, 4), ("远程", 14, 5)] {
+        server.commit_remote(&[("title", title)]);
+        click(cx, "editor-save");
+        click(cx, "editor-refresh");
+        cx.read(|cx| {
+            let editor = planner.read(cx).editor.as_ref().unwrap();
+            assert!(editor.can_save());
+            assert_eq!(editor.expected_project_revision, revision);
+            assert_eq!(editor.draft.expected_entity_version, version);
+            assert_eq!(editor.draft.title, title);
+            assert_eq!(editor.cursor, title.len());
+            assert_eq!(
+                editor.draft.description_markdown,
+                "Publish the launch brief.x"
+            );
+        });
+    }
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        assert!(planner.editor.is_none());
+        assert_eq!(planner.tasks[0].title, "远程");
+        assert_eq!(
+            planner.tasks[0].description_markdown,
+            "Publish the launch brief.x"
+        );
+        assert_eq!(planner.tasks[0].version, 6);
+        assert_eq!(planner.current_revision, 15);
+    });
+    let state = server.state.lock().unwrap();
+    assert_eq!(state.1.len(), 3);
+    assert_eq!(state.1[2]["expected_project_revision"], 14);
+    assert_eq!(
+        state.1[2]["command"]["value"],
+        json!({
+            "task_id": FIRST, "expected_entity_version": 5, "description_markdown": "Publish the launch brief.x"
+        })
+    );
+}
+
+#[gpui::test]
+fn divergent_title_and_description_keep_drafts_and_block_click_and_keyboard_retry(
+    cx: &mut TestAppContext,
+) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    click(cx, "表格");
+    click(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000001");
+    cx.simulate_keystrokes("end x tab end y");
+    server.commit_remote(&[
+        ("title", "Remote title"),
+        ("description_markdown", "Remote description"),
+    ]);
+    click(cx, "editor-save");
+    click(cx, "editor-refresh");
+    assert!(cx.debug_bounds("editor-overlapping-edits").is_some());
+    cx.read(|cx| {
+        let planner = planner.read(cx);
+        let editor = planner.editor.as_ref().unwrap();
+        assert_eq!(
+            editor.status,
+            EditorStatus::OverlappingEdits(vec![DraftField::Title, DraftField::Description])
+        );
+        assert!(!editor.can_save());
+        assert_eq!(editor.expected_project_revision, 12);
+        assert_eq!(editor.draft.expected_entity_version, 3);
+        assert_eq!(editor.draft.title, "Ship briefx");
+        assert_eq!(
+            editor.draft.description_markdown,
+            "Publish the launch brief.y"
+        );
+        assert_eq!(planner.current_revision, 13);
+        assert_eq!(planner.tasks[0].version, 4);
+    });
+    click(cx, "editor-save");
+    cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+        "cmd-s"
+    } else {
+        "ctrl-s"
+    });
+    cx.run_until_parked();
+    let state = server.state.lock().unwrap();
+    assert_eq!(state.1.len(), 1);
+    assert_eq!(state.0["tasks"][0]["title"], "Remote title");
+    assert_eq!(
+        state.0["tasks"][0]["description_markdown"],
+        "Remote description"
+    );
 }
 
 fn drag(cx: &mut VisualTestContext, from: &'static str, to: &'static str) {
@@ -641,6 +764,7 @@ fn board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields(
         Some(Mode::Board),
         None,
     );
+    server.commit_remote(&[("title", "Remote edit")]);
     drag(
         cx,
         "board-11111111-1111-4111-8111-111111111111-aaaaaaaa-0000-4000-8000-000000000001",

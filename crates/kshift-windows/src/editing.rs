@@ -56,6 +56,23 @@ pub struct TaskDraft {
     pub planned_on: String,
 }
 
+/// Editable fields that can be reported as concurrent conflicts.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum DraftField {
+    /// Task title.
+    Title,
+    /// Markdown description.
+    Description,
+    /// Task status.
+    Status,
+    /// Task priority.
+    Priority,
+    /// Assigned members.
+    Assignees,
+    /// Planned natural date.
+    PlannedOn,
+}
+
 impl TaskDraft {
     /// Build a draft from the current task projection.
     pub fn from_task(task: &Task) -> Self {
@@ -102,48 +119,87 @@ impl TaskDraft {
         }
     }
 
-    /// Project one typed `update_task` command.
-    ///
-    /// Only fields rendered by the Windows editor are set. Optional fields such
-    /// as `starts_on`, `due_on`, `tags`, parent and dependencies stay omitted,
-    /// which maps to `Maybe::Unset` in `kshift-ffi`. That prevents an edit from
-    /// clearing data the Windows editor does not display.
+    /// Rebase the draft against a snapshot of the same task. Compare each
+    /// committed edit with the baseline it was made against, not with the new
+    /// snapshot. Adopt untouched values and preserve edits, even on conflict.
+    /// Only grant the latest task version if there are no divergent edits.
+    pub fn rebase(&mut self, baseline: &Self, latest: &Self) -> Vec<DraftField> {
+        let mut conflicts = Vec::new();
+        macro_rules! merge {
+            ($field:ident, $kind:ident) => {
+                if self.$field == baseline.$field {
+                    self.$field.clone_from(&latest.$field);
+                } else if latest.$field != baseline.$field && self.$field != latest.$field {
+                    conflicts.push(DraftField::$kind);
+                }
+            };
+        }
+        merge!(title, Title);
+        merge!(description_markdown, Description);
+        merge!(status, Status);
+        merge!(priority, Priority);
+        merge!(assignee_ids, Assignees);
+        merge!(planned_on, PlannedOn);
+        if conflicts.is_empty() {
+            self.expected_entity_version = latest.expected_entity_version;
+        }
+        conflicts
+    }
+
+    /// Project one typed `update_task` command with only the dirty fields.
+    /// FFI maps omitted fields to `Maybe::Unset`, so a stale untouched value
+    /// cannot be written even when the command uses refreshed versions.
     pub fn update_command_json(
         &self,
+        baseline: &Self,
         project_id: &str,
         expected_project_revision: u64,
         client_id: &str,
         command_id: &str,
     ) -> Result<String, String> {
+        let mut fields = json!({});
+        macro_rules! patch {
+            ($field:ident, $value:expr) => {
+                if self.$field != baseline.$field {
+                    fields[stringify!($field)] = json!($value);
+                }
+            };
+        }
+        patch!(title, self.title);
+        patch!(description_markdown, self.description_markdown);
+        patch!(status, status_name(self.status));
+        patch!(priority, priority_name(self.priority));
+        patch!(assignee_ids, self.assignee_ids);
+        patch!(planned_on, self.planned_on);
         self.command_json(
             project_id,
             expected_project_revision,
             client_id,
             command_id,
-            json!({
-                "title": self.title,
-                "description_markdown": self.description_markdown,
-                "status": status_name(self.status),
-                "priority": priority_name(self.priority),
-                "planned_on": self.planned_on
-            }),
+            fields,
         )
     }
 
     /// Reassign without resubmitting any unrelated fields from a stale snapshot.
     pub fn reassignment_command_json(
         &self,
+        baseline: &Self,
         project_id: &str,
         expected_project_revision: u64,
         client_id: &str,
         command_id: &str,
     ) -> Result<String, String> {
+        let fields = if self.assignee_ids == baseline.assignee_ids {
+            json!({})
+        } else {
+            json!({"assignee_ids": self.assignee_ids})
+        };
         self.command_json(
             project_id,
             expected_project_revision,
             client_id,
             command_id,
-            json!({}),
+            fields,
         )
     }
 
@@ -157,7 +213,6 @@ impl TaskDraft {
     ) -> Result<String, String> {
         fields["task_id"] = json!(self.task_id);
         fields["expected_entity_version"] = json!(self.expected_entity_version);
-        fields["assignee_ids"] = json!(self.assignee_ids);
         let payload = json!({
             "client_id": client_id,
             "command_id": command_id,
@@ -403,7 +458,8 @@ mod tests {
 
     #[test]
     fn command_payload_sets_only_editor_fields() {
-        let mut draft = TaskDraft::from_task(&task());
+        let baseline = TaskDraft::from_task(&task());
+        let mut draft = baseline.clone();
         draft.title = "Updated title".to_owned();
         draft.description_markdown = "Updated body".to_owned();
         draft.status = Status::Blocked;
@@ -411,6 +467,7 @@ mod tests {
         draft.planned_on = "2026-11-24".to_owned();
         let json = draft
             .update_command_json(
+                &baseline,
                 "9f1c2d3e-0000-4000-8000-000000000001",
                 12,
                 "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
@@ -427,11 +484,98 @@ mod tests {
         assert_eq!(update["status"], "blocked");
         assert_eq!(update["priority"], "high");
         assert_eq!(update["planned_on"], "2026-11-24");
+        assert!(update.get("assignee_ids").is_none());
         assert!(update.get("starts_on").is_none());
         assert!(update.get("due_on").is_none());
         assert!(update.get("tags").is_none());
         assert!(update.get("parent_task_id").is_none());
         assert!(update.get("dependency_task_ids").is_none());
+    }
+
+    fn update_fields(draft: &TaskDraft, baseline: &TaskDraft) -> Value {
+        let command = draft
+            .update_command_json(baseline, "project", 8, "client", "command")
+            .unwrap();
+        let value: Value = serde_json::from_str(&command).unwrap();
+        assert_eq!(value["expected_project_revision"], 8);
+        value["command"]["value"].clone()
+    }
+
+    #[test]
+    fn rebase_and_retry_project_only_the_title_or_description_edit() {
+        let baseline = TaskDraft::from_task(&task());
+        for dirty in [TextField::Title, TextField::Description] {
+            let mut draft = baseline.clone();
+            let mut latest = baseline.clone();
+            latest.expected_entity_version = 4;
+            *draft.text_field_mut(dirty) = match dirty {
+                TextField::Title => "My title".to_owned(),
+                TextField::Description => String::new(), // An explicit clear is dirty.
+                TextField::PlannedOn => unreachable!(),
+            };
+            let clean = if dirty == TextField::Title {
+                TextField::Description
+            } else {
+                TextField::Title
+            };
+            assert_eq!(draft.text_field(clean), baseline.text_field(clean));
+            *latest.text_field_mut(clean) = "New server value".to_owned();
+            latest.status = Status::Done;
+            latest.priority = Priority::High;
+            latest.assignee_ids.clear();
+            latest.planned_on = "2026-11-25".to_owned();
+            let local = draft.text_field(dirty).to_owned();
+
+            assert!(draft.rebase(&baseline, &latest).is_empty());
+            assert_eq!(draft.text_field(clean), "New server value");
+            assert_eq!(draft.text_field(dirty), local);
+            assert_eq!(draft.status, latest.status);
+            assert_eq!(draft.priority, latest.priority);
+            assert_eq!(draft.assignee_ids, latest.assignee_ids);
+            assert_eq!(draft.planned_on, latest.planned_on);
+            let mut expected = json!({"task_id": latest.task_id, "expected_entity_version": 4});
+            let field = if dirty == TextField::Title {
+                "title"
+            } else {
+                "description_markdown"
+            };
+            expected[field] = json!(local);
+            assert_eq!(update_fields(&draft, &latest), expected);
+        }
+    }
+
+    #[test]
+    fn rebase_reports_both_divergent_fields_against_the_old_baseline() {
+        let baseline = TaskDraft::from_task(&task());
+        let mut draft = baseline.clone();
+        draft.title = "My title".to_owned();
+        draft.description_markdown = "My description".to_owned();
+        let mut latest = baseline.clone();
+        latest.title = "Server title".to_owned();
+        latest.description_markdown = "Server description".to_owned();
+        latest.status = Status::Done;
+        latest.expected_entity_version = 4;
+
+        assert_eq!(
+            draft.rebase(&baseline, &latest),
+            [DraftField::Title, DraftField::Description]
+        );
+        assert_eq!(draft.title, "My title");
+        assert_eq!(draft.description_markdown, "My description");
+        assert_eq!(draft.status, Status::Done);
+        assert_eq!(draft.expected_entity_version, 3);
+    }
+
+    #[test]
+    fn rebase_converges_when_local_and_remote_make_the_same_edit() {
+        let baseline = TaskDraft::from_task(&task());
+        let mut draft = baseline.clone();
+        draft.title = "Agreed title".to_owned();
+        let mut latest = draft.clone();
+        latest.expected_entity_version = 4;
+
+        assert!(draft.rebase(&baseline, &latest).is_empty());
+        assert_eq!(draft, latest);
     }
 
     #[test]
