@@ -77,6 +77,22 @@ jobs:
             -d capabilities/ui-exceptions.v1.json
           python3 scripts/test_check_ui_capability_boundaries.py
           ./scripts/check-platform-boundaries.sh
+          npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+            ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+            -s schemas/platform-capabilities.schema.json \
+            -d capabilities/platform-capabilities.v1.json
+          npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+            ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+            -s schemas/adapter-utilities.schema.json \
+            -d capabilities/adapter-utilities.v1.json
+          npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+            ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+            -s schemas/reverse-coverage.schema.json \
+            -d capabilities/reverse-coverage.v1.json
+          python3 scripts/test_check_platform_capabilities.py -v
+          python3 scripts/check_platform_capabilities.py
+          python3 scripts/test_check_reverse_coverage.py
+          python3 scripts/check_reverse_coverage.py
       - name: Check pinned Rust toolchain selection
         run: |
           python3 scripts/test_rust_toolchain.py

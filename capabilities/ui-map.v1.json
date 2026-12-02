@@ -922,6 +922,26 @@
         "currentTask.history",
         "task-history-button"
       ]
+    },
+    {
+      "id": "swiftui.work_item.search",
+      "platform": "shared-swiftui",
+      "capability": "work_item.search",
+      "surface": "Shared Work List combined Kshift and GitHub projection",
+      "source": "Sources/KshiftUI/WorkList/AppModel+WorkList.swift",
+      "markers": [
+        "workItemProjection"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func workItemProjection"
+        },
+        {
+          "source": "crates/kshift-core/src/work_list.rs",
+          "marker": "WORK_ITEM_SEARCH_CAPABILITY_ID"
+        }
+      ]
     }
   ]
 }

@@ -4,10 +4,194 @@
   "updated": "2026-12-02",
   "capabilities": [
     {
+      "id": "attachment.add",
+      "since": 1,
+      "summary": "Add one attachment to an authoritative task through the attachment Core port",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "expected_project_revision",
+          "task_id",
+          "expected_task_version",
+          "filename",
+          "media_type",
+          "sha256",
+          "content"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_task_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "media_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "content": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "maxLength": 13981016
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "attachment",
+          "project_revision",
+          "task_version"
+        ],
+        "properties": {
+          "attachment": {
+            "type": "object",
+            "required": [
+              "attachment_id",
+              "project_id",
+              "task_id",
+              "filename",
+              "media_type",
+              "sha256",
+              "byte_size"
+            ],
+            "properties": {
+              "attachment_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "task_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "filename": {
+                "type": "string"
+              },
+              "media_type": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "byte_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760
+              }
+            },
+            "additionalProperties": false
+          },
+          "project_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "conflict": "refresh_snapshot",
+        "unsupported": "enable_attachment_persistence",
+        "resource_exhausted": "reduce_attachment",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "not_applicable",
+        "core": "planned",
+        "client": "not_applicable",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": null
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "add_attachment"
+        },
+        "client": {
+          "method": null
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
       "id": "event.watch",
       "since": 1,
       "summary": "Watch ordered project change events and recover from revision gaps",
-      "status": "known_gap",
+      "status": "active",
       "effect": "read",
       "auth": "project_viewer",
       "input_schema": {
@@ -167,14 +351,9 @@
         "reset_required": "refetch_snapshot",
         "unavailable": "retry"
       },
-      "known_gap": {
-        "owner": "@wyz541",
-        "reason": "WatchProjectChanges bypasses the CoreApi trait",
-        "review_by": "2027-03-01"
-      },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -187,8 +366,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null,
-          "known_gap": true
+          "method": "watch"
         },
         "client": {
           "method": "watch_project"
@@ -287,7 +465,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -300,7 +478,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "get_github_authorization_status"
@@ -310,6 +488,141 @@
         },
         "mcp_tool": null,
         "cli_dispatch": null
+      }
+    },
+    {
+      "id": "github.authorization.register",
+      "since": 1,
+      "summary": "Register one user GitHub authorization after server-side OAuth",
+      "status": "active",
+      "effect": "write",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "connection_id",
+          "github_user_id",
+          "login",
+          "access_secret_ref",
+          "refresh_secret_ref",
+          "access_expires_at",
+          "granted_permissions_json"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "github_user_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "login": {
+            "type": "string",
+            "minLength": 1
+          },
+          "access_secret_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "refresh_secret_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "access_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "granted_permissions_json": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "github_user_id",
+          "login",
+          "state",
+          "checked_at"
+        ],
+        "properties": {
+          "github_user_id": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "failed_precondition": "refresh_connection",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "RegisterGitHubUserAuthorization"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "authorize"
+        },
+        "client": {
+          "method": "register_github_user_authorization"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "connection_id/github_user_id",
+        "replay_guard": "server_authorization_reference"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
       }
     },
     {
@@ -377,7 +690,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -390,7 +703,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "list_github_bindings"
@@ -572,7 +885,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -585,7 +898,7 @@
         },
         "command_variant": "add_comment",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -599,6 +912,155 @@
       "idempotency": {
         "key": "client_id+command_id",
         "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "github.connection.configure",
+      "since": 1,
+      "summary": "Configure one server-side GitHub App connection by secret references",
+      "status": "active",
+      "effect": "write",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "host",
+          "web_base",
+          "rest_base",
+          "graphql_url",
+          "app_id",
+          "installation_id",
+          "app_private_key_ref",
+          "client_secret_ref",
+          "provider_version",
+          "capability_profile",
+          "client_id"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "host": {
+            "type": "string",
+            "minLength": 1
+          },
+          "web_base": {
+            "type": "string",
+            "format": "uri"
+          },
+          "rest_base": {
+            "type": "string",
+            "format": "uri"
+          },
+          "graphql_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "app_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "installation_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "app_private_key_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "client_secret_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "webhook_secret_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capability_profile": {
+            "type": "string",
+            "minLength": 1
+          },
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "connection"
+        ],
+        "properties": {
+          "connection": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "failed_precondition": "refresh_connection",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ConfigureGitHubConnection"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "authorize"
+        },
+        "client": {
+          "method": "configure_github_connection"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "connection_id",
+        "replay_guard": "server_unique_connection"
       },
       "confirmation": {
         "cli": "not_applicable"
@@ -654,7 +1116,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -667,7 +1129,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "list_github_connections"
@@ -849,7 +1311,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -862,7 +1324,7 @@
         },
         "command_variant": "create_discussion",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1051,7 +1513,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1064,7 +1526,7 @@
         },
         "command_variant": "create_issue",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1253,7 +1715,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1266,7 +1728,7 @@
         },
         "command_variant": "set_assignees",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1455,7 +1917,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1468,7 +1930,7 @@
         },
         "command_variant": "set_labels",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1657,7 +2119,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1670,7 +2132,7 @@
         },
         "command_variant": "set_milestone",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1859,7 +2321,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1872,7 +2334,7 @@
         },
         "command_variant": "set_state",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -1964,7 +2426,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -1977,7 +2439,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "list_github_objects"
@@ -2136,7 +2598,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -2149,7 +2611,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "abandon_github_operation"
@@ -2311,7 +2773,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -2324,7 +2786,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "get_github_operation"
@@ -2486,7 +2948,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -2499,7 +2961,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "list_github_operations"
@@ -2654,7 +3116,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -2667,7 +3129,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "reconcile_github_operation"
@@ -2829,7 +3291,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -2842,7 +3304,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "retry_github_operation"
@@ -3031,7 +3493,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3044,7 +3506,7 @@
         },
         "command_variant": "create_pull_request",
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "submit_github_mutation"
@@ -3135,7 +3597,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3148,7 +3610,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "list_github_repositories"
@@ -3158,6 +3620,102 @@
         },
         "mcp_tool": null,
         "cli_dispatch": null
+      }
+    },
+    {
+      "id": "github.repository.bind",
+      "since": 1,
+      "summary": "Bind one GitHub repository to an existing project",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "connection_id",
+          "repository_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repository_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "binding"
+        ],
+        "properties": {
+          "binding": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "failed_precondition": "refresh_connection",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "BindGitHubRepository"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "authorize"
+        },
+        "client": {
+          "method": "bind_github_repository"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "project_id/connection_id/repository_id",
+        "replay_guard": "stable_repository_binding"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
       }
     },
     {
@@ -3252,7 +3810,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3265,7 +3823,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "import_github_repository"
@@ -3375,7 +3933,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3388,7 +3946,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "get_github_source_document"
@@ -3474,7 +4032,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3487,7 +4045,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "trigger_github_reconcile"
@@ -3632,7 +4190,7 @@
       },
       "exposure": {
         "grpc": "active",
-        "core": "forbidden",
+        "core": "active",
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
@@ -3645,7 +4203,7 @@
         },
         "command_variant": null,
         "core_api": {
-          "method": null
+          "method": "authorize"
         },
         "client": {
           "method": "get_github_sync_status"
@@ -3653,6 +4211,99 @@
         "ffi_symbol": {
           "symbol": "kshift_client_get_github_sync_status"
         },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "github.watch",
+      "since": 1,
+      "summary": "Watch ordered GitHub projection changes and reset boundaries",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "binding_id",
+          "since_revision"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "binding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "since_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "value": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "input_and_output",
+        "entity": "none"
+      },
+      "recovery": {
+        "reset_required": "refetch_snapshot",
+        "unavailable": "retry",
+        "cancelled": "stop",
+        "deadline_exceeded": "retry_with_new_deadline"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "WatchGitHubChanges"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "watch"
+        },
+        "client": {
+          "method": "watch_github_changes"
+        },
+        "ffi_symbol": null,
         "mcp_tool": null,
         "cli_dispatch": null
       }
@@ -6902,6 +7553,121 @@
             "additionalProperties": false
           }
         }
+      }
+    },
+    {
+      "id": "work_item.search",
+      "since": 1,
+      "summary": "Search the combined Kshift task and authorized GitHub work-item projection",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "capability_id",
+          "project_id",
+          "revision",
+          "items",
+          "total_matches",
+          "truncated"
+        ],
+        "properties": {
+          "capability_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "total_matches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "not_applicable",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": null
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot"
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "work_item_search"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
       }
     }
   ]

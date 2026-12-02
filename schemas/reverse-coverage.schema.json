@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/reverse-coverage.schema.json",
+  "title": "Kshift reverse coverage manifest",
+  "type": "object",
+  "required": ["schema_version", "updated", "owner", "command_aliases", "mcp_forbidden_tools"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "updated": {"type": "string", "format": "date"},
+    "owner": {"type": "string", "minLength": 1},
+    "command_aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+      }
+    },
+    "mcp_forbidden_tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+      }
+    }
+  },
+  "additionalProperties": false
+}

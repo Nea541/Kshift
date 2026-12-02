@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-02",
+  "owner": "@wyz541",
+  "command_aliases": {
+    "plan.create_task": "task.create",
+    "plan.update_task": "task.update",
+    "plan.delete_task": "task.delete",
+    "plan.set_parent": "task.update",
+    "plan.replace_dependencies": "task.update",
+    "plan.set_task_status": "plan.task.set_status",
+    "plan.reschedule_task": "plan.task.reschedule",
+    "plan.attach_file": "attachment.add",
+    "plan.rollback": "plan.rollback"
+  },
+  "mcp_forbidden_tools": {
+    "create_project": "project.create"
+  }
+}

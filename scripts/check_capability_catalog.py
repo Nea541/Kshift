@@ -19,7 +19,12 @@ MIGRATION_PATH = ROOT / "capabilities" / "migration.v1.json"
 UI_EXCEPTIONS_PATH = ROOT / "capabilities" / "ui-exceptions.v1.json"
 FIXTURE_MANIFEST_PATH = ROOT / "capabilities" / "fixtures" / "manifest.v1.json"
 PROTO_ROOT = ROOT / "proto"
-CORE_API_PATH = ROOT / "crates" / "kshift-server" / "src" / "core_api.rs"
+CORE_API_PATHS = (
+    ROOT / "crates" / "kshift-server" / "src" / "core_api.rs",
+    ROOT / "crates" / "kshift-server" / "src" / "core_watch_api.rs",
+    ROOT / "crates" / "kshift-server" / "src" / "core_github_api.rs",
+    ROOT / "crates" / "kshift-server" / "src" / "core_attachment_api.rs",
+)
 FFI_ROOT = ROOT / "crates" / "kshift-ffi" / "src"
 FFI_HEADER = ROOT / "include" / "kshift_ffi.h"
 MCP_PROTOCOL_PATH = ROOT / "crates" / "kshift-mcp" / "src" / "protocol.rs"
@@ -113,16 +118,14 @@ def proto_bindings(
     return rpc_names, rpc_variants
 
 
-def core_api_methods(path: Path = CORE_API_PATH) -> set[str]:
-    source = path.read_text()
-    marker = "pub trait CoreApi:"
-    start = source.find(marker)
-    if start < 0:
-        raise ValidationError("CoreApi trait not found")
-    end = source.find("\n}", start)
-    if end < 0:
-        raise ValidationError("CoreApi trait body is unterminated")
-    return set(re.findall(r"\basync\s+fn\s+(\w+)\s*\(", source[start:end]))
+def core_api_methods(path: Path | None = None) -> set[str]:
+    paths = (path,) if path is not None else CORE_API_PATHS
+    methods: set[str] = set()
+    for source_path in paths:
+        source = source_path.read_text()
+        methods.update(re.findall(r"\basync\s+fn\s+(\w+)\s*\(", source))
+    _require(bool(methods), "no shell-neutral Core API methods found")
+    return methods
 
 
 def ffi_exports(root: Path = FFI_ROOT) -> set[str]:

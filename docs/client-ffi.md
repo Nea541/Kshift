@@ -95,6 +95,10 @@ R3 command 使用 `request_id`、`project_id`、`expected_revision` 和 tagged c
 
 R3 snapshot JSON 不包含 protobuf 或数据库类型。Swift 将 JSON 投影映射为 `KshiftPlanDepthSnapshot`。
 
+## Header
+
+仓库只保留 `include/kshift_ffi.h` 这一份 C ABI header。`crates/kshift-ffi/include/kshift_ffi.h` 旧副本已删除；business export 与 local utility 的分类由 reverse coverage gate 校验。
+
 ## C ABI 内存
 
 | 对象 | Owner | 释放方式 |

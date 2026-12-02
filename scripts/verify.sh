@@ -28,6 +28,7 @@ if ! rg -q 'glassEffect\(\.regular' Sources/KshiftCore Sources/KshiftUI; then
   exit 1
 fi
 
+python3 scripts/check_reverse_coverage.py
 xcodegen generate
 ./scripts/check-platform-boundaries.sh
 

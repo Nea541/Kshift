@@ -46,6 +46,7 @@
 | PR capability evidence | `python3 scripts/check_pr_capability_evidence.py --body-file <pr-body.md>` | 待运行 |
 | Cross-adapter tests | `<命令>` | 待运行 |
 | CLI success path | `<命令与 exit code>` | 不适用或待运行 |
+| Reverse coverage | `python3 scripts/check_reverse_coverage.py` | 待运行 |
 
 ## 用户可见文档影响
 

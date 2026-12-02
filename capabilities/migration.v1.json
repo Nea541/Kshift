@@ -4,319 +4,735 @@
   "owner": "@wyz541",
   "items": [
     {
-      "capability": "event.watch",
-      "state": "known_gap",
-      "next_step": "Route WatchProjectChanges through a shell-neutral Core API read boundary while preserving snapshot reset and reconnect semantics.",
+      "capability": "attachment.add",
+      "state": "active",
+      "next_step": "Core contract is defined; persistence remains an explicit planned target.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "core:add_attachment"
+      ]
+    },
+    {
+      "capability": "event.watch",
+      "state": "active",
+      "next_step": "Watch paths now use CoreWatchApi; keep reset, reconnect, backpressure and cancellation covered.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:watch_project",
+        "core:watch",
+        "ffi:kshift_client_watch_project",
+        "grpc:WatchProjectChanges"
+      ]
     },
     {
       "capability": "github.authorization.get",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_github_authorization_status",
+        "core:authorize",
+        "ffi:kshift_client_get_github_authorization_status",
+        "grpc:GetGitHubAuthorizationStatus",
+        "ui:swiftui.github.authorization.get"
+      ]
+    },
+    {
+      "capability": "github.authorization.register",
+      "state": "active",
+      "next_step": "GitHub user authorization registration has a shell-neutral Core authorization path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:register_github_user_authorization",
+        "core:authorize",
+        "grpc:RegisterGitHubUserAuthorization"
+      ]
     },
     {
       "capability": "github.bindings.list",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_github_bindings",
+        "core:authorize",
+        "ffi:kshift_client_list_github_bindings",
+        "grpc:ListGitHubBindings",
+        "ui:swiftui.github.bindings.list"
+      ]
     },
     {
       "capability": "github.comment.create",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:add_comment",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.comment.create"
+      ]
+    },
+    {
+      "capability": "github.connection.configure",
+      "state": "active",
+      "next_step": "GitHub connection configuration has a shell-neutral Core authorization path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:configure_github_connection",
+        "core:authorize",
+        "grpc:ConfigureGitHubConnection"
+      ]
     },
     {
       "capability": "github.connections.list",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_github_connections",
+        "core:authorize",
+        "ffi:kshift_client_list_github_connections",
+        "grpc:ListGitHubConnections",
+        "ui:swiftui.github.connections.list"
+      ]
     },
     {
       "capability": "github.discussion.create",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:create_discussion",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.discussion.create"
+      ]
     },
     {
       "capability": "github.issue.create",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:create_issue",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.issue.create"
+      ]
     },
     {
       "capability": "github.issue.set_assignees",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:set_assignees",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.issue.set_assignees"
+      ]
     },
     {
       "capability": "github.issue.set_labels",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:set_labels",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.issue.set_labels"
+      ]
     },
     {
       "capability": "github.issue.set_milestone",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:set_milestone",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.issue.set_milestone"
+      ]
     },
     {
       "capability": "github.issue.set_state",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:set_state",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.issue.set_state"
+      ]
     },
     {
       "capability": "github.objects.list",
       "state": "active",
-      "next_step": "Retain the bounded read-only GitHub Work Item projection path and verify the SwiftUI Work List consumes only authorized freshness-aware metadata.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_github_objects",
+        "core:authorize",
+        "ffi:kshift_client_list_github_work_items",
+        "grpc:ListGitHubObjects",
+        "ui:swiftui.github.objects.list"
+      ]
     },
     {
       "capability": "github.operation.abandon",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:abandon_github_operation",
+        "core:authorize",
+        "ffi:kshift_client_abandon_github_operation",
+        "grpc:AbandonGitHubOperation",
+        "ui:swiftui.github.operation.abandon"
+      ]
     },
     {
       "capability": "github.operation.get",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_github_operation",
+        "core:authorize",
+        "ffi:kshift_client_get_github_operation",
+        "grpc:GetGitHubOperation",
+        "ui:swiftui.github.operation.get"
+      ]
     },
     {
       "capability": "github.operation.list",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_github_operations",
+        "core:authorize",
+        "ffi:kshift_client_list_github_operations",
+        "grpc:ListGitHubOperations"
+      ]
     },
     {
       "capability": "github.operation.reconcile",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:reconcile_github_operation",
+        "core:authorize",
+        "ffi:kshift_client_reconcile_github_operation",
+        "grpc:ReconcileGitHubOperation",
+        "ui:swiftui.github.operation.reconcile"
+      ]
     },
     {
       "capability": "github.operation.retry",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:retry_github_operation",
+        "core:authorize",
+        "ffi:kshift_client_retry_github_operation",
+        "grpc:RetryGitHubOperation",
+        "ui:swiftui.github.operation.retry"
+      ]
     },
     {
       "capability": "github.pull_request.create",
       "state": "active",
-      "next_step": "Consume the controlled GitHub operation through the #226/#229 UI integration and add UI mapping evidence when that surface is available.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:submit_github_mutation",
+        "command:create_pull_request",
+        "core:authorize",
+        "ffi:kshift_client_submit_github_mutation",
+        "grpc:SubmitGitHubMutation",
+        "ui:swiftui.github.pull_request.create"
+      ]
     },
     {
       "capability": "github.repositories.list",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_github_repositories",
+        "core:authorize",
+        "ffi:kshift_client_list_github_repositories",
+        "grpc:ListGitHubRepositories",
+        "ui:swiftui.github.repositories.list"
+      ]
+    },
+    {
+      "capability": "github.repository.bind",
+      "state": "active",
+      "next_step": "GitHub repository binding uses the shared GitHub Core authority.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:bind_github_repository",
+        "core:authorize",
+        "grpc:BindGitHubRepository"
+      ]
     },
     {
       "capability": "github.repository.import",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:import_github_repository",
+        "core:authorize",
+        "ffi:kshift_client_import_github_repository",
+        "grpc:ImportGitHubRepository",
+        "ui:swiftui.github.repository.import"
+      ]
     },
     {
       "capability": "github.source.get",
       "state": "active",
-      "next_step": "Retain the #229 shared Source Reader read path and its modeless/compact window evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_github_source_document",
+        "core:authorize",
+        "ffi:kshift_client_get_github_source_document",
+        "grpc:GetGitHubSourceDocument",
+        "ui:swiftui.github.source.get"
+      ]
     },
     {
       "capability": "github.sync.reconcile",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:trigger_github_reconcile",
+        "core:authorize",
+        "ffi:kshift_client_trigger_github_reconcile",
+        "grpc:TriggerGitHubReconcile",
+        "ui:swiftui.github.sync.reconcile"
+      ]
     },
     {
       "capability": "github.sync.status.get",
       "state": "active",
-      "next_step": "Keep the GitHub import capability aligned with the real GitHub repository selection, stable binding, backfill checkpoint and permission-intersection UI path.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_github_sync_status",
+        "core:authorize",
+        "ffi:kshift_client_get_github_sync_status",
+        "grpc:GetGitHubSyncStatus",
+        "ui:swiftui.github.sync.status.get"
+      ]
+    },
+    {
+      "capability": "github.watch",
+      "state": "active",
+      "next_step": "GitHub projection streaming uses the shell-neutral Core GitHub watch port.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:watch_github_changes",
+        "core:watch",
+        "grpc:WatchGitHubChanges"
+      ]
     },
     {
       "capability": "mindmap.get",
       "state": "active",
-      "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:mindmap.get",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "mcp:get_mind_map"
+      ]
     },
     {
       "capability": "plan.predictions",
       "state": "active",
-      "next_step": "Read predictions through the shell-neutral CoreApi trait without writes.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_plan_predictions",
+        "core:plan_predictions",
+        "ffi:kshift_client_get_plan_predictions",
+        "grpc:GetPlanPredictions",
+        "ui:swiftui.plan.predictions"
+      ]
     },
     {
       "capability": "plan.report",
       "state": "active",
-      "next_step": "Build reports from authoritative shared task facts through the shell-neutral CoreApi trait.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_plan_depth_report",
+        "core:plan_report",
+        "ffi:kshift_client_get_plan_depth_report",
+        "grpc:GetPlanDepthReport",
+        "ui:swiftui.plan.report"
+      ]
     },
     {
       "capability": "plan.rollback",
       "state": "active",
-      "next_step": "Rollback from retained checkpoints through CoreApi while preserving normalized current facts.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_plan_depth_command",
+        "command:rollback",
+        "core:plan_rollback",
+        "ffi:kshift_client_execute_plan_depth_command",
+        "grpc:ExecutePlanDepthCommand",
+        "ui:swiftui.plan.rollback"
+      ]
     },
     {
       "capability": "plan.snapshot",
       "state": "active",
-      "next_step": "Expose the snapshot through the shell-neutral CoreApi trait and keep PlanSnapshotStore migration/test-only.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_plan_depth_snapshot",
+        "core:plan_snapshot",
+        "ffi:kshift_client_get_plan_depth_snapshot",
+        "grpc:GetPlanDepthSnapshot",
+        "ui:swiftui.plan.snapshot"
+      ]
     },
     {
       "capability": "plan.task.linked_reschedule",
       "state": "active",
-      "next_step": "Execute confirmed linked changes through the shared transaction and CoreApi.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_linked_reschedule",
+        "core:plan_execute_linked_reschedule",
+        "ffi:kshift_client_execute_linked_reschedule",
+        "grpc:ExecuteLinkedReschedule",
+        "ui:swiftui.plan.task.linked_reschedule"
+      ]
     },
     {
       "capability": "plan.task.linked_reschedule_preview",
       "state": "active",
-      "next_step": "Preview linked changes through CoreApi using a domain-signed opaque confirmation token.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:preview_linked_reschedule",
+        "core:plan_preview_linked_reschedule",
+        "ffi:kshift_client_preview_linked_reschedule",
+        "grpc:PreviewLinkedReschedule",
+        "ui:swiftui.plan.task.linked_reschedule_preview"
+      ]
     },
     {
       "capability": "plan.task.reschedule",
       "state": "active",
-      "next_step": "Persist normalized reschedule facts through the shared task transaction and CoreApi.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_plan_depth_command",
+        "command:reschedule_task",
+        "core:plan_task_reschedule",
+        "ffi:kshift_client_execute_plan_depth_command",
+        "grpc:ExecutePlanDepthCommand",
+        "ui:swiftui.plan.task.reschedule"
+      ]
     },
     {
       "capability": "plan.task.set_status",
       "state": "active",
-      "next_step": "Use the shared task transaction, outbox, audit and command_result idempotency through CoreApi.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_plan_depth_command",
+        "command:set_task_status",
+        "core:plan_task_set_status",
+        "ffi:kshift_client_execute_plan_depth_command",
+        "grpc:ExecutePlanDepthCommand",
+        "ui:swiftui.plan.task.set_status"
+      ]
     },
     {
       "capability": "project.audit",
       "state": "active",
-      "next_step": "Project audit is a revision-bound projection over the shared snapshot; preserve CLI/UI parity and schema evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:project.audit",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "ui:swiftui.project.audit"
+      ]
     },
     {
       "capability": "project.create",
       "state": "active",
-      "next_step": "CLI write exposure is active in #244; preserve confirmation, revision, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:project.create",
+        "client:execute_command",
+        "command:create_project",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand",
+        "ui:swiftui.project.create"
+      ]
     },
     {
       "capability": "project.list",
       "state": "active",
-      "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:project.list",
+        "client:list_projects",
+        "core:list_projects",
+        "ffi:kshift_client_list_projects",
+        "grpc:ListProjects",
+        "mcp:list_projects",
+        "ui:swiftui.project.list"
+      ]
     },
     {
       "capability": "project.member.add",
       "state": "active",
-      "next_step": "Project member mutation uses the shared ExecuteCommand authority; preserve role, revision, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:project.member.add",
+        "client:execute_command",
+        "command:add_project_member",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand"
+      ]
     },
     {
       "capability": "project.overview",
       "state": "active",
-      "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:project.overview",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "mcp:get_project_overview"
+      ]
     },
     {
       "capability": "project.snapshot",
       "state": "active",
-      "next_step": "Retain current exposure; evaluate CLI/MCP exposure only through a separate decision.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "ffi:kshift_client_get_snapshot",
+        "grpc:GetProjectSnapshot",
+        "ui:swiftui.project.snapshot",
+        "ui:windows.project.snapshot"
+      ]
     },
     {
       "capability": "task.batch_update",
       "state": "active",
-      "next_step": "CLI write exposure is active in #244; preserve confirmation, revision, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.batch_update",
+        "client:execute_command",
+        "command:batch_update_tasks",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand",
+        "ui:swiftui.task.batch_update"
+      ]
     },
     {
       "capability": "task.create",
       "state": "active",
-      "next_step": "CLI write exposure is active in #244; preserve deterministic task identity, confirmation, revision, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.create",
+        "client:execute_command",
+        "command:create_task",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand",
+        "ui:swiftui.task.create"
+      ]
     },
     {
       "capability": "task.delete",
       "state": "active",
-      "next_step": "CLI write exposure is active in #244; preserve confirmation, entity-version, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.delete",
+        "client:execute_command",
+        "command:delete_task",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand",
+        "ui:swiftui.task.delete"
+      ]
     },
     {
       "capability": "task.get",
       "state": "active",
-      "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.get",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "mcp:get_task",
+        "ui:swiftui.task.get",
+        "ui:windows.task.get"
+      ]
     },
     {
       "capability": "task.history",
       "state": "active",
-      "next_step": "Task history is derived from the project audit stream; preserve CLI/UI parity and bounded projection evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.history",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "ui:swiftui.task.history"
+      ]
     },
     {
       "capability": "task.search",
       "state": "active",
-      "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.search",
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "grpc:GetProjectSnapshot",
+        "mcp:search_tasks",
+        "ui:swiftui.task.search",
+        "ui:windows.task.search"
+      ]
     },
     {
       "capability": "task.update",
       "state": "active",
-      "next_step": "CLI write exposure is active in #218; preserve confirmation, revision, entity-version, idempotency and adapter conformance evidence.",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; no migration action remains.",
       "owner": "@wyz541",
-      "review_by": "2027-03-01"
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:task.update",
+        "client:execute_command",
+        "command:update_task",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand",
+        "ui:swiftui.task.update.e2e-conflict",
+        "ui:swiftui.task.update.editor",
+        "ui:swiftui.task.update.move",
+        "ui:windows.task.update.editor",
+        "ui:windows.task.update.reassign"
+      ]
+    },
+    {
+      "capability": "work_item.search",
+      "state": "active",
+      "next_step": "Combined work-item search is derived from authorized project and GitHub projections.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_snapshot",
+        "core:project_snapshot",
+        "ui:swiftui.work_item.search"
+      ]
     }
   ]
 }

@@ -39,5 +39,6 @@ if grep -R -n "KshiftDayPlanFeatureView" Apps Sources >/dev/null 2>&1; then
 fi
 
 python3 scripts/check_ui_capability_boundaries.py
+python3 scripts/check_platform_capabilities.py --today "$(date -u +%F)"
 
 echo "Platform boundary check passed."

@@ -38,6 +38,26 @@ npx --yes --package ajv-cli@5 --package ajv-formats@3 \
 
 python3 scripts/test_check_ui_capability_boundaries.py
 python3 scripts/check_ui_capability_boundaries.py
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/platform-capabilities.schema.json \
+  -d capabilities/platform-capabilities.v1.json
+
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/adapter-utilities.schema.json \
+  -d capabilities/adapter-utilities.v1.json
+
+npx --yes --package ajv-cli@5 --package ajv-formats@3 \
+  ajv validate --spec=draft2019 --strict=false -c ajv-formats \
+  -s schemas/reverse-coverage.schema.json \
+  -d capabilities/reverse-coverage.v1.json
+
+python3 scripts/test_check_platform_capabilities.py -v
+python3 scripts/check_platform_capabilities.py
+python3 scripts/test_check_reverse_coverage.py
+python3 scripts/check_reverse_coverage.py
+
 python3 scripts/test_check_pr_capability_evidence.py
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
