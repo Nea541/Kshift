@@ -5,14 +5,14 @@ use std::ops::Range;
 
 use gpui::prelude::*;
 use gpui::{
-    actions, canvas, div, fill, point, px, rgb, rgba, size, App, Bounds, ClipboardItem, Context,
-    CursorStyle, ElementInputHandler, EntityInputHandler, FocusHandle, Focusable, KeyBinding,
-    MouseButton, Pixels, Point, Render, ShapedLine, SharedString, TextRun, UTF16Selection,
-    UnderlineStyle, Window,
+    actions, canvas, div, fill, point, px, rgb, rgba, size, Action, App, Bounds, ClipboardItem,
+    Context, CursorStyle, ElementInputHandler, EntityInputHandler, FocusHandle, Focusable,
+    KeyBinding, MouseButton, Pixels, Point, Render, ShapedLine, SharedString, TextRun,
+    UTF16Selection, UnderlineStyle, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::{ACCENT, BORDER, MUTED, PANEL, TEXT, WARNING};
+use super::{editor_input::utf8_offset, ACCENT, BORDER, MUTED, PANEL, TEXT, WARNING};
 
 actions!(
     planner_search,
@@ -83,6 +83,28 @@ impl SearchInput {
         &self.committed
     }
 
+    pub fn is_composing(&self) -> bool {
+        self.marked.is_some()
+    }
+
+    fn edit_action<A: Action>(
+        cx: &Context<Self>,
+        action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> impl Fn(&A, &mut Window, &mut App) + 'static {
+        let input = cx.entity().downgrade();
+        move |_, window, cx| {
+            let _ = input.update(cx, |this, cx| {
+                if this.is_composing() {
+                    // GPUI actions stop propagation by default. Leave composing
+                    // keys to the platform, even if they reached the keymap.
+                    cx.propagate();
+                } else {
+                    action(this, window, cx);
+                }
+            });
+        }
+    }
+
     pub fn clear(&mut self, cx: &mut Context<Self>) {
         self.content.clear();
         self.commit(0, cx);
@@ -146,23 +168,22 @@ impl SearchInput {
             .unwrap_or_else(|| self.selection())
     }
 
+    fn cancel_preedit(&mut self, cx: &mut Context<Self>) {
+        if let Some((anchor, cursor)) = self.preedit_selection.take() {
+            self.content.clone_from(&self.committed);
+            self.marked = None;
+            self.anchor = anchor;
+            self.cursor = cursor;
+            cx.notify();
+        }
+    }
+
     fn commit(&mut self, caret: usize, cx: &mut Context<Self>) {
         self.marked = None;
         self.preedit_selection = None;
         self.committed.clone_from(&self.content);
         self.move_to(caret, false, cx);
     }
-}
-
-fn utf8_offset(text: &str, offset: usize) -> usize {
-    let mut remaining = offset;
-    for (i, ch) in text.char_indices() {
-        if remaining < ch.len_utf16() {
-            return i;
-        }
-        remaining -= ch.len_utf16();
-    }
-    text.len()
 }
 
 impl Focusable for SearchInput {
@@ -217,6 +238,10 @@ impl EntityInputHandler for SearchInput {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if range.is_none() && text.is_empty() && self.is_composing() {
+            self.cancel_preedit(cx);
+            return;
+        }
         let range = self.target(range);
         let text = text.replace(['\r', '\n'], " ");
         let caret = range.start + text.len();
@@ -234,13 +259,7 @@ impl EntityInputHandler for SearchInput {
     ) {
         if text.is_empty() {
             // An empty GCS_COMPSTR ends preedit without committing a candidate.
-            if let Some((anchor, cursor)) = self.preedit_selection.take() {
-                self.content.clone_from(&self.committed);
-                self.marked = None;
-                self.anchor = anchor;
-                self.cursor = cursor;
-                cx.notify();
-            }
+            self.cancel_preedit(cx);
             return;
         }
         self.preedit_selection
@@ -327,34 +346,48 @@ impl Render for SearchInput {
                     }
                 }),
             )
-            .on_action(cx.listener(|this, _: &Left, _, cx| this.arrow(false, false, cx)))
-            .on_action(cx.listener(|this, _: &Right, _, cx| this.arrow(true, false, cx)))
-            .on_action(cx.listener(|this, _: &SelectLeft, _, cx| this.arrow(false, true, cx)))
-            .on_action(cx.listener(|this, _: &SelectRight, _, cx| this.arrow(true, true, cx)))
-            .on_action(cx.listener(|this, _: &Home, _, cx| this.move_to(0, false, cx)))
-            .on_action(
-                cx.listener(|this, _: &End, _, cx| this.move_to(this.content.len(), false, cx)),
-            )
-            .on_action(cx.listener(|this, _: &SelectHome, _, cx| this.move_to(0, true, cx)))
-            .on_action(
-                cx.listener(|this, _: &SelectEnd, _, cx| {
-                    this.move_to(this.content.len(), true, cx)
-                }),
-            )
-            .on_action(cx.listener(|this, _: &SelectAll, _, cx| {
+            .on_action(Self::edit_action::<Left>(cx, |this, _, cx| {
+                this.arrow(false, false, cx)
+            }))
+            .on_action(Self::edit_action::<Right>(cx, |this, _, cx| {
+                this.arrow(true, false, cx)
+            }))
+            .on_action(Self::edit_action::<SelectLeft>(cx, |this, _, cx| {
+                this.arrow(false, true, cx)
+            }))
+            .on_action(Self::edit_action::<SelectRight>(cx, |this, _, cx| {
+                this.arrow(true, true, cx)
+            }))
+            .on_action(Self::edit_action::<Home>(cx, |this, _, cx| {
+                this.move_to(0, false, cx)
+            }))
+            .on_action(Self::edit_action::<End>(cx, |this, _, cx| {
+                this.move_to(this.content.len(), false, cx)
+            }))
+            .on_action(Self::edit_action::<SelectHome>(cx, |this, _, cx| {
+                this.move_to(0, true, cx)
+            }))
+            .on_action(Self::edit_action::<SelectEnd>(cx, |this, _, cx| {
+                this.move_to(this.content.len(), true, cx)
+            }))
+            .on_action(Self::edit_action::<SelectAll>(cx, |this, _, cx| {
                 this.anchor = 0;
                 this.move_to(this.content.len(), true, cx);
             }))
-            .on_action(cx.listener(|this, _: &Backspace, window, cx| this.erase(false, window, cx)))
-            .on_action(cx.listener(|this, _: &Delete, window, cx| this.erase(true, window, cx)))
-            .on_action(cx.listener(|this, _: &Copy, _, cx| {
+            .on_action(Self::edit_action::<Backspace>(cx, |this, window, cx| {
+                this.erase(false, window, cx)
+            }))
+            .on_action(Self::edit_action::<Delete>(cx, |this, window, cx| {
+                this.erase(true, window, cx)
+            }))
+            .on_action(Self::edit_action::<Copy>(cx, |this, _, cx| {
                 if !this.selection().is_empty() {
                     cx.write_to_clipboard(ClipboardItem::new_string(
                         this.content[this.selection()].to_owned(),
                     ));
                 }
             }))
-            .on_action(cx.listener(|this, _: &Cut, window, cx| {
+            .on_action(Self::edit_action::<Cut>(cx, |this, window, cx| {
                 if !this.selection().is_empty() {
                     cx.write_to_clipboard(ClipboardItem::new_string(
                         this.content[this.selection()].to_owned(),
@@ -362,7 +395,7 @@ impl Render for SearchInput {
                     this.replace_text_in_range(None, "", window, cx);
                 }
             }))
-            .on_action(cx.listener(|this, _: &Paste, window, cx| {
+            .on_action(Self::edit_action::<Paste>(cx, |this, window, cx| {
                 if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
                     this.replace_text_in_range(None, &text, window, cx);
                 }

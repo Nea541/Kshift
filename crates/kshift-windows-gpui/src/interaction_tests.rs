@@ -390,6 +390,161 @@ fn empty_ime_preedit_unmarks_and_restores_keyboard_editing(cx: &mut TestAppConte
     });
 }
 
+// Deliver only the key event, not GPUI's simulated text callback. During an
+// actual IME session Windows decides what text to commit (if any).
+fn assert_ime_keys_propagate(cx: &mut VisualTestContext, keys: &[&str]) {
+    let unhandled = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let observer = cx.update(|_, cx| {
+        let unhandled = unhandled.clone();
+        cx.observe_keystrokes(move |event, _, _| {
+            if event.action.is_none() {
+                unhandled.borrow_mut().push(event.keystroke.key.clone());
+            }
+        })
+    });
+    for &key in keys {
+        let mut keystroke = gpui::Keystroke::parse(key).unwrap();
+        keystroke.key_char = match key {
+            "space" => Some(" ".to_owned()),
+            "1" => Some("1".to_owned()),
+            _ => None,
+        };
+        cx.simulate_event(KeyDownEvent {
+            keystroke,
+            is_held: false,
+        });
+    }
+    drop(observer);
+    assert_eq!(&*unhandled.borrow(), keys, "app consumed a composing key");
+}
+
+#[gpui::test]
+fn editor_ime_commits_candidates_and_cancels_without_losing_the_draft(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    cx.run_until_parked();
+    // Exercises the installed ElementInputHandler, including a supplementary
+    // Unicode scalar before the composing range (UTF-8 4 bytes / UTF-16 2 units).
+    cx.simulate_keystrokes("home");
+    cx.simulate_input("🚀");
+    cx.simulate_keystrokes("home right");
+    for (key, original, expected) in [
+        ("space", "🚀Ship brief", "🚀测试Ship brief"),
+        ("1", "🚀测试Ship brief", "🚀测试测试Ship brief"),
+    ] {
+        let offset = if key == "space" { 2 } else { 4 };
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                view.replace_and_mark_text_in_range(None, "ce", None, window, cx);
+                view.replace_and_mark_text_in_range(None, "ceshi", Some(2..3), window, cx);
+                assert_eq!(view.marked_text_range(window, cx), Some(offset..offset + 5));
+                assert_eq!(
+                    view.selected_text_range(false, window, cx).unwrap().range,
+                    offset + 2..offset + 3
+                );
+                assert_eq!(
+                    view.text_for_range(offset..offset + 5, &mut None, window, cx)
+                        .as_deref(),
+                    Some("ceshi")
+                );
+            });
+        });
+        assert_ime_keys_propagate(cx, &[key, "left", "backspace", "tab", "enter"]);
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                let editor = view.editor.as_ref().unwrap();
+                assert_eq!(editor.draft.title, original);
+                assert_eq!(editor.field, TextField::Title);
+                assert!(!editor.can_save());
+                view.replace_text_in_range(None, "测试", window, cx);
+                assert_eq!(view.marked_text_range(window, cx), None);
+                assert_eq!(view.editor.as_ref().unwrap().draft.title, expected);
+            });
+        });
+    }
+    // Both empty GCS_COMPSTR and the empty replacement callback represent
+    // cancellation. The same Escape must never act on the modal editor.
+    for empty_mark in [true, false] {
+        let before = cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().draft.clone());
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                view.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+            });
+        });
+        assert_ime_keys_propagate(cx, &["escape"]);
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                if empty_mark {
+                    view.replace_and_mark_text_in_range(None, "", None, window, cx);
+                } else {
+                    view.replace_text_in_range(None, "", window, cx);
+                }
+                assert_eq!(view.marked_text_range(window, cx), None);
+                assert_eq!(
+                    view.selected_text_range(false, window, cx).unwrap().range,
+                    6..6
+                );
+                assert_eq!(view.editor.as_ref().unwrap().draft, before);
+            });
+        });
+    }
+    cx.simulate_keystrokes("x enter enter y tab");
+    cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert_eq!(editor.draft.title, "🚀测试测试xShip brief");
+        assert!(editor.draft.description_markdown.ends_with("\ny"));
+        assert_eq!(editor.field, TextField::PlannedOn);
+    });
+    cx.simulate_keystrokes("escape");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+}
+
+#[gpui::test]
+fn search_keeps_composing_keys_and_preserves_selection_on_cancel(cx: &mut TestAppContext) {
+    let (planner, cx) = open(
+        cx,
+        fixture(FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Board),
+        None,
+    );
+    click(cx, "planner-search");
+    cx.simulate_input("ship");
+    cx.simulate_keystrokes("shift-left");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "ceshi", None, window, cx);
+        });
+    });
+    assert_ime_keys_propagate(cx, &["space", "1", "left", "backspace", "tab", "escape"]);
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            assert!(input.focus_handle(cx).is_focused(window));
+            assert_eq!(input.marked_text_range(window, cx), Some(3..8));
+            input.replace_text_in_range(None, "", window, cx);
+            assert_eq!(input.marked_text_range(window, cx), None);
+            let selection = input.selected_text_range(false, window, cx).unwrap();
+            assert_eq!(selection.range, 3..4);
+            assert!(selection.reversed);
+        });
+    });
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).planner.filter.query.clone()),
+        "ship"
+    );
+    cx.simulate_keystrokes("x");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).planner.filter.query.clone()),
+        "shix"
+    );
+}
+
 #[gpui::test]
 fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
     cx: &mut TestAppContext,
