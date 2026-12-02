@@ -74,6 +74,21 @@ description: 记录 #280 原生 AX 回归与 VoiceOver 验收边界。
 
 字幕直接捕获 VoiceOver 拥有的窗口 `6339`，未用 AX 文本生成、裁剪或拼接。每次原生聚焦后用 VO–Shift–F4 将 VoiceOver 游标移至键盘焦点，再用 VO–F3 / VO–F4 朗读。完成后仅退出探针、恢复原前台，旧 R25 实例保留。真实保存/服务回读不属于本次只读实测。
 
+## 独立评审补测：泰历环境与写入回读
+
+针对评审指出的 `th_TH` + Buddhist 日历反例，最终代码 `c28d6ebc441f4d204702f6a2389c805806e6ebe4` 让三个具名 macOS DatePicker 使用与项目日期 AX 格式化相同的 Gregorian calendar，同时保留地区格式和项目时区；iOS 保留原先系统日历设置。`ProjectNaturalDateTests.testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment` 用实际 `PlannerView` / `TaskEditorView` 的三个 AppKit `NSDatePicker` 验证年份 2026 和 11 月 14/15 日；移除日历覆盖的[反事实测试](calendar-and-roundtrip/thai-buddhist-negative.txt)在三个控件均观察到 Buddhist 2569，恢复覆盖后通过。这次普通英文 VoiceOver 字幕沿用上节已采集的结果，不把它称为泰语 VoiceOver 实测。
+
+另用**独立、可丢弃 Docker PostgreSQL 18 + loopback TLS** fixture（`live_ui_fixture` seed，非 R25/R36 共享夹具）运行真实保存。透明无激活 AppKit host 内托管生产 `TaskEditorView`；在 `th_TH` / Buddhist 环境，用真实 `NSDatePicker` 的目标/动作更新绑定，用原生 `AXPress` 触发产品的 Save，然后从新原生进程以真实 Swift `RustClient` 经 FFI/TLS 重新打开同一任务。通过同一 [BEGIN READ ONLY 查询](calendar-and-roundtrip/readback.sql)核对三个 PostgreSQL `date` 列、任务版本、项目 revision 与 `update_task` 审计数量。未操作旧 fixture 或使用 SQL 直接写任务。
+
+| 检查点 | PostgreSQL | 结果 |
+| --- | --- | --- |
+| Seed R5/v1 | [原始读回](calendar-and-roundtrip/roundtrip-before.json) | `planned_on=11-15`、`starts_on=null`、`due_on=11-15`，0 次更新 |
+| 编辑截止，留空开始；保存 R6/v2 | [保存前 AX](calendar-and-roundtrip/roundtrip-phase1-before-save.ax.json) / [PG](calendar-and-roundtrip/roundtrip-nil-start.json) | `planned_on=11-16`、`starts_on=null`、`due_on=11-16`，1 次更新 |
+| 编辑开始、截止；保存 R7/v3 | [保存前 AX](calendar-and-roundtrip/roundtrip-phase2-before-save.ax.json) / [PG](calendar-and-roundtrip/roundtrip-dates-saved.json) | `planned_on=11-14`、`starts_on=11-14`、`due_on=11-17`，2 次更新（沿用既有 planned-on 选择语义） |
+| 新进程重新打开 R7/v3 | [AX](calendar-and-roundtrip/roundtrip-after-reopen.ax.json) / [PG](calendar-and-roundtrip/roundtrip-after-reopen.db.json) / [重开输出](calendar-and-roundtrip/editor-reopen.txt) | 日期均为 2026，开始 14 日、截止 17 日；无额外更新 |
+
+[测试 host 源码](calendar-and-roundtrip/NativeRoundtrip.swift)（`K280_PHASE=1/2/0` 分别编辑仅截止、编辑两字段、只读重开，`K280_TASK_ID` 为新 seed 返回的任务 ID；使用现有 TLS fixture 环境）。复测完成后停止独立服务并销毁独立容器/数据库，凭据未归档。
+
 ## 如何在 Kshift Dev 重跑
 
 用有 Accessibility 权限的终端，对已经启动、打开目标项目的 macOS Debug App 执行。先在 Table 中选中 2026-11-15，按当前地区格式填写期望值：
@@ -92,4 +107,4 @@ swift scripts/test-macos-project-date-ax.swift "$PID" \
 
 脚本只读原生 AX，不改变焦点或提交日期；不匹配会输出诊断并返回非零。在 VoiceOver 原生字幕面板，用与 #278 相同的焦点执行 VO–F3 / VO–F4，截取字幕和完整编辑器窗口，另记录复测 build、fixture revision 与只读 DB 值。真正调整日期并保存只用可丢弃夹具。
 
-目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。实际 VoiceOver 见最终实机 After；测试没有替代独立可丢弃夹具的联机保存回读。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。
+目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。实际 VoiceOver 见最终实机 After；独立可丢弃夹具的保存回读见评审补测。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。
