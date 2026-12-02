@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "repository": "wyz541/Kshift",
+  "issue": 183,
+  "checked_at_utc": "2026-12-02T02:16:34Z",
+  "decision": {
+    "issue": 173,
+    "key": "DEC-022",
+    "option": "B",
+    "required_approval_count": 1,
+    "independent_from_triggering_actor": true
+  },
+  "identity_inventory": {
+    "keyring": {
+      "accounts": [
+        {
+          "alias": "wyz541",
+          "active": true,
+          "endpoint": "/user",
+          "authenticated_user": {
+            "id": 194566164,
+            "login": "wyz541",
+            "type": "User",
+            "site_admin": false
+          },
+          "http_status": 200,
+          "at_utc": "2026-12-02T02:16:34Z",
+          "request_id": "C30A:B212B:3103E6:4D09CA:6B0F7F82"
+        },
+        {
+          "alias": "wises231",
+          "active": false,
+          "endpoint": "/user",
+          "authenticated_user": {
+            "id": 194566164,
+            "login": "wyz541",
+            "type": "User",
+            "site_admin": false
+          },
+          "http_status": 200,
+          "at_utc": "2026-12-02T02:16:34Z",
+          "request_id": "C310:2162CA:31A956:4DB9AB:6B0F7F82"
+        }
+      ],
+      "token_material_distinct": true,
+      "token_material_recorded": false,
+      "distinct_authenticated_user_ids": 1,
+      "distinct_reviewer_identity": false
+    },
+    "candidate_username_lookup": {
+      "login": "wises231",
+      "endpoint": "/users/wises231",
+      "http_status": 404,
+      "response_message": "Not Found",
+      "at_utc": "2026-12-02T02:16:47Z",
+      "request_id": "C372:114A5:309955:4CB153:6B0F7F8F",
+      "resolved": false
+    }
+  },
+  "repository_scope": {
+    "owner_type": "User",
+    "collaborators": {
+      "endpoint": "/repos/wyz541/Kshift/collaborators?affiliation=all&per_page=100",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:34Z",
+      "request_id": "C30B:1E2EE4:32EBBF:4F041C:6B0F7F82",
+      "users": [
+        {
+          "id": 194566164,
+          "login": "wyz541",
+          "type": "User",
+          "site_admin": false,
+          "role_name": "admin"
+        }
+      ]
+    },
+    "teams": {
+      "endpoint": "/repos/wyz541/Kshift/teams?per_page=100",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:34Z",
+      "request_id": "C30C:A8B5B:30534B:4C5BF8:6B0F7F82",
+      "teams": []
+    }
+  },
+  "organization_scope": {
+    "memberships": {
+      "endpoint": "/user/memberships/orgs?per_page=100",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:36Z",
+      "request_id": "C30D:3F4F62:316B57:4DAF15:6B0F7F83",
+      "memberships": [
+        {
+          "organization": {
+            "id": 333452667,
+            "login": "wyz231"
+          },
+          "state": "active",
+          "role": "admin"
+        }
+      ]
+    },
+    "members": {
+      "organization": "wyz231",
+      "endpoint": "/orgs/wyz231/members?per_page=100",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:35Z",
+      "request_id": "C30F:3641AB:A6F35:108690:6B0F7F83",
+      "users": [
+        {
+          "id": 194566164,
+          "login": "wyz541",
+          "type": "User",
+          "site_admin": false
+        }
+      ]
+    },
+    "teams": {
+      "organization": "wyz231",
+      "endpoint": "/orgs/wyz231/teams?per_page=100",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:35Z",
+      "request_id": "C30E:3A4440:2ED768:4A31BB:6B0F7F83",
+      "teams": []
+    }
+  },
+  "environment": {
+    "endpoint": "/repos/wyz541/Kshift/environments/release",
+    "http_status": 200,
+    "at_utc": "2026-12-02T02:16:36Z",
+    "request_id": "C311:19D997:332B62:4FD0B6:6B0F7F83",
+    "id": 27471742908,
+    "name": "release",
+    "updated_at": "2026-12-01T11:46:24Z",
+    "can_admins_bypass": false,
+    "protection_rules": [
+      {
+        "id": 72724357,
+        "type": "required_reviewers",
+        "prevent_self_review": true,
+        "reviewers": [
+          {
+            "type": "User",
+            "reviewer": {
+              "id": 194566164,
+              "login": "wyz541",
+              "type": "User",
+              "site_admin": false
+            }
+          }
+        ]
+      },
+      {
+        "id": 72724359,
+        "type": "branch_policy"
+      }
+    ],
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "branch_policy_readback": {
+      "endpoint": "/repos/wyz541/Kshift/environments/release/deployment-branch-policies",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:34Z",
+      "request_id": "C312:34E33:308BFE:4C8AC9:6B0F7F82",
+      "total_count": 1,
+      "branch_policies": [
+        {
+          "id": 66969019,
+          "name": "main",
+          "type": "branch"
+        }
+      ]
+    }
+  },
+  "reviewer_eligibility": {
+    "eligible_independent_human_count": 0,
+    "blocker": "Only GitHub user 194566164 (wyz541) is present in local credentials, repository collaborators, the sole active organization membership, repository/organization teams, and release required reviewers."
+  },
+  "positive_acceptance": {
+    "status": "not_run",
+    "reason": "No second eligible independent human reviewer is available; fabricating an approver or using the same user id is prohibited.",
+    "actual_approver": null,
+    "actual_approved_at": null,
+    "actual_promotion_fields": null
+  },
+  "prior_controlled_run": {
+    "id": 46641044322,
+    "html_url": "https://github.com/wyz541/Kshift/actions/runs/46641044322",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "updated_at": "2026-12-01T11:55:20Z",
+    "pending_deployments_readback": {
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46641044322/pending_deployments",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:47Z",
+      "request_id": "C373:BCF00:31A9C3:4DBFAA:6B0F7F8F",
+      "value": []
+    },
+    "approvals_readback": {
+      "endpoint": "/repos/wyz541/Kshift/actions/runs/46641044322/approvals",
+      "http_status": 200,
+      "at_utc": "2026-12-02T02:16:47Z",
+      "request_id": "C375:172FEB:31164E:4D2A9D:6B0F7F8F",
+      "value": []
+    }
+  },
+  "actions": {
+    "environment_modified": false,
+    "prevent_self_review_weakened": false,
+    "admin_bypass_weakened": false,
+    "promotion_triggered": false,
+    "draft_created": false,
+    "release_or_tag_written": false
+  },
+  "issue_186_assessment": {
+    "endpoint": "/repos/wyz541/Kshift/issues/186/dependencies/blocked_by",
+    "http_status": 200,
+    "at_utc": "2026-12-02T02:16:54Z",
+    "request_id": "C38E:246C13:324B81:4E7877:6B0F7F96",
+    "dependencies": [
+      {
+        "number": 181,
+        "state": "open",
+        "remaining_blocker": "Missing non-development macOS server host and root validation environment"
+      },
+      {
+        "number": 182,
+        "state": "open",
+        "remaining_blocker": "Missing off-host backup provider and independent recovery database; DEC-025 deadline is 2026-12-18"
+      },
+      {
+        "number": 183,
+        "state": "open",
+        "remaining_blocker": "Missing second independent human reviewer"
+      },
+      {
+        "number": 184,
+        "state": "open",
+        "remaining_blocker": "Missing clean external Mac"
+      },
+      {
+        "number": 185,
+        "state": "closed",
+        "remaining_blocker": null
+      }
+    ],
+    "only_183_blocks_186": false,
+    "open_dependency_count": 4,
+    "closed_dependency_count": 1
+  },
+  "result": {
+    "issue_183": "open-blocked",
+    "issue_180": "open-blocked",
+    "issue_186": "open-blocked"
+  }
+}

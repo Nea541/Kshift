@@ -3,7 +3,7 @@ slug: "/docs/r4-r5/known-limitations"
 title: "R4/R5 已知限制"
 type: "reference"
 status: "review"
-updated: "2026-12-01"
+updated: "2026-12-02"
 keywords:
   - 已知限制
   - 发布门禁
@@ -26,7 +26,7 @@ description: "列出 R4/R5 基座尚未完成的产品和发布能力。"
 - 当前没有开发机之外的加密备份存储。[#173](https://github.com/wyz541/Kshift/issues/173) 将 provider 决策延至 2026-12-18；本机加密备份只作暂行兜底，离机验收仍由 [#182](https://github.com/wyz541/Kshift/issues/182) 承接。
 - 当前没有执行月度恢复演练。
 - 远端 Stable server、macOS 和 source candidate、Draft、same-Draft Promote、attestation、latest manifest 和 Check for Updates 已通过。
-- `release` environment 已禁止自审（`prevent_self_review=true`）和管理员直接绕过（`can_admins_bypass=false`）。受控 `prepare` run 在环境门禁处拒绝了触发者自审，并在运行发布步骤前取消。目前仅 `@wyz541` 是仓库协作者及 required reviewer，缺少第二位合格真人 reviewer；由非触发者成功批准并继续 Promote 的验收未运行。详见 [职责分离证据](evidence/2026-12-01-release-environment-separation.md)。
+- `release` environment 已禁止自审（`prevent_self_review=true`）和管理员直接绕过（`can_admins_bypass=false`）。受控 `prepare` run 在环境门禁处拒绝了触发者自审，并在运行发布步骤前取消。2026-12-02 复核确认仓库协作者、唯一组织成员、仓库/组织团队和 required reviewers 仍只有 `@wyz541`，本机两个 `gh` 凭据也解析为同一 user id；缺少第二位合格真人 reviewer，由非触发者成功批准并继续 Promote 的验收未运行。详见 [职责分离证据](evidence/2026-12-01-release-environment-separation.md) 和 [reviewer 可用性复验](evidence/2026-12-02-release-reviewer-revalidation.md)。
 - `v*` tag update/deletion 和 immutable releases 已启用。2026-12-01 回归验证 published Preview 和 Stable 同名资产覆盖均返回 HTTP `422`，Stable `v0.2.0` 的 14 个资产 SHA-256 前后不变；临时 `v*` tag 的 update/delete 也均返回 HTTP `422`。详见 [证据](evidence/2026-12-01-immutable-release-asset-rejection.md)。
 - `kshift_admin` 只提供固定管理视图，不提供在线 schema 编辑。
 - SQL 备份方案的 RPO 和 RTO 初始目标均为 4 小时；本机证据不证明离机达标，也不提供高可用承诺。
