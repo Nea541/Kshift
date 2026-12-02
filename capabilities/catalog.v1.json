@@ -5056,6 +5056,99 @@
       }
     },
     {
+      "id": "project.audit",
+      "since": 1,
+      "summary": "Read the revision-bound project audit projection",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "revision",
+          "entries"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "project_audit"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": "project.audit"
+      }
+    },
+    {
       "id": "project.create",
       "since": 1,
       "summary": "Create one project for the authenticated administrator",
@@ -5139,7 +5232,7 @@
         "replay_guard": "canonical_request_digest"
       },
       "confirmation": {
-        "cli": "not_applicable"
+        "cli": "required"
       },
       "recovery": {
         "already_exists": "refresh_projects",
@@ -5152,7 +5245,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "not_applicable",
+        "cli": "active",
         "mcp": "forbidden",
         "ui": "active"
       },
@@ -5172,7 +5265,7 @@
           "symbol": "kshift_client_execute_command"
         },
         "mcp_tool": null,
-        "cli_dispatch": null
+        "cli_dispatch": "project.create"
       }
     },
     {
@@ -5312,6 +5405,134 @@
             "additionalProperties": false
           }
         }
+      }
+    },
+    {
+      "id": "project.member.add",
+      "since": 1,
+      "summary": "Add or update one project member",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "expected_project_revision",
+          "user_id",
+          "role"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "editor",
+              "admin"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "required"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "require_admin",
+        "conflict": "refresh_snapshot",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "active",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "add_project_member",
+        "core_api": {
+          "method": "execute_command",
+          "command": "add_project_member"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": "project.member.add"
       }
     },
     {
@@ -5649,7 +5870,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "not_applicable",
+        "cli": "active",
         "mcp": "forbidden",
         "ui": "active"
       },
@@ -5669,7 +5890,7 @@
           "symbol": "kshift_client_execute_command"
         },
         "mcp_tool": null,
-        "cli_dispatch": null
+        "cli_dispatch": "task.batch_update"
       }
     },
     {
@@ -5836,7 +6057,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "not_applicable",
+        "cli": "active",
         "mcp": "forbidden",
         "ui": "active"
       },
@@ -5856,7 +6077,7 @@
           "symbol": "kshift_client_execute_command"
         },
         "mcp_tool": null,
-        "cli_dispatch": null
+        "cli_dispatch": "task.create"
       }
     },
     {
@@ -5962,7 +6183,7 @@
         "core": "active",
         "client": "active",
         "ffi": "active",
-        "cli": "not_applicable",
+        "cli": "active",
         "mcp": "forbidden",
         "ui": "active"
       },
@@ -5982,7 +6203,7 @@
           "symbol": "kshift_client_execute_command"
         },
         "mcp_tool": null,
-        "cli_dispatch": null
+        "cli_dispatch": "task.delete"
       }
     },
     {
@@ -6087,6 +6308,109 @@
         "ffi_symbol": null,
         "mcp_tool": "get_task",
         "cli_dispatch": "task.get"
+      }
+    },
+    {
+      "id": "task.history",
+      "since": 1,
+      "summary": "Read one task history projected from the project audit stream",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "task_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "revision",
+          "task_id",
+          "entries"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "derived",
+        "core": "derived",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetProjectSnapshot",
+          "derived": true
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "project_snapshot",
+          "derived": true
+        },
+        "client": {
+          "method": "get_snapshot",
+          "projection": "task_history"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": "task.history"
       }
     },
     {

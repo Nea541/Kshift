@@ -1061,7 +1061,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
             })
         }
         Command::CreateTask {
-            task_id: _,
+            task_id,
             title,
             description_markdown,
             status,
@@ -1074,6 +1074,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
             parent_task_id,
             dependency_task_ids,
         } => v1::command_envelope::Command::CreateTask(v1::CreateTaskCommand {
+            task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
                 title: title.clone(),
                 description_markdown: description_markdown.clone(),
@@ -1128,7 +1129,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
 fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, ClientError> {
     let mutation = match value {
         TaskMutation::CreateTask {
-            task_id: _,
+            task_id,
             title,
             description_markdown,
             status,
@@ -1141,6 +1142,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
             parent_task_id,
             dependency_task_ids,
         } => v1::task_mutation::Mutation::CreateTask(v1::CreateTaskCommand {
+            task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
                 title: title.clone(),
                 description_markdown: description_markdown.clone(),

@@ -8,8 +8,9 @@ mod store;
 
 pub use capability_projection::{
     DEFAULT_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_QUERY_CHARS,
-    ProjectOverviewProjection, ProjectionError, TaskSearchProjection, TaskSummaryProjection,
-    project_overview, search_project_tasks, task_summary, validate_task_search,
+    ProjectAuditProjection, ProjectOverviewProjection, ProjectionError, TaskHistoryProjection,
+    TaskSearchProjection, TaskSummaryProjection, project_audit, project_overview,
+    search_project_tasks, task_history, task_summary, validate_task_search,
 };
 pub use mind_map::{
     DEFAULT_MIND_MAP_NODE_LIMIT, MAX_MIND_MAP_NODE_LIMIT, MindMapEdge, MindMapEdgeKind,

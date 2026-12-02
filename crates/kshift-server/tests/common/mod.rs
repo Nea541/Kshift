@@ -224,7 +224,7 @@ pub fn add_member(
 pub fn create_task(
     project_id: Uuid,
     command_id: Uuid,
-    _task_id: Uuid,
+    task_id: Uuid,
     title: &str,
     description: &str,
     expected_revision: u64,
@@ -234,6 +234,7 @@ pub fn create_task(
         command_id,
         expected_revision,
         ProtoCommand::CreateTask(v1::CreateTaskCommand {
+            task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
                 title: title.to_owned(),
                 description_markdown: description.to_owned(),
@@ -263,6 +264,7 @@ pub fn create_task_with_assignees(
         command_id,
         expected_revision,
         ProtoCommand::CreateTask(v1::CreateTaskCommand {
+            task_id: None,
             draft: Some(v1::TaskDraft {
                 title: title.to_owned(),
                 description_markdown: String::new(),

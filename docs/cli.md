@@ -3,7 +3,7 @@ slug: /cli
 title: Kshift CLI
 type: reference
 status: active
-updated: "2026-12-01"
+updated: "2026-12-02"
 keywords:
   - CLI
   - capability
@@ -37,6 +37,13 @@ cargo build --locked -p kshift-cli
 | `task.get` | `project_id`、`task_id` | 返回单个任务摘要和 entity version |
 | `mindmap.get` | `project_id`、可选 `node_limit` | 返回 revision-pinned 任务导图投影 |
 | `task.update` | `client_id`、`command_id`、`project_id`、`expected_project_revision`、`task_id`、`expected_entity_version`、`patch` | 通过 Core API 更新一个任务，并要求 `--confirm` |
+| `project.create` | `client_id`、`command_id`、`project_id`、`name`、`time_zone` | 创建项目；写命令要求 `--confirm` |
+| `project.member.add` | `client_id`、`command_id`、`project_id`、`expected_project_revision`、`user_id`、`role` | 添加或更新项目成员；要求 `--confirm` |
+| `task.create` | `client_id`、`command_id`、`project_id`、`expected_project_revision`、`draft` | 创建任务；task id 由 command id 确定，重试保持幂等，要求 `--confirm` |
+| `task.delete` | `client_id`、`command_id`、`project_id`、`task_id`、`expected_entity_version` | 删除任务；要求 `--confirm` |
+| `task.batch_update` | `client_id`、`command_id`、`project_id`、`expected_project_revision`、`mutations` | 原子批量任务变更；要求 `--confirm` |
+| `project.audit` | `project_id` | 返回 revision-bound 项目审计投影 |
+| `task.history` | `project_id`、`task_id` | 返回从项目审计派生的任务历史 |
 
 ```sh
 kshift-cli call project.list
@@ -83,13 +90,13 @@ export KSHIFT_TOKEN='agent-scoped-token'
 
 未登记、未启用或没有 dispatch 的能力不会被动态反射调用。`cli_dispatch` 必须与 capability id 一致。`--read-only` 会在创建 client 和发起网络请求前拒绝 `write` 或 `destructive` 能力。
 
-当前只开放 `task.update` 一个写能力。删除、批量更新、成员管理、Plan Depth 写入和 MCP 写工具仍不开放。
+当前开放 `task.update`、`project.create`、`project.member.add`、`task.create`、`task.delete` 和 `task.batch_update` 写能力。所有写命令都需要 `--confirm`；MCP 写工具继续不开放。
 
 ## 写命令确认
 
-`task.update` 必须显式传入 `--confirm`。没有确认时 CLI 在读取连接配置、创建 client 或发网络请求之前返回 `confirmation_required`，退出码为 `2`。只读能力不接受 `--confirm`；`--read-only` 优先拒绝写能力。
+所有写能力必须显式传入 `--confirm`。没有确认时 CLI 在读取连接配置、创建 client 或发网络请求之前返回 `confirmation_required`，退出码为 `2`。只读能力不接受 `--confirm`；`--read-only` 优先拒绝写能力。
 
-写请求必须携带非零 `expected_project_revision`。`expected_project_revision` 防止覆盖已前进的项目 revision，`expected_entity_version` 防止覆盖已前进的任务版本。同一个 `(client_id, command_id)` 重放由 server 的幂等结果返回，不增加 project revision 或 outbox event。
+除 `project.create` 外，写请求必须携带适用的非零 `expected_project_revision`；task create/batch 还要求由 domain 强制的 project revision。`expected_project_revision` 防止覆盖已前进的项目 revision，`expected_entity_version` 防止覆盖已前进的任务版本。同一个 `(client_id, command_id)` 重放由 server 的幂等结果返回，不增加 project revision 或 outbox event。
 
 成功结果包含：
 
@@ -151,4 +158,4 @@ TEST_DATABASE_URL='<disposable-postgresql-18-maintenance-db>' \
 - CLI 与 MCP 对同一只读能力的结果与错误分类一致性。
 - MCP 写工具继续保持 `read_only`。
 
-`cli_write_conformance` 使用真实 PostgreSQL 18、TLS gRPC server、Core API、gRPC、FFI 和 CLI 验证同一 `task.update` 语义，包括幂等重放、project revision 冲突、entity version 冲突、权限拒绝、deadline、取消以及 token 不进入输出。
+`cli_write_conformance` 使用真实 PostgreSQL 18、TLS gRPC server、Core API、gRPC、FFI 和 CLI 验证写语义，包括幂等重放、project revision 冲突、entity version 冲突、权限拒绝、deadline、取消以及 token 不进入输出。Project/Task 命令族共享同一 command DTO 和 domain validation。

@@ -102,7 +102,12 @@ impl From<ClientError> for CliError {
 
 impl From<ProjectionError> for CliError {
     fn from(error: ProjectionError) -> Self {
-        Self::usage(error.to_string())
+        match error {
+            ProjectionError::TaskNotFound(task_id) => {
+                Self::not_found(format!("task {task_id} was not found in project"))
+            }
+            other => Self::usage(other.to_string()),
+        }
     }
 }
 

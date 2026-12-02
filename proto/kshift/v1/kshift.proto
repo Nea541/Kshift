@@ -168,6 +168,8 @@ message AddProjectMemberCommand {
 // CreateTaskCommand creates one task.
 message CreateTaskCommand {
   TaskDraft draft = 1;
+  // Optional client-supplied identity for retry-stable creation.
+  optional string task_id = 2;
 }
 
 // UpdateTaskCommand updates one task with optimistic concurrency.

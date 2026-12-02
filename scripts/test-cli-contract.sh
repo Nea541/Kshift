@@ -197,6 +197,18 @@ cli_results["mindmap.get"] = run_cli(
     "--input",
     json.dumps({"project_id": PROJECT_ID, "node_limit": 1}),
 )["result"]
+cli_results["project.audit"] = run_cli(
+    "call",
+    "project.audit",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID}),
+)["result"]
+cli_results["task.history"] = run_cli(
+    "call",
+    "task.history",
+    "--input",
+    json.dumps({"project_id": PROJECT_ID, "task_id": TASK_ID}),
+)["result"]
 
 for capability_id, result in cli_results.items():
     assert_result_schema(capability_id, result)

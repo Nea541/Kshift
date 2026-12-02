@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use contract::ParsedTaskUpdate;
+use contract::{ParsedCapabilityCommand, ParsedTaskUpdate};
 use kshift_client::KshiftClient;
 use kshift_core::{
-    project_overview, project_task_mind_map, search_project_tasks, task_summary,
-    validate_mind_map_node_limit, validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT,
+    project_audit, project_overview, project_task_mind_map, search_project_tasks, task_history,
+    task_summary, validate_mind_map_node_limit, validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT,
     DEFAULT_TASK_SEARCH_LIMIT,
 };
 use serde::de::{DeserializeOwned, Error as DeError};
@@ -50,6 +50,19 @@ struct MindMapGetInput {
     node_limit: Option<usize>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectAuditInput {
+    project_id: Uuid,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskHistoryInput {
+    project_id: Uuid,
+    task_id: Uuid,
+}
+
 #[derive(Debug)]
 pub(crate) enum CallRequest {
     ProjectList,
@@ -71,6 +84,16 @@ pub(crate) enum CallRequest {
     },
     TaskUpdate {
         update: Box<ParsedTaskUpdate>,
+    },
+    WriteCommand {
+        parsed: Box<ParsedCapabilityCommand>,
+    },
+    ProjectAudit {
+        project_id: Uuid,
+    },
+    TaskHistory {
+        project_id: Uuid,
+        task_id: Uuid,
     },
 }
 
@@ -119,11 +142,7 @@ pub(crate) fn prepare(
             })
         }
         "task.update" => {
-            let bytes = serde_json::to_vec(input).map_err(|error| {
-                CliError::usage(format!(
-                    "input does not match the capability schema: {error}"
-                ))
-            })?;
+            let bytes = command_input_bytes(input)?;
             let update = contract::parse_task_update_json(&bytes).map_err(|error| {
                 CliError::usage(format!(
                     "input does not match the capability schema: {error}"
@@ -131,6 +150,24 @@ pub(crate) fn prepare(
             })?;
             Ok(CallRequest::TaskUpdate {
                 update: Box::new(update),
+            })
+        }
+        "project.create" => prepare_write_command(capability, input),
+        "project.member.add" => prepare_write_command(capability, input),
+        "task.create" => prepare_write_command(capability, input),
+        "task.delete" => prepare_write_command(capability, input),
+        "task.batch_update" => prepare_write_command(capability, input),
+        "project.audit" => {
+            let input = parse_input::<ProjectAuditInput>(input)?;
+            Ok(CallRequest::ProjectAudit {
+                project_id: validate_project_id(input.project_id)?,
+            })
+        }
+        "task.history" => {
+            let input = parse_input::<TaskHistoryInput>(input)?;
+            Ok(CallRequest::TaskHistory {
+                project_id: validate_project_id(input.project_id)?,
+                task_id: input.task_id,
             })
         }
         _ => Err(CliError::not_exposed(capability)),
@@ -204,7 +241,54 @@ pub(crate) async fn call(
             )
             .map_err(|error| CliError::new("protocol_error", error.to_string(), false, 8))
         }
+        CallRequest::WriteCommand { parsed } => {
+            let outcome = client
+                .execute_command(parsed.command(), Some(deadline), cancellation)
+                .await?;
+            contract::command_outcome_value(
+                outcome.command_id,
+                outcome.revision,
+                &outcome.event,
+                parsed.entity_id(),
+            )
+            .map_err(|error| CliError::new("protocol_error", error.to_string(), false, 8))
+        }
+        CallRequest::ProjectAudit { project_id } => {
+            let snapshot = client
+                .get_snapshot(project_id, Some(deadline), cancellation)
+                .await?;
+            to_json(project_audit(&snapshot))
+        }
+        CallRequest::TaskHistory {
+            project_id,
+            task_id,
+        } => {
+            let snapshot = client
+                .get_snapshot(project_id, Some(deadline), cancellation)
+                .await?;
+            to_json(task_history(&snapshot, task_id)?)
+        }
     }
+}
+
+fn prepare_write_command(capability: &str, input: &Value) -> Result<CallRequest, CliError> {
+    let bytes = command_input_bytes(input)?;
+    let parsed = contract::parse_capability_command_json(capability, &bytes).map_err(|error| {
+        CliError::usage(format!(
+            "input does not match the capability schema: {error}"
+        ))
+    })?;
+    Ok(CallRequest::WriteCommand {
+        parsed: Box::new(parsed),
+    })
+}
+
+fn command_input_bytes(input: &Value) -> Result<Vec<u8>, CliError> {
+    serde_json::to_vec(input).map_err(|error| {
+        CliError::usage(format!(
+            "input does not match the capability schema: {error}"
+        ))
+    })
 }
 
 fn deserialize_non_null_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
@@ -288,6 +372,94 @@ mod tests {
                 "invalid_argument"
             );
         }
+    }
+
+    #[test]
+    fn project_task_write_capabilities_prepare_before_network() {
+        for (capability, input) in [
+            (
+                "project.create",
+                json!({
+                    "client_id": "22222222-2222-4222-8222-222222222222",
+                    "command_id": "33333333-3333-4333-8333-333333333333",
+                    "project_id": PROJECT_ID,
+                    "name": "CLI Project",
+                    "time_zone": "UTC"
+                }),
+            ),
+            (
+                "project.member.add",
+                json!({
+                    "client_id": "22222222-2222-4222-8222-222222222222",
+                    "command_id": "33333333-3333-4333-8333-333333333333",
+                    "project_id": PROJECT_ID,
+                    "expected_project_revision": 1,
+                    "user_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+                    "role": "viewer"
+                }),
+            ),
+            (
+                "task.create",
+                json!({
+                    "client_id": "22222222-2222-4222-8222-222222222222",
+                    "command_id": "33333333-3333-4333-8333-333333333333",
+                    "project_id": PROJECT_ID,
+                    "expected_project_revision": 1,
+                    "draft": {
+                        "title": "CLI task",
+                        "status": "todo",
+                        "priority": "medium",
+                        "assignee_ids": [],
+                        "planned_on": "2026-12-02"
+                    }
+                }),
+            ),
+            (
+                "task.delete",
+                json!({
+                    "client_id": "22222222-2222-4222-8222-222222222222",
+                    "command_id": "33333333-3333-4333-8333-333333333333",
+                    "project_id": PROJECT_ID,
+                    "task_id": TASK_ID,
+                    "expected_entity_version": 1
+                }),
+            ),
+            (
+                "task.batch_update",
+                json!({
+                    "client_id": "22222222-2222-4222-8222-222222222222",
+                    "command_id": "33333333-3333-4333-8333-333333333333",
+                    "project_id": PROJECT_ID,
+                    "expected_project_revision": 1,
+                    "mutations": [
+                        {
+                            "type": "delete_task",
+                            "value": {
+                                "task_id": TASK_ID,
+                                "expected_entity_version": 1
+                            }
+                        }
+                    ]
+                }),
+            ),
+        ] {
+            assert!(
+                prepare(capability, capability, &input).is_ok(),
+                "{capability}"
+            );
+        }
+        assert!(prepare(
+            "project.audit",
+            "project.audit",
+            &json!({"project_id": PROJECT_ID})
+        )
+        .is_ok());
+        assert!(prepare(
+            "task.history",
+            "task.history",
+            &json!({"project_id": PROJECT_ID, "task_id": TASK_ID})
+        )
+        .is_ok());
     }
 
     #[test]

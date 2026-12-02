@@ -6,8 +6,8 @@ mod github_write;
 mod plan_depth;
 
 pub use command_json::{
-    change_event_value, command_outcome_value, parse_command_json, parse_task_update_json,
-    ParsedTaskUpdate,
+    change_event_value, command_outcome_value, parse_capability_command_json, parse_command_json,
+    parse_task_update_json, ParsedCapabilityCommand, ParsedTaskUpdate,
 };
 
 pub use capability::{
@@ -323,7 +323,12 @@ pub fn parse_execute_command(
                 ApiError::InvalidArgument("create_task draft is required".to_owned())
             })?;
             Command::CreateTask {
-                task_id: Uuid::new_v4(),
+                task_id: command
+                    .task_id
+                    .as_deref()
+                    .map(|value| parse_uuid(value, "task_id"))
+                    .transpose()?
+                    .unwrap_or_else(Uuid::new_v4),
                 title: draft.title.clone(),
                 description_markdown: draft.description_markdown.clone(),
                 status: task_status_from_proto_or_default(draft.status)?,

@@ -7,6 +7,7 @@ use domain::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::ApiError;
@@ -133,6 +134,61 @@ struct UpdateTaskPatchDto {
     dependency_task_ids: PatchField<Vec<String>>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectCreateInputDto {
+    client_id: String,
+    command_id: String,
+    project_id: String,
+    #[serde(default)]
+    expected_project_revision: Option<u64>,
+    name: String,
+    time_zone: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectMemberAddInputDto {
+    client_id: String,
+    command_id: String,
+    project_id: String,
+    expected_project_revision: u64,
+    user_id: String,
+    role: ProjectRoleDto,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskCreateInputDto {
+    client_id: String,
+    command_id: String,
+    project_id: String,
+    expected_project_revision: u64,
+    draft: CreateTaskDto,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskDeleteInputDto {
+    client_id: String,
+    command_id: String,
+    project_id: String,
+    #[serde(default)]
+    expected_project_revision: Option<u64>,
+    task_id: String,
+    expected_entity_version: u64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskBatchUpdateInputDto {
+    client_id: String,
+    command_id: String,
+    project_id: String,
+    expected_project_revision: u64,
+    mutations: Vec<TaskMutationDto>,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum ProjectRoleDto {
@@ -240,6 +296,139 @@ pub fn parse_command_json(bytes: &[u8]) -> Result<CommandEnvelope, ApiError> {
     };
     envelope.validate().map_err(ApiError::from)?;
     Ok(envelope)
+}
+
+/// One validated CLI capability command and its primary entity identity.
+#[derive(Clone, Debug)]
+pub struct ParsedCapabilityCommand {
+    command: CommandEnvelope,
+    entity_id: Option<Uuid>,
+}
+
+impl ParsedCapabilityCommand {
+    /// Validated domain command envelope.
+    pub fn command(&self) -> &CommandEnvelope {
+        &self.command
+    }
+
+    /// Primary task identity when the command produces a task entity version.
+    pub fn entity_id(&self) -> Option<Uuid> {
+        self.entity_id
+    }
+}
+
+/// Parse one flat CLI command for a write capability.
+pub fn parse_capability_command_json(
+    capability: &str,
+    bytes: &[u8],
+) -> Result<ParsedCapabilityCommand, ApiError> {
+    match capability {
+        "project.create" => {
+            let dto: ProjectCreateInputDto = serde_json::from_slice(bytes).map_err(invalid_json)?;
+            let envelope = CommandEnvelope {
+                client_id: parse_uuid("client_id", &dto.client_id)?,
+                command_id: parse_uuid("command_id", &dto.command_id)?,
+                project_id: parse_uuid("project_id", &dto.project_id)?,
+                expected_revision: dto.expected_project_revision,
+                command: Command::CreateProject {
+                    name: dto.name,
+                    time_zone: dto.time_zone,
+                },
+            };
+            envelope.validate().map_err(ApiError::from)?;
+            Ok(ParsedCapabilityCommand {
+                command: envelope,
+                entity_id: None,
+            })
+        }
+        "project.member.add" => {
+            let dto: ProjectMemberAddInputDto =
+                serde_json::from_slice(bytes).map_err(invalid_json)?;
+            let envelope = CommandEnvelope {
+                client_id: parse_uuid("client_id", &dto.client_id)?,
+                command_id: parse_uuid("command_id", &dto.command_id)?,
+                project_id: parse_uuid("project_id", &dto.project_id)?,
+                expected_revision: Some(dto.expected_project_revision),
+                command: Command::AddProjectMember {
+                    user_id: parse_uuid("user_id", &dto.user_id)?,
+                    role: project_role(dto.role),
+                },
+            };
+            envelope.validate().map_err(ApiError::from)?;
+            Ok(ParsedCapabilityCommand {
+                command: envelope,
+                entity_id: None,
+            })
+        }
+        "task.create" => {
+            let dto: TaskCreateInputDto = serde_json::from_slice(bytes).map_err(invalid_json)?;
+            let command_id = parse_uuid("command_id", &dto.command_id)?;
+            let task_id = deterministic_entity_id(command_id, 0);
+            let envelope = CommandEnvelope {
+                client_id: parse_uuid("client_id", &dto.client_id)?,
+                command_id,
+                project_id: parse_uuid("project_id", &dto.project_id)?,
+                expected_revision: Some(dto.expected_project_revision),
+                command: create_task_command(task_id, dto.draft)?,
+            };
+            envelope.validate().map_err(ApiError::from)?;
+            Ok(ParsedCapabilityCommand {
+                command: envelope,
+                entity_id: Some(task_id),
+            })
+        }
+        "task.delete" => {
+            let dto: TaskDeleteInputDto = serde_json::from_slice(bytes).map_err(invalid_json)?;
+            let envelope = CommandEnvelope {
+                client_id: parse_uuid("client_id", &dto.client_id)?,
+                command_id: parse_uuid("command_id", &dto.command_id)?,
+                project_id: parse_uuid("project_id", &dto.project_id)?,
+                expected_revision: dto.expected_project_revision,
+                command: Command::DeleteTask {
+                    task_id: parse_uuid("task_id", &dto.task_id)?,
+                    expected_entity_version: dto.expected_entity_version,
+                },
+            };
+            envelope.validate().map_err(ApiError::from)?;
+            Ok(ParsedCapabilityCommand {
+                command: envelope,
+                entity_id: None,
+            })
+        }
+        "task.batch_update" => {
+            let dto: TaskBatchUpdateInputDto =
+                serde_json::from_slice(bytes).map_err(invalid_json)?;
+            let command_id = parse_uuid("command_id", &dto.command_id)?;
+            let mutations = dto
+                .mutations
+                .into_iter()
+                .enumerate()
+                .map(|(index, mutation)| task_mutation_with_seed(mutation, command_id, index))
+                .collect::<Result<Vec<_>, _>>()?;
+            let envelope = CommandEnvelope {
+                client_id: parse_uuid("client_id", &dto.client_id)?,
+                command_id,
+                project_id: parse_uuid("project_id", &dto.project_id)?,
+                expected_revision: Some(dto.expected_project_revision),
+                command: Command::BatchUpdateTasks { mutations },
+            };
+            envelope.validate().map_err(ApiError::from)?;
+            Ok(ParsedCapabilityCommand {
+                command: envelope,
+                entity_id: None,
+            })
+        }
+        "task.update" => {
+            let parsed = parse_task_update_json(bytes)?;
+            Ok(ParsedCapabilityCommand {
+                command: parsed.command,
+                entity_id: Some(parsed.task_id),
+            })
+        }
+        _ => Err(ApiError::InvalidArgument(format!(
+            "unsupported CLI write capability: {capability}"
+        ))),
+    }
 }
 
 /// One validated canonical `task.update` command for the headless CLI.
@@ -361,6 +550,95 @@ fn change_json(change: &Change) -> Value {
         Change::TaskDeleted { task_id } => json!({
             "type": "task_deleted",
             "value": {"task_id": task_id}
+        }),
+    }
+}
+
+fn deterministic_entity_id(command_id: Uuid, index: usize) -> Uuid {
+    let mut hasher = Sha256::new();
+    hasher.update(command_id.as_bytes());
+    hasher.update((index as u64).to_be_bytes());
+    let digest = hasher.finalize();
+    let mut bytes = [0_u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    Uuid::from_bytes(bytes)
+}
+
+fn create_task_command(task_id: Uuid, value: CreateTaskDto) -> Result<Command, ApiError> {
+    Ok(Command::CreateTask {
+        task_id,
+        title: value.title,
+        description_markdown: value.description_markdown,
+        status: task_status(value.status),
+        priority: task_priority(value.priority),
+        assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
+        planned_on: parse_date("planned_on", &value.planned_on)?,
+        starts_on: value
+            .starts_on
+            .as_deref()
+            .map(|value| parse_date("starts_on", value))
+            .transpose()?,
+        due_on: value
+            .due_on
+            .as_deref()
+            .map(|value| parse_date("due_on", value))
+            .transpose()?,
+        tags: value.tags,
+        parent_task_id: value
+            .parent_task_id
+            .as_deref()
+            .map(|value| parse_uuid("parent_task_id", value))
+            .transpose()?,
+        dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
+    })
+}
+
+fn task_mutation_with_seed(
+    value: TaskMutationDto,
+    command_id: Uuid,
+    index: usize,
+) -> Result<TaskMutation, ApiError> {
+    match value {
+        TaskMutationDto::Create(value) => {
+            let task_id = deterministic_entity_id(command_id, index + 1);
+            let Command::CreateTask {
+                task_id: _,
+                title,
+                description_markdown,
+                status,
+                priority,
+                assignee_ids,
+                planned_on,
+                starts_on,
+                due_on,
+                tags,
+                parent_task_id,
+                dependency_task_ids,
+            } = create_task_command(task_id, value)?
+            else {
+                unreachable!("create_task_command must return a create command");
+            };
+            Ok(TaskMutation::CreateTask {
+                task_id,
+                title,
+                description_markdown,
+                status,
+                priority,
+                assignee_ids,
+                planned_on,
+                starts_on,
+                due_on,
+                tags,
+                parent_task_id,
+                dependency_task_ids,
+            })
+        }
+        TaskMutationDto::Update(value) => update_task_mutation(value),
+        TaskMutationDto::Delete(value) => Ok(TaskMutation::DeleteTask {
+            task_id: parse_uuid("task_id", &value.task_id)?,
+            expected_entity_version: value.expected_entity_version,
         }),
     }
 }
@@ -728,6 +1006,132 @@ mod tests {
         assert!(matches!(patch.starts_on, Maybe::Null));
         assert!(matches!(patch.due_on, Maybe::Null));
         assert!(matches!(patch.parent_task_id, Maybe::Null));
+    }
+
+    #[test]
+    fn flat_project_and_member_commands_parse() {
+        let create = json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "name": "CLI Project",
+            "time_zone": "UTC"
+        });
+        let parsed =
+            parse_capability_command_json("project.create", &serde_json::to_vec(&create).unwrap())
+                .unwrap();
+        assert!(matches!(
+            parsed.command().command,
+            Command::CreateProject { .. }
+        ));
+
+        let member = json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 1,
+            "user_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+            "role": "viewer"
+        });
+        let parsed = parse_capability_command_json(
+            "project.member.add",
+            &serde_json::to_vec(&member).unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(
+            parsed.command().command,
+            Command::AddProjectMember { .. }
+        ));
+    }
+
+    #[test]
+    fn flat_task_create_is_deterministic_across_parses() {
+        let input = json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "draft": {
+                "title": "CLI task",
+                "status": "todo",
+                "priority": "medium",
+                "assignee_ids": [],
+                "planned_on": "2026-12-02"
+            }
+        });
+        let first =
+            parse_capability_command_json("task.create", &serde_json::to_vec(&input).unwrap())
+                .unwrap();
+        let second =
+            parse_capability_command_json("task.create", &serde_json::to_vec(&input).unwrap())
+                .unwrap();
+        let Command::CreateTask {
+            task_id: first_id, ..
+        } = first.command().command
+        else {
+            panic!("expected create task");
+        };
+        let Command::CreateTask {
+            task_id: second_id, ..
+        } = second.command().command
+        else {
+            panic!("expected create task");
+        };
+        assert_eq!(first_id, second_id);
+        assert_eq!(first.entity_id(), Some(first_id));
+    }
+
+    #[test]
+    fn flat_task_batch_and_delete_commands_parse() {
+        let batch = json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "mutations": [
+                {
+                    "type": "create_task",
+                    "value": {
+                        "title": "Batch task",
+                        "status": "todo",
+                        "priority": "medium",
+                        "assignee_ids": [],
+                        "planned_on": "2026-12-02"
+                    }
+                },
+                {
+                    "type": "delete_task",
+                    "value": {
+                        "task_id": TASK_ID,
+                        "expected_entity_version": 2
+                    }
+                }
+            ]
+        });
+        let parsed = parse_capability_command_json(
+            "task.batch_update",
+            &serde_json::to_vec(&batch).unwrap(),
+        )
+        .unwrap();
+        let Command::BatchUpdateTasks { mutations } = &parsed.command().command else {
+            panic!("expected batch command");
+        };
+        assert_eq!(mutations.len(), 2);
+
+        let delete = json!({
+            "client_id": "22222222-2222-4222-8222-222222222222",
+            "command_id": "55555555-5555-4555-8555-555555555555",
+            "project_id": PROJECT_ID,
+            "task_id": TASK_ID,
+            "expected_entity_version": 2
+        });
+        let parsed =
+            parse_capability_command_json("task.delete", &serde_json::to_vec(&delete).unwrap())
+                .unwrap();
+        assert!(matches!(
+            parsed.command().command,
+            Command::DeleteTask { .. }
+        ));
     }
 
     #[test]

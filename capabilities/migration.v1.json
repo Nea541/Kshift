@@ -228,9 +228,16 @@
       "review_by": "2027-03-01"
     },
     {
+      "capability": "project.audit",
+      "state": "active",
+      "next_step": "Project audit is a revision-bound projection over the shared snapshot; preserve CLI/UI parity and schema evidence.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
       "capability": "project.create",
       "state": "active",
-      "next_step": "Retain the shared SwiftUI custom-project creation flow and verify the UI-to-FFI boundary under capability CI.",
+      "next_step": "CLI write exposure is active in #244; preserve confirmation, revision, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
@@ -238,6 +245,13 @@
       "capability": "project.list",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "project.member.add",
+      "state": "active",
+      "next_step": "Project member mutation uses the shared ExecuteCommand authority; preserve role, revision, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
@@ -258,21 +272,21 @@
     {
       "capability": "task.batch_update",
       "state": "active",
-      "next_step": "Retain the current shared SwiftUI batch-status UI path and verify it under capability boundary CI.",
+      "next_step": "CLI write exposure is active in #244; preserve confirmation, revision, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "task.create",
       "state": "active",
-      "next_step": "Retain the current shared SwiftUI create-task flow and verify it under capability boundary CI.",
+      "next_step": "CLI write exposure is active in #244; preserve deterministic task identity, confirmation, revision, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
     {
       "capability": "task.delete",
       "state": "active",
-      "next_step": "Retain the current confirmed shared SwiftUI delete flow and verify it under capability boundary CI.",
+      "next_step": "CLI write exposure is active in #244; preserve confirmation, entity-version, idempotency and adapter conformance evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },
@@ -280,6 +294,13 @@
       "capability": "task.get",
       "state": "active",
       "next_step": "CLI read exposure is active in #217; preserve catalog alignment and adapter conformance evidence.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01"
+    },
+    {
+      "capability": "task.history",
+      "state": "active",
+      "next_step": "Task history is derived from the project audit stream; preserve CLI/UI parity and bounded projection evidence.",
       "owner": "@wyz541",
       "review_by": "2027-03-01"
     },

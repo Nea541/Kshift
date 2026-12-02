@@ -30,7 +30,7 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 | [`ui-exceptions.schema.json`](../schemas/ui-exceptions.schema.json) | UI-only 例外字段、枚举、owner 和复核时间 Schema |
 | [`fixtures/manifest.v1.json`](../capabilities/fixtures/manifest.v1.json) | adapter 与 canonical payload 的 golden fixture 清单 |
 
-`kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 按 catalog 做显式 typed dispatch。当前 CLI 开放 `project.list`、`project.overview`、`task.search`、`task.get`、`mindmap.get` 和要求显式 `--confirm` 的 `task.update`，具体用法见 [CLI 文档](cli.md)。
+`kshift-contract` 通过 `capability_catalog()` 提供 typed loader。MCP 工具定义从 catalog 派生；CLI 按 catalog 做显式 typed dispatch。当前 CLI 开放 `project.list`、`project.overview`、`project.audit`、`task.search`、`task.get`、`task.history`、`mindmap.get`，以及要求显式 `--confirm` 的 `project.create`、`project.member.add`、`task.create`、`task.update`、`task.delete` 和 `task.batch_update`，具体用法见 [CLI 文档](cli.md)。
 
 ## 门禁
 

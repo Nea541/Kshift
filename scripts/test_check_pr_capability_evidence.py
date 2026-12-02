@@ -150,8 +150,11 @@ class PrCapabilityEvidenceTests(unittest.TestCase):
 
     def test_cli_not_applicable_allowed_when_catalog_has_no_cli_exposure(self) -> None:
         digest = hashlib.sha256((ROOT / "capabilities/catalog.v1.json").read_bytes()).hexdigest()
-        body = valid_body().replace("`task.update`", "`task.delete`", 1)
-        body = body.replace("`swiftui.task.update.editor`、`windows.task.update.editor`", "`swiftui.task.delete`")
+        body = valid_body().replace("`task.update`", "`project.snapshot`", 1)
+        body = body.replace(
+            "`swiftui.task.update.editor`、`windows.task.update.editor`",
+            "`swiftui.project.snapshot`",
+        )
         body = body.replace(
             "- CLI 成功路径：PASS；`bash scripts/test-cli-contract.sh`",
             "- CLI 成功路径：不适用；该能力没有 CLI exposure",
