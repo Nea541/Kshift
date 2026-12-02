@@ -44,6 +44,7 @@ const MIN_ROW_HEIGHT: f32 = 72.0;
 const DAY_COUNT: i64 = 7;
 const WINDOW_WIDTH: f32 = 1280.0;
 const WINDOW_HEIGHT: f32 = 800.0;
+const EDITOR_COMPACT_HEIGHT: f32 = 400.0;
 
 const BG: u32 = 0x0F_11_15;
 const PANEL: u32 = 0x17_1A_21;
@@ -1437,11 +1438,12 @@ impl PlannerView {
         row
     }
 
-    fn render_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_editor(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let panel = div().id("task-editor");
         let Some(editor) = &self.editor else {
             return panel;
         };
+        let compact = window.viewport_size().height < px(EDITOR_COMPACT_HEIGHT);
         let busy = editor.busy();
         let can_save = editor.can_save();
         let title = if editor.editable {
@@ -1484,8 +1486,9 @@ impl PlannerView {
             .flex_col()
             .gap_1()
             .min_w_0()
-            .max_h(px(160.))
-            .overflow_y_scroll();
+            .when(!compact, |status| {
+                status.max_h(px(160.)).overflow_y_scroll()
+            });
         match &editor.status {
             EditorStatus::Idle => {}
             EditorStatus::Saving => {
@@ -1709,13 +1712,36 @@ impl PlannerView {
             fields
         };
 
+        let footer = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap_2()
+            .min_w_0()
+            .border_t_1()
+            .border_color(rgb(BORDER))
+            .pt_3()
+            .when(
+                !matches!(editor.status, EditorStatus::Idle) || !editor.editable,
+                |footer| footer.child(status),
+            )
+            .child(actions.child(close));
+        // In a short client the pinned footer could consume the entire form.
+        // Put it after the fields in their scroll region instead of nesting
+        // scroll areas. Appending it preserves the field indices for focus.
+        let (fields, pinned_footer) = if compact {
+            (fields.child(footer), None)
+        } else {
+            (fields, Some(footer))
+        };
+
         panel
             .debug_selector(|| "editor-panel".into())
             .w(px(430.0))
             .min_w_0()
             .max_w_full()
             .max_h_full()
-            .overflow_y_scroll()
+            .when(!compact, |panel| panel.overflow_y_scroll())
             .flex()
             .flex_col()
             .gap_3()
@@ -1730,22 +1756,7 @@ impl PlannerView {
                     .track_scroll(&editor.fields_scroll)
                     .overflow_y_scroll(),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_none()
-                    .gap_2()
-                    .min_w_0()
-                    .border_t_1()
-                    .border_color(rgb(BORDER))
-                    .pt_3()
-                    .when(
-                        !matches!(editor.status, EditorStatus::Idle) || !editor.editable,
-                        |footer| footer.child(status),
-                    )
-                    .child(actions.child(close)),
-            )
+            .when_some(pinned_footer, |panel, footer| panel.child(footer))
     }
 }
 
@@ -1817,7 +1828,7 @@ impl Render for PlannerView {
                     .justify_end()
                     .items_start()
                     .occlude()
-                    .child(self.render_editor(cx)),
+                    .child(self.render_editor(window, cx)),
             );
         }
         root

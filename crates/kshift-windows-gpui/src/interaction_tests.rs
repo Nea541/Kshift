@@ -950,6 +950,86 @@ fn editor_reveals_focused_fields_after_a_long_remote_refresh(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn short_editor_scrolls_fields_and_actions_in_one_viewport(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    let viewport = size(px(360.), px(240.));
+    cx.simulate_resize(viewport);
+    assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx);
+            view.editor.as_mut().unwrap().status =
+                EditorStatus::SaveFailed("Long server error. ".repeat(32));
+            cx.notify();
+        });
+    });
+    let fields = editor_bounds(cx, "editor-fields");
+    let panel = editor_bounds(cx, "editor-panel");
+    assert!(
+        fields.size.height > px(100.),
+        "short editor has no field viewport: {fields:?}"
+    );
+    assert!(fields.top() >= panel.top() && fields.bottom() <= panel.bottom());
+
+    cx.simulate_keystrokes("tab tab");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().field),
+        TextField::PlannedOn
+    );
+    assert_editor_section_visible(cx, EditorSection::PlannedOn);
+    cx.simulate_keystrokes("tab");
+    assert_editor_section_visible(cx, EditorSection::Title);
+    cx.simulate_keystrokes("end x");
+
+    // Wheel over the form, not the notice: the same scroll region must expose
+    // even a notice taller than the whole viewport, then the action row.
+    let notice_height = editor_bounds(cx, "editor-status").size.height;
+    assert!(notice_height > fields.size.height);
+    let scroll_to_actions = |cx: &mut VisualTestContext, actions: &[&'static str]| {
+        wheel_editor_fields(cx, px(-2000.));
+        let fields = editor_bounds(cx, "editor-fields");
+        for &selector in actions {
+            let button = editor_bounds(cx, selector);
+            assert!(
+                button.top() >= fields.top() - px(1.)
+                    && button.bottom() <= fields.bottom() + px(1.),
+                "{selector}: button {button:?} is outside scroll viewport {fields:?}"
+            );
+        }
+    };
+    scroll_to_actions(cx, &["editor-save", "editor-close"]);
+    server.commit_remote(json!({"description_markdown": "Remote description"}));
+    click(cx, "editor-save");
+    assert!(cx.read(|cx| matches!(
+        &planner.read(cx).editor.as_ref().unwrap().status,
+        EditorStatus::Conflict(_)
+    )));
+    scroll_to_actions(cx, &["editor-refresh", "editor-save", "editor-close"]);
+    click(cx, "editor-refresh");
+    assert!(cx.read(|cx| matches!(
+        &planner.read(cx).editor.as_ref().unwrap().status,
+        EditorStatus::ReadyAfterRefresh(_)
+    )));
+    scroll_to_actions(cx, &["editor-save", "editor-close"]);
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let view = planner.read(cx);
+        assert!(view.editor.is_none());
+        assert_eq!(view.tasks[0].title, "Ship briefx");
+        assert_eq!(view.tasks[0].description_markdown, "Remote description");
+    });
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    scroll_to_actions(cx, &["editor-close"]);
+    click(cx, "editor-close");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+}
+
+#[gpui::test]
 fn description_retry_keeps_server_title_across_two_refreshes(cx: &mut TestAppContext) {
     let server = StubServer::new();
     let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
