@@ -2,9 +2,14 @@
 
 use chrono::{Datelike, Days, Weekday};
 use gpui::prelude::*;
-use gpui::{div, px, rgb, Context, Div, IntoElement, SharedString, Stateful};
+use gpui::{
+    div, px, rgb, App, Context, Div, FocusHandle, IntoElement, Pixels, ScrollHandle, SharedString,
+    Stateful, Window,
+};
 use kshift_windows::planner::{self, Filter, Mode, Sort, ViewTasks};
+use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use kshift_windows::model::{self, Priority, Status};
 use kshift_windows::schedule;
@@ -30,6 +35,74 @@ impl gpui::Render for DragPreview {
             .text_sm()
             .truncate()
             .child(self.0.clone())
+    }
+}
+
+#[derive(Clone, Default)]
+pub(super) struct TableViewport {
+    pub(super) scroll: ScrollHandle,
+    focused_layout: Rc<RefCell<Option<FocusedRowLayout>>>,
+}
+
+#[derive(PartialEq)]
+struct FocusedRowLayout {
+    focus: FocusHandle,
+    top: Pixels,
+    bottom: Pixels,
+    viewport_height: Pixels,
+}
+
+impl TableViewport {
+    fn request_focus_reveal(&self) {
+        *self.focused_layout.borrow_mut() = None;
+    }
+
+    fn reveal_focused_row(
+        &self,
+        focused_row: Option<&(usize, FocusHandle)>,
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let viewport = self.scroll.bounds();
+        let layout = focused_row.and_then(|(index, focus)| {
+            // Child 0 is the header. These bounds do not include the scroll offset.
+            let row = self.scroll.bounds_for_item(index + 1)?;
+            Some(FocusedRowLayout {
+                focus: focus.clone(),
+                top: row.top() - viewport.top(),
+                bottom: row.bottom() - viewport.top(),
+                viewport_height: viewport.size.height,
+            })
+        });
+        let mut last = self.focused_layout.borrow_mut();
+        if *last == layout {
+            // Manual scrolling does not change focus or layout; do not snap it back.
+            return;
+        }
+        *last = layout;
+        let Some(row) = last.as_ref() else { return };
+        let offset = self.scroll.offset();
+        let y = if row.top + offset.y < px(0.) || row.bottom - row.top > row.viewport_height {
+            -row.top
+        } else if row.bottom + offset.y > row.viewport_height {
+            row.viewport_height - row.bottom
+        } else {
+            return;
+        };
+        let y = y.clamp(-self.scroll.max_offset().height, px(0.));
+        if offset.y == y {
+            return;
+        }
+        let scroll = self.scroll.clone();
+        let focus = row.focus.clone();
+        // The current frame has already prepainted its hitboxes. Change the offset
+        // after that frame so paint and hit testing always use the same offset.
+        window.defer(cx, move |window, _| {
+            if focus.is_focused(window) && scroll.offset() == offset {
+                scroll.set_offset(gpui::point(offset.x, y));
+                window.refresh();
+            }
+        });
     }
 }
 
@@ -232,16 +305,16 @@ impl PlannerView {
         cx.notify();
     }
 
-    pub(super) fn render_planner_content(&self, cx: &mut Context<Self>) -> Div {
-        if self.planner.mode == Mode::Schedule {
-            return self.render_schedule(cx);
-        }
-        let tasks = self.planner.tasks(&self.tasks);
+    pub(super) fn render_planner_content(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         match self.planner.mode {
-            Mode::Board => self.render_board(&tasks, cx),
-            Mode::Calendar => self.render_calendar(&tasks, cx),
-            Mode::Table => self.render_table(&tasks, cx),
-            Mode::Schedule => unreachable!("schedule does not use planner task projection"),
+            Mode::Board => self.render_board(&self.planner.tasks(&self.tasks), cx),
+            Mode::Calendar => self.render_calendar(&self.planner.tasks(&self.tasks), cx),
+            Mode::Table => self.render_table(window, cx),
+            Mode::Schedule => self.render_schedule(cx),
         }
     }
 
@@ -374,9 +447,31 @@ impl PlannerView {
         )
     }
 
-    fn render_table(&self, tasks: &ViewTasks<'_>, cx: &mut Context<Self>) -> Div {
+    fn render_table(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         const WIDTHS: [f32; 6] = [248., 94., 70., 132., 104., 64.];
+        let min_width = px(WIDTHS.iter().sum::<f32>() + 16.);
+        let tasks = self.planner.tasks(&self.tasks).table();
+        // GPUI focus is the only selection. Reuse it by task ID, not by row index:
+        // sorting can move the focused task without transferring focus to a different task.
+        let mut previous = std::mem::take(&mut self.table_row_focus);
+        let row_focus: Vec<_> = tasks
+            .iter()
+            .map(|task| {
+                let (id, focus) = previous
+                    .remove_entry(&task.id)
+                    .unwrap_or_else(|| (task.id.clone(), cx.focus_handle().tab_stop(true)));
+                self.table_row_focus.insert(id, focus.clone());
+                focus
+            })
+            .collect();
+        if previous.values().any(|focus| focus.is_focused(window)) {
+            // A filter or snapshot removed the focused row. Don't activate a replacement row
+            // or reset focus if the user is typing into search.
+            self.focus_handle.focus(window);
+        }
         let mut header = div()
+            .min_w(min_width)
+            .flex_shrink_0()
             .flex()
             .items_center()
             .px_2()
@@ -388,15 +483,26 @@ impl PlannerView {
         {
             header = header.child(cell(label, width).text_color(rgb(MUTED)));
         }
-        let mut rows = div()
-            .flex()
-            .flex_col()
-            .min_w(px(WIDTHS.iter().sum::<f32>() + 16.))
-            .child(header);
+        let focused_row = row_focus
+            .iter()
+            .enumerate()
+            .find(|(_, focus)| focus.is_focused(window))
+            .map(|(index, focus)| (index, focus.clone()));
+        let viewport = self.table_viewport.clone();
+        let mut rows = scroll_surface(
+            div().on_children_prepainted(move |_, window, cx| {
+                viewport.reveal_focused_row(focused_row.as_ref(), window, cx);
+            }),
+            "table-view",
+        )
+        .track_scroll(&self.table_viewport.scroll)
+        .flex()
+        .flex_col()
+        .child(header);
         if tasks.is_empty() {
-            rows = rows.child(empty("没有匹配任务，请修改搜索词或筛选条件。"));
+            rows = rows.child(empty("没有匹配任务，请修改搜索词或筛选条件。").min_w(min_width));
         }
-        for task in tasks.table() {
+        for (task, focus) in tasks.into_iter().zip(&row_focus) {
             let assignees = if task.assignee_ids.is_empty() {
                 "未分配".to_owned()
             } else {
@@ -413,6 +519,9 @@ impl PlannerView {
             };
             rows = rows.child(
                 self.task_button(format!("table-task-{}", task.id), task, cx)
+                    .track_focus(focus)
+                    .min_w(min_width)
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .h(px(46.))
@@ -424,10 +533,38 @@ impl PlannerView {
                     .child(cell(format!("v{}", task.version), WIDTHS[5])),
             );
         }
-        div()
-            .flex_1()
-            .min_h_0()
-            .child(scroll("table-view").child(rows))
+        let rows = rows.on_key_down(cx.listener(
+            move |this, event: &gpui::KeyDownEvent, window, cx| {
+                if this.editor.is_some() || event.keystroke.modifiers.modified() {
+                    return;
+                }
+                let previous = match event.keystroke.key.as_str() {
+                    "up" => true,
+                    "down" => false,
+                    // GPUI activates the focused row's existing click callback on Enter.
+                    _ => return,
+                };
+                let Some(current) = row_focus.iter().position(|focus| focus.is_focused(window))
+                else {
+                    return;
+                };
+                let next = if previous {
+                    current.saturating_sub(1)
+                } else {
+                    (current + 1).min(row_focus.len() - 1)
+                };
+                if next == current {
+                    // A boundary arrow still requests reveal, even if wheel scrolling
+                    // moved the focused row out of view without changing focus or layout.
+                    this.table_viewport.request_focus_reveal();
+                    cx.notify();
+                } else {
+                    row_focus[next].focus(window);
+                }
+                cx.stop_propagation();
+            },
+        ));
+        div().flex_1().min_h_0().child(rows)
     }
 
     fn task_button(&self, id: String, task: &model::Task, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -448,7 +585,11 @@ fn toggle<T: Ord>(set: &mut BTreeSet<T>, value: T) {
 }
 
 fn scroll(id: &'static str) -> Stateful<Div> {
-    div()
+    scroll_surface(div(), id)
+}
+
+fn scroll_surface(surface: Div, id: &'static str) -> Stateful<Div> {
+    surface
         .id(id)
         .size_full()
         .overflow_scroll()

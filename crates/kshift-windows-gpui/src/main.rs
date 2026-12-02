@@ -4,6 +4,7 @@
 //! data and writes come from `kshift-ffi`; this file owns presentation and
 //! temporary UI state only.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 use std::{path::PathBuf, sync::Arc};
 
@@ -279,6 +280,8 @@ struct PlannerView {
     #[cfg(any(windows, test))]
     ime: std::rc::Rc<ime::protocol::Protocol>,
     planner: Planner,
+    table_row_focus: BTreeMap<String, FocusHandle>,
+    table_viewport: planner_view::TableViewport,
     project_id: String,
     preferences: Option<ViewPreferences>,
     clock: ProjectClock,
@@ -386,6 +389,8 @@ impl PlannerView {
             #[cfg(any(windows, test))]
             ime: Default::default(),
             planner,
+            table_row_focus: BTreeMap::new(),
+            table_viewport: planner_view::TableViewport::default(),
             project_id,
             preferences,
             clock,
@@ -416,6 +421,8 @@ impl PlannerView {
             #[cfg(any(windows, test))]
             ime: Default::default(),
             planner: Planner::new(today),
+            table_row_focus: BTreeMap::new(),
+            table_viewport: planner_view::TableViewport::default(),
             project_id: String::new(),
             preferences: None,
             clock: ProjectClock {
@@ -1659,7 +1666,7 @@ impl Render for PlannerView {
             .min_h_0()
             .gap_2()
             .child(self.render_planner_toolbar(cx))
-            .child(self.render_planner_content(cx));
+            .child(self.render_planner_content(window, cx));
         root = root.child(planner);
         if self.smoke_frame_pending {
             println!(
