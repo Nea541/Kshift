@@ -1,0 +1,26 @@
+Capture date (host local): 2026-12-03 Asia/Shanghai (+08:00)
+Table native AX checkpoint: 2026-12-02T21:01:49Z
+Editor preview native AX checkpoint: 2026-12-02T21:01:50Z
+Editor source native AX checkpoint: 2026-12-02T21:06:08Z
+VoiceOver+source native AX checkpoint: 2026-12-02T21:10:40Z
+Observed process: Kshift Dev arm64, macOS 27.0.1 (26A434), PID 16452
+Process launch: 2026-12-03 04:03:27 +08:00 (not relaunched for #278)
+Historical compiled source: 697ecbf56eff55e775075470e8cfc752987a59bb; see b7d3dfb macos-build-provenance.txt
+Historical toolchain: Xcode 27.2 (27B52); no app build in #278
+On-disk executable SHA-256: d98bd751337d14c20c7ccb17e16bce1c4ffa8b572237a2d08e26d4e64e9df236
+On-disk debug dylib SHA-256: 930231ff884d8dadc099428ea65d229506105a00300682f042f819a4e3213ec9
+Both SHA-256s match the entries independently archived at b7d3dfb.
+Process had established TCP to 127.0.0.1:18443 (existing TLS fixture); no endpoint or auth changes.
+Project zone (PostgreSQL): Pacific/Kiritimati (UTC+14)
+App user zone override (running process): KSHIFT_USER_TIME_ZONE=UTC
+Process clock override: KSHIFT_NOW=2026-11-15T12:00:00Z
+Process TZ, AppleLocale and AppleLanguages environment keys: unset
+Host TimeZone.current: Asia/Shanghai (UTC+08:00); Locale.current: en_CN; calendar: gregorian
+Host preferred languages: en-CN, zh-Hans-CN; macOS appearance preference: Dark
+Display: 1778x1000 pt, backing scale 2; CGWindow/AX positions use top-left origin
+Main window CG/AX: id 5988, (299,78), 1180x800 pt
+Editor CG/AX: id 6046 for first capture, id 6050 after reopening; both (13,126), 586x606 pt
+VoiceOver was already running with native caption panel; no accessibility preference changes.
+Native caption panel: id 5546, (100,824), 600x110 pt, owner VoiceOver
+Native AX capture: AXUIElementCopyAttributeValue, Apple ApplicationServices, AX trusted
+PNG capture: /usr/sbin/screencapture using native window IDs, as specified in README.md
