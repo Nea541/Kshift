@@ -708,20 +708,31 @@
       "id": "windows.task.search",
       "platform": "windows-gpui",
       "capability": "task.search",
-      "surface": "Windows planner search and filter projection",
+      "surface": "Windows planner search and filter projection from committed text",
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
         "let query = search.read(cx).committed();"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-windows-gpui/src/search_input.rs",
+          "marker": "impl EntityInputHandler for SearchInput"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/windows_ime.rs",
+          "marker": "WM_IME_ENDCOMPOSITION =>"
+        }
       ]
     },
     {
       "id": "windows.task.update.editor",
       "platform": "windows-gpui",
       "capability": "task.update",
-      "surface": "Windows task editor save",
+      "surface": "Windows task editor save from a committed text draft",
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "TaskDraft::update_command_json"
+        "TaskDraft::update_command_json",
+        "ElementInputHandler::new(caret_bounds, view)"
       ],
       "adapter_evidence": [
         {
@@ -731,6 +742,10 @@
         {
           "source": "crates/kshift-ffi/src/command.rs",
           "marker": "#[serde(rename = \"update_task\")]"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/windows_ime.rs",
+          "marker": "deliver(Delivery::Result"
         }
       ]
     },

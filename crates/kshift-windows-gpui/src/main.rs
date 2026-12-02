@@ -9,15 +9,18 @@ use std::{path::PathBuf, sync::Arc};
 
 use chrono::{DateTime, NaiveDate, Utc};
 
+mod editor_input;
+mod ime;
 #[cfg(test)]
 mod interaction_tests;
 mod planner_view;
 mod search_input;
+use editor_input::EditorPreedit;
 use gpui::prelude::*;
 use gpui::{
-    div, px, rgb, size, App, Application, Bounds, Context, Entity, FocusHandle, Focusable,
-    IntoElement, KeyDownEvent, MouseButton, Render, SharedString, Window, WindowBounds,
-    WindowOptions,
+    canvas, div, point, px, rgb, size, App, Application, Bounds, Context, ElementInputHandler,
+    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, SharedString,
+    StyledText, Window, WindowBounds, WindowOptions,
 };
 use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
@@ -106,6 +109,7 @@ struct EditorState {
     assignee_only: bool,
     field: TextField,
     cursor: usize,
+    preedit: Option<EditorPreedit>,
     client_id: String,
     status: EditorStatus,
 }
@@ -125,6 +129,7 @@ impl EditorState {
             assignee_only: false,
             field: TextField::Title,
             cursor: task.title.len(),
+            preedit: None,
             client_id,
             status: EditorStatus::Idle,
         }
@@ -144,6 +149,7 @@ impl EditorState {
 
     fn can_save(&self) -> bool {
         self.editable
+            && self.preedit.is_none()
             && matches!(
                 self.status,
                 EditorStatus::Idle
@@ -153,6 +159,10 @@ impl EditorState {
     }
 
     fn focus_field(&mut self, field: TextField) {
+        // Keep IME callbacks bound to the same field until it commits or cancels.
+        if self.preedit.is_some() {
+            return;
+        }
         self.field = field;
         self.cursor = self.draft.text_field(field).len();
     }
@@ -240,6 +250,8 @@ struct PlannerView {
     editor: Option<EditorState>,
     focus_handle: FocusHandle,
     search: Entity<SearchInput>,
+    #[cfg(any(windows, test))]
+    ime: std::rc::Rc<ime::protocol::Protocol>,
     planner: Planner,
     project_id: String,
     preferences: Option<ViewPreferences>,
@@ -345,6 +357,8 @@ impl PlannerView {
             editor: None,
             focus_handle: cx.focus_handle(),
             search,
+            #[cfg(any(windows, test))]
+            ime: Default::default(),
             planner,
             project_id,
             preferences,
@@ -373,6 +387,8 @@ impl PlannerView {
             editor: None,
             focus_handle: cx.focus_handle(),
             search: cx.new(SearchInput::new),
+            #[cfg(any(windows, test))]
+            ime: Default::default(),
             planner: Planner::new(today),
             project_id: String::new(),
             preferences: None,
@@ -387,7 +403,13 @@ impl PlannerView {
         }
     }
 
-    fn select_mode(&mut self, mode: Mode, cx: &mut Context<Self>) {
+    fn select_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        if mode == Mode::Schedule && self.planner.mode != Mode::Schedule && self.editor.is_none() {
+            self.leave_search(window, cx);
+            if self.search.read(cx).focus_handle(cx).is_focused(window) {
+                self.focus_handle.focus(window);
+            }
+        }
         self.planner.mode = mode;
         if let Some(prefs) = &self.preferences {
             if let Err(error) = prefs.save(&self.project_id, mode) {
@@ -405,6 +427,78 @@ impl PlannerView {
         }
     }
 
+    fn observe_input_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let search_focus = self.search.read(cx).focus_handle(cx);
+        cx.on_focus(&search_focus, window, |this, window, cx| {
+            this.sync_ime_owner(window, cx)
+        })
+        .detach();
+        cx.on_blur(&search_focus, window, |this, window, cx| {
+            // If a card click already moved focus, don't retire the newly
+            // focused editor when the delayed search blur is delivered.
+            this.search
+                .update(cx, |search, cx| search.cancel_preedit(cx));
+            this.sync_ime_owner(window, cx);
+        })
+        .detach();
+        cx.on_blur(&self.focus_handle, window, |this, window, cx| {
+            this.sync_ime_owner(window, cx)
+        })
+        .detach();
+    }
+
+    fn sync_ime_owner(&self, _window: &Window, _cx: &App) {
+        #[cfg(any(windows, test))]
+        {
+            use ime::protocol::Owner;
+            let owner = if self
+                .editor
+                .as_ref()
+                .is_some_and(EditorState::fields_enabled)
+                && self.focus_handle.is_focused(_window)
+            {
+                Some(Owner::Editor)
+            } else if self.editor.is_none()
+                && self.planner.mode != Mode::Schedule
+                && self.search.read(_cx).focus_handle(_cx).is_focused(_window)
+            {
+                Some(Owner::Search)
+            } else {
+                None
+            };
+            if self.ime.focus(owner) {
+                Self::cancel_native_ime(_window);
+            }
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    fn cancel_native_ime(_window: &Window) {
+        #[cfg(windows)]
+        if !cfg!(test) {
+            // GPUI TestPlatform deliberately has no HWND.
+            ime::post_cancel(_window);
+        }
+    }
+
+    fn retire_ime(&self, _window: &Window) {
+        #[cfg(any(windows, test))]
+        if self.ime.retire() {
+            Self::cancel_native_ime(_window);
+        }
+    }
+
+    fn leave_search(&self, _window: &Window, cx: &mut Context<Self>) {
+        // Fence the native session *before* focus changes or the field is
+        // removed, even when START has arrived but no mark is visible yet.
+        #[cfg(any(windows, test))]
+        if self.ime.owner() == Some(ime::protocol::Owner::Search) && self.ime.focus(None) {
+            Self::cancel_native_ime(_window);
+        }
+        self.search
+            .update(cx, |search, cx| search.cancel_preedit(cx));
+    }
+
     fn open_editor_by_id(&mut self, task_id: &str) {
         let Some(task) = self.tasks.iter().find(|task| task.id == task_id).cloned() else {
             self.notice = Some(format!("找不到任务 {task_id}"));
@@ -420,8 +514,10 @@ impl PlannerView {
     }
 
     fn open_editor(&mut self, task_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_search(window, cx);
         self.open_editor_by_id(&task_id);
         self.focus_handle.focus(window);
+        self.sync_ime_owner(window, cx);
         if let Some(editor) = &self.editor {
             println!(
                 "kshift-windows: editor opened task={} revision={} version={} editable={}",
@@ -434,11 +530,13 @@ impl PlannerView {
         cx.notify();
     }
 
-    fn close_editor(&mut self, cx: &mut Context<Self>) {
+    fn close_editor(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.editor.as_ref().is_some_and(EditorState::busy) {
             return;
         }
+        self.retire_ime(window);
         self.editor = None;
+        self.sync_ime_owner(window, cx);
         cx.notify();
     }
 
@@ -452,6 +550,7 @@ impl PlannerView {
         if self.editor.is_some() || !self.source.can_edit() {
             return;
         }
+        self.leave_search(window, cx);
         self.open_editor_by_id(task_id);
         let Some(editor) = self.editor.as_mut() else {
             return;
@@ -630,7 +729,7 @@ impl PlannerView {
         let Some(editor) = self.editor.as_mut() else {
             return;
         };
-        if editor.busy() {
+        if editor.busy() || editor.preedit.is_some() {
             return;
         }
         let Some(server) = &self.server else {
@@ -721,7 +820,12 @@ impl PlannerView {
 
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let key = event.keystroke.key.as_str();
-        if self.editor.is_none() {
+        let Some(editor) = self.editor.as_mut() else {
+            let search = self.search.read(cx);
+            let search_focused = search.focus_handle(cx).is_focused(window);
+            if search_focused && search.is_composing() {
+                return;
+            }
             if key == "tab" {
                 if event.keystroke.modifiers.shift {
                     window.focus_prev();
@@ -729,34 +833,37 @@ impl PlannerView {
                     window.focus_next();
                 }
                 cx.stop_propagation();
-            } else if key == "escape" && self.search.read(cx).focus_handle(cx).is_focused(window) {
+            } else if key == "escape" && search_focused {
                 self.focus_handle.focus(window);
             }
+            self.sync_ime_owner(window, cx);
+            return;
+        };
+        // Windows normally routes composing keys straight to the IME when the
+        // focused handler reports a marked range. If a key reaches GPUI anyway,
+        // leave it unhandled: Escape is an IME cancel, not an editor close.
+        if editor.preedit.is_some() {
             return;
         }
         if key == "escape" {
-            self.close_editor(cx);
+            self.close_editor(window, cx);
+            cx.stop_propagation();
             return;
         }
         if event.keystroke.modifiers.secondary() && key.eq_ignore_ascii_case("s") {
             self.save_editor(cx);
+            cx.stop_propagation();
+            return;
+        }
+        if !editor.fields_enabled() {
             return;
         }
         if event.keystroke.modifiers.secondary() && key.eq_ignore_ascii_case("v") {
             if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-                if let Some(editor) = self.editor.as_mut() {
-                    if editor.fields_enabled() {
-                        editor.insert(&text);
-                        cx.notify();
-                    }
-                }
+                editor.insert(&text);
+                cx.notify();
             }
-            return;
-        }
-        let Some(editor) = self.editor.as_mut() else {
-            return;
-        };
-        if !editor.fields_enabled() {
+            cx.stop_propagation();
             return;
         }
         match key {
@@ -774,18 +881,12 @@ impl PlannerView {
                     editor.focus_field(TextField::Description);
                 }
             }
-            _ => {
-                if !event.keystroke.modifiers.control
-                    && !event.keystroke.modifiers.alt
-                    && !event.keystroke.modifiers.platform
-                {
-                    if let Some(text) = &event.keystroke.key_char {
-                        editor.insert(text);
-                    }
-                }
-            }
+            // The platform text-input handler inserts both ordinary typed text
+            // and committed IME candidates. KeyDown is not a text commit.
+            _ => return,
         }
         self.focus_handle.focus(window);
+        cx.stop_propagation();
         cx.notify();
     }
 
@@ -993,10 +1094,11 @@ impl PlannerView {
         multiline: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let value = editor.draft.text_field(field).to_owned();
+        let value = editor.draft.text_field(field);
         let focused = editor.field == field && editor.fields_enabled();
+        let caret = editor.input_selection().end;
         let (content, color) = if focused {
-            let (before, after) = editing::cursor_parts(&value, editor.cursor);
+            let (before, after) = editing::cursor_parts(editor.input_text(), caret);
             (format!("{before}│{after}"), TEXT)
         } else if value.is_empty() {
             (
@@ -1008,10 +1110,13 @@ impl PlannerView {
                 MUTED,
             )
         } else {
-            (value, TEXT)
+            (value.to_owned(), TEXT)
         };
 
+        let text = StyledText::new(content);
+        let layout = text.layout().clone();
         let mut input = div()
+            .relative()
             .w_full()
             .min_h(px(if multiline { 112.0 } else { 38.0 }))
             .p_2()
@@ -1023,7 +1128,30 @@ impl PlannerView {
             .line_height(px(21.0))
             .whitespace_normal()
             .text_color(rgb(color))
-            .child(SharedString::from(content));
+            .child(text);
+        if focused {
+            let view = cx.entity();
+            let focus = self.focus_handle.clone();
+            input = input.child(
+                canvas(
+                    |_, _, _| (),
+                    move |bounds, (), window, cx| {
+                        // Use the same wrapped layout that draws the visible caret.
+                        let origin = layout.position_for_index(caret).unwrap_or_else(|| {
+                            point(bounds.left() + px(8.), bounds.top() + px(8.))
+                        });
+                        let caret_bounds = Bounds::new(origin, size(px(1.), layout.line_height()));
+                        window.handle_input(
+                            &focus,
+                            ElementInputHandler::new(caret_bounds, view),
+                            cx,
+                        );
+                    },
+                )
+                .absolute()
+                .inset_0(),
+            );
+        }
         if editor.fields_enabled() {
             input = input.on_mouse_down(
                 MouseButton::Left,
@@ -1202,7 +1330,7 @@ impl PlannerView {
             if !busy {
                 button = button.on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(|this, _event, _window, cx| this.close_editor(cx)),
+                    cx.listener(|this, _event, window, cx| this.close_editor(window, cx)),
                 );
             }
             button
@@ -1434,7 +1562,8 @@ impl PlannerView {
 }
 
 impl Render for PlannerView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_ime_owner(window, cx);
         let mut root = div()
             .relative()
             .flex()
@@ -1680,6 +1809,12 @@ fn main() {
                     }
                     view
                 });
+                #[cfg(windows)]
+                assert!(
+                    ime::install(window, view.read(cx).ime.clone()),
+                    "could not install the Windows text-input adapter"
+                );
+                view.update(cx, |this, cx| this.observe_input_focus(window, cx));
                 window.focus(&view.read(cx).focus_handle);
                 view
             },
