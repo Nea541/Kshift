@@ -4,6 +4,7 @@
 //! data and writes come from `kshift-ffi`; this file owns presentation and
 //! temporary UI state only.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::time::Duration;
 use std::{path::PathBuf, sync::Arc};
@@ -20,8 +21,8 @@ use editor_input::EditorPreedit;
 use gpui::prelude::*;
 use gpui::{
     canvas, div, point, px, rgb, size, App, Application, Bounds, Context, ElementInputHandler,
-    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, SharedString,
-    StyledText, Window, WindowBounds, WindowOptions,
+    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, ScrollHandle,
+    SharedString, StyledText, Window, WindowBounds, WindowOptions,
 };
 use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
@@ -43,6 +44,7 @@ const MIN_ROW_HEIGHT: f32 = 72.0;
 const DAY_COUNT: i64 = 7;
 const WINDOW_WIDTH: f32 = 1280.0;
 const WINDOW_HEIGHT: f32 = 800.0;
+const EDITOR_COMPACT_HEIGHT: f32 = 400.0;
 
 const BG: u32 = 0x0F_11_15;
 const PANEL: u32 = 0x17_1A_21;
@@ -103,6 +105,85 @@ enum EditorStatus {
     Blocked(String),
 }
 
+#[derive(Clone, Copy)]
+enum EditorSection {
+    Title,
+    Description,
+    Status,
+    Priority,
+    Assignees,
+    PlannedOn,
+}
+
+impl EditorSection {
+    fn index(self) -> usize {
+        // Direct scroll children in render_editor: heading, metadata, then fields.
+        self as usize + 2
+    }
+
+    fn selector(self) -> &'static str {
+        match self {
+            Self::Title => "editor-title-field",
+            Self::Description => "editor-description-field",
+            Self::Status => "editor-status-field",
+            Self::Priority => "editor-priority-field",
+            Self::Assignees => "editor-assignees-field",
+            Self::PlannedOn => "editor-planned-on-field",
+        }
+    }
+}
+
+impl From<TextField> for EditorSection {
+    fn from(field: TextField) -> Self {
+        match field {
+            TextField::Title => Self::Title,
+            TextField::Description => Self::Description,
+            TextField::PlannedOn => Self::PlannedOn,
+        }
+    }
+}
+
+fn reveal_editor_section(
+    scroll: &ScrollHandle,
+    section: EditorSection,
+    window: &Window,
+    cx: &mut App,
+) {
+    let Some(item) = scroll.bounds_for_item(section.index()) else {
+        return;
+    };
+    let viewport = scroll.bounds();
+    let offset = scroll.offset();
+    let y = if item.size.height > viewport.size.height {
+        // Keyboard focus puts the caret at the end of a text field. For an
+        // oversized selector group the clicked control was already visible.
+        match section {
+            EditorSection::Title | EditorSection::Description | EditorSection::PlannedOn => {
+                viewport.bottom() - item.bottom()
+            }
+            _ => return,
+        }
+    } else if item.top() + offset.y < viewport.top() {
+        viewport.top() - item.top()
+    } else if item.bottom() + offset.y > viewport.bottom() {
+        viewport.bottom() - item.bottom()
+    } else {
+        return;
+    };
+    let y = y.clamp(-scroll.max_offset().height, px(0.));
+    if offset.y != y {
+        let scroll = scroll.clone();
+        // The current frame already prepainted its children. Move on the next
+        // frame, without overwriting a wheel event in between.
+        window.defer(cx, move |window, _| {
+            if scroll.offset() == offset {
+                scroll.set_offset(point(offset.x, y));
+                window.refresh();
+            }
+        });
+    }
+}
+
 struct EditorState {
     task_id: String,
     expected_project_revision: u64,
@@ -111,6 +192,8 @@ struct EditorState {
     editable: bool,
     assignee_only: bool,
     field: TextField,
+    fields_scroll: ScrollHandle,
+    reveal_section: Cell<Option<EditorSection>>,
     cursor: usize,
     preedit: Option<EditorPreedit>,
     client_id: String,
@@ -133,6 +216,8 @@ impl EditorState {
             editable,
             assignee_only: false,
             field: TextField::Title,
+            fields_scroll: ScrollHandle::new(),
+            reveal_section: Cell::new(None),
             cursor: task.title.len(),
             preedit: None,
             client_id,
@@ -164,6 +249,32 @@ impl EditorState {
             )
     }
 
+    fn set_status(&mut self, status: EditorStatus) {
+        if self.status == status {
+            return;
+        }
+        if self.editable && !self.assignee_only {
+            let section = EditorSection::from(self.field);
+            let viewport = self.fields_scroll.bounds();
+            let y = self.fields_scroll.offset().y;
+            // Read the previous frame before changing the footer, accounting
+            // for GPUI's pixel rounding. Do not pull a manually hidden field
+            // back into view. The one-shot reveal checks the new layout.
+            let was_visible = self
+                .fields_scroll
+                .bounds_for_item(section.index())
+                .is_some_and(|item| {
+                    viewport.size.height > px(0.)
+                        && item.top() + y >= viewport.top() - px(1.)
+                        && item.bottom() + y <= viewport.bottom() + px(1.)
+                });
+            if was_visible && self.reveal_section.get().is_none() {
+                self.reveal_section.set(Some(section));
+            }
+        }
+        self.status = status;
+    }
+
     fn rebase(&mut self, latest: &model::Task, revision: u64) {
         let latest = TaskDraft::from_task(latest);
         let focused_before = self.text_value().to_owned();
@@ -172,17 +283,19 @@ impl EditorState {
             self.move_end();
         }
         if !conflicts.is_empty() {
-            self.status = EditorStatus::OverlappingEdits(conflicts);
+            self.set_status(EditorStatus::OverlappingEdits(conflicts));
             return;
         }
         self.expected_project_revision = revision;
         let version = latest.expected_entity_version;
         self.baseline = latest;
-        self.status = EditorStatus::ReadyAfterRefresh(if !self.draft.has_changes(&self.baseline) {
-            format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
-        } else {
-            format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
-        });
+        self.set_status(EditorStatus::ReadyAfterRefresh(
+            if !self.draft.has_changes(&self.baseline) {
+                format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
+            } else {
+                format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
+            },
+        ));
     }
 
     fn focus_field(&mut self, field: TextField) {
@@ -192,6 +305,7 @@ impl EditorState {
         }
         self.field = field;
         self.cursor = self.draft.text_field(field).len();
+        self.reveal_section.set(Some(field.into()));
     }
 
     fn text_value(&self) -> &str {
@@ -628,7 +742,9 @@ impl PlannerView {
             return;
         }
         let Some(server) = &self.server else {
-            editor.status = EditorStatus::Blocked("没有可写的 server session".to_owned());
+            editor.set_status(EditorStatus::Blocked(
+                "没有可写的 server session".to_owned(),
+            ));
             cx.notify();
             return;
         };
@@ -648,7 +764,7 @@ impl PlannerView {
         ) {
             Ok(json) => json,
             Err(error) => {
-                editor.status = EditorStatus::SaveFailed(error);
+                editor.set_status(EditorStatus::SaveFailed(error));
                 cx.notify();
                 return;
             }
@@ -656,7 +772,7 @@ impl PlannerView {
         let client = server.client.clone();
         let project_id = server.project_id.clone();
         let task_id = editor.task_id.clone();
-        editor.status = EditorStatus::Saving;
+        editor.set_status(EditorStatus::Saving);
 
         let task = cx.spawn(async move |view, cx| {
             let result = cx
@@ -731,10 +847,10 @@ impl PlannerView {
                     }
                     Err(message) => {
                         if let Some(editor) = self.editor.as_mut() {
-                            editor.status = EditorStatus::RefreshRequired {
+                            editor.set_status(EditorStatus::RefreshRequired {
                                 committed_revision: outcome.revision,
                                 message: format!("保存已提交，但刷新快照失败：{message}"),
-                            };
+                            });
                         }
                     }
                 }
@@ -751,13 +867,13 @@ impl PlannerView {
                         "kshift-windows: save conflict task={} current_revision={:?} current_entity_version={:?} draft_preserved=true",
                         task_id, failure.current_revision, failure.entity_version
                     );
-                    editor.status = EditorStatus::Conflict(failure);
+                    editor.set_status(EditorStatus::Conflict(failure));
                 } else {
                     eprintln!(
                         "kshift-windows: save failed task={} code={} message={}",
                         task_id, failure.code, failure.message
                     );
-                    editor.status = EditorStatus::SaveFailed(failure.message);
+                    editor.set_status(EditorStatus::SaveFailed(failure.message));
                 }
             }
         }
@@ -771,14 +887,16 @@ impl PlannerView {
             return;
         }
         let Some(server) = &self.server else {
-            editor.status = EditorStatus::Blocked("没有可刷新的 server session".to_owned());
+            editor.set_status(EditorStatus::Blocked(
+                "没有可刷新的 server session".to_owned(),
+            ));
             cx.notify();
             return;
         };
         let client = server.client.clone();
         let project_id = server.project_id.clone();
         let task_id = editor.task_id.clone();
-        editor.status = EditorStatus::Refreshing;
+        editor.set_status(EditorStatus::Refreshing);
 
         let task = cx.spawn(async move |view, cx| {
             let result = cx
@@ -826,8 +944,9 @@ impl PlannerView {
                         .cloned()
                     else {
                         if let Some(editor) = self.editor.as_mut() {
-                            editor.status =
-                                EditorStatus::Blocked("任务已被删除或已无权限读取".to_owned());
+                            editor.set_status(EditorStatus::Blocked(
+                                "任务已被删除或已无权限读取".to_owned(),
+                            ));
                         }
                         return;
                     };
@@ -840,7 +959,7 @@ impl PlannerView {
             },
             Err(message) => {
                 if let Some(editor) = self.editor.as_mut() {
-                    editor.status = EditorStatus::Blocked(format!("刷新失败：{message}"));
+                    editor.set_status(EditorStatus::Blocked(format!("刷新失败：{message}")));
                 }
             }
         }
@@ -1194,6 +1313,7 @@ impl PlannerView {
         }
 
         div()
+            .debug_selector(move || EditorSection::from(field).selector().into())
             .flex()
             .flex_col()
             .gap_1()
@@ -1230,6 +1350,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-status:{}", status.label()))
                 .child(status.label());
             if editor.fields_enabled() {
                 button = button.on_mouse_down(
@@ -1237,6 +1358,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.status = status;
+                            editor.reveal_section.set(Some(EditorSection::Status));
                         }
                         cx.notify();
                     }),
@@ -1275,6 +1397,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-priority:{}", priority.badge()))
                 .child(priority.badge());
             if editor.fields_enabled() {
                 button = button.on_mouse_down(
@@ -1282,6 +1405,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.priority = priority;
+                            editor.reveal_section.set(Some(EditorSection::Priority));
                         }
                         cx.notify();
                     }),
@@ -1302,6 +1426,7 @@ impl PlannerView {
             let color = if selected { ACCENT } else { HEADER };
             let text = if selected { text_on(color) } else { TEXT };
             let user_id = member.user_id.clone();
+            let debug_user_id = user_id.clone();
             let label = format!("{} · {}", member.display_name, member.role.label());
             let mut button = div()
                 .px_2()
@@ -1312,6 +1437,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-assignee:{debug_user_id}"))
                 .child(SharedString::from(label));
             if editor.input_enabled() {
                 button = button.on_mouse_down(
@@ -1319,6 +1445,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.toggle_assignee(&user_id);
+                            editor.reveal_section.set(Some(EditorSection::Assignees));
                         }
                         cx.notify();
                     }),
@@ -1329,10 +1456,12 @@ impl PlannerView {
         row
     }
 
-    fn render_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_editor(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let panel = div().id("task-editor");
         let Some(editor) = &self.editor else {
-            return div();
+            return panel;
         };
+        let compact = window.viewport_size().height < px(EDITOR_COMPACT_HEIGHT);
         let busy = editor.busy();
         let can_save = editor.can_save();
         let title = if editor.editable {
@@ -1347,6 +1476,7 @@ impl PlannerView {
 
         let close = {
             let mut button = div()
+                .debug_selector(|| "editor-close".into())
                 .px_2()
                 .py_1()
                 .rounded_md()
@@ -1364,21 +1494,30 @@ impl PlannerView {
             button
         };
 
-        let mut footer = div().flex().items_center().gap_2().w_full();
-        let mut footer_status = div().flex().flex_col().gap_1().flex_1();
+        // Give copy and actions separate rows: long notices must never consume
+        // the horizontal space reserved for Refresh, Save and Close.
+        let mut actions = div().flex().flex_wrap().items_center().gap_2();
+        let mut status = div()
+            .id("task-editor-status")
+            .debug_selector(|| "editor-status-viewport".into())
+            .flex()
+            .flex_col()
+            .gap_1()
+            .min_w_0()
+            .when(!compact, |status| {
+                status.max_h(px(160.)).overflow_y_scroll()
+            });
         match &editor.status {
             EditorStatus::Idle => {}
             EditorStatus::Saving => {
-                footer_status =
-                    footer_status.child(div().text_sm().text_color(rgb(ACCENT)).child("正在保存…"));
+                status = status.child(editor_status_copy("editor-status", ACCENT, "正在保存…"));
             }
-            EditorStatus::SaveFailed(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(schedule::STATUS_BLOCKED))
-                        .child(SharedString::from(message.clone())),
-                );
+            EditorStatus::SaveFailed(message) | EditorStatus::Blocked(message) => {
+                status = status.child(editor_status_copy(
+                    "editor-status",
+                    schedule::STATUS_BLOCKED,
+                    message.clone(),
+                ));
             }
             EditorStatus::Conflict(failure) => {
                 let revision = failure
@@ -1389,22 +1528,20 @@ impl PlannerView {
                     .entity_version
                     .map(|value| value.to_string())
                     .unwrap_or_else(|| "未知".to_owned());
-                footer_status = footer_status
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(schedule::STATUS_BLOCKED))
-                            .child("版本冲突：未覆盖服务器数据。"),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .child(SharedString::from(format!(
-                                "最新 Revision {revision} · Version {version}。刷新后草稿仍会保留。"
-                            ))),
-                    );
-                footer = footer.child(
+                status = status
+                    .child(editor_status_copy(
+                        "editor-status",
+                        schedule::STATUS_BLOCKED,
+                        "版本冲突：未覆盖服务器数据。",
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        format!(
+                            "最新 Revision {revision} · Version {version}。刷新后草稿仍会保留。"
+                        ),
+                    ));
+                actions = actions.child(
                     div()
                         .debug_selector(|| "editor-refresh".into())
                         .px_2()
@@ -1423,33 +1560,24 @@ impl PlannerView {
                 );
             }
             EditorStatus::Refreshing => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(ACCENT))
-                        .child("正在刷新快照…"),
-                );
+                status = status.child(editor_status_copy("editor-status", ACCENT, "正在刷新快照…"));
             }
             EditorStatus::RefreshRequired {
                 committed_revision,
                 message,
             } => {
-                footer_status = footer_status
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(SUCCESS))
-                            .child(SharedString::from(format!(
-                                "Revision {committed_revision} 已提交。"
-                            ))),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .child(SharedString::from(message.clone())),
-                    );
-                footer = footer.child(
+                status = status
+                    .child(editor_status_copy(
+                        "editor-status",
+                        SUCCESS,
+                        format!("Revision {committed_revision} 已提交。"),
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        message.clone(),
+                    ));
+                actions = actions.child(
                     div()
                         .px_2()
                         .py_1()
@@ -1467,12 +1595,11 @@ impl PlannerView {
                 );
             }
             EditorStatus::ReadyAfterRefresh(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(SUCCESS))
-                        .child(SharedString::from(message.clone())),
-                );
+                status = status.child(editor_status_copy(
+                    "editor-status",
+                    SUCCESS,
+                    message.clone(),
+                ));
             }
             EditorStatus::OverlappingEdits(fields) => {
                 let labels = fields
@@ -1487,31 +1614,17 @@ impl PlannerView {
                     })
                     .collect::<Vec<_>>()
                     .join("、");
-                footer_status = footer_status
-                    .min_w_0()
-                    .child(
-                        div()
-                            .debug_selector(|| "editor-overlapping-edits".into())
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .whitespace_normal()
-                            .child(format!("字段冲突：{labels}")),
-                    )
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(WARNING))
-                            .whitespace_normal()
-                            .child("不能重试。请记录草稿，关闭后重新编辑。"),
-                    );
-            }
-            EditorStatus::Blocked(message) => {
-                footer_status = footer_status.child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(schedule::STATUS_BLOCKED))
-                        .child(SharedString::from(message.clone())),
-                );
+                status = status
+                    .child(editor_status_copy(
+                        "editor-overlapping-edits",
+                        WARNING,
+                        format!("字段冲突：{labels}"),
+                    ))
+                    .child(editor_status_copy(
+                        "editor-status-detail",
+                        WARNING,
+                        "不能重试。请记录草稿，关闭后重新编辑。",
+                    ));
             }
         }
 
@@ -1533,31 +1646,23 @@ impl PlannerView {
                     cx.listener(|this, _event, _window, cx| this.save_editor(cx)),
                 );
             }
-            footer = footer.child(save);
+            actions = actions.child(save);
         } else {
-            footer = footer.child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(MUTED))
-                    .child("fixture 模式只读；设置 KSHIFT_ENDPOINT 后可编辑。"),
-            );
+            status = status.child(editor_status_copy(
+                "editor-read-only",
+                MUTED,
+                "fixture 模式只读；设置 KSHIFT_ENDPOINT 后可编辑。",
+            ));
         }
-        footer = footer.child(footer_status).child(close);
 
-        div()
-            .absolute()
-            .right(px(24.0))
-            .top(px(24.0))
-            .w(px(430.0))
-            .max_h(px(WINDOW_HEIGHT - 48.0))
+        // Let the editor fields scroll first so new notices stay next to
+        // the actions even when the form grows taller in a narrow window.
+        let fields = div()
+            .debug_selector(|| "editor-fields".into())
             .flex()
             .flex_col()
             .gap_3()
-            .p_4()
-            .rounded_md()
-            .border_1()
-            .border_color(rgb(BORDER))
-            .bg(rgb(EDITOR_PANEL))
+            .min_h_0()
             .child(
                 div()
                     .flex()
@@ -1590,6 +1695,7 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Status.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("状态"))
                     .child(self.render_status_selector(editor, cx)),
             )
@@ -1598,6 +1704,7 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Priority.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("优先级"))
                     .child(self.render_priority_selector(editor, cx)),
             )
@@ -1606,17 +1713,68 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Assignees.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("负责人"))
                     .child(self.render_assignees(editor, cx)),
             )
-            .child(self.render_text_field("计划日期", TextField::PlannedOn, editor, false, cx))
-            .child(
-                div()
-                    .border_t_1()
-                    .border_color(rgb(BORDER))
-                    .pt_3()
-                    .child(footer),
+            .child(self.render_text_field("计划日期", TextField::PlannedOn, editor, false, cx));
+        let fields = if let Some(section) = editor.reveal_section.take() {
+            let scroll = editor.fields_scroll.clone();
+            let pending = Cell::new(Some(section));
+            fields.on_children_prepainted(move |_, window, cx| {
+                if let Some(section) = pending.take() {
+                    reveal_editor_section(&scroll, section, window, cx);
+                }
+            })
+        } else {
+            fields
+        };
+
+        let footer = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap_2()
+            .min_w_0()
+            .border_t_1()
+            .border_color(rgb(BORDER))
+            .pt_3()
+            .when(
+                !matches!(editor.status, EditorStatus::Idle) || !editor.editable,
+                |footer| footer.child(status),
             )
+            .child(actions.child(close));
+        // In a short client the pinned footer could consume the entire form.
+        // Put it after the fields in their scroll region instead of nesting
+        // scroll areas. Appending it preserves the field indices for focus.
+        let (fields, pinned_footer) = if compact {
+            (fields.child(footer), None)
+        } else {
+            (fields, Some(footer))
+        };
+
+        panel
+            .debug_selector(|| "editor-panel".into())
+            .w(px(430.0))
+            .min_w_0()
+            .max_w_full()
+            .max_h_full()
+            .when(!compact, |panel| panel.overflow_y_scroll())
+            .flex()
+            .flex_col()
+            .gap_3()
+            .p_4()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(BORDER))
+            .bg(rgb(EDITOR_PANEL))
+            .child(
+                fields
+                    .id("task-editor-fields")
+                    .track_scroll(&editor.fields_scroll)
+                    .overflow_y_scroll(),
+            )
+            .when_some(pinned_footer, |panel, footer| panel.child(footer))
     }
 }
 
@@ -1683,8 +1841,12 @@ impl Render for PlannerView {
                     .top_0()
                     .left_0()
                     .size_full()
+                    .p_6()
+                    .flex()
+                    .justify_end()
+                    .items_start()
                     .occlude()
-                    .child(self.render_editor(cx)),
+                    .child(self.render_editor(window, cx)),
             );
         }
         root
@@ -1695,6 +1857,20 @@ impl Focusable for PlannerView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
     }
+}
+
+fn editor_status_copy(
+    selector: &'static str,
+    color: u32,
+    message: impl Into<SharedString>,
+) -> gpui::Div {
+    div()
+        .debug_selector(move || selector.into())
+        .min_w_0()
+        .whitespace_normal()
+        .text_sm()
+        .text_color(rgb(color))
+        .child(message.into())
 }
 
 fn text_on(background: u32) -> u32 {

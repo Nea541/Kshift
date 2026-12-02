@@ -39,6 +39,60 @@ fn click(cx: &mut VisualTestContext, selector: &'static str) {
     cx.run_until_parked();
 }
 
+fn editor_bounds(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
+    cx.run_until_parked();
+    cx.debug_bounds(selector)
+        .unwrap_or_else(|| panic!("element not drawn: {selector}"))
+}
+
+fn assert_editor_footer_layout(
+    cx: &mut VisualTestContext,
+    notices: &[&'static str],
+    actions: &[&'static str],
+) {
+    let panel = editor_bounds(cx, "editor-panel");
+    let viewport = cx.update(|window, _| window.viewport_size());
+    assert!(panel.left() >= px(0.) && panel.right() <= viewport.width);
+    assert!(panel.top() >= px(0.) && panel.bottom() <= viewport.height);
+
+    let contained = |cx: &mut VisualTestContext, selector| {
+        let bounds = editor_bounds(cx, selector);
+        assert!(
+            bounds.left() > panel.left()
+                && bounds.right() < panel.right()
+                && bounds.top() > panel.top()
+                && bounds.bottom() < panel.bottom(),
+            "{selector}: {bounds:?} outside editor {panel:?}"
+        );
+        assert!(bounds.size.width > px(0.) && bounds.size.height > px(0.));
+        bounds
+    };
+    let mut previous_bottom = panel.top();
+    for &selector in notices {
+        let notice = contained(cx, selector);
+        assert!(
+            notice.top() >= previous_bottom,
+            "overlapping status copy: {selector}"
+        );
+        previous_bottom = notice.bottom();
+    }
+    let mut previous_action: Option<Bounds<Pixels>> = None;
+    for &selector in actions {
+        let action = contained(cx, selector);
+        assert!(
+            action.top() >= previous_bottom,
+            "status copy overlaps {selector}"
+        );
+        if let Some(previous) = previous_action {
+            assert!(
+                action.top() >= previous.bottom() || action.left() >= previous.right(),
+                "overlapping action: {selector}"
+            );
+        }
+        previous_action = Some(action);
+    }
+}
+
 fn open(
     cx: &mut TestAppContext,
     loaded: LoadedSnapshot,
@@ -314,9 +368,11 @@ impl PlannerClient for StubServer {
         let version = snapshot["tasks"][0]["version"].as_u64().unwrap();
         let fields = &request["command"]["value"];
         assert_eq!(fields["task_id"], FIRST);
-        if request["expected_project_revision"] != rev
-            || fields["expected_entity_version"] != version
-        {
+        if request["expected_project_revision"] != rev {
+            // The service can reject a stale project revision without returning a task version.
+            return Err(json!({"code": "conflict", "current_revision": rev}).to_string());
+        }
+        if fields["expected_entity_version"] != version {
             return Err(
                 json!({"code": "conflict", "current_revision": rev, "entity_version": version})
                     .to_string(),
@@ -573,6 +629,9 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
 ) {
     let server = StubServer::new();
     let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    let viewport = size(px(1280.), px(800.));
+    cx.simulate_resize(viewport);
+    assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
     for (tab, selector) in [
         (
             "看板",
@@ -596,7 +655,11 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
     click(cx, "editor-save");
     cx.read(|cx| {
         let editor = planner.read(cx).editor.as_ref().unwrap();
-        assert!(matches!(editor.status, EditorStatus::Conflict(_)));
+        assert!(matches!(
+            &editor.status,
+            EditorStatus::Conflict(failure)
+                if failure.current_revision == Some(13) && failure.entity_version.is_none()
+        ));
         assert_eq!(editor.draft.title, "Ship briefx");
         assert_eq!(
             editor.draft.description_markdown,
@@ -604,6 +667,11 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
         );
         assert!(!editor.can_save());
     });
+    assert_editor_footer_layout(
+        cx,
+        &["editor-status", "editor-status-detail"],
+        &["editor-refresh", "editor-save", "editor-close"],
+    );
     click(cx, "editor-refresh");
     cx.read(|cx| {
         let editor = planner.read(cx).editor.as_ref().unwrap();
@@ -613,6 +681,7 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
         assert_eq!(editor.draft.title, "Ship briefx");
         assert_eq!(editor.draft.description_markdown, "New remote description");
     });
+    assert_editor_footer_layout(cx, &["editor-status"], &["editor-save", "editor-close"]);
     click(cx, "editor-save");
     cx.read(|cx| {
         let planner = planner.read(cx);
@@ -635,6 +704,416 @@ fn clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft(
             json!({"task_id": FIRST, "expected_entity_version": version, "title": "Ship briefx"})
         );
     }
+}
+
+#[gpui::test]
+fn long_editor_copy_wraps_above_actions_at_default_and_narrow_window_widths(
+    cx: &mut TestAppContext,
+) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    let show_status = |cx: &mut VisualTestContext, status| {
+        cx.update(|_, cx| {
+            planner.update(cx, |view, cx| {
+                view.editor.as_mut().unwrap().status = status;
+                cx.notify();
+            });
+        });
+        editor_bounds(cx, "editor-status").size.height
+    };
+    for width in [1280., 360.] {
+        let viewport = size(px(width), px(800.));
+        cx.simulate_resize(viewport);
+        assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
+        let one_line = show_status(cx, EditorStatus::ReadyAfterRefresh("已刷新。".into()));
+        for status in [
+            EditorStatus::ReadyAfterRefresh(
+                "已刷新到 Revision 12345678901234567890 · Version 12345678901234567890；草稿仍然保留，请确认最新的服务器数据后再次保存。".into(),
+            ),
+            // A server error can include an unbroken identifier longer than the panel.
+            EditorStatus::SaveFailed("A".repeat(64)),
+        ] {
+            let height = show_status(cx, status);
+            assert!(height > one_line * 1.5, "notice did not wrap at {width} DIPs: {height:?} vs {one_line:?}");
+            assert_editor_footer_layout(cx, &["editor-status"], &["editor-save", "editor-close"]);
+        }
+    }
+    show_status(
+        cx,
+        EditorStatus::SaveFailed("Long server error. ".repeat(32)),
+    );
+    let status_viewport = editor_bounds(cx, "editor-status-viewport");
+    assert!(editor_bounds(cx, "editor-status").bottom() > status_viewport.bottom());
+    let close_before = editor_bounds(cx, "editor-close");
+    let position = status_viewport.center();
+    cx.simulate_mouse_move(position, None, Modifiers::default());
+    cx.simulate_event(gpui::ScrollWheelEvent {
+        position,
+        delta: gpui::ScrollDelta::Pixels(point(px(0.), px(-1600.))),
+        ..Default::default()
+    });
+    assert!(editor_bounds(cx, "editor-status").bottom() <= status_viewport.bottom());
+    assert_eq!(editor_bounds(cx, "editor-close"), close_before);
+    assert_editor_footer_layout(
+        cx,
+        &["editor-status-viewport"],
+        &["editor-save", "editor-close"],
+    );
+    click(cx, "editor-close");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+}
+
+fn wheel_editor_fields(cx: &mut VisualTestContext, delta: Pixels) {
+    let position = editor_bounds(cx, "editor-fields").center();
+    cx.simulate_mouse_move(position, None, Modifiers::default());
+    cx.simulate_event(gpui::ScrollWheelEvent {
+        position,
+        delta: gpui::ScrollDelta::Pixels(point(px(0.), delta)),
+        ..Default::default()
+    });
+    cx.run_until_parked();
+}
+
+fn assert_editor_section_visible(cx: &mut VisualTestContext, section: EditorSection) {
+    let viewport = editor_bounds(cx, "editor-fields");
+    let field = editor_bounds(cx, section.selector());
+    // GPUI rounds logical coordinates to the test platform's pixel grid.
+    assert!(
+        field.top() >= viewport.top() - px(1.) && field.bottom() <= viewport.bottom() + px(1.),
+        "{}: field {field:?} is not visible in {viewport:?}",
+        section.selector(),
+    );
+}
+
+fn exercise_editor_focus_with_remote_conflict(cx: &mut TestAppContext, refresh_first: bool) {
+    let markdown = |count| {
+        (1..=count)
+            .map(|n| format!("Line {n}: markdown description"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let mut snapshot: Value = serde_json::from_str(FIXTURE).unwrap();
+    snapshot["tasks"][0]["description_markdown"] = json!(markdown(9));
+    let server = StubServer::from_fixture(&snapshot.to_string());
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    let viewport = size(px(1280.), px(800.));
+    cx.simulate_resize(viewport);
+    assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    cx.simulate_keystrokes("end x");
+    let remote_description = markdown(24);
+    server.commit_remote(json!({"description_markdown": remote_description}));
+    cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+        "cmd-s"
+    } else {
+        "ctrl-s"
+    });
+    cx.run_until_parked();
+    assert!(cx.read(|cx| matches!(
+        &planner.read(cx).editor.as_ref().unwrap().status,
+        EditorStatus::Conflict(failure)
+            if failure.current_revision == Some(13) && failure.entity_version.is_none()
+    )));
+    assert_editor_footer_layout(
+        cx,
+        &["editor-status", "editor-status-detail"],
+        &["editor-refresh", "editor-save", "editor-close"],
+    );
+    if refresh_first {
+        click(cx, "editor-refresh");
+        assert_editor_footer_layout(cx, &["editor-status"], &["editor-save", "editor-close"]);
+    }
+
+    let save_bounds = editor_bounds(cx, "editor-save");
+    let close_bounds = editor_bounds(cx, "editor-close");
+    let field =
+        |cx: &VisualTestContext| cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().field);
+    assert_editor_section_visible(cx, EditorSection::Title);
+    cx.simulate_keystrokes("tab");
+    assert_eq!(field(cx), TextField::Description);
+    assert_editor_section_visible(cx, EditorSection::Description);
+    cx.simulate_keystrokes("tab");
+    assert_eq!(field(cx), TextField::PlannedOn);
+    assert_editor_section_visible(cx, EditorSection::PlannedOn);
+    // Verify the focused date is a visible input, not just an updated focus tag.
+    cx.simulate_keystrokes("backspace");
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .editor
+            .as_ref()
+            .unwrap()
+            .draft
+            .planned_on
+            .clone()),
+        "2026-11-2"
+    );
+    assert_editor_section_visible(cx, EditorSection::PlannedOn);
+    cx.simulate_keystrokes("3");
+    assert_eq!(
+        cx.read(|cx| planner
+            .read(cx)
+            .editor
+            .as_ref()
+            .unwrap()
+            .draft
+            .planned_on
+            .clone()),
+        "2026-11-23"
+    );
+
+    // The manual scroll is intentional; even an unrelated render must not
+    // snap back to the (still logically selected) date field.
+    wheel_editor_fields(cx, px(2000.));
+    let offscreen_date = editor_bounds(cx, EditorSection::PlannedOn.selector());
+    assert!(offscreen_date.top() > editor_bounds(cx, "editor-fields").bottom());
+    cx.update(|_, cx| planner.update(cx, |_, cx| cx.notify()));
+    assert_eq!(
+        editor_bounds(cx, EditorSection::PlannedOn.selector()),
+        offscreen_date
+    );
+
+    // Non-text selectors keep their existing pointer semantics. Reach them by
+    // scrolling the form, then exercise their actual button hitboxes.
+    wheel_editor_fields(cx, px(-2000.));
+    for (section, button) in [
+        (
+            EditorSection::Assignees,
+            "editor-assignee:11111111-1111-4111-8111-111111111111",
+        ),
+        (EditorSection::Priority, "editor-priority:P0"),
+        (EditorSection::Status, "editor-status:进行中"),
+    ] {
+        click(cx, button);
+        assert_editor_section_visible(cx, section);
+        if matches!(section, EditorSection::Assignees) {
+            click(cx, button); // restore the original assignees before retry
+        }
+    }
+    assert_eq!(editor_bounds(cx, "editor-save"), save_bounds);
+    assert_eq!(editor_bounds(cx, "editor-close"), close_bounds);
+
+    cx.simulate_keystrokes("tab");
+    assert_eq!(field(cx), TextField::Title);
+    assert_editor_section_visible(cx, EditorSection::Title);
+    if !refresh_first {
+        cx.simulate_keystrokes("tab tab");
+        assert_editor_section_visible(cx, EditorSection::PlannedOn);
+        click(cx, "editor-refresh");
+        // A previously visible focused date remains visible when the remote
+        // description pushes it down, without needing another Tab cycle.
+        assert_editor_section_visible(cx, EditorSection::PlannedOn);
+    }
+    assert_editor_footer_layout(cx, &["editor-status"], &["editor-save", "editor-close"]);
+    cx.read(|cx| {
+        let view = planner.read(cx);
+        let editor = view.editor.as_ref().unwrap();
+        assert_eq!(editor.draft.description_markdown, remote_description);
+        assert_eq!(editor.draft.title, "Ship briefx");
+        assert!(editor.can_save());
+    });
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let view = planner.read(cx);
+        assert!(view.editor.is_none());
+        assert_eq!(view.current_revision, 14);
+        assert_eq!(view.tasks[0].title, "Ship briefx");
+        assert_eq!(view.tasks[0].description_markdown, remote_description);
+    });
+    // Closing a newly opened form also proves the pinned close hitbox works.
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    click(cx, "editor-close");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
+}
+
+#[gpui::test]
+fn editor_reveals_focused_fields_during_unknown_version_conflict(cx: &mut TestAppContext) {
+    exercise_editor_focus_with_remote_conflict(cx, false);
+}
+
+#[gpui::test]
+fn editor_reveals_focused_fields_after_a_long_remote_refresh(cx: &mut TestAppContext) {
+    exercise_editor_focus_with_remote_conflict(cx, true);
+}
+
+#[gpui::test]
+fn stale_save_keeps_a_visible_date_focused_without_undoing_manual_scroll(cx: &mut TestAppContext) {
+    for manually_scrolled_away in [false, true] {
+        let mut snapshot: Value = serde_json::from_str(FIXTURE).unwrap();
+        snapshot["tasks"][0]["description_markdown"] =
+            json!("Markdown line\n".repeat(8) + "Markdown line");
+        let server = StubServer::from_fixture(&snapshot.to_string());
+        let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+        cx.simulate_resize(size(px(1280.), px(800.)));
+        cx.update(|window, cx| {
+            planner.update(cx, |view, cx| {
+                view.open_editor(FIRST.to_owned(), window, cx)
+            });
+        });
+        cx.simulate_keystrokes("end x tab tab");
+        assert_editor_section_visible(cx, EditorSection::PlannedOn);
+        let field_selector = EditorSection::PlannedOn.selector();
+        if manually_scrolled_away {
+            wheel_editor_fields(cx, px(2000.));
+            assert!(
+                editor_bounds(cx, field_selector).bottom()
+                    > editor_bounds(cx, "editor-fields").bottom()
+            );
+        }
+        let before = editor_bounds(cx, "editor-fields");
+        let offset = |cx: &VisualTestContext| {
+            cx.read(|cx| {
+                planner
+                    .read(cx)
+                    .editor
+                    .as_ref()
+                    .unwrap()
+                    .fields_scroll
+                    .offset()
+                    .y
+            })
+        };
+        let offset_before = offset(cx);
+        server.commit_remote(json!({"description_markdown": "Remote description"}));
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+            "cmd-s"
+        } else {
+            "ctrl-s"
+        });
+        assert_editor_footer_layout(
+            cx,
+            &["editor-status", "editor-status-detail"],
+            &["editor-refresh", "editor-save", "editor-close"],
+        );
+        let after = editor_bounds(cx, "editor-fields");
+        assert!(
+            after.bottom() < before.bottom(),
+            "rejection should grow the footer: {before:?} → {after:?}"
+        );
+        cx.read(|cx| {
+            let editor = planner.read(cx).editor.as_ref().unwrap();
+            assert_eq!(editor.field, TextField::PlannedOn);
+            assert!(
+                matches!(&editor.status, EditorStatus::Conflict(f) if f.entity_version.is_none())
+            );
+        });
+        if manually_scrolled_away {
+            assert_eq!(offset(cx), offset_before);
+            assert!(editor_bounds(cx, field_selector).bottom() > after.bottom());
+        } else {
+            assert!(offset(cx) < offset_before);
+            assert_editor_section_visible(cx, EditorSection::PlannedOn);
+            cx.simulate_keystrokes("backspace");
+            assert_editor_section_visible(cx, EditorSection::PlannedOn);
+            cx.read(|cx| {
+                let editor = planner.read(cx).editor.as_ref().unwrap();
+                assert_eq!(editor.draft.planned_on, "2026-11-2");
+            });
+            cx.simulate_keystrokes("3");
+        }
+        click(cx, "editor-refresh");
+        click(cx, "editor-save");
+        cx.read(|cx| {
+            let view = planner.read(cx);
+            assert!(view.editor.is_none());
+            assert_eq!(view.tasks[0].title, "Ship briefx");
+            assert_eq!(view.tasks[0].description_markdown, "Remote description");
+            assert_eq!(view.tasks[0].planned_on, "2026-11-23");
+        });
+    }
+}
+
+#[gpui::test]
+fn short_editor_scrolls_fields_and_actions_in_one_viewport(cx: &mut TestAppContext) {
+    let server = StubServer::new();
+    let (planner, cx) = open(cx, server.load(), Some(ANCHOR.parse().unwrap()), None, None);
+    let viewport = size(px(360.), px(240.));
+    cx.simulate_resize(viewport);
+    assert_eq!(cx.update(|window, _| window.viewport_size()), viewport);
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx);
+            view.editor.as_mut().unwrap().status =
+                EditorStatus::SaveFailed("Long server error. ".repeat(32));
+            cx.notify();
+        });
+    });
+    let fields = editor_bounds(cx, "editor-fields");
+    let panel = editor_bounds(cx, "editor-panel");
+    assert!(
+        fields.size.height > px(100.),
+        "short editor has no field viewport: {fields:?}"
+    );
+    assert!(fields.top() >= panel.top() && fields.bottom() <= panel.bottom());
+
+    cx.simulate_keystrokes("tab tab");
+    assert_eq!(
+        cx.read(|cx| planner.read(cx).editor.as_ref().unwrap().field),
+        TextField::PlannedOn
+    );
+    assert_editor_section_visible(cx, EditorSection::PlannedOn);
+    cx.simulate_keystrokes("tab");
+    assert_editor_section_visible(cx, EditorSection::Title);
+    cx.simulate_keystrokes("end x");
+
+    // Wheel over the form, not the notice: the same scroll region must expose
+    // even a notice taller than the whole viewport, then the action row.
+    let notice_height = editor_bounds(cx, "editor-status").size.height;
+    assert!(notice_height > fields.size.height);
+    let scroll_to_actions = |cx: &mut VisualTestContext, actions: &[&'static str]| {
+        wheel_editor_fields(cx, px(-2000.));
+        let fields = editor_bounds(cx, "editor-fields");
+        for &selector in actions {
+            let button = editor_bounds(cx, selector);
+            assert!(
+                button.top() >= fields.top() - px(1.)
+                    && button.bottom() <= fields.bottom() + px(1.),
+                "{selector}: button {button:?} is outside scroll viewport {fields:?}"
+            );
+        }
+    };
+    scroll_to_actions(cx, &["editor-save", "editor-close"]);
+    server.commit_remote(json!({"description_markdown": "Remote description"}));
+    click(cx, "editor-save");
+    assert!(cx.read(|cx| matches!(
+        &planner.read(cx).editor.as_ref().unwrap().status,
+        EditorStatus::Conflict(_)
+    )));
+    scroll_to_actions(cx, &["editor-refresh", "editor-save", "editor-close"]);
+    click(cx, "editor-refresh");
+    assert!(cx.read(|cx| matches!(
+        &planner.read(cx).editor.as_ref().unwrap().status,
+        EditorStatus::ReadyAfterRefresh(_)
+    )));
+    scroll_to_actions(cx, &["editor-save", "editor-close"]);
+    click(cx, "editor-save");
+    cx.read(|cx| {
+        let view = planner.read(cx);
+        assert!(view.editor.is_none());
+        assert_eq!(view.tasks[0].title, "Ship briefx");
+        assert_eq!(view.tasks[0].description_markdown, "Remote description");
+    });
+    cx.update(|window, cx| {
+        planner.update(cx, |view, cx| {
+            view.open_editor(FIRST.to_owned(), window, cx)
+        });
+    });
+    scroll_to_actions(cx, &["editor-close"]);
+    click(cx, "editor-close");
+    assert!(cx.read(|cx| planner.read(cx).editor.is_none()));
 }
 
 #[gpui::test]
