@@ -1,0 +1,26 @@
+{
+    "set":  {
+                "ok":  true,
+                "rc":  0,
+                "width":  2048,
+                "height":  1280,
+                "hz":  64
+            },
+    "dpi":  144,
+    "screens":  [
+                    {
+                        "Bounds":  "{X=0,Y=0,Width=2048,Height=1280}",
+                        "WorkingArea":  "{X=0,Y=0,Width=2048,Height=1208}"
+                    }
+                ],
+    "video":  {
+                  "CurrentHorizontalResolution":  2048,
+                  "CurrentVerticalResolution":  1280,
+                  "CurrentRefreshRate":  1
+              },
+    "appliedDpi":  144,
+    "scale":  2,
+    "timestamp":  "2026-12-02T11:23:44.4014116+08:00",
+    "user":  "WIN-56TMNLSVM4P\\wyz",
+    "sessionId":  1
+}

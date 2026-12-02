@@ -1,0 +1,8 @@
+{
+  "schema_version": 3,
+  "migration_digest": "97f960866467f3e3e12cb32fe2634143a360c2f5d99983781ea12e486ed3cc11",
+  "migration_count": 3,
+  "postgres_version": "18.7 (Debian 18.7-1.pgdg13+2)",
+  "postgres_version_num": 180007,
+  "applied_at": "2026-12-02T03:02:44.416003Z"
+}
