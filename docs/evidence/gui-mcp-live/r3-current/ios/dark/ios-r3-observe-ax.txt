@@ -1,0 +1,200 @@
+Attributes: Application, 0x106d966c0, pid: 35208, label: 'Kshift Dev'
+Element subtree:
+ →Application, 0x106d966c0, pid: 35208, label: 'Kshift Dev'
+    Window (Main), 0x106d96e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106d96080, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106d961c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x106d96300, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x106d96440, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x106d96580, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x106d94280, {{0.0, 0.0}, {402.0, 110.0}}, identifier: 'project-tabs'
+                ScrollView, 0x106d975c0, {{10.0, 0.0}, {330.0, 110.0}}
+                  Other, 0x106d97700, {{10.0, 0.0}, {330.0, 110.0}}
+                    Other, 0x106d97840, {{10.0, 0.0}, {330.0, 102.0}}
+                  Other, 0x106d97980, {{10.0, 0.0}, {195.3, 110.0}}
+                    Button, 0x106d97ac0, {{20.0, 71.0}, {154.3, 30.0}}, identifier: 'project-tab-55555555-6666-4777-8888-999999999999', label: 'R3 Linkage Fixture，已加载', value: 已激活
+                    Button, 0x106d97c00, {{178.3, 75.0}, {22.0, 22.0}}, identifier: 'xmark', label: '关闭 R3 Linkage Fixture Tab'
+                  Other, 0x106d97d40, {{10.0, 0.0}, {330.0, 110.0}}
+                    Other, 0x106d97e80, {{10.0, 0.0}, {330.0, 102.0}}
+                Button, 0x106d96f80, {{348.0, 64.0}, {44.0, 44.0}}, identifier: 'new-project-tab', label: '新建项目 Tab'
+              Other, 0x106d94c80, {{0.0, 110.0}, {402.0, 764.0}}
+                Other, 0x106d94b40, {{0.0, 110.0}, {402.0, 764.0}}
+                  Other, 0x106894640, {{0.0, 110.0}, {402.0, 764.0}}
+                    Other, 0x106895180, {{0.0, 110.0}, {402.0, 764.0}}
+                      Other, 0x1068952c0, {{0.0, 110.0}, {402.0, 764.0}}
+                        Button, 0x106894f00, {{16.0, 119.0}, {214.0, 44.0}}, identifier: 'project-switcher', label: '切换项目，当前 R3 Linkage Fixture'
+                          StaticText, 0x106896a80, {{16.0, 127.8}, {190.0, 26.3}}, label: 'R3 Linkage Fixture'
+                          Image, 0x106897e80, {{216.0, 132.3}, {12.0, 17.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                        Button, 0x1068961c0, {{342.0, 118.0}, {44.0, 44.0}}, identifier: 'open-plan-depth', label: '计划深度'
+                        StaticText, 0x10f08c000, {{16.0, 167.0}, {194.7, 20.3}}, identifier: 'selected-date', label: 'Wednesday, December 2'
+                        Button, 0x10f08c140, {{16.0, 195.3}, {44.0, 44.0}}, identifier: 'chevron.left', label: '前一天'
+                        Button, 0x10f08c280, {{68.0, 195.3}, {44.0, 44.0}}, identifier: 'calendar.badge.clock', label: '今天'
+                        Button, 0x10f08c3c0, {{120.0, 195.3}, {44.0, 44.0}}, identifier: 'chevron.right', label: '后一天'
+                        DatePicker, 0x10f08c500, {{172.0, 200.3}, {117.7, 34.3}}, label: '选择日期'
+                          Button, 0x10f08c640, {{172.0, 200.3}, {117.7, 34.3}}, label: 'Date Picker', value: Dec 2, 2026
+                        SegmentedControl, 0x10f08c780, {{16.0, 249.3}, {370.0, 31.0}}
+                          Button, 0x10f08c8c0, {{16.0, 249.3}, {74.0, 32.0}}, identifier: 'person.3.sequence.fill', label: '人员排期'
+                          Button, 0x10f08ca00, {{90.0, 249.3}, {74.0, 32.0}}, identifier: 'list.bullet.rectangle', label: '工作列表'
+                          Button, 0x10f08cb40, {{164.0, 249.3}, {74.0, 32.0}}, identifier: 'rectangle.3.group', label: '看板', Selected
+                          Button, 0x10f08cc80, {{238.0, 249.3}, {74.0, 32.0}}, identifier: 'calendar', label: '日历'
+                          Button, 0x10f08cdc0, {{312.0, 249.3}, {74.0, 32.0}}, identifier: 'tablecells', label: '表格'
+                        Button, 0x10f08cf00, {{16.0, 290.3}, {44.0, 44.0}}, identifier: 'filter-button', label: '筛选任务'
+                        Button, 0x10f08d040, {{68.0, 290.3}, {44.0, 44.0}}, identifier: 'refresh-button', label: '刷新共享快照'
+                        Button, 0x10f08d180, {{342.0, 290.3}, {44.0, 44.0}}, identifier: 'sort-menu', label: '排序'
+                          Button, 0x10f08d2c0, {{342.0, 290.3}, {44.0, 44.0}}
+                            Image, 0x10f08d400, {{342.0, 290.3}, {44.0, 44.0}}, identifier: 'arrow.up.arrow.down', label: 'Sort'
+                        ScrollView, 0x10f08d540, {{20.0, 342.3}, {362.0, 59.7}}
+                          Other, 0x10f08d680, {{20.0, 342.3}, {542.0, 59.7}}
+                            StaticText, 0x10f08d7c0, {{20.0, 344.3}, {128.0, 55.7}}, identifier: 'daily-task-count', label: '当日任务 1'
+                              StaticText, 0x10f08d900, {{72.0, 354.3}, {11.0, 20.3}}, label: '1'
+                              Image, 0x10f08da40, {{37.0, 362.3}, {22.0, 20.0}}, identifier: 'checklist', label: 'Checklist With Checkmarks'
+                              StaticText, 0x10f08db80, {{72.0, 375.7}, {48.0, 14.3}}, label: '当日任务'
+                            StaticText, 0x10f08dcc0, {{158.0, 344.3}, {128.0, 55.7}}, label: '已完成 0'
+                              StaticText, 0x10f08de00, {{210.0, 354.3}, {11.0, 20.3}}, label: '0'
+                              Image, 0x10f08df40, {{176.0, 362.3}, {20.0, 20.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                              StaticText, 0x10f08e080, {{210.0, 375.7}, {36.0, 14.3}}, label: '已完成'
+                            StaticText, 0x10f08e1c0, {{296.0, 344.3}, {128.0, 55.7}}, label: '受阻 0'
+                              StaticText, 0x10f08e300, {{348.0, 354.3}, {11.0, 20.3}}, label: '0'
+                              Image, 0x10f08e440, {{314.0, 362.7}, {20.3, 19.3}}, identifier: 'exclamationmark.octagon.fill', label: 'Exclamation Mark In A Filled Octagon'
+                              StaticText, 0x10f08e580, {{348.0, 375.7}, {24.0, 14.3}}, label: '受阻'
+                            StaticText, 0x10f08e6c0, {{434.0, 344.3}, {128.0, 55.7}}, label: '完成率 0%'
+                              StaticText, 0x10f08e800, {{486.0, 354.3}, {27.3, 20.3}}, label: '0%'
+                              Image, 0x10f08e940, {{449.7, 363.0}, {24.7, 18.3}}, identifier: 'chart.bar.fill', label: 'Chart Column'
+                              StaticText, 0x10f08ea80, {{486.0, 375.7}, {36.0, 14.3}}, label: '完成率'
+                        ScrollView, 0x10f08ebc0, {{0.0, 412.3}, {402.0, 299.7}}, identifier: 'board-view'
+                          Other, 0x10f08ed00, {{0.0, 412.3}, {641.0, 299.7}}
+                            Other, 0x10f08ee40, {{20.0, 428.3}, {601.0, 267.7}}
+                              Other, 0x10f08ef80, {{20.0, 428.3}, {286.0, 267.7}}, label: 'Mia Chen，1 项任务'
+                                Image, 0x10f08f0c0, {{32.0, 441.7}, {34.0, 34.0}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                                StaticText, 0x10f08f200, {{76.0, 440.3}, {74.3, 20.3}}, label: 'Mia Chen'
+                                StaticText, 0x10f08f340, {{76.0, 462.7}, {21.0, 14.3}}, label: '1 项'
+                                ScrollView, 0x10f08f480, {{32.0, 489.0}, {262.0, 139.0}}, identifier: 'board-column-11111111-1111-4111-8111-111111111111'
+                                  Other, 0x10f08f5c0, {{32.0, 489.0}, {262.0, 157.0}}
+                                    Other, 0x10f08f700, {{32.0, 489.0}, {262.0, 157.0}}
+                                      Other, 0x10f08f840, {{32.0, 489.0}, {262.0, 157.0}}, identifier: 'task-8270bcd4-8c8c-4cb0-a12b-fd848c886658', label: 'D Ordinary control，待处理，中优先级', value: 负责人 Mia Chen，版本 3
+                                        Button, 0x10f08f980, {{45.0, 502.0}, {44.0, 44.0}}, identifier: 'toggle-task-8270bcd4-8c8c-4cb0-a12b-fd848c886658', label: '标记为已完成'
+                                        StaticText, 0x10f08fac0, {{97.0, 502.0}, {146.0, 20.3}}, label: 'D Ordinary control'
+                                        Image, 0x10f08fc00, {{47.3, 560.0}, {14.0, 15.3}}, identifier: 'flag.fill', label: 'Flag'
+                                        Image, 0x10f08fd40, {{74.3, 559.7}, {16.0, 16.0}}, identifier: 'circle', label: 'Circle'
+                                        Image, 0x10f08fe80, {{258.0, 556.0}, {23.0, 23.0}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                                        Button, 0x10f0a8000, {{237.0, 589.0}, {44.0, 44.0}}, label: '任务操作'
+                                          Button, 0x10f0a8140, {{237.0, 589.0}, {44.0, 44.0}}
+                                            Image, 0x10f0a8280, {{237.0, 589.0}, {44.0, 44.0}}, identifier: 'ellipsis', label: 'More'
+                                Button, 0x10f0a83c0, {{32.0, 640.0}, {262.0, 44.0}}, label: '为Mia Chen添加任务'
+                                  StaticText, 0x10f0a8500, {{118.0, 651.8}, {92.0, 20.3}}, label: '添加任务'
+                                  Image, 0x10f0a8640, {{118.0, 655.0}, {14.3, 14.3}}, identifier: 'plus', label: 'Add'
+                              Other, 0x10f0a8780, {{320.0, 428.3}, {286.0, 267.7}}, label: '未分配，0 项任务'
+                                Image, 0x10f0a88c0, {{334.0, 447.7}, {25.0, 21.7}}, identifier: 'person.crop.circle.badge.questionmark', label: 'Person Cropped In A Circle With A Question Mark Badge'
+                                StaticText, 0x10f0a8a00, {{376.0, 440.3}, {50.7, 20.3}}, label: '未分配'
+                                StaticText, 0x10f0a8b40, {{376.0, 462.7}, {23.0, 14.3}}, label: '0 项'
+                                ScrollView, 0x10f0a8c80, {{332.0, 489.0}, {262.0, 139.0}}, identifier: 'board-column-unassigned'
+                                  Other, 0x10f0a8dc0, {{332.0, 489.0}, {262.0, 147.0}}
+                                    Image, 0x10f0a8f00, {{450.3, 531.0}, {25.3, 18.7}}, identifier: 'tray', label: 'Inbox'
+                                    StaticText, 0x10f0a9040, {{410.8, 561.7}, {104.3, 18.0}}, label: '这一天暂无任务'
+                                    StaticText, 0x10f0a9180, {{403.3, 589.7}, {119.3, 14.3}}, label: '拖入任务或新建一项。'
+                                    Other, 0x10f0a92c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                Button, 0x10f0a9400, {{332.0, 640.0}, {262.0, 44.0}}, label: '为未分配添加任务'
+                                  StaticText, 0x10f0a9540, {{418.0, 651.8}, {92.0, 20.3}}, label: '添加任务'
+                                  Image, 0x10f0a9680, {{418.0, 655.0}, {14.3, 14.3}}, identifier: 'plus', label: 'Add'
+                              Other, 0x10f0a97c0, {{620.0, 428.3}, {1.0, 267.7}}
+                          Other, 0x10f0a9900, {{0.0, 679.0}, {402.0, 30.0}}, label: 'Horizontal scroll bar, 2 pages', value: 0%
+                            Other, 0x10f0a9a40, {{392.0, 706.0}, {7.0, 3.0}}
+                          Other, 0x10f0a9b80, {{0.0, 679.0}, {402.0, 30.0}}, label: 'Horizontal scroll bar, 2 pages', value: 0%
+                            Other, 0x10f0a9cc0, {{392.0, 706.0}, {7.0, 3.0}}
+                        Button, 0x10f0a9e00, {{334.0, 720.0}, {48.0, 48.0}}, identifier: 'add-task', label: '添加任务'
+                Toolbar, 0x10f0a9f40, {{0.0, 110.0}, {402.0, 764.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x10f0aa080, {{0.0, 110.0}, {402.0, 764.0}}
+                    Other, 0x10f0aa1c0, {{0.0, 110.0}, {402.0, 764.0}}
+                      Other, 0x10f0aa300, {{0.0, 110.0}, {402.0, 764.0}}
+                        Other, 0x10f0aa440, {{0.0, 110.0}, {0.0, 0.0}}
+                          Other, 0x10f0aa580, {{28.0, 798.0}, {346.0, 48.0}}
+                            Other, 0x10f0aa6c0, {{28.0, 798.0}, {346.0, 48.0}}
+                              Other, 0x10f0aa800, {{28.0, 808.0}, {346.0, 28.0}}
+                                SearchField, 0x10f0aa940, {{28.0, 808.0}, {346.0, 28.0}}, label: '搜索任务', placeholderValue: '搜索任务'
+                                  Image, 0x10f0aaa80, {{40.0, 812.0}, {20.7, 19.3}}, identifier: 'magnifyingglass', label: 'Search'
+              Other, 0x10f0aabc0, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x10f0aad00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10f0aae40, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x10f0aaf80, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x10f0ab0c0, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x10f0ab200, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x10f0ab340, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x10f0ab480, {{0.0, 62.0}, {402.0, 812.0}}
+                  NavigationBar, 0x10f0ab5c0, {{0.0, 78.0}, {402.0, 54.0}}, identifier: '计划深度'
+                    Other, 0x10f0ab700, {{20.0, 82.0}, {58.0, 36.0}}
+                      Other, 0x10f0ab840, {{20.0, 82.0}, {58.0, 36.0}}
+                        Button, 0x10f0ab980, {{20.0, 82.0}, {58.0, 36.0}}, identifier: 'close-plan-depth', label: '关闭'
+                    StaticText, 0x10f0abac0, {{167.0, 89.7}, {67.7, 20.7}}, label: '计划深度'
+                    Button, 0x10f0abc00, {{346.0, 82.0}, {36.0, 36.0}}, label: '刷新'
+                  Other, 0x10f0abd40, {{0.0, 62.0}, {402.0, 812.0}}
+                    Other, 0x10f0abe80, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x10f0b4000, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x10f0b4140, {{0.0, 62.0}, {402.0, 812.0}}
+                          ScrollView, 0x10f0b4280, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'plan-depth-content-scroll'
+                            Other, 0x10f0b43c0, {{0.0, -67.3}, {402.0, 907.3}}
+                              StaticText, 0x10f0b4500, {{38.0, -25.3}, {242.3, 33.7}}, label: 'R3 Linkage Fixture'
+                              StaticText, 0x10f0b4640, {{351.7, -10.0}, {12.3, 14.3}}, label: 'r9'
+                              StaticText, 0x10f0b4780, {{38.0, 22.3}, {79.7, 18.0}}, label: '0 / 4 已完成'
+                              SegmentedControl, 0x10f0b48c0, {{20.0, 96.3}, {362.0, 31.0}}, label: '计划深度视图'
+                                Button, 0x10f0b4a00, {{20.0, 96.3}, {90.0, 32.0}}, label: '看板'
+                                Button, 0x10f0b4b40, {{110.0, 96.3}, {91.0, 32.0}}, label: '甘特', Selected
+                                Button, 0x10f0b4c80, {{201.0, 96.3}, {90.0, 32.0}}, label: '历史'
+                                Button, 0x10f0b4dc0, {{291.0, 96.3}, {91.0, 32.0}}, label: '报告'
+                              TextField, 0x10f0b4f00, {{20.0, 152.3}, {129.7, 34.0}}, placeholderValue: '搜索任务'
+                              Button, 0x10f0b5040, {{161.7, 147.3}, {110.3, 44.0}}, label: '负责人'
+                                StaticText, 0x10f0b5180, {{161.7, 147.3}, {110.3, 44.0}}, label: '负责人'
+                                Image, 0x10f0b52c0, {{175.7, 161.3}, {24.7, 17.0}}, identifier: 'person.2', label: 'Two People'
+                              Button, 0x10f0b5400, {{284.0, 147.3}, {86.0, 44.0}}, label: '状态'
+                                StaticText, 0x10f0b5540, {{284.0, 147.3}, {86.0, 44.0}}, label: '状态'
+                                Image, 0x10f0b5680, {{297.3, 161.0}, {17.3, 17.3}}, identifier: 'line.3.horizontal.decrease.circle', label: 'Filter'
+                              StaticText, 0x10f0b57c0, {{38.0, 229.3}, {67.7, 20.3}}, label: '跨日排期'
+                              StaticText, 0x10f0b5900, {{278.3, 232.3}, {85.7, 14.3}}, label: '11-27 – 12-02'
+                              Button, 0x10f0b5a40, {{38.0, 263.7}, {326.0, 101.3}}, identifier: 'plan-depth-gantt-task-4763ecf8-2362-46b3-9183-7652e80e75ef', label: 'C Missing dates，11-27 至 11-27，负责人Mia Chen，单日任务'
+                                StaticText, 0x10f0b5b80, {{50.0, 273.7}, {113.3, 18.0}}, label: 'C Missing dates'
+                                StaticText, 0x10f0b5cc0, {{316.0, 273.7}, {36.0, 14.3}}, label: '待处理'
+                                StaticText, 0x10f0b5e00, {{50.0, 294.7}, {53.0, 14.3}}, label: 'Mia Chen'
+                                StaticText, 0x10f0b5f40, {{62.0, 329.3}, {84.0, 13.3}}, label: '11-27 至 11-27'
+                              StaticText, 0x10f0b6080, {{50.0, 366.0}, {71.7, 14.3}}, identifier: 'plan-depth-prediction-4763ecf8-2362-46b3-9183-7652e80e75ef', label: '预计延期未知：缺少可信的计划起止日期'
+                              Button, 0x10f0b61c0, {{38.0, 389.3}, {326.0, 117.7}}, identifier: 'plan-depth-gantt-task-a631f2cc-93fa-4794-a489-34342ab63950', label: 'B Child，11-28 至 11-30，原计划11-27 至 11-29，延期 1 天，负责人Mia Chen，跨日任务', value: 延期 1 天
+                                StaticText, 0x10f0b6300, {{50.0, 399.3}, {50.7, 18.0}}, label: 'B Child'
+                                StaticText, 0x10f0b6440, {{316.0, 399.3}, {36.0, 14.3}}, label: '待处理'
+                                StaticText, 0x10f0b6580, {{50.0, 420.3}, {53.0, 14.3}}, label: 'Mia Chen'
+                                StaticText, 0x10f0b66c0, {{299.7, 419.7}, {46.3, 13.3}}, label: '延期 1 天'
+                                StaticText, 0x10f0b6800, {{50.0, 437.7}, {46.3, 13.3}}, label: '改期 1 次'
+                                Other, 0x10f0b6940, {{200.0, 459.0}, {2.0, 38.0}}
+                                Other, 0x10f0b6a80, {{201.0, 463.0}, {50.3, 30.0}}
+                                StaticText, 0x10f0b6bc0, {{112.3, 471.3}, {84.0, 13.3}}, label: '11-28 至 11-30'
+                              StaticText, 0x10f0b6d00, {{50.0, 508.0}, {74.3, 14.3}}, identifier: 'plan-depth-prediction-a631f2cc-93fa-4794-a489-34342ab63950', label: '预计延期 4 天'
+                              Button, 0x10f0b6e40, {{38.0, 531.3}, {326.0, 117.7}}, identifier: 'plan-depth-gantt-task-2bda8277-dbec-4207-8e7a-0a67efa3599d', label: 'A Root，11-29 至 12-01，原计划11-27 至 11-29，延期 2 天，负责人Mia Chen，跨日任务', value: 延期 2 天
+                                StaticText, 0x10f0b6f80, {{50.0, 541.3}, {47.7, 18.0}}, label: 'A Root'
+                                StaticText, 0x10f0b70c0, {{316.0, 541.3}, {36.0, 14.3}}, label: '待处理'
+                                StaticText, 0x10f0b7200, {{50.0, 562.3}, {53.0, 14.3}}, label: 'Mia Chen'
+                                StaticText, 0x10f0b7340, {{299.7, 561.7}, {46.3, 13.3}}, label: '延期 2 天'
+                                StaticText, 0x10f0b7480, {{50.0, 579.7}, {46.3, 13.3}}, label: '改期 2 次'
+                                Other, 0x10f0b75c0, {{200.0, 601.0}, {2.0, 38.0}}
+                                Other, 0x10f0b7700, {{201.0, 605.0}, {100.7, 30.0}}
+                                StaticText, 0x10f0b7840, {{162.7, 613.3}, {84.0, 13.3}}, label: '11-29 至 12-01'
+                              StaticText, 0x10f0b7980, {{50.0, 650.0}, {74.0, 14.3}}, identifier: 'plan-depth-prediction-2bda8277-dbec-4207-8e7a-0a67efa3599d', label: '预计延期 3 天'
+                              Button, 0x10f0b7ac0, {{38.0, 673.3}, {326.0, 101.3}}, identifier: 'plan-depth-gantt-task-8270bcd4-8c8c-4cb0-a12b-fd848c886658', label: 'D Ordinary control，12-02 至 12-02，负责人Mia Chen，单日任务'
+                                StaticText, 0x10f0b7c00, {{50.0, 683.3}, {131.3, 18.0}}, label: 'D Ordinary control'
+                                StaticText, 0x10f0b7d40, {{316.0, 683.3}, {36.0, 14.3}}, label: '待处理'
+                                StaticText, 0x10f0b7e80, {{50.0, 704.3}, {53.0, 14.3}}, label: 'Mia Chen'
+                                StaticText, 0x10f0c4000, {{313.7, 739.0}, {84.0, 13.3}}, label: '12-02 至 12-02'
+                              StaticText, 0x10f0c4140, {{50.0, 775.7}, {59.7, 14.3}}, identifier: 'plan-depth-prediction-8270bcd4-8c8c-4cb0-a12b-fd848c886658', label: '预计不延期'
+                            Other, 0x10f0c4280, {{0.0, 62.0}, {402.0, 812.0}}
+                              Other, 0x10f0c43c0, {{0.0, 62.0}, {402.0, 110.0}}
+                            Other, 0x10f0c4500, {{0.0, 62.0}, {402.0, 812.0}}
+                              Other, 0x10f0c4640, {{0.0, 62.0}, {402.0, 110.0}}
+                            Other, 0x10f0c4780, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                              Other, 0x10f0c48c0, {{396.0, 268.0}, {3.0, 541.0}}
+                            Other, 0x10f0c4a00, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                              Other, 0x10f0c4b40, {{396.0, 268.0}, {3.0, 541.0}}
+                  Toolbar, 0x10f0c4c80, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                    Other, 0x10f0c4dc0, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x106d966c0, pid: 35208, label: 'Kshift Dev'
+Query chain:
+ →Find: Target Application 'com.wyz541.kshift.ios'
+  Output: {
+    Application, 0x10f0c4f00, pid: 35208, label: 'Kshift Dev'
+  }

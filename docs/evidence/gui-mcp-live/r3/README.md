@@ -13,6 +13,8 @@ description: 真实两端 GUI 写入、独立 MCP 回读、过期预览冲突及
 
 # R3 GUI → 独立 MCP live 核验
 
+本页保留 #233 的历史 live 证据与后续 VoiceOver 字幕。#261/#262 合入后的普通与 R3 双端重新实跑证据见[当前 Core 基线复验](../r3-current/README.md)。
+
 2026-12-02，真实 PostgreSQL 18.6、TLS gRPC server、macOS 27.0.1 Debug AX 驱动、iPhone 18 Pro / iOS 27.0 Simulator XCTest，以及独立 stdio MCP。两端分别使用临时数据库；项目 UUID 固定，任务 UUID 由 Rust fixture client 生成并从提交事件确认，不应跨 run 混用。`run.txt` 记录生成下列证据的代码和环境。
 
 | revision | 实际操作 | 核验 |

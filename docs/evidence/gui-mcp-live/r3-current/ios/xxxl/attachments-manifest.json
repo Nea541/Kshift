@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "801104B4-4637-472C-B9F9-CB752EFC3689.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-observe-ax_0_8E1F31DF-EDB6-4FA5-9715-39C19E591C08.txt",
+        "timestamp" : 1796213887.773
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "05938997-887A-4C2A-8A52-51F16E05D31E",
+        "deviceName" : "Kshift 192 Current Live iPhone 18 Pro",
+        "exportedFileName" : "B0D5C162-9E24-4605-83C3-93BF2BFE47B1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ios-r3-prediction_0_9BAC7F88-DCD8-4722-8224-1CF9D931A82C.png",
+        "timestamp" : 1796213887.297
+      }
+    ],
+    "testIdentifier" : "KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels()",
+    "testIdentifierURL" : "test://com.apple.xcode/Kshift/Kshift-iOS-PlannerUITests/KshiftPlanDepthUITests/testLiveLinkedPreviewAndPredictionLabels"
+  }
+]

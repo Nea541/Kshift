@@ -1,0 +1,32 @@
+{
+  "actor_id" : "11111111-1111-4111-8111-111111111111",
+  "command_id" : "7e10d93a-9683-42ba-b8bb-b68eb4e32be7",
+  "post_command" : {
+    "project_id" : "55555555-6666-4777-8888-999999999999",
+    "revision" : 7,
+    "tasks" : [
+      {
+        "due_on" : "2026-12-02",
+        "id" : "6316aea6-3adb-4c46-a9a6-79e3dc3de86d",
+        "starts_on" : "2026-12-02",
+        "status" : "done",
+        "title" : "D Ordinary control",
+        "version" : 2
+      }
+    ]
+  },
+  "refreshed" : {
+    "project_id" : "55555555-6666-4777-8888-999999999999",
+    "revision" : 7,
+    "tasks" : [
+      {
+        "due_on" : "2026-12-02",
+        "id" : "6316aea6-3adb-4c46-a9a6-79e3dc3de86d",
+        "starts_on" : "2026-12-02",
+        "status" : "done",
+        "title" : "D Ordinary control",
+        "version" : 2
+      }
+    ]
+  }
+}

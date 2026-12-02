@@ -24,11 +24,32 @@ def require(condition, message):
         raise ValueError(message)
 
 
-class Stdio:
+class Rpc:
+    def __init__(self):
+        self.id = 0
+
+    def call(self, method, params=None):
+        self.id += 1
+        self.send({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params or {}})
+        reply = self.receive(method)
+        require(reply.get("jsonrpc") == "2.0" and reply.get("id") == self.id and "result" in reply,
+                f"{method}: unexpected reply: {reply}")
+        return reply["result"]
+
+    def tool(self, name, arguments=None, error=None):
+        result = self.call("tools/call", {"name": name, "arguments": arguments or {}})
+        require(result["isError"] is (error is not None), f"{name}: unexpected result: {result}")
+        payload = result["structuredContent"]
+        if error is not None:
+            require(payload["error"]["code"] == error, f"{name}: expected {error}, got {payload}")
+        return payload
+
+
+class Stdio(Rpc):
     def __init__(self, process, trace):
+        super().__init__()
         self.process = process
         self.trace = trace
-        self.id = 0
         self.pending = b""
 
     def send(self, request):
@@ -37,9 +58,7 @@ class Stdio:
         self.process.stdin.write(json.dumps(request).encode() + b"\n")
         self.process.stdin.flush()
 
-    def call(self, method, params=None):
-        self.id += 1
-        self.send({"jsonrpc": "2.0", "id": self.id, "method": method, "params": params or {}})
+    def receive(self, method):
         deadline = time.monotonic() + 20
         with selectors.DefaultSelector() as selector:
             selector.register(self.process.stdout, selectors.EVENT_READ)
@@ -53,17 +72,14 @@ class Stdio:
         reply = json.loads(raw_line)
         self.trace.write(json.dumps({"response": reply}, ensure_ascii=False) + "\n")
         self.trace.flush()
-        require(reply.get("jsonrpc") == "2.0" and reply.get("id") == self.id and "result" in reply,
-                f"{method}: unexpected reply: {reply}")
-        return reply["result"]
+        return reply
 
-    def tool(self, name, arguments=None, error=None):
-        result = self.call("tools/call", {"name": name, "arguments": arguments or {}})
-        require(result["isError"] is (error is not None), f"{name}: unexpected result: {result}")
-        payload = result["structuredContent"]
-        if error is not None:
-            require(payload["error"]["code"] == error, f"{name}: expected {error}, got {payload}")
-        return payload
+
+def initialize(rpc):
+    result = rpc.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                    "clientInfo": {"name": "live-ui-e2e", "version": "1"}})
+    require(result["serverInfo"]["name"] == "kshift-mcp", "unexpected stdio server")
+    rpc.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
 
 @contextlib.contextmanager
@@ -78,10 +94,7 @@ def mcp(binary, out, role, token):
             try:
                 rpc = Stdio(process, trace)
                 trace.write(json.dumps({"process": "kshift-mcp", "pid": process.pid, "role": role}) + "\n")
-                initialization = rpc.call("initialize", {"protocolVersion": "2025-06-18",
-                                          "capabilities": {}, "clientInfo": {"name": "live-ui-e2e", "version": "1"}})
-                require(initialization["serverInfo"]["name"] == "kshift-mcp", "unexpected stdio server")
-                rpc.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+                initialize(rpc)
                 yield rpc
                 process.stdin.close()
                 require(process.wait(timeout=5) == 0, "MCP failed on EOF")
@@ -90,10 +103,14 @@ def mcp(binary, out, role, token):
                     process.kill()
 
 
-def verify(args):
+def verify(args, open_mcp=None):
     out = args.output
-    fixture = json.loads(args.fixture.read_text())
-    receipt = json.loads((out / "gui.json").read_text())
+    if open_mcp is None:
+        def open_mcp(role):
+            token = "KSHIFT_TOKEN" if role == "member" else "KSHIFT_E2E_OUTSIDER_TOKEN"
+            return mcp(args.binary, out, role, os.environ[token])
+    fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+    receipt = json.loads((out / "gui.json").read_text(encoding="utf-8"))
     project = fixture["alpha_project_id"]
     expected = receipt["post_command"]
     require(receipt["actor_id"] == fixture["actor_id"], "unexpected GUI actor")
@@ -108,7 +125,7 @@ def verify(args):
     require({key: task[key] for key in expected_fields} == expected_fields,
             f"unexpected GUI task fields: {task}")
 
-    watch = [json.loads(line) for line in (out / "watch.jsonl").read_text().splitlines()]
+    watch = [json.loads(line) for line in (out / "watch.jsonl").read_text(encoding="utf-8").splitlines()]
     require(len(watch) >= 3 and watch[0]["event"] == "initial_snapshot"
             and all(row["event"] == "reconnecting" for row in watch[1:-1])
             and watch[-1]["event"] == "change", "watch did not resume from a network interruption")
@@ -120,7 +137,7 @@ def verify(args):
 
     project_arg = {"project_id": project}
     task_arg = project_arg | {"task_id": task["id"]}
-    with mcp(args.binary, out, "member", os.environ["KSHIFT_TOKEN"]) as rpc:
+    with open_mcp("member") as rpc:
         tools = [tool["name"] for tool in rpc.call("tools/list")["tools"]]
         require(set(tools) == READ_TOOLS and len(tools) == len(READ_TOOLS), f"tool list differs: {tools}")
         for name in WRITE_TOOLS:
@@ -134,7 +151,7 @@ def verify(args):
                     "MCP bookend does not identify the GUI commit revision")
         require({key: read[key] for key in TASK_FIELDS} == task, f"MCP task mismatch: {read}")
 
-    with mcp(args.binary, out, "outsider", os.environ["KSHIFT_E2E_OUTSIDER_TOKEN"]) as rpc:
+    with open_mcp("outsider") as rpc:
         # Positive control: valid identity can read Beta as a viewer, but not Alpha.
         visible = rpc.tool("list_projects")["projects"]
         require([proj["id"] for proj in visible] == [fixture["beta_project_id"]],

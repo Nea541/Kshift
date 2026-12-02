@@ -31,7 +31,7 @@ System-wide navigation and targeted window captures (local +08:00):
 /usr/sbin/screencapture -x -o -l 5546 <capture.png>
 2026-12-02T18:27:16+08:00
 key_code_exit=0
-At 18:27:17: capture original prediction panel; at 18:27:52: capture separate fixture context window.
+At 18:27:17: first prediction panel observation (system-events-nav.png). At 18:27:52: capture the archived prediction panel source (live-prediction-caption.png) and separate fixture context. The two prediction panel PNGs are byte-identical; birth, modification and change times of the archived source all read 18:27:52.
 At 18:27:53: key code 123 with the same modifiers (VO+Left) back to fact, then again to unknown; capture each directly from window 5546.
 Fact captured twice (18:13:35 and 18:27:53); PNG bytes match.
 
