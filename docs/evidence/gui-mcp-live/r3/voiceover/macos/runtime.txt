@@ -1,0 +1,48 @@
+2026-12-02T18:26:53+08:00
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+MacBookPro18,2
+Xcode 27.2
+Build version 27B52
+
+Tested code: 07be88baabf5d65fd3434afee8d5f9eda84c6532
+Xcode build: ** BUILD SUCCEEDED **
+
+Observed System Settings switch: on -> off -> on.
+Observed VoiceOver Utility settings: Show caption panel=1; Mute Speech=0; Synchronize keyboard focus and VoiceOver cursor=1.
+VoiceOver Utility: Allow VoiceOver to be controlled with AppleScript=0 (unchanged).
+`defaults read com.apple.universalaccess voiceOverOnOffKey` returned 1.
+
+Native runtime and window observations (filtered to fixture and caption):
+2026-12-02T18:13:35+08:00
+NSWorkspace.shared.isVoiceOverEnabled=true
+frontmost bundle=com.wyz541.kshift.mac pid=76516
+owner=VoiceOver wid=5546 pid=70246 title= layer=3000 onscreen=1
+owner=Kshift Dev wid=5554 pid=76516 title= layer=0 onscreen=1
+2026-12-02T18:27:52+08:00
+NSWorkspace.shared.isVoiceOverEnabled=true
+frontmost bundle=com.wyz541.kshift.mac pid=76516
+owner=VoiceOver wid=5546 pid=70246 title= layer=3000 onscreen=1
+owner=Kshift Dev wid=5554 pid=76516 title= layer=0 onscreen=1
+
+System-wide navigation and targeted window captures (local +08:00):
+/usr/bin/osascript -e 'tell application "System Events" to key code 124 using {control down, option down}'
+/usr/sbin/screencapture -x -o -l 5546 <capture.png>
+2026-12-02T18:27:16+08:00
+key_code_exit=0
+At 18:27:17: capture original prediction panel; at 18:27:52: capture separate fixture context window.
+At 18:27:53: key code 123 with the same modifiers (VO+Left) back to fact, then again to unknown; capture each directly from window 5546.
+Fact captured twice (18:13:35 and 18:27:53); PNG bytes match.
+
+Live source: separate TLS Kshift server backed by disposable PostgreSQL 18; fixture actor=Fixture Owner (admin).
+macOS R3 GUI receipt observed for linked
+driver_exit=0
+
+Separate VoiceOver application AppleScript queries (not used for capture):
+36:43: execution error: VoiceOver got an error: Can’t get content of last phrase. (-1728)
+last_phrase_exit=1
+36:43: execution error: VoiceOver got an error: Can’t get enabled of caption window. (-1728)
+caption_window_exit=1
+ls: /var/db/Accessibility/.VoiceOverAppleScriptEnabled: No such file or directory
+marker_stat_exit=1
