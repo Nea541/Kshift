@@ -16,7 +16,7 @@ description: Records Issue 278's full native editor capture, PostgreSQL date rea
 
 # macOS task editor full-window capture and VoiceOver date check
 
-**Two separate findings on the original macOS build: the editor was not clipped onscreen, but VoiceOver reported the wrong calendar day.** The complete native capture shows the title, both date controls, all Markdown source and the Cancel/Save buttons. VoiceOver's own caption says **November 14, 2026** for a due date the DatePicker, Table and database identify as **November 15, 2026**. This is a macOS accessibility defect, not evidence of incorrect Windows data or a changed PostgreSQL date.
+**Two separate findings on the original macOS build: the editor was not clipped onscreen, but VoiceOver reported the wrong calendar day.** The complete native capture shows the title, both date controls, all Markdown source and the Cancel/Save buttons. VoiceOver's own caption says **November 14, 2026** for a due date the DatePicker, Table and database identify as **November 15, 2026**. This is a macOS accessibility defect ([#280](https://github.com/wyz541/Kshift/issues/280)), not evidence of incorrect Windows data or a changed PostgreSQL date.
 
 ## Fixture and provenance
 
