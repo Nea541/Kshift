@@ -20,8 +20,8 @@ use editor_input::EditorPreedit;
 use gpui::prelude::*;
 use gpui::{
     canvas, div, point, px, rgb, size, App, Application, Bounds, Context, ElementInputHandler,
-    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, ScrollHandle,
-    SharedString, StyledText, Window, WindowBounds, WindowOptions,
+    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, SharedString,
+    StyledText, Window, WindowBounds, WindowOptions,
 };
 use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
@@ -281,7 +281,7 @@ struct PlannerView {
     ime: std::rc::Rc<ime::protocol::Protocol>,
     planner: Planner,
     table_row_focus: BTreeMap<String, FocusHandle>,
-    table_scroll: ScrollHandle,
+    table_viewport: planner_view::TableViewport,
     project_id: String,
     preferences: Option<ViewPreferences>,
     clock: ProjectClock,
@@ -390,7 +390,7 @@ impl PlannerView {
             ime: Default::default(),
             planner,
             table_row_focus: BTreeMap::new(),
-            table_scroll: ScrollHandle::new(),
+            table_viewport: planner_view::TableViewport::default(),
             project_id,
             preferences,
             clock,
@@ -422,7 +422,7 @@ impl PlannerView {
             ime: Default::default(),
             planner: Planner::new(today),
             table_row_focus: BTreeMap::new(),
-            table_scroll: ScrollHandle::new(),
+            table_viewport: planner_view::TableViewport::default(),
             project_id: String::new(),
             preferences: None,
             clock: ProjectClock {

@@ -2,9 +2,14 @@
 
 use chrono::{Datelike, Days, Weekday};
 use gpui::prelude::*;
-use gpui::{div, px, rgb, Context, Div, IntoElement, SharedString, Stateful, Window};
+use gpui::{
+    div, px, rgb, App, Context, Div, FocusHandle, IntoElement, Pixels, ScrollHandle, SharedString,
+    Stateful, Window,
+};
 use kshift_windows::planner::{self, Filter, Mode, Sort, ViewTasks};
+use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use kshift_windows::model::{self, Priority, Status};
 use kshift_windows::schedule;
@@ -30,6 +35,70 @@ impl gpui::Render for DragPreview {
             .text_sm()
             .truncate()
             .child(self.0.clone())
+    }
+}
+
+#[derive(Clone, Default)]
+pub(super) struct TableViewport {
+    pub(super) scroll: ScrollHandle,
+    focused_layout: Rc<RefCell<Option<FocusedRowLayout>>>,
+}
+
+#[derive(PartialEq)]
+struct FocusedRowLayout {
+    focus: FocusHandle,
+    top: Pixels,
+    bottom: Pixels,
+    viewport_height: Pixels,
+}
+
+impl TableViewport {
+    fn reveal_focused_row(
+        &self,
+        focused_row: Option<&(usize, FocusHandle)>,
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let viewport = self.scroll.bounds();
+        let layout = focused_row.and_then(|(index, focus)| {
+            // Child 0 is the header. These bounds do not include the scroll offset.
+            let row = self.scroll.bounds_for_item(index + 1)?;
+            Some(FocusedRowLayout {
+                focus: focus.clone(),
+                top: row.top() - viewport.top(),
+                bottom: row.bottom() - viewport.top(),
+                viewport_height: viewport.size.height,
+            })
+        });
+        let mut last = self.focused_layout.borrow_mut();
+        if *last == layout {
+            // Manual scrolling does not change focus or layout; do not snap it back.
+            return;
+        }
+        *last = layout;
+        let Some(row) = last.as_ref() else { return };
+        let offset = self.scroll.offset();
+        let y = if row.top + offset.y < px(0.) || row.bottom - row.top > row.viewport_height {
+            -row.top
+        } else if row.bottom + offset.y > row.viewport_height {
+            row.viewport_height - row.bottom
+        } else {
+            return;
+        };
+        let y = y.clamp(-self.scroll.max_offset().height, px(0.));
+        if offset.y == y {
+            return;
+        }
+        let scroll = self.scroll.clone();
+        let focus = row.focus.clone();
+        // The current frame has already prepainted its hitboxes. Change the offset
+        // after that frame so paint and hit testing always use the same offset.
+        window.defer(cx, move |window, _| {
+            if focus.is_focused(window) && scroll.offset() == offset {
+                scroll.set_offset(gpui::point(offset.x, y));
+                window.refresh();
+            }
+        });
     }
 }
 
@@ -410,11 +479,22 @@ impl PlannerView {
         {
             header = header.child(cell(label, width).text_color(rgb(MUTED)));
         }
-        let mut rows = scroll("table-view")
-            .track_scroll(&self.table_scroll)
-            .flex()
-            .flex_col()
-            .child(header);
+        let focused_row = row_focus
+            .iter()
+            .enumerate()
+            .find(|(_, focus)| focus.is_focused(window))
+            .map(|(index, focus)| (index, focus.clone()));
+        let viewport = self.table_viewport.clone();
+        let mut rows = scroll_surface(
+            div().on_children_prepainted(move |_, window, cx| {
+                viewport.reveal_focused_row(focused_row.as_ref(), window, cx);
+            }),
+            "table-view",
+        )
+        .track_scroll(&self.table_viewport.scroll)
+        .flex()
+        .flex_col()
+        .child(header);
         if tasks.is_empty() {
             rows = rows.child(empty("没有匹配任务，请修改搜索词或筛选条件。").min_w(min_width));
         }
@@ -470,29 +550,10 @@ impl PlannerView {
                     (current + 1).min(row_focus.len() - 1)
                 };
                 row_focus[next].focus(window);
-                this.reveal_table_row(next);
-                cx.notify();
                 cx.stop_propagation();
             },
         ));
         div().flex_1().min_h_0().child(rows)
-    }
-
-    fn reveal_table_row(&self, index: usize) {
-        let scroll = &self.table_scroll;
-        // Child 0 is the header.
-        let Some(row) = scroll.bounds_for_item(index + 1) else {
-            return;
-        };
-        let viewport = scroll.bounds();
-        let mut offset = scroll.offset();
-        // Reveal the row vertically without undoing the user's horizontal scroll position.
-        if row.top() + offset.y < viewport.top() {
-            offset.y = viewport.top() - row.top();
-        } else if row.bottom() + offset.y > viewport.bottom() {
-            offset.y = viewport.bottom() - row.bottom();
-        }
-        scroll.set_offset(offset);
     }
 
     fn task_button(&self, id: String, task: &model::Task, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -513,7 +574,11 @@ fn toggle<T: Ord>(set: &mut BTreeSet<T>, value: T) {
 }
 
 fn scroll(id: &'static str) -> Stateful<Div> {
-    div()
+    scroll_surface(div(), id)
+}
+
+fn scroll_surface(surface: Div, id: &'static str) -> Stateful<Div> {
+    surface
         .id(id)
         .size_full()
         .overflow_scroll()

@@ -30,7 +30,7 @@ Executed on macOS arm64 with Rust `1.99.1`. GPUI dispatches test-window key and 
 
 | Command | Result |
 | --- | --- |
-| `cargo test --offline --manifest-path crates/kshift-windows-gpui/Cargo.toml --bin kshift-windows-gpui` | PASS: 11 passed, 0 failed (four new regressions below). |
+| `cargo test --offline --manifest-path crates/kshift-windows-gpui/Cargo.toml --bin kshift-windows-gpui` | PASS: 25 passed, 0 failed on the integrated #267 base (seven Table regressions below). |
 | `cargo test --locked -p kshift-windows -p kshift-ffi` | PASS: Windows planner/library 25 passed; FFI 15 passed; neither suite had failures. |
 
 ```text
@@ -38,10 +38,13 @@ test interaction_tests::table_arrows_move_focus_without_wrapping_and_enter_opens
 test interaction_tests::table_focus_follows_task_identity_and_arrows_use_the_current_projection ... ok
 test interaction_tests::table_arrows_scroll_the_focused_row_into_the_viewport ... ok
 test interaction_tests::table_navigation_does_not_capture_search_ime_or_editor_keys ... ok
+test interaction_tests::table_tab_and_shift_tab_reveal_offscreen_rows ... ok
+test interaction_tests::table_snapshot_reorder_reveals_the_same_focused_task ... ok
+test interaction_tests::table_keyboard_reveal_preserves_manual_scroll_when_focus_has_not_moved ... ok
 ```
 
-The tests verify actual focus handles, exact opened task IDs, and viewport geometry. They exercise Enter as platform key-down and key-up (the latter triggers GPUI's row click handler), and use the search input's platform callbacks for preedit and commit. They do not infer input routing from screenshots alone.
+The tests verify actual focus handles, exact opened task IDs, and viewport geometry. They exercise Enter as platform key-down and key-up (the latter triggers GPUI's row click handler), and use the search input's platform callbacks for preedit and commit. The test labels a simulated native commit as `ime::Delivery::Result`, preserving #267's requirement that ordinary input cannot commit an active preedit. They do not infer input routing from screenshots alone. The review follow-up reproduced two failures at `6714161`: Tab could focus the offscreen last row, and installing a snapshot could move the still-focused task from first to last without scrolling. Both new tests failed on the painted row bounds before the fix and pass with post-layout reveal. An additional regression checks that wheel scrolling does not snap back and keyboard reveal does not change the horizontal offset.
 
 ## After — native Windows not run in this worktree
 
-#196 owns the interactive After and `UI-WIN-005`. Use a Windows build from this fix or a descendant, record the checkout and EXE SHA-256, and repeat the baseline at 1280×800 DIPs / 150%, also recording the required 1280×800 layout baseline. Capture Tab to `Shared roadmap task`, one Down to `Alpha review task`, Up back to the first row, then Down and Enter opening `Alpha review task`. Check first/last boundaries and verify that an offscreen target scrolls into view. Compare actual focus and the opened editor against the pinned Before. Do not count CI test windows, macOS renderings, or simulated IME callbacks as this acceptance.
+#196 owns the interactive After and `UI-WIN-005`. Use one Windows Release candidate containing both #272 and the #267 IME changes, record the checkout and EXE SHA-256, and repeat the baseline at 1280×800 DIPs / 150%, also recording the required 1280×800 layout baseline. Capture Tab to `Shared roadmap task`, one Down to `Alpha review task`, Up back to the first row, then Down and Enter opening `Alpha review task`. Check first/last boundaries, offscreen `Tab` and `Shift+Tab` on a long table, and confirm focus remains visible if the same task moves after a snapshot refresh. Run the native IME checks on the same executable. Compare actual focus and the opened editor against the pinned Before. Do not count CI test windows, macOS renderings, or simulated IME callbacks as this acceptance.

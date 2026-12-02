@@ -927,8 +927,11 @@ fn table_focus_follows_task_identity_and_arrows_use_the_current_projection(
     cx.read(|cx| assert!(planner.read(cx).editor.is_none()));
 }
 
-#[gpui::test]
-fn table_arrows_scroll_the_focused_row_into_the_viewport(cx: &mut TestAppContext) {
+const LAST_TABLE_TASK: &str = "aaaaaaaa-0000-4000-8000-000000000020";
+const FIRST_TABLE_SELECTOR: &str = "table-task-aaaaaaaa-0000-4000-8000-000000000001";
+const LAST_TABLE_SELECTOR: &str = "table-task-aaaaaaaa-0000-4000-8000-000000000020";
+
+fn long_table_fixture() -> LoadedSnapshot {
     let mut loaded = fixture(PARITY_FIXTURE);
     let template = loaded.snapshot.tasks[0].clone();
     for index in 4..=20 {
@@ -936,31 +939,107 @@ fn table_arrows_scroll_the_focused_row_into_the_viewport(cx: &mut TestAppContext
         task.id = format!("aaaaaaaa-0000-4000-8000-{index:012}");
         loaded.snapshot.tasks.push(task);
     }
+    loaded
+}
+
+fn open_long_table(cx: &mut TestAppContext) -> (Entity<PlannerView>, &mut VisualTestContext) {
     let (planner, cx) = open(
         cx,
-        loaded,
+        long_table_fixture(),
         Some(ANCHOR.parse().unwrap()),
         Some(Mode::Table),
         None,
     );
     cx.simulate_resize(size(px(1280.), px(800.)));
     tab_to_first_table_row(cx, &planner);
-    let bottom = "aaaaaaaa-0000-4000-8000-000000000020";
-    let last_row_fits = |cx: &mut VisualTestContext| {
-        cx.read(|cx| {
-            let scroll = &planner.read(cx).table_scroll;
-            let row = scroll.bounds_for_item(20).unwrap();
-            row.bottom() + scroll.offset().y <= scroll.bounds().bottom()
-        })
-    };
-    assert!(!last_row_fits(cx));
+    (planner, cx)
+}
+
+fn table_row_in_view(
+    cx: &mut VisualTestContext,
+    planner: &Entity<PlannerView>,
+    selector: &'static str,
+) -> bool {
+    cx.run_until_parked();
+    let viewport = cx.read(|cx| planner.read(cx).table_viewport.scroll.bounds());
+    cx.debug_bounds(selector)
+        .is_some_and(|row| row.top() >= viewport.top() && row.bottom() <= viewport.bottom())
+}
+
+#[gpui::test]
+fn table_arrows_scroll_the_focused_row_into_the_viewport(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    assert!(!table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
     for _ in 1..20 {
         cx.simulate_keystrokes("down");
     }
-    assert!(table_row_focused(cx, &planner, bottom));
-    assert!(last_row_fits(cx));
+    assert!(table_row_focused(cx, &planner, LAST_TABLE_TASK));
+    assert!(table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
     press_enter(cx);
-    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, bottom));
+    cx.read(|cx| {
+        assert_eq!(
+            planner.read(cx).editor.as_ref().unwrap().task_id,
+            LAST_TABLE_TASK
+        )
+    });
+}
+
+#[gpui::test]
+fn table_tab_and_shift_tab_reveal_offscreen_rows(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    for _ in 1..20 {
+        cx.simulate_keystrokes("tab");
+    }
+    assert!(table_row_focused(cx, &planner, LAST_TABLE_TASK));
+    assert!(table_row_in_view(cx, &planner, LAST_TABLE_SELECTOR));
+    assert!(!table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    for _ in 1..20 {
+        cx.simulate_keystrokes("shift-tab");
+    }
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+}
+
+#[gpui::test]
+fn table_snapshot_reorder_reveals_the_same_focused_task(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    let mut snapshot = long_table_fixture().snapshot;
+    snapshot.tasks.rotate_left(1); // The same selected task moves from first to last.
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            view.install_snapshot(snapshot);
+            cx.notify();
+        })
+    });
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    press_enter(cx);
+    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, FIRST));
+}
+
+#[gpui::test]
+fn table_keyboard_reveal_preserves_manual_scroll_when_focus_has_not_moved(cx: &mut TestAppContext) {
+    let (planner, cx) = open_long_table(cx);
+    cx.simulate_resize(size(px(660.), px(800.)));
+    cx.run_until_parked();
+    let scroll = cx.read(|cx| planner.read(cx).table_viewport.scroll.clone());
+    let position = scroll.bounds().center();
+    cx.simulate_mouse_move(position, None, Modifiers::default());
+    for delta in [point(px(-40.), px(0.)), point(px(0.), px(-200.))] {
+        cx.simulate_event(gpui::ScrollWheelEvent {
+            position,
+            delta: gpui::ScrollDelta::Pixels(delta),
+            ..Default::default()
+        });
+    }
+    let manual_x = scroll.offset().x;
+    assert!(manual_x < px(0.));
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(!table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    cx.simulate_keystrokes("down up");
+    assert!(table_row_focused(cx, &planner, FIRST));
+    assert!(table_row_in_view(cx, &planner, FIRST_TABLE_SELECTOR));
+    assert_eq!(scroll.offset().x, manual_x);
 }
 
 #[gpui::test]
@@ -1004,7 +1083,10 @@ fn table_navigation_does_not_capture_search_ime_or_editor_keys(cx: &mut TestAppC
     });
     cx.update(|window, cx| {
         search.update(cx, |input, cx| {
-            input.replace_text_in_range(None, "ship", window, cx);
+            ime::deliver(ime::Delivery::Result, || {
+                input.replace_text_in_range(None, "ship", window, cx)
+            });
+            assert!(input.marked_text_range(window, cx).is_none());
         })
     });
     cx.simulate_keystrokes("up down");
