@@ -48,6 +48,8 @@ The #275 candidate `8c85b06` passed both [focus-before-rejection](2026-12-03-utm
 
 [#277 parity candidate `1359734`](2026-12-03-utm-win11-macos-1359734/README.md) documents the controlled Sunday/Monday and Havana weeks, status badges, and filter/sort/editor results on a shared TLS fixture. It retains an earlier contradictory startup observation and does not substitute for the later #279 artifact.
 
+The later [exact #277 candidate `e2fbb97`](2026-12-03-utm-win11-e2fbb97/README.md) corroborated the controlled cases with fresh Windows app PIDs and same-process startup/render traces, plus a read-only DB no-write check. That run keeps the unmatched earlier startup separate.
+
 ## macOS date follow-up
 
 [#278: native editor and VoiceOver](2026-12-03-macos-editor-date-ax/README.md) closes the capture gap on the retained Alpha Project R25 snapshot. The original full-window PNG shows no editor clipping; a native VoiceOver caption separately confirms the due date is announced one day early despite the correct visible and stored date. This is evidence, not Windows sign-off or a product fix.
