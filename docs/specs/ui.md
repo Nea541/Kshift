@@ -89,6 +89,11 @@ flowchart TB
 - `UI-CAP-012`：Windows mapping 的 source 必须在 `crates/kshift-windows-gpui/**` 且 marker 指向实际 gpui 调用点，不得只映射 `kshift-windows` 中的 helper。
 - `UI-CAP-013`：写能力 mapping 必须用 `adapter_evidence` 同时固定 shared Swift client (`Sources/KshiftCore/RustClient.swift`) 与 `crates/kshift-ffi/src/command.rs`；Rust `kshift-client` crate 不得被 SwiftUI 直接依赖。
 - `UI-CAP-014`：move/reassign 等 Swift presentation command 必须分别匹配 RustClient 的对应 adapter branch，不能复用一个泛化的 `update` marker。
+- `UI-CAP-015`：平台系统行为、本地偏好、未来能力和明确不适用项必须登记在 `capabilities/platform-capabilities.v1.json`；该文件只做分类，不是业务 capability catalog。
+- `UI-CAP-016`：App Update、release notes、系统无障碍设置、installer/browser handoff、print/export 和 Settings 页面只能作为 `platform_system` 或 `local_preference` 处理；不得借此新增业务状态或绕过 Core Runtime。
+- `UI-CAP-017`：`updateToken`、`clearToken` 和 launch-environment session bootstrap 是 `local_utility`；交互式登录、登出、凭证管理和 Keychain 会话仍是未实现的 future capability。
+- `UI-CAP-018`：Windows 当前缺失的项目切换、task command、GitHub、Plan 和 Settings/Update surface 必须在平台 manifest 中标记为 `not_applicable` 并指向后续 Issue，不得伪造 `ui-map.v1.json` entry。
+- `UI-CAP-019`：debug/evidence harness 不进入 product UI capability；其路径必须登记在平台 manifest 的 `excluded_product_surfaces`，且不得与 UI mapping 或 UI exception 重叠。
 
 ## 4. Workspace 与唯一规划 UI
 
@@ -264,6 +269,8 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 
 - 平台边界：`./scripts/check-platform-boundaries.sh`
 - UI capability mapping：`python3 scripts/check_ui_capability_boundaries.py`
+- 平台系统分类：`python3 scripts/check_platform_capabilities.py`
+- 平台系统分类 fixtures：`python3 scripts/test_check_platform_capabilities.py`
 - UI capability fixtures：`python3 scripts/test_check_ui_capability_boundaries.py`
 - Swift 测试：`swift test`
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`

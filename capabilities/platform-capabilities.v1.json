@@ -1,0 +1,611 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-02",
+  "items": [
+    {
+      "id": "platform.shared.app-update",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Check, download and verify an approved application update from the release feed.",
+      "ui_surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+          "role": "product_ui",
+          "marker": "KshiftUpdateSettingsSection"
+        },
+        {
+          "source": "Sources/KshiftUI/AppModel.swift",
+          "role": "runtime",
+          "marker": "public func checkForUpdates"
+        },
+        {
+          "source": "Sources/KshiftPresentation/Updates/KshiftUpdateModels.swift",
+          "role": "runtime",
+          "marker": "public func downloadAndVerify"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "fetchReleaseResource"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "fetchReleaseResource"
+        }
+      ],
+      "exception_id": "ui.shared.app-update",
+      "owner": "@wyz541",
+      "reason": "Update discovery and verification are release-lifecycle operations; they do not mutate Kshift project or task state.",
+      "verification": "swift test --filter KshiftUpdateTests; manual Check for Updates smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.installer-handoff",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Open the approved macOS installer or iOS distribution destination after update verification.",
+      "ui_surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+          "role": "product_ui",
+          "marker": "confirm-install-update"
+        },
+        {
+          "source": "Sources/KshiftUI/AppModel.swift",
+          "role": "runtime",
+          "marker": "public func installAvailableUpdate"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func installUpdate"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func installUpdate"
+        }
+      ],
+      "exception_id": "ui.shared.installer-handoff",
+      "owner": "@wyz541",
+      "reason": "The installer and App Store handoff belong to the host operating system and app lifecycle, not to a server capability.",
+      "verification": "swift test --filter KshiftUpdateTests; manual installer handoff smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.release-notes",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Display release notes and open the approved release URL through the platform URL handler.",
+      "ui_surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+          "role": "product_ui",
+          "marker": "view-release-notes"
+        },
+        {
+          "source": "Sources/KshiftPresentation/Updates/KshiftUpdateModels.swift",
+          "role": "runtime",
+          "marker": "releaseNotesURL"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        }
+      ],
+      "exception_id": "ui.shared.release-notes",
+      "owner": "@wyz541",
+      "reason": "Release notes and their URL are release metadata plus a shell handoff; no business capability is introduced.",
+      "verification": "swift test --filter KshiftUpdateTests; manual release-notes URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.accessibility-settings",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Open the platform accessibility settings surface from app settings.",
+      "ui_surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+          "role": "product_ui",
+          "marker": "open-accessibility-settings"
+        },
+        {
+          "source": "Sources/KshiftUI/AppModel.swift",
+          "role": "runtime",
+          "marker": "public func openAccessibilitySettings"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        }
+      ],
+      "exception_id": "ui.shared.accessibility-settings",
+      "owner": "@wyz541",
+      "reason": "System accessibility preferences are owned by the host platform; the app only opens the appropriate settings destination.",
+      "verification": "manual Settings → Accessibility system-settings handoff",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.report-print-export",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Print a generated report or export its rendered image through platform dialogs.",
+      "ui_surface": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureView.swift",
+          "role": "product_ui",
+          "marker": "model.printReport"
+        },
+        {
+          "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+          "role": "runtime",
+          "marker": "public func printReport"
+        },
+        {
+          "source": "Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift",
+          "role": "runtime",
+          "marker": "public func exportReportImage"
+        },
+        {
+          "source": "Sources/KshiftUI/PlanDepth/KshiftReportExporter.swift",
+          "role": "runtime",
+          "marker": "KshiftReportExporter"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func printHTML"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func exportImage"
+        }
+      ],
+      "exception_id": "ui.shared.report-print-export",
+      "owner": "@wyz541",
+      "reason": "Printing, save panels and share sheets are platform presentation and file handoff mechanisms; report contents remain governed by the Plan capability.",
+      "verification": "swift test --filter KshiftPlanDepthFeatureTests; manual print/export smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.github-authorization-handoff",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Open a GitHub authorization or connector settings URL requested by the GitHub integration flow.",
+      "ui_surface": "Sources/KshiftUI/Workspace/GitHubImportFlowView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Workspace/GitHubImportFlowView.swift",
+          "role": "product_ui",
+          "marker": "openURL(actionURL)"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        }
+      ],
+      "exception_id": "ui.shared.github-authorization-handoff",
+      "owner": "@wyz541",
+      "reason": "GitHub authorization and connector settings are external browser flows; the UI only hands an approved URL to the platform.",
+      "verification": "swift test --filter WorkspaceModelTests; manual authorization URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.github-operation-handoff",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Open a GitHub operation result or unknown-operation URL from the Work List.",
+      "ui_surface": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/WorkList/GitHubWriteViews.swift",
+          "role": "product_ui",
+          "marker": "struct GitHubWriteActionMenu"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        }
+      ],
+      "exception_id": "ui.shared.github-operation-handoff",
+      "owner": "@wyz541",
+      "reason": "Operation result links are external GitHub destinations; GitHub mutation semantics remain in the GitHub capability family.",
+      "verification": "swift test --filter GitHubWriteControllerTests; manual operation URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.source-reader-handoff",
+      "platform": "shared-swiftui",
+      "classification": "platform_system",
+      "summary": "Open the original GitHub source URL from the Source Reader window or compact sheet.",
+      "ui_surface": "Sources/KshiftUI/SourceReader/SourceReaderViews.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/SourceReader/SourceReaderViews.swift",
+          "role": "product_ui",
+          "marker": "private func openSourceURL()"
+        },
+        {
+          "source": "Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        },
+        {
+          "source": "Sources/KshiftUIKitAdapter/UIKitPlatformCapabilities.swift",
+          "role": "adapter",
+          "marker": "public func openExternalURL"
+        }
+      ],
+      "exception_id": "ui.shared.source-reader-handoff",
+      "owner": "@wyz541",
+      "reason": "Opening the original source is a browser handoff; reading and projection freshness remain owned by the Source Reader capability.",
+      "verification": "swift test --filter SourceReaderTests; manual source URL smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.schedule-layout",
+      "platform": "shared-swiftui",
+      "classification": "local_preference",
+      "summary": "Per-project schedule density, person-column width and date-column width settings.",
+      "ui_surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
+          "role": "product_ui",
+          "marker": "ScheduleLayoutSettingsSection"
+        },
+        {
+          "source": "Sources/KshiftUI/PlannerViewPreferences.swift",
+          "role": "runtime",
+          "marker": "PlannerViewPreferencesStore"
+        }
+      ],
+      "exception_id": "ui.shared.schedule-layout",
+      "owner": "@wyz541",
+      "reason": "Schedule layout settings affect presentation density and column geometry only; they cannot alter task or project business state.",
+      "verification": "swift test --filter WorkspaceModelTests; manual schedule layout smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.work-list-preferences",
+      "platform": "shared-swiftui",
+      "classification": "local_preference",
+      "summary": "Work List filter, saved-view and layout preferences over an already loaded projection.",
+      "ui_surface": "Sources/KshiftUI/WorkList/WorkListFilterPopover.swift",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftUI/WorkList/WorkListFilterPopover.swift",
+          "role": "product_ui",
+          "marker": "struct WorkListFilterPopover"
+        },
+        {
+          "source": "Sources/KshiftUI/WorkList/WorkListPreferences.swift",
+          "role": "runtime",
+          "marker": "WorkListPreferencesStore"
+        }
+      ],
+      "exception_id": "ui.shared.work-list-preferences",
+      "owner": "@wyz541",
+      "reason": "Filter and view preferences control local presentation and selection; they do not reproduce permission, freshness or mutation rules.",
+      "verification": "swift test --filter WorkListSessionTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.shared.interactive-auth",
+      "platform": "shared-swiftui",
+      "classification": "future_capability",
+      "summary": "Interactive sign-in, sign-out and credential management are not implemented.",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "role": "runtime",
+          "marker": "resolvedToken = token ?? environment[\"KSHIFT_TOKEN\"]"
+        }
+      ],
+      "target": "Future authentication Research/Task",
+      "owner": "@wyz541",
+      "reason": "The current client only bootstraps a bearer token from the launch environment; no user-facing authentication capability exists yet.",
+      "verification": "Not implemented; do not add a UI mapping until an authentication capability and Active Spec decision exist.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.schedule-layout",
+      "platform": "windows-gpui",
+      "classification": "local_preference",
+      "summary": "Windows schedule row and lane geometry are deterministic presentation calculations over a loaded snapshot.",
+      "ui_surface": "crates/kshift-windows/src/schedule.rs",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows/src/schedule.rs",
+          "role": "product_ui",
+          "marker": "pub fn build_rows"
+        }
+      ],
+      "exception_id": "ui.windows.schedule-layout",
+      "owner": "@wyz541",
+      "reason": "Schedule row and lane calculations affect presentation geometry only; they cannot mutate project or task state.",
+      "verification": "cargo test -p kshift-windows; Windows build smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.view-preferences",
+      "platform": "windows-gpui",
+      "classification": "local_preference",
+      "summary": "Windows planner view mode and device-local layout preferences affect only presentation.",
+      "ui_surface": "crates/kshift-windows-gpui/src/planner_view.rs",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/planner_view.rs",
+          "role": "product_ui",
+          "marker": "PlannerView"
+        },
+        {
+          "source": "crates/kshift-windows/src/view_preferences.rs",
+          "role": "runtime",
+          "marker": "ViewPreferences"
+        }
+      ],
+      "exception_id": "ui.windows.view-preferences",
+      "owner": "@wyz541",
+      "reason": "Windows view preferences are device-local presentation state; they do not copy task, permission or mutation semantics.",
+      "verification": "cargo test -p kshift-windows; Windows build smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.project-management",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has no project list, project switch or project creation surface.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "#244",
+      "owner": "@wyz541",
+      "reason": "This is a real Windows product gap, not a UI-only exception. It must be delivered by the Project/Task migration rather than falsified as a mapping.",
+      "verification": "Static absence review and Windows build; no product mapping is claimed.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.task-commands",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has task detail, edit and reassign surfaces but no create, delete or batch-status UI.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "#244",
+      "owner": "@wyz541",
+      "reason": "The missing task commands are product-surface gaps; existing task update mappings must not be expanded to imply unsupported commands.",
+      "verification": "Static absence review; existing Windows task tests remain scoped to update and reassign.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.github",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has no GitHub import, Work List write, Source Reader or operation surface.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "#246",
+      "owner": "@wyz541",
+      "reason": "GitHub product surfaces are not implemented on Windows; the classification records the gap without inventing a capability mapping.",
+      "verification": "Static absence review; no Windows UI mapping is added.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.plan-depth",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has no Plan Depth, report, prediction or linked-reschedule surface.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "#245",
+      "owner": "@wyz541",
+      "reason": "Plan Depth remains a SwiftUI surface today; Windows parity is outside this task and must not be represented by a fake mapping.",
+      "verification": "Static absence review and existing Windows tests; no Plan mapping is claimed.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.settings-update",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has no Settings, update check or installer handoff surface.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "Future Windows UI parity Task",
+      "owner": "@wyz541",
+      "reason": "Windows has only a read-only fixture or single-project snapshot runner; Settings and update lifecycle UI are not implemented.",
+      "verification": "Static absence review; no Settings/update mapping is claimed.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "platform.windows.auth-session",
+      "platform": "windows-gpui",
+      "classification": "not_applicable",
+      "summary": "Windows currently has environment-only session bootstrap and no interactive authentication UI.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "absent_review",
+          "marker": null
+        }
+      ],
+      "target": "Future authentication Research/Task",
+      "owner": "@wyz541",
+      "reason": "Token injection is a launch bootstrap utility; an interactive Windows credential or session surface does not exist.",
+      "verification": "Static absence review; no auth/session mapping is claimed.",
+      "review_by": "2027-03-01"
+    }
+  ],
+  "adapter_utilities": [
+    {
+      "id": "auth.token.update",
+      "platform": "shared-swiftui",
+      "kind": "local_utility",
+      "product_surface": false,
+      "summary": "Update the opaque client's in-memory bearer token.",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "role": "adapter",
+          "marker": "public func updateToken"
+        }
+      ],
+      "owner": "@wyz541",
+      "reason": "Token update is transport/session plumbing, not a business capability and not a user-visible surface.",
+      "verification": "swift test --filter KshiftCoreTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "auth.token.clear",
+      "platform": "shared-swiftui",
+      "kind": "local_utility",
+      "product_surface": false,
+      "summary": "Clear the opaque client's in-memory bearer token.",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "role": "adapter",
+          "marker": "public func clearToken"
+        }
+      ],
+      "owner": "@wyz541",
+      "reason": "Token clearing is transport/session plumbing, not a server business command or product capability.",
+      "verification": "swift test --filter KshiftCoreTests",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "auth.session.bootstrap.shared",
+      "platform": "shared-swiftui",
+      "kind": "local_utility",
+      "product_surface": false,
+      "summary": "Bootstrap a session from endpoint, CA and token values supplied by the controlled launch environment.",
+      "surfaces": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "role": "runtime",
+          "marker": "KSHIFT_TOKEN"
+        }
+      ],
+      "owner": "@wyz541",
+      "reason": "Environment bootstrap is a launch utility; it is not interactive authentication and must not be represented as a UI capability.",
+      "verification": "swift test --filter KshiftCoreTests; manual controlled launch smoke",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "auth.session.bootstrap.windows",
+      "platform": "windows-gpui",
+      "kind": "local_utility",
+      "product_surface": false,
+      "summary": "Bootstrap the Windows single-project FFI session from environment configuration.",
+      "surfaces": [
+        {
+          "source": "crates/kshift-windows-gpui/src/main.rs",
+          "role": "runtime",
+          "marker": "KSHIFT_TOKEN"
+        }
+      ],
+      "owner": "@wyz541",
+      "reason": "Windows session bootstrap is an environment utility; it is not a user-visible authentication surface.",
+      "verification": "cargo test -p kshift-windows; Windows build smoke",
+      "review_by": "2027-03-01"
+    }
+  ],
+  "excluded_product_surfaces": [
+    {
+      "id": "debug.shared.p0-e2e-probe",
+      "platform": "shared-swiftui",
+      "surface": "Sources/KshiftUI/P0E2EProbe.swift",
+      "marker": "#if DEBUG",
+      "owner": "@wyz541",
+      "reason": "The P0 probe is compiled only in DEBUG and directly exercises evidence scenarios; it is not a product UI surface.",
+      "verification": "Debug build and evidence harness only; excluded from UI mapping.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "evidence.macos.release-harness",
+      "platform": "shared-swiftui",
+      "surface": "Apps/KshiftMacOS/MacReleaseEvidence.swift",
+      "marker": "MacReleaseEvidenceCoordinator",
+      "owner": "@wyz541",
+      "reason": "The macOS release coordinator launches screenshot and metrics evidence; it is not shipped product behavior.",
+      "verification": "Release evidence harness only; excluded from UI mapping.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "evidence.ios.live-p0-harness",
+      "platform": "shared-swiftui",
+      "surface": "Apps/KshiftIOS/KshiftIOSLiveP0Harness.swift",
+      "marker": "KshiftIOSLiveP0Harness",
+      "owner": "@wyz541",
+      "reason": "The iOS live P0 harness is a DEBUG evidence driver, not a user-visible product surface.",
+      "verification": "DEBUG evidence harness only; excluded from UI mapping.",
+      "review_by": "2027-03-01"
+    },
+    {
+      "id": "evidence.ios.plan-depth-ui-tests",
+      "platform": "shared-swiftui",
+      "surface": "Apps/KshiftIOSUITests/KshiftPlanDepthUITests.swift",
+      "marker": "final class KshiftPlanDepthUITests",
+      "owner": "@wyz541",
+      "reason": "XCUITest coverage drives the app for evidence and regression checking; it is not a product UI entry point.",
+      "verification": "XCUITest target only; excluded from UI mapping.",
+      "review_by": "2027-03-01"
+    }
+  ]
+}
