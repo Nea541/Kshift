@@ -4,6 +4,7 @@
 //! data and writes come from `kshift-ffi`; this file owns presentation and
 //! temporary UI state only.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::time::Duration;
 use std::{path::PathBuf, sync::Arc};
@@ -20,8 +21,8 @@ use editor_input::EditorPreedit;
 use gpui::prelude::*;
 use gpui::{
     canvas, div, point, px, rgb, size, App, Application, Bounds, Context, ElementInputHandler,
-    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, SharedString,
-    StyledText, Window, WindowBounds, WindowOptions,
+    Entity, FocusHandle, Focusable, IntoElement, KeyDownEvent, MouseButton, Render, ScrollHandle,
+    SharedString, StyledText, Window, WindowBounds, WindowOptions,
 };
 use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
@@ -103,6 +104,85 @@ enum EditorStatus {
     Blocked(String),
 }
 
+#[derive(Clone, Copy)]
+enum EditorSection {
+    Title,
+    Description,
+    Status,
+    Priority,
+    Assignees,
+    PlannedOn,
+}
+
+impl EditorSection {
+    fn index(self) -> usize {
+        // Direct scroll children in render_editor: heading, metadata, then fields.
+        self as usize + 2
+    }
+
+    fn selector(self) -> &'static str {
+        match self {
+            Self::Title => "editor-title-field",
+            Self::Description => "editor-description-field",
+            Self::Status => "editor-status-field",
+            Self::Priority => "editor-priority-field",
+            Self::Assignees => "editor-assignees-field",
+            Self::PlannedOn => "editor-planned-on-field",
+        }
+    }
+}
+
+impl From<TextField> for EditorSection {
+    fn from(field: TextField) -> Self {
+        match field {
+            TextField::Title => Self::Title,
+            TextField::Description => Self::Description,
+            TextField::PlannedOn => Self::PlannedOn,
+        }
+    }
+}
+
+fn reveal_editor_section(
+    scroll: &ScrollHandle,
+    section: EditorSection,
+    window: &Window,
+    cx: &mut App,
+) {
+    let Some(item) = scroll.bounds_for_item(section.index()) else {
+        return;
+    };
+    let viewport = scroll.bounds();
+    let offset = scroll.offset();
+    let y = if item.size.height > viewport.size.height {
+        // Keyboard focus puts the caret at the end of a text field. For an
+        // oversized selector group the clicked control was already visible.
+        match section {
+            EditorSection::Title | EditorSection::Description | EditorSection::PlannedOn => {
+                viewport.bottom() - item.bottom()
+            }
+            _ => return,
+        }
+    } else if item.top() + offset.y < viewport.top() {
+        viewport.top() - item.top()
+    } else if item.bottom() + offset.y > viewport.bottom() {
+        viewport.bottom() - item.bottom()
+    } else {
+        return;
+    };
+    let y = y.clamp(-scroll.max_offset().height, px(0.));
+    if offset.y != y {
+        let scroll = scroll.clone();
+        // The current frame already prepainted its children. Move on the next
+        // frame, without overwriting a wheel event in between.
+        window.defer(cx, move |window, _| {
+            if scroll.offset() == offset {
+                scroll.set_offset(point(offset.x, y));
+                window.refresh();
+            }
+        });
+    }
+}
+
 struct EditorState {
     task_id: String,
     expected_project_revision: u64,
@@ -111,6 +191,8 @@ struct EditorState {
     editable: bool,
     assignee_only: bool,
     field: TextField,
+    fields_scroll: ScrollHandle,
+    reveal_section: Cell<Option<EditorSection>>,
     cursor: usize,
     preedit: Option<EditorPreedit>,
     client_id: String,
@@ -133,6 +215,8 @@ impl EditorState {
             editable,
             assignee_only: false,
             field: TextField::Title,
+            fields_scroll: ScrollHandle::new(),
+            reveal_section: Cell::new(None),
             cursor: task.title.len(),
             preedit: None,
             client_id,
@@ -167,6 +251,16 @@ impl EditorState {
     fn rebase(&mut self, latest: &model::Task, revision: u64) {
         let latest = TaskDraft::from_task(latest);
         let focused_before = self.text_value().to_owned();
+        let section = EditorSection::from(self.field);
+        let viewport = self.fields_scroll.bounds();
+        let scroll_y = self.fields_scroll.offset().y;
+        let was_visible = self
+            .fields_scroll
+            .bounds_for_item(section.index())
+            .is_some_and(|item| {
+                item.top() + scroll_y >= viewport.top()
+                    && item.bottom() + scroll_y <= viewport.bottom()
+            });
         let conflicts = self.draft.rebase(&self.baseline, &latest);
         if self.text_value() != focused_before {
             self.move_end();
@@ -174,6 +268,11 @@ impl EditorState {
         if !conflicts.is_empty() {
             self.status = EditorStatus::OverlappingEdits(conflicts);
             return;
+        }
+        if was_visible {
+            // If the snapshot grows the form, keep the field the user could see
+            // in view. Do not undo a deliberate wheel scroll away from it.
+            self.reveal_section.set(Some(section));
         }
         self.expected_project_revision = revision;
         let version = latest.expected_entity_version;
@@ -192,6 +291,7 @@ impl EditorState {
         }
         self.field = field;
         self.cursor = self.draft.text_field(field).len();
+        self.reveal_section.set(Some(field.into()));
     }
 
     fn text_value(&self) -> &str {
@@ -1194,6 +1294,7 @@ impl PlannerView {
         }
 
         div()
+            .debug_selector(move || EditorSection::from(field).selector().into())
             .flex()
             .flex_col()
             .gap_1()
@@ -1230,6 +1331,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-status:{}", status.label()))
                 .child(status.label());
             if editor.fields_enabled() {
                 button = button.on_mouse_down(
@@ -1237,6 +1339,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.status = status;
+                            editor.reveal_section.set(Some(EditorSection::Status));
                         }
                         cx.notify();
                     }),
@@ -1275,6 +1378,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-priority:{}", priority.badge()))
                 .child(priority.badge());
             if editor.fields_enabled() {
                 button = button.on_mouse_down(
@@ -1282,6 +1386,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.priority = priority;
+                            editor.reveal_section.set(Some(EditorSection::Priority));
                         }
                         cx.notify();
                     }),
@@ -1302,6 +1407,7 @@ impl PlannerView {
             let color = if selected { ACCENT } else { HEADER };
             let text = if selected { text_on(color) } else { TEXT };
             let user_id = member.user_id.clone();
+            let debug_user_id = user_id.clone();
             let label = format!("{} · {}", member.display_name, member.role.label());
             let mut button = div()
                 .px_2()
@@ -1312,6 +1418,7 @@ impl PlannerView {
                 .bg(rgb(color))
                 .text_sm()
                 .text_color(rgb(text))
+                .debug_selector(move || format!("editor-assignee:{debug_user_id}"))
                 .child(SharedString::from(label));
             if editor.input_enabled() {
                 button = button.on_mouse_down(
@@ -1319,6 +1426,7 @@ impl PlannerView {
                     cx.listener(move |this, _event, _window, cx| {
                         if let Some(editor) = this.editor.as_mut() {
                             editor.draft.toggle_assignee(&user_id);
+                            editor.reveal_section.set(Some(EditorSection::Assignees));
                         }
                         cx.notify();
                     }),
@@ -1529,12 +1637,11 @@ impl PlannerView {
         // Let the editor fields scroll first so new notices stay next to
         // the actions even when the form grows taller in a narrow window.
         let fields = div()
-            .id("task-editor-fields")
+            .debug_selector(|| "editor-fields".into())
             .flex()
             .flex_col()
             .gap_3()
             .min_h_0()
-            .overflow_y_scroll()
             .child(
                 div()
                     .flex()
@@ -1567,6 +1674,7 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Status.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("状态"))
                     .child(self.render_status_selector(editor, cx)),
             )
@@ -1575,6 +1683,7 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Priority.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("优先级"))
                     .child(self.render_priority_selector(editor, cx)),
             )
@@ -1583,10 +1692,22 @@ impl PlannerView {
                     .flex()
                     .flex_col()
                     .gap_1()
+                    .debug_selector(|| EditorSection::Assignees.selector().into())
                     .child(div().text_sm().text_color(rgb(MUTED)).child("负责人"))
                     .child(self.render_assignees(editor, cx)),
             )
             .child(self.render_text_field("计划日期", TextField::PlannedOn, editor, false, cx));
+        let fields = if let Some(section) = editor.reveal_section.take() {
+            let scroll = editor.fields_scroll.clone();
+            let pending = Cell::new(Some(section));
+            fields.on_children_prepainted(move |_, window, cx| {
+                if let Some(section) = pending.take() {
+                    reveal_editor_section(&scroll, section, window, cx);
+                }
+            })
+        } else {
+            fields
+        };
 
         panel
             .debug_selector(|| "editor-panel".into())
@@ -1603,7 +1724,12 @@ impl PlannerView {
             .border_1()
             .border_color(rgb(BORDER))
             .bg(rgb(EDITOR_PANEL))
-            .child(fields)
+            .child(
+                fields
+                    .id("task-editor-fields")
+                    .track_scroll(&editor.fields_scroll)
+                    .overflow_y_scroll(),
+            )
             .child(
                 div()
                     .flex()
