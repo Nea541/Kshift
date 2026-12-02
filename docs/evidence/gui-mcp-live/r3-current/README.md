@@ -62,7 +62,11 @@ macOS 27.0.1 (26A434)、Xcode 27.2 (27B52)、Apple Silicon；iOS 27.0 (24A434) i
 
 ## 离线复核与边界
 
+从仓库根目录执行。普通场景复算只读归档，不启动 GUI、server 或 MCP，也不需要令牌；`diff` 无输出表示两端的结果逐字节匹配 [归档复算记录](ordinary/replay-check.txt)。R3 检查使用单独的入口。
+
 ```bash
+python3 scripts/replay-ordinary.py docs/evidence/gui-mcp-live/r3-current/ordinary \
+  | diff -u docs/evidence/gui-mcp-live/r3-current/ordinary/replay-check.txt -
 python3 scripts/check-live-r3.py --archive docs/evidence/gui-mcp-live/r3-current
 (cd docs/evidence/gui-mcp-live/r3-current && shasum -a 256 -c SHA256SUMS)
 (cd docs/evidence/gui-mcp-live/r3/voiceover/macos && shasum -a 256 -c SHA256SUMS)
