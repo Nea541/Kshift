@@ -1,0 +1,5 @@
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' passed (0.031 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.031 (0.031) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.031 (0.031) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.031 (0.032) seconds

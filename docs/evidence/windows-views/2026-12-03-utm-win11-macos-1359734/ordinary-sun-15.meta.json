@@ -1,0 +1,13 @@
+{
+    "timestamp":  "2026-12-03T06:07:53.3302581+08:00",
+    "scenario":  "ordinary-sun-15",
+    "sha256":  "c06aee7744415aca161c3898fcd3c0086b54372f46703777f9a967130bd0752a",
+    "session":  1,
+    "pid":  8956,
+    "locale":  "zh-CN",
+    "firstBefore":  "6",
+    "firstAtLaunch":  "6",
+    "firstRestored":  "6",
+    "date":  "2026-11-15",
+    "project":  "27700000-0000-4000-8000-000000000025"
+}
