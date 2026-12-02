@@ -1,0 +1,16 @@
+Production app launch arguments: -AppleLocale th_TH@calendar=buddhist
+Independent Foundation probe with the same arguments:
+userDefaults=th_TH@calendar=buddhist currentLocale=th_TH@calendar=buddhist currentCalendar=buddhist currentTimeZone=Asia/Shanghai
+Firmware/OS accessibility state at start:
+enabled=true frontmost_pid=20056 bundle=com.wyz541.kite
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+App at final capture:
+enabled=true frontmost_pid=75100 bundle=com.wyz541.kshift.mac.thai-gui-280
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+GUI restored:
+enabled=true frontmost_pid=20056 bundle=com.wyz541.kite
+owner=VoiceOver pid=17845 window=6339 layer=3000
+owner=VoiceOver pid=17845 window=6338 layer=2997
+stopped disposable TLS and removed its PostgreSQL container; removed temporary credentials

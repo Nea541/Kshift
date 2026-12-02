@@ -1,0 +1,55 @@
+{
+  "date_fields" : {
+    "planner-date-picker" : [
+      {
+        "actions" : [
+          "AXDecrement",
+          "AXIncrement"
+        ],
+        "description" : "选择日期, 15 November 2026",
+        "enabled" : true,
+        "focused" : false,
+        "role" : "AXDateTimeArea",
+        "value" : "15 November 2026",
+        "value_type" : "string"
+      }
+    ],
+    "task-due-date" : [
+      {
+        "actions" : [
+          "AXDecrement",
+          "AXIncrement"
+        ],
+        "description" : "截止日期, 15 November 2026",
+        "enabled" : true,
+        "focused" : true,
+        "role" : "AXDateTimeArea",
+        "value" : "15 November 2026",
+        "value_type" : "string"
+      }
+    ],
+    "task-start-date" : [
+      {
+        "actions" : [
+          "AXDecrement",
+          "AXIncrement"
+        ],
+        "description" : "开始日期, 15 November 2026",
+        "enabled" : true,
+        "focused" : false,
+        "role" : "AXDateTimeArea",
+        "value" : "15 November 2026",
+        "value_type" : "string"
+      }
+    ]
+  },
+  "expected" : {
+    "planner-date-picker" : "15 November 2026",
+    "task-due-date" : "15 November 2026",
+    "task-start-date" : "15 November 2026"
+  },
+  "issues" : [
+
+  ],
+  "pid" : 75100
+}

@@ -76,7 +76,7 @@ description: 记录 #280 原生 AX 回归与 VoiceOver 验收边界。
 
 ## 独立评审补测：泰历环境与写入回读
 
-针对评审指出的 `th_TH` + Buddhist 日历反例，最终代码 `c28d6ebc441f4d204702f6a2389c805806e6ebe4` 让三个具名 macOS DatePicker 使用与项目日期 AX 格式化相同的 Gregorian calendar，同时保留地区格式和项目时区；iOS 保留原先系统日历设置。`ProjectNaturalDateTests.testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment` 用实际 `PlannerView` / `TaskEditorView` 的三个 AppKit `NSDatePicker` 验证年份 2026 和 11 月 14/15 日；移除日历覆盖的[反事实测试](calendar-and-roundtrip/thai-buddhist-negative.txt)在三个控件均观察到 Buddhist 2569，恢复覆盖后通过。这次普通英文 VoiceOver 字幕沿用上节已采集的结果，不把它称为泰语 VoiceOver 实测。
+针对评审指出的 `th_TH` + Buddhist 日历反例，最终代码 `c28d6ebc441f4d204702f6a2389c805806e6ebe4` 让三个具名 macOS DatePicker 使用与项目日期 AX 格式化相同的 Gregorian calendar，同时保留地区格式和项目时区；iOS 保留原先系统日历设置。`ProjectNaturalDateTests.testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment` 用实际 `PlannerView` / `TaskEditorView` 的三个 AppKit `NSDatePicker` 验证年份 2026 和 11 月 14/15 日；移除日历覆盖的[反事实测试](calendar-and-roundtrip/thai-buddhist-negative.txt)在三个控件均观察到 Buddhist 2569，恢复覆盖后通过。该 AppKit 对照不运行 VoiceOver；生产 App 的后续真实 VoiceOver 见下节。
 
 另用**独立、可丢弃 Docker PostgreSQL 18 + loopback TLS** fixture（`live_ui_fixture` seed，非 R25/R36 共享夹具）运行真实保存。透明无激活 AppKit host 内托管生产 `TaskEditorView`；在 `th_TH` / Buddhist 环境，用真实 `NSDatePicker` 的目标/动作更新绑定，用原生 `AXPress` 触发产品的 Save，然后从新原生进程以真实 Swift `RustClient` 经 FFI/TLS 重新打开同一任务。通过同一 [BEGIN READ ONLY 查询](calendar-and-roundtrip/readback.sql)核对三个 PostgreSQL `date` 列、任务版本、项目 revision 与 `update_task` 审计数量。未操作旧 fixture 或使用 SQL 直接写任务。
 
@@ -88,6 +88,20 @@ description: 记录 #280 原生 AX 回归与 VoiceOver 验收边界。
 | 新进程重新打开 R7/v3 | [AX](calendar-and-roundtrip/roundtrip-after-reopen.ax.json) / [PG](calendar-and-roundtrip/roundtrip-after-reopen.db.json) / [重开输出](calendar-and-roundtrip/editor-reopen.txt) | 日期均为 2026，开始 14 日、截止 17 日；无额外更新 |
 
 [测试 host 源码](calendar-and-roundtrip/NativeRoundtrip.swift)（`K280_PHASE=1/2/0` 分别编辑仅截止、编辑两字段、只读重开，`K280_TASK_ID` 为新 seed 返回的任务 ID；使用现有 TLS fixture 环境）。复测完成后停止独立服务并销毁独立容器/数据库，凭据未归档。
+
+## 最终生产 App：Buddhist 启动环境、键盘保存与真实 VoiceOver
+
+2026-12-03（Asia/Shanghai）另起一套独立 Docker PostgreSQL 18 + loopback TLS 夹具。使用生产 macOS App 的隔离副本 `K280DateThaiGUI`，应用代码 `c28d6ebc441f4d204702f6a2389c805806e6ebe4`；副本仅改身份及可执行文件名，标准和副本二进制 SHA-256 相同：主程序 `57baf4c86c38b38d47b64410f7212cd0d8712ed5ac93a7461cbc2fc9a3646b6b`，Debug dylib `00cf403d65995dc007f60f81377b76c0c0664245bafaabe120d3a4c96b9091a7`。每次 App 启动注入 `-AppleLocale th_TH@calendar=buddhist`（[同启动参数的 Foundation 对照](thai-full-app/runtime.txt)显示 Buddhist），没有更改主机系统日历/语言；原生字幕在本机语音配置下仍用英语读月份。项目 `Pacific/Kiritimati`、设备 `Asia/Shanghai`、应用用户 `UTC`。`KSHIFT_NOW=2026-11-15T12:00:00Z` 对项目是 16 日，点击“前一天”选中 15 日。
+
+| 步骤 | 观察 |
+| --- | --- |
+| [R5/v1 基线](thai-full-app/pg-before.json) | 截止和计划为 `2026-11-15`，开始为 `null`。 |
+| 只键盘修改标题并保存 | [保存前 AX](thai-full-app/title-only-before-save.ax.json) 和 [R6/v2 读回](thai-full-app/pg-title-only.json)：标题改变，开始仍 `null`，截止和计划仍为 `2026-11-15`。 |
+| 键盘显式修改起止日期，并保存两个版本 | 用原生日期日段先将两个字段设为 16 日并保存 [R7/v3](thai-full-app/pg-explicit-16.json)，再将两个字段设为 15 日并保存 [R8/v4](thai-full-app/pg-explicit-15.json)。两次保存前的原生 AX：[16 日](thai-full-app/staged-16.ax.json)、[15 日](thai-full-app/staged-15.ax.json)。 |
+| 退出并重新启动，打开同一任务 | [完整窗口](thai-full-app/reopen-full-window.png) / [独立编辑器](thai-full-app/reopen-editor-only.png) / [独立 Table](thai-full-app/reopen-table-only.png)；Table 为 `2026-11-15` / `v4`，编辑器显示 `15/11/2026`，三个原生 [AX 标签和值](thai-full-app/reopen-probe.ax.json)均包含 `15 November 2026`。[只读 PG](thai-full-app/pg-after-reopen.json)与保存后完全相同（三列均为 `date`、三次 `update_task`）。 |
+| 真实 VoiceOver | [截止 VO–F3](thai-full-app/reopen-due-vo-f3.png)和 [VO–F4](thai-full-app/reopen-due-vo-f4.png)均读 `15 November 2026`；[开始](thai-full-app/reopen-start-vo.png)和[主选择器](thai-full-app/reopen-planner-vo.png)同样读出该日期。[同一时段焦点、窗口和 Table AX](thai-full-app/reopen-focused-checkpoints.ax.json)。 |
+
+保存操作均由真实 App 界面发出；核对 SQL 为 [BEGIN READ ONLY 查询](calendar-and-roundtrip/readback.sql)。截图为未裁剪、未缩放的原生窗口捕获；字幕取自 VoiceOver 窗口 `6339`，不是 AX 文本。测试后仅退出新的 App/服务，销毁独立测试数据库和凭据，恢复原前台；共享 R25/R36 夹具及旧 App 未修改。
 
 ## 如何在 Kshift Dev 重跑
 

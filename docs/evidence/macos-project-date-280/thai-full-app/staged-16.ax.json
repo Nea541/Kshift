@@ -1,0 +1,40 @@
+{
+  "date_fields" : {
+    "task-due-date" : [
+      {
+        "actions" : [
+          "AXDecrement",
+          "AXIncrement"
+        ],
+        "description" : "截止日期, 16 November 2026",
+        "enabled" : true,
+        "focused" : false,
+        "role" : "AXDateTimeArea",
+        "value" : "16 November 2026",
+        "value_type" : "string"
+      }
+    ],
+    "task-start-date" : [
+      {
+        "actions" : [
+          "AXDecrement",
+          "AXIncrement"
+        ],
+        "description" : "开始日期, 16 November 2026",
+        "enabled" : true,
+        "focused" : true,
+        "role" : "AXDateTimeArea",
+        "value" : "16 November 2026",
+        "value_type" : "string"
+      }
+    ]
+  },
+  "expected" : {
+    "task-due-date" : "16 November 2026",
+    "task-start-date" : "16 November 2026"
+  },
+  "issues" : [
+
+  ],
+  "pid" : 70438
+}
