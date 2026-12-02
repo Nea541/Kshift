@@ -3,7 +3,7 @@ slug: /evidence/windows-views
 title: Windows planner view evidence
 type: report
 status: review
-updated: "2026-12-01"
+updated: "2026-12-03"
 owner: "@wyz541"
 keywords:
   - Windows
@@ -26,6 +26,10 @@ description: Records the automated checks and remaining Windows desktop evidence
 | `Windows client` CI | Runs the Rust and gpui tests on Windows; builds gpui, renders each view with the fixture, and runs the save/conflict scenarios through FFI and a TLS fixture server. See [Draft PR #204](https://github.com/wyz541/Kshift/pull/204) for results at the current commit. |
 | Microsoft Pinyin candidate UI and physical keys | **Not run.** The automated test exercises the input callback boundary, not the Windows IME itself. Pasting Chinese does not qualify. |
 | 1280×800 layout and 150% desktop screenshots (`UI-WIN-005`) | [#196 GitHub Windows VM evidence](2026-12-01-github-windows-vm/README.md): schedule, board, calendar, table and read-only editor captured at 1280×800 / 100%. **150% not captured**; manual UX and physical-input checks remain open. |
+
+## macOS date follow-up
+
+[#278: native editor and VoiceOver](2026-12-03-macos-editor-date-ax/README.md) closes the capture gap on the retained Alpha Project R25 snapshot. The original full-window PNG shows no editor clipping; a native VoiceOver caption separately confirms the due date is announced one day early despite the correct visible and stored date. This is evidence, not Windows sign-off or a product fix.
 
 ## Desktop follow-up
 
