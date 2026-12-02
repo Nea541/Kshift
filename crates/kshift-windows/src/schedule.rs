@@ -418,6 +418,7 @@ mod tests {
             current: [NaiveDate; 2],
             next: [NaiveDate; 2],
             visible_tasks: [Vec<String>; 3],
+            visible_spans: Option<[std::collections::BTreeMap<String, [i64; 2]>; 3]>,
         }
         let fixture: Cases =
             serde_json::from_str(include_str!("../fixtures/schedule-week-parity.json")).unwrap();
@@ -450,6 +451,19 @@ mod tests {
                     .collect();
                 visible.sort();
                 assert!(visible.into_iter().eq(item.visible_tasks[index].iter()));
+                if let Some(spans) = &item.visible_spans {
+                    let bounds = rows
+                        .iter()
+                        .flat_map(|row| &row.bars)
+                        .map(|bar| {
+                            (
+                                snapshot.tasks[bar.task_index].id.clone(),
+                                [bar.start_index, bar.end_index],
+                            )
+                        })
+                        .collect::<std::collections::BTreeMap<_, _>>();
+                    assert_eq!(bounds, spans[index]);
+                }
             }
         }
     }

@@ -114,6 +114,7 @@ final class PeopleScheduleTests: XCTestCase {
                 let current: [String]
                 let next: [String]
                 let visibleTasks: [[String]]
+                let visibleSpans: [[String: [Int]]]?
             }
             let tasks: [Span]
             let cases: [Case]
@@ -146,22 +147,42 @@ final class PeopleScheduleTests: XCTestCase {
             model.selectScheduleToday()
             XCTAssertEqual(model.projectTimeZone.identifier, item.timeZone)
             XCTAssertEqual(model.selectedDateString, item.selected)
-            let weekday = model.scheduleCalendar.component(.weekday, from: model.selectedDate)
-            for (index, expected) in [item.previous, item.current, item.next].enumerated() {
+            let calendar = model.scheduleCalendar
+            let weekday = calendar.component(.weekday, from: model.selectedDate)
+            let label = "\(item.timeZone) / \(item.selected)"
+            let ranges = [item.previous, item.current, item.next]
+            var weekStarts: [Date] = []
+            for (index, expected) in ranges.enumerated() {
                 model.moveSchedulePeriod(index == 0 ? -1 : 1)
-                let spans = PeopleScheduleLayout.slices(for: model.tasks, days: model.scheduleDays, calendar: model.scheduleCalendar)
-                XCTAssertEqual(spans.map(\.task.id).sorted(), item.visibleTasks[index])
-                XCTAssertEqual(model.scheduleDays.count, 7)
-                XCTAssertTrue(model.scheduleDays.contains(model.selectedDate))
-                XCTAssertEqual(model.scheduleCalendar.component(.weekday, from: model.selectedDate), weekday)
-                XCTAssertEqual(model.scheduleDays.first, model.scheduleRangeStart)
-                XCTAssertEqual(model.scheduleDays.last, model.scheduleRangeEnd)
+                let days = model.scheduleDays
+                let spans = PeopleScheduleLayout.slices(for: model.tasks, days: days, calendar: calendar)
+                XCTAssertEqual(spans.map(\.task.id).sorted(), item.visibleTasks[index], label)
+                if let expectedSpans = item.visibleSpans {
+                    let bounds = Dictionary(uniqueKeysWithValues: spans.map { ($0.task.id, [$0.startIndex, $0.endIndex]) })
+                    XCTAssertEqual(bounds, expectedSpans[index], label)
+                }
+                XCTAssertEqual(days.count, 7, label)
+                XCTAssertTrue(days.contains(model.selectedDate), label)
+                XCTAssertTrue(days.allSatisfy { $0 == calendar.startOfDay(for: $0) }, label)
+                XCTAssertEqual(calendar.component(.weekday, from: model.selectedDate), weekday, label)
+                XCTAssertEqual(days.first, model.scheduleRangeStart, label)
+                XCTAssertEqual(days.last, model.scheduleRangeEnd, label)
                 XCTAssertEqual(
                     [model.scheduleRangeStart, model.scheduleRangeEnd].map {
-                        KshiftDate.isoString(from: $0, calendar: model.scheduleCalendar)
+                        KshiftDate.isoString(from: $0, calendar: calendar)
                     },
-                    expected
+                    expected, label
                 )
+                weekStarts.append(model.scheduleRangeStart)
+            }
+            let buckets = PeopleScheduleLayout.weekBuckets(for: model.tasks, alwaysInclude: weekStarts, calendar: calendar)
+            for (index, start) in weekStarts.enumerated() {
+                let matches = buckets.filter { calendar.isDate($0.start, inSameDayAs: start) }
+                XCTAssertEqual(matches.map(\.start), [start], label)
+                XCTAssertEqual(matches.map(\.taskCount), [item.visibleTasks[index].count], label)
+                let end = try XCTUnwrap(matches.first?.end)
+                XCTAssertEqual(KshiftDate.isoString(from: end, calendar: calendar), ranges[index][1], label)
+                XCTAssertEqual(end, calendar.startOfDay(for: end), label)
             }
             model.selectScheduleToday()
             XCTAssertEqual(model.selectedDateString, item.selected)

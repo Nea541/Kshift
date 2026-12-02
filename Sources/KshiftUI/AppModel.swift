@@ -361,34 +361,31 @@ public final class AppModel: ObservableObject {
         case .week:
             return PeopleScheduleLayout.weekStart(for: selectedDate, calendar: scheduleCalendar)
         case .month:
-            let components = projectCalendar.dateComponents([.year, .month], from: selectedDate)
-            return projectCalendar.date(from: components) ?? selectedDate
+            let calendar = projectCalendar
+            let start = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
+            return calendar.startOfDay(for: start)
+        }
+    }
+
+    private func scheduleDayCount(startingAt start: Date, calendar: Calendar) -> Int {
+        switch schedulePeriod {
+        case .week: 7
+        case .month: calendar.range(of: .day, in: .month, for: start)?.count ?? 30
         }
     }
 
     public var scheduleRangeEnd: Date {
-        switch schedulePeriod {
-        case .week:
-            return KshiftDate.addingDays(6, to: scheduleRangeStart, calendar: projectCalendar)
-        case .month:
-            let dayCount = projectCalendar.range(
-                of: .day,
-                in: .month,
-                for: scheduleRangeStart
-            )?.count ?? 30
-            return KshiftDate.addingDays(dayCount - 1, to: scheduleRangeStart, calendar: projectCalendar)
-        }
+        let calendar = projectCalendar
+        let start = scheduleRangeStart
+        let lastOffset = scheduleDayCount(startingAt: start, calendar: calendar) - 1
+        return PeopleScheduleLayout.dayStart(start, offsetBy: lastOffset, calendar: calendar) ?? start
     }
 
     public var scheduleDays: [Date] {
-        let count = KshiftDate.daysBetween(
-            from: scheduleRangeStart,
-            through: scheduleRangeEnd,
-            calendar: projectCalendar
-        )
-        return (0..<max(count, 1)).compactMap {
-            projectCalendar.date(byAdding: .day, value: $0, to: scheduleRangeStart)
-        }
+        let calendar = projectCalendar
+        let start = scheduleRangeStart
+        let count = scheduleDayCount(startingAt: start, calendar: calendar)
+        return (0..<count).compactMap { PeopleScheduleLayout.dayStart(start, offsetBy: $0, calendar: calendar) }
     }
 
     public var scheduleRangeTitle: String {

@@ -45,8 +45,14 @@ public enum PeopleScheduleLayout {
     /// First day of the calendar week that contains `date`. Matches how
     /// `AppModel.scheduleRangeStart` computes the week scope.
     public static func weekStart(for date: Date, calendar: Calendar) -> Date {
-        calendar.dateInterval(of: .weekOfYear, for: date)?.start
-            ?? calendar.startOfDay(for: date)
+        let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
+        return calendar.startOfDay(for: start)
+    }
+
+    /// Use the first valid instant on the target civil date. Adding calendar
+    /// days preserves the source hour, so normalize again after a midnight gap.
+    static func dayStart(_ date: Date, offsetBy days: Int, calendar: Calendar) -> Date? {
+        calendar.date(byAdding: .day, value: days, to: date).map { calendar.startOfDay(for: $0) }
     }
 
     /// Groups tasks into the calendar weeks their schedule range overlaps.
@@ -73,7 +79,7 @@ public enum PeopleScheduleLayout {
             var week = weekStart(for: min(taskStart, taskEnd), calendar: calendar)
             while week <= lastWeek {
                 counts[week, default: 0] += 1
-                guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: week) else { break }
+                guard let next = dayStart(week, offsetBy: 7, calendar: calendar), next > week else { break }
                 week = next
             }
         }
@@ -81,7 +87,7 @@ public enum PeopleScheduleLayout {
             .map { start, count in
                 PeopleScheduleWeekBucket(
                     start: start,
-                    end: KshiftDate.addingDays(6, to: start, calendar: calendar),
+                    end: dayStart(start, offsetBy: 6, calendar: calendar) ?? start,
                     taskCount: count
                 )
             }
@@ -92,30 +98,21 @@ public enum PeopleScheduleLayout {
         days: [Date],
         calendar: Calendar
     ) -> [PeopleScheduleTaskSlice] {
-        guard let rangeStart = days.first, let rangeEnd = days.last else { return [] }
-        let normalizedStart = calendar.startOfDay(for: rangeStart)
-        let normalizedEnd = calendar.startOfDay(for: rangeEnd)
+        // Clip against the actual columns, not the number of complete
+        // days since the first column's potentially shifted midnight.
+        let dayStarts = days.map { calendar.startOfDay(for: $0) }
+        guard !dayStarts.isEmpty else { return [] }
 
         let candidates = tasks.compactMap { task -> Candidate? in
             guard let taskStart = KshiftDate.date(from: task.scheduleStartDate, calendar: calendar),
                   let taskEnd = KshiftDate.date(from: task.scheduleEndDate, calendar: calendar)
             else { return nil }
-            let boundedStart = min(calendar.startOfDay(for: taskStart), calendar.startOfDay(for: taskEnd))
-            let boundedEnd = max(calendar.startOfDay(for: taskStart), calendar.startOfDay(for: taskEnd))
-            guard boundedEnd >= normalizedStart, boundedStart <= normalizedEnd else { return nil }
+            let boundedStart = calendar.startOfDay(for: min(taskStart, taskEnd))
+            let boundedEnd = calendar.startOfDay(for: max(taskStart, taskEnd))
+            guard let startIndex = dayStarts.firstIndex(where: { $0 >= boundedStart }),
+                  let endIndex = dayStarts.lastIndex(where: { $0 <= boundedEnd }),
+                  startIndex <= endIndex else { return nil }
 
-            let visibleStart = max(boundedStart, normalizedStart)
-            let visibleEnd = min(boundedEnd, normalizedEnd)
-            let startIndex = calendar.dateComponents(
-                [.day],
-                from: normalizedStart,
-                to: visibleStart
-            ).day ?? 0
-            let endIndex = calendar.dateComponents(
-                [.day],
-                from: normalizedStart,
-                to: visibleEnd
-            ).day ?? startIndex
             return Candidate(task: task, startIndex: startIndex, endIndex: endIndex)
         }
         .sorted(by: candidateSort)
