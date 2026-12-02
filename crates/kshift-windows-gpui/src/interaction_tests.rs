@@ -12,6 +12,8 @@ const FIXTURE: &str = include_str!("../../kshift-windows/fixtures/snapshot.json"
 const PARITY_FIXTURE: &str =
     include_str!("../../kshift-windows/fixtures/planner-parity-snapshot.json");
 const FIRST: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+const SECOND: &str = "aaaaaaaa-0000-4000-8000-000000000002";
+const THIRD: &str = "aaaaaaaa-0000-4000-8000-000000000003";
 const MIA: &str = "11111111-1111-4111-8111-111111111111";
 const NOAH: &str = "22222222-2222-4222-8222-222222222222";
 const AVA: &str = "33333333-3333-4333-8333-333333333333";
@@ -808,6 +810,217 @@ fn equal_assignees_and_dates_converge_and_retry_only_sends_the_title(cx: &mut Te
             "task_id": FIRST, "expected_entity_version": 4, "title": "Ship briefx",
         })
     );
+}
+
+fn table_row_focused(cx: &mut VisualTestContext, planner: &Entity<PlannerView>, id: &str) -> bool {
+    cx.update(|window, cx| {
+        planner
+            .read(cx)
+            .table_row_focus
+            .get(id)
+            .is_some_and(|focus| focus.is_focused(window))
+    })
+}
+
+fn tab_to_first_table_row(cx: &mut VisualTestContext, planner: &Entity<PlannerView>) {
+    for _ in 0..16 {
+        cx.simulate_keystrokes("tab");
+        if table_row_focused(cx, planner, FIRST) {
+            return;
+        }
+    }
+    panic!("first table row is not reachable by Tab");
+}
+
+// Focused GPUI rows activate on key-up. Send a platform key press without GPUI's
+// synthetic IME fallback (that would insert a newline in the search input).
+fn press_enter(cx: &mut VisualTestContext) {
+    let keystroke = gpui::Keystroke::parse("enter").unwrap();
+    cx.simulate_event(gpui::KeyDownEvent {
+        keystroke: keystroke.clone(),
+        is_held: false,
+    });
+    cx.simulate_event(gpui::KeyUpEvent { keystroke });
+}
+
+#[gpui::test]
+fn table_arrows_move_focus_without_wrapping_and_enter_opens_the_same_row_as_click(
+    cx: &mut TestAppContext,
+) {
+    let (planner, cx) = open(
+        cx,
+        fixture(PARITY_FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Table),
+        None,
+    );
+    tab_to_first_table_row(cx, &planner);
+    for (key, expected) in [
+        ("up", FIRST),
+        ("down", SECOND),
+        ("up", FIRST),
+        ("down", SECOND),
+        ("down", THIRD),
+        ("down", THIRD),
+        ("up", SECOND),
+        ("shift-down", SECOND),
+    ] {
+        cx.simulate_keystrokes(key);
+        assert!(
+            table_row_focused(cx, &planner, expected),
+            "{key} should focus {expected}"
+        );
+    }
+    press_enter(cx);
+    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, SECOND));
+    cx.simulate_keystrokes("escape");
+    let row = center(cx, "table-task-aaaaaaaa-0000-4000-8000-000000000002");
+    cx.simulate_mouse_move(row, None, Modifiers::default());
+    cx.simulate_mouse_down(row, MouseButton::Left, Modifiers::default());
+    assert!(table_row_focused(cx, &planner, SECOND));
+    cx.simulate_mouse_up(row, MouseButton::Left, Modifiers::default());
+    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, SECOND));
+}
+
+#[gpui::test]
+fn table_focus_follows_task_identity_and_arrows_use_the_current_projection(
+    cx: &mut TestAppContext,
+) {
+    let (planner, cx) = open(
+        cx,
+        fixture(PARITY_FIXTURE),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Table),
+        None,
+    );
+    tab_to_first_table_row(cx, &planner);
+    // Change the projection while a row is focused (e.g. a live snapshot can reorder rows).
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            view.planner.sort = planner::Sort::Title; // Review, Ship, Unrelated
+            cx.notify();
+        })
+    });
+    cx.run_until_parked();
+    assert!(table_row_focused(cx, &planner, FIRST));
+    cx.simulate_keystrokes("up");
+    assert!(table_row_focused(cx, &planner, SECOND));
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            view.planner.filter.query = "brief".into(); // Unrelated is no longer a target.
+            cx.notify();
+        })
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("down down");
+    assert!(table_row_focused(cx, &planner, FIRST));
+    cx.update(|_, cx| {
+        planner.update(cx, |view, cx| {
+            view.planner.filter.query = "review".into(); // Remove the focused row.
+            cx.notify();
+        })
+    });
+    cx.run_until_parked();
+    cx.update(|window, cx| assert!(planner.read(cx).focus_handle.is_focused(window)));
+    cx.simulate_keystrokes("down");
+    press_enter(cx);
+    cx.read(|cx| assert!(planner.read(cx).editor.is_none()));
+}
+
+#[gpui::test]
+fn table_arrows_scroll_the_focused_row_into_the_viewport(cx: &mut TestAppContext) {
+    let mut loaded = fixture(PARITY_FIXTURE);
+    let template = loaded.snapshot.tasks[0].clone();
+    for index in 4..=20 {
+        let mut task = template.clone();
+        task.id = format!("aaaaaaaa-0000-4000-8000-{index:012}");
+        loaded.snapshot.tasks.push(task);
+    }
+    let (planner, cx) = open(
+        cx,
+        loaded,
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Table),
+        None,
+    );
+    cx.simulate_resize(size(px(1280.), px(800.)));
+    tab_to_first_table_row(cx, &planner);
+    let bottom = "aaaaaaaa-0000-4000-8000-000000000020";
+    let last_row_fits = |cx: &mut VisualTestContext| {
+        cx.read(|cx| {
+            let scroll = &planner.read(cx).table_scroll;
+            let row = scroll.bounds_for_item(20).unwrap();
+            row.bottom() + scroll.offset().y <= scroll.bounds().bottom()
+        })
+    };
+    assert!(!last_row_fits(cx));
+    for _ in 1..20 {
+        cx.simulate_keystrokes("down");
+    }
+    assert!(table_row_focused(cx, &planner, bottom));
+    assert!(last_row_fits(cx));
+    press_enter(cx);
+    cx.read(|cx| assert_eq!(planner.read(cx).editor.as_ref().unwrap().task_id, bottom));
+}
+
+#[gpui::test]
+fn table_navigation_does_not_capture_search_ime_or_editor_keys(cx: &mut TestAppContext) {
+    let server = StubServer::from_fixture(PARITY_FIXTURE);
+    let (planner, cx) = open(
+        cx,
+        server.load(),
+        Some(ANCHOR.parse().unwrap()),
+        Some(Mode::Table),
+        None,
+    );
+    tab_to_first_table_row(cx, &planner);
+    cx.simulate_keystrokes("down");
+    press_enter(cx);
+    cx.simulate_keystrokes("up down");
+    press_enter(cx);
+    press_enter(cx);
+    cx.read(|cx| {
+        let editor = planner.read(cx).editor.as_ref().unwrap();
+        assert_eq!(editor.task_id, SECOND);
+        assert_eq!(editor.field, TextField::Description);
+        assert!(editor.draft.description_markdown.ends_with('\n'));
+    });
+    cx.simulate_keystrokes("escape");
+    click(cx, "planner-search");
+    let search = cx.read(|cx| planner.read(cx).search.clone());
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "fa", Some(2..2), window, cx);
+        })
+    });
+    cx.simulate_keystrokes("up down");
+    press_enter(cx);
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            assert!(input.focus_handle(cx).is_focused(window));
+            assert_eq!(input.marked_text_range(window, cx), Some(0..2));
+        });
+        assert!(planner.read(cx).editor.is_none());
+    });
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            input.replace_text_in_range(None, "ship", window, cx);
+        })
+    });
+    cx.simulate_keystrokes("up down");
+    press_enter(cx);
+    cx.simulate_keystrokes("shift-left");
+    cx.update(|window, cx| {
+        search.update(cx, |input, cx| {
+            assert!(input.focus_handle(cx).is_focused(window));
+            assert_eq!(
+                input.selected_text_range(false, window, cx).unwrap().range,
+                3..4
+            );
+        });
+        assert_eq!(planner.read(cx).planner.filter.query, "ship");
+        assert!(planner.read(cx).editor.is_none());
+    });
 }
 
 fn drag(cx: &mut VisualTestContext, from: &'static str, to: &'static str) {
