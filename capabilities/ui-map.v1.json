@@ -901,6 +901,27 @@
           "marker": "public final class RustClient:"
         }
       ]
+    },
+    {
+      "id": "swiftui.project.audit",
+      "platform": "shared-swiftui",
+      "capability": "project.audit",
+      "surface": "Project audit sheet backed by the shared snapshot",
+      "source": "Sources/KshiftUI/ProjectAuditView.swift",
+      "markers": [
+        "model.snapshot?.audit"
+      ]
+    },
+    {
+      "id": "swiftui.task.history",
+      "platform": "shared-swiftui",
+      "capability": "task.history",
+      "surface": "Task detail history backed by the shared snapshot audit",
+      "source": "Sources/KshiftUI/TaskEditorView.swift",
+      "markers": [
+        "currentTask.history",
+        "task-history-button"
+      ]
     }
   ]
 }

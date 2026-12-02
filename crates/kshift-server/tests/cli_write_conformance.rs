@@ -520,6 +520,149 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
         assert!(task.title.starts_with("Task "));
     }
 
+    let migrated_project_id = Uuid::new_v4();
+    let project_create = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": Uuid::new_v4(),
+        "project_id": migrated_project_id,
+        "name": "CLI project capability",
+        "time_zone": "Asia/Shanghai"
+    });
+    let created = run_cli_capability("project.create", &project_create, None).await;
+    let created = success_result_for("project.create", &created);
+    assert_eq!(created["revision"], 1);
+    assert_eq!(created["event"]["changes"][0]["type"], "project_upserted");
+
+    let member_add = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": Uuid::new_v4(),
+        "project_id": migrated_project_id,
+        "expected_project_revision": 1,
+        "user_id": viewer_id,
+        "role": "viewer"
+    });
+    let member_added = run_cli_capability("project.member.add", &member_add, None).await;
+    let member_added = success_result_for("project.member.add", &member_added);
+    assert_eq!(member_added["revision"], 2);
+    assert_eq!(
+        member_added["event"]["changes"][0]["value"]["member"]["user_id"],
+        viewer_id.to_string()
+    );
+
+    let first_task_command_id = Uuid::new_v4();
+    let task_create = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": first_task_command_id,
+        "project_id": migrated_project_id,
+        "expected_project_revision": 2,
+        "draft": {
+            "title": "CLI capability task",
+            "description_markdown": "created through a flat CLI command",
+            "status": "todo",
+            "priority": "high",
+            "assignee_ids": [viewer_id],
+            "planned_on": "2026-12-02"
+        }
+    });
+    let task_created = run_cli_capability("task.create", &task_create, None).await;
+    let task_created = success_result_for("task.create", &task_created);
+    assert_eq!(task_created["revision"], 3);
+    assert_eq!(task_created["entity_version"], 1);
+    let first_task = &task_created["event"]["changes"][0]["value"]["task"];
+    let first_task_id =
+        Uuid::parse_str(first_task["id"].as_str().expect("created task id")).expect("task UUID");
+    assert_eq!(first_task["title"], "CLI capability task");
+    assert_eq!(first_task["assignee_ids"][0], viewer_id.to_string());
+
+    let batch_update = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": Uuid::new_v4(),
+        "project_id": migrated_project_id,
+        "expected_project_revision": 3,
+        "mutations": [{
+            "type": "update_task",
+            "value": {
+                "task_id": first_task_id,
+                "expected_entity_version": 1,
+                "status": "done"
+            }
+        }]
+    });
+    let batch_updated = run_cli_capability("task.batch_update", &batch_update, None).await;
+    let batch_updated = success_result_for("task.batch_update", &batch_updated);
+    assert_eq!(batch_updated["revision"], 4);
+    assert_eq!(
+        batch_updated["event"]["changes"][0]["value"]["task"]["status"],
+        "done"
+    );
+
+    let delete_task_command_id = Uuid::new_v4();
+    let delete_task_create = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": delete_task_command_id,
+        "project_id": migrated_project_id,
+        "expected_project_revision": 4,
+        "draft": {
+            "title": "CLI delete task",
+            "status": "todo",
+            "priority": "medium",
+            "assignee_ids": [],
+            "planned_on": "2026-12-02"
+        }
+    });
+    let delete_task_created = run_cli_capability("task.create", &delete_task_create, None).await;
+    let delete_task_created = success_result_for("task.create", &delete_task_created);
+    assert_eq!(delete_task_created["revision"], 5);
+    let delete_task = &delete_task_created["event"]["changes"][0]["value"]["task"];
+    let delete_task_id = Uuid::parse_str(delete_task["id"].as_str().expect("delete task id"))
+        .expect("delete task UUID");
+    assert_eq!(delete_task["version"], 1);
+
+    let project_audit = run_cli_capability(
+        "project.audit",
+        &json!({"project_id": migrated_project_id}),
+        None,
+    )
+    .await;
+    let project_audit = success_result_for("project.audit", &project_audit);
+    assert_eq!(project_audit["project_id"], migrated_project_id.to_string());
+    assert_eq!(project_audit["revision"], 5);
+    assert_eq!(project_audit["entries"].as_array().unwrap().len(), 5);
+
+    let task_history = run_cli_capability(
+        "task.history",
+        &json!({"project_id": migrated_project_id, "task_id": first_task_id}),
+        None,
+    )
+    .await;
+    let task_history = success_result_for("task.history", &task_history);
+    assert_eq!(task_history["task_id"], first_task_id.to_string());
+    assert_eq!(task_history["revision"], 5);
+    assert!(!task_history["entries"].as_array().unwrap().is_empty());
+
+    let task_delete = json!({
+        "client_id": Uuid::new_v4(),
+        "command_id": Uuid::new_v4(),
+        "project_id": migrated_project_id,
+        "expected_project_revision": 5,
+        "task_id": delete_task_id,
+        "expected_entity_version": 1
+    });
+    let task_deleted = run_cli_capability("task.delete", &task_delete, None).await;
+    let task_deleted = success_result_for("task.delete", &task_deleted);
+    assert_eq!(task_deleted["revision"], 6);
+    assert_eq!(
+        task_deleted["event"]["changes"][0]["value"]["task_id"],
+        delete_task_id.to_string()
+    );
+
+    let deleted_snapshot = snapshot(&api, migrated_project_id, api.token(admin_id)).await;
+    assert_eq!(deleted_snapshot.revision, 6);
+    assert!(deleted_snapshot
+        .tasks
+        .iter()
+        .all(|task| task.id != delete_task_id.to_string()));
+
     shutdown.cancel();
     tokio::time::timeout(Duration::from_secs(5), server_task)
         .await
@@ -667,13 +810,24 @@ fn ffi_update_input(
 }
 
 fn cli_args(input: &Value, deadline_ms: Option<u64>) -> Vec<String> {
+    cli_args_for("task.update", input, deadline_ms, true)
+}
+
+fn cli_args_for(
+    capability: &str,
+    input: &Value,
+    deadline_ms: Option<u64>,
+    confirm: bool,
+) -> Vec<String> {
     let mut args = vec![
         "call".to_owned(),
-        "task.update".to_owned(),
+        capability.to_owned(),
         "--input".to_owned(),
         input.to_string(),
-        "--confirm".to_owned(),
     ];
+    if confirm {
+        args.push("--confirm".to_owned());
+    }
     if let Some(deadline_ms) = deadline_ms {
         args.push("--deadline-ms".to_owned());
         args.push(deadline_ms.to_string());
@@ -682,8 +836,27 @@ fn cli_args(input: &Value, deadline_ms: Option<u64>) -> Vec<String> {
 }
 
 async fn run_cli_update(input: &Value, expected_exit: Option<u8>) -> CliOutcome {
-    let outcome = execute(cli_args(input, Some(5_000)), &CancellationToken::new()).await;
-    assert_eq!(outcome.exit_code, expected_exit.unwrap_or(0));
+    run_cli_capability("task.update", input, expected_exit).await
+}
+
+async fn run_cli_capability(
+    capability: &str,
+    input: &Value,
+    expected_exit: Option<u8>,
+) -> CliOutcome {
+    let confirm = capability_is_write(capability);
+    let outcome = execute(
+        cli_args_for(capability, input, Some(5_000), confirm),
+        &CancellationToken::new(),
+    )
+    .await;
+    assert_eq!(
+        outcome.exit_code,
+        expected_exit.unwrap_or(0),
+        "{capability} stdout={} stderr={}",
+        outcome.stdout,
+        outcome.stderr
+    );
     if outcome.exit_code == 0 {
         assert!(outcome.stderr.is_empty());
         assert_eq!(outcome.stdout.lines().count(), 1);
@@ -694,10 +867,26 @@ async fn run_cli_update(input: &Value, expected_exit: Option<u8>) -> CliOutcome 
     outcome
 }
 
+fn capability_is_write(capability: &str) -> bool {
+    matches!(
+        capability,
+        "project.create"
+            | "project.member.add"
+            | "task.create"
+            | "task.update"
+            | "task.delete"
+            | "task.batch_update"
+    )
+}
+
 fn success_result(outcome: &CliOutcome) -> Value {
+    success_result_for("task.update", outcome)
+}
+
+fn success_result_for(capability: &str, outcome: &CliOutcome) -> Value {
     let value: Value = serde_json::from_str(outcome.stdout.trim()).expect("success JSON");
     assert_eq!(value["ok"], true);
-    assert_eq!(value["capability"], "task.update");
+    assert_eq!(value["capability"], capability);
     value["result"].clone()
 }
 

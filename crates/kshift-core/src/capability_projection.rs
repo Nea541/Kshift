@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, NaiveDate, Utc};
-use domain::{Project, ProjectSnapshot, Task, TaskPriority, TaskStatus};
+use domain::{Project, ProjectAuditEntry, ProjectSnapshot, Task, TaskPriority, TaskStatus};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
@@ -81,6 +81,30 @@ pub struct TaskSearchProjection {
     pub truncated: bool,
 }
 
+/// Read-only project audit projection bound to one project revision.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectAuditProjection {
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Project revision used by the source snapshot.
+    pub revision: u64,
+    /// Bounded audit entries in snapshot order.
+    pub entries: Vec<ProjectAuditEntry>,
+}
+
+/// Read-only task history projection derived from project audit entries.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TaskHistoryProjection {
+    /// Project identity.
+    pub project_id: Uuid,
+    /// Project revision used by the source snapshot.
+    pub revision: u64,
+    /// Task identity.
+    pub task_id: Uuid,
+    /// Bounded audit entries associated with the task.
+    pub entries: Vec<ProjectAuditEntry>,
+}
+
 /// A shared read projection rejected its bounded input.
 #[derive(Clone, Debug, Error, Eq, PartialEq)]
 pub enum ProjectionError {
@@ -90,6 +114,9 @@ pub enum ProjectionError {
     /// The search limit was zero or above the supported maximum.
     #[error("limit must be between 1 and {MAX_TASK_SEARCH_LIMIT}")]
     InvalidSearchLimit,
+    /// The requested task is not present in the project snapshot.
+    #[error("task {0} was not found in project")]
+    TaskNotFound(Uuid),
 }
 
 /// Build a compact project overview without returning the full snapshot.
@@ -113,6 +140,36 @@ pub fn project_overview(snapshot: &ProjectSnapshot) -> ProjectOverviewProjection
         status_counts,
         priority_counts,
     }
+}
+
+/// Build the bounded project audit projection.
+pub fn project_audit(snapshot: &ProjectSnapshot) -> ProjectAuditProjection {
+    ProjectAuditProjection {
+        project_id: snapshot.project.id,
+        revision: snapshot.project.current_revision,
+        entries: snapshot.audit.clone(),
+    }
+}
+
+/// Build a bounded task-history projection from the project audit stream.
+pub fn task_history(
+    snapshot: &ProjectSnapshot,
+    task_id: Uuid,
+) -> Result<TaskHistoryProjection, ProjectionError> {
+    if !snapshot.tasks.iter().any(|task| task.id == task_id) {
+        return Err(ProjectionError::TaskNotFound(task_id));
+    }
+    Ok(TaskHistoryProjection {
+        project_id: snapshot.project.id,
+        revision: snapshot.project.current_revision,
+        task_id,
+        entries: snapshot
+            .audit
+            .iter()
+            .filter(|entry| entry.task_id == Some(task_id))
+            .cloned()
+            .collect(),
+    })
 }
 
 /// Project one task into the shared compact task shape.
@@ -301,6 +358,45 @@ mod tests {
         assert_eq!(
             search_project_tasks(&snapshot, &"x".repeat(201), 1),
             Err(ProjectionError::QueryTooLong)
+        );
+    }
+
+    #[test]
+    fn project_audit_and_task_history_are_revision_bound() {
+        let project_id = Uuid::new_v4();
+        let task_id = Uuid::new_v4();
+        let task = task(project_id, task_id, "Audited");
+        let mut snapshot = snapshot(vec![task]);
+        snapshot.audit = vec![
+            ProjectAuditEntry {
+                id: Uuid::new_v4(),
+                revision: Some(2),
+                action: "create_task".to_owned(),
+                summary: "created".to_owned(),
+                task_id: Some(task_id),
+                actor_id: Uuid::new_v4(),
+                occurred_at: snapshot.generated_at,
+            },
+            ProjectAuditEntry {
+                id: Uuid::new_v4(),
+                revision: Some(3),
+                action: "update_task".to_owned(),
+                summary: "updated".to_owned(),
+                task_id: Some(task_id),
+                actor_id: Uuid::new_v4(),
+                occurred_at: snapshot.generated_at,
+            },
+        ];
+        let audit = project_audit(&snapshot);
+        assert_eq!(audit.revision, 7);
+        assert_eq!(audit.entries.len(), 2);
+        let history = task_history(&snapshot, task_id).unwrap();
+        assert_eq!(history.task_id, task_id);
+        assert_eq!(history.entries.len(), 2);
+        let missing = Uuid::new_v4();
+        assert_eq!(
+            task_history(&snapshot, missing),
+            Err(ProjectionError::TaskNotFound(missing))
         );
     }
 

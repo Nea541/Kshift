@@ -559,6 +559,7 @@ async fn task_planning_fields_and_relations_round_trip() {
                         expected_project_revision: Some(2),
                         command: Some(v1::command_envelope::Command::CreateTask(
                             v1::CreateTaskCommand {
+                                task_id: None,
                                 draft: Some(v1::TaskDraft {
                                     title: "Linked".to_owned(),
                                     description_markdown: "Planning body".to_owned(),
