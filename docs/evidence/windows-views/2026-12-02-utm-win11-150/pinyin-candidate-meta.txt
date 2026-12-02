@@ -1,4 +1,5 @@
-﻿timestamp=2026-12-02T12:56:53.7114283+08:00
-foregroundHwnd=0xf032e
+timestamp=2026-12-02T16:49:28.2017717+08:00
+hwnd=0x1c0234
+client=64,57,1920,1200
 dpi=144
 sessionId=1

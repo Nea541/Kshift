@@ -34,15 +34,15 @@ This does not establish full `UI-WIN-005` acceptance: selecting and committing a
 | Display | single `\\.\DISPLAY1`, 2048×1280 @ 64 Hz |
 | Scale | 150% |
 | DPI | 144 DPI |
-| App | `windows-client-exe` artifact from Windows run 46803627445 |
-| App SHA-256 | `d7a95dd6717d57735d76875c4d1b6f25ccbb742ad0a26465078d3b5e9494e05d` |
-| Commit | `130e02879ab09aa8706343a6d1f4d75f2446580b` |
+| App | `windows-client-exe` artifact from Windows run 46830507622 |
+| App SHA-256 | `52b97b53070535c3199f0d6ee7cc4c8bd2cff51f235f2ff65586761924f22970` |
+| Commit | `4db69367c4e8e5ebea7f89a7904e7793bb2fba38` |
 | Server | real TLS `kshift-server`, PostgreSQL 18.7 |
 | Fixture | Alpha Project and Beta Project from `live_ui_fixture` |
 
 ## Five-view screenshot gate
 
-All five PNG files are 1920×1200 pixels and were captured with `GetDpiForWindow=144`; therefore their client area is exactly 1280×800 DIPs.
+All five primary-view PNG files are 1920×1200 pixels and were captured with `GetDpiForWindow=144`; therefore their client area is exactly 1280×800 DIPs. All interaction PNG files in this directory use the same window geometry and DPI.
 
 - [schedule-150pct.png](schedule-150pct.png)
 - [board-150pct.png](board-150pct.png)
@@ -76,6 +76,8 @@ These three screenshots were taken with the full Kshift window visible at 144 DP
 
 ## Remaining blockers
 
-- Pinyin candidate selection/commit and cancellation behavior did not pass the interactive check above.
+- Pinyin candidate selection/commit and cancellation behavior did not pass the interactive check above; tracked as #266.
 - Board drag-and-drop and dedicated table keyboard navigation remain not run.
+- Board drag and dedicated Table keyboard navigation remain not run.
+- Manual full UI/UX acceptance remains incomplete.
 - #196 and #197 remain Open / Blocked; `UI-WIN-005` is not fully accepted.
