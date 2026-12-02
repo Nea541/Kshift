@@ -5,6 +5,7 @@ mod mind_map;
 mod model;
 mod plan_depth;
 mod store;
+mod work_list;
 
 pub use capability_projection::{
     DEFAULT_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_LIMIT, MAX_TASK_SEARCH_QUERY_CHARS,
@@ -30,3 +31,7 @@ pub use plan_depth::{
     demo_snapshot,
 };
 pub use store::{KshiftStore, StoreError};
+pub use work_list::{
+    DEFAULT_WORK_ITEM_LIMIT, GitHubWorkItem, MAX_WORK_ITEM_LIMIT, WORK_ITEM_SEARCH_CAPABILITY_ID,
+    WorkItemSource, WorkListError, WorkListItemProjection, WorkListProjection, project_work_list,
+};

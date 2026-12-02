@@ -3,7 +3,7 @@ slug: /docs/client-ffi
 title: Kshift Rust Client 与 C ABI
 type: reference
 status: review
-updated: "2026-11-14"
+updated: "2026-12-02"
 keywords:
   - Rust client
   - C ABI
@@ -44,6 +44,27 @@ description: 说明 Kshift Rust client、C ABI、缓存、重试和 Swift 边界
 | Unary response / snapshot | 16 MiB |
 | Single event | 256 KiB |
 | Attachment item | 256 MiB |
+
+## Core runtime boundaries
+
+`kshift-server` keeps two shell-neutral ports ahead of the FFI and gRPC shells:
+
+- `CoreGitHubApi` in `crates/kshift-server/src/core_github_api.rs` names all 26 GitHub capabilities, including the four control-plane capabilities that are not yet in the central catalog: `github.connection.configure`, `github.authorization.register`, `github.repository.bind`, and `github.watch`. Every GitHub service entry point delegates authorization to this port before provider I/O.
+- `CoreWatchApi` in `crates/kshift-server/src/core_watch_api.rs` owns project event replay, typed reset, heartbeat, bounded channel backpressure, and cancellation. `kshift-client` continues to own reconnect policy and must fetch a fresh snapshot after a reset.
+- `GitHubWatchEvent` is the provider-neutral GitHub stream event. The gRPC adapter maps it to `WatchGitHubChangesResponse`; it does not construct protobuf events inside the Core stream.
+
+GitHub mutation authorization still uses the existing durable outbox and worker. The Core port names the individual mutation capability so the future catalog can bind all eight `SubmitGitHubMutation` variants separately.
+
+## Attachment contract
+
+`attachment.add` has a typed request and response in `kshift-contract`:
+
+- Required identity: `client_id`, `command_id`, `project_id`, and `task_id`.
+- Required concurrency fields: `expected_project_revision` and `expected_task_version`.
+- Byte content is bounded to the existing storage budget (10 MiB) while the wire ceiling remains 256 MiB.
+- SHA-256 must match the supplied bytes, and all validation must complete before a transaction or provider call.
+
+Remote `attachment.get` is explicitly `not_applicable`: there is no public remote byte-read endpoint. `kshift_client_cache_attachment` and `kshift_client_get_cached_attachment` remain local cache utilities, not business capabilities. `ContractOnlyAttachmentApi` returns `Unsupported` for add persistence rather than routing bytes through the local cache.
 
 ## R3 C ABI
 
@@ -154,4 +175,4 @@ Command envelope 使用 UUID、`expected_project_revision` 和 tagged command。
 - iOS 设备安装和运行不在 Issue #5 内。
 - Keychain 实现和登录 UI 不在 Issue #5 内。
 - 生产签名和 notarization 不在 Issue #5 内。
-- R3 附件上传和通用依赖编辑仍由独立 Task 跟踪。
+- R3 附件远程读取不存在，当前为 typed `not_applicable`；`attachment.add` 仅完成契约和 Core port，持久化仍由后续迁移 Task 决定。

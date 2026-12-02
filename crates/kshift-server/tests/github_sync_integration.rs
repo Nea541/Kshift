@@ -5,9 +5,15 @@ use contract::{v1, GitHubService};
 use domain::integration::{
     GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind, GitHubPermissionReason,
 };
+use futures_util::StreamExt;
 use kshift_server::{
     auth::TokenAuthenticator,
     config::GitHubIntegrationConfig,
+    core_api::ExecutionContext,
+    core_github_api::{
+        CoreGitHubApi, GitHubCapability, GitHubCoreAuthorization, GitHubCoreTarget,
+        GitHubWatchEvent, GitHubWatchRequest,
+    },
     github::{
         model::{
             GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
@@ -647,6 +653,140 @@ async fn import_repository_reuses_binding_and_reports_backfill_checkpoint() {
     assert_eq!(status.completed_streams, 5);
     assert_eq!(status.pending_streams, 0);
     assert!(status.objects_seen > 0);
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn core_github_authority_covers_all_github_capabilities_and_stream_reset() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    repository::register_user_identity(
+        &db.pool,
+        admin_id,
+        connection_id,
+        9001,
+        "octocat",
+        "envelope:user-token",
+        "envelope:refresh-token",
+        Utc::now() + ChronoDuration::hours(1),
+        Some(Utc::now() + ChronoDuration::days(30)),
+        &serde_json::json!({"contents": "write"}),
+    )
+    .await
+    .unwrap();
+    let source = fixture_source(GitHubEffectiveAccess::Write);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([
+            (
+                "envelope:user-token".to_owned(),
+                "user-token-value".to_owned(),
+            ),
+            (
+                "envelope:refresh-token".to_owned(),
+                "refresh-token-value".to_owned(),
+            ),
+        ])
+        .await,
+    );
+    let authenticator =
+        TokenAuthenticator::from_entries([("github-api-token".to_owned(), admin_id)]).unwrap();
+    let github = kshift_server::github::GitHubApi::new(
+        db.pool.clone(),
+        authenticator,
+        source,
+        secrets,
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let context = ExecutionContext::new(admin_id, true, uuid::Uuid::new_v4());
+    let binding_scoped = [
+        GitHubCapability::CommentCreate,
+        GitHubCapability::DiscussionCreate,
+        GitHubCapability::IssueCreate,
+        GitHubCapability::IssueSetAssignees,
+        GitHubCapability::IssueSetLabels,
+        GitHubCapability::IssueSetMilestone,
+        GitHubCapability::IssueSetState,
+        GitHubCapability::ObjectsList,
+        GitHubCapability::OperationAbandon,
+        GitHubCapability::OperationGet,
+        GitHubCapability::OperationList,
+        GitHubCapability::OperationReconcile,
+        GitHubCapability::OperationRetry,
+        GitHubCapability::PullRequestCreate,
+        GitHubCapability::SourceGet,
+        GitHubCapability::SyncReconcile,
+        GitHubCapability::SyncStatusGet,
+        GitHubCapability::Watch,
+    ];
+    for capability in GitHubCapability::ALL {
+        let target = GitHubCoreTarget {
+            project_id: capability
+                .requires_project_scope()
+                .then_some(project_id)
+                .or_else(|| capability.requires_admin().then_some(project_id)),
+            binding_id: binding_scoped.contains(&capability).then_some(binding_id),
+            connection_id: Some(connection_id),
+        };
+        <kshift_server::github::GitHubApi as CoreGitHubApi>::authorize(
+            &github,
+            &context,
+            GitHubCoreAuthorization { capability, target },
+        )
+        .await
+        .unwrap_or_else(|error| panic!("capability {} failed: {error}", capability.id()));
+    }
+
+    sqlx::query("UPDATE kshift.github_project_binding SET projection_revision = 5 WHERE id = $1")
+        .bind(binding_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let mut reset_stream = <kshift_server::github::GitHubApi as CoreGitHubApi>::watch(
+        &github,
+        &context,
+        GitHubWatchRequest {
+            project_id,
+            binding_id,
+            since_revision: 1,
+        },
+    )
+    .await
+    .unwrap();
+    let reset = tokio::time::timeout(std::time::Duration::from_secs(3), reset_stream.next())
+        .await
+        .expect("reset should be delivered")
+        .expect("stream should yield")
+        .expect("reset should not be an error");
+    assert!(matches!(reset, GitHubWatchEvent::ResetRequired(reset) if reset.current_revision == 5));
+
+    let mut heartbeat_stream = <kshift_server::github::GitHubApi as CoreGitHubApi>::watch(
+        &github,
+        &context,
+        GitHubWatchRequest {
+            project_id,
+            binding_id,
+            since_revision: 5,
+        },
+    )
+    .await
+    .unwrap();
+    let heartbeat =
+        tokio::time::timeout(std::time::Duration::from_secs(3), heartbeat_stream.next())
+            .await
+            .expect("heartbeat should be delivered")
+            .expect("stream should yield")
+            .expect("heartbeat should not be an error");
+    assert!(matches!(
+        heartbeat,
+        GitHubWatchEvent::Heartbeat { revision: 5, .. }
+    ));
+
     db.cleanup().await;
 }
 

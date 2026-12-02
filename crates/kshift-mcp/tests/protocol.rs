@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
-use contract::capability_catalog;
+use contract::{capability_catalog, mcp_resource_bindings};
 use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
 };
@@ -140,13 +140,33 @@ async fn initialize_and_tools_list_are_read_only() {
     assert!(!tools.iter().any(|tool| tool["name"] == "create_task"));
 
     let resources = call(&server, 11, "resources/list", json!({})).await;
-    assert_eq!(
-        resources["result"]["resources"]
-            .as_array()
-            .expect("resources should be an array")
-            .len(),
-        1
-    );
+    let actual_resources = resources["result"]["resources"]
+        .as_array()
+        .expect("resources should be an array");
+    let expected_resources = mcp_resource_bindings()
+        .iter()
+        .filter(|binding| !binding.is_template)
+        .map(|binding| binding.uri)
+        .collect::<Vec<_>>();
+    let actual_uris = actual_resources
+        .iter()
+        .filter_map(|resource| resource["uri"].as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(actual_uris, expected_resources);
+
+    let templates = call(&server, 12, "resources/templates/list", json!({})).await;
+    let template_uris = templates["result"]["resourceTemplates"]
+        .as_array()
+        .expect("templates should be an array")
+        .iter()
+        .filter_map(|resource| resource["uriTemplate"].as_str())
+        .collect::<Vec<_>>();
+    let expected_templates = mcp_resource_bindings()
+        .iter()
+        .filter(|binding| binding.is_template)
+        .map(|binding| binding.uri)
+        .collect::<Vec<_>>();
+    assert_eq!(template_uris, expected_templates);
 }
 
 #[tokio::test]
