@@ -24,7 +24,7 @@ use gpui::{
 };
 use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
-    self, CommandFailure, CommandIds, CommandOutcome, DataSource, TaskDraft, TextField,
+    self, CommandFailure, CommandIds, CommandOutcome, DataSource, DraftField, TaskDraft, TextField,
 };
 use kshift_windows::model::{self, Member, Priority, Snapshot, Status};
 use kshift_windows::planner::{self, Mode, Planner};
@@ -98,12 +98,14 @@ enum EditorStatus {
         message: String,
     },
     ReadyAfterRefresh(String),
+    OverlappingEdits(Vec<DraftField>),
     Blocked(String),
 }
 
 struct EditorState {
     task_id: String,
     expected_project_revision: u64,
+    baseline: TaskDraft,
     draft: TaskDraft,
     editable: bool,
     assignee_only: bool,
@@ -121,10 +123,12 @@ impl EditorState {
         editable: bool,
         client_id: String,
     ) -> Self {
+        let baseline = TaskDraft::from_task(task);
         Self {
             task_id: task.id.clone(),
             expected_project_revision,
-            draft: TaskDraft::from_task(task),
+            draft: baseline.clone(),
+            baseline,
             editable,
             assignee_only: false,
             field: TextField::Title,
@@ -150,12 +154,34 @@ impl EditorState {
     fn can_save(&self) -> bool {
         self.editable
             && self.preedit.is_none()
+            && self.draft.has_changes(&self.baseline)
             && matches!(
                 self.status,
                 EditorStatus::Idle
                     | EditorStatus::SaveFailed(_)
                     | EditorStatus::ReadyAfterRefresh(_)
             )
+    }
+
+    fn rebase(&mut self, latest: &model::Task, revision: u64) {
+        let latest = TaskDraft::from_task(latest);
+        let focused_before = self.text_value().to_owned();
+        let conflicts = self.draft.rebase(&self.baseline, &latest);
+        if self.text_value() != focused_before {
+            self.move_end();
+        }
+        if !conflicts.is_empty() {
+            self.status = EditorStatus::OverlappingEdits(conflicts);
+            return;
+        }
+        self.expected_project_revision = revision;
+        let version = latest.expected_entity_version;
+        self.baseline = latest;
+        self.status = EditorStatus::ReadyAfterRefresh(if !self.draft.has_changes(&self.baseline) {
+            format!("已刷新到 R{revision}/v{version}；没有待保存的修改。")
+        } else {
+            format!("已刷新到 R{revision}/v{version}；请确认后再次保存。")
+        });
     }
 
     fn focus_field(&mut self, field: TextField) {
@@ -557,6 +583,10 @@ impl PlannerView {
         };
         editor.assignee_only = true;
         editor.draft.assignee_ids = assignee.into_iter().map(str::to_owned).collect();
+        if !editor.draft.has_changes(&editor.baseline) {
+            self.close_editor(window, cx);
+            return;
+        }
         self.focus_handle.focus(window);
         self.save_editor(cx);
     }
@@ -603,6 +633,7 @@ impl PlannerView {
         };
         let command_json = match build_command(
             &editor.draft,
+            &editor.baseline,
             &server.project_id,
             editor.expected_project_revision,
             &ids.client_id,
@@ -794,19 +825,9 @@ impl PlannerView {
                         return;
                     };
                     let revision = snapshot.project.current_revision;
-                    let version = latest.version;
                     self.install_snapshot(snapshot);
                     if let Some(editor) = self.editor.as_mut() {
-                        editor.expected_project_revision = revision;
-                        if editor.assignee_only {
-                            let assignees = std::mem::take(&mut editor.draft.assignee_ids);
-                            editor.draft = TaskDraft::from_task(&latest);
-                            editor.draft.assignee_ids = assignees;
-                        }
-                        editor.draft.expected_entity_version = version;
-                        editor.status = EditorStatus::ReadyAfterRefresh(format!(
-                            "已刷新到 Revision {revision} · Version {version}；草稿已保留，请确认后再次保存。"
-                        ));
+                        editor.rebase(&latest, revision);
                     }
                 }
             },
@@ -1445,6 +1466,37 @@ impl PlannerView {
                         .text_color(rgb(SUCCESS))
                         .child(SharedString::from(message.clone())),
                 );
+            }
+            EditorStatus::OverlappingEdits(fields) => {
+                let labels = fields
+                    .iter()
+                    .map(|field| match field {
+                        DraftField::Title => "标题",
+                        DraftField::Description => "说明",
+                        DraftField::Status => "状态",
+                        DraftField::Priority => "优先级",
+                        DraftField::Assignees => "负责人",
+                        DraftField::PlannedOn => "计划日期",
+                    })
+                    .collect::<Vec<_>>()
+                    .join("、");
+                footer_status = footer_status
+                    .min_w_0()
+                    .child(
+                        div()
+                            .debug_selector(|| "editor-overlapping-edits".into())
+                            .text_sm()
+                            .text_color(rgb(WARNING))
+                            .whitespace_normal()
+                            .child(format!("字段冲突：{labels}")),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(rgb(WARNING))
+                            .whitespace_normal()
+                            .child("不能重试。请记录草稿，关闭后重新编辑。"),
+                    );
             }
             EditorStatus::Blocked(message) => {
                 footer_status = footer_status.child(
