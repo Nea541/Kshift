@@ -371,11 +371,10 @@ struct TaskEditorView: View {
             .labelsHidden()
             .datePickerStyle(.compact)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(\.timeZone, model.projectTimeZone)
-            .modifier(ProjectDateAccessibility(
+            .modifier(ProjectDatePickerPresentation(
                 date: selection.wrappedValue,
                 calendar: model.projectCalendar,
-                isEnabled: model.platformCapabilities.platform == .macOS,
+                usesMacProjectCalendar: model.platformCapabilities.platform == .macOS,
                 isPlaceholder: isPlaceholder
             ))
     }

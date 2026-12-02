@@ -1,10 +1,10 @@
 import SwiftUI
 
-struct ProjectDateAccessibility: ViewModifier {
+struct ProjectDatePickerPresentation: ViewModifier {
     @Environment(\.locale) private var locale
     let date: Date
     let calendar: Calendar
-    let isEnabled: Bool
+    let usesMacProjectCalendar: Bool
     var isPlaceholder = false
 
     // The native date area exposes a CFDate that VoiceOver can read in a
@@ -14,8 +14,12 @@ struct ProjectDateAccessibility: ViewModifier {
         let dateLabel = Self.dateLabel(date, calendar: calendar, locale: locale)
         let spokenDate = isPlaceholder ? Text("未设置；选择器显示 \(dateLabel)") : Text(verbatim: dateLabel)
         content
-            .accessibilityValue(spokenDate, isEnabled: isEnabled)
-            .accessibilityLabel(spokenDate, isEnabled: isEnabled)
+            .environment(\.timeZone, calendar.timeZone)
+            .transformEnvironment(\.calendar) { pickerCalendar in
+                if usesMacProjectCalendar { pickerCalendar = calendar }
+            }
+            .accessibilityValue(spokenDate, isEnabled: usesMacProjectCalendar)
+            .accessibilityLabel(spokenDate, isEnabled: usesMacProjectCalendar)
     }
 
     static func dateLabel(_ date: Date, calendar: Calendar, locale: Locale) -> String {
