@@ -47,6 +47,15 @@ description: 记录 #280 原生 AX 回归与 VoiceOver 验收边界。
 
 注意：点击日期文字还会打开系统原生日历，出现独立、无产品标识的日历 AX 节点，仍可返回 `CFDate`；未验证该日历内部的 VoiceOver 导航，不把它等同于三个具名控件的 AX 结果。
 
+## 再次实测：排除同名标识与验证键盘日段
+
+2026-12-03（Asia/Shanghai）第二次前台验证：在本工作区 `build/DerivedData` 内临时复制同一 Debug 构建，只改探针副本的应用身份（`K280DateVoiceProbe` / `com.wyz541.kshift.mac.voice-test-280`）及可执行文件名，未改产品目标或程序内容。可执行文件和 Debug dylib 的 SHA-256 均与上表的标准构建一致。前台探针 PID `95903`，同一 Alpha Project R36/v3、同一 TLS/PG 和三时区，旧 R25 PID `16452` 保留。
+
+- **键盘通过**：聚焦截止日期并移动到日段，按 `Up` 由 11 月 15 日到 16 日，按 `Down` 回到 15 日；三个 [原生 AX 检查点](voiceover-cursor-retest/day-keyboard-checkpoints.json) 均显示截止日期仍有焦点，开始日期仍未设置。没有点击保存。[只读 DB 前](voiceover-cursor-retest/db-before.json)与[只读 DB 后](voiceover-cursor-retest/db-after.json)除取证时间外完全一致。
+- **VoiceOver 游标仍未与目标同步**：切换到唯一身份后，原生快照确认前台 PID `95903`，截止字段 `AXFocused=true`、`AXValue=November 15, 2026`（[同一时段 AX](voiceover-cursor-retest/after-vo-focus.json)、[完整原窗](voiceover-cursor-retest/full-window.png)、[脚本输出](voiceover-cursor-retest/native-date-probe.json)）。但 VO–Shift–F4 同步尝试后，原生 [VO–F3 字幕](voiceover-cursor-retest/vo-f3-unmatched.png)和 [VO–F4 字幕](voiceover-cursor-retest/vo-f4-unmatched.png)仍报非目标 `Git section`；[应用选择器查询的字幕](voiceover-cursor-retest/chooser-unmatched.png)也未返回探针。它们是未对准目标的诊断记录，不是修复后的日期口播，也没有证明日期仍被读早一天。仅更换 bundle identity 没有解决当前取证环境的游标问题；需要人工在实际 VoiceOver 会话中把游标定位到截止控件复测。
+
+未改系统 VoiceOver 设置。只退出探针进程，恢复原前台，未关闭其他实例，未改动数据库。
+
 ## 如何在 Kshift Dev 重跑
 
 用有 Accessibility 权限的终端，对已经启动、打开目标项目的 macOS Debug App 执行。先在 Table 中选中 2026-11-15，按当前地区格式填写期望值：
@@ -65,4 +74,4 @@ swift scripts/test-macos-project-date-ax.swift "$PID" \
 
 脚本只读原生 AX，不改变焦点或提交日期；不匹配会输出诊断并返回非零。在 VoiceOver 原生字幕面板，用与 #278 相同的焦点执行 VO–F3 / VO–F4，截取字幕和完整编辑器窗口，另记录复测 build、fixture revision 与只读 DB 值。真正调整日期并保存只用可丢弃夹具。
 
-目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。真实语音和实际日期调整／保存仍不由这些测试替代。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。
+目前 `ProjectNaturalDateTests` 已覆盖项目日和两个其他时区的跨日差异、打开编辑器/选中日期不发命令、只改标题时保留 nil、以及显式改开始/截止后按项目日期编码保存请求。真实语音和联机保存仍不由这些测试替代；无保存的实际日期调整见第二次实测。重验语音时先人工校准 VoiceOver cursor 与固定构建的 `task-due-date`，核对目标 PID；有多个同名 Kshift 时不要以 Application Chooser 的通用名称作为 PID 证据。
