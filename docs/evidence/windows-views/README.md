@@ -44,6 +44,8 @@ The [final integrated pre-merge candidate `829d212`](2026-12-03-utm-win11-integr
 
 The capture and functional subchecks above are ready for review. **Do not mark #196 or #197 fully accepted** on that basis: #275 has candidate-only evidence, and the manual parity and physical-input checks are outstanding.
 
+The #275 candidate `8c85b06` passed both [focus-before-rejection](2026-12-03-utm-win11-conflict-focus-8c85b06/README.md) and [Tab after rejection](2026-12-03-utm-win11-conflict-focus-8c85b06-forward/README.md) using the same Windows artifact at 150%. Both stale attempts left the remote data intact; refresh and retry kept both edits and the original date. The shorter-window and post-merge builds were not exercised in these runs.
+
 ## macOS date follow-up
 
 [#278: native editor and VoiceOver](2026-12-03-macos-editor-date-ax/README.md) closes the capture gap on the retained Alpha Project R25 snapshot. The original full-window PNG shows no editor clipping; a native VoiceOver caption separately confirms the due date is announced one day early despite the correct visible and stored date. This is evidence, not Windows sign-off or a product fix.
