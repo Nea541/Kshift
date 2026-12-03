@@ -1,0 +1,71 @@
+{
+  "issue": 197,
+  "platform": "macOS",
+  "commit": "e62cea5d835244470107259a7d93a09cb0c75168",
+  "status": "objective_evidence_supplemented_human_ux_pending",
+  "window": {
+    "logical_width": 1280,
+    "logical_height": 800,
+    "pixel_width": 2560,
+    "pixel_height": 1600,
+    "backing_scale_factor": 2
+  },
+  "fixture": {
+    "kind": "live_ui_fixture_equivalent",
+    "project_revision": 5,
+    "project_time_zone": "Pacific/Kiritimati",
+    "user_time_zone": "America/Los_Angeles",
+    "selected_date": "2026-11-15",
+    "task_count": 3,
+    "database_write_check": "before_after_normalized_dump_and_json_identical"
+  },
+  "checks": [
+    {
+      "id": "schedule_week",
+      "status": "observed",
+      "detail": "November 15-21, 2026; next showed November 22-28; Today returned to November 15-21. Previous-week navigation was not run."
+    },
+    {
+      "id": "board_columns",
+      "status": "observed",
+      "detail": "Mia 2, Noah 2, Unassigned 0; summary 3/1/1/33%; each column exposed an add-task button."
+    },
+    {
+      "id": "calendar_detail",
+      "status": "observed",
+      "detail": "November 15 selected with 3 tasks; details are below the month grid and require one scroll at 1280x800."
+    },
+    {
+      "id": "table_search_filter",
+      "status": "observed",
+      "detail": "review search and blocked filter each reduced the table to Alpha review task."
+    },
+    {
+      "id": "editor",
+      "status": "observed",
+      "detail": "Opened Alpha review task in right-side editor; title, status, priority, assignee, start/due dates, description, tags, cancel/save present; not saved."
+    },
+    {
+      "id": "ui_win_001",
+      "status": "human_review_required",
+      "detail": "Information architecture and semantics are aligned in tested scenarios; final layout hierarchy remains unsigned."
+    },
+    {
+      "id": "ui_win_004",
+      "status": "human_review_required",
+      "detail": "Board summary/add controls, Calendar above-fold visibility, Editor date/tag fields, and Table long-assignee truncation are factual differences outside automatic acceptance."
+    },
+    {
+      "id": "schedule_previous_week",
+      "status": "not_run",
+      "detail": "Previous-week navigation was not captured; only next-week and Today were exercised."
+    },
+    {
+      "id": "build_governance",
+      "status": "failed_preexisting_main_baseline",
+      "detail": "make check-build-governance reports three xcodebuild commands without -derivedDataPath in files outside this PR diff."
+    }
+  ],
+  "human_ux_signoff": "not_run",
+  "overall": "blocked"
+}

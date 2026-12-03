@@ -1,0 +1,5 @@
+PASS #197 [Acceptance] 验收 Windows 客户端补齐
+  INFO  type=Acceptance
+  INFO  blocked_by=#195, #196, #266, #271, #273, #275, #277, #278
+  URL   https://github.com/wyz541/Kshift/issues/197
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

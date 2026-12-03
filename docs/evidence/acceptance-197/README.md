@@ -53,6 +53,11 @@ description: 区分 Windows 分项交付证据、终态 UX 验收与 Stable 决�
 | `UI-WIN-004` 仅允许 chrome、菜单、文件对话框、DPI 和字体回退差异 | **未证实符合。** 原生窗口差异可接受；Board/Editor 功能入口、Calendar 详情位置、Table 长字段可读性不能自动算成这些例外。#278 证明早期 macOS 编辑器裁切是采集范围问题，但旧 VoiceOver 错日是真问题；#282 的独立修复不构成本次两端终验。如终验仍有超出允许范围的差异，另开修复或走决策/Spec 流程，不在本 Acceptance 追认。 |
 | `UI-WIN-005` 布局与缩放截图、标注未运行项 | **PASS（原图与几何）**。两组各五张；不把档案完整性、无窗口遮挡或历史截图视作人工可用性结论。 |
 
+## macOS 合并后补充证据（2026-12-03）
+
+- [macOS 终态验收证据](macos/README.md) 已为当前 `origin/main` `e62cea5d835244470107259a7d93a09cb0c75168` 补齐独立构建、唯一 bundle、1280×800 五视图、排期导航、搜索/筛选、编辑器、AX 和前后只读 DB 对照。
+- 该轮结论为**客观证据已补、仍待人工 UX 签核**。Board 汇总/每列新增、Calendar 日详情首屏可见性、Editor 字段组成及 Table 长负责人呈现是已记录事实差异，未自行判定为 `UI-WIN-004` 允许差异，也不把自动化输入冒充 UX 签核。
+
 ## 来源、复算与 CI
 
 - 100%：GitHub 交互式 Windows Server 2025 x64 build 26100，[run 46641432716 / artifact 15485574554](https://github.com/wyz541/Kshift/actions/runs/46641432716/artifacts/15485574554)，实际 checkout `4e825a115ad48d59830d6e705ed9c59a5ba7146d`，session 2，1440×900 显示，只读 Launch Room。150%：UTM Windows 11 Pro ARM64 build 26300，session 1，2560×1440 显示运行 x86-64 Release；原图/交互分别来自固定构建，部分 Alpha R25/Havana R1 等价 fixture 通过隔离 TLS/PostgreSQL 18.7。配对 macOS `1359734` 及较早 R25 对照不是同一 Windows 二进制。未在 #197 重新连接测试库或执行写入。

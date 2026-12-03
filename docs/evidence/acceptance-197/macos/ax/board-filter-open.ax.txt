@@ -1,0 +1,146 @@
+Window: "Kshift #197 Acceptance", App: Kshift #197 Acceptance.
+0 standard window Kshift #197 Acceptance, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+	1 container
+		2 container project-tabs
+			3 scroll area
+				4 button Description: Alpha Project，已加载, Value: 已激活, ID: project-tab-11111111-2222-4333-8444-555555555555
+				5 button Description: 关闭 Alpha Project Tab, ID: xmark
+			6 button Description: 新建项目 Tab, ID: new-project-tab
+		7 split group SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+			8 container
+				9 button Description: 切换项目，当前 Alpha Project, ID: project-switcher
+				10 scroll area
+					11 list Sidebar
+						12 row (selectable) 规划视图
+						13 row (selectable) 人员排期
+						14 row (selectable) 工作列表
+						15 row (selected) Description: Selected, Value: 看板
+						16 row (selectable) 日历
+						17 row (selectable) 表格
+						18 row (selectable) 团队
+						19 row (selectable) Mia Chen, 当前用户 · 管理员
+						20 row (selectable) Noah Li — Long-name readability control, 编辑者
+						21 row (selectable)
+						22 row (selectable) Description: 今日任务完成进度, Value: 当前快照
+Revision
+5
+今日完成
+1/3
+0.3333333333333333
+				23 text Mia Chen
+				24 button Description: 设置, ID: settings-button
+			25 splitter (disabled, settable, float) 260
+			26 container
+				27 text Alpha Project
+				28 button Description: 计划深度, Help: 打开甘特、历史、附件和报告, ID: open-plan-depth
+				29 text Value: Sunday, November 15, ID: selected-date
+				30 button Description: 前一天, ID: chevron.left
+				31 button Description: 今天, ID: calendar.badge.clock
+				32 button Description: 后一天, ID: chevron.right
+				33 date time area Description: 选择日期, November 15, 2026, Value: November 15, 2026, ID: planner-date-picker, Secondary Actions: Increment, Decrement
+					34 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+						35 increment arrow button
+						36 decrement arrow button
+				37 menu button 排序, ID: sort-menu
+				38 button Description: 筛选任务, ID: filter-button
+					39 popover Secondary Actions: Cancel
+						40 container
+							41 heading Description: 筛选与排序, ID: filter-popover
+							42 button (disabled) Description: 重置, ID: filter-popover
+							43 text Value: 未启用筛选, ID: filter-popover
+							44 scroll area filter-popover
+								45 text 负责人
+								46 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+									47 button Description: Mia Chen, Value: 未选择, ID: filter-assignee-11111111-1111-4111-8111-111111111111
+									48 button Description: Noah Li — Long-name readability control, Value: 未选择, ID: filter-assignee-22222222-2222-4222-8222-222222222222
+									49 button Description: 未分配, Value: 未选择, ID: filter-assignee-unassigned
+								50 text 状态
+								51 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+									52 button Description: 待处理, Value: 未选择, ID: filter-status-todo
+									53 button Description: 进行中, Value: 未选择, ID: filter-status-in_progress
+									54 button Description: 受阻, Value: 未选择, ID: filter-status-blocked
+									55 button Description: 已完成, Value: 未选择, ID: filter-status-done
+								56 text 优先级
+								57 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+									58 button Description: P0 紧急, Value: 未选择, ID: filter-priority-urgent
+									59 button Description: P1 高, Value: 未选择, ID: filter-priority-high
+									60 button Description: P2 中, Value: 未选择, ID: filter-priority-medium
+									61 button Description: P3 低, Value: 未选择, ID: filter-priority-low
+								62 text 标签
+								63 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+									64 button Description: #p0-e2e, Value: 未选择, ID: filter-tag-p0-e2e
+								65 text 排序
+								66 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+									67 button (selected) Description: 手动顺序, Value: 已选择, ID: filter-sort-manual
+									68 button Description: 优先级, Value: 未选择, ID: filter-sort-priority
+									69 button Description: 标题, Value: 未选择, ID: filter-sort-title
+									70 button Description: 最近更新, Value: 未选择, ID: filter-sort-recentlyUpdated
+							71 text Value: 3 项匹配, ID: filter-popover
+							72 button Description: 完成, ID: filter-popover
+				73 scroll area
+					74 text Value: 当日任务 3 已完成 1 受阻 1 完成率 33%, ID: daily-task-count
+				75 scroll area board-view
+					76 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+						77 container Mia Chen，2 项任务
+							78 text Mia Chen 2 项
+							79 scroll area board-column-11111111-1111-4111-8111-111111111111
+								80 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+									81 container Description: Shared roadmap task，待处理，高优先级, Details: 负责人 Mia Chen、Noah Li — Long-name readability control，版本 1，有备注, ID: task-0236fc87-0651-4d86-ac98-9a94315e0f31
+										82 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+										83 button Description: 查看备注, ID: task-notes-0236fc87-0651-4d86-ac98-9a94315e0f31
+										84 menu button 任务操作, ID: ellipsis
+									85 container Description: Alpha done task，已完成，低优先级, Details: 负责人 Mia Chen，版本 1，有备注, ID: task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+										86 button (selected) Description: 标记为待处理, Help: 更新共享任务状态, ID: toggle-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+										87 button Description: 查看备注, ID: task-notes-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+										88 menu button 任务操作, ID: ellipsis
+							89 button 为Mia Chen添加任务
+						90 container Noah Li — Long-name readability control，2 项任务
+							91 text Noah Li — Long-name readability control 2 项
+							92 scroll area board-column-22222222-2222-4222-8222-222222222222
+								93 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+									94 container Description: Shared roadmap task，待处理，高优先级, Details: 负责人 Mia Chen、Noah Li — Long-name readability control，版本 1，有备注, ID: task-0236fc87-0651-4d86-ac98-9a94315e0f31
+										95 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+										96 button Description: 查看备注, ID: task-notes-0236fc87-0651-4d86-ac98-9a94315e0f31
+										97 menu button 任务操作, ID: ellipsis
+									98 container Description: Alpha review task，受阻，中优先级, Details: 负责人 Noah Li — Long-name readability control，版本 1，有备注, ID: task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+										99 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+										100 button Description: 查看备注, ID: task-notes-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+										101 menu button 任务操作, ID: ellipsis
+							102 button 为Noah Li — Long-name readability control添加任务
+						103 container 未分配，0 项任务
+							104 image Description: Person Cropped In A Circle With A Question Mark Badge, ID: person.crop.circle.badge.questionmark
+							105 text 未分配 0 项
+							106 scroll area board-column-unassigned
+								107 image Description: Inbox, ID: tray
+								108 text 这一天暂无任务 拖入任务或新建一项。
+								109 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							110 button 为未分配添加任务
+	111 toolbar
+		112 button Description: Hide Sidebar, Secondary Actions: Increment, Decrement, Delete, Cancel
+		113 规划视图
+			114 radio button Description: Three People In Sequence, Filled, Value: 0, ID: person.3.sequence.fill
+			115 radio button Description: Bulleted List In A Rectangle, Value: 0, ID: list.bullet.rectangle
+			116 radio button Description: Group Of Three Rectangles, Value: 1, ID: rectangle.3.group
+			117 radio button Description: Calendar, Value: 0, ID: calendar
+			118 radio button Description: Table, Value: 0, ID: tablecells
+		119 button Description: 筛选, Help: 筛选任务, ID: line.3.horizontal.decrease.circle, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		120 button Description: 刷新, Help: 刷新共享快照, ID: arrow.clockwise, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		121 button Description: 审计, Help: 查看项目审计, ID: project-audit, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		122 button Description: 新建任务, ID: toolbar-add-task, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		123 search text field (settable) 搜索任务
+			124 button Search
+	125 close button
+	126 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	127 minimize button
+	128 text Kshift #197 Acceptance
+129 menu bar
+	130 K197MacAcceptance
+	131 File
+	132 Edit
+	133 View
+	134 规划
+	135 原文
+	136 Window
+	137 Help
+
+The focused UI element is 0 standard window Kshift #197 Acceptance, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou

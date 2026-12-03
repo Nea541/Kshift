@@ -1,0 +1,4 @@
+Command: make mac-build
+Repository: e62cea5d835244470107259a7d93a09cb0c75168
+Result: exit 0; Xcode reported `** BUILD SUCCEEDED **`.
+Product: build/DerivedData/Build/Products/Debug/Kshift-macOS.app
