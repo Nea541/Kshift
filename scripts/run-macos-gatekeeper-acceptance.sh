@@ -145,6 +145,7 @@ FIRST_OPEN_LAUNCHED=0
 FIRST_OPEN_PID=''
 FIRST_OPEN_PROCESS_PATH=''
 SCREENSHOT_FIRST_PROMPT_CONFIRMED=0
+SCREENSHOT_EXPLICIT_ACTION_CONFIRMED=0
 SCREENSHOT_FIRST_RUNNING_CONFIRMED=0
 SCREENSHOT_INSTALLED_CONFIRMED=0
 INSTALLED_BY_RUNNER=0
@@ -386,9 +387,12 @@ JXA
 exclude_unconfirmed_screenshots() {
   local image
   if (( SCREENSHOT_FIRST_PROMPT_CONFIRMED == 0 )); then
-    for image in "$EVIDENCE_DIR/screenshots/first-open-prompt.png" "$EVIDENCE_DIR/screenshots/first-open-after-explicit-action.png"; do
-      if [[ -e "$image" ]]; then /bin/rm -- "$image"; fi
-    done
+    image="$EVIDENCE_DIR/screenshots/first-open-prompt.png"
+    if [[ -e "$image" ]]; then /bin/rm -- "$image"; fi
+  fi
+  if (( SCREENSHOT_EXPLICIT_ACTION_CONFIRMED == 0 )); then
+    image="$EVIDENCE_DIR/screenshots/first-open-after-explicit-action.png"
+    if [[ -e "$image" ]]; then /bin/rm -- "$image"; fi
   fi
   if (( SCREENSHOT_FIRST_RUNNING_CONFIRMED == 0 )); then
     image="$EVIDENCE_DIR/screenshots/first-open-running.png"
@@ -453,6 +457,7 @@ write_report() {
   /usr/bin/plutil -insert first_open_pid -string "$FIRST_OPEN_PID" "$plist"
   /usr/bin/plutil -insert first_open_process_path -string "$FIRST_OPEN_PROCESS_PATH" "$plist"
   /usr/bin/plutil -insert screenshot_first_prompt_confirmed -bool "$([[ "$SCREENSHOT_FIRST_PROMPT_CONFIRMED" == 1 ]] && echo true || echo false)" "$plist"
+  /usr/bin/plutil -insert screenshot_explicit_action_confirmed -bool "$([[ "$SCREENSHOT_EXPLICIT_ACTION_CONFIRMED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert screenshot_first_running_confirmed -bool "$([[ "$SCREENSHOT_FIRST_RUNNING_CONFIRMED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert installed_by_runner -bool "$([[ "$INSTALLED_BY_RUNNER" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert installed_launched -bool "$([[ "$INSTALLED_LAUNCHED" == 1 ]] && echo true || echo false)" "$plist"
@@ -518,7 +523,7 @@ render_readme() {
     printf -- '- Operator prompt classification: `%s`\n' "$OPERATOR_PROMPT_CLASSIFICATION"
     printf -- '- First open launched: `%s` (pid=%s, process=%s)\n' "$FIRST_OPEN_LAUNCHED" "$FIRST_OPEN_PID" "$FIRST_OPEN_PROCESS_PATH"
     printf -- '- Installed app launched: `%s` (pid=%s, process=%s)\n' "$INSTALLED_LAUNCHED" "$INSTALLED_PID" "$INSTALLED_PROCESS_PATH"
-    printf -- '- Screenshot confirmations: prompt=%s first-running=%s installed=%s\n' "$SCREENSHOT_FIRST_PROMPT_CONFIRMED" "$SCREENSHOT_FIRST_RUNNING_CONFIRMED" "$SCREENSHOT_INSTALLED_CONFIRMED"
+    printf -- '- Screenshot confirmations: prompt=%s explicit-action=%s first-running=%s installed=%s\n' "$SCREENSHOT_FIRST_PROMPT_CONFIRMED" "$SCREENSHOT_EXPLICIT_ACTION_CONFIRMED" "$SCREENSHOT_FIRST_RUNNING_CONFIRMED" "$SCREENSHOT_INSTALLED_CONFIRMED"
     printf -- '- App exited: `%s`\n' "$APP_EXITED"
     printf -- '- App uninstalled: `%s`\n' "$UNINSTALLED"
     printf -- '- Tampered artifact hash rejected: `%s`\n' "$TAMPER_HASH_REJECTED"
@@ -1155,6 +1160,7 @@ if (( pid_rc == 1 )); then
     record_check first_open failed 'operator did not confirm the explicit-action screenshot contains only approved content' screenshots/first-open-after-explicit-action.png
     finish 'screenshot_review_failed' 'The explicit-action screenshot was not approved for evidence.' 1
   fi
+  SCREENSHOT_EXPLICIT_ACTION_CONFIRMED=1
   if wait_for_app_pid "$operator_timeout" > "$STAGE/pid"; then
     pid_rc=0
   else
