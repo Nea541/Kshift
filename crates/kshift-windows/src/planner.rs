@@ -254,6 +254,14 @@ pub fn due_date(task: &Task) -> &str {
     task.due_on.as_deref().unwrap_or(&task.planned_on)
 }
 
+/// Task badge tint for Board, Calendar and Table (not the Schedule badge).
+pub fn status_badge_color(status: Status) -> u32 {
+    match status {
+        Status::Blocked => 0xFF_9F_0A,
+        other => crate::schedule::status_color(other),
+    }
+}
+
 /// The same instant can fall on different natural dates in different projects.
 pub fn project_today(now: DateTime<Utc>, time_zone: &str) -> NaiveDate {
     now.with_timezone(&time_zone.parse::<Tz>().unwrap_or(Tz::UTC))
@@ -360,6 +368,18 @@ mod tests {
 
     fn titles<'a>(tasks: &[&'a Task]) -> Vec<&'a str> {
         tasks.iter().map(|task| task.title.as_str()).collect()
+    }
+
+    #[test]
+    fn planner_badges_keep_warning_success_and_p2_distinct_from_schedule_blocked() {
+        assert_eq!(status_badge_color(Status::Blocked), 0xFF_9F_0A);
+        assert_eq!(status_badge_color(Status::Done), 0x30_D1_58);
+        assert_eq!(
+            crate::schedule::priority_color(Priority::Medium),
+            0x00_66_FF
+        );
+        assert_eq!(crate::schedule::status_color(Status::Blocked), 0xFF_45_3A);
+        assert_eq!(Status::Blocked.label(), "受阻");
     }
 
     #[test]

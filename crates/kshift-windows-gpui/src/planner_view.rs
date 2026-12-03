@@ -120,7 +120,30 @@ impl PlannerView {
         }
         let mut toolbar = div().flex().flex_col().gap_2().child(tabs);
         if self.planner.mode == Mode::Schedule {
-            return toolbar;
+            let date = self.schedule_selected_date;
+            return toolbar.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(control("schedule-previous-week", "上一周", false).on_click(
+                        cx.listener(|this, _, _, cx| this.navigate_schedule_week(-1, cx)),
+                    ))
+                    .child(div().text_color(rgb(TEXT)).child(date.to_string()))
+                    .child(
+                        control("schedule-next-week", "下一周", false).on_click(
+                            cx.listener(|this, _, _, cx| this.navigate_schedule_week(1, cx)),
+                        ),
+                    )
+                    .child(
+                        control("schedule-today", "今天", date == self.today).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                this.today = this.clock.today();
+                                this.select_schedule_date(this.today, cx);
+                            }),
+                        ),
+                    ),
+            );
         }
         let date = self.planner.selected_date;
         let mut actions = div().flex().items_center().flex_wrap().gap_2();
@@ -679,7 +702,7 @@ fn status_badge(task: &model::Task) -> Div {
                 .size(px(8.))
                 .flex_none()
                 .rounded_full()
-                .bg(rgb(schedule::status_color(task.status))),
+                .bg(rgb(planner::status_badge_color(task.status))),
         )
         .child(task.status.label())
 }

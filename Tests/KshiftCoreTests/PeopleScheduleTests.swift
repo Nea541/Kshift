@@ -98,6 +98,97 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(model.projectCalendar.component(.month, from: model.scheduleRangeStart), 12)
     }
 
+    func testScheduleWeekMatchesSharedWindowsFixture() async throws {
+        struct WeekFixture: Decodable {
+            struct Span: Decodable {
+                let id: String
+                let start: String
+                let end: String
+            }
+            struct Case: Decodable {
+                let firstWeekday: String
+                let timeZone: String
+                let now: Date
+                let selected: String
+                let previous: [String]
+                let current: [String]
+                let next: [String]
+                let visibleTasks: [[String]]
+                let visibleSpans: [[String: [Int]]]?
+            }
+            let tasks: [Span]
+            let cases: [Case]
+        }
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "crates/kshift-windows/fixtures/schedule-week-parity.json")
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .iso8601
+        let fixture = try decoder.decode(WeekFixture.self, from: Data(contentsOf: url))
+        for item in fixture.cases {
+            let context = try makeContext()
+            defer { context.cleanup() }
+            let project = ProjectSummary(
+                id: Fixture.focus.id, name: "Week parity", code: "WEEK", colorHex: "#0A84FF",
+                timeZone: item.timeZone, memberIDs: Fixture.people.map(\.id), revision: 25
+            )
+            let tasks = fixture.tasks.map { task(id: $0.id, title: $0.id, start: $0.start, due: $0.end) }
+            let snapshot = ProjectSnapshot(project: project, people: Fixture.people, tasks: tasks, audit: [])
+            let firstWeekday = try XCTUnwrap(["sun": 1, "mon": 2][item.firstWeekday])
+            let model = AppModel(
+                client: FakeKshiftClient(projects: [project], snapshots: [project.id: snapshot]),
+                platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                now: { item.now },
+                scheduleFirstWeekday: firstWeekday,
+                preferencesStore: PlannerViewPreferencesStore(defaults: context.defaults)
+            )
+            await model.bootstrap()
+            model.selectScheduleToday()
+            XCTAssertEqual(model.projectTimeZone.identifier, item.timeZone)
+            XCTAssertEqual(model.selectedDateString, item.selected)
+            let calendar = model.scheduleCalendar
+            let weekday = calendar.component(.weekday, from: model.selectedDate)
+            let label = "\(item.timeZone) / \(item.selected)"
+            let ranges = [item.previous, item.current, item.next]
+            var weekStarts: [Date] = []
+            for (index, expected) in ranges.enumerated() {
+                model.moveSchedulePeriod(index == 0 ? -1 : 1)
+                let days = model.scheduleDays
+                let spans = PeopleScheduleLayout.slices(for: model.tasks, days: days, calendar: calendar)
+                XCTAssertEqual(spans.map(\.task.id).sorted(), item.visibleTasks[index], label)
+                if let expectedSpans = item.visibleSpans {
+                    let bounds = Dictionary(uniqueKeysWithValues: spans.map { ($0.task.id, [$0.startIndex, $0.endIndex]) })
+                    XCTAssertEqual(bounds, expectedSpans[index], label)
+                }
+                XCTAssertEqual(days.count, 7, label)
+                XCTAssertTrue(days.contains(model.selectedDate), label)
+                XCTAssertTrue(days.allSatisfy { $0 == calendar.startOfDay(for: $0) }, label)
+                XCTAssertEqual(calendar.component(.weekday, from: model.selectedDate), weekday, label)
+                XCTAssertEqual(days.first, model.scheduleRangeStart, label)
+                XCTAssertEqual(days.last, model.scheduleRangeEnd, label)
+                XCTAssertEqual(
+                    [model.scheduleRangeStart, model.scheduleRangeEnd].map {
+                        KshiftDate.isoString(from: $0, calendar: calendar)
+                    },
+                    expected, label
+                )
+                weekStarts.append(model.scheduleRangeStart)
+            }
+            let buckets = PeopleScheduleLayout.weekBuckets(for: model.tasks, alwaysInclude: weekStarts, calendar: calendar)
+            for (index, start) in weekStarts.enumerated() {
+                let matches = buckets.filter { calendar.isDate($0.start, inSameDayAs: start) }
+                XCTAssertEqual(matches.map(\.start), [start], label)
+                XCTAssertEqual(matches.map(\.taskCount), [item.visibleTasks[index].count], label)
+                let end = try XCTUnwrap(matches.first?.end)
+                XCTAssertEqual(KshiftDate.isoString(from: end, calendar: calendar), ranges[index][1], label)
+                XCTAssertEqual(end, calendar.startOfDay(for: end), label)
+            }
+            model.selectScheduleToday()
+            XCTAssertEqual(model.selectedDateString, item.selected)
+        }
+    }
+
     func testLaneAllocationReusesTracksAndKeepsOverlapsSeparate() throws {
         let calendar = projectCalendar
         let days = makeDays(start: "2026-11-01", count: 10, calendar: calendar)

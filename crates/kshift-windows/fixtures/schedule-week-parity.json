@@ -1,0 +1,43 @@
+{
+  "tasks": [
+    { "id": "weekend", "start": "2026-11-15", "end": "2026-11-15" },
+    { "id": "spans-boundary", "start": "2026-11-14", "end": "2026-11-16" },
+    { "id": "monday", "start": "2026-11-16", "end": "2026-11-16" },
+    { "id": "havana-saturday", "start": "2026-03-14", "end": "2026-03-14" },
+    { "id": "havana-cross-week", "start": "2026-03-08", "end": "2026-03-16" }
+  ],
+  "cases": [
+    {
+      "first_weekday": "sun", "time_zone": "Asia/Shanghai", "now": "2026-11-14T16:30:00Z", "selected": "2026-11-15",
+      "previous": ["2026-11-08", "2026-11-14"], "current": ["2026-11-15", "2026-11-21"], "next": ["2026-11-22", "2026-11-28"],
+      "visible_tasks": [["spans-boundary"], ["monday", "spans-boundary", "weekend"], []]
+    },
+    {
+      "first_weekday": "mon", "time_zone": "Asia/Shanghai", "now": "2026-11-14T16:30:00Z", "selected": "2026-11-15",
+      "previous": ["2026-11-02", "2026-11-08"], "current": ["2026-11-09", "2026-11-15"], "next": ["2026-11-16", "2026-11-22"],
+      "visible_tasks": [[], ["spans-boundary", "weekend"], ["monday", "spans-boundary"]]
+    },
+    {
+      "first_weekday": "mon", "time_zone": "America/Los_Angeles", "now": "2026-11-17T01:30:00Z", "selected": "2026-11-16",
+      "previous": ["2026-11-09", "2026-11-15"], "current": ["2026-11-16", "2026-11-22"], "next": ["2026-11-23", "2026-11-29"],
+      "visible_tasks": [["spans-boundary", "weekend"], ["monday", "spans-boundary"], []]
+    },
+    {
+      "first_weekday": "sun", "time_zone": "America/Los_Angeles", "now": "2026-11-01T07:30:00Z", "selected": "2026-11-01",
+      "previous": ["2026-10-25", "2026-10-31"], "current": ["2026-11-01", "2026-11-07"], "next": ["2026-11-08", "2026-11-14"],
+      "visible_tasks": [[], [], ["spans-boundary"]]
+    },
+    {
+      "first_weekday": "sun", "time_zone": "America/Havana", "now": "2026-03-08T05:30:00Z", "selected": "2026-03-08",
+      "previous": ["2026-03-01", "2026-03-07"], "current": ["2026-03-08", "2026-03-14"], "next": ["2026-03-15", "2026-03-21"],
+      "visible_tasks": [[], ["havana-cross-week", "havana-saturday"], ["havana-cross-week"]],
+      "visible_spans": [{}, {"havana-cross-week": [0, 6], "havana-saturday": [6, 6]}, {"havana-cross-week": [0, 1]}]
+    },
+    {
+      "first_weekday": "sun", "time_zone": "America/Havana", "now": "2026-03-09T04:30:00Z", "selected": "2026-03-09",
+      "previous": ["2026-03-01", "2026-03-07"], "current": ["2026-03-08", "2026-03-14"], "next": ["2026-03-15", "2026-03-21"],
+      "visible_tasks": [[], ["havana-cross-week", "havana-saturday"], ["havana-cross-week"]],
+      "visible_spans": [{}, {"havana-cross-week": [0, 6], "havana-saturday": [6, 6]}, {"havana-cross-week": [0, 1]}]
+    }
+  ]
+}

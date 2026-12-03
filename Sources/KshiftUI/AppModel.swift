@@ -239,6 +239,7 @@ public final class AppModel: ObservableObject {
     private let userTimeZoneOverride: TimeZone?
     private let fallbackUserTimeZoneToProject: Bool
     private let nowProvider: () -> Date
+    private let scheduleFirstWeekday: Int
     private let preferencesStore: PlannerViewPreferencesStore
     private let initialViewMode: PlannerViewMode?
     public let updateService: KshiftUpdateService
@@ -251,6 +252,7 @@ public final class AppModel: ObservableObject {
         userTimeZone: TimeZone? = nil,
         fallbackUserTimeZoneToProject: Bool = false,
         now: @escaping () -> Date = Date.init,
+        scheduleFirstWeekday: Int = Calendar.current.firstWeekday,
         initialViewMode: PlannerViewMode? = nil,
         preferencesStore: PlannerViewPreferencesStore = PlannerViewPreferencesStore(),
         updateService: KshiftUpdateService? = nil
@@ -260,6 +262,7 @@ public final class AppModel: ObservableObject {
         self.userTimeZoneOverride = userTimeZone
         self.fallbackUserTimeZoneToProject = fallbackUserTimeZoneToProject
         self.nowProvider = now
+        self.scheduleFirstWeekday = (1...7).contains(scheduleFirstWeekday) ? scheduleFirstWeekday : 2
         self.initialViewMode = initialViewMode
         self.preferencesStore = preferencesStore
         self.updateService = updateService ?? KshiftUpdateService(
@@ -293,6 +296,14 @@ public final class AppModel: ObservableObject {
     public var projectCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = projectTimeZone
+        return calendar
+    }
+
+    // Use the user's first-weekday setting, but keep task dates Gregorian and
+    // calculated in the project's time zone, not the system's time zone.
+    var scheduleCalendar: Calendar {
+        var calendar = projectCalendar
+        calendar.firstWeekday = scheduleFirstWeekday
         return calendar
     }
 
@@ -348,40 +359,33 @@ public final class AppModel: ObservableObject {
     public var scheduleRangeStart: Date {
         switch schedulePeriod {
         case .week:
-            let components = projectCalendar.dateComponents(
-                [.yearForWeekOfYear, .weekOfYear],
-                from: selectedDate
-            )
-            return projectCalendar.date(from: components) ?? selectedDate
+            return PeopleScheduleLayout.weekStart(for: selectedDate, calendar: scheduleCalendar)
         case .month:
-            let components = projectCalendar.dateComponents([.year, .month], from: selectedDate)
-            return projectCalendar.date(from: components) ?? selectedDate
+            let calendar = projectCalendar
+            let start = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
+            return calendar.startOfDay(for: start)
+        }
+    }
+
+    private func scheduleDayCount(startingAt start: Date, calendar: Calendar) -> Int {
+        switch schedulePeriod {
+        case .week: 7
+        case .month: calendar.range(of: .day, in: .month, for: start)?.count ?? 30
         }
     }
 
     public var scheduleRangeEnd: Date {
-        switch schedulePeriod {
-        case .week:
-            return KshiftDate.addingDays(6, to: scheduleRangeStart, calendar: projectCalendar)
-        case .month:
-            let dayCount = projectCalendar.range(
-                of: .day,
-                in: .month,
-                for: scheduleRangeStart
-            )?.count ?? 30
-            return KshiftDate.addingDays(dayCount - 1, to: scheduleRangeStart, calendar: projectCalendar)
-        }
+        let calendar = projectCalendar
+        let start = scheduleRangeStart
+        let lastOffset = scheduleDayCount(startingAt: start, calendar: calendar) - 1
+        return PeopleScheduleLayout.dayStart(start, offsetBy: lastOffset, calendar: calendar) ?? start
     }
 
     public var scheduleDays: [Date] {
-        let count = KshiftDate.daysBetween(
-            from: scheduleRangeStart,
-            through: scheduleRangeEnd,
-            calendar: projectCalendar
-        )
-        return (0..<max(count, 1)).compactMap {
-            projectCalendar.date(byAdding: .day, value: $0, to: scheduleRangeStart)
-        }
+        let calendar = projectCalendar
+        let start = scheduleRangeStart
+        let count = scheduleDayCount(startingAt: start, calendar: calendar)
+        return (0..<count).compactMap { PeopleScheduleLayout.dayStart(start, offsetBy: $0, calendar: calendar) }
     }
 
     public var scheduleRangeTitle: String {

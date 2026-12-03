@@ -102,12 +102,78 @@ fn open(
 ) -> (Entity<PlannerView>, &mut VisualTestContext) {
     cx.update(SearchInput::bind_keys);
     cx.add_window_view(|window, cx| {
-        let planner =
-            PlannerView::from_loaded(loaded, today, view, path.map(ViewPreferences::new), cx);
+        let planner = PlannerView::from_loaded(
+            loaded,
+            today,
+            view,
+            Weekday::Mon,
+            path.map(ViewPreferences::new),
+            cx,
+        );
         planner.observe_input_focus(window, cx);
         planner.focus_handle.focus(window);
         planner
     })
+}
+
+#[test]
+fn nls_weekday_uses_monday_zero_and_sunday_six() {
+    assert_eq!(weekday_from_nls(u16::from(b'0')), Some(Weekday::Mon));
+    assert_eq!(weekday_from_nls(u16::from(b'6')), Some(Weekday::Sun));
+    assert_eq!(weekday_from_nls(u16::from(b'7')), None);
+    assert_eq!(weekday_from_nls(0), None);
+}
+
+#[gpui::test]
+fn schedule_week_controls_preserve_selected_weekday(cx: &mut TestAppContext) {
+    let parse = |day: &str| day.parse::<NaiveDate>().unwrap();
+    let selected = parse("2026-11-15");
+    for (first_weekday, expected) in [(Weekday::Sun, "2026-11-15"), (Weekday::Mon, "2026-11-09")] {
+        cx.update(SearchInput::bind_keys);
+        let (view, window) = cx.add_window_view(|_, cx| {
+            PlannerView::from_loaded(
+                fixture(FIXTURE),
+                Some(selected),
+                Some(Mode::Schedule),
+                first_weekday,
+                None,
+                cx,
+            )
+        });
+        let state = |window: &mut VisualTestContext| {
+            window.read(|cx| {
+                let view = view.read(cx);
+                (
+                    view.schedule_selected_date,
+                    view.days[0],
+                    view.planner.selected_date,
+                )
+            })
+        };
+        let start = parse(expected);
+        assert_eq!(state(window), (selected, start, selected));
+        click(window, "schedule-previous-week");
+        assert_eq!(
+            state(window),
+            (
+                schedule::move_week(selected, -1),
+                schedule::move_week(start, -1),
+                selected
+            )
+        );
+        click(window, "schedule-next-week");
+        click(window, "schedule-next-week");
+        assert_eq!(
+            state(window),
+            (
+                schedule::move_week(selected, 1),
+                schedule::move_week(start, 1),
+                selected
+            )
+        );
+        click(window, "schedule-today");
+        assert_eq!(state(window), (selected, start, selected));
+    }
 }
 
 #[gpui::test]
