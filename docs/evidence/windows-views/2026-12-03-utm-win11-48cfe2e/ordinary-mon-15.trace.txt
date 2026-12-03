@@ -1,0 +1,2 @@
+kshift-schedule startup pid=4724 locale=zh-CN thread_lcid=0x804 error=None nls_result=2 nls_weekday=0 effective=Mon
+kshift-schedule render first=Mon selected=2026-11-15 start=2026-11-09 end=2026-11-15 columns=7

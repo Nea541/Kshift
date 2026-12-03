@@ -1,0 +1,9 @@
+ordinary-mon-15 4724 Mon 2026-11-09 2026-11-15
+ordinary-sun-15 2988 Sun 2026-11-15 2026-11-21
+ordinary-mon-16 2592 Mon 2026-11-16 2026-11-22
+havana-sun-8 148 Sun 2026-03-08 2026-03-14
+havana-sun-9 4168 Sun 2026-03-08 2026-03-14
+board amber / green / blue / red counts [88, 88, 983, 0]
+calendar amber / green / blue / red counts [88, 88, 983, 0]
+table amber / green / blue / red counts [176, 88, 5774, 0]
+22 original PNGs; DB identical

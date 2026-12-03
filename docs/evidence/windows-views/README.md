@@ -50,6 +50,8 @@ The #275 candidate `8c85b06` passed both [focus-before-rejection](2026-12-03-utm
 
 The later [exact #277 candidate `e2fbb97`](2026-12-03-utm-win11-e2fbb97/README.md) corroborated the controlled cases with fresh Windows app PIDs and same-process startup/render traces, plus a read-only DB no-write check. That run keeps the unmatched earlier startup separate.
 
+The [rebased `48cfe2e` Windows Release](2026-12-03-utm-win11-48cfe2e/README.md) independently passed the #277 same-TLS Schedule, Havana, badge, filter, sort and editor checks with fresh app process traces and byte-identical PostgreSQL readbacks. The `e2fbb97` and earlier archives remain separate.
+
 ## macOS date follow-up
 
 [#278: native editor and VoiceOver](2026-12-03-macos-editor-date-ax/README.md) closes the capture gap on the retained Alpha Project R25 snapshot. The original full-window PNG shows no editor clipping; a native VoiceOver caption separately confirms the due date is announced one day early despite the correct visible and stored date. This is evidence, not Windows sign-off or a product fix.
