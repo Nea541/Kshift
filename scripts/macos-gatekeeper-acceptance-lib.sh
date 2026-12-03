@@ -32,6 +32,27 @@ kga_plist_integer() {
   /usr/bin/plutil -extract "$key" raw -o - "$file" 2>/dev/null
 }
 
+kga_version_ge() {
+  local current="$1"
+  local minimum="$2"
+  local -a current_parts minimum_parts
+  current_parts=("${(@s:.:)current}")
+  minimum_parts=("${(@s:.:)minimum}")
+  integer i value_current value_minimum
+  for (( i = 1; i <= 4; i++ )); do
+    value_current="${current_parts[i]:-0}"
+    value_minimum="${minimum_parts[i]:-0}"
+    [[ "$value_current" == <-> && "$value_minimum" == <-> ]] || return 1
+    if (( value_current > value_minimum )); then
+      return 0
+    fi
+    if (( value_current < value_minimum )); then
+      return 1
+    fi
+  done
+  return 0
+}
+
 kga_find_single_app() {
   local root="$1"
   local -a apps

@@ -51,8 +51,9 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ./scripts/test-macos-gatekeeper-acceptance.sh
 ```
 
-实际结果：**6/6 PASS**。
+实际结果：**7/7 PASS**。
 
+- macOS 版本比较正确执行 manifest 的 minimum OS 门禁。
 - 有效 Stable fixture 通过 manifest、policy、byte count 和 SHA-256 校验。
 - 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。
 - 缺少 `SHA256SUMS` 时 fail closed。

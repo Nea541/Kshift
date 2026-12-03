@@ -554,6 +554,14 @@ else
   finish 'release_validation_failed' "$KGA_ERROR" 1
 fi
 
+minimum_macos="$(/usr/bin/plutil -extract minimum_os.macos raw -o - "$MANIFEST_PATH" 2>/dev/null || true)"
+if [[ -n "$minimum_macos" ]] && kga_version_ge "$HOST_OS" "$minimum_macos"; then
+  record_check minimum_macos passed "host=$HOST_OS minimum=$minimum_macos" logs/release-validation.log
+else
+  record_check minimum_macos failed "host=$HOST_OS minimum=${minimum_macos:-<missing>}" logs/release-validation.log
+  finish 'release_validation_failed' 'Host macOS version does not satisfy the Stable manifest minimum.' 1
+fi
+
 quarantine_raw="$(/usr/bin/xattr -p com.apple.quarantine "$ARTIFACT_PATH" 2>/dev/null || true)"
 if [[ -z "$quarantine_raw" && "$apply_quarantine" == 1 ]]; then
   OPEN_ARTIFACT="$STAGE/$ARTIFACT_NAME"
@@ -639,11 +647,13 @@ fi
 BUNDLE_IDENTIFIER="$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$INFO_PLIST" 2>/dev/null || true)"
 BUNDLE_SHORT_VERSION="$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$INFO_PLIST" 2>/dev/null || true)"
 BUNDLE_EXECUTABLE="$(/usr/bin/plutil -extract CFBundleExecutable raw -o - "$INFO_PLIST" 2>/dev/null || true)"
-if [[ "$BUNDLE_IDENTIFIER" == "$EXPECTED_BUNDLE_ID" && -n "$BUNDLE_EXECUTABLE" ]]; then
+if [[ "$BUNDLE_IDENTIFIER" == "$EXPECTED_BUNDLE_ID" &&
+      "$BUNDLE_SHORT_VERSION" == "$RELEASE_VERSION" &&
+      -n "$BUNDLE_EXECUTABLE" ]]; then
   record_check bundle_identity passed "bundle_id=$BUNDLE_IDENTIFIER version=$BUNDLE_SHORT_VERSION executable=$BUNDLE_EXECUTABLE" ''
 else
-  record_check bundle_identity failed "unexpected bundle_id=$BUNDLE_IDENTIFIER executable=$BUNDLE_EXECUTABLE" ''
-  finish 'artifact_inspection_failed' 'Staged app bundle identity is not the expected Kshift Stable macOS app.' 1
+  record_check bundle_identity failed "unexpected bundle_id=$BUNDLE_IDENTIFIER version=$BUNDLE_SHORT_VERSION manifest_version=$RELEASE_VERSION executable=$BUNDLE_EXECUTABLE" ''
+  finish 'artifact_inspection_failed' 'Staged app bundle identity or version is not the expected Kshift Stable macOS app.' 1
 fi
 
 /usr/bin/xattr -l "$OPEN_ARTIFACT" > "$EVIDENCE_DIR/logs/artifact-xattrs.log" 2>&1 || true

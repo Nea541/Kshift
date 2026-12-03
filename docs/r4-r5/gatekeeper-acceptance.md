@@ -62,7 +62,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ## Runner 行为
 
 1. 校验 Darwin、arm64、活动 GUI session、Gatekeeper enabled、无开发工具、无开发签名身份、无 Kshift 残留和截屏能力。
-2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、macOS/arm64/application asset、policy 允许的签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256。
+2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、minimum macOS、macOS/arm64/application asset、policy 允许的签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256。
 3. 记录 artifact quarantine、xattr、DMG verify/mount 或 ZIP extraction、bundle identity、`codesign --verify --deep --strict`、`codesign -dv` 和 `spctl --assess` 原文。
 4. 只用临时副本追加 byte，分别证明 artifact 的 SHA-256 校验失败，以及修改后的 app 被 `codesign` 拒绝。Release 原文件在运行前后重新计算 SHA-256。
 5. 通过正常 LaunchServices 首次打开。runner 不点击系统提示、不修改 Gatekeeper 设置、不使用绕过命令。操作者负责截图时点、系统提示文本和正常系统动作。

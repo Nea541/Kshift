@@ -26,6 +26,12 @@ pass() {
   (( passed += 1 ))
 }
 
+if kga_version_ge '27.0.1' '26.0' && ! kga_version_ge '25.9.9' '26.0'; then
+  pass 'macOS version comparison enforces the manifest minimum'
+else
+  fail 'macOS version comparison returned an unexpected result'
+fi
+
 artifact="$scratch/fixture-macos-arm64.zip"
 printf 'fixture stable asset\n' > "$artifact"
 artifact_sha="$(kga_sha256 "$artifact")"
