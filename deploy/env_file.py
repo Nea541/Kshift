@@ -87,6 +87,12 @@ def _open_secure_file(path: Path) -> int:
                     "environment file parent directory must not be group/other writable"
                 )
             _reject_acl(Path(real_parent))
+            parent_path_metadata = os.lstat(real_parent)
+            if (parent_path_metadata.st_dev, parent_path_metadata.st_ino) != (
+                parent_metadata.st_dev,
+                parent_metadata.st_ino,
+            ):
+                raise EnvironmentFileError("environment file parent changed during validation")
         except OSError as error:
             raise EnvironmentFileError(
                 f"cannot inspect environment file parent directory: {real_parent}"
@@ -110,7 +116,14 @@ def _read_secure_file(path: Path) -> str:
             raise EnvironmentFileError("environment file must be a regular file")
         if stat.S_IMODE(metadata.st_mode) not in {0o400, 0o600}:
             raise EnvironmentFileError("environment file mode must be 0400 or 0600")
-        _reject_acl(Path(os.path.realpath(path)))
+        real_path = Path(os.path.realpath(path))
+        _reject_acl(real_path)
+        path_metadata = os.lstat(real_path)
+        if (path_metadata.st_dev, path_metadata.st_ino) != (
+            metadata.st_dev,
+            metadata.st_ino,
+        ):
+            raise EnvironmentFileError("environment file changed during ACL validation")
         with os.fdopen(fd, "rb", closefd=True) as handle:
             fd = -1
             data = handle.read()
