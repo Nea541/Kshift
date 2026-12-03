@@ -48,6 +48,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
   --host-attestation "$HOME/Downloads/kshift-host-attestation.json" \
   --receipt-comment-id <github-comment-id> \
   --policy release/policy.json \
+  --release-trust-anchor release/gatekeeper-approved-release.json \
   --expected-tag v0.2.0 \
   --evidence-dir "$HOME/Downloads/kshift-gatekeeper-evidence"
 ```
@@ -63,6 +64,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
   --host-attestation "$HOME/Downloads/kshift-host-attestation.json" \
   --receipt-comment-id <github-comment-id> \
   --policy release/policy.json \
+  --release-trust-anchor release/gatekeeper-approved-release.json \
   --expected-tag v0.2.0 \
   --evidence-dir "$HOME/Downloads/kshift-gatekeeper-evidence"
 ```
@@ -75,16 +77,24 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 
 先使用不带 receipt id 的 `--preflight-only` 取得脱敏报告中的 `host_attestation_sha256` 和 `host_fingerprint_sha256`；该轮会因缺 receipt 失败，这是预期。随后由 `@wyz541` 在 #184 发布内容完全包含以下字段的 comment，并保持不编辑：
 
-```text
-Kshift #184 external-host receipt
-issue=184
-attestation_sha256=<report.host_attestation_sha256>
-host_fingerprint_sha256=<report.host_fingerprint_sha256>
-approved_by=@wyz541
-external_host=physical_external
+`--preflight-only` 会在证据目录生成 `external-receipt.request.json`。`@wyz541` 应将这个**纯 JSON 文档原样**发布为 #184 comment；不要添加 Markdown 说明、否定语句或额外 approval token。推荐结构：
+
+```json
+{
+  "schema": "kshift-external-host-approval/v1",
+  "issue": 184,
+  "action": "approve",
+  "decision": "approve_physical_external",
+  "approved_by": "@wyz541",
+  "attestation_sha256": "<report.host_attestation_sha256>",
+  "host_fingerprint_sha256": "<report.host_fingerprint_sha256>",
+  "receipt_nonce": "<attestation.receipt_nonce>",
+  "issued_at": "2026-12-03T00:00:00Z",
+  "expires_at": "2026-12-04T00:00:00Z"
+}
 ```
 
-Runner 通过 GitHub public API 按 comment id 读取 receipt，要求作者为 `wyz541`、`created_at == updated_at`、issue 为 #184、attestation/host hash 完全一致，且 attestation 与 receipt 都在 24 小时内。网络或 API 失败即 fail closed。receipt id 通过 `--receipt-comment-id` 传入，不写入 attestation，避免 hash 循环依赖。
+Runner 使用 `curl -q --disable --proto '=https'` 通过 GitHub public API 读取 comment，解析 comment body 为结构化 JSON；要求作者 `wyz541`、`created_at == updated_at`、issue #184、`action=approve`、`decision=approve_physical_external`、`approved_by=@wyz541`、attestation/host hash 与 nonce 完全一致，并在 24 小时 approval window 内。显式 `deny`、引用必需 token 的拒绝文本、编辑过的 comment、错误 nonce/hash 或网络失败均 fail closed。receipt id 通过 `--receipt-comment-id` 传入，不写入 attestation，避免 hash 循环依赖。
 
 只检查主机是否合规、不执行产品动作：
 
@@ -101,16 +111,16 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ## Runner 行为
 
 1. 校验 Darwin、arm64、活动 GUI session、非 root、Gatekeeper enabled、非 CI、`kern.hv_vmm_present=0`、硬件身份、机器绑定 external-host attestation、`@wyz541` immutable receipt、无开发工具、无开发签名身份、无 Kshift 残留和截屏能力。`security`、`lsappinfo` 或进程 inventory 命令失败均 fail closed。
-2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、严格 `X.Y[.Z]` minimum macOS、macOS/arm64/application asset、policy 签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256。
+2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、严格 `X.Y[.Z]` minimum macOS、macOS/arm64/application asset、policy 签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256，并要求 tag、manifest digest、policy digest、artifact digest/size 与 [`release/gatekeeper-approved-release.json`](../../release/gatekeeper-approved-release.json) 的 `@wyz541` approved anchor 完全一致。本地自洽的伪造 manifest/checksum 组合不能通过。
 3. 只接受自然浏览器 quarantine。记录 quarantine hash、xattr 名称、DMG natural mount 或 ZIP natural extraction 证明；不写 runner quarantine，也不启动 runner 解压/复制出来的 app。
 4. 用 `/usr/bin/file` 和内置 Mach-O header parser 验证 thin 64-bit arm64 executable，不调用 `lipo` 或其他 Apple developer-tool shim。再验证 bundle identity、`codesign --verify --deep --strict`、`codesign -dv` 和 `spctl --assess`。
 5. `spctl` 使用签名状态的显式期望：`ad-hoc -> reject`，`signed|notarized -> allow`。exit `3` 才是 policy reject；exit `127` 或其他工具错误不冒充 reject，直接 `native_evidence_incomplete`。
 6. 只用临时副本追加 byte，分别证明 artifact 的 SHA-256 校验失败，以及修改后的 app 被 `codesign` 拒绝。Release 原文件在运行前后重新计算 SHA-256。
-7. 通过正常 LaunchServices 首次打开自然 app。runner 不点击系统提示、不修改 Gatekeeper 设置、不使用绕过命令。ad-hoc 必须观察到 blocked 提示；`unexpected`、`allowed`、未出现提示或只靠成功启动都不能通过。
+7. 通过正常 LaunchServices 首次打开自然 app。runner 不点击系统提示、不修改 Gatekeeper 设置、不使用绕过命令。ad-hoc 必须观察到 blocked 提示；`unexpected`、`allowed`、未出现提示或只靠成功启动都不能通过。该判断由实际调用的 `kga_first_open_classification_matches` 门禁执行。
 8. 精确关联 PID、bundle ID 和实际进程路径；首次运行只接受 `--app` 精确路径或合法 macOS AppTranslocation 中同一 app/executable，安装阶段必须精确等于 `/Applications/Kshift.app/Contents/MacOS/<exe>`。窗口信息必须绑定同一 PID 和 bundle。退出只接受成功的 AppleEvent quit 和进程消失，SIGTERM fallback 不作为 clean exit。
-9. 首次运行和安装后运行截图必须成功，并由操作者逐张确认只包含预期界面和无无关敏感内容；未确认截图会从证据目录删除。
+9. 首次运行和安装后运行截图必须成功，并由操作者逐张确认只包含预期界面和无无关敏感内容。截图和 free text 先写入 mode-700 staging；只有确认后才移入证据目录。中断时 EXIT cleanup 会删除所有 partial logs/screenshots/free text，只保留安全的 `interrupted_or_failed` report 和 checksum。
 10. 在 `/Applications/Kshift.app` 安装、启动、记录进程/窗口、退出并卸载。任何失败都会停止后续步骤。
-11. `log show --start <run-start> --info --debug --style compact --predicate 'subsystem == "com.apple.syspolicy"'` 必须返回非空 policy event line，并与 bundle/artifact/executable 关联；无事件或不能完成明确人工关联时 `native_evidence_incomplete`。
+11. `log show --start <run-start> --info --debug --style json --predicate 'subsystem == "com.apple.syspolicy"'` 必须包含至少一个实际 `logEvent`：timestamp 在 run window 内，subsystem 精确为 `com.apple.syspolicy`，process 为 `syspolicyd` 且有数值 PID，eventMessage 同时包含 bundle/artifact/executable identity。只有 timestamp/header、bundle 出现在非 event 字段、无关 event 或人工说明都不算通过；否则 `native_evidence_incomplete`。
 12. 生成脱敏的 `report.json`、`README.md`、文本日志、截图和 `SHA256SUMS`。原始 `launchctl print`、security identity inventory、host serial/UUID、environment 和完整 xattr value 不进入证据目录；home/host 文本会替换为占位符。
 
 ## 证据目录
@@ -126,6 +136,8 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 | `external-host-attestation.summary.json` | 机器绑定 attestation 的脱敏摘要；不含 serial/UUID 明文 |
 | `release-manifest.json` | 输入 manifest 的副本 |
 | `SHA256SUMS.release` | 输入 Release checksum 文件的副本 |
+| `gatekeeper-approved-release.json` | 固定 tag、manifest、policy 和 macOS artifact digest/size 的 `@wyz541` release trust anchor |
+| `external-receipt.request.json` | 供 `@wyz541` 发布 immutable approval comment 的结构化模板 |
 | `SHA256SUMS` | 证据目录自身清单 |
 
 状态含义：
@@ -155,7 +167,8 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 - 非空 `syspolicy` event 与 bundle/artifact/executable 或明确人工说明关联。
 - 进程 PID/path、窗口和截图均对齐，退出为 clean AppleEvent。
 - 安装、启动、退出和卸载均完成。
-- 原资产 hash 未变化，篡改副本被 hash 和签名校验拒绝。
+- release tag、manifest、policy 和 artifact digest/size 匹配 `@wyz541` approved trust anchor。
+- 原资产 hash 未变化，基线验证先通过，随后篡改副本被 hash 和签名校验拒绝。
 - 报告没有把 `completed_pending_review` 改写成 PASS，也没有修改 Release 资产。
 
 当前真实干净外部 Mac 结果仍为 **NOT RUN**。

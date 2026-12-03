@@ -16,5 +16,6 @@
   "attested_by": "@external-host-operator",
   "approved_by": "@wyz541",
   "attested_at": "2026-12-03T00:00:00Z",
-  "notes": "I attest this is a physical external non-development Mac, the artifact was downloaded in a browser and opened through Finder, and unrelated sensitive screen content is closed."
+  "notes": "I attest this is a physical external non-development Mac, the artifact was downloaded in a browser and opened through Finder, and unrelated sensitive screen content is closed.",
+  "receipt_nonce": "REPLACE_WITH_UUIDGEN_OUTPUT"
 }

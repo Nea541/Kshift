@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "issue": 184,
+  "purpose": "gatekeeper-acceptance-input",
+  "approval_status": "approved",
+  "approved_by": "@wyz541",
+  "approved_at": "2026-12-03T00:00:00Z",
+  "tag": "v0.2.0",
+  "manifest_sha256": "986384a9ea50fe6f30945b914119abe34ab378723b47b7eb7b4390e49d80f0a9",
+  "policy_sha256": "b496574be91b4b27c7c087e725ee8c35f1bdeabf96b61cfb322647c8d281715a",
+  "assets": [
+    {
+      "name": "kshift-0.2.0-macos-arm64.dmg",
+      "sha256": "d9aa955b92f3571b8212c73d2f15eda6bc144f42c8c145be95c743e8ff14ffe5",
+      "size_bytes": 8225756
+    },
+    {
+      "name": "kshift-0.2.0-macos-arm64.zip",
+      "sha256": "971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb",
+      "size_bytes": 7237080
+    }
+  ]
+}

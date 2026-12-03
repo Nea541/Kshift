@@ -8,7 +8,7 @@
   "artifact_sha256": "",
   "bundle_identifier": "",
   "bundle_short_version": "",
-  "capture": "Sanitized preflight report from the development host. Raw inventories, receipt API response, host serial/UUID, username, hostname, and screenshot are not committed.",
+  "capture": "Sanitized preflight report from the development host. Raw inventories, receipt API response, host serial/UUID, username, hostname, screenshot, and staged free text are not committed.",
   "checks": [
     {
       "detail": "model=MacBookPro18,2 os=27.0.1 arch=arm64 fingerprint=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
@@ -35,13 +35,13 @@
       "status": "passed"
     },
     {
-      "detail": "machine-bound physical_external attestation sha256=0832a6581da0c804fdfa824dfbd210bba5d34c49f09885d844e1e54264014b73 fingerprint=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+      "detail": "machine-bound physical_external attestation sha256=a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133 fingerprint=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
       "evidence": "",
       "name": "host_attestation_local",
       "status": "passed"
     },
     {
-      "detail": "external-owner receipt missing; attestation_sha256=0832a6581da0c804fdfa824dfbd210bba5d34c49f09885d844e1e54264014b73 host_fingerprint_sha256=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+      "detail": "external-owner receipt missing; attestation_sha256=a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133 host_fingerprint_sha256=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
       "evidence": "",
       "name": "external_host_attestation",
       "status": "failed"
@@ -102,7 +102,7 @@
     }
   ],
   "ci_environment_present": false,
-  "completed_at": "2026-12-03T09:23:56Z",
+  "completed_at": "2026-12-03T09:45:15Z",
   "console_user": "<redacted>",
   "console_user_matches": true,
   "evidence_directory": ".",
@@ -116,7 +116,7 @@
   "first_open_process_path": "",
   "host_arch": "arm64",
   "host_attestation_fingerprint_sha256": "22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
-  "host_attestation_sha256": "0832a6581da0c804fdfa824dfbd210bba5d34c49f09885d844e1e54264014b73",
+  "host_attestation_sha256": "a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133",
   "host_fingerprint_sha256": "22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
   "host_model": "MacBookPro18,2",
   "host_os": "27.0.1",
@@ -128,6 +128,7 @@
   "manifest_sha256": "",
   "native_actions_attempted": false,
   "operator_prompt_classification": "not_collected",
+  "policy_sha256": "",
   "prompt_observed": false,
   "quarantine_source": "not_checked",
   "quarantine_state": "not_checked",
@@ -148,14 +149,15 @@
   "spctl_actual_result": "not_checked",
   "spctl_assess_exit_code": "",
   "spctl_expected_result": "not_checked",
-  "started_at": "2026-12-03T09:23:54Z",
+  "started_at": "2026-12-03T09:45:14Z",
   "status": "blocked_by_preflight",
   "syspolicy_correlation": "not_checked",
   "syspolicy_event_count": 0,
   "syspolicy_log_captured": false,
-  "syspolicy_operator_note": "",
+  "syspolicy_run_start_epoch": 0,
   "tamper_hash_rejected": false,
   "tamper_signature_rejected": false,
+  "trust_anchor_sha256": "",
   "uninstalled": false,
   "vmm_present": "0"
 }

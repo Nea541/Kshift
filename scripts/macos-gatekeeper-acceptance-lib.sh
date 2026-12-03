@@ -230,7 +230,7 @@ kga_quarantine_timestamp() {
   [[ -z "$extra" ]] || return 1
   [[ "$flags" =~ '^[0-9A-Fa-f]{4}$' ]] || return 1
   [[ "$timestamp" =~ '^[0-9A-Fa-f]{8,9}$' ]] || return 1
-  [[ "$event_id" =~ '^[0-9A-Fa-f-]{8,64}$' ]] || return 1
+  [[ "$event_id" =~ '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' ]] || return 1
   [[ "$event_id" != '00000000-0000-0000-0000-000000000000' ]] || return 1
   local seconds now limit
   seconds=$((16#$timestamp))
@@ -310,7 +310,7 @@ kga_validate_host_attestation() {
   fi
 
   local schema issue kind development ci vm screen_clean sensitive download_method open_method quarantine_modified
-  local uuid serial model attested_by approved_by attested_at
+  local uuid serial model attested_by approved_by attested_at receipt_nonce
   schema="$(kga_plist_integer "$attestation" schema_version || true)"
   issue="$(kga_plist_integer "$attestation" issue || true)"
   kind="$(kga_plist_string "$attestation" environment_kind || true)"
@@ -328,6 +328,7 @@ kga_validate_host_attestation() {
   attested_by="$(kga_plist_string "$attestation" attested_by || true)"
   approved_by="$(kga_plist_string "$attestation" approved_by || true)"
   attested_at="$(kga_plist_string "$attestation" attested_at || true)"
+  receipt_nonce="$(kga_plist_string "$attestation" receipt_nonce || true)"
 
   [[ "$schema" == '1' ]] || { KGA_ATTESTATION_ERROR='attestation schema_version must be 1'; return 1; }
   [[ "$issue" == '184' ]] || { KGA_ATTESTATION_ERROR='attestation issue must be 184'; return 1; }
@@ -348,6 +349,7 @@ kga_validate_host_attestation() {
   [[ -n "$attested_by" ]] || { KGA_ATTESTATION_ERROR='attested_by is required'; return 1; }
   [[ "$approved_by" == '@wyz541' ]] || { KGA_ATTESTATION_ERROR='approved_by must be @wyz541'; return 1; }
   [[ "$attested_at" =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' ]] || { KGA_ATTESTATION_ERROR='attested_at must be UTC ISO-8601'; return 1; }
+  [[ "$receipt_nonce" =~ '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' ]] || { KGA_ATTESTATION_ERROR='receipt_nonce must be a UUID'; return 1; }
 
   KGA_ATTESTATION_FINGERPRINT="$(printf '%s\n%s\n%s\n' "$uuid" "$serial" "$model" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
   KGA_ATTESTATION_SHA256="$(kga_sha256 "$attestation")"
@@ -407,17 +409,43 @@ kga_spctl_result_matches() {
   [[ -n "$expected" && "$actual" != 'tool-failure' && "$actual" == "$expected" ]]
 }
 
-kga_syspolicy_event_count() {
-  local log_file="$1"
-  /usr/bin/grep -Ec '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}' "$log_file" 2>/dev/null || true
-}
-
-kga_syspolicy_is_correlated() {
-  local log_file="$1"
-  local bundle_id="$2"
-  local artifact_name="$3"
-  local executable_name="$4"
-  /usr/bin/grep -Eq -- "$bundle_id|$artifact_name|$executable_name" "$log_file" 2>/dev/null
+kga_validate_syspolicy_events() {
+  local json_file="$1"
+  local output_file="$2"
+  local start_epoch="$3"
+  local bundle_id="$4"
+  local artifact_name="$5"
+  local executable_name="$6"
+  : > "$output_file"
+  local count=0 event_type subsystem process_path process_id timestamp event_message normalized timestamp_epoch now
+  now="$(/bin/date +%s)"
+  integer index
+  for (( index = 0; index < 2048; index++ )); do
+    event_type="$(kga_plist_string "$json_file" "$index.eventType" || true)"
+    [[ -n "$event_type" ]] || break
+    subsystem="$(kga_plist_string "$json_file" "$index.subsystem" || true)"
+    process_path="$(kga_plist_string "$json_file" "$index.processImagePath" || true)"
+    process_id="$(kga_plist_integer "$json_file" "$index.processID" || true)"
+    timestamp="$(kga_plist_string "$json_file" "$index.timestamp" || true)"
+    event_message="$(kga_plist_string "$json_file" "$index.eventMessage" || true)"
+    [[ "$event_type" == 'logEvent' ]] || continue
+    [[ "$subsystem" == 'com.apple.syspolicy' ]] || continue
+    [[ "${process_path:t}" == 'syspolicyd' && "$process_id" == <-> ]] || continue
+    [[ -n "$event_message" ]] || continue
+    [[ "$event_message" == *"$bundle_id"* || "$event_message" == *"$artifact_name"* || "$event_message" == *"$executable_name"* ]] || continue
+    normalized="$(printf '%s' "$timestamp" | /usr/bin/sed -E 's/\.[0-9]+//')"
+    timestamp_epoch="$(/bin/date -j -f '%Y-%m-%d %H:%M:%S%z' "$normalized" '+%s' 2>/dev/null || true)"
+    [[ "$timestamp_epoch" == <-> ]] || continue
+    (( timestamp_epoch >= start_epoch - 2 && timestamp_epoch <= now + 300 )) || continue
+    event_message="${event_message//$'\n'/ }"
+    event_message="${event_message//$'\t'/ }"
+    event_message="${event_message[1,2000]}"
+    printf 'timestamp=%s subsystem=%s process_path=%s pid=%s event=%s\n' \
+      "$timestamp" "$subsystem" "$process_path" "$process_id" "$event_message" >> "$output_file"
+    (( count += 1 ))
+  done
+  printf '%s\n' "$count"
+  (( count > 0 ))
 }
 
 kga_sanitize_text_file() {
@@ -460,12 +488,6 @@ kga_screenshot_confirmation_ok() {
 }
 
 
-kga_syspolicy_evidence_ok() {
-  local log_rc="$1"
-  local event_count="$2"
-  [[ "$log_rc" == '0' ]] && [[ "$event_count" == <-> ]] && (( event_count > 0 ))
-}
-
 kga_mount_point_for_image() {
   local info_file="$1"
   local artifact_path="$2"
@@ -506,56 +528,103 @@ kga_first_open_classification_matches() {
 
 kga_validate_external_receipt() {
   local api_json="$1"
-  local expected_comment_id="$2"
-  local attestation_sha256="$3"
-  local host_fingerprint_sha256="$4"
-  local attested_at="$5"
-  local expected_issue="${6:-184}"
-  local max_age_seconds="${7:-86400}"
+  local body_json="$2"
+  local expected_comment_id="$3"
+  local attestation_sha256="$4"
+  local host_fingerprint_sha256="$5"
+  local attested_at="$6"
+  local receipt_nonce="$7"
+  local expected_issue="${8:-184}"
+  local max_age_seconds="${9:-86400}"
 
   KGA_RECEIPT_ERROR=''
   KGA_RECEIPT_CREATED_AT=''
   KGA_RECEIPT_BODY_SHA256=''
-  if [[ ! -f "$api_json" ]]; then
-    KGA_RECEIPT_ERROR='receipt API response is missing'
+  if [[ ! -f "$api_json" || ! -f "$body_json" ]]; then
+    KGA_RECEIPT_ERROR='receipt API or structured body is missing'
     return 1
   fi
-  if ! /usr/bin/plutil -convert json -o /dev/null "$api_json" >/dev/null 2>&1; then
-    KGA_RECEIPT_ERROR='receipt API response is not valid JSON'
+  if ! /usr/bin/plutil -convert json -o /dev/null "$api_json" >/dev/null 2>&1 ||
+     ! /usr/bin/plutil -convert json -o /dev/null "$body_json" >/dev/null 2>&1; then
+    KGA_RECEIPT_ERROR='receipt API response or body is not valid JSON'
     return 1
   fi
-  local id login body created updated issue_url
+  local id login created updated issue_url
   id="$(kga_plist_integer "$api_json" id || true)"
   login="$(kga_plist_string "$api_json" user.login || true)"
-  body="$(kga_plist_string "$api_json" body || true)"
   created="$(kga_plist_string "$api_json" created_at || true)"
   updated="$(kga_plist_string "$api_json" updated_at || true)"
   issue_url="$(kga_plist_string "$api_json" issue_url || true)"
-
   [[ "$id" == "$expected_comment_id" ]] || { KGA_RECEIPT_ERROR='receipt comment id mismatch'; return 1; }
   [[ "$login" == 'wyz541' ]] || { KGA_RECEIPT_ERROR='receipt author is not @wyz541'; return 1; }
   [[ "$issue_url" == "https://api.github.com/repos/wyz541/Kshift/issues/$expected_issue" ]] || { KGA_RECEIPT_ERROR='receipt issue_url mismatch'; return 1; }
   [[ "$created" == "$updated" ]] || { KGA_RECEIPT_ERROR='receipt comment was edited; immutable receipt required'; return 1; }
-  /usr/bin/grep -Fq -- "issue=$expected_issue" <<< "$body" || { KGA_RECEIPT_ERROR='receipt issue token missing'; return 1; }
-  /usr/bin/grep -Fq -- "attestation_sha256=$attestation_sha256" <<< "$body" || { KGA_RECEIPT_ERROR='receipt attestation hash missing'; return 1; }
-  /usr/bin/grep -Fq -- "host_fingerprint_sha256=$host_fingerprint_sha256" <<< "$body" || { KGA_RECEIPT_ERROR='receipt host fingerprint missing'; return 1; }
-  /usr/bin/grep -Fq -- 'approved_by=@wyz541' <<< "$body" || { KGA_RECEIPT_ERROR='receipt approval token missing'; return 1; }
-  /usr/bin/grep -Fq -- 'external_host=physical_external' <<< "$body" || { KGA_RECEIPT_ERROR='receipt physical-host token missing'; return 1; }
 
-  local receipt_epoch attested_epoch now age attestation_age
+  local schema issue action decision approved_by body_attestation_sha body_host_fp body_nonce issued_at expires_at
+  schema="$(kga_plist_string "$body_json" schema || true)"
+  issue="$(kga_plist_integer "$body_json" issue || true)"
+  action="$(kga_plist_string "$body_json" action || true)"
+  decision="$(kga_plist_string "$body_json" decision || true)"
+  approved_by="$(kga_plist_string "$body_json" approved_by || true)"
+  body_attestation_sha="$(kga_plist_string "$body_json" attestation_sha256 || true)"
+  body_host_fp="$(kga_plist_string "$body_json" host_fingerprint_sha256 || true)"
+  body_nonce="$(kga_plist_string "$body_json" receipt_nonce || true)"
+  issued_at="$(kga_plist_string "$body_json" issued_at || true)"
+  expires_at="$(kga_plist_string "$body_json" expires_at || true)"
+
+  [[ "$schema" == 'kshift-external-host-approval/v1' ]] || { KGA_RECEIPT_ERROR='receipt schema mismatch'; return 1; }
+  [[ "$issue" == "$expected_issue" ]] || { KGA_RECEIPT_ERROR='structured receipt issue mismatch'; return 1; }
+  [[ "$action" == 'approve' ]] || { KGA_RECEIPT_ERROR='structured receipt action is not approve'; return 1; }
+  [[ "$decision" == 'approve_physical_external' ]] || { KGA_RECEIPT_ERROR='structured receipt decision is not approve_physical_external'; return 1; }
+  [[ "$approved_by" == '@wyz541' ]] || { KGA_RECEIPT_ERROR='structured receipt approved_by mismatch'; return 1; }
+  [[ "$body_attestation_sha" == "$attestation_sha256" ]] || { KGA_RECEIPT_ERROR='structured receipt attestation hash mismatch'; return 1; }
+  [[ "$body_host_fp" == "$host_fingerprint_sha256" ]] || { KGA_RECEIPT_ERROR='structured receipt host fingerprint mismatch'; return 1; }
+  [[ "$body_nonce" == "$receipt_nonce" ]] || { KGA_RECEIPT_ERROR='structured receipt nonce mismatch'; return 1; }
+
+  local expected_plist actual_plist
+  expected_plist="$(/usr/bin/mktemp "${body_json}.expected.XXXXXX")"
+  actual_plist="$(/usr/bin/mktemp "${body_json}.actual.XXXXXX")"
+  /usr/bin/plutil -create xml1 "$expected_plist"
+  /usr/bin/plutil -insert schema -string 'kshift-external-host-approval/v1' "$expected_plist"
+  /usr/bin/plutil -insert issue -integer "$expected_issue" "$expected_plist"
+  /usr/bin/plutil -insert action -string approve "$expected_plist"
+  /usr/bin/plutil -insert decision -string approve_physical_external "$expected_plist"
+  /usr/bin/plutil -insert approved_by -string '@wyz541' "$expected_plist"
+  /usr/bin/plutil -insert attestation_sha256 -string "$attestation_sha256" "$expected_plist"
+  /usr/bin/plutil -insert host_fingerprint_sha256 -string "$host_fingerprint_sha256" "$expected_plist"
+  /usr/bin/plutil -insert receipt_nonce -string "$receipt_nonce" "$expected_plist"
+  /usr/bin/plutil -insert issued_at -string "$issued_at" "$expected_plist"
+  /usr/bin/plutil -insert expires_at -string "$expires_at" "$expected_plist"
+  /usr/bin/plutil -convert xml1 -o "$actual_plist" "$body_json"
+  if ! /usr/bin/cmp -s "$expected_plist" "$actual_plist"; then
+    /bin/rm -- "$expected_plist" "$actual_plist"
+    KGA_RECEIPT_ERROR='structured receipt must contain exactly the controlled approval fields'
+    return 1
+  fi
+  /bin/rm -- "$expected_plist" "$actual_plist"
+
+  local receipt_epoch attested_epoch issued_epoch expires_epoch now age attestation_age approval_window
   receipt_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$created" '+%s' 2>/dev/null || true)"
   attested_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$attested_at" '+%s' 2>/dev/null || true)"
-  [[ "$receipt_epoch" == <-> && "$attested_epoch" == <-> ]] || { KGA_RECEIPT_ERROR='receipt or attestation timestamp is invalid'; return 1; }
+  issued_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$issued_at" '+%s' 2>/dev/null || true)"
+  expires_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires_at" '+%s' 2>/dev/null || true)"
+  [[ "$receipt_epoch" == <-> && "$attested_epoch" == <-> && "$issued_epoch" == <-> && "$expires_epoch" == <-> ]] || {
+    KGA_RECEIPT_ERROR='receipt, attestation, or approval timestamp is invalid'
+    return 1
+  }
   now="$(/bin/date +%s)"
   age=$((now - receipt_epoch))
   attestation_age=$((now - attested_epoch))
+  approval_window=$((expires_epoch - issued_epoch))
   (( age >= -300 && age <= max_age_seconds )) || { KGA_RECEIPT_ERROR='receipt is stale or from the future'; return 1; }
   (( attestation_age >= -300 && attestation_age <= max_age_seconds )) || { KGA_RECEIPT_ERROR='attestation is stale or from the future'; return 1; }
-  (( receipt_epoch >= attested_epoch - 300 )) || { KGA_RECEIPT_ERROR='receipt predates attestation'; return 1; }
-  (( receipt_epoch <= attested_epoch + max_age_seconds )) || { KGA_RECEIPT_ERROR='receipt is separated from attestation by too long'; return 1; }
+  (( issued_epoch >= attested_epoch - 300 )) || { KGA_RECEIPT_ERROR='approval predates attestation'; return 1; }
+  (( issued_epoch <= now + 300 && expires_epoch > now )) || { KGA_RECEIPT_ERROR='approval window is not currently valid'; return 1; }
+  (( approval_window > 0 && approval_window <= max_age_seconds )) || { KGA_RECEIPT_ERROR='approval window exceeds 24 hours'; return 1; }
+  (( receipt_epoch >= issued_epoch - 300 && receipt_epoch <= expires_epoch + 300 )) || { KGA_RECEIPT_ERROR='comment time is outside approval window'; return 1; }
 
   KGA_RECEIPT_CREATED_AT="$created"
-  KGA_RECEIPT_BODY_SHA256="$(printf '%s' "$body" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
+  KGA_RECEIPT_BODY_SHA256="$(kga_sha256 "$body_json")"
   return 0
 }
 
@@ -568,4 +637,84 @@ kga_quarantine_fresh() {
   now="$(/bin/date +%s)"
   age=$((now - timestamp))
   (( age >= -300 && age <= max_age_seconds ))
+}
+
+kga_validate_release_trust_anchor() {
+  local anchor="$1"
+  local manifest_sha256="$2"
+  local artifact_name="$3"
+  local artifact_sha256="$4"
+  local artifact_size_bytes="$5"
+  local release_tag="$6"
+  local policy_sha256="$7"
+  KGA_TRUST_ERROR=''
+  KGA_TRUST_ANCHOR_SHA256=''
+  if [[ ! -f "$anchor" ]] || ! /usr/bin/plutil -convert json -o /dev/null "$anchor" >/dev/null 2>&1; then
+    KGA_TRUST_ERROR='release trust anchor is missing or invalid JSON'
+    return 1
+  fi
+  local schema issue purpose approval_status approved_by tag anchor_manifest anchor_policy
+  schema="$(kga_plist_integer "$anchor" schema_version || true)"
+  issue="$(kga_plist_integer "$anchor" issue || true)"
+  purpose="$(kga_plist_string "$anchor" purpose || true)"
+  approval_status="$(kga_plist_string "$anchor" approval_status || true)"
+  approved_by="$(kga_plist_string "$anchor" approved_by || true)"
+  tag="$(kga_plist_string "$anchor" tag || true)"
+  anchor_manifest="$(kga_plist_string "$anchor" manifest_sha256 || true)"
+  anchor_policy="$(kga_plist_string "$anchor" policy_sha256 || true)"
+  [[ "$schema" == '1' && "$issue" == '184' ]] || { KGA_TRUST_ERROR='trust anchor schema/issue mismatch'; return 1; }
+  [[ "$purpose" == 'gatekeeper-acceptance-input' ]] || { KGA_TRUST_ERROR='trust anchor purpose mismatch'; return 1; }
+  [[ "$approval_status" == 'approved' && "$approved_by" == '@wyz541' ]] || { KGA_TRUST_ERROR='trust anchor is not approved by @wyz541'; return 1; }
+  [[ "$tag" == "$release_tag" ]] || { KGA_TRUST_ERROR='trust anchor tag mismatch'; return 1; }
+  [[ "$anchor_manifest" == "$manifest_sha256" ]] || { KGA_TRUST_ERROR='trust anchor manifest digest mismatch'; return 1; }
+  [[ "$anchor_policy" == "$policy_sha256" ]] || { KGA_TRUST_ERROR='trust anchor policy digest mismatch'; return 1; }
+  local candidate='' index
+  for (( index = 0; index < 32; index++ )); do
+    candidate="$(kga_plist_string "$anchor" "assets.$index.name" || true)"
+    [[ -n "$candidate" ]] || break
+    if [[ "$candidate" == "$artifact_name" ]]; then
+      local anchor_asset_sha anchor_asset_size
+      anchor_asset_sha="$(kga_plist_string "$anchor" "assets.$index.sha256" || true)"
+      anchor_asset_size="$(kga_plist_integer "$anchor" "assets.$index.size_bytes" || true)"
+      [[ "$anchor_asset_sha" == "$artifact_sha256" && "$anchor_asset_size" == "$artifact_size_bytes" ]] || {
+        KGA_TRUST_ERROR='trust anchor asset identity mismatch'
+        return 1
+      }
+      KGA_TRUST_ANCHOR_SHA256="$(kga_sha256 "$anchor")"
+      return 0
+    fi
+  done
+  KGA_TRUST_ERROR='artifact is not pinned by the release trust anchor'
+  return 1
+}
+
+kga_finalize_interrupted_evidence() {
+  local evidence_dir="$1"
+  local started_at="${2:-unknown}"
+  [[ -d "$evidence_dir" ]] || return 0
+  /usr/bin/find "$evidence_dir" -mindepth 1 -maxdepth 1 \
+    ! -name report.json ! -name README.md ! -name SHA256SUMS \
+    -exec /bin/rm -rf -- {} +
+  local plist="$evidence_dir/.interrupted.plist"
+  /usr/bin/plutil -create xml1 "$plist"
+  /usr/bin/plutil -insert schema_version -integer 1 "$plist"
+  /usr/bin/plutil -insert issue -integer 184 "$plist"
+  /usr/bin/plutil -insert status -string interrupted_or_failed "$plist"
+  /usr/bin/plutil -insert acceptance_result -string not_decided "$plist"
+  /usr/bin/plutil -insert reason -string 'Runner exited before a complete evidence set was finalized; partial logs and screenshots were removed.' "$plist"
+  /usr/bin/plutil -insert started_at -string "$started_at" "$plist"
+  /usr/bin/plutil -insert completed_at -string "$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')" "$plist"
+  /usr/bin/plutil -insert evidence_directory -string . "$plist"
+  /usr/bin/plutil -convert json -o "$evidence_dir/report.json" "$plist"
+  /bin/rm -- "$plist"
+  cat > "$evidence_dir/README.md" <<'README'
+# Interrupted macOS Gatekeeper acceptance run
+
+The runner exited before a complete evidence set was finalized. Partial logs, free text, screenshots, and copied inputs were removed. This report is not Gatekeeper acceptance and #184 remains unresolved.
+README
+  (
+    cd "$evidence_dir" || exit 1
+    /usr/bin/find . -type f ! -name SHA256SUMS -print | LC_ALL=C /usr/bin/sort |
+      while IFS= read -r file; do /usr/bin/shasum -a 256 "$file"; done > SHA256SUMS
+  )
 }

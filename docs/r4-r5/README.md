@@ -22,6 +22,7 @@ description: "提供 R4/R5 基座的验收、运维、发布和回滚入口。"
 | [rollback.md](rollback.md) | macOS、iOS、服务和数据库回滚 |
 | [gatekeeper-acceptance.md](gatekeeper-acceptance.md) | 干净外部 Mac 的 Gatekeeper 单一命令与证据格式 |
 | [gatekeeper-host-attestation.example.json](gatekeeper-host-attestation.example.json) | 机器绑定 external-host attestation 模板 |
+| [gatekeeper-approved-release.json](../../release/gatekeeper-approved-release.json) | Gatekeeper acceptance release/policy trust anchor |
 | [faq.md](faq.md) | 常见问题 |
 | [known-limitations.md](known-limitations.md) | 当前限制和不实声明边界 |
 | [evidence/2026-11-13-local.md](evidence/2026-11-13-local.md) | PostgreSQL 18.7 本地证据 |

@@ -28,7 +28,7 @@ pass() {
 expect_failure() {
   local description="$1"
   shift
-  if "$@"; then
+  if "$@" >/dev/null; then
     fail "$description unexpectedly passed"
   fi
   pass "$description fails closed"
@@ -36,7 +36,14 @@ expect_failure() {
 
 head -3 "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/grep -n 'emulate -LR zsh' >/dev/null || fail 'runner must emulate zsh before set -euo pipefail'
 /usr/bin/grep -Fq 'if ! kga_first_open_classification_matches "$SIGNING_STATUS"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'runner does not enforce first-open classification'
-pass 'runner wires shell option ordering and first-open classification gate'
+/usr/bin/grep -Fq 'curl -q --disable' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not disable config injection'
+/usr/bin/grep -Fq -- "--proto '=https'" "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not pin HTTPS'
+if /usr/bin/grep -Fq 'capture_screen "$EVIDENCE_DIR/screenshots' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh"; then
+  fail 'runner captures screenshots directly into evidence before confirmation'
+fi
+/usr/bin/grep -Fq 'FIRST_SCREENSHOT_STAGE="$STAGE/screenshots/first-open-prompt.png"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'prompt screenshot is not captured in private staging'
+/usr/bin/grep -Fq 'prompt_text_stage="$STAGE/prompt-text.txt"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'free-text prompt is not staged before publication'
+pass 'interrupted capture writes images and free text only to private staging before confirmation'
 
 if kga_version_ge '27.0.1' '26.0' && ! kga_version_ge '25.9.9' '26.0'; then
   pass 'macOS version comparison enforces the manifest minimum'
@@ -57,6 +64,7 @@ if kga_natural_quarantine_ok "0083;$fresh_hex;Safari;12345678-1234-1234-1234-123
    ! kga_natural_quarantine_ok "0083;$fresh_hex;sharingd;12345678-1234-1234-1234-123456789ABC" &&
    ! kga_natural_quarantine_ok "083;$fresh_hex;Safari;12345678-1234-1234-1234-123456789ABC" &&
    ! kga_natural_quarantine_ok "0083;$fresh_hex;Safari;not-a-uuid" &&
+   ! kga_natural_quarantine_ok "0083;$fresh_hex;Safari;--------" &&
    ! kga_natural_quarantine_ok '0083;KshiftGatekeeperAcceptance;Safari;12345678-1234-1234-1234-123456789ABC'; then
   pass 'natural quarantine requires hex timestamp, browser/Archive Utility agent, valid flags/UUID, and rejects runner provenance'
 else
@@ -86,6 +94,7 @@ cat > "$attestation" <<JSON
   "attested_by": "@external-operator",
   "approved_by": "@wyz541",
   "attested_at": "2026-12-03T00:00:00Z",
+  "receipt_nonce": "11111111-2222-4333-8444-555555555555",
   "notes": "test fixture"
 }
 JSON
@@ -103,24 +112,45 @@ sed 's/"approved_by": "@wyz541"/"approved_by": "@other"/' "$attestation" > "$scr
 expect_failure 'attestation without @wyz541 approval' kga_validate_host_attestation "$scratch/unapproved-attestation.json" "$uuid" "$serial" "$model" 0 0
 
 receipt_time="$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')"
+receipt_expiry_epoch=$(( $(/bin/date +%s) + 3600 ))
+receipt_expiry="$(/bin/date -u -r "$receipt_expiry_epoch" '+%Y-%m-%dT%H:%M:%SZ')"
 receipt_attestation="$scratch/receipt-attestation.json"
 sed "s/2026-12-03T00:00:00Z/$receipt_time/" "$attestation" > "$receipt_attestation"
 attestation_sha="$(kga_sha256 "$receipt_attestation")"
 host_fp='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-cat > "$scratch/receipt.json" <<JSON
-{"id":123456,"user":{"login":"wyz541"},"created_at":"$receipt_time","updated_at":"$receipt_time","issue_url":"https://api.github.com/repos/wyz541/Kshift/issues/184","body":"Kshift #184 external-host receipt\nissue=184\nattestation_sha256=$attestation_sha\nhost_fingerprint_sha256=$host_fp\napproved_by=@wyz541\nexternal_host=physical_external"}
+receipt_nonce='11111111-2222-4333-8444-555555555555'
+receipt_body="$scratch/receipt-body.json"
+cat > "$receipt_body" <<JSON
+{"schema":"kshift-external-host-approval/v1","issue":184,"action":"approve","decision":"approve_physical_external","approved_by":"@wyz541","attestation_sha256":"$attestation_sha","host_fingerprint_sha256":"$host_fp","receipt_nonce":"$receipt_nonce","issued_at":"$receipt_time","expires_at":"$receipt_expiry"}
 JSON
-kga_validate_external_receipt "$scratch/receipt.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400 || fail "valid external receipt failed: $KGA_RECEIPT_ERROR"
-sed 's/"user":{"login":"wyz541"}/"user":{"login":"other"}/' "$scratch/receipt.json" > "$scratch/receipt-wrong-user.json"
-expect_failure 'external receipt by non-owner' kga_validate_external_receipt "$scratch/receipt-wrong-user.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
-sed 's/"updated_at":"[^"]*"/"updated_at":"2026-12-03T00:00:01Z"/' "$scratch/receipt.json" > "$scratch/receipt-edited.json"
-expect_failure 'edited external receipt' kga_validate_external_receipt "$scratch/receipt-edited.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
-sed "s/attestation_sha256=$attestation_sha/attestation_sha256=deadbeef/" "$scratch/receipt.json" > "$scratch/receipt-wrong-hash.json"
-expect_failure 'external receipt with wrong attestation hash' kga_validate_external_receipt "$scratch/receipt-wrong-hash.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
+receipt_api="$scratch/receipt.json"
+/usr/bin/plutil -create xml1 "$receipt_api"
+/usr/bin/plutil -insert id -integer 123456 "$receipt_api"
+/usr/bin/plutil -insert user -json '{"login":"wyz541"}' "$receipt_api"
+/usr/bin/plutil -insert created_at -string "$receipt_time" "$receipt_api"
+/usr/bin/plutil -insert updated_at -string "$receipt_time" "$receipt_api"
+/usr/bin/plutil -insert issue_url -string 'https://api.github.com/repos/wyz541/Kshift/issues/184' "$receipt_api"
+/usr/bin/plutil -insert body -string "$(cat "$receipt_body")" "$receipt_api"
+/usr/bin/plutil -convert json -o "$receipt_api" "$receipt_api"
+kga_validate_external_receipt "$receipt_api" "$receipt_body" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400 || fail "valid external receipt failed: $KGA_RECEIPT_ERROR"
+sed 's/"login":"wyz541"/"login":"other"/' "$receipt_api" > "$scratch/receipt-wrong-user.json"
+expect_failure 'external receipt by non-owner' kga_validate_external_receipt "$scratch/receipt-wrong-user.json" "$receipt_body" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+cp "$receipt_api" "$scratch/receipt-edited.json"
+/usr/bin/plutil -replace updated_at -string '2026-12-03T00:00:01Z' "$scratch/receipt-edited.json"
+expect_failure 'edited external receipt' kga_validate_external_receipt "$scratch/receipt-edited.json" "$receipt_body" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+sed "s/$attestation_sha/deadbeef/" "$receipt_body" > "$scratch/receipt-wrong-hash-body.json"
+expect_failure 'external receipt with wrong attestation hash' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-wrong-hash-body.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+denial_body="$scratch/receipt-denial.json"
+cat > "$denial_body" <<JSON
+{"schema":"kshift-external-host-approval/v1","issue":184,"action":"deny","decision":"approve_physical_external","approved_by":"@wyz541","attestation_sha256":"$attestation_sha","host_fingerprint_sha256":"$host_fp","receipt_nonce":"$receipt_nonce","issued_at":"$receipt_time","expires_at":"$receipt_expiry","reason":"I deny; quoted tokens issue=184 attestation_sha256=$attestation_sha host_fingerprint_sha256=$host_fp approved_by=@wyz541 external_host=physical_external"}
+JSON
+expect_failure 'explicit denial that quotes approval tokens' kga_validate_external_receipt "$receipt_api" "$denial_body" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+sed 's/}$/,"reason":"I deny; approved_by=@wyz541 issue=184 external_host=physical_external"}/' "$receipt_body" > "$scratch/receipt-approve-plus-denial.json"
+expect_failure 'approval-shaped body with extra denial field' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-approve-plus-denial.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
 stale_time="$(/bin/date -u -r $(( $(/bin/date +%s) - 172800 )) '+%Y-%m-%dT%H:%M:%SZ')"
-sed "s/$receipt_time/$stale_time/g" "$scratch/receipt.json" > "$scratch/receipt-stale.json"
-expect_failure 'stale external receipt' kga_validate_external_receipt "$scratch/receipt-stale.json" 123456 "$attestation_sha" "$host_fp" "$stale_time" 184 86400
-pass 'external-owner receipt binds immutable comment, attestation hash, host fingerprint, issue, author, and freshness'
+sed "s/$receipt_time/$stale_time/g" "$receipt_body" > "$scratch/receipt-stale-body.json"
+expect_failure 'stale external receipt' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-stale-body.json" 123456 "$attestation_sha" "$host_fp" "$stale_time" "$receipt_nonce" 184 86400
+pass 'external-owner structured receipt binds immutable comment, approval action, hashes, nonce, issue, author, and freshness'
 
 identity_file="$scratch/identities.log"
 printf '  0 valid identities found\n' > "$identity_file"
@@ -202,21 +232,26 @@ else
   fail 'spctl expectation mapping returned an unexpected result'
 fi
 
-header_only="$scratch/syspolicy-header.log"
-cat > "$header_only" <<'LOG'
-Timestamp               Filtering the log data using "subsystem == "com.apple.syspolicy""
-LOG
-[[ "$(kga_syspolicy_event_count "$header_only")" == '0' ]] || fail 'header-only syspolicy log produced an event'
-correlated="$scratch/syspolicy-event.log"
-cat > "$correlated" <<'LOG'
-2026-12-03 10:00:00.000000+0800 localhost syspolicyd[123]: bundleID=com.wyz541.kshift.mac rejected
-LOG
-[[ "$(kga_syspolicy_event_count "$correlated")" == '1' ]] || fail 'nonempty syspolicy event was not counted'
-kga_syspolicy_is_correlated "$correlated" 'com.wyz541.kshift.mac' 'fixture.zip' 'Kshift-macOS' || fail 'syspolicy bundle correlation failed'
-expect_failure 'syspolicy log-show failure with zero events' kga_syspolicy_evidence_ok 1 0
-expect_failure 'syspolicy success with zero events' kga_syspolicy_evidence_ok 0 0
-kga_syspolicy_evidence_ok 0 1 || fail 'nonempty successful syspolicy evidence was rejected'
-pass 'syspolicy parsing rejects header-only/failed logs and requires nonempty correlated events'
+syspolicy_start=$(( $(/bin/date +%s) - 5 ))
+syspolicy_time="$(/bin/date '+%Y-%m-%d %H:%M:%S%z')"
+correlated="$scratch/syspolicy-event.json"
+cat > "$correlated" <<JSON
+[{"eventType":"logEvent","subsystem":"com.apple.syspolicy","processImagePath":"/usr/libexec/syspolicyd","processID":503,"timestamp":"$syspolicy_time","eventMessage":"bundleID=com.wyz541.kshift.mac rejected"}]
+JSON
+count="$(kga_validate_syspolicy_events "$correlated" "$scratch/syspolicy-evidence.log" "$syspolicy_start" 'com.wyz541.kshift.mac' 'fixture.zip' 'Kshift-macOS')" || fail 'valid syspolicy logEvent was rejected'
+[[ "$count" == '1' ]] || fail "expected one correlated syspolicy event, got $count"
+/usr/bin/grep -Fq 'eventType' "$scratch/syspolicy-evidence.log" && fail 'syspolicy evidence repeated raw event fields unexpectedly' || true
+non_event="$scratch/syspolicy-non-event.json"
+cat > "$non_event" <<JSON
+[{"eventType":"logEvent","subsystem":"com.apple.syspolicy","processImagePath":"/usr/bin/other","processID":99,"timestamp":"$syspolicy_time","eventMessage":"bundleID=com.wyz541.kshift.mac","note":"bundleID=com.wyz541.kshift.mac"}]
+JSON
+expect_failure 'syspolicy record with bundle only on a non-event identity' kga_validate_syspolicy_events "$non_event" "$scratch/no-syspolicy.log" "$syspolicy_start" 'com.wyz541.kshift.mac' 'fixture.zip' 'Kshift-macOS'
+bundle_only="$scratch/syspolicy-bundle-only.json"
+cat > "$bundle_only" <<JSON
+[{"eventType":"logEvent","subsystem":"com.apple.syspolicy","processImagePath":"/usr/libexec/syspolicyd","processID":503,"timestamp":"$syspolicy_time","eventMessage":"started","note":"com.wyz541.kshift.mac"}]
+JSON
+expect_failure 'syspolicy unrelated event with bundle on a non-message field' kga_validate_syspolicy_events "$bundle_only" "$scratch/no-syspolicy2.log" "$syspolicy_start" 'com.wyz541.kshift.mac' 'fixture.zip' 'Kshift-macOS'
+pass 'syspolicy requires timestamped syspolicyd logEvent with bundle/artifact/executable identity in the event message'
 
 macho="$scratch/arm64-macho"
 /usr/bin/printf '\317\372\355\376\014\000\000\001\000\000\000\000\002\000\000\000' > "$macho"
@@ -230,6 +265,24 @@ pass 'strict Mach-O parser requires thin 64-bit arm64 execute header'
 
 image="$scratch/screenshot.png"
 printf 'image fixture\n' > "$image"
+interrupted_evidence="$scratch/interrupted-evidence"
+mkdir -p "$interrupted_evidence/logs" "$interrupted_evidence/screenshots"
+printf 'secret-home-/Users/example token
+' > "$interrupted_evidence/logs/partial.log"
+printf 'raw screenshot bytes
+' > "$interrupted_evidence/screenshots/partial.png"
+printf 'raw prompt text
+' > "$interrupted_evidence/prompt-text.txt"
+kga_finalize_interrupted_evidence "$interrupted_evidence" '2026-12-03T00:00:00Z'
+[[ "$(/usr/bin/plutil -extract status raw -o - "$interrupted_evidence/report.json")" == 'interrupted_or_failed' ]] || fail 'interrupted evidence report status is wrong'
+[[ ! -e "$interrupted_evidence/screenshots" && ! -e "$interrupted_evidence/logs" && ! -e "$interrupted_evidence/prompt-text.txt" ]] || fail 'interrupted evidence retained partial sensitive output'
+/usr/bin/grep -RFq 'secret-home' "$interrupted_evidence" && fail 'interrupted evidence leaked partial log content' || true
+(
+  cd "$interrupted_evidence"
+  /usr/bin/shasum -a 256 -c SHA256SUMS >/dev/null
+) || fail 'interrupted evidence checksums failed'
+pass 'interrupted capture cleanup preserves only a safe report and removes partial logs/screenshots/free text'
+
 if kga_screenshot_confirmation_ok 1 "$image" &&
    ! kga_screenshot_confirmation_ok 0 "$image" &&
    ! kga_screenshot_confirmation_ok 1 "$scratch/missing.png"; then
@@ -283,6 +336,15 @@ sums="$scratch/SHA256SUMS"
 printf '%s  %s\n%s  %s\n' "$artifact_sha" "${artifact:t}" "$manifest_sha" "${manifest:t}" > "$sums"
 kga_validate_release "$artifact" "$manifest" "$sums" "$ROOT/release/policy.json" 'v0.2.0' || fail "valid fixture failed: $KGA_ERROR"
 pass 'valid fixture passes manifest, policy, size, and SHA-256 validation'
+policy_sha="$(kga_sha256 "$ROOT/release/policy.json")"
+trust_anchor="$scratch/trust-anchor.json"
+cat > "$trust_anchor" <<JSON
+{"schema_version":1,"issue":184,"purpose":"gatekeeper-acceptance-input","approval_status":"approved","approved_by":"@wyz541","approved_at":"2026-12-03T00:00:00Z","tag":"v0.2.0","manifest_sha256":"$manifest_sha","policy_sha256":"$policy_sha","assets":[{"name":"${artifact:t}","sha256":"$artifact_sha","size_bytes":$artifact_size}]}
+JSON
+kga_validate_release_trust_anchor "$trust_anchor" "$manifest_sha" "${artifact:t}" "$artifact_sha" "$artifact_size" 'v0.2.0' "$policy_sha" || fail "valid trust anchor failed: $KGA_TRUST_ERROR"
+sed "s/$artifact_sha/deadbeef/" "$trust_anchor" > "$scratch/trust-anchor-wrong.json"
+expect_failure 'release trust anchor with wrong asset digest' kga_validate_release_trust_anchor "$scratch/trust-anchor-wrong.json" "$manifest_sha" "${artifact:t}" "$artifact_sha" "$artifact_size" 'v0.2.0' "$policy_sha"
+pass 'release trust anchor pins tag, manifest, policy, artifact digest, and size'
 mkdir -p "$scratch/tampered"
 cp "$artifact" "$scratch/tampered/${artifact:t}"
 printf 'tamper\n' >> "$scratch/tampered/${artifact:t}"
@@ -313,6 +375,7 @@ cat > "$preflight_attestation" <<JSON
   "attested_by": "@test-fixture",
   "approved_by": "@wyz541",
   "attested_at": "2026-12-03T00:00:00Z",
+  "receipt_nonce": "11111111-2222-4333-8444-555555555555",
   "notes": "test fixture; expectations still independently fail on developer tooling/identities/residue"
 }
 JSON
@@ -345,9 +408,9 @@ for secret in "$host_uuid" "$host_serial" "$HOME" "$local_hostname"; do
 done
 [[ "$(/usr/bin/plutil -extract console_user raw -o - "$evidence/report.json")" == '<redacted>' ]] || fail 'report did not redact console user'
 if /usr/bin/plutil -convert json -o - "$evidence/report.json" | /usr/bin/grep -Eq '"status":"passed"[^}]*"name":"host_attestation_local"'; then
-  [[ -f "$evidence/external-receipt.request.txt" ]] || fail 'preflight did not emit external receipt request fields'
-  /usr/bin/grep -Fq 'attestation_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks attestation hash'
-  /usr/bin/grep -Fq 'host_fingerprint_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks host fingerprint'
+  [[ -f "$evidence/external-receipt.request.json" ]] || fail 'preflight did not emit structured receipt request'
+  /usr/bin/plutil -extract attestation_sha256 raw -o - "$evidence/external-receipt.request.json" >/dev/null || fail 'receipt request lacks attestation hash'
+  /usr/bin/plutil -extract host_fingerprint_sha256 raw -o - "$evidence/external-receipt.request.json" >/dev/null || fail 'receipt request lacks host fingerprint'
 fi
 pass 'preflight evidence excludes raw host UUID, serial, home path, hostname, and username'
 pass "preflight-only writes auditable fail-closed evidence with status=$report_status"

@@ -17,6 +17,7 @@ Usage:
     --host-attestation <external-host-attestation.json> \
     --receipt-comment-id <github-comment-id> \
     --evidence-dir <absent-directory> \
+    [--release-trust-anchor release/gatekeeper-approved-release.json] \
     [--policy release/policy.json] [--expected-tag v0.2.0] \
     [--operator-timeout SECONDS]
 
@@ -45,6 +46,7 @@ host_attestation_input=''
 receipt_comment_id=''
 evidence_input=''
 policy_input="$ROOT/release/policy.json"
+release_trust_anchor_input="$ROOT/release/gatekeeper-approved-release.json"
 expected_tag=''
 preflight_only=0
 operator_timeout=900
@@ -59,6 +61,7 @@ while (( $# > 0 )); do
     --receipt-comment-id) receipt_comment_id="${2:-}"; shift 2 ;;
     --evidence-dir) evidence_input="${2:-}"; shift 2 ;;
     --policy) policy_input="${2:-}"; shift 2 ;;
+    --release-trust-anchor) release_trust_anchor_input="${2:-}"; shift 2 ;;
     --expected-tag) expected_tag="${2:-}"; shift 2 ;;
     --operator-timeout) operator_timeout="${2:-}"; shift 2 ;;
     --preflight-only) preflight_only=1; shift ;;
@@ -111,6 +114,7 @@ CHECKS_TSV="$STAGE/checks.tsv"
 
 STARTED_AT="$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')"
 STATUS='running'
+FINISHED=0
 REASON='runner in progress'
 ACCEPTANCE_RESULT='not_decided'
 HOST_OS='unknown'
@@ -137,6 +141,9 @@ ARTIFACT_SHA256=''
 MANIFEST_PATH=''
 MANIFEST_SHA256=''
 POLICY_PATH=''
+TRUST_ANCHOR_PATH=''
+POLICY_SHA256=''
+TRUST_ANCHOR_SHA256=''
 RELEASE_TAG=''
 RELEASE_VERSION=''
 SIGNING_STATUS=''
@@ -173,8 +180,8 @@ TAMPER_SIGNATURE_REJECTED=0
 SYSPOLICY_LOG_CAPTURED=0
 SYSPOLICY_EVENT_COUNT=0
 SYSPOLICY_CORRELATION='not_checked'
-SYSPOLICY_OPERATOR_NOTE=''
 RUN_START_LOCAL=''
+RUN_START_EPOCH=0
 MOUNT_POINT=''
 DMG_MOUNTED=0
 LAUNCHED_PID=''
@@ -193,6 +200,9 @@ cleanup() {
   fi
   if [[ -n "${LAUNCHED_PID:-}" ]] && /bin/kill -0 "$LAUNCHED_PID" 2>/dev/null; then
     /bin/kill -TERM "$LAUNCHED_PID" >/dev/null 2>&1 || true
+  fi
+  if (( FINISHED == 0 )) && [[ -n "${EVIDENCE_DIR:-}" && -d "$EVIDENCE_DIR" ]]; then
+    kga_finalize_interrupted_evidence "$EVIDENCE_DIR" "${STARTED_AT:-unknown}" >/dev/null 2>&1 || true
   fi
   if [[ -n "${STAGE:-}" && -d "$STAGE" ]]; then
     /bin/rm -rf -- "$STAGE" >/dev/null 2>&1 || true
@@ -468,6 +478,8 @@ write_report() {
   /usr/bin/plutil -insert artifact_name -string "$ARTIFACT_NAME" "$plist"
   /usr/bin/plutil -insert artifact_sha256 -string "$ARTIFACT_SHA256" "$plist"
   /usr/bin/plutil -insert manifest_sha256 -string "$MANIFEST_SHA256" "$plist"
+  /usr/bin/plutil -insert policy_sha256 -string "$POLICY_SHA256" "$plist"
+  /usr/bin/plutil -insert trust_anchor_sha256 -string "$TRUST_ANCHOR_SHA256" "$plist"
   /usr/bin/plutil -insert release_tag -string "$RELEASE_TAG" "$plist"
   /usr/bin/plutil -insert release_version -string "$RELEASE_VERSION" "$plist"
   /usr/bin/plutil -insert signing_status -string "$SIGNING_STATUS" "$plist"
@@ -503,8 +515,8 @@ write_report() {
   /usr/bin/plutil -insert tamper_signature_rejected -bool "$([[ "$TAMPER_SIGNATURE_REJECTED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert syspolicy_log_captured -bool "$([[ "$SYSPOLICY_LOG_CAPTURED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert syspolicy_event_count -integer "$SYSPOLICY_EVENT_COUNT" "$plist"
+  /usr/bin/plutil -insert syspolicy_run_start_epoch -integer "$RUN_START_EPOCH" "$plist"
   /usr/bin/plutil -insert syspolicy_correlation -string "$SYSPOLICY_CORRELATION" "$plist"
-  /usr/bin/plutil -insert syspolicy_operator_note -string "$SYSPOLICY_OPERATOR_NOTE" "$plist"
   /usr/bin/plutil -insert screenshots_require_sensitive_content_review -bool true "$plist"
   /usr/bin/plutil -insert evidence_directory -string "." "$plist"
   /usr/bin/plutil -insert checks -json '[]' "$plist"
@@ -582,40 +594,38 @@ generate_checksums() {
 }
 
 capture_syspolicy_log() {
-  local raw="$STAGE/syspolicy.raw.log"
-  local output="$EVIDENCE_DIR/logs/syspolicy.log"
+  local raw="$STAGE/syspolicy.raw.json"
+  local output="$EVIDENCE_DIR/logs/syspolicy-events.log"
   local log_rc=0
   /bin/sleep 2
   if [[ -n "$RUN_START_LOCAL" ]]; then
-    if run_capture "$raw" /usr/bin/log show --start "$RUN_START_LOCAL" --info --debug --style compact \
+    if run_capture "$raw" /usr/bin/log show --start "$RUN_START_LOCAL" --info --debug --style json \
       --predicate 'subsystem == "com.apple.syspolicy"'; then
       log_rc=0
     else
       log_rc=$?
     fi
   else
-    if run_capture "$raw" /usr/bin/log show --last 30m --info --debug --style compact \
+    if run_capture "$raw" /usr/bin/log show --last 30m --info --debug --style json \
       --predicate 'subsystem == "com.apple.syspolicy"'; then
       log_rc=0
     else
       log_rc=$?
     fi
   fi
-  kga_sanitize_text_file "$raw" "$RUNNER_USER" "$LOCAL_HOSTNAME" "$HOME" "$output"
-  SYSPOLICY_EVENT_COUNT="$(kga_syspolicy_event_count "$output")"
-  SYSPOLICY_OPERATOR_NOTE=''
-  if ! kga_syspolicy_evidence_ok "$log_rc" "$SYSPOLICY_EVENT_COUNT"; then
-    SYSPOLICY_LOG_CAPTURED=0
-    SYSPOLICY_CORRELATION='no_policy_events'
-    return 2
+  SYSPOLICY_EVENT_COUNT=0
+  if (( log_rc == 0 )) && [[ -s "$raw" ]]; then
+    SYSPOLICY_EVENT_COUNT="$(kga_validate_syspolicy_events "$raw" "$output" "$RUN_START_EPOCH" "$EXPECTED_BUNDLE_ID" "$ARTIFACT_NAME" "$BUNDLE_EXECUTABLE" || true)"
   fi
-  SYSPOLICY_LOG_CAPTURED=1
-  if kga_syspolicy_is_correlated "$output" "$EXPECTED_BUNDLE_ID" "$ARTIFACT_NAME" "$BUNDLE_EXECUTABLE"; then
+  [[ "$SYSPOLICY_EVENT_COUNT" == <-> ]] || SYSPOLICY_EVENT_COUNT=0
+  if (( SYSPOLICY_EVENT_COUNT > 0 )); then
+    SYSPOLICY_LOG_CAPTURED=1
     SYSPOLICY_CORRELATION='machine_correlated'
     return 0
   fi
-  SYSPOLICY_CORRELATION='human_review_required'
-  return 3
+  SYSPOLICY_LOG_CAPTURED=0
+  SYSPOLICY_CORRELATION='no_correlated_policy_event'
+  return 2
 }
 
 finish() {
@@ -623,37 +633,13 @@ finish() {
   REASON="$2"
   local exit_code="$3"
   if (( SYSPOLICY_LOG_CAPTURED == 0 )) && [[ "$STATUS" != 'blocked_by_preflight' && "$STATUS" != 'preflight_passed_native_not_run' ]]; then
-    local syspolicy_rc=0
     if capture_syspolicy_log; then
-      syspolicy_rc=0
+      record_check syspolicy_log passed "events=$SYSPOLICY_EVENT_COUNT correlation=machine_correlated" logs/syspolicy-events.log
     else
-      syspolicy_rc=$?
-    fi
-    if (( syspolicy_rc == 0 )); then
-      record_check syspolicy_log passed "events=$SYSPOLICY_EVENT_COUNT correlation=machine_correlated" logs/syspolicy.log
-    elif (( syspolicy_rc == 3 )); then
-      local correlation_note=''
-      if [[ "$STATUS" == 'completed_pending_review' ]]; then
-        correlation_note="$(operator_read 'No machine correlation was found in syspolicy.log. Enter a specific human review note linking the policy events to this run, or leave blank to fail: ' || true)"
-      fi
-      if [[ -n "$correlation_note" ]]; then
-        SYSPOLICY_OPERATOR_NOTE="${correlation_note//$HOME/<home>}"
-        SYSPOLICY_OPERATOR_NOTE="${SYSPOLICY_OPERATOR_NOTE//$LOCAL_HOSTNAME/<host>}"
-        SYSPOLICY_CORRELATION='human_reviewed'
-        record_check syspolicy_log passed "events=$SYSPOLICY_EVENT_COUNT correlation=human_reviewed" logs/syspolicy.log
-      else
-        record_check syspolicy_log failed "events=$SYSPOLICY_EVENT_COUNT but no machine or human correlation" logs/syspolicy.log
-        if [[ "$STATUS" == 'completed_pending_review' ]]; then
-          STATUS='native_evidence_incomplete'
-          REASON='Gatekeeper policy log events were present but could not be correlated to this run.'
-          exit_code=1
-        fi
-      fi
-    else
-      record_check syspolicy_log failed "events=$SYSPOLICY_EVENT_COUNT; log show failed or returned no policy events" logs/syspolicy.log
+      record_check syspolicy_log failed "events=$SYSPOLICY_EVENT_COUNT; no correlated syspolicy logEvent for bundle/artifact/executable" logs/syspolicy-events.log
       if [[ "$STATUS" == 'completed_pending_review' ]]; then
         STATUS='native_evidence_incomplete'
-        REASON='Native interactions completed, but nonempty Gatekeeper policy evidence could not be captured.'
+        REASON='Native interactions completed, but no concrete correlated Gatekeeper policy event was captured.'
         exit_code=1
       fi
     fi
@@ -663,6 +649,7 @@ finish() {
   write_report
   render_readme
   generate_checksums
+  FINISHED=1
   printf 'evidence: %s\n' "$EVIDENCE_DIR"
   printf 'status: %s\n' "$STATUS"
   printf 'acceptance_result: %s\n' "$ACCEPTANCE_RESULT"
@@ -753,22 +740,32 @@ if kga_validate_host_attestation "$HOST_ATTESTATION_PATH" "$HOST_UUID" "$HOST_SE
   HOST_ATTESTATION_FINGERPRINT="$KGA_ATTESTATION_FINGERPRINT"
   HOST_ATTESTATION_SHA256="$KGA_ATTESTATION_SHA256"
   record_preflight_result host_attestation_local 1 "machine-bound physical_external attestation sha256=$HOST_ATTESTATION_SHA256 fingerprint=$HOST_ATTESTATION_FINGERPRINT" ''
-  {
-    printf 'Kshift #184 external-host receipt\n'
-    printf 'issue=184\n'
-    printf 'attestation_sha256=%s\n' "$HOST_ATTESTATION_SHA256"
-    printf 'host_fingerprint_sha256=%s\n' "$HOST_FINGERPRINT_SHA256"
-    printf 'approved_by=@wyz541\n'
-    printf 'external_host=physical_external\n'
-  } > "$EVIDENCE_DIR/external-receipt.request.txt"
+  attestation_nonce="$(/usr/bin/plutil -extract receipt_nonce raw -o - "$HOST_ATTESTATION_PATH" 2>/dev/null || true)"
+  request_issued_at="$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  request_expires_epoch=$(( $(/bin/date +%s) + 86400 ))
+  request_expires_at="$(/bin/date -u -r "$request_expires_epoch" '+%Y-%m-%dT%H:%M:%SZ')"
+  cat > "$EVIDENCE_DIR/external-receipt.request.json" <<JSON
+{
+  "schema": "kshift-external-host-approval/v1",
+  "issue": 184,
+  "action": "approve",
+  "decision": "approve_physical_external",
+  "approved_by": "@wyz541",
+  "attestation_sha256": "$HOST_ATTESTATION_SHA256",
+  "host_fingerprint_sha256": "$HOST_FINGERPRINT_SHA256",
+  "receipt_nonce": "$attestation_nonce",
+  "issued_at": "$request_issued_at",
+  "expires_at": "$request_expires_at"
+}
+JSON
   if [[ "$receipt_comment_id" != <-> ]]; then
     EXTERNAL_HOST_ATTESTATION='receipt_required'
     record_preflight_result external_host_attestation 0 "external-owner receipt missing; attestation_sha256=$HOST_ATTESTATION_SHA256 host_fingerprint_sha256=$HOST_FINGERPRINT_SHA256" ''
   else
     receipt_url="https://api.github.com/repos/wyz541/Kshift/issues/comments/$receipt_comment_id"
     receipt_rc=0
-    if run_capture "$STAGE/external-receipt.json" /usr/bin/curl --fail --silent --show-error --location \
-      --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 1 \
+    if run_capture "$STAGE/external-receipt.json" /usr/bin/curl -q --disable --fail --silent --show-error --location \
+      --proto '=https' --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 1 \
       -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$receipt_url"; then
       receipt_rc=0
     else
@@ -776,7 +773,8 @@ if kga_validate_host_attestation "$HOST_ATTESTATION_PATH" "$HOST_UUID" "$HOST_SE
     fi
     attested_at="$(/usr/bin/plutil -extract attested_at raw -o - "$HOST_ATTESTATION_PATH" 2>/dev/null || true)"
     if (( receipt_rc == 0 )) &&
-       kga_validate_external_receipt "$STAGE/external-receipt.json" "$receipt_comment_id" "$HOST_ATTESTATION_SHA256" "$HOST_FINGERPRINT_SHA256" "$attested_at" 184 86400; then
+       /usr/bin/plutil -extract body raw -o "$STAGE/external-receipt-body.json" "$STAGE/external-receipt.json" >/dev/null 2>&1 &&
+       kga_validate_external_receipt "$STAGE/external-receipt.json" "$STAGE/external-receipt-body.json" "$receipt_comment_id" "$HOST_ATTESTATION_SHA256" "$HOST_FINGERPRINT_SHA256" "$attested_at" "$attestation_nonce" 184 86400; then
       EXTERNAL_HOST_ATTESTATION='passed'
       RECEIPT_CREATED_AT="$KGA_RECEIPT_CREATED_AT"
       RECEIPT_BODY_SHA256="$KGA_RECEIPT_BODY_SHA256"
@@ -905,7 +903,7 @@ if (( preflight_only )); then
   finish 'preflight_passed_native_not_run' 'Preflight passed. This mode intentionally stopped before downloading, launching, installing, tampering, or uninstalling the product.' 0
 fi
 
-for input_kind input_path in artifact "$artifact_input" manifest "$manifest_input" sums "$sums_input" policy "$policy_input"; do
+for input_kind input_path in artifact "$artifact_input" manifest "$manifest_input" sums "$sums_input" policy "$policy_input" trust_anchor "$release_trust_anchor_input"; do
   if [[ ! -f "$input_path" ]]; then
     record_check "${input_kind}_input" failed "not a readable regular file: $input_path" ''
     finish 'input_validation_failed' "Required ${input_kind} input is missing." 1
@@ -918,6 +916,7 @@ fi
 ARTIFACT_PATH="$(kga_canonical_path "$artifact_input")"
 MANIFEST_PATH="$(kga_canonical_path "$manifest_input")"
 POLICY_PATH="$(kga_canonical_path "$policy_input")"
+TRUST_ANCHOR_PATH="$(kga_canonical_path "$release_trust_anchor_input")"
 SUMS_PATH="$(kga_canonical_path "$sums_input")"
 NATURAL_APP_PATH="$(kga_canonical_path "$app_input")"
 ARTIFACT_NAME="$(basename "$ARTIFACT_PATH")"
@@ -929,6 +928,7 @@ fi
 cp "$MANIFEST_PATH" "$EVIDENCE_DIR/$MANIFEST_NAME"
 cp "$SUMS_PATH" "$EVIDENCE_DIR/SHA256SUMS.release"
 cp "$POLICY_PATH" "$EVIDENCE_DIR/policy.json"
+cp "$TRUST_ANCHOR_PATH" "$EVIDENCE_DIR/gatekeeper-approved-release.json"
 
 if kga_validate_release "$ARTIFACT_PATH" "$MANIFEST_PATH" "$SUMS_PATH" "$POLICY_PATH" "$expected_tag"; then
   ARTIFACT_SHA256="$KGA_ACTUAL_SHA256"
@@ -948,6 +948,15 @@ else
   record_check release_validation failed "$KGA_ERROR" 'logs/release-validation.log'
   printf '%s\n' "$KGA_ERROR" > "$EVIDENCE_DIR/logs/release-validation.log"
   finish 'release_validation_failed' "$KGA_ERROR" 1
+fi
+
+POLICY_SHA256="$(kga_sha256 "$POLICY_PATH")"
+if kga_validate_release_trust_anchor "$TRUST_ANCHOR_PATH" "$MANIFEST_SHA256" "$ARTIFACT_NAME" "$ARTIFACT_SHA256" "$KGA_ASSET_SIZE_BYTES" "$RELEASE_TAG" "$POLICY_SHA256"; then
+  TRUST_ANCHOR_SHA256="$KGA_TRUST_ANCHOR_SHA256"
+  record_check release_trust_anchor passed "sha256=$TRUST_ANCHOR_SHA256 tag=$RELEASE_TAG asset=$ARTIFACT_NAME" ''
+else
+  record_check release_trust_anchor failed "$KGA_TRUST_ERROR" ''
+  finish 'release_validation_failed' "$KGA_TRUST_ERROR" 1
 fi
 
 minimum_macos="$(/usr/bin/plutil -extract minimum_os.macos raw -o - "$MANIFEST_PATH" 2>/dev/null || true)"
@@ -1163,6 +1172,9 @@ if (( ! TAMPER_HASH_REJECTED || ! TAMPER_SIGNATURE_REJECTED )); then
 fi
 
 RUN_START_LOCAL="$(/bin/date '+%Y-%m-%d %H:%M:%S')"
+RUN_START_EPOCH="$(/bin/date +%s)"
+/bin/mkdir -p "$STAGE/screenshots"
+FIRST_SCREENSHOT_STAGE="$STAGE/screenshots/first-open-prompt.png"
 FIRST_SCREENSHOT="$EVIDENCE_DIR/screenshots/first-open-prompt.png"
 log_command "COMMAND /usr/bin/open -n $STAGED_APP"
 set +e
@@ -1171,7 +1183,7 @@ OPEN_RC=$?
 set -e
 log_command "EXIT $OPEN_RC OUTPUT logs/first-open.log"
 /bin/sleep 3
-if ! capture_screen "$FIRST_SCREENSHOT"; then
+if ! capture_screen "$FIRST_SCREENSHOT_STAGE"; then
   record_check first_open_screenshot failed 'screencapture failed while the first-open prompt should be visible' screenshots/first-open-prompt.png
   finish 'native_interaction_failed' 'The required first-open screenshot could not be captured.' 1
 fi
@@ -1180,10 +1192,11 @@ if ! answer="$(operator_read 'Was a Gatekeeper/system-security prompt visible in
   record_check operator_checkpoint failed 'no interactive TTY available for prompt observation' screenshots/first-open-prompt.png
   finish 'operator_input_unavailable' 'The first-open prompt requires an interactive operator and screenshot review.' 1
 fi
-if ! confirm_screenshot "$FIRST_SCREENSHOT" 'the first-open screenshot'; then
+if ! confirm_screenshot "$FIRST_SCREENSHOT_STAGE" 'the first-open screenshot'; then
   record_check first_open_screenshot failed 'operator did not confirm the first-open screenshot contains only approved content' screenshots/first-open-prompt.png
   finish 'screenshot_review_failed' 'The first-open screenshot was not approved for evidence.' 1
 fi
+/bin/mv "$FIRST_SCREENSHOT_STAGE" "$FIRST_SCREENSHOT"
 if [[ "$answer" == [Yy]* ]]; then
   PROMPT_OBSERVED=1
   if ! prompt_text="$(operator_read_block 'Enter the exact visible prompt text; finish with a blank line: ')"; then
@@ -1196,7 +1209,8 @@ if [[ "$answer" == [Yy]* ]]; then
   fi
   prompt_text="${prompt_text//$HOME/<home>}"
   prompt_text="${prompt_text//$LOCAL_HOSTNAME/<host>}"
-  printf '%s\n' "$prompt_text" > "$EVIDENCE_DIR/prompt-text.txt"
+  prompt_text_stage="$STAGE/prompt-text.txt"
+  printf '%s\n' "$prompt_text" > "$prompt_text_stage"
   classification=''
   while [[ "$classification" != (blocked|allowed|unexpected) ]]; do
     if ! classification="$(operator_read 'Classify observed first-open behavior [blocked/allowed/unexpected]: ')"; then
@@ -1217,6 +1231,9 @@ if ! kga_first_open_classification_matches "$SIGNING_STATUS" "$PROMPT_OBSERVED" 
   record_check system_prompt failed "signing=$SIGNING_STATUS observed=$PROMPT_OBSERVED classification=$OPERATOR_PROMPT_CLASSIFICATION" screenshots/first-open-prompt.png
   finish 'gatekeeper_behavior_unexpected' 'First-open behavior did not match the explicit signing-status expectation.' 1
 fi
+if [[ -n "${prompt_text_stage:-}" && -f "$prompt_text_stage" ]]; then
+  /bin/mv "$prompt_text_stage" "$EVIDENCE_DIR/prompt-text.txt"
+fi
 record_check system_prompt passed "signing=$SIGNING_STATUS observed=$PROMPT_OBSERVED classification=$OPERATOR_PROMPT_CLASSIFICATION" screenshots/first-open-prompt.png
 
 pid_rc=0
@@ -1234,14 +1251,17 @@ if (( pid_rc == 1 )); then
     record_check first_open failed 'no interactive TTY available for the explicit-open checkpoint' screenshots/first-open-prompt.png
     finish 'operator_input_unavailable' 'The expected explicit-open checkpoint was unavailable.' 1
   fi
-  if ! capture_screen "$EVIDENCE_DIR/screenshots/first-open-after-explicit-action.png"; then
+  explicit_screenshot_stage="$STAGE/screenshots/first-open-after-explicit-action.png"
+  explicit_screenshot="$EVIDENCE_DIR/screenshots/first-open-after-explicit-action.png"
+  if ! capture_screen "$explicit_screenshot_stage"; then
     record_check first_open failed 'could not capture the explicit-action screenshot' ''
     finish 'native_interaction_failed' 'The explicit-action screenshot could not be captured.' 1
   fi
-  if ! confirm_screenshot "$EVIDENCE_DIR/screenshots/first-open-after-explicit-action.png" 'the explicit-action screenshot'; then
+  if ! confirm_screenshot "$explicit_screenshot_stage" 'the explicit-action screenshot'; then
     record_check first_open failed 'operator did not confirm the explicit-action screenshot contains only approved content' screenshots/first-open-after-explicit-action.png
     finish 'screenshot_review_failed' 'The explicit-action screenshot was not approved for evidence.' 1
   fi
+  /bin/mv "$explicit_screenshot_stage" "$explicit_screenshot"
   SCREENSHOT_EXPLICIT_ACTION_CONFIRMED=1
   if wait_for_app_pid "$operator_timeout" > "$STAGE/pid"; then
     pid_rc=0
@@ -1274,14 +1294,16 @@ else
   record_check first_open_window failed 'no accessible Kshift window; grant Automation/Accessibility if macOS requested it' logs/window-first-open.log
   finish 'native_evidence_incomplete' 'First-open window information was not captured.' 1
 fi
-if ! capture_screen "$EVIDENCE_DIR/screenshots/first-open-running.png"; then
+first_running_stage="$STAGE/screenshots/first-open-running.png"
+if ! capture_screen "$first_running_stage"; then
   record_check first_open_running_screenshot failed 'could not capture the running app screenshot' ''
   finish 'native_interaction_failed' 'The running-app screenshot could not be captured.' 1
 fi
-if ! confirm_screenshot "$EVIDENCE_DIR/screenshots/first-open-running.png" 'the first-open running screenshot'; then
+if ! confirm_screenshot "$first_running_stage" 'the first-open running screenshot'; then
   record_check first_open_running_screenshot failed 'operator did not confirm the running screenshot contains only approved content' screenshots/first-open-running.png
   finish 'screenshot_review_failed' 'The first-open running screenshot was not approved for evidence.' 1
 fi
+/bin/mv "$first_running_stage" "$EVIDENCE_DIR/screenshots/first-open-running.png"
 SCREENSHOT_FIRST_RUNNING_CONFIRMED=1
 kga_screenshot_confirmation_ok "$SCREENSHOT_FIRST_RUNNING_CONFIRMED" "$EVIDENCE_DIR/screenshots/first-open-running.png" || finish 'screenshot_review_failed' 'First-open running screenshot confirmation state is invalid.' 1
 if quit_app 30; then
@@ -1347,14 +1369,16 @@ else
   record_check installed_window failed 'no accessible installed Kshift window' logs/window-installed.log
   finish 'native_evidence_incomplete' 'Installed-app window information was not captured.' 1
 fi
-if ! capture_screen "$EVIDENCE_DIR/screenshots/installed-running.png"; then
+installed_screenshot_stage="$STAGE/screenshots/installed-running.png"
+if ! capture_screen "$installed_screenshot_stage"; then
   record_check installed_screenshot failed 'could not capture the installed running screenshot' ''
   finish 'native_interaction_failed' 'The installed running screenshot could not be captured.' 1
 fi
-if ! confirm_screenshot "$EVIDENCE_DIR/screenshots/installed-running.png" 'the installed running screenshot'; then
+if ! confirm_screenshot "$installed_screenshot_stage" 'the installed running screenshot'; then
   record_check installed_screenshot failed 'operator did not confirm the installed screenshot contains only approved content' screenshots/installed-running.png
   finish 'screenshot_review_failed' 'The installed running screenshot was not approved for evidence.' 1
 fi
+/bin/mv "$installed_screenshot_stage" "$EVIDENCE_DIR/screenshots/installed-running.png"
 SCREENSHOT_INSTALLED_CONFIRMED=1
 kga_screenshot_confirmation_ok "$SCREENSHOT_INSTALLED_CONFIRMED" "$EVIDENCE_DIR/screenshots/installed-running.png" || finish 'screenshot_review_failed' 'Installed screenshot confirmation state is invalid.' 1
 if quit_app 30; then

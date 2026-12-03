@@ -55,20 +55,22 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ./scripts/test-macos-gatekeeper-acceptance.sh
 ```
 
-实际结果：**46/46 PASS**。
+实际结果：**51/51 PASS**。
 
 - 严格 `X.Y[.Z]` 版本解析拒绝 `14.hello`、`14..2`、`14.0.0.0.1` 等 malformed 值。
 - 机器绑定 attestation 要求 physical external、非开发、非 CI、非 VM 和自然浏览器/Finder provenance；CI、VM、错 serial、手工 quarantine 声明均 fail closed。
-- External-owner receipt 必须由 `wyz541` 发布、未编辑、24 小时内，并绑定 issue、attestation SHA-256、host fingerprint；错误作者、编辑、错 hash、stale receipt 均 fail closed。
+- External-owner receipt 是纯 JSON structured approval，必须由 `wyz541` 发布、未编辑、24 小时内，并严格只包含 controlled approval fields，绑定 issue、attestation SHA-256、host fingerprint、nonce 和 approval window；错误作者、编辑、错 hash/nonce、stale receipt、显式 deny、带额外 rationale 的 approval-shaped denial 以及引用 approval token 的拒绝文本均 fail closed。
+- 测试还先证明 release trust anchor baseline 通过，再证明临时篡改副本因预期 SHA-256/签名原因失败。
 - Natural quarantine 使用 4 位 hex flags、hex timestamp、受控 browser agent 和合法 UUID；拒绝 decimal timestamp、`sharingd`、runner token，ZIP app 只额外接受 `com.apple.archiveutility`。
 - `security find-identity` 命令失败、`lsappinfo`/process inventory 命令失败均 fail closed，不再把命令失败当成 0 个身份或 0 个残留。
 - `spctl` 期望显式绑定签名状态：ad-hoc 的 exit 3 才是 reject；exit 127/工具错误 fail closed，不冒充 policy reject。
-- syspolicy 必须是非空、带 timestamp 的 policy event；header-only 或 `log show` 失败不被当成 PASS。
+- syspolicy 必须包含实际 `syspolicyd` `logEvent`，同一 event 的 timestamp、PID、subsystem 和 bundle/artifact/executable message identity 同时成立；header-only、非 event 字段中的 bundle 或人工 note 不被当成 PASS。
 - 内置 Mach-O header parser 接受 thin arm64 execute，拒绝 x86_64 header；公开 `v0.2.0` 的真实 executable 也返回 `Mach-O 64-bit executable arm64` 并通过 parser。分析链不调用 `lipo`。
 - DMG mount correlation 把 app 绑定到 artifact 的精确挂载点；Finder provenance 由 immutable receipt 记录，错误挂载点 fail closed。
 - PID/path 只接受精确 app 路径，首次运行额外允许严格 macOS AppTranslocation；window JSON 必须绑定同一 PID 和 bundle，安装阶段只接受精确 `/Applications/Kshift.app` executable。
-- 截图需要非空文件和显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
-- 有效 Stable fixture 通过 manifest、policy、byte count 和 SHA-256 校验。
+- 截图/free text 先写 private staging，确认后才发布；模拟中断后只保留安全 `interrupted_or_failed` report。截图还需显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
+- Release trust anchor 固定 tag、manifest、policy、artifact digest/size；错误 anchor digest fail closed。
+- 有效 Stable fixture 先通过 manifest、policy、byte count 和 SHA-256 基线，再用临时副本证明篡改失败。
 - 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。
 - 缺少 `SHA256SUMS` 时 fail closed。
 - `--expected-tag` 不匹配时 fail closed。
@@ -88,7 +90,7 @@ sha=971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb
 size=7237080
 ```
 
-该检查只证明 release identity、policy、size 和 checksum 相互匹配，不是 Gatekeeper 真机结果。下载的临时资产已删除。
+该检查只证明 release identity、policy、size 和 checksum 相互匹配，不是 Gatekeeper 真机结果。随后使用同一下载内容验证 `release/gatekeeper-approved-release.json` trust anchor：tag、manifest、policy、artifact digest 和 size 全部匹配，anchor SHA-256 为 `a26c70e1201fb8c94c122bbab334188c20edb7d64eb7b6a805e78212fc5b9d1b`。下载的临时资产已删除。
 
 ## NOT RUN
 
