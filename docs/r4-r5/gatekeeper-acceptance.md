@@ -96,7 +96,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
   --evidence-dir "$HOME/Downloads/kshift-gatekeeper-preflight"
 ```
 
-开发机预期以 `blocked_by_preflight` 退出。当前开发机安装 Xcode、存在开发签名身份并保留 Kshift app，因此只能执行 mock/negative tests，不能执行 native acceptance。
+开发机预期以 `blocked_by_preflight` 退出。当前开发机安装 Xcode、存在开发签名身份并保留 Kshift app，因此只能执行 readiness tests，不能执行 native acceptance。
 
 ## Runner 行为
 
