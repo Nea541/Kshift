@@ -1,0 +1,95 @@
+docs: 148 Markdown files checked
+json: 10 JSON files parsed
+slugs: 145 unique slugs
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 3.051s
+
+OK
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.002s
+
+OK
+Spec-first governance: OK
+Active specs: 8
+Unique rule IDs: 487
+Unique rule texts: 487
+Historical ADRs: 10 superseded
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 0.957s
+
+OK
+Rust toolchain selectors follow QA-RUST-001
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/capability-catalog.schema.json -d capabilities/catalog.v1.json
+capabilities/catalog.v1.json valid
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.139s
+
+OK
+Capability catalog check passed: 51 capabilities, 29 RPCs.
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/ui-capability-map.schema.json -d capabilities/ui-map.v1.json
+capabilities/ui-map.v1.json valid
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/ui-exceptions.schema.json -d capabilities/ui-exceptions.v1.json
+capabilities/ui-exceptions.v1.json valid
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.139s
+
+OK
+UI capability boundary check passed: 2 platforms, 48 mappings, 15 exceptions.
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/platform-capabilities.schema.json -d capabilities/platform-capabilities.v1.json
+capabilities/platform-capabilities.v1.json valid
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/adapter-utilities.schema.json -d capabilities/adapter-utilities.v1.json
+capabilities/adapter-utilities.v1.json valid
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/reverse-coverage.schema.json -d capabilities/reverse-coverage.v1.json
+capabilities/reverse-coverage.v1.json valid
+test_adapter_utility_cannot_be_product_surface (__main__.PlatformCapabilityTests) ... ok
+test_debug_harness_cannot_be_product_surface (__main__.PlatformCapabilityTests) ... ok
+test_exception_review_window_over_180_days_fails (__main__.PlatformCapabilityTests) ... ok
+test_expired_exception_fails (__main__.PlatformCapabilityTests) ... ok
+test_future_capability_requires_target (__main__.PlatformCapabilityTests) ... ok
+test_missing_marker_fails (__main__.PlatformCapabilityTests) ... ok
+test_not_applicable_cannot_have_exception (__main__.PlatformCapabilityTests) ... ok
+test_platform_system_requires_exception (__main__.PlatformCapabilityTests) ... ok
+test_repository_manifest_is_valid (__main__.PlatformCapabilityTests) ... ok
+test_required_item_missing_fails (__main__.PlatformCapabilityTests) ... ok
+test_ui_exception_with_business_marker_fails (__main__.PlatformCapabilityTests) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.194s
+
+OK
+Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.255s
+
+OK
+Reverse coverage check passed: 51 capabilities, 29 RPCs, 15 command variants, 28 client methods, 43 FFI symbols, 20 utilities.
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.021s
+
+OK
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/release-manifest.schema.json -d schemas/examples/release-manifest.example.json
+schemas/examples/release-manifest.example.json valid
+npm notice run npx
+npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/release-fragment.schema.json -r schemas/release-manifest.schema.json -d schemas/examples/release-fragment.example.json
+schemas/examples/release-fragment.example.json valid
+mermaid: skipped; set MERMAID_EXTRACTOR to enable parsing
+R0 checks passed

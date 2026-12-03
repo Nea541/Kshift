@@ -1,0 +1,158 @@
+BEGIN
+{
+    "tasks": [
+        {
+            "id": "0236fc87-0651-4d86-ac98-9a94315e0f31",
+            "tags": [
+                "p0-e2e"
+            ],
+            "title": "Shared roadmap task",
+            "due_on": "2026-11-15",
+            "status": "todo",
+            "version": 1,
+            "priority": 4,
+            "starts_on": null,
+            "created_at": "2026-12-03T10:32:11.765151+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "deleted_at": null,
+            "deleted_by": null,
+            "planned_on": "2026-11-15",
+            "project_id": "11111111-2222-4333-8444-555555555555",
+            "updated_at": "2026-12-03T10:32:11.765151+08:00",
+            "updated_by": "11111111-1111-4111-8111-111111111111",
+            "completed_at": null,
+            "plan_position": 0,
+            "parent_task_id": null,
+            "estimate_minutes": 0,
+            "description_markdown": "Shared by both project members."
+        },
+        {
+            "id": "0879d4ad-1eaf-4115-aa6b-5bf85ac69529",
+            "tags": [
+                "p0-e2e"
+            ],
+            "title": "Alpha done task",
+            "due_on": "2026-11-15",
+            "status": "done",
+            "version": 1,
+            "priority": 2,
+            "starts_on": null,
+            "created_at": "2026-12-03T10:32:11.794644+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "deleted_at": null,
+            "deleted_by": null,
+            "planned_on": "2026-11-15",
+            "project_id": "11111111-2222-4333-8444-555555555555",
+            "updated_at": "2026-12-03T10:32:11.794644+08:00",
+            "updated_by": "11111111-1111-4111-8111-111111111111",
+            "completed_at": "2026-12-03T10:32:11.794644+08:00",
+            "plan_position": 0,
+            "parent_task_id": null,
+            "estimate_minutes": 0,
+            "description_markdown": "Completed work owned by the actor."
+        },
+        {
+            "id": "30a21bb0-3c26-4485-b2ab-5a67e70124f6",
+            "tags": [
+                "p0-e2e"
+            ],
+            "title": "Alpha review task",
+            "due_on": "2026-11-15",
+            "status": "blocked",
+            "version": 1,
+            "priority": 3,
+            "starts_on": null,
+            "created_at": "2026-12-03T10:32:11.783341+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "deleted_at": null,
+            "deleted_by": null,
+            "planned_on": "2026-11-15",
+            "project_id": "11111111-2222-4333-8444-555555555555",
+            "updated_at": "2026-12-03T10:32:11.783341+08:00",
+            "updated_by": "11111111-1111-4111-8111-111111111111",
+            "completed_at": null,
+            "plan_position": 0,
+            "parent_task_id": null,
+            "estimate_minutes": 0,
+            "description_markdown": "Blocked work owned by the second member."
+        },
+        {
+            "id": "af87c0fe-bf1e-4c87-9ba4-d29e8b947682",
+            "tags": [
+                "p0-e2e"
+            ],
+            "title": "Beta roadmap task",
+            "due_on": "2026-11-14",
+            "status": "todo",
+            "version": 1,
+            "priority": 3,
+            "starts_on": null,
+            "created_at": "2026-12-03T10:32:11.818209+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "deleted_at": null,
+            "deleted_by": null,
+            "planned_on": "2026-11-14",
+            "project_id": "44444444-5555-4666-8777-888888888888",
+            "updated_at": "2026-12-03T10:32:11.818209+08:00",
+            "updated_by": "11111111-1111-4111-8111-111111111111",
+            "completed_at": null,
+            "plan_position": 0,
+            "parent_task_id": null,
+            "estimate_minutes": 0,
+            "description_markdown": "Task isolated in the secondary project."
+        }
+    ],
+    "members": [
+        {
+            "role": "admin",
+            "user_id": "11111111-1111-4111-8111-111111111111",
+            "created_at": "2026-12-03T10:32:11.72687+08:00",
+            "project_id": "11111111-2222-4333-8444-555555555555",
+            "updated_at": "2026-12-03T10:32:11.72687+08:00"
+        },
+        {
+            "role": "editor",
+            "user_id": "22222222-2222-4222-8222-222222222222",
+            "created_at": "2026-12-03T10:32:11.747821+08:00",
+            "project_id": "11111111-2222-4333-8444-555555555555",
+            "updated_at": "2026-12-03T10:32:11.747821+08:00"
+        },
+        {
+            "role": "admin",
+            "user_id": "11111111-1111-4111-8111-111111111111",
+            "created_at": "2026-12-03T10:32:11.803766+08:00",
+            "project_id": "44444444-5555-4666-8777-888888888888",
+            "updated_at": "2026-12-03T10:32:11.803766+08:00"
+        },
+        {
+            "role": "editor",
+            "user_id": "22222222-2222-4222-8222-222222222222",
+            "created_at": "2026-12-03T10:32:11.81122+08:00",
+            "project_id": "44444444-5555-4666-8777-888888888888",
+            "updated_at": "2026-12-03T10:32:11.81122+08:00"
+        }
+    ],
+    "projects": [
+        {
+            "id": "11111111-2222-4333-8444-555555555555",
+            "name": "Alpha Project",
+            "time_zone": "Pacific/Kiritimati",
+            "created_at": "2026-12-03T10:32:11.72687+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "updated_at": "2026-12-03T10:32:11.794644+08:00",
+            "current_revision": 5,
+            "legacy_watch_floor": null
+        },
+        {
+            "id": "44444444-5555-4666-8777-888888888888",
+            "name": "Beta Project",
+            "time_zone": "America/Los_Angeles",
+            "created_at": "2026-12-03T10:32:11.803766+08:00",
+            "created_by": "11111111-1111-4111-8111-111111111111",
+            "updated_at": "2026-12-03T10:32:11.818209+08:00",
+            "current_revision": 3,
+            "legacy_watch_floor": null
+        }
+    ]
+}
+COMMIT

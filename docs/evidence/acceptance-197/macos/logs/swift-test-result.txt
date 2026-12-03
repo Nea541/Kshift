@@ -1,0 +1,7 @@
+Command: KSHIFT_FFI_PATH=<worktree>/.build/ffi/macos/libkshift_ffi.a swift test
+Result: exit 0
+	 Executed 125 tests, with 3 tests skipped and 0 failures (0 unexpected) in 0.894 (0.906) seconds
+	 Executed 125 tests, with 3 tests skipped and 0 failures (0 unexpected) in 0.894 (0.907) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-03 10:48:59.145.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.437 (0.438) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.437 (0.440) seconds

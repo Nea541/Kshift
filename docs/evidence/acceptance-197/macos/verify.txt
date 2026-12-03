@@ -1,0 +1,37 @@
+# Raw screenshot format verification (bytes are unmodified CUA screenshots).
+screenshots/board-filter-blocked.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/board-filter-open.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/board.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/calendar-day-details.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/calendar.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/editor.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/schedule-next.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/schedule-today.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/schedule.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/table-filter-blocked.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/table-search-review.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600
+screenshots/table.jpg: JPEG image data, JFIF standard 1.01, aspect ratio, density 72x72, segment length 16, Exif Standard: [TIFF image data, big-endian, direntries=1], baseline, precision 8, 2560x1600, components 3
+  pixelWidth: 2560
+  pixelHeight: 1600

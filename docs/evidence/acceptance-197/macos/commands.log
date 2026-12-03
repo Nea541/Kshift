@@ -1,0 +1,19 @@
+# 2026-12-03 #197 macOS acceptance commands (secrets omitted)
+git rev-parse HEAD
+# e62cea5d835244470107259a7d93a09cb0c75168
+make mac-build
+# BUILD SUCCEEDED
+initdb -D <isolated-pgdata> -A trust -U postgres --no-locale --encoding=UTF8
+pg_ctl -D <isolated-pgdata> -o "-h 127.0.0.1 -p <isolated-port>" start
+target/debug/kshift-server migrate
+target/debug/kshift-server bootstrap-user  # Mia Chen, admin
+target/debug/kshift-server bootstrap-user  # Noah Li — Long-name readability control, editor
+target/debug/examples/live_ui_fixture --summary-file fixture/summary.json
+open -F -n -W --env KSHIFT_INITIAL_VIEW_MODE=people_schedule <unique-bundle>
+# AX window resized to 1280x800; CUA/AX actions: schedule next, today; Board/Calendar/Table navigation;
+# Board and Table Blocked filters; Table search "review"; open Alpha review task editor; close without save.
+pg_dump --data-only --inserts --no-owner --no-privileges <isolated-db>  # before/after
+# psql BEGIN READ ONLY transcripts retained as database/*.transcript.txt; pure JSON extracted to database/*.json
+psql <isolated-db>  # BEGIN READ ONLY JSON projection before/after
+# Comparative source: docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/
+# make check-build-governance: FAIL on three pre-existing xcodebuild invocations without -derivedDataPath; full output in logs/build-governance.log

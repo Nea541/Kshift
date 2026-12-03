@@ -1,0 +1,64 @@
+{
+  "ax_windows": [
+    {
+      "position": {
+        "x": 80,
+        "y": 80
+      },
+      "size": {
+        "height": 800,
+        "width": 1280
+      },
+      "title": "Kshift #197 Acceptance"
+    }
+  ],
+  "bundle_identifier": "com.wyz541.kshift.issue197.macos.acceptance",
+  "bundle_url": "<scratch>/K197MacAcceptance.app",
+  "cg_windows": [
+    {
+      "kCGWindowAlpha": 1,
+      "kCGWindowBounds": {
+        "Height": 606,
+        "Width": 586,
+        "X": 638,
+        "Y": 115
+      },
+      "kCGWindowIsOnscreen": true,
+      "kCGWindowLayer": 0,
+      "kCGWindowMemoryUsage": 2432,
+      "kCGWindowName": "",
+      "kCGWindowNumber": 6938,
+      "kCGWindowOwnerName": "Kshift #197 Acceptance",
+      "kCGWindowOwnerPID": "<ephemeral-pid>",
+      "kCGWindowSharingState": 1,
+      "kCGWindowStoreType": 1
+    },
+    {
+      "kCGWindowAlpha": 1,
+      "kCGWindowBounds": {
+        "Height": 800,
+        "Width": 1280,
+        "X": 80,
+        "Y": 80
+      },
+      "kCGWindowIsOnscreen": true,
+      "kCGWindowLayer": 0,
+      "kCGWindowMemoryUsage": 2432,
+      "kCGWindowName": "Kshift #197 Acceptance",
+      "kCGWindowNumber": 6910,
+      "kCGWindowOwnerName": "Kshift #197 Acceptance",
+      "kCGWindowOwnerPID": "<ephemeral-pid>",
+      "kCGWindowSharingState": 1,
+      "kCGWindowStoreType": 1
+    }
+  ],
+  "executable_url": "<scratch>/K197MacAcceptance.app/Contents/MacOS/Kshift-macOS",
+  "pid": "<ephemeral-pid>",
+  "screen": {
+    "backing_scale_factor": 2,
+    "frame": {
+      "height": 1048,
+      "width": 1863
+    }
+  }
+}

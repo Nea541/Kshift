@@ -1,0 +1,94 @@
+Window: "Kshift #197 Acceptance", App: Kshift #197 Acceptance.
+0 standard window Kshift #197 Acceptance, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+	1 container
+		2 container project-tabs
+			3 scroll area
+				4 button Description: Alpha Project，已加载, Value: 已激活, ID: project-tab-11111111-2222-4333-8444-555555555555
+				5 button Description: 关闭 Alpha Project Tab, ID: xmark
+			6 button Description: 新建项目 Tab, ID: new-project-tab
+		7 split group SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+			8 container
+				9 button Description: 切换项目，当前 Alpha Project, ID: project-switcher
+				10 scroll area
+					11 list Sidebar
+						12 row (selectable) 规划视图
+						13 row (selected) Description: Selected, Value: 人员排期
+						14 row (selectable) 工作列表
+						15 row (selectable) 看板
+						16 row (selectable) 日历
+						17 row (selectable) 表格
+						18 row (selectable) 团队
+						19 row (selectable) Mia Chen, 当前用户 · 管理员
+						20 row (selectable) Noah Li — Long-name readability control, 编辑者
+						21 row (selectable)
+						22 row (selectable) Description: 今日任务完成进度, Value: 当前快照
+Revision
+5
+今日完成
+0/0
+							23 progress indicator Description: 今日任务完成进度, Value: 0, Details: 0 项已完成，共 0 项
+				24 text Mia Chen
+				25 button Description: 设置, ID: settings-button
+			26 splitter (disabled, settable, float) 260
+			27 container
+				28 text Alpha Project Sunday, November 22
+				29 container Description: 人员排期，2 人，Nov 22, 2026 – Nov 28, ID: people-schedule-view
+					30 scroll area
+						31 button Description: 上一周期, ID: schedule-previous
+						32 button Description: 今天, ID: schedule-today
+						33 button Description: 下一周期, ID: schedule-next
+						34 date time area (settable, date) Description: 选择日期, 选择日期, Value: 2026/11/21, ID: schedule-date-picker
+							35 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+								36 increment arrow button
+								37 decrement arrow button
+						38 text 3 项任务，2 人
+						39 周期, ID: schedule-period
+							40 radio button Description: 周, Value: 1
+							41 radio button Description: 月, Value: 0
+						42 pop up button 密度, Description: 显示密度, Value: 紧凑, ID: schedule-density
+						43 menu button 排序, ID: sort-menu
+						44 button Description: 筛选任务, ID: filter-button
+						45 button Description: 排期布局设置, ID: schedule-settings
+					46 scroll area
+						47 text 人员 2
+						48 unknown Description: Mia Chen，管理员，0 项任务，0 项进行中，0 项 P0, Details: 已展开, ID: schedule-person-11111111-1111-4111-8111-111111111111
+						49 unknown Description: Noah Li — Long-name readability control，编辑者，0 项任务，0 项进行中，0 项 P0, Details: 已展开, ID: schedule-person-22222222-2222-4222-8222-222222222222
+						50 scroll area
+							51 unknown Sunday, November 22，已选择
+							52 unknown Monday, November 23
+							53 unknown Tuesday, November 24
+							54 unknown Wednesday, November 25
+							55 unknown Thursday, November 26
+							56 unknown Friday, November 27
+							57 unknown Saturday, November 28
+							58 container Description: Mia Chen 的时间轴, ID: schedule-row-11111111-1111-4111-8111-111111111111
+							59 container Description: Noah Li — Long-name readability control 的时间轴, ID: schedule-row-22222222-2222-4222-8222-222222222222
+	60 toolbar
+		61 button Description: Hide Sidebar, Secondary Actions: Increment, Decrement, Delete, Cancel
+		62 规划视图
+			63 radio button Description: Three People In Sequence, Filled, Value: 1, ID: person.3.sequence.fill
+			64 radio button Description: Bulleted List In A Rectangle, Value: 0, ID: list.bullet.rectangle
+			65 radio button Description: Group Of Three Rectangles, Value: 0, ID: rectangle.3.group
+			66 radio button Description: Calendar, Value: 0, ID: calendar
+			67 radio button Description: Table, Value: 0, ID: tablecells
+		68 button Description: 筛选, Help: 筛选任务, ID: line.3.horizontal.decrease.circle, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		69 button Description: 刷新, Help: 刷新共享快照, ID: arrow.clockwise, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		70 button Description: 审计, Help: 查看项目审计, ID: project-audit, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		71 button Description: 新建任务, ID: toolbar-add-task, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		72 search text field (settable) 搜索任务
+			73 button Search
+	74 close button
+	75 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	76 minimize button
+	77 text Kshift #197 Acceptance
+78 menu bar
+	79 K197MacAcceptance
+	80 File
+	81 Edit
+	82 View
+	83 规划
+	84 原文
+	85 Window
+	86 Help
+
+The focused UI element is 72 search text field (settable) 搜索任务

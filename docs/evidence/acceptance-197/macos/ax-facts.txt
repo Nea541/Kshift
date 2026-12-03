@@ -1,0 +1,79 @@
+## Schedule baseline
+				27 text Alpha Project Sunday, November 15
+				28 container Description: 人员排期，2 人，Nov 15, 2026 – Nov 21, ID: people-schedule-view
+								58 button Description: Shared roadmap task，P1，待处理，2026-11-15, Help: 编辑任务, ID: schedule-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+								59 menu button Shared roadmap task，P1，状态 待处理。更改状态, ID: schedule-status-0236fc87-0651-4d86-ac98-9a94315e0f31
+								60 button Description: Alpha done task，P3，已完成，2026-11-15, Help: 编辑任务, ID: schedule-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+								61 menu button Alpha done task，P3，状态 已完成。更改状态, ID: schedule-status-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+								63 button Description: Shared roadmap task，P1，待处理，2026-11-15, Help: 编辑任务, ID: schedule-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+								64 menu button Shared roadmap task，P1，状态 待处理。更改状态, ID: schedule-status-0236fc87-0651-4d86-ac98-9a94315e0f31
+								65 button Description: Alpha review task，P2，受阻，2026-11-15, Help: 编辑任务, ID: schedule-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+								66 menu button Alpha review task，P2，状态 受阻。更改状态, ID: schedule-status-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+## Schedule next
+				28 text Alpha Project Sunday, November 22
+## Schedule today
+				27 text Alpha Project Sunday, November 15
+								58 button Description: Shared roadmap task，P1，待处理，2026-11-15, Help: 编辑任务, ID: schedule-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+								60 button Description: Alpha done task，P3，已完成，2026-11-15, Help: 编辑任务, ID: schedule-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+								63 button Description: Shared roadmap task，P1，待处理，2026-11-15, Help: 编辑任务, ID: schedule-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+								65 button Description: Alpha review task，P2，受阻，2026-11-15, Help: 编辑任务, ID: schedule-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+## Board baseline
+				41 scroll area board-view
+						43 container Mia Chen，2 项任务
+									47 container Description: Shared roadmap task，待处理，高优先级, Details: 负责人 Mia Chen、Noah Li — Long-name readability control，版本 1，有备注, ID: task-0236fc87-0651-4d86-ac98-9a94315e0f31
+									51 container Description: Alpha done task，已完成，低优先级, Details: 负责人 Mia Chen，版本 1，有备注, ID: task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+							55 button 为Mia Chen添加任务
+						56 container Noah Li — Long-name readability control，2 项任务
+									60 container Description: Shared roadmap task，待处理，高优先级, Details: 负责人 Mia Chen、Noah Li — Long-name readability control，版本 1，有备注, ID: task-0236fc87-0651-4d86-ac98-9a94315e0f31
+									64 container Description: Alpha review task，受阻，中优先级, Details: 负责人 Noah Li — Long-name readability control，版本 1，有备注, ID: task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+							68 button 为Noah Li — Long-name readability control添加任务
+						69 container 未分配，0 项任务
+							76 button 为未分配添加任务
+## Board blocked filter
+							42 heading Description: 筛选与排序, ID: filter-popover
+							43 button Description: 重置, ID: filter-popover
+							44 text Value: 已启用 1 个条件, ID: filter-popover
+							45 scroll area filter-popover
+							72 text Value: 1 项匹配, ID: filter-popover
+							73 button Description: 完成, ID: filter-popover
+						78 container Mia Chen，0 项任务
+						85 container Noah Li — Long-name readability control，1 项任务
+									89 container Description: Alpha review task，受阻，中优先级, Details: 负责人 Noah Li — Long-name readability control，版本 1，有备注, ID: task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+						94 container 未分配，0 项任务
+## Calendar
+				41 scroll area ID: calendar-view, Secondary Actions: Scroll Up, Scroll Down
+						60 button Description: Nov 15, 2026，3 项任务，今天, Value: 已选择, ID: calendar-day-2026-11-15
+					78 button Description: Shared roadmap task, 高优先级, 待处理, ID: calendar-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+					79 button Description: Alpha review task, 中优先级, 受阻, ID: calendar-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+					80 button (selected) Description: Alpha done task, 低优先级, 已完成, ID: calendar-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+## Calendar detail after scroll
+					69 text November 15 3 项任务
+					71 button Description: Shared roadmap task, 高优先级, 待处理, ID: calendar-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+					72 button Description: Alpha review task, 中优先级, 受阻, ID: calendar-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+					73 button (selected) Description: Alpha done task, 低优先级, 已完成, ID: calendar-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+## Table
+				41 scroll area ID: table-view, Secondary Actions: Scroll Left, Scroll Right
+						43 container table-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+							45 button Description: Shared roadmap task, Shared by both project members., Help: 编辑任务, ID: table-edit-task-0236fc87-0651-4d86-ac98-9a94315e0f31
+						48 container table-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+							50 button Description: Alpha review task, Blocked work owned by the second member., Help: 编辑任务, ID: table-edit-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+						53 container table-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+							55 button Description: Alpha done task, Completed work owned by the actor., Help: 编辑任务, ID: table-edit-task-0879d4ad-1eaf-4115-aa6b-5bf85ac69529
+## Table search
+						44 container table-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+							46 button Description: Alpha review task, Blocked work owned by the second member., Help: 编辑任务, ID: table-edit-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+		69 search text field (settable) Value: review, Placeholder: 搜索任务
+The focused UI element is 69 search text field (settable) Value: review, Placeholder: 搜索任务
+## Table blocked filter
+						44 container table-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+							46 button Description: Alpha review task, Blocked work owned by the second member., Help: 编辑任务, ID: table-edit-task-30a21bb0-3c26-4485-b2ab-5a67e70124f6
+## Editor
+							52 container task-editor-popover
+									57 text field (settable) Description: 任务标题, Value: Alpha review task, ID: task-title
+									59 menu button 任务状态, Value: 受阻, ID: task-status
+									60 menu button 任务优先级, Value: 中, ID: task-priority
+									61 menu button 任务负责人, Value: Noah Li — Long-name readability control, ID: task-assignee
+									63 date time area Description: 开始日期, 未设置；选择器显示 November 15, 2026, Value: 未设置；选择器显示 November 15, 2026, ID: task-start-date, Secondary Actions: Increment, Decrement
+									67 date time area Description: 截止日期, November 15, 2026, Value: November 15, 2026, ID: task-due-date, Secondary Actions: Increment, Decrement
+									79 text field (settable) Description: 添加任务标签, Placeholder: 添加标签, ID: task-tag-input
+								81 button Description: 保存, ID: save-task

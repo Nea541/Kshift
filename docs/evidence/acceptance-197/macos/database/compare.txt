@@ -1,0 +1,2 @@
+normalized_sql_dump_byte_identical=true
+json_snapshot_byte_identical=true
