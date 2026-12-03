@@ -132,7 +132,6 @@ class EnvironmentFileTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 2)
             self.assertIn("ACL", result.stderr)
-
     def test_rejects_group_or_other_writable_parent_directory(self) -> None:
         with tempfile.TemporaryDirectory(prefix="kshift-env-parent.") as temporary:
             root = Path(temporary)
@@ -206,6 +205,45 @@ class EnvironmentFileTests(unittest.TestCase):
                         any(
                             line.lstrip().split(maxsplit=1)[0].rstrip(':').isdigit()
                             for line in metadata.stdout.splitlines()[1:]
+                            if line.strip()
+                        )
+                    )
+                directory_acl = subprocess.run(
+                    ["chmod", "+a", "everyone allow list", str(root)],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                if directory_acl.returncode == 0:
+                    cleaned_directory = subprocess.run(
+                        [
+                            sys.executable,
+                            str(LOG_HELPER),
+                            "prepare",
+                            "--directory",
+                            str(root),
+                            "--owner",
+                            user,
+                            "--group",
+                            group,
+                        ],
+                        cwd=ROOT,
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(cleaned_directory.returncode, 0, cleaned_directory.stderr)
+                    directory_metadata = subprocess.run(
+                        ["/bin/ls", "-lde", str(root)],
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(directory_metadata.returncode, 0, directory_metadata.stderr)
+                    self.assertFalse(
+                        any(
+                            line.lstrip().split(maxsplit=1)[0].rstrip(':').isdigit()
+                            for line in directory_metadata.stdout.splitlines()[1:]
                             if line.strip()
                         )
                     )

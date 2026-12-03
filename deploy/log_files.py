@@ -58,6 +58,12 @@ def prepare_logs(
             raise LogPreparationError("log directory must not be group/other writable")
         if require_root_owner and metadata.st_uid != 0:
             raise LogPreparationError("log directory must be root-owned")
+        try:
+            clear_acl_fd(directory_fd)
+        except AclError as error:
+            raise LogPreparationError("cannot remove ACL from log directory") from error
+        if has_acl_fd(directory_fd):
+            raise LogPreparationError("log directory still has an ACL")
         for name in LOG_NAMES:
             try:
                 descriptor = os.open(

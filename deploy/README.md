@@ -16,7 +16,7 @@
 
 认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。
 
-日志目录由 root 持有、专用服务组可遍历，文件由服务用户持有并固定为 `0640`；安装器用目录 fd、`O_NOFOLLOW`、`fstat`、`fchmod`、`fchown` 创建日志，并通过 `acl_set_fd` 清除已有 ACL 后再验证，服务用户不能通过替换路径制造 symlink race。
+日志目录由 root 持有、专用服务组可遍历，文件由服务用户持有并固定为 `0640`；安装器用目录 fd、`O_NOFOLLOW`、`fstat`、`fchmod`、`fchown` 创建日志，并通过 `acl_set_fd` 清除目录和已有文件 ACL 后再验证，服务用户不能通过替换路径制造 symlink race。
 
 ## 安装前检查
 
