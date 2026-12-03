@@ -31,7 +31,7 @@ description: Indexes automated Windows planner checks and partial interactive ac
 
 ## #196 evidence acceptance
 
-**Recommendation: PASS the #196 evidence checklist only.** The interactive VM and source-linked captures satisfy `UI-WIN-005`; this is not a #197 feature or Windows Stable sign-off. The issue requires a recorded verdict for each review item, including unrun checks; it does not require that every future release check be marked PASS. No native blocking issue for #196 remained open at this review. The evidence branch is based on main `538417baa70fe4c1316883a75e7bd27d2c124d1c` after #279. That commit is the **archive base**, not the source of any EXE or live screenshot below.
+**Recommendation: PASS the #196 evidence checklist only.** The interactive VM and source-linked captures satisfy `UI-WIN-005`; this is not a #197 feature or Windows Stable sign-off. The issue requires a recorded verdict for each review item, including unrun checks; it does not require that every future release check be marked PASS. No native blocking issue for #196 remained open at this review. The evidence branch is based on main `43b40271ceafd4781267a93f738dd0ff33ed8282` (#282, macOS date accessibility), which includes #279 at `538417baa70fe4c1316883a75e7bd27d2c124d1c`. The newer commit is the **archive base**, not the source of any Windows EXE or live screenshot below. The rebase does not add a new runtime observation.
 
 | #196 checklist | Result |
 | --- | --- |
