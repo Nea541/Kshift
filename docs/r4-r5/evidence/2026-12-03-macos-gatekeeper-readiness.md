@@ -28,14 +28,17 @@ Issue: [#184](https://github.com/wyz541/Kshift/issues/184)
 scripts/run-macos-gatekeeper-acceptance.sh \
   --preflight-only \
   --policy release/policy.json \
+  --host-attestation <machine-bound-attestation.json> \
   --evidence-dir <temporary-absent-directory>
 ```
 
-实际结果：exit `3`，`status=blocked_by_preflight`，`acceptance_result=not_decided`，没有执行产品动作。
+实际结果：exit `3`，`status=blocked_by_preflight`，`acceptance_result=not_decided`，没有执行产品动作。Attestation 是机器绑定测试 fixture；它通过自身格式/硬件检查，但开发工具、签名身份和 Kshift 残留仍独立导致阻断，不能把 fixture 当作外部主机验收。
 
 | 检查 | 结果 | 实际观察 |
 | --- | --- | --- |
-| Darwin / arm64 / 非 root / GUI user | PASS | MacBook Pro M1 Max，macOS 27.0.1，arm64，活动 console user |
+| 硬件身份 / hardware profile | PASS | MacBook Pro M1 Max，macOS 27.0.1，arm64；UUID/serial/model 只保存为 fingerprint |
+| 非 CI / 非 VM / external-host attestation | PASS | 无已知 CI env；`kern.hv_vmm_present=0`；测试 attestation 与本机硬件绑定 |
+| Darwin / arm64 / 非 root / GUI user | PASS | 活动 console user，无需 sudo |
 | Gatekeeper | PASS | `spctl --status` 为 `assessments enabled` |
 | 无开发工具 | FAIL | 存在 `/Applications/Xcode.app/Contents/Developer` |
 | 无开发签名身份 | FAIL | `security find-identity -v -p codesigning` 返回 2 个有效身份 |
@@ -51,10 +54,16 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ./scripts/test-macos-gatekeeper-acceptance.sh
 ```
 
-实际结果：**8/8 PASS**。
+实际结果：**37/37 PASS**。
 
-- macOS 版本比较正确执行 manifest 的 minimum OS 门禁。
-- 临时 app staging copy 正确携带显式 quarantine marker。
+- 严格 `X.Y[.Z]` 版本解析拒绝 `14.hello`、`14..2`、`14.0.0.0.1` 等 malformed 值。
+- 机器绑定 attestation 要求 physical external、非开发、非 CI、非 VM、`@wyz541` approval 和自然浏览器/Finder provenance；CI、VM、错 serial、手工 quarantine 声明均 fail closed。
+- `security find-identity` 命令失败、`lsappinfo`/process inventory 命令失败均 fail closed，不再把命令失败当成 0 个身份或 0 个残留。
+- `spctl` 期望显式绑定签名状态：ad-hoc 必须 reject；结果不符 fail closed。
+- syspolicy 必须是非空、带 timestamp 的 policy event；header-only 或 `log show` 失败不被当成 PASS。
+- 内置 Mach-O header parser 接受 thin arm64 execute，拒绝 x86_64 header；公开 `v0.2.0` 的真实 executable 也返回 `Mach-O 64-bit executable arm64` 并通过 parser。分析链不调用 `lipo`。
+- DMG mount correlation 把 app 绑定到 artifact 的精确挂载点；错误挂载点 fail closed。
+- 截图需要非空文件和显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
 - 有效 Stable fixture 通过 manifest、policy、byte count 和 SHA-256 校验。
 - 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。
 - 缺少 `SHA256SUMS` 时 fail closed。
@@ -82,7 +91,8 @@ size=7237080
 - 首次打开和 Gatekeeper / 系统安全提示截图。
 - 系统提示原文、`spctl --assess` 和 `syspolicy` 日志的人工关联。
 - `/Applications/Kshift.app` 安装、启动、退出和卸载。
-- 真实截屏、进程和窗口信息。
+- 真实截屏、PID/路径、进程、窗口和非空可关联 `syspolicy` event。
+- 真实自然 DMG mount / ZIP extraction quarantine provenance。
 - 真实 app copy 的 `codesign` 篡改拒绝。
 
 因此 #184 状态仍为 **OPEN / Blocked**，不能把本页的 readiness 结果写成 Gatekeeper PASS。

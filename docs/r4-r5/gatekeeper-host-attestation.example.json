@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "issue": 184,
+  "environment_kind": "physical_external",
+  "development_host": false,
+  "ci": false,
+  "virtual_machine": false,
+  "screen_clean": true,
+  "no_sensitive_content": true,
+  "artifact_download_method": "browser",
+  "artifact_open_method": "finder",
+  "manual_quarantine_modification": false,
+  "host_uuid": "REPLACE_WITH_IOPlatformUUID",
+  "hardware_serial": "REPLACE_WITH_IOPlatformSerialNumber",
+  "machine_model": "REPLACE_WITH_hw.model",
+  "attested_by": "@external-host-operator",
+  "approved_by": "@wyz541",
+  "attested_at": "2026-12-03T00:00:00Z",
+  "notes": "I attest this is a physical external non-development Mac, the artifact was downloaded in a browser and opened through Finder, and unrelated sensitive screen content is closed."
+}

@@ -3,6 +3,15 @@
 # Pure validation helpers for the macOS Gatekeeper acceptance runner.
 # This file intentionally uses only tools shipped with macOS.
 
+kga_canonical_path() {
+  local path="$1"
+  [[ -e "$path" ]] || return 1
+  local directory base
+  directory="$(cd "$(/usr/bin/dirname "$path")" && pwd -P)" || return 1
+  base="$(/usr/bin/basename "$path")"
+  printf '%s/%s\n' "$directory" "$base"
+}
+
 kga_sha256() {
   /usr/bin/shasum -a 256 "$1" | /usr/bin/awk '{ print tolower($1) }'
 }
@@ -32,26 +41,18 @@ kga_plist_integer() {
   /usr/bin/plutil -extract "$key" raw -o - "$file" 2>/dev/null
 }
 
-kga_stage_app_with_quarantine() {
-  local source_app="$1"
-  local destination_root="$2"
-  local quarantine_value="$3"
-  local destination_app="$destination_root/${source_app:t}"
-  /bin/mkdir -p "$destination_root" || return 1
-  /usr/bin/ditto "$source_app" "$destination_app" || return 1
-  /usr/bin/xattr -w com.apple.quarantine "$quarantine_value" "$destination_app" || return 1
-  [[ -n "$(/usr/bin/xattr -p com.apple.quarantine "$destination_app" 2>/dev/null || true)" ]] || return 1
-  printf '%s\n' "$destination_app"
-}
-
 kga_version_ge() {
   local current="$1"
   local minimum="$2"
+  [[ "$current" =~ '^[0-9]+\.[0-9]+(\.[0-9]+)?$' ]] || return 1
+  [[ "$minimum" =~ '^[0-9]+\.[0-9]+(\.[0-9]+)?$' ]] || return 1
   local -a current_parts minimum_parts
   current_parts=("${(@s:.:)current}")
   minimum_parts=("${(@s:.:)minimum}")
+  (( ${#current_parts[@]} >= 2 && ${#current_parts[@]} <= 3 )) || return 1
+  (( ${#minimum_parts[@]} >= 2 && ${#minimum_parts[@]} <= 3 )) || return 1
   integer i value_current value_minimum
-  for (( i = 1; i <= 4; i++ )); do
+  for (( i = 1; i <= 3; i++ )); do
     value_current="${current_parts[i]:-0}"
     value_minimum="${minimum_parts[i]:-0}"
     [[ "$value_current" == <-> && "$value_minimum" == <-> ]] || return 1
@@ -62,6 +63,19 @@ kga_version_ge() {
       return 1
     fi
   done
+  return 0
+}
+
+kga_is_thin_arm64_macho() {
+  local executable="$1"
+  [[ -f "$executable" ]] || return 1
+  local size hex
+  size="$(/usr/bin/stat -f '%z' "$executable" 2>/dev/null || true)"
+  [[ "$size" == <-> ]] && (( size >= 32 )) || return 1
+  hex="$(/usr/bin/od -An -v -tx1 -N 32 "$executable" 2>/dev/null | /usr/bin/tr -d '[:space:]')"
+  [[ "${hex[1,8]}" == 'cffaedfe' ]] || return 1
+  [[ "${hex[9,16]}" == '0c000001' ]] || return 1
+  [[ "${hex[25,32]}" == '02000000' ]] || return 1
   return 0
 }
 
@@ -206,4 +220,238 @@ kga_validate_release() {
   [[ "$KGA_ACTUAL_SIZE_BYTES" == "$KGA_ASSET_SIZE_BYTES" ]] || { KGA_ERROR="artifact size mismatch: actual=$KGA_ACTUAL_SIZE_BYTES expected=$KGA_ASSET_SIZE_BYTES"; return 1; }
 
   return 0
+}
+
+
+kga_natural_quarantine_ok() {
+  local marker="$1"
+  [[ "$marker" =~ '^[0-9A-Fa-f]+;[0-9]+;[^;]+;[^;]+$' ]] || return 1
+  [[ "$marker" != *KshiftGatekeeperAcceptance* ]] || return 1
+  return 0
+}
+
+kga_identity_inventory_ok() {
+  local inventory_rc="$1"
+  local inventory_file="$2"
+  KGA_INVENTORY_ERROR=''
+  if (( inventory_rc != 0 )); then
+    KGA_INVENTORY_ERROR="security inventory command failed with exit $inventory_rc"
+    return 1
+  fi
+  local count
+  count="$(/usr/bin/grep -Ec '[0-9A-Fa-f]{40}' "$inventory_file" 2>/dev/null || true)"
+  if [[ "$count" != '0' ]]; then
+    KGA_INVENTORY_ERROR="$count valid code-signing identities detected"
+    return 1
+  fi
+  return 0
+}
+
+kga_empty_inventory_ok() {
+  local inventory_rc="$1"
+  local inventory_file="$2"
+  KGA_INVENTORY_ERROR=''
+  if (( inventory_rc != 0 )); then
+    KGA_INVENTORY_ERROR="inventory command failed with exit $inventory_rc"
+    return 1
+  fi
+  if [[ -s "$inventory_file" ]]; then
+    KGA_INVENTORY_ERROR='inventory is not empty'
+    return 1
+  fi
+  return 0
+}
+
+kga_validate_host_attestation() {
+  local attestation="$1"
+  local expected_uuid="$2"
+  local expected_serial="$3"
+  local expected_model="$4"
+  local ci_present="$5"
+  local vmm_present="$6"
+
+  KGA_ATTESTATION_ERROR=''
+  KGA_ATTESTATION_FINGERPRINT=''
+  if [[ ! -f "$attestation" ]]; then
+    KGA_ATTESTATION_ERROR="host attestation is not a regular readable file: $attestation"
+    return 1
+  fi
+  if ! /usr/bin/plutil -convert json -o /dev/null "$attestation" >/dev/null 2>&1; then
+    KGA_ATTESTATION_ERROR='host attestation is not valid JSON/plist'
+    return 1
+  fi
+
+  local schema issue kind development ci vm screen_clean sensitive download_method open_method quarantine_modified
+  local uuid serial model attested_by approved_by attested_at
+  schema="$(kga_plist_integer "$attestation" schema_version || true)"
+  issue="$(kga_plist_integer "$attestation" issue || true)"
+  kind="$(kga_plist_string "$attestation" environment_kind || true)"
+  development="$(kga_plist_string "$attestation" development_host || true)"
+  ci="$(kga_plist_string "$attestation" ci || true)"
+  vm="$(kga_plist_string "$attestation" virtual_machine || true)"
+  screen_clean="$(kga_plist_string "$attestation" screen_clean || true)"
+  sensitive="$(kga_plist_string "$attestation" no_sensitive_content || true)"
+  download_method="$(kga_plist_string "$attestation" artifact_download_method || true)"
+  open_method="$(kga_plist_string "$attestation" artifact_open_method || true)"
+  quarantine_modified="$(kga_plist_string "$attestation" manual_quarantine_modification || true)"
+  uuid="$(kga_plist_string "$attestation" host_uuid || true)"
+  serial="$(kga_plist_string "$attestation" hardware_serial || true)"
+  model="$(kga_plist_string "$attestation" machine_model || true)"
+  attested_by="$(kga_plist_string "$attestation" attested_by || true)"
+  approved_by="$(kga_plist_string "$attestation" approved_by || true)"
+  attested_at="$(kga_plist_string "$attestation" attested_at || true)"
+
+  [[ "$schema" == '1' ]] || { KGA_ATTESTATION_ERROR='attestation schema_version must be 1'; return 1; }
+  [[ "$issue" == '184' ]] || { KGA_ATTESTATION_ERROR='attestation issue must be 184'; return 1; }
+  [[ "$kind" == 'physical_external' ]] || { KGA_ATTESTATION_ERROR='environment_kind must be physical_external'; return 1; }
+  [[ "$development" == 'false' ]] || { KGA_ATTESTATION_ERROR='development_host must be false'; return 1; }
+  [[ "$ci" == 'false' ]] || { KGA_ATTESTATION_ERROR='ci must be false'; return 1; }
+  [[ "$vm" == 'false' ]] || { KGA_ATTESTATION_ERROR='virtual_machine must be false'; return 1; }
+  [[ "$screen_clean" == 'true' ]] || { KGA_ATTESTATION_ERROR='screen_clean must be true before screenshots are captured'; return 1; }
+  [[ "$sensitive" == 'true' ]] || { KGA_ATTESTATION_ERROR='no_sensitive_content must be true before screenshots are captured'; return 1; }
+  [[ "$download_method" == 'browser' ]] || { KGA_ATTESTATION_ERROR='artifact_download_method must be browser'; return 1; }
+  [[ "$open_method" == 'finder' ]] || { KGA_ATTESTATION_ERROR='artifact_open_method must be finder'; return 1; }
+  [[ "$quarantine_modified" == 'false' ]] || { KGA_ATTESTATION_ERROR='manual_quarantine_modification must be false'; return 1; }
+  [[ "$ci_present" == '0' ]] || { KGA_ATTESTATION_ERROR='CI environment variables are present'; return 1; }
+  [[ "$vmm_present" == '0' ]] || { KGA_ATTESTATION_ERROR="kern.hv_vmm_present must be 0: ${vmm_present:-unknown}"; return 1; }
+  [[ -n "$uuid" && "$uuid" == "$expected_uuid" ]] || { KGA_ATTESTATION_ERROR='attestation host_uuid does not match this Mac'; return 1; }
+  [[ -n "$serial" && "$serial" == "$expected_serial" ]] || { KGA_ATTESTATION_ERROR='attestation hardware_serial does not match this Mac'; return 1; }
+  [[ -n "$model" && "$model" == "$expected_model" ]] || { KGA_ATTESTATION_ERROR='attestation machine_model does not match this Mac'; return 1; }
+  [[ -n "$attested_by" ]] || { KGA_ATTESTATION_ERROR='attested_by is required'; return 1; }
+  [[ "$approved_by" == '@wyz541' ]] || { KGA_ATTESTATION_ERROR='approved_by must be @wyz541'; return 1; }
+  [[ "$attested_at" =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' ]] || { KGA_ATTESTATION_ERROR='attested_at must be UTC ISO-8601'; return 1; }
+
+  KGA_ATTESTATION_FINGERPRINT="$(printf '%s\n%s\n%s\n' "$uuid" "$serial" "$model" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
+  return 0
+}
+
+kga_process_command_matches() {
+  local expected_path="$1"
+  local process_output="$2"
+  [[ "$process_output" == "$expected_path" || "$process_output" == "$expected_path "* ]]
+}
+
+kga_expected_spctl_result() {
+  case "$1" in
+    ad-hoc) printf 'reject\n' ;;
+    signed|notarized) printf 'allow\n' ;;
+    *) return 1 ;;
+  esac
+}
+
+kga_spctl_result_matches() {
+  local signing_status="$1"
+  local actual_rc="$2"
+  local expected
+  expected="$(kga_expected_spctl_result "$signing_status" || true)"
+  [[ -n "$expected" ]] || return 1
+  if [[ "$expected" == 'allow' ]]; then
+    (( actual_rc == 0 ))
+  else
+    (( actual_rc != 0 ))
+  fi
+}
+
+kga_syspolicy_event_count() {
+  local log_file="$1"
+  /usr/bin/grep -Ec '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}' "$log_file" 2>/dev/null || true
+}
+
+kga_syspolicy_is_correlated() {
+  local log_file="$1"
+  local bundle_id="$2"
+  local artifact_name="$3"
+  local executable_name="$4"
+  /usr/bin/grep -Eq -- "$bundle_id|$artifact_name|$executable_name" "$log_file" 2>/dev/null
+}
+
+kga_sanitize_text_file() {
+  local file="$1"
+  local runner_user="$2"
+  local host_name="$3"
+  local home_dir="$4"
+  local output="${5:-$file}"
+  /usr/bin/awk -v user="$runner_user" -v host="$host_name" -v home="$home_dir" '
+    {
+      # Avoid bare username substitution because it can corrupt public identifiers.
+      if (host != "") gsub(host, "<host>")
+      if (home != "") gsub(home, "<home>")
+      print
+    }
+  ' "$file" > "$output"
+}
+
+kga_tree_digest() {
+  local root="$1"
+  [[ -d "$root" ]] || return 1
+  (
+    cd "$root" || exit 1
+    /usr/bin/find . -type f -print | LC_ALL=C /usr/bin/sort | while IFS= read -r file; do
+      /usr/bin/shasum -a 256 "$file"
+    done
+  ) | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }'
+}
+
+kga_clean_exit_ok() {
+  local exited="$1"
+  local exit_method="$2"
+  [[ "$exited" == '1' && "$exit_method" == 'apple-event' ]]
+}
+
+kga_screenshot_confirmation_ok() {
+  local confirmed="$1"
+  local image="$2"
+  [[ "$confirmed" == '1' && -s "$image" ]]
+}
+
+kga_process_command_matches_app() {
+  local expected_path="$1"
+  local expected_app_name="$2"
+  local process_output="$3"
+  kga_process_command_matches "$expected_path" "$process_output" ||
+    [[ "$process_output" == */"$expected_app_name/Contents/MacOS/"* ]]
+}
+
+kga_syspolicy_evidence_ok() {
+  local log_rc="$1"
+  local event_count="$2"
+  [[ "$log_rc" == '0' ]] && [[ "$event_count" == <-> ]] && (( event_count > 0 ))
+}
+
+kga_mount_point_for_image() {
+  local info_file="$1"
+  local artifact_path="$2"
+  local app_path="$3"
+  integer image_index entity_index
+  local image_path canonical_image mount_point
+  for (( image_index = 0; image_index < 64; image_index++ )); do
+    image_path="$(kga_plist_string "$info_file" "images.$image_index.image-path" || true)"
+    [[ -n "$image_path" ]] || continue
+    canonical_image="$(kga_canonical_path "$image_path" 2>/dev/null || true)"
+    [[ "$canonical_image" == "$artifact_path" ]] || continue
+    for (( entity_index = 0; entity_index < 32; entity_index++ )); do
+      mount_point="$(kga_plist_string "$info_file" "images.$image_index.system-entities.$entity_index.mount-point" || true)"
+      if [[ -n "$mount_point" ]]; then
+        canonical_mount="$(kga_canonical_path "$mount_point" 2>/dev/null || true)"
+        if [[ -n "$canonical_mount" && "$app_path" == "$canonical_mount"/* ]]; then
+          printf '%s\n' "$canonical_mount"
+          return 0
+        fi
+      fi
+    done
+  done
+  return 1
+}
+
+kga_first_open_classification_matches() {
+  local signing_status="$1"
+  local prompt_observed="$2"
+  local classification="$3"
+  if [[ "$signing_status" == 'ad-hoc' ]]; then
+    [[ "$prompt_observed" == '1' && "$classification" == 'blocked' ]]
+  elif [[ "$signing_status" == (signed|notarized) ]]; then
+    [[ "$prompt_observed" == '0' || "$classification" == 'allowed' ]]
+  else
+    return 1
+  fi
 }
