@@ -97,7 +97,7 @@ size=7237080
 以下全部需要在真实、干净的外部 Mac 上执行：
 
 - 首次打开和 Gatekeeper / 系统安全提示截图。
-- 系统提示原文、`spctl --assess` 和 `syspolicy` 日志的人工关联。
+- 系统提示原文、`spctl --assess` 和同-event `syspolicy` 日志关联。
 - `/Applications/Kshift.app` 安装、启动、退出和卸载。
 - 真实截屏、PID/路径、进程、窗口和非空可关联 `syspolicy` event。
 - 真实自然 DMG mount / ZIP extraction quarantine provenance。
