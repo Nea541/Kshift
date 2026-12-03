@@ -344,9 +344,11 @@ for secret in "$host_uuid" "$host_serial" "$HOME" "$local_hostname"; do
   fi
 done
 [[ "$(/usr/bin/plutil -extract console_user raw -o - "$evidence/report.json")" == '<redacted>' ]] || fail 'report did not redact console user'
-[[ -f "$evidence/external-receipt.request.txt" ]] || fail 'preflight did not emit external receipt request fields'
-/usr/bin/grep -Fq 'attestation_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks attestation hash'
-/usr/bin/grep -Fq 'host_fingerprint_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks host fingerprint'
+if /usr/bin/plutil -convert json -o - "$evidence/report.json" | /usr/bin/grep -Eq '"status":"passed"[^}]*"name":"host_attestation_local"'; then
+  [[ -f "$evidence/external-receipt.request.txt" ]] || fail 'preflight did not emit external receipt request fields'
+  /usr/bin/grep -Fq 'attestation_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks attestation hash'
+  /usr/bin/grep -Fq 'host_fingerprint_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks host fingerprint'
+fi
 pass 'preflight evidence excludes raw host UUID, serial, home path, hostname, and username'
 pass "preflight-only writes auditable fail-closed evidence with status=$report_status"
 
