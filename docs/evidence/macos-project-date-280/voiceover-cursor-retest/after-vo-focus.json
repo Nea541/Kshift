@@ -1,0 +1,78 @@
+{
+  "pid": 95903,
+  "frontmost_pid": 95903,
+  "target_is_frontmost": true,
+  "timestamp_utc": "2026-12-02T22:26:11Z",
+  "system_timezone": "Asia/Shanghai",
+  "locale": "en_CN",
+  "calendar": "gregorian",
+  "windows": [
+    {
+      "id": 6248,
+      "owner": "K280DateVoiceProbe",
+      "bounds": {
+        "Height": 800,
+        "Width": 1180,
+        "X": 299,
+        "Y": 78
+      }
+    },
+    {
+      "id": 6253,
+      "owner": "K280DateVoiceProbe",
+      "bounds": {
+        "Height": 606,
+        "Width": 586,
+        "X": 13,
+        "Y": 126
+      }
+    }
+  ],
+  "caption_window": [
+    {
+      "id": 5546,
+      "owner": "VoiceOver",
+      "bounds": {
+        "Height": 110,
+        "Width": 600,
+        "X": 100,
+        "Y": 824
+      }
+    }
+  ],
+  "fields": [
+    {
+      "AXIdentifier": "planner-date-picker",
+      "AXRole": "AXDateTimeArea",
+      "AXDescription": "选择日期",
+      "AXValue": "November 15, 2026",
+      "AXFocused": false,
+      "actions": [
+        "AXIncrement",
+        "AXDecrement"
+      ]
+    },
+    {
+      "AXIdentifier": "task-start-date",
+      "AXRole": "AXDateTimeArea",
+      "AXDescription": "开始日期",
+      "AXValue": "未设置；选择器显示 November 15, 2026",
+      "AXFocused": false,
+      "actions": [
+        "AXIncrement",
+        "AXDecrement"
+      ]
+    },
+    {
+      "AXIdentifier": "task-due-date",
+      "AXRole": "AXDateTimeArea",
+      "AXDescription": "截止日期",
+      "AXValue": "November 15, 2026",
+      "AXFocused": true,
+      "actions": [
+        "AXIncrement",
+        "AXDecrement"
+      ]
+    }
+  ]
+}

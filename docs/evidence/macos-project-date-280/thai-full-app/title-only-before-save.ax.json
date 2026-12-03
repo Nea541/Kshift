@@ -1,0 +1,29 @@
+{
+  "pid": 70438,
+  "frontmost_pid": 70438,
+  "target_is_frontmost": true,
+  "timestamp_utc": "2026-12-02T23:30:22Z",
+  "fields": [
+    {
+      "AXIdentifier": "task-title",
+      "AXRole": "AXTextField",
+      "AXDescription": "任务标题",
+      "AXValue": "Alpha review title only",
+      "AXFocused": true
+    },
+    {
+      "AXIdentifier": "task-start-date",
+      "AXRole": "AXDateTimeArea",
+      "AXDescription": "开始日期, 未设置；选择器显示 15 November 2026",
+      "AXValue": "未设置；选择器显示 15 November 2026",
+      "AXFocused": false
+    },
+    {
+      "AXIdentifier": "task-due-date",
+      "AXRole": "AXDateTimeArea",
+      "AXDescription": "截止日期, 15 November 2026",
+      "AXValue": "15 November 2026",
+      "AXFocused": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("buddhist") is not equal to ("gregorian")
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("2569") is not equal to ("2026")
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("buddhist") is not equal to ("gregorian")
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("2569") is not equal to ("2026")
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("buddhist") is not equal to ("gregorian")
+-[KshiftCoreTests.ProjectNaturalDateTests testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment] : XCTAssertEqual failed: ("2569") is not equal to ("2026")

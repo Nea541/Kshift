@@ -331,14 +331,16 @@ struct TaskEditorView: View {
             selection: Binding(
                 get: { draft.startDate ?? draft.dueDate },
                 set: { draft.startDate = $0 }
-            )
+            ),
+            isPlaceholder: draft.startDate == nil
         )
     }
 
     private func taskDateField(
         _ title: String,
         identifier: String,
-        selection: Binding<Date>
+        selection: Binding<Date>,
+        isPlaceholder: Bool = false
     ) -> some View {
         metadataFieldGroup(title) {
             if presentation == .popover {
@@ -348,7 +350,7 @@ struct TaskEditorView: View {
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
                     }
-                    datePicker(title, selection: selection)
+                    datePicker(title, selection: selection, isPlaceholder: isPlaceholder)
                 }
                 .font(.callout)
                 .padding(.horizontal, 10)
@@ -356,17 +358,25 @@ struct TaskEditorView: View {
                 .modifier(TaskPopoverInputSurface())
                 .accessibilityIdentifier(identifier)
             } else {
-                datePicker(title, selection: selection)
+                datePicker(title, selection: selection, isPlaceholder: isPlaceholder)
+                    .accessibilityIdentifier(identifier)
             }
         }
     }
 
-    private func datePicker(_ title: String, selection: Binding<Date>) -> some View {
+    private func datePicker(
+        _ title: String, selection: Binding<Date>, isPlaceholder: Bool
+    ) -> some View {
         DatePicker(title, selection: selection, displayedComponents: .date)
             .labelsHidden()
             .datePickerStyle(.compact)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(\.timeZone, model.projectTimeZone)
+            .modifier(ProjectDatePickerPresentation(
+                date: selection.wrappedValue,
+                calendar: model.projectCalendar,
+                usesMacProjectCalendar: model.platformCapabilities.platform == .macOS,
+                isPlaceholder: isPlaceholder
+            ))
     }
 
     private var sheetLayoutControl: some View {

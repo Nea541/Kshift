@@ -1,0 +1,144 @@
+[
+  {
+    "pid": 75100,
+    "frontmost_pid": 75100,
+    "target_is_frontmost": true,
+    "timestamp_utc": "2026-12-02T23:34:14Z",
+    "host_collector_locale": "en_CN",
+    "host_collector_calendar": "gregorian",
+    "system_timezone": "Asia/Shanghai",
+    "app_windows": [
+      {
+        "window": 6502,
+        "bounds": {
+          "Height": 800,
+          "Width": 1180,
+          "X": 299,
+          "Y": 78
+        }
+      },
+      {
+        "window": 6504,
+        "bounds": {
+          "Height": 606,
+          "Width": 586,
+          "X": 13,
+          "Y": 175
+        }
+      }
+    ],
+    "caption": [
+      {
+        "window": 6339,
+        "owner_pid": 17845
+      }
+    ],
+    "fields": [
+      {
+        "AXIdentifier": "planner-date-picker",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "选择日期, 15 November 2026",
+        "AXValue": "15 November 2026",
+        "AXFocused": false,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      },
+      {
+        "AXIdentifier": "task-title",
+        "AXRole": "AXTextField",
+        "AXDescription": "任务标题",
+        "AXValue": "Alpha review title only",
+        "AXFocused": false,
+        "actions": [
+          "AXShowMenu",
+          "AXConfirm"
+        ]
+      },
+      {
+        "AXIdentifier": "task-start-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "开始日期, 15 November 2026",
+        "AXValue": "15 November 2026",
+        "AXFocused": false,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      },
+      {
+        "AXIdentifier": "task-due-date",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "截止日期, 15 November 2026",
+        "AXValue": "15 November 2026",
+        "AXFocused": true,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      }
+    ],
+    "table": [
+      {
+        "AXIdentifier": "table-task-df9b3d0f-a5ed-45e2-a49b-8cf8e9b1e289",
+        "values": [
+          "中",
+          "Calendar Fixture Editor",
+          "2026-11-15",
+          "v4"
+        ]
+      }
+    ]
+  },
+  {
+    "pid": 75100,
+    "frontmost_pid": 75100,
+    "target_is_frontmost": true,
+    "timestamp_utc": "2026-12-02T23:35:09Z",
+    "host_collector_locale": "en_CN",
+    "host_collector_calendar": "gregorian",
+    "system_timezone": "Asia/Shanghai",
+    "app_windows": [
+      {
+        "window": 6502,
+        "bounds": {
+          "Height": 800,
+          "Width": 1180,
+          "X": 299,
+          "Y": 78
+        }
+      }
+    ],
+    "caption": [
+      {
+        "window": 6339,
+        "owner_pid": 17845
+      }
+    ],
+    "fields": [
+      {
+        "AXIdentifier": "planner-date-picker",
+        "AXRole": "AXDateTimeArea",
+        "AXDescription": "选择日期, 15 November 2026",
+        "AXValue": "15 November 2026",
+        "AXFocused": true,
+        "actions": [
+          "AXIncrement",
+          "AXDecrement"
+        ]
+      }
+    ],
+    "table": [
+      {
+        "AXIdentifier": "table-task-df9b3d0f-a5ed-45e2-a49b-8cf8e9b1e289",
+        "values": [
+          "中",
+          "Calendar Fixture Editor",
+          "2026-11-15",
+          "v4"
+        ]
+      }
+    ]
+  }
+]
