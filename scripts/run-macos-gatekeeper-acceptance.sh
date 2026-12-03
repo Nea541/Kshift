@@ -700,11 +700,14 @@ APP_QUARANTINE="$(/usr/bin/xattr -p com.apple.quarantine "$STAGED_APP" 2>/dev/nu
 if [[ "${OPEN_ARTIFACT:e:l}" == 'zip' && -z "$APP_QUARANTINE" ]]; then
   record_check app_quarantine failed 'ZIP extraction did not preserve quarantine on the app bundle' logs/app-xattrs.log
   finish 'artifact_inspection_failed' 'ZIP quarantine was not preserved on the extracted app.' 1
-elif [[ -n "$APP_QUARANTINE" ]]; then
+elif [[ "${OPEN_ARTIFACT:e:l}" == 'zip' && -n "$APP_QUARANTINE" ]]; then
   QUARANTINE_SOURCE='zip_extraction_preserved'
-  record_check app_quarantine passed "value=$APP_QUARANTINE" logs/app-xattrs.log
+  record_check app_quarantine passed "source=$QUARANTINE_SOURCE value=$APP_QUARANTINE" logs/app-xattrs.log
+elif [[ "${OPEN_ARTIFACT:e:l}" == 'dmg' && -n "$APP_QUARANTINE" ]]; then
+  record_check app_quarantine passed "source=$QUARANTINE_SOURCE value=$APP_QUARANTINE" logs/app-xattrs.log
 else
-  record_check app_quarantine observed 'no app-level quarantine; expected for DMG-first-open testing' logs/app-xattrs.log
+  record_check app_quarantine failed 'staged app has no quarantine marker' logs/app-xattrs.log
+  finish 'artifact_inspection_failed' 'Staged app quarantine could not be verified.' 1
 fi
 
 APP_EXECUTABLE="$STAGED_APP/Contents/MacOS/$BUNDLE_EXECUTABLE"
