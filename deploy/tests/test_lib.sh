@@ -83,7 +83,7 @@ printf '%s %s\n' "$(id -un)" other-user > "$scratch/membership"
 
 cat > "$scratch/bin/newsyslog" <<'STUB'
 #!/bin/sh
-[[ -e "${KSHIFT_NEWSYSLOG_MARKER:-/nonexistent}" ]]
+[ -e "${KSHIFT_NEWSYSLOG_MARKER:-/nonexistent}" ]
 STUB
 chmod 755 "$scratch/bin/newsyslog"
 newsyslog_config="$scratch/newsyslog.conf"
