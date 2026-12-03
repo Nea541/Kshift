@@ -1,0 +1,11 @@
+# Sanitized from the temporary v0.2.0 macOS ZIP on the development host.
+# Original app:
+codesign --verify --deep --strict --verbose=4 <original-app>
+exit=0
+<original-app>: valid on disk
+<original-app>: satisfies its Designated Requirement
+
+# Temporary copy; one byte sequence appended to the main executable:
+codesign --verify --deep --strict --verbose=4 <tampered-app>
+exit=1
+<tampered-app>: main executable failed strict validation

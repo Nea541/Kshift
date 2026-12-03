@@ -59,6 +59,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 - 缺少 `SHA256SUMS` 时 fail closed。
 - `--expected-tag` 不匹配时 fail closed。
 - 临时 app copy 修改后 hash 发生变化。
+- 公开 `v0.2.0` app 的临时 copy 追加 byte 后，`codesign --verify --deep --strict` 从原件的 exit 0 变为 exit 1，报 `main executable failed strict validation`；脱敏原文见 [`2026-12-03-macos-gatekeeper-codesign-tamper.txt`](2026-12-03-macos-gatekeeper-codesign-tamper.txt)。
 - 开发机 `--preflight-only` 写出 `report.json` 和 `SHA256SUMS`，并以 `blocked_by_preflight` 退出。
 
 ## 当前 Stable 输入校验
