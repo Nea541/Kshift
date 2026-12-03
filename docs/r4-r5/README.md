@@ -34,4 +34,4 @@ description: "提供 R4/R5 基座的验收、运维、发布和回滚入口。"
 | [evidence/2026-11-17-preview-2-four-platform.md](evidence/2026-11-17-preview-2-four-platform.md) | 四平台 `v0.1.0-preview.2` Draft、attestation 和 same-Draft Promote 证据 |
 | [evidence/2026-11-14-launchd-restart.md](evidence/2026-11-14-launchd-restart.md) | Kshift server LaunchAgent 重启证据 |
 | [evidence/2026-11-14-preview-lifecycle.md](evidence/2026-11-14-preview-lifecycle.md) | iOS Simulator 和 macOS preview lifecycle 证据 |
-| [evidence/2026-12-03-macos-gatekeeper-readiness.md](evidence/2026-12-03-macos-gatekeeper-readiness.md) | #184 runner、negative tests 和 clean-host NOT RUN 记录 |
+| [evidence/2026-12-03-macos-gatekeeper-readiness.md](evidence/2026-12-03-macos-gatekeeper-readiness.md) | #184 runner、readiness tests 和 clean-host NOT RUN 记录 |

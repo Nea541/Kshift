@@ -1,6 +1,6 @@
 #!/bin/zsh
-set -euo pipefail
 emulate -LR zsh
+set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/scripts/macos-gatekeeper-acceptance-lib.sh"
@@ -34,6 +34,10 @@ expect_failure() {
   pass "$description fails closed"
 }
 
+head -3 "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/grep -n 'emulate -LR zsh' >/dev/null || fail 'runner must emulate zsh before set -euo pipefail'
+/usr/bin/grep -Fq 'if ! kga_first_open_classification_matches "$SIGNING_STATUS"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'runner does not enforce first-open classification'
+pass 'runner wires shell option ordering and first-open classification gate'
+
 if kga_version_ge '27.0.1' '26.0' && ! kga_version_ge '25.9.9' '26.0'; then
   pass 'macOS version comparison enforces the manifest minimum'
 else
@@ -43,9 +47,18 @@ for malformed in '14.hello' '14..2' '14.0.0.0.1' '14' '14.0.'; do
   expect_failure "malformed version $malformed" kga_version_ge "$malformed" '14.0'
 done
 
-if kga_natural_quarantine_ok '0081;1700000000;Safari;ABC-123' &&
-   ! kga_natural_quarantine_ok '0081;1700000000;KshiftGatekeeperAcceptance;ABC-123'; then
-  pass 'natural quarantine requires browser-shaped provenance and rejects runner markers'
+fresh_hex="$(/usr/bin/printf '%x' "$(/bin/date +%s)")"
+stale_hex="$(/usr/bin/printf '%x' "$(( $(/bin/date +%s) - 172800 ))")"
+if kga_natural_quarantine_ok "0083;$fresh_hex;Safari;12345678-1234-1234-1234-123456789ABC" &&
+   kga_quarantine_fresh "0083;$fresh_hex;Safari;12345678-1234-1234-1234-123456789ABC" &&
+   ! kga_quarantine_fresh "0083;$stale_hex;Safari;12345678-1234-1234-1234-123456789ABC" &&
+   kga_natural_quarantine_ok "0083;$fresh_hex;com.apple.archiveutility;12345678-1234-1234-1234-123456789ABC" zip_app &&
+   ! kga_natural_quarantine_ok "0083;$fresh_hex;com.apple.archiveutility;12345678-1234-1234-1234-123456789ABC" &&
+   ! kga_natural_quarantine_ok "0083;$fresh_hex;sharingd;12345678-1234-1234-1234-123456789ABC" &&
+   ! kga_natural_quarantine_ok "083;$fresh_hex;Safari;12345678-1234-1234-1234-123456789ABC" &&
+   ! kga_natural_quarantine_ok "0083;$fresh_hex;Safari;not-a-uuid" &&
+   ! kga_natural_quarantine_ok '0083;KshiftGatekeeperAcceptance;Safari;12345678-1234-1234-1234-123456789ABC'; then
+  pass 'natural quarantine requires hex timestamp, browser/Archive Utility agent, valid flags/UUID, and rejects runner provenance'
 else
   fail 'natural quarantine validation returned an unexpected result'
 fi
@@ -89,6 +102,26 @@ expect_failure 'attestation admitting manual quarantine modification' kga_valida
 sed 's/"approved_by": "@wyz541"/"approved_by": "@other"/' "$attestation" > "$scratch/unapproved-attestation.json"
 expect_failure 'attestation without @wyz541 approval' kga_validate_host_attestation "$scratch/unapproved-attestation.json" "$uuid" "$serial" "$model" 0 0
 
+receipt_time="$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')"
+receipt_attestation="$scratch/receipt-attestation.json"
+sed "s/2026-12-03T00:00:00Z/$receipt_time/" "$attestation" > "$receipt_attestation"
+attestation_sha="$(kga_sha256 "$receipt_attestation")"
+host_fp='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+cat > "$scratch/receipt.json" <<JSON
+{"id":123456,"user":{"login":"wyz541"},"created_at":"$receipt_time","updated_at":"$receipt_time","issue_url":"https://api.github.com/repos/wyz541/Kshift/issues/184","body":"Kshift #184 external-host receipt\nissue=184\nattestation_sha256=$attestation_sha\nhost_fingerprint_sha256=$host_fp\napproved_by=@wyz541\nexternal_host=physical_external"}
+JSON
+kga_validate_external_receipt "$scratch/receipt.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400 || fail "valid external receipt failed: $KGA_RECEIPT_ERROR"
+sed 's/"user":{"login":"wyz541"}/"user":{"login":"other"}/' "$scratch/receipt.json" > "$scratch/receipt-wrong-user.json"
+expect_failure 'external receipt by non-owner' kga_validate_external_receipt "$scratch/receipt-wrong-user.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
+sed 's/"updated_at":"[^"]*"/"updated_at":"2026-12-03T00:00:01Z"/' "$scratch/receipt.json" > "$scratch/receipt-edited.json"
+expect_failure 'edited external receipt' kga_validate_external_receipt "$scratch/receipt-edited.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
+sed "s/attestation_sha256=$attestation_sha/attestation_sha256=deadbeef/" "$scratch/receipt.json" > "$scratch/receipt-wrong-hash.json"
+expect_failure 'external receipt with wrong attestation hash' kga_validate_external_receipt "$scratch/receipt-wrong-hash.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" 184 86400
+stale_time="$(/bin/date -u -r $(( $(/bin/date +%s) - 172800 )) '+%Y-%m-%dT%H:%M:%SZ')"
+sed "s/$receipt_time/$stale_time/g" "$scratch/receipt.json" > "$scratch/receipt-stale.json"
+expect_failure 'stale external receipt' kga_validate_external_receipt "$scratch/receipt-stale.json" 123456 "$attestation_sha" "$host_fp" "$stale_time" 184 86400
+pass 'external-owner receipt binds immutable comment, attestation hash, host fingerprint, issue, author, and freshness'
+
 identity_file="$scratch/identities.log"
 printf '  0 valid identities found\n' > "$identity_file"
 if kga_identity_inventory_ok 0 "$identity_file"; then
@@ -131,13 +164,21 @@ JSON
 expect_failure 'DMG app outside the artifact mount point' kga_mount_point_for_image "$scratch/hdiutil-info-wrong.json" "$canonical_mount_artifact" "$canonical_natural_app"
 pass 'DMG mount correlation binds the app to the exact artifact mount point'
 
-if kga_process_command_matches_app "$expected_exec" 'Kshift.app' "$expected_exec --fixture" &&
-   kga_process_command_matches_app "$expected_exec" 'Kshift.app' '/private/var/folders/AppTranslocation/Kshift.app/Contents/MacOS/Kshift-macOS' &&
-   ! kga_process_command_matches_app "$expected_exec" 'Kshift.app' '/tmp/Other.app/Contents/MacOS/Kshift-macOS'; then
-  pass 'process correlation accepts exact/AppTranslocation app paths and rejects another app'
+if kga_process_command_matches_exact "$expected_exec" "$expected_exec --fixture" &&
+   kga_process_command_matches_translocated 'Kshift.app' 'Kshift-macOS' '/private/var/folders/xx/yy/T/AppTranslocation/ABC-123/Kshift.app/Contents/MacOS/Kshift-macOS' &&
+   ! kga_process_command_matches_translocated 'Kshift.app' 'Kshift-macOS' '/tmp/Other/Kshift.app/Contents/MacOS/Kshift-macOS' &&
+   ! kga_process_command_matches_exact "$expected_exec" '/Applications/Other.app/Contents/MacOS/Kshift-macOS'; then
+  pass 'process correlation accepts only exact or strict AppTranslocation paths with matching app/executable'
 else
   fail 'process correlation returned an unexpected result'
 fi
+cat > "$scratch/window-info.json" <<'JSON'
+[{"pid":1234,"bundleIdentifier":"com.wyz541.kshift.mac","windowCount":1,"windows":[{"position":[1,2],"size":[300,200]}]}]
+JSON
+kga_window_info_matches "$scratch/window-info.json" 1234 'com.wyz541.kshift.mac' || fail 'PID-bound window info was rejected'
+expect_failure 'window info bound to another PID' kga_window_info_matches "$scratch/window-info.json" 5678 'com.wyz541.kshift.mac'
+expect_failure 'window info bound to another bundle' kga_window_info_matches "$scratch/window-info.json" 1234 'com.example.other'
+pass 'window evidence is bound to exact PID and bundle'
 
 if kga_first_open_classification_matches ad-hoc 1 blocked &&
    ! kga_first_open_classification_matches ad-hoc 0 no_prompt_observed &&
@@ -154,8 +195,9 @@ signed_expected="$(kga_expected_spctl_result signed)"
 if [[ "$adhoc_expected" == 'reject' && "$signed_expected" == 'allow' ]] &&
    kga_spctl_result_matches ad-hoc 3 &&
    ! kga_spctl_result_matches ad-hoc 0 &&
+   ! kga_spctl_result_matches ad-hoc 127 &&
    kga_spctl_result_matches signed 0; then
-  pass 'spctl expectations are explicit by signing status'
+  pass 'spctl expectations distinguish policy reject from tool failure'
 else
   fail 'spctl expectation mapping returned an unexpected result'
 fi
@@ -302,6 +344,9 @@ for secret in "$host_uuid" "$host_serial" "$HOME" "$local_hostname"; do
   fi
 done
 [[ "$(/usr/bin/plutil -extract console_user raw -o - "$evidence/report.json")" == '<redacted>' ]] || fail 'report did not redact console user'
+[[ -f "$evidence/external-receipt.request.txt" ]] || fail 'preflight did not emit external receipt request fields'
+/usr/bin/grep -Fq 'attestation_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks attestation hash'
+/usr/bin/grep -Fq 'host_fingerprint_sha256=' "$evidence/external-receipt.request.txt" || fail 'receipt request lacks host fingerprint'
 pass 'preflight evidence excludes raw host UUID, serial, home path, hostname, and username'
 pass "preflight-only writes auditable fail-closed evidence with status=$report_status"
 

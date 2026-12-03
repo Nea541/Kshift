@@ -1,6 +1,6 @@
 #!/bin/zsh
-set -euo pipefail
 emulate -LR zsh
+set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/scripts/macos-gatekeeper-acceptance-lib.sh"
@@ -15,6 +15,7 @@ Usage:
     --manifest <release-manifest.json> \
     --sha256sums <SHA256SUMS> \
     --host-attestation <external-host-attestation.json> \
+    --receipt-comment-id <github-comment-id> \
     --evidence-dir <absent-directory> \
     [--policy release/policy.json] [--expected-tag v0.2.0] \
     [--operator-timeout SECONDS]
@@ -41,6 +42,7 @@ app_input=''
 manifest_input=''
 sums_input=''
 host_attestation_input=''
+receipt_comment_id=''
 evidence_input=''
 policy_input="$ROOT/release/policy.json"
 expected_tag=''
@@ -54,6 +56,7 @@ while (( $# > 0 )); do
     --manifest) manifest_input="${2:-}"; shift 2 ;;
     --sha256sums) sums_input="${2:-}"; shift 2 ;;
     --host-attestation) host_attestation_input="${2:-}"; shift 2 ;;
+    --receipt-comment-id) receipt_comment_id="${2:-}"; shift 2 ;;
     --evidence-dir) evidence_input="${2:-}"; shift 2 ;;
     --policy) policy_input="${2:-}"; shift 2 ;;
     --expected-tag) expected_tag="${2:-}"; shift 2 ;;
@@ -75,6 +78,11 @@ if [[ -z "$host_attestation_input" ]]; then
 fi
 if [[ "$operator_timeout" != <-> ]]; then
   printf -- '--operator-timeout must be an integer number of seconds\n' >&2
+  exit 2
+fi
+if (( ! preflight_only )) && [[ "$receipt_comment_id" != <-> ]]; then
+  printf -- '--receipt-comment-id must be a numeric GitHub issue comment id for a full run
+' >&2
   exit 2
 fi
 if (( ! preflight_only )); then
@@ -118,6 +126,9 @@ VMM_PRESENT='unknown'
 CONSOLE_USER_MATCHES=0
 HOST_ATTESTATION_PATH=''
 HOST_ATTESTATION_FINGERPRINT=''
+HOST_ATTESTATION_SHA256=''
+RECEIPT_CREATED_AT=''
+RECEIPT_BODY_SHA256=''
 EXTERNAL_HOST_ATTESTATION='not_checked'
 SCREEN_CLEAN_ATTESTED=0
 ARTIFACT_PATH=''
@@ -132,6 +143,8 @@ SIGNING_STATUS=''
 QUARANTINE_STATE='not_checked'
 QUARANTINE_VALUE_HASH=''
 APP_QUARANTINE_VALUE_HASH=''
+ARTIFACT_QUARANTINE_TIMESTAMP=''
+APP_QUARANTINE_TIMESTAMP=''
 QUARANTINE_SOURCE='not_checked'
 RUNNER_APPLIED_QUARANTINE=0
 BUNDLE_IDENTIFIER=''
@@ -335,7 +348,9 @@ verify_process_path() {
   local pid="$1"
   local expected_path="$2"
   local expected_app_name="$3"
-  local label="$4"
+  local expected_executable="$4"
+  local allow_translocation="$5"
+  local label="$6"
   local output="$EVIDENCE_DIR/logs/process-${label}.log"
   local process_rc=0 command_line=''
   if run_capture "$output" /bin/ps -p "$pid" -o pid=,ppid=,etime=,command=; then
@@ -345,7 +360,12 @@ verify_process_path() {
   fi
   (( process_rc == 0 )) || return 2
   command_line="$(/usr/bin/awk '{$1=$2=$3=""; sub(/^[[:space:]]+/, ""); print}' "$output")"
-  if kga_process_command_matches_app "$expected_path" "$expected_app_name" "$command_line"; then
+  if kga_process_command_matches_exact "$expected_path" "$command_line"; then
+    printf '%s\n' "$command_line"
+    return 0
+  fi
+  if [[ "$allow_translocation" == '1' ]] &&
+     kga_process_command_matches_translocated "$expected_app_name" "$expected_executable" "$command_line"; then
     printf '%s\n' "$command_line"
     return 0
   fi
@@ -365,14 +385,20 @@ confirm_screenshot() {
 
 capture_window_info() {
   local label="$1"
+  local expected_pid="$2"
   local output="$EVIDENCE_DIR/logs/window-${label}.log"
-  /usr/bin/osascript -l JavaScript > "$output" 2>&1 <<'JXA' || return 1
+  [[ "$expected_pid" == <-> ]] || return 1
+  /usr/bin/osascript -l JavaScript > "$output" 2>&1 <<JXA || return 1
+const expectedPid = $expected_pid;
+const expectedBundle = '$EXPECTED_BUNDLE_ID';
 const se = Application('System Events');
-const matches = se.applicationProcesses.whose({ bundleIdentifier: 'com.wyz541.kshift.mac' })();
+const matches = se.applicationProcesses.whose({ unixId: expectedPid })();
 const rows = [];
 for (const app of matches) {
   const windows = app.windows();
   rows.push({
+    pid: app.unixId(),
+    bundleIdentifier: app.bundleIdentifier(),
     frontmost: app.frontmost(),
     windowCount: windows.length,
     windows: windows.map((w) => ({ position: w.position(), size: w.size() }))
@@ -381,7 +407,7 @@ for (const app of matches) {
 JSON.stringify(rows, null, 2);
 JXA
   log_command "WINDOW_INFO ${output#$EVIDENCE_DIR/}"
-  /usr/bin/grep -Eq '"windowCount": [1-9][0-9]*' "$output"
+  kga_window_info_matches "$output" "$expected_pid" "$EXPECTED_BUNDLE_ID"
 }
 
 exclude_unconfirmed_screenshots() {
@@ -432,6 +458,10 @@ write_report() {
   /usr/bin/plutil -insert host_fingerprint_sha256 -string "$HOST_FINGERPRINT_SHA256" "$plist"
   /usr/bin/plutil -insert external_host_attestation -string "$EXTERNAL_HOST_ATTESTATION" "$plist"
   /usr/bin/plutil -insert host_attestation_fingerprint_sha256 -string "$HOST_ATTESTATION_FINGERPRINT" "$plist"
+  /usr/bin/plutil -insert host_attestation_sha256 -string "$HOST_ATTESTATION_SHA256" "$plist"
+  /usr/bin/plutil -insert external_receipt_comment_id -string "$receipt_comment_id" "$plist"
+  /usr/bin/plutil -insert external_receipt_created_at -string "$RECEIPT_CREATED_AT" "$plist"
+  /usr/bin/plutil -insert external_receipt_body_sha256 -string "$RECEIPT_BODY_SHA256" "$plist"
   /usr/bin/plutil -insert ci_environment_present -bool "$([[ "$CI_ENV_PRESENT" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert vmm_present -string "$VMM_PRESENT" "$plist"
   /usr/bin/plutil -insert screen_clean_attested -bool "$([[ "$SCREEN_CLEAN_ATTESTED" == 1 ]] && echo true || echo false)" "$plist"
@@ -444,6 +474,8 @@ write_report() {
   /usr/bin/plutil -insert quarantine_state -string "$QUARANTINE_STATE" "$plist"
   /usr/bin/plutil -insert quarantine_value_sha256 -string "$QUARANTINE_VALUE_HASH" "$plist"
   /usr/bin/plutil -insert app_quarantine_value_sha256 -string "$APP_QUARANTINE_VALUE_HASH" "$plist"
+  /usr/bin/plutil -insert artifact_quarantine_timestamp -string "$ARTIFACT_QUARANTINE_TIMESTAMP" "$plist"
+  /usr/bin/plutil -insert app_quarantine_timestamp -string "$APP_QUARANTINE_TIMESTAMP" "$plist"
   /usr/bin/plutil -insert quarantine_source -string "$QUARANTINE_SOURCE" "$plist"
   /usr/bin/plutil -insert runner_applied_quarantine -bool "$([[ "$RUNNER_APPLIED_QUARANTINE" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert bundle_identifier -string "$BUNDLE_IDENTIFIER" "$plist"
@@ -718,25 +750,64 @@ if [[ -f "$host_attestation_input" ]]; then
   HOST_ATTESTATION_PATH="$(cd "$(dirname "$host_attestation_input")" && pwd -P)/$(basename "$host_attestation_input")"
 fi
 if kga_validate_host_attestation "$HOST_ATTESTATION_PATH" "$HOST_UUID" "$HOST_SERIAL" "$HOST_MODEL" "$CI_ENV_PRESENT" "$VMM_PRESENT"; then
-  EXTERNAL_HOST_ATTESTATION='passed'
   HOST_ATTESTATION_FINGERPRINT="$KGA_ATTESTATION_FINGERPRINT"
-  SCREEN_CLEAN_ATTESTED=1
-  record_preflight_result external_host_attestation 1 "machine-bound physical_external attestation fingerprint=$HOST_ATTESTATION_FINGERPRINT" ''
-  /usr/bin/plutil -create xml1 "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert schema_version -integer 1 "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert issue -integer 184 "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert environment_kind -string physical_external "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert machine_identity_matched -bool true "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert host_fingerprint_sha256 -string "$HOST_FINGERPRINT_SHA256" "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert development_host -bool false "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert ci -bool false "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert virtual_machine -bool false "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert screen_clean -bool true "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -insert no_sensitive_content -bool true "$STAGE/attestation-summary.plist"
-  /usr/bin/plutil -convert json -o "$EVIDENCE_DIR/external-host-attestation.summary.json" "$STAGE/attestation-summary.plist"
+  HOST_ATTESTATION_SHA256="$KGA_ATTESTATION_SHA256"
+  record_preflight_result host_attestation_local 1 "machine-bound physical_external attestation sha256=$HOST_ATTESTATION_SHA256 fingerprint=$HOST_ATTESTATION_FINGERPRINT" ''
+  {
+    printf 'Kshift #184 external-host receipt\n'
+    printf 'issue=184\n'
+    printf 'attestation_sha256=%s\n' "$HOST_ATTESTATION_SHA256"
+    printf 'host_fingerprint_sha256=%s\n' "$HOST_FINGERPRINT_SHA256"
+    printf 'approved_by=@wyz541\n'
+    printf 'external_host=physical_external\n'
+  } > "$EVIDENCE_DIR/external-receipt.request.txt"
+  if [[ "$receipt_comment_id" != <-> ]]; then
+    EXTERNAL_HOST_ATTESTATION='receipt_required'
+    record_preflight_result external_host_attestation 0 "external-owner receipt missing; attestation_sha256=$HOST_ATTESTATION_SHA256 host_fingerprint_sha256=$HOST_FINGERPRINT_SHA256" ''
+  else
+    receipt_url="https://api.github.com/repos/wyz541/Kshift/issues/comments/$receipt_comment_id"
+    receipt_rc=0
+    if run_capture "$STAGE/external-receipt.json" /usr/bin/curl --fail --silent --show-error --location \
+      --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 1 \
+      -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$receipt_url"; then
+      receipt_rc=0
+    else
+      receipt_rc=$?
+    fi
+    attested_at="$(/usr/bin/plutil -extract attested_at raw -o - "$HOST_ATTESTATION_PATH" 2>/dev/null || true)"
+    if (( receipt_rc == 0 )) &&
+       kga_validate_external_receipt "$STAGE/external-receipt.json" "$receipt_comment_id" "$HOST_ATTESTATION_SHA256" "$HOST_FINGERPRINT_SHA256" "$attested_at" 184 86400; then
+      EXTERNAL_HOST_ATTESTATION='passed'
+      RECEIPT_CREATED_AT="$KGA_RECEIPT_CREATED_AT"
+      RECEIPT_BODY_SHA256="$KGA_RECEIPT_BODY_SHA256"
+      SCREEN_CLEAN_ATTESTED=1
+      record_preflight_result external_host_attestation 1 "machine-bound attestation plus immutable @wyz541 GitHub receipt sha256=$RECEIPT_BODY_SHA256" ''
+      /usr/bin/plutil -create xml1 "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert schema_version -integer 1 "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert issue -integer 184 "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert environment_kind -string physical_external "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert machine_identity_matched -bool true "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert attestation_sha256 -string "$HOST_ATTESTATION_SHA256" "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert host_fingerprint_sha256 -string "$HOST_FINGERPRINT_SHA256" "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert receipt_comment_id -integer "$receipt_comment_id" "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert receipt_created_at -string "$RECEIPT_CREATED_AT" "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert receipt_body_sha256 -string "$RECEIPT_BODY_SHA256" "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert development_host -bool false "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert ci -bool false "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert virtual_machine -bool false "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert screen_clean -bool true "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -insert no_sensitive_content -bool true "$STAGE/attestation-summary.plist"
+      /usr/bin/plutil -convert json -o "$EVIDENCE_DIR/external-host-attestation.summary.json" "$STAGE/attestation-summary.plist"
+    else
+      EXTERNAL_HOST_ATTESTATION='failed'
+      receipt_error="${KGA_RECEIPT_ERROR:-curl exit $receipt_rc}"
+      record_preflight_result external_host_attestation 0 "$receipt_error" ''
+    fi
+  fi
 else
   EXTERNAL_HOST_ATTESTATION='failed'
-  record_preflight_result external_host_attestation 0 "$KGA_ATTESTATION_ERROR" ''
+  record_preflight_result host_attestation_local 0 "$KGA_ATTESTATION_ERROR" ''
+  record_preflight_result external_host_attestation 0 'local machine-bound attestation failed before receipt validation' ''
 fi
 
 if [[ "$(/usr/bin/uname -s)" == 'Darwin' ]]; then
@@ -903,6 +974,11 @@ QUARANTINE_STATE='present'
 QUARANTINE_SOURCE='natural_browser_artifact_preserved'
 RUNNER_APPLIED_QUARANTINE=0
 QUARANTINE_VALUE_HASH="$(printf '%s' "$quarantine_raw" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
+ARTIFACT_QUARANTINE_TIMESTAMP="$(kga_quarantine_timestamp "$quarantine_raw")"
+if ! kga_quarantine_fresh "$quarantine_raw" 86400; then
+  record_check natural_artifact_quarantine failed 'artifact quarantine timestamp is stale or from the future' 'logs/quarantine.log'
+  finish 'natural_quarantine_required' 'Browser-download quarantine is not fresh enough for this receipt window.' 1
+fi
 record_check natural_artifact_quarantine passed "source=$QUARANTINE_SOURCE value_sha256=$QUARANTINE_VALUE_HASH" 'logs/quarantine.log'
 {
   printf 'state=%s\n' "$QUARANTINE_STATE"
@@ -916,9 +992,16 @@ STAGED_APP="$NATURAL_APP_PATH"
 case "${OPEN_ARTIFACT:e:l}" in
   zip)
     natural_app_quarantine="$(/usr/bin/xattr -p com.apple.quarantine "$NATURAL_APP_PATH" 2>/dev/null || true)"
-    if ! kga_natural_quarantine_ok "$natural_app_quarantine"; then
-      record_check natural_app_quarantine failed 'Finder-extracted app lacks browser-origin quarantine or has runner provenance' ''
-      finish 'natural_quarantine_required' 'The naturally extracted ZIP app must retain non-runner quarantine.' 1
+    if ! kga_natural_quarantine_ok "$natural_app_quarantine" zip_app; then
+      record_check natural_app_quarantine failed 'Finder-extracted app lacks trusted browser/Archive Utility quarantine or has runner provenance' ''
+      finish 'natural_quarantine_required' 'The naturally extracted ZIP app must retain trusted non-runner quarantine.' 1
+    fi
+    APP_QUARANTINE_TIMESTAMP="$(kga_quarantine_timestamp "$natural_app_quarantine")"
+    quarantine_time_delta=$(( APP_QUARANTINE_TIMESTAMP - ARTIFACT_QUARANTINE_TIMESTAMP ))
+    (( quarantine_time_delta < 0 )) && quarantine_time_delta=$(( -quarantine_time_delta ))
+    if (( quarantine_time_delta > 86400 )); then
+      record_check natural_app_quarantine failed 'ZIP app quarantine timestamp is not close to the browser-downloaded artifact' ''
+      finish 'natural_quarantine_required' 'ZIP app quarantine provenance is temporally unrelated to the artifact.' 1
     fi
     /bin/mkdir -p "$STAGE/verification-extract"
     if ! run_capture "$EVIDENCE_DIR/logs/zip-verification-extract.log" /usr/bin/ditto -x -k --extattr "$OPEN_ARTIFACT" "$STAGE/verification-extract"; then
@@ -936,7 +1019,7 @@ case "${OPEN_ARTIFACT:e:l}" in
       record_check zip_verification failed 'natural Finder-extracted app bytes differ from the verified ZIP content' logs/zip-verification-extract.log
       finish 'artifact_inspection_failed' 'Natural app bytes do not match the verified ZIP.' 1
     fi
-    QUARANTINE_SOURCE='natural_zip_app_preserved'
+    QUARANTINE_SOURCE='browser_artifact_and_trusted_zip_app_marker'
     APP_QUARANTINE_VALUE_HASH="$(printf '%s' "$natural_app_quarantine" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
     record_check natural_app_quarantine passed "source=$QUARANTINE_SOURCE quarantine_sha256=$APP_QUARANTINE_VALUE_HASH app_tree_sha256=$natural_tree_digest" ''
     ;;
@@ -959,7 +1042,7 @@ case "${OPEN_ARTIFACT:e:l}" in
     fi
     MOUNT_POINT="$natural_mount"
     DMG_MOUNTED=0
-    QUARANTINE_SOURCE='natural_finder_dmg_mount'
+    QUARANTINE_SOURCE='browser_artifact_receipt_attested_finder_mount'
     record_check natural_dmg_mount passed 'artifact is mounted and app is inside its natural mount point' logs/hdiutil-verify.log
     ;;
   *)
@@ -1033,10 +1116,10 @@ else
   SPCTL_ASSESS_EXIT_CODE=$?
 fi
 log_command "EXIT $SPCTL_ASSESS_EXIT_CODE OUTPUT logs/spctl-assess-original.log"
-if (( SPCTL_ASSESS_EXIT_CODE == 0 )); then
-  SPCTL_ACTUAL_RESULT='allow'
-else
-  SPCTL_ACTUAL_RESULT='reject'
+SPCTL_ACTUAL_RESULT="$(kga_spctl_actual_result "$SPCTL_ASSESS_EXIT_CODE")"
+if [[ "$SPCTL_ACTUAL_RESULT" == 'tool-failure' ]]; then
+  record_check spctl_assess failed "spctl tool failure exit=$SPCTL_ASSESS_EXIT_CODE" logs/spctl-assess-original.log
+  finish 'native_evidence_incomplete' 'spctl failed as a tool rather than returning a policy decision.' 1
 fi
 if kga_spctl_result_matches "$SIGNING_STATUS" "$SPCTL_ASSESS_EXIT_CODE"; then
   record_check spctl_assess passed "expected=$SPCTL_EXPECTED_RESULT actual=$SPCTL_ACTUAL_RESULT exit=$SPCTL_ASSESS_EXIT_CODE" logs/spctl-assess-original.log
@@ -1124,18 +1207,17 @@ if [[ "$answer" == [Yy]* ]]; then
   OPERATOR_PROMPT_CLASSIFICATION="${classification:-unexpected}"
   SCREENSHOT_FIRST_PROMPT_CONFIRMED=1
   kga_screenshot_confirmation_ok "$SCREENSHOT_FIRST_PROMPT_CONFIRMED" "$FIRST_SCREENSHOT" || finish 'screenshot_review_failed' 'Prompt screenshot confirmation state is invalid.' 1
-  record_check system_prompt passed "classification=$OPERATOR_PROMPT_CLASSIFICATION" prompt-text.txt
 else
   PROMPT_OBSERVED=0
   OPERATOR_PROMPT_CLASSIFICATION='no_prompt_observed'
-  if [[ "$SIGNING_STATUS" == 'ad-hoc' ]]; then
-    record_check system_prompt failed 'ad-hoc policy expects a visible blocked Gatekeeper prompt, but none was observed' screenshots/first-open-prompt.png
-    finish 'gatekeeper_behavior_unexpected' 'No Gatekeeper prompt was observed for the ad-hoc Stable app.' 1
-  fi
   SCREENSHOT_FIRST_PROMPT_CONFIRMED=1
   kga_screenshot_confirmation_ok "$SCREENSHOT_FIRST_PROMPT_CONFIRMED" "$FIRST_SCREENSHOT" || finish 'screenshot_review_failed' 'First-open screenshot confirmation state is invalid.' 1
-  record_check system_prompt passed 'no prompt observed, consistent with the signed/notarized expectation' screenshots/first-open-prompt.png
 fi
+if ! kga_first_open_classification_matches "$SIGNING_STATUS" "$PROMPT_OBSERVED" "$OPERATOR_PROMPT_CLASSIFICATION"; then
+  record_check system_prompt failed "signing=$SIGNING_STATUS observed=$PROMPT_OBSERVED classification=$OPERATOR_PROMPT_CLASSIFICATION" screenshots/first-open-prompt.png
+  finish 'gatekeeper_behavior_unexpected' 'First-open behavior did not match the explicit signing-status expectation.' 1
+fi
+record_check system_prompt passed "signing=$SIGNING_STATUS observed=$PROMPT_OBSERVED classification=$OPERATOR_PROMPT_CLASSIFICATION" screenshots/first-open-prompt.png
 
 pid_rc=0
 if wait_for_app_pid 20 > "$STAGE/pid"; then
@@ -1175,7 +1257,7 @@ FIRST_OPEN_LAUNCHED=1
 FIRST_OPEN_PID="$(<"$STAGE/pid")"
 LAUNCHED_PID="$FIRST_OPEN_PID"
 expected_first_executable="$NATURAL_APP_PATH/Contents/MacOS/$BUNDLE_EXECUTABLE"
-if FIRST_OPEN_PROCESS_PATH="$(verify_process_path "$FIRST_OPEN_PID" "$expected_first_executable" "${NATURAL_APP_PATH:t}" first-open)"; then
+if FIRST_OPEN_PROCESS_PATH="$(verify_process_path "$FIRST_OPEN_PID" "$expected_first_executable" "${NATURAL_APP_PATH:t}" "$BUNDLE_EXECUTABLE" 1 first-open)"; then
   safe_first_open_process_path="${FIRST_OPEN_PROCESS_PATH//$HOME/<home>}"
   record_check first_open_process passed "pid=$FIRST_OPEN_PID path=$safe_first_open_process_path" logs/process-first-open.log
   FIRST_OPEN_PROCESS_PATH="$safe_first_open_process_path"
@@ -1186,7 +1268,7 @@ fi
 record_check first_open passed "pid=$FIRST_OPEN_PID" screenshots/first-open-prompt.png
 run_capture "$EVIDENCE_DIR/logs/lsappinfo-first-open.log" /usr/bin/lsappinfo info -only bundleID -only pid "$EXPECTED_BUNDLE_ID" || true
 /bin/sleep 2
-if capture_window_info first-open; then
+if capture_window_info first-open "$FIRST_OPEN_PID"; then
   record_check first_open_window passed 'System Events reported at least one Kshift window' logs/window-first-open.log
 else
   record_check first_open_window failed 'no accessible Kshift window; grant Automation/Accessibility if macOS requested it' logs/window-first-open.log
@@ -1248,7 +1330,7 @@ INSTALLED_LAUNCHED=1
 INSTALLED_PID="$(<"$STAGE/installed-pid")"
 LAUNCHED_PID="$INSTALLED_PID"
 expected_installed_executable="$INSTALL_PATH/Contents/MacOS/$BUNDLE_EXECUTABLE"
-if INSTALLED_PROCESS_PATH="$(verify_process_path "$INSTALLED_PID" "$expected_installed_executable" "${INSTALL_PATH:t}" installed)"; then
+if INSTALLED_PROCESS_PATH="$(verify_process_path "$INSTALLED_PID" "$expected_installed_executable" "${INSTALL_PATH:t}" "$BUNDLE_EXECUTABLE" 0 installed)"; then
   safe_installed_process_path="${INSTALLED_PROCESS_PATH//$HOME/<home>}"
   record_check installed_process passed "pid=$INSTALLED_PID path=$safe_installed_process_path" logs/process-installed.log
   INSTALLED_PROCESS_PATH="$safe_installed_process_path"
@@ -1259,7 +1341,7 @@ fi
 record_check installed_launch passed "pid=$INSTALLED_PID" logs/installed-open.log
 run_capture "$EVIDENCE_DIR/logs/lsappinfo-installed.log" /usr/bin/lsappinfo info -only bundleID -only pid "$EXPECTED_BUNDLE_ID" || true
 /bin/sleep 2
-if capture_window_info installed; then
+if capture_window_info installed "$INSTALLED_PID"; then
   record_check installed_window passed 'System Events reported at least one installed Kshift window' logs/window-installed.log
 else
   record_check installed_window failed 'no accessible installed Kshift window' logs/window-installed.log

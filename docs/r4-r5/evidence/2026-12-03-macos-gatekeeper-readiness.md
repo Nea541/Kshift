@@ -1,6 +1,6 @@
 ---
 slug: "/docs/r4-r5/evidence/2026-12-03-macos-gatekeeper-readiness"
-title: "macOS Gatekeeper readiness negative evidence"
+title: "macOS Gatekeeper readiness evidence"
 type: "report"
 status: "review"
 updated: "2026-12-03"
@@ -11,10 +11,10 @@ keywords:
   - Issue 184
   - readiness
   - negative evidence
-description: "记录 Issue #184 runner 的开发机 negative tests 和 release fixture 校验；真实干净外部 Mac 验收仍为 NOT RUN。"
+description: "记录 Issue #184 runner 的开发机 readiness tests 和 release fixture 校验；真实干净外部 Mac 验收仍为 NOT RUN。"
 ---
 
-# macOS Gatekeeper readiness negative evidence
+# macOS Gatekeeper readiness evidence
 
 Issue: [#184](https://github.com/wyz541/Kshift/issues/184)
 
@@ -37,7 +37,8 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 | 检查 | 结果 | 实际观察 |
 | --- | --- | --- |
 | 硬件身份 / hardware profile | PASS | MacBook Pro M1 Max，macOS 27.0.1，arm64；UUID/serial/model 只保存为 fingerprint |
-| 非 CI / 非 VM / external-host attestation | PASS | 无已知 CI env；`kern.hv_vmm_present=0`；测试 attestation 与本机硬件绑定 |
+| 非 CI / 非 VM / local attestation | PASS | 无已知 CI env；`kern.hv_vmm_present=0`；测试 attestation 与本机硬件绑定 |
+| External-owner receipt | FAIL | 开发机没有真实 `@wyz541` immutable GitHub receipt；报告输出 attestation/host hashes，供真实主机走 receipt 流程 |
 | Darwin / arm64 / 非 root / GUI user | PASS | 活动 console user，无需 sudo |
 | Gatekeeper | PASS | `spctl --status` 为 `assessments enabled` |
 | 无开发工具 | FAIL | 存在 `/Applications/Xcode.app/Contents/Developer` |
@@ -46,7 +47,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 
 机器可读的脱敏摘要见 [`2026-12-03-macos-gatekeeper-preflight.json`](2026-12-03-macos-gatekeeper-preflight.json)。原始临时截图、用户名和进程 ID 未提交。
 
-## Runner negative tests
+## Runner readiness tests
 
 命令：
 
@@ -54,15 +55,18 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ./scripts/test-macos-gatekeeper-acceptance.sh
 ```
 
-实际结果：**37/37 PASS**。
+实际结果：**46/46 PASS**。
 
 - 严格 `X.Y[.Z]` 版本解析拒绝 `14.hello`、`14..2`、`14.0.0.0.1` 等 malformed 值。
-- 机器绑定 attestation 要求 physical external、非开发、非 CI、非 VM、`@wyz541` approval 和自然浏览器/Finder provenance；CI、VM、错 serial、手工 quarantine 声明均 fail closed。
+- 机器绑定 attestation 要求 physical external、非开发、非 CI、非 VM 和自然浏览器/Finder provenance；CI、VM、错 serial、手工 quarantine 声明均 fail closed。
+- External-owner receipt 必须由 `wyz541` 发布、未编辑、24 小时内，并绑定 issue、attestation SHA-256、host fingerprint；错误作者、编辑、错 hash、stale receipt 均 fail closed。
+- Natural quarantine 使用 4 位 hex flags、hex timestamp、受控 browser agent 和合法 UUID；拒绝 decimal timestamp、`sharingd`、runner token，ZIP app 只额外接受 `com.apple.archiveutility`。
 - `security find-identity` 命令失败、`lsappinfo`/process inventory 命令失败均 fail closed，不再把命令失败当成 0 个身份或 0 个残留。
-- `spctl` 期望显式绑定签名状态：ad-hoc 必须 reject；结果不符 fail closed。
+- `spctl` 期望显式绑定签名状态：ad-hoc 的 exit 3 才是 reject；exit 127/工具错误 fail closed，不冒充 policy reject。
 - syspolicy 必须是非空、带 timestamp 的 policy event；header-only 或 `log show` 失败不被当成 PASS。
 - 内置 Mach-O header parser 接受 thin arm64 execute，拒绝 x86_64 header；公开 `v0.2.0` 的真实 executable 也返回 `Mach-O 64-bit executable arm64` 并通过 parser。分析链不调用 `lipo`。
-- DMG mount correlation 把 app 绑定到 artifact 的精确挂载点；错误挂载点 fail closed。
+- DMG mount correlation 把 app 绑定到 artifact 的精确挂载点；Finder provenance 由 immutable receipt 记录，错误挂载点 fail closed。
+- PID/path 只接受精确 app 路径，首次运行额外允许严格 macOS AppTranslocation；window JSON 必须绑定同一 PID 和 bundle，安装阶段只接受精确 `/Applications/Kshift.app` executable。
 - 截图需要非空文件和显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
 - 有效 Stable fixture 通过 manifest、policy、byte count 和 SHA-256 校验。
 - 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。
@@ -70,7 +74,9 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 - `--expected-tag` 不匹配时 fail closed。
 - 临时 app copy 修改后 hash 发生变化。
 - 公开 `v0.2.0` app 的临时 copy 追加 byte 后，`codesign --verify --deep --strict` 从原件的 exit 0 变为 exit 1，报 `main executable failed strict validation`；脱敏原文见 [`2026-12-03-macos-gatekeeper-codesign-tamper.txt`](2026-12-03-macos-gatekeeper-codesign-tamper.txt)。
-- 开发机 `--preflight-only` 写出 `report.json` 和 `SHA256SUMS`，并以 `blocked_by_preflight` 退出。
+- 开发机 `--preflight-only` 写出 `report.json`、receipt request 和 `SHA256SUMS`，并以 `blocked_by_preflight` 退出。
+
+这些是 readiness tests，不是 clean-host Gatekeeper 验收，也不能替代 skipped live/native checks。
 
 ## 当前 Stable 输入校验
 

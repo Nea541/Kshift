@@ -223,11 +223,38 @@ kga_validate_release() {
 }
 
 
+kga_quarantine_timestamp() {
+  local marker="$1"
+  local flags timestamp agent event_id extra
+  IFS=';' read -r flags timestamp agent event_id extra <<< "$marker"
+  [[ -z "$extra" ]] || return 1
+  [[ "$flags" =~ '^[0-9A-Fa-f]{4}$' ]] || return 1
+  [[ "$timestamp" =~ '^[0-9A-Fa-f]{8,9}$' ]] || return 1
+  [[ "$event_id" =~ '^[0-9A-Fa-f-]{8,64}$' ]] || return 1
+  [[ "$event_id" != '00000000-0000-0000-0000-000000000000' ]] || return 1
+  local seconds now limit
+  seconds=$((16#$timestamp))
+  now="$(/bin/date +%s)"
+  limit=$((now + 86400))
+  (( seconds >= 1577836800 && seconds <= limit )) || return 1
+  printf '%s\n' "$seconds"
+}
+
 kga_natural_quarantine_ok() {
   local marker="$1"
-  [[ "$marker" =~ '^[0-9A-Fa-f]+;[0-9]+;[^;]+;[^;]+$' ]] || return 1
+  local mode="${2:-browser}"
   [[ "$marker" != *KshiftGatekeeperAcceptance* ]] || return 1
-  return 0
+  kga_quarantine_timestamp "$marker" >/dev/null || return 1
+  local flags timestamp agent event_id extra
+  IFS=';' read -r flags timestamp agent event_id extra <<< "$marker"
+  local browser_agents='Safari|Google Chrome|Firefox|Microsoft Edge|Brave Browser|Arc|com.apple.Safari'
+  if [[ "$agent" =~ "^($browser_agents)$" ]]; then
+    return 0
+  fi
+  if [[ "$mode" == 'zip_app' && "$agent" == 'com.apple.archiveutility' ]]; then
+    return 0
+  fi
+  return 1
 }
 
 kga_identity_inventory_ok() {
@@ -272,6 +299,7 @@ kga_validate_host_attestation() {
 
   KGA_ATTESTATION_ERROR=''
   KGA_ATTESTATION_FINGERPRINT=''
+  KGA_ATTESTATION_SHA256=''
   if [[ ! -f "$attestation" ]]; then
     KGA_ATTESTATION_ERROR="host attestation is not a regular readable file: $attestation"
     return 1
@@ -322,13 +350,33 @@ kga_validate_host_attestation() {
   [[ "$attested_at" =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' ]] || { KGA_ATTESTATION_ERROR='attested_at must be UTC ISO-8601'; return 1; }
 
   KGA_ATTESTATION_FINGERPRINT="$(printf '%s\n%s\n%s\n' "$uuid" "$serial" "$model" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
+  KGA_ATTESTATION_SHA256="$(kga_sha256 "$attestation")"
   return 0
 }
 
-kga_process_command_matches() {
+kga_process_command_matches_exact() {
   local expected_path="$1"
   local process_output="$2"
   [[ "$process_output" == "$expected_path" || "$process_output" == "$expected_path "* ]]
+}
+
+kga_process_command_matches_translocated() {
+  local expected_app_name="$1"
+  local expected_executable="$2"
+  local process_output="$3"
+  local escaped_app="${expected_app_name//./\\.}"
+  local escaped_exec="${expected_executable//./\\.}"
+  [[ "$process_output" =~ "^/private/var/folders/[^ ]+/AppTranslocation/[^/]+/${escaped_app}/Contents/MacOS/${escaped_exec}( |$)" ]]
+}
+
+kga_window_info_matches() {
+  local info_file="$1"
+  local expected_pid="$2"
+  local expected_bundle="$3"
+  [[ -s "$info_file" ]] || return 1
+  /usr/bin/grep -Eq "\"pid\"[[:space:]]*:[[:space:]]*${expected_pid}([^0-9]|$)" "$info_file" || return 1
+  /usr/bin/grep -Fq -- "$expected_bundle" "$info_file" || return 1
+  /usr/bin/grep -Eq '"windowCount"[[:space:]]*:[[:space:]]*[1-9][0-9]*' "$info_file"
 }
 
 kga_expected_spctl_result() {
@@ -339,17 +387,24 @@ kga_expected_spctl_result() {
   esac
 }
 
+kga_spctl_actual_result() {
+  local actual_rc="$1"
+  if (( actual_rc == 0 )); then
+    printf 'allow\n'
+  elif (( actual_rc == 3 )); then
+    printf 'reject\n'
+  else
+    printf 'tool-failure\n'
+  fi
+}
+
 kga_spctl_result_matches() {
   local signing_status="$1"
   local actual_rc="$2"
-  local expected
+  local expected actual
   expected="$(kga_expected_spctl_result "$signing_status" || true)"
-  [[ -n "$expected" ]] || return 1
-  if [[ "$expected" == 'allow' ]]; then
-    (( actual_rc == 0 ))
-  else
-    (( actual_rc != 0 ))
-  fi
+  actual="$(kga_spctl_actual_result "$actual_rc")"
+  [[ -n "$expected" && "$actual" != 'tool-failure' && "$actual" == "$expected" ]]
 }
 
 kga_syspolicy_event_count() {
@@ -404,13 +459,6 @@ kga_screenshot_confirmation_ok() {
   [[ "$confirmed" == '1' && -s "$image" ]]
 }
 
-kga_process_command_matches_app() {
-  local expected_path="$1"
-  local expected_app_name="$2"
-  local process_output="$3"
-  kga_process_command_matches "$expected_path" "$process_output" ||
-    [[ "$process_output" == */"$expected_app_name/Contents/MacOS/"* ]]
-}
 
 kga_syspolicy_evidence_ok() {
   local log_rc="$1"
@@ -454,4 +502,70 @@ kga_first_open_classification_matches() {
   else
     return 1
   fi
+}
+
+kga_validate_external_receipt() {
+  local api_json="$1"
+  local expected_comment_id="$2"
+  local attestation_sha256="$3"
+  local host_fingerprint_sha256="$4"
+  local attested_at="$5"
+  local expected_issue="${6:-184}"
+  local max_age_seconds="${7:-86400}"
+
+  KGA_RECEIPT_ERROR=''
+  KGA_RECEIPT_CREATED_AT=''
+  KGA_RECEIPT_BODY_SHA256=''
+  if [[ ! -f "$api_json" ]]; then
+    KGA_RECEIPT_ERROR='receipt API response is missing'
+    return 1
+  fi
+  if ! /usr/bin/plutil -convert json -o /dev/null "$api_json" >/dev/null 2>&1; then
+    KGA_RECEIPT_ERROR='receipt API response is not valid JSON'
+    return 1
+  fi
+  local id login body created updated issue_url
+  id="$(kga_plist_integer "$api_json" id || true)"
+  login="$(kga_plist_string "$api_json" user.login || true)"
+  body="$(kga_plist_string "$api_json" body || true)"
+  created="$(kga_plist_string "$api_json" created_at || true)"
+  updated="$(kga_plist_string "$api_json" updated_at || true)"
+  issue_url="$(kga_plist_string "$api_json" issue_url || true)"
+
+  [[ "$id" == "$expected_comment_id" ]] || { KGA_RECEIPT_ERROR='receipt comment id mismatch'; return 1; }
+  [[ "$login" == 'wyz541' ]] || { KGA_RECEIPT_ERROR='receipt author is not @wyz541'; return 1; }
+  [[ "$issue_url" == "https://api.github.com/repos/wyz541/Kshift/issues/$expected_issue" ]] || { KGA_RECEIPT_ERROR='receipt issue_url mismatch'; return 1; }
+  [[ "$created" == "$updated" ]] || { KGA_RECEIPT_ERROR='receipt comment was edited; immutable receipt required'; return 1; }
+  /usr/bin/grep -Fq -- "issue=$expected_issue" <<< "$body" || { KGA_RECEIPT_ERROR='receipt issue token missing'; return 1; }
+  /usr/bin/grep -Fq -- "attestation_sha256=$attestation_sha256" <<< "$body" || { KGA_RECEIPT_ERROR='receipt attestation hash missing'; return 1; }
+  /usr/bin/grep -Fq -- "host_fingerprint_sha256=$host_fingerprint_sha256" <<< "$body" || { KGA_RECEIPT_ERROR='receipt host fingerprint missing'; return 1; }
+  /usr/bin/grep -Fq -- 'approved_by=@wyz541' <<< "$body" || { KGA_RECEIPT_ERROR='receipt approval token missing'; return 1; }
+  /usr/bin/grep -Fq -- 'external_host=physical_external' <<< "$body" || { KGA_RECEIPT_ERROR='receipt physical-host token missing'; return 1; }
+
+  local receipt_epoch attested_epoch now age attestation_age
+  receipt_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$created" '+%s' 2>/dev/null || true)"
+  attested_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$attested_at" '+%s' 2>/dev/null || true)"
+  [[ "$receipt_epoch" == <-> && "$attested_epoch" == <-> ]] || { KGA_RECEIPT_ERROR='receipt or attestation timestamp is invalid'; return 1; }
+  now="$(/bin/date +%s)"
+  age=$((now - receipt_epoch))
+  attestation_age=$((now - attested_epoch))
+  (( age >= -300 && age <= max_age_seconds )) || { KGA_RECEIPT_ERROR='receipt is stale or from the future'; return 1; }
+  (( attestation_age >= -300 && attestation_age <= max_age_seconds )) || { KGA_RECEIPT_ERROR='attestation is stale or from the future'; return 1; }
+  (( receipt_epoch >= attested_epoch - 300 )) || { KGA_RECEIPT_ERROR='receipt predates attestation'; return 1; }
+  (( receipt_epoch <= attested_epoch + max_age_seconds )) || { KGA_RECEIPT_ERROR='receipt is separated from attestation by too long'; return 1; }
+
+  KGA_RECEIPT_CREATED_AT="$created"
+  KGA_RECEIPT_BODY_SHA256="$(printf '%s' "$body" | /usr/bin/shasum -a 256 | /usr/bin/awk '{ print $1 }')"
+  return 0
+}
+
+kga_quarantine_fresh() {
+  local marker="$1"
+  local max_age_seconds="${2:-86400}"
+  local timestamp now age
+  timestamp="$(kga_quarantine_timestamp "$marker" || true)"
+  [[ "$timestamp" == <-> ]] || return 1
+  now="$(/bin/date +%s)"
+  age=$((now - timestamp))
+  (( age >= -300 && age <= max_age_seconds ))
 }
