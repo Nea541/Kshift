@@ -1,0 +1,2 @@
+windows-x86_64	Verify the embedded Windows activation manifest	2026-12-02T22:00:40.7445619Z Checkout: 135973462235e61b9b6a856ce5f47be52e193942
+windows-x86_64	Verify the embedded Windows activation manifest	2026-12-02T22:00:40.8022918Z Hash      : C06AEE7744415ACA161C3898FCD3C0086B54372F46703777F9A967130BD0752A

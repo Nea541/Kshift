@@ -1,0 +1,14 @@
+{
+    "timestamp":  "2026-12-03T07:24:49.3804960+08:00",
+    "scenario":  "havana-sun-8",
+    "sha256":  "ee0c37c582545c4236660fb3136821c050b8795f423eb810aff92cad47ae6bac",
+    "session":  1,
+    "pid":  4180,
+    "locale":  "zh-CN",
+    "firstBefore":  "6",
+    "firstAtLaunch":  "6",
+    "x64Probe":  "x64 sizeof(void*)=8 locale=zh-CN NULL len2: n=2 err=0 first=6; named len2: n=2 err=0 first=6; NULL len8: n=2 err=0 first=6",
+    "firstRestored":  "6",
+    "date":  "2026-03-08",
+    "project":  "27700000-0000-4000-8000-000000000008"
+}

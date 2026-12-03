@@ -1,0 +1,5 @@
+timestamp=2026-12-02T11:06:41.2914133+08:00
+user=WIN-56TMNLSVM4P\wyz
+remote=192.168.64.1:18443
+tcp=True
+source=

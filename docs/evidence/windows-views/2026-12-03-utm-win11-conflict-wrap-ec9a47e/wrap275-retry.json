@@ -1,0 +1,39 @@
+﻿{
+    "timestamp":  "2026-12-03T03:50:31.3980398+08:00",
+    "session":  1,
+    "display":  [
+                    0,
+                    0,
+                    2560,
+                    1440
+                ],
+    "work":  [
+                 0,
+                 0,
+                 2560,
+                 1368
+             ],
+    "displayScale":  150,
+    "dpi":  144,
+    "os":  {
+               "Caption":  "Microsoft Windows 11 专业版",
+               "BuildNumber":  "26300",
+               "OSArchitecture":  "ARM 64 位处理器"
+           },
+    "windowDpi":  144,
+    "clientPx":  [
+                     8,
+                     8,
+                     1920,
+                     1200
+                 ],
+    "clientDip":  [
+                      1280,
+                      800
+                  ],
+    "appSHA256":  "146fdabfad035a983982c60863c0e5e7332c7eb44c5626d92d49097b8e7780d9",
+    "foreground":  true,
+    "ownedSamplePoints":  true,
+    "clientInWorkArea":  true,
+    "captureScope":  "client"
+}

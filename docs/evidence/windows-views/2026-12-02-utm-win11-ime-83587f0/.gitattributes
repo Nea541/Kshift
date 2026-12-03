@@ -1,0 +1,2 @@
+# Preserve original guest metadata bytes.
+*.json -text whitespace=cr-at-eol

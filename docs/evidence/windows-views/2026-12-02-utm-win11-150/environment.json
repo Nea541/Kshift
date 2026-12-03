@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-12-02T16:56:57.558248+08:00",
+  "user": "WIN-56TMNLSVM4P\\wyz",
+  "sessionId": 1,
+  "computer": "WIN-56TMNLSVM4P",
+  "os": {
+    "Caption": "Microsoft Windows 11 专业版",
+    "Version": "10.0.26300",
+    "BuildNumber": "26300",
+    "OSArchitecture": "ARM 64 位处理器"
+  },
+  "video": {
+    "CurrentHorizontalResolution": 2048,
+    "CurrentVerticalResolution": 1280,
+    "CurrentRefreshRate": 1
+  },
+  "displayWidthPx": 2048,
+  "displayHeightPx": 1280,
+  "displayHz": 64,
+  "scalePercent": 150,
+  "systemDpi": 144,
+  "appSha256": "52b97b53070535c3199f0d6ee7cc4c8bd2cff51f235f2ff65586761924f22970",
+  "commit": "4db69367c4e8e5ebea7f89a7904e7793bb2fba38",
+  "artifactRun": "46830507622",
+  "serverEndpoint": "https://192.168.64.1:18443",
+  "projectId": "11111111-2222-4333-8444-555555555555"
+}

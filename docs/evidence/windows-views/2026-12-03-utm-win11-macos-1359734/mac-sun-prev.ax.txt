@@ -1,0 +1,98 @@
+Window: "Kshift Dev", App: Kshift Dev.
+0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+	1 container
+		2 container project-tabs
+			3 scroll area
+				4 button Description: Alpha Project，已加载, Value: 未激活, ID: project-tab-11111111-2222-4333-8444-555555555555
+				5 button Description: 关闭 Alpha Project Tab, ID: xmark
+				6 button Description: Parity R25 fixture clone，已加载, Value: 已激活, ID: project-tab-27700000-0000-4000-8000-000000000025
+				7 button Description: 关闭 Parity R25 fixture clone Tab, ID: xmark
+			8 button Description: 新建项目 Tab, ID: new-project-tab
+		9 split group SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftSourceReaderDesktopHost<KshiftUI.KshiftRootView>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayou
+			10 container
+				11 button Description: 切换项目，当前 Parity R25 fixture clone, ID: project-switcher
+				12 scroll area
+					13 list Sidebar
+						14 row (selectable) 规划视图
+						15 row (selected) Description: Selected, Value: 人员排期
+						16 row (selectable) 工作列表
+						17 row (selectable) 看板
+						18 row (selectable) 日历
+						19 row (selectable) 表格
+						20 row (selectable) 团队
+						21 row (selectable) Kshift Admin, 当前用户 · 管理员
+						22 row (selectable) Noah Li, 编辑者
+						23 row (selectable)
+						24 row (selectable) Description: 今日任务完成进度, Value: 当前快照
+Revision
+25
+今日完成
+0/0
+							25 progress indicator Description: 今日任务完成进度, Value: 0, Details: 0 项已完成，共 0 项
+				26 text Kshift Admin
+				27 button Description: 设置, ID: settings-button
+			28 splitter (disabled, settable, float) 260
+			29 container
+				30 text Parity R25 fixture clone Sunday, November 8
+				31 container Description: 人员排期，2 人，Nov 8, 2026 – Nov 14, ID: people-schedule-view
+					32 scroll area
+						33 button Description: 上一周期, ID: schedule-previous
+						34 button Description: 今天, ID: schedule-today
+						35 button Description: 下一周期, ID: schedule-next
+						36 date time area (settable, date) Description: 选择日期, 选择日期, Value: 2026/11/7, ID: schedule-date-picker
+							37 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+								38 increment arrow button
+								39 decrement arrow button
+						40 text 5 项任务，2 人
+						41 周期, ID: schedule-period
+							42 radio button Description: 周, Value: 1
+							43 radio button Description: 月, Value: 0
+						44 pop up button 密度, Description: 显示密度, Value: 紧凑, ID: schedule-density
+						45 menu button 排序, ID: sort-menu
+						46 button Description: 筛选任务, ID: filter-button
+						47 button Description: 排期布局设置, ID: schedule-settings
+					48 scroll area
+						49 text 人员 2
+						50 unknown Description: Kshift Admin，管理员，1 项任务，0 项进行中，0 项 P0, Details: 已展开, ID: schedule-person-11111111-1111-4111-8111-111111111111
+						51 unknown Description: Noah Li，编辑者，0 项任务，0 项进行中，0 项 P0, Details: 已展开, ID: schedule-person-22222222-2222-4222-8222-222222222222
+						52 scroll area
+							53 unknown Sunday, November 8，已选择
+							54 unknown Monday, November 9
+							55 unknown Tuesday, November 10
+							56 unknown Wednesday, November 11
+							57 unknown Thursday, November 12
+							58 unknown Friday, November 13
+							59 unknown Saturday, November 14
+							60 container Description: Kshift Admin 的时间轴, ID: schedule-row-11111111-1111-4111-8111-111111111111
+								61 button Description: Spans boundary，P2，受阻，2026-11-14 至 2026-11-16, Help: 编辑任务, ID: schedule-task-27700000-0000-4000-8000-000000000104
+								62 menu button Spans boundary，P2，状态 受阻。更改状态, ID: schedule-status-27700000-0000-4000-8000-000000000104
+							63 container Description: Noah Li 的时间轴, ID: schedule-row-22222222-2222-4222-8222-222222222222
+	64 toolbar
+		65 button Description: Hide Sidebar, Secondary Actions: Increment, Decrement, Delete, Cancel
+		66 规划视图
+			67 radio button Description: Three People In Sequence, Filled, Value: 1, ID: person.3.sequence.fill
+			68 radio button Description: Bulleted List In A Rectangle, Value: 0, ID: list.bullet.rectangle
+			69 radio button Description: Group Of Three Rectangles, Value: 0, ID: rectangle.3.group
+			70 radio button Description: Calendar, Value: 0, ID: calendar
+			71 radio button Description: Table, Value: 0, ID: tablecells
+		72 button Description: 筛选, Help: 筛选任务, ID: line.3.horizontal.decrease.circle, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		73 button Description: 刷新, Help: 刷新共享快照, ID: arrow.clockwise, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		74 button Description: 审计, Help: 查看项目审计, ID: project-audit, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		75 button Description: 新建任务, ID: toolbar-add-task, Secondary Actions: Increment, Decrement, Delete, Cancel, Move previous, Move next, Remove from toolbar
+		76 search text field (settable) 搜索任务
+			77 button Search
+	78 close button
+	79 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	80 minimize button
+	81 text Kshift Dev
+82 menu bar
+	83 Kshift-macOS
+	84 File
+	85 Edit
+	86 View
+	87 规划
+	88 原文
+	89 Window
+	90 Help
+
+The focused UI element is 8 button Description: 新建项目 Tab, ID: new-project-tab
