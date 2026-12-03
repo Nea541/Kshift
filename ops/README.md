@@ -9,6 +9,8 @@
 - PostgreSQL 18 客户端工具：`psql`、`pg_dump`、`pg_restore`、`createdb`、`dropdb`。
 - 加密备份需要 `age`。
 
+launchd 任务的默认 PATH 通常不包含 Homebrew 目录；目标部署环境应在受限环境文件中显式设置允许的 `PATH`，否则 health/backup 任务找不到 PostgreSQL 客户端工具。
+
 本地运行时设置 Python 路径。
 
 ```bash

@@ -1,12 +1,13 @@
 #!/bin/zsh
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+source "$script_dir/lib.sh"
+
 usage() {
   printf '%s\n' \
-    'Usage: sudo deploy/install.sh --bundle DIR --service-user USER --env-file FILE --version VERSION --source-commit SHA --age-recipient-file FILE [--minimum-free-gib N] [--allow-unencrypted-backup]'
+    'Usage: sudo deploy/install.sh --bundle DIR --service-user USER --env-file FILE --version VERSION --source-commit SHA [--age-recipient-file FILE] [--health-url URL] [--minimum-free-gib N] [--allow-unencrypted-backup]'
 }
-
-script_dir="$(cd "$(dirname "$0")" && pwd)"
 
 bundle=''
 service_user=''
@@ -14,124 +15,188 @@ env_file=''
 version=''
 source_commit=''
 age_recipient_file=''
+health_url=''
 allow_unencrypted_backup='no'
 minimum_free_gib='10'
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --bundle) bundle="$2"; shift 2 ;;
-    --service-user) service_user="$2"; shift 2 ;;
-    --env-file) env_file="$2"; shift 2 ;;
-    --version) version="$2"; shift 2 ;;
-    --source-commit) source_commit="$2"; shift 2 ;;
-    --age-recipient-file) age_recipient_file="$2"; shift 2 ;;
-    --minimum-free-gib) minimum_free_gib="$2"; shift 2 ;;
+    --bundle)
+      deploy_require_value "$1" "$#"
+      bundle="$2"; shift 2 ;;
+    --service-user)
+      deploy_require_value "$1" "$#"
+      service_user="$2"; shift 2 ;;
+    --env-file)
+      deploy_require_value "$1" "$#"
+      env_file="$2"; shift 2 ;;
+    --version)
+      deploy_require_value "$1" "$#"
+      version="$2"; shift 2 ;;
+    --source-commit)
+      deploy_require_value "$1" "$#"
+      source_commit="$2"; shift 2 ;;
+    --age-recipient-file)
+      deploy_require_value "$1" "$#"
+      age_recipient_file="$2"; shift 2 ;;
+    --health-url)
+      deploy_require_value "$1" "$#"
+      health_url="$2"; shift 2 ;;
+    --minimum-free-gib)
+      deploy_require_value "$1" "$#"
+      minimum_free_gib="$2"; shift 2 ;;
     --allow-unencrypted-backup) allow_unencrypted_backup='yes'; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
+    *) deploy_die "unknown argument: $1" ;;
   esac
 done
+
+if [[ -z "$bundle" || -z "$service_user" || -z "$env_file" || -z "$version" || -z "$source_commit" ]]; then
+  usage >&2
+  exit 2
+fi
+if ! deploy_validate_semver "$version"; then
+  deploy_die 'version must be SemVer core MAJOR.MINOR.PATCH'
+fi
+if [[ ! "$source_commit" =~ ^[0-9a-f]{40}$ ]]; then
+  deploy_die 'source commit must be 40 lowercase hexadecimal characters'
+fi
+if ! deploy_validate_positive_number "$minimum_free_gib"; then
+  deploy_die 'minimum free GiB must be a positive number'
+fi
+if [[ -n "$health_url" && ! "$health_url" =~ ^https?://[^[:space:]]+$ ]]; then
+  deploy_die 'health URL must start with http:// or https:// and contain no whitespace'
+fi
+if [[ "$allow_unencrypted_backup" == 'no' && -z "$age_recipient_file" ]]; then
+  deploy_die 'stable installation requires --age-recipient-file'
+fi
+service_group="$(deploy_service_identity "$service_user")" || deploy_die "service user does not exist or has no primary group: $service_user"
+if [[ ! "$service_user" =~ ^[A-Za-z0-9_.-]+$ || ! "$service_group" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+  deploy_die 'service user and group names must contain only letters, digits, dot, underscore or hyphen'
+fi
+if [[ -n "${SUDO_USER:-}" && "$service_user" == "$SUDO_USER" ]]; then
+  deploy_die 'service user must not be the invoking development user'
+fi
+if deploy_service_is_privileged "$service_user"; then
+  deploy_die 'service user must not be root or a member of the admin group'
+fi
+if [[ ! -d "$bundle" ]]; then
+  deploy_die "bundle directory is missing: $bundle"
+fi
+if [[ ! -x "$bundle/bin/kshift-server" || ! -x "$bundle/bin/kshift-ops" || ! -x "$bundle/bin/kshift-server-run" || ! -x "$bundle/bin/kshift-ops-run" ]]; then
+  deploy_die 'bundle must contain executable bin/kshift-server, bin/kshift-ops, bin/kshift-server-run and bin/kshift-ops-run'
+fi
+if ! deploy_validate_secure_input_file "$env_file" 'environment'; then
+  deploy_die 'environment file must be a regular non-symlink file with mode 0400 or 0600'
+fi
+if [[ -n "$age_recipient_file" ]] && ! deploy_validate_regular_file "$age_recipient_file" 'age recipient'; then
+  deploy_die 'age recipient file must be a regular non-symlink file'
+fi
+python3 "$script_dir/env_file.py" validate \
+  --file "$env_file" \
+  --require KSHIFT_DATABASE_URL \
+  --require KSHIFT_BACKUP_DATABASE_URL \
+  --require KSHIFT_AUTH_FILE || deploy_die 'environment file failed strict validation'
 
 if [[ $EUID -ne 0 ]]; then
   echo 'install.sh must run as root' >&2
   exit 2
 fi
-if [[ -z "$bundle" || -z "$service_user" || -z "$env_file" || -z "$version" || -z "$source_commit" ]]; then
-  usage >&2
-  exit 2
-fi
-if [[ ! "$source_commit" =~ '^[0-9a-f]{40}$' ]]; then
-  echo 'source commit must be 40 lowercase hexadecimal characters' >&2
-  exit 2
-fi
-if ! id "$service_user" >/dev/null 2>&1; then
-  echo "service user does not exist: $service_user" >&2
-  exit 2
-fi
-if [[ ! -x "$bundle/bin/kshift-server" || ! -x "$bundle/bin/kshift-ops" || ! -x "$bundle/bin/kshift-server-run" || ! -x "$bundle/bin/kshift-ops-run" ]]; then
-  echo 'bundle must contain executable bin/kshift-server, bin/kshift-ops, bin/kshift-server-run and bin/kshift-ops-run' >&2
-  exit 2
-fi
-if [[ ! -f "$env_file" ]]; then
-  echo "environment file is missing: $env_file" >&2
-  exit 2
-fi
-if (( $(stat -f '%Lp' "$env_file") & 077 )); then
-  echo 'environment file must not be readable by group or other users' >&2
-  exit 2
-fi
-if [[ -n "$age_recipient_file" && ! -f "$age_recipient_file" ]]; then
-  echo "age recipient file is missing: $age_recipient_file" >&2
-  exit 2
-fi
-if [[ "$allow_unencrypted_backup" == 'no' && -z "$age_recipient_file" ]]; then
-  echo 'stable installation requires --age-recipient-file' >&2
-  exit 2
-fi
+for command in install rsync plutil launchctl ps python3 newsyslog; do
+  command -v "$command" >/dev/null 2>&1 || deploy_die "missing required command: $command"
+done
 
 home='/Library/Application Support/Kshift'
 log_dir='/Library/Logs/Kshift'
 backup_dir="$home/backups"
 target="$home/versions/$version"
-log_label='com.wyz541.kshift'
+label_root='com.wyz541.kshift'
 plist_root='/Library/LaunchDaemons'
+if [[ -d "$script_dir/../ops/launchd" ]]; then
+  template_dir="$script_dir/../ops/launchd"
+  newsyslog_template="$script_dir/../ops/newsyslog/com.wyz541.kshift.conf"
+else
+  template_dir="$script_dir/../launchd"
+  newsyslog_template="$script_dir/../newsyslog/com.wyz541.kshift.conf"
+fi
+[[ -d "$template_dir" && -f "$newsyslog_template" ]] \
+  || deploy_die 'deployment templates are missing from the release bundle'
 
 if [[ -e "$target" ]]; then
-  echo "version already installed: $version" >&2
-  exit 2
+  deploy_die "version already installed: $version"
 fi
 
-install -d -o "$service_user" -g staff -m 0750 "$home" "$backup_dir" "$log_dir"
+install -d -o "$service_user" -g "$service_group" -m 0750 "$home" "$backup_dir" "$log_dir"
 install -d -o root -g wheel -m 0755 "$home/versions" "$home/etc" "$plist_root"
-install -d -o "$service_user" -g staff -m 0750 "$target"
+install -d -o "$service_user" -g "$service_group" -m 0750 "$target"
 rsync -a "$bundle/" "$target/"
-chown -R "${service_user}:staff" "$target"
-install -o root -g staff -m 0640 "$env_file" "$home/etc/kshift.env"
+chown -R "$service_user:$service_group" "$target"
+install -o "$service_user" -g "$service_group" -m 0600 "$env_file" "$home/etc/kshift.env"
+age_recipient=''
 if [[ -n "$age_recipient_file" ]]; then
-  install -o root -g staff -m 0640 "$age_recipient_file" "$home/etc/age-recipient.txt"
-  age_recipient="$home/etc/age-recipient.txt"
-else
+  install -o "$service_user" -g "$service_group" -m 0600 "$age_recipient_file" "$home/etc/age-recipient.txt"
   age_recipient="$home/etc/age-recipient.txt"
 fi
+python3 "$script_dir/env_file.py" validate \
+  --file "$home/etc/kshift.env" \
+  --require KSHIFT_DATABASE_URL \
+  --require KSHIFT_BACKUP_DATABASE_URL \
+  --require KSHIFT_AUTH_FILE || deploy_die 'installed environment file failed strict validation'
+deploy_precreate_log_files "$log_dir" "$service_user" "$service_group" || deploy_die 'cannot prepare protected log files'
 
-rm -f "$home/current.next"
-ln -s "versions/$version" "$home/current.next"
-mv -f "$home/current.next" "$home/current"
+render_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-deploy-render.XXXXXX")"
+trap 'rm -rf "$render_root"' EXIT
+render_args=(
+  plists
+  --template-dir "$template_dir"
+  --output-dir "$render_root/launchd"
+  --home "$home"
+  --log-dir "$log_dir"
+  --backup-dir "$backup_dir"
+  --service-user "$service_user"
+  --service-group "$service_group"
+  --age-recipient-file "$age_recipient"
+  --source-commit "$source_commit"
+  --minimum-free-gib "$minimum_free_gib"
+)
+if [[ "$allow_unencrypted_backup" == 'yes' ]]; then
+  render_args+=(--allow-unencrypted-backup)
+  echo 'warning: scheduled backups are configured without encryption' >&2
+fi
+python3 "$script_dir/render_config.py" "${render_args[@]}" >/dev/null || deploy_die 'cannot render launchd plists'
 
-render_plist() {
-  local source="$1"
-  local destination="$2"
-  sed \
-    -e "s|__KSHIFT_HOME__|$home|g" \
-    -e "s|__KSHIFT_LOG_DIR__|$log_dir|g" \
-    -e "s|__KSHIFT_BACKUP_DIR__|$backup_dir|g" \
-    -e "s|__KSHIFT_DATA_DIR__|$home|g" \
-    -e "s|__KSHIFT_SERVICE_USER__|$service_user|g" \
-    -e "s|__KSHIFT_AGE_RECIPIENT_FILE__|$age_recipient|g" \
-    -e "s|__KSHIFT_SOURCE_COMMIT__|$source_commit|g" \
-    -e "s|__KSHIFT_MIN_FREE_GIB__|$minimum_free_gib|g" \
-    "$source" > "$destination"
-  chmod 0644 "$destination"
-}
-
-for template in "$script_dir/../ops/launchd/"*.plist.template; do
-  filename="$(basename "$template" .template)"
-  destination="$plist_root/$filename"
-  render_plist "$template" "$destination"
-  plutil -lint "$destination" >/dev/null
+for rendered in "$render_root/launchd/"*.plist; do
+  plutil -lint "$rendered" >/dev/null || deploy_die "invalid rendered plist: $rendered"
+  install -o root -g wheel -m 0644 "$rendered" "$plist_root/$(basename "$rendered")"
 done
 
+python3 "$script_dir/render_config.py" newsyslog \
+  --template "$newsyslog_template" \
+  --output "$render_root/newsyslog.conf" \
+  --service-user "$service_user" \
+  --service-group "$service_group" >/dev/null || deploy_die 'cannot render newsyslog config'
+# This parser must fail the installation rather than silently accepting an invalid log policy.
+newsyslog -N -f "$render_root/newsyslog.conf" || deploy_die 'newsyslog rejected the rendered config'
 install -d -o root -g wheel -m 0755 '/etc/newsyslog.d'
-install -o root -g wheel -m 0644 "$script_dir/../ops/newsyslog/com.wyz541.kshift.conf" /etc/newsyslog.d/com.wyz541.kshift.conf
-newsyslog -N >/dev/null 2>&1 || true
+install -o root -g wheel -m 0644 "$render_root/newsyslog.conf" /etc/newsyslog.d/com.wyz541.kshift.conf
 
-for label in "$log_label.server" "$log_label.backup-4h" "$log_label.backup-weekly" "$log_label.backup-monthly" "$log_label.health"; do
-  plist="$plist_root/$label.plist"
-  launchctl bootout system "$plist" >/dev/null 2>&1 || true
-  launchctl bootstrap system "$plist"
+deploy_activate_current "$home" "versions/$version" || deploy_die 'cannot activate installed version'
+
+for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+  if launchctl print "system/$label" >/dev/null 2>&1; then
+    launchctl bootout "system/$label" || deploy_die "cannot unload existing LaunchDaemon: $label"
+  fi
+  launchctl bootstrap system "$plist_root/$label.plist" || deploy_die "cannot bootstrap LaunchDaemon: $label"
 done
 
-sleep 2
-set -a
-source "$home/etc/kshift.env"
-set +a
-"$home/current/bin/kshift-ops" health --server-bin "$home/current/bin/kshift-server" --database-url-env KSHIFT_DATABASE_URL --disk-path "$home" --minimum-free-gib "$minimum_free_gib"
+deploy_wait_for_launchd_owner "$label_root.server" "$service_user" 30 >/dev/null \
+  || deploy_die 'server LaunchDaemon did not start under the service user'
+deploy_run_health_checks \
+  "$script_dir" \
+  "$home/etc/kshift.env" \
+  "$home/current/bin/kshift-ops" \
+  "$home/current/bin/kshift-server" \
+  "$home" \
+  "$minimum_free_gib" \
+  "$health_url" || deploy_die 'post-install health checks failed'
+
+printf 'Kshift installed at %s and healthy under %s:%s\n' "$version" "$service_user" "$service_group"

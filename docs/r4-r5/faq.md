@@ -48,7 +48,7 @@ Stable 备份必须离开开发机。未加密备份可能暴露任务、人员�
 
 ## 日志轮转在哪里配置？
 
-配置位于 `ops/newsyslog/com.wyz541.kshift.conf`，安装到 `/etc/newsyslog.d/com.wyz541.kshift.conf`。
+配置位于 `ops/newsyslog/com.wyz541.kshift.conf`，安装到 `/etc/newsyslog.d/com.wyz541.kshift.conf`。模板使用 `G` 展开 Kshift 日志 glob、`J` 压缩归档、`N` 避免向无关 syslogd 发信号，并由安装器在目标主机上实际校验配置。真实轮转仍属于 #181 的系统验收。
 
 ## GitHub 同步默认会运行吗？
 

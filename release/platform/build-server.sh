@@ -38,12 +38,8 @@ cat > "$staging/bin/kshift-server-run" <<'RUNNER'
 set -euo pipefail
 home="$(cd "$(dirname "$0")/.." && pwd)"
 env_file="${KSHIFT_ENV_FILE:-$home/etc/kshift.env}"
-if [[ -r "$env_file" ]]; then
-  set -a
-  source "$env_file"
-  set +a
-fi
-exec "$home/bin/kshift-server" serve
+exec python3 "$home/deploy/env_file.py" exec \
+  --file "$env_file" -- "$home/bin/kshift-server" serve
 RUNNER
 chmod 0755 "$staging/bin/kshift-server-run"
 cat > "$staging/bin/kshift-ops-run" <<'RUNNER'
@@ -51,12 +47,8 @@ cat > "$staging/bin/kshift-ops-run" <<'RUNNER'
 set -euo pipefail
 home="$(cd "$(dirname "$0")/.." && pwd)"
 env_file="${KSHIFT_ENV_FILE:-$home/etc/kshift.env}"
-if [[ -r "$env_file" ]]; then
-  set -a
-  source "$env_file"
-  set +a
-fi
-exec "$home/bin/kshift-ops" "$@"
+exec python3 "$home/deploy/env_file.py" exec \
+  --file "$env_file" -- "$home/bin/kshift-ops" "$@"
 RUNNER
 chmod 0755 "$staging/bin/kshift-ops-run"
 ditto "$root/ops/kshift_ops" "$staging/kshift_ops"

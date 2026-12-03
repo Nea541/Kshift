@@ -26,10 +26,12 @@ for script in deploy/*.sh release/platform/*.sh scripts/test-server-launchd-rest
   zsh -n "$script"
 done
 
-grep -Fq 'exec "$home/bin/kshift-server" serve' release/platform/build-server.sh || {
-  echo 'kshift-server-run must start the serve command' >&2
+grep -Fq 'exec python3 "$home/deploy/env_file.py" exec' release/platform/build-server.sh || {
+  echo 'kshift-server-run must use the strict environment runner' >&2
   exit 1
 }
+
+./scripts/test-deploy-readiness.sh
 
 if [[ "${KSHIFT_RUN_LAUNCHD_TEST:-0}" == "1" ]]; then
   ./scripts/test-launchd-restart.sh
@@ -48,19 +50,18 @@ if [[ -n "${TEST_DATABASE_URL:-}" ]]; then
     --test load_integration --test restart_integration
 fi
 
-for template in ops/launchd/*.plist.template; do
-  rendered="$scratch/$(basename "$template" .template)"
-  sed \
-    -e 's|__KSHIFT_HOME__|/Library/Application Support/Kshift|g' \
-    -e 's|__KSHIFT_LOG_DIR__|/Library/Logs/Kshift|g' \
-    -e 's|__KSHIFT_BACKUP_DIR__|/Library/Application Support/Kshift/backups|g' \
-    -e 's|__KSHIFT_DATA_DIR__|/Library/Application Support/Kshift|g' \
-    -e 's|__KSHIFT_SERVICE_USER__|_kshift|g' \
-    -e 's|__KSHIFT_AGE_RECIPIENT_FILE__|/Library/Application Support/Kshift/etc/age-recipient.txt|g' \
-    -e 's|__KSHIFT_SOURCE_COMMIT__|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|g' \
-    -e 's|__KSHIFT_HEALTH_URL__|http://127.0.0.1:8080/healthz|g' \
-    -e 's|__KSHIFT_MIN_FREE_GIB__|10|g' \
-    "$template" > "$rendered"
+python3 deploy/render_config.py plists \
+  --template-dir ops/launchd \
+  --output-dir "$scratch/launchd" \
+  --home '/Library/Application Support/Kshift' \
+  --log-dir '/Library/Logs/Kshift' \
+  --backup-dir '/Library/Application Support/Kshift/backups' \
+  --service-user '_kshift' \
+  --service-group '_kshift' \
+  --age-recipient-file '/Library/Application Support/Kshift/etc/age-recipient.txt' \
+  --source-commit 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
+  --minimum-free-gib '10' >/dev/null
+for rendered in "$scratch/launchd/"*.plist; do
   if command -v plutil >/dev/null 2>&1; then
     plutil -lint "$rendered"
   fi

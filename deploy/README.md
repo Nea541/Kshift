@@ -18,14 +18,14 @@
 
 ## 安装前检查
 
-1. 创建专用服务用户 `_kshift`。服务用户的主组使用 `staff`。
-2. 把数据库 URL 写入只允许 root 和服务用户读取的环境文件。
+1. 创建专用服务用户和专用主组，例如 `_kshift:_kshift`；不得使用开发用户、root 或 `admin` 组成员。
+2. 把数据库 URL 写入仅服务用户可读、权限为 `0400` 或 `0600` 的环境文件。
 3. 准备 `age` 公共密钥文件。
 4. 使用 `kshift-ops db migrate` 创建迁移前备份。
 5. 确认 schema 版本与发布 manifest 一致。
 6. 确认服务二进制带 `bin/kshift-server` 和 `bin/kshift-ops`。
 
-环境文件格式如下。数据库密码只在受限文件中保存。
+环境文件只接受每行一个 `KSHIFT_*` 键值，不接受命令替换、glob 或 shell 片段；安装后文件归服务用户所有并设为 `0600`。数据库密码只在受限文件中保存。
 
 ```bash
 KSHIFT_DATABASE_URL='postgresql://kshift_app@db/kshift'
@@ -33,7 +33,10 @@ KSHIFT_BACKUP_DATABASE_URL='postgresql://kshift_backup@db/kshift'
 KSHIFT_AUTH_FILE='/secure/path/kshift-auth.json'
 KSHIFT_TLS_CERT_PATH='/secure/path/server.crt'
 KSHIFT_TLS_KEY_PATH='/secure/path/server.key'
+PATH='/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin'
 ```
+
+`PATH` 是唯一允许的非 `KSHIFT_*` 键；它让 launchd 启动的 health 和 backup 任务能找到 `psql`、`pg_dump` 等工具。其他非 `KSHIFT_*` 键一律拒绝。
 
 ## 安装
 
@@ -53,9 +56,12 @@ sudo deploy/install.sh \
 2. 复制版本文件。
 3. 原子切换 `current` 符号链接。
 4. 渲染并校验 LaunchDaemon plist。
-5. 安装 `newsyslog` 配置。
-6. 启动服务和定时任务。
-7. 执行 HTTP、数据库和磁盘健康检查。
+5. 预创建所有运行日志为服务用户 `0640`，避免 launchd 首次创建 `0644` 文件。
+6. 渲染并解析 `newsyslog` 配置；glob 使用 `G`，不向无关 syslogd 发信号使用 `N`。
+7. 启动服务和定时任务，确认 system LaunchDaemon 的 PID 属于服务用户。
+8. 检查实际监听端口、数据库和磁盘；传入 `--health-url` 时同时检查 HTTP 健康端点。
+
+安装后的 `newsyslog` 轮转只完成静态配置校验。实际轮转、压缩、权限保持和 launchd 写日志行为必须在目标主机执行，仍属于 #181 的系统验收范围。
 
 ## 卸载
 
@@ -65,7 +71,7 @@ sudo deploy/install.sh \
 sudo deploy/uninstall.sh --confirm
 ```
 
-**警告：** `--purge-data` 永久删除安装目录和日志。执行前先验证备份和恢复。
+**警告：** `--purge-data` 永久删除安装版本、备份和日志；数据库和服务账户不会删除。执行前先验证备份和恢复。
 
 ```bash
 sudo deploy/uninstall.sh --confirm --purge-data
@@ -79,4 +85,12 @@ sudo deploy/uninstall.sh --confirm --purge-data
 sudo deploy/rollback.sh --version 0.0.9 --allow-schema-compatibility
 ```
 
-schema 不兼容时，恢复迁移前备份。不要只替换二进制。
+schema 不兼容时，恢复迁移前备份。不要只替换二进制。回滚后的 PID owner、监听端口、数据库或可选 HTTP 健康检查失败时，脚本会恢复原 `current` 版本并再次启动旧版本。
+
+## 未加密备份例外
+
+`--allow-unencrypted-backup` 会让三个定时备份 plist 使用 `--allow-unencrypted`，不再传入不存在的 age 文件，但备份文件为明文。该模式只用于受控临时环境，不能作为 Stable 备份证据。
+
+## 当前验收边界
+
+本目录现在可以通过离线测试覆盖参数、严格环境解析、plist 渲染、日志预创建、glob/权限配置和安全失败路径。开发机不会执行系统安装；#181 的非开发 macOS server、root 安装、重启恢复、系统维护进程 kill/restart 和真实 `newsyslog` 轮转仍为 **NOT RUN**。

@@ -27,6 +27,8 @@
   </dict>
   <key>UserName</key>
   <string>__KSHIFT_SERVICE_USER__</string>
+  <key>GroupName</key>
+  <string>__KSHIFT_SERVICE_GROUP__</string>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Day</key>

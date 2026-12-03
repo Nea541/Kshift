@@ -71,7 +71,7 @@ TEST_DATABASE_URL=postgres://postgres:REDACTED@127.0.0.1:55432/postgres \
   ./scripts/test-server-launchd-restart.sh
 ```
 
-server 测试使用用户 LaunchAgent。生产系统 LaunchDaemon 仍需 root 安装测试。
+server 测试使用用户 LaunchAgent，并为用户域使用 `ProcessType=Adaptive`；生产系统 LaunchDaemon 使用 `ProcessType=Background`，仍需 root 安装测试。用户域测试不能替代系统域 `launchctl print system/<label>`、重启恢复或 owner 证据。
 
 ## 服务启动恢复
 
@@ -85,7 +85,7 @@ server 测试使用用户 LaunchAgent。生产系统 LaunchDaemon 仍需 root �
 
 ## 日志轮转
 
-`newsyslog` 配置保留 14 个日志文件。单个日志达到 10 MiB 时轮转。日志只保存结构化事件，不保存 token、密码或完整敏感请求体。
+`newsyslog` 配置使用 `G` 匹配 `/Library/Logs/Kshift/*.log`，使用 `J` 压缩归档，使用 `N` 避免向无关 syslogd 发送信号，并保留 14 个归档；单个日志达到 10 MiB 时轮转。日志只保存结构化事件，不保存 token、密码或完整敏感请求体。实际轮转、压缩和权限保持仍须在目标系统 LaunchDaemon 上验证。
 
 ## 并发冒烟和重启测试
 
