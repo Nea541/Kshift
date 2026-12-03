@@ -71,21 +71,21 @@ TEST_DATABASE_URL=postgres://postgres:REDACTED@127.0.0.1:55432/postgres \
   ./scripts/test-server-launchd-restart.sh
 ```
 
-server 测试使用用户 LaunchAgent。生产系统 LaunchDaemon 仍需 root 安装测试。
+server 测试使用用户 LaunchAgent，并为用户域使用 `ProcessType=Adaptive`；生产系统 LaunchDaemon 使用 `ProcessType=Background`，仍需 root 安装测试。用户域测试不能替代系统域 `launchctl print system/<label>`、重启恢复或 owner 证据。
 
 ## 服务启动恢复
 
 `launchd` 保持服务运行。服务异常退出时，任务在 10 秒后重启。
 
 1. 查看 `/Library/Logs/Kshift/server.error.log`。
-2. 执行 `kshift-ops health --server-bin ...`。
+2. 以服务用户执行 `kshift-ops health --server-bin ...`；部署脚本中的 root 只负责 `launchctl`、PID owner 和 `lsof` 校验，不执行服务用户可写的二进制。
 3. 检查数据库连接和 schema digest。
-4. 检查磁盘剩余空间。
+4. 检查磁盘剩余空间，并确认监听端口由 `launchctl print system/<label>` 报告的 PID 所有。
 5. 修复原因后执行 `launchctl kickstart -k system/com.wyz541.kshift.server`。
 
 ## 日志轮转
 
-`newsyslog` 配置保留 14 个日志文件。单个日志达到 10 MiB 时轮转。日志只保存结构化事件，不保存 token、密码或完整敏感请求体。
+`newsyslog` 配置使用 `G` 匹配 `/Library/Logs/Kshift/*.log`，使用 `J` 压缩归档，使用 `N` 避免向无关 syslogd 发送信号，并保留 14 个归档；单个日志达到 10 MiB 时轮转。日志只保存结构化事件，不保存 token、密码或完整敏感请求体。实际轮转、压缩和权限保持仍须在目标系统 LaunchDaemon 上验证。
 
 ## 并发冒烟和重启测试
 

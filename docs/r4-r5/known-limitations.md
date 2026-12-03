@@ -19,6 +19,7 @@ description: "列出 R4/R5 基座尚未完成的产品和发布能力。"
 - 已发布的 Stable 不覆盖下列未完成项：干净外部 Mac 的 Gatekeeper 验收、系统 LaunchDaemon 和 root 安装、开发机之外的加密备份、月度恢复演练和独立 release manager 实际批准。
 - 100 个持久 gRPC 客户端和 64 个并发事件流已通过 30 分钟 loopback 容量测试。该测试不替代 release TLS bundle 或独立 server 安装包证据。
 - Kshift server release bundle 已有用户 LaunchAgent 崩溃重启证据；系统 LaunchDaemon 和 root 安装尚未运行。
+- 部署脚本的离线 readiness 已覆盖固定 root PATH、严格环境文件解析/ACL 拒绝/root staging、专用非共享组校验、LaunchDaemon plist 渲染、`O_NOFOLLOW` 日志创建、`newsyslog` 的 `GJN` 配置、按 PID 绑定 listener、服务用户健康检查、回滚健康门禁、安装事务恢复与卸载失败路径；这些测试不等于在目标 server 上执行系统安装或完成真实日志轮转。目标主机、root、重启恢复和系统级 `SIGKILL` 仍由 #181 保持 NOT RUN。
 - macOS Stable DMG/ZIP 的安装、升级、卸载和回滚已通过；干净外部 Mac 的 Gatekeeper 验收尚未生成。
 - Liquid Glass、无障碍和性能最终门禁已通过。
 - macOS 使用 policy-approved `ad-hoc`；iOS 仅内部测试，不进入 Stable 分发。

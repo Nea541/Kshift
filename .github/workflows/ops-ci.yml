@@ -28,18 +28,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y zsh
           for script in deploy/*.sh release/platform/*.sh scripts/test-server-launchd-restart.sh; do zsh -n "$script"; done
-          for template in ops/launchd/*.plist.template; do
-            rendered="$RUNNER_TEMP/$(basename "$template" .template)"
-            sed \
-              -e 's|__KSHIFT_HOME__|/Library/Application Support/Kshift|g' \
-              -e 's|__KSHIFT_LOG_DIR__|/Library/Logs/Kshift|g' \
-              -e 's|__KSHIFT_BACKUP_DIR__|/Library/Application Support/Kshift/backups|g' \
-              -e 's|__KSHIFT_DATA_DIR__|/Library/Application Support/Kshift|g' \
-              -e 's|__KSHIFT_SERVICE_USER__|_kshift|g' \
-              -e 's|__KSHIFT_AGE_RECIPIENT_FILE__|/Library/Application Support/Kshift/etc/age-recipient.txt|g' \
-              -e 's|__KSHIFT_SOURCE_COMMIT__|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|g' \
-              -e 's|__KSHIFT_MIN_FREE_GIB__|10|g' \
-              "$template" > "$rendered"
+          ./scripts/test-deploy-readiness.sh
+          python3 deploy/render_config.py plists \
+            --template-dir ops/launchd \
+            --output-dir "$RUNNER_TEMP/launchd" \
+            --home '/Library/Application Support/Kshift' \
+            --log-dir '/Library/Logs/Kshift' \
+            --backup-dir '/Library/Application Support/Kshift/backups' \
+            --service-user '_kshift' \
+            --service-group '_kshift' \
+            --age-recipient-file '/Library/Application Support/Kshift/etc/age-recipient.txt' \
+            --source-commit 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
+            --minimum-free-gib '10' >/dev/null
+          for rendered in "$RUNNER_TEMP/launchd/"*.plist; do
             python3 - "$rendered" <<'PY'
           import plistlib
           import sys

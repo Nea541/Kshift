@@ -16,7 +16,7 @@
   <key>UserName</key>
   <string>__KSHIFT_SERVICE_USER__</string>
   <key>GroupName</key>
-  <string>staff</string>
+  <string>__KSHIFT_SERVICE_GROUP__</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>

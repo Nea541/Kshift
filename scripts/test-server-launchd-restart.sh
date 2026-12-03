@@ -37,6 +37,9 @@ source_inputs_sha256="$(jq -r '.sha256' <<<"$source_inputs")"
 
 cleanup() {
   launchctl bootout "gui/$uid/$label" >/dev/null 2>&1 || true
+  if [[ -n "${scratch:-}" ]]; then
+    pkill -f "$scratch/bundle" >/dev/null 2>&1 || true
+  fi
   psql "$TEST_DATABASE_URL" \
     -v ON_ERROR_STOP=1 \
     -c "DROP DATABASE IF EXISTS \"$database_name\" WITH (FORCE)" \
@@ -166,7 +169,10 @@ payload = {
     'RunAtLoad': True,
     'KeepAlive': {'SuccessfulExit': False},
     'ThrottleInterval': 1,
-    'ProcessType': 'Background',
+    # ProcessType=Background is reserved for the real system LaunchDaemon; on
+    # macOS 27 it leaves a per-user LaunchAgent in xpcproxy before exec.  Keep
+    # this regression in the user domain and use Adaptive there instead.
+    'ProcessType': 'Adaptive',
     'StandardOutPath': f'{log_dir}/server.log',
     'StandardErrorPath': f'{log_dir}/server.error.log',
 }
@@ -201,10 +207,36 @@ read_runs() {
     awk '/^[[:space:]]*runs = /{print $3; exit}'
 }
 
-launchctl bootstrap "gui/$uid" "$plist"
+read_running_pid() {
+  local candidate
+  candidate="$(read_pid)"
+  [[ -n "$candidate" ]] || return 1
+  [[ "$(ps -p "$candidate" -o comm= 2>/dev/null)" != *xpcproxy* ]] || return 1
+  print -r -- "$candidate"
+}
+
+start_user_agent() {
+  local attempt candidate
+  for attempt in 1 2 3; do
+    launchctl bootstrap "gui/$uid" "$plist" >/dev/null 2>&1 || true
+    for _ in {1..100}; do
+      candidate="$(read_running_pid)" && return 0
+      sleep 0.2
+    done
+    launchctl bootout "gui/$uid/$label" >/dev/null 2>&1 || true
+    sleep 0.5
+  done
+  printf 'user LaunchAgent did not publish a non-xpcproxy PID: %s\n' "$label" >&2
+  return 1
+}
+
+if ! start_user_agent; then
+  echo 'server test LaunchAgent could not start in the user domain' >&2
+  exit 1
+fi
 old_pid=''
 for _ in {1..100}; do
-  old_pid="$(read_pid)"
+  old_pid="$(read_running_pid)"
   [[ -n "$old_pid" ]] && break
   sleep 0.2
 done
@@ -215,7 +247,7 @@ run_probe prepare "$scratch/prepare.json"
 kill -KILL "$old_pid"
 new_pid=''
 for _ in {1..150}; do
-  candidate="$(read_pid)"
+  candidate="$(read_running_pid)"
   if [[ -n "$candidate" && "$candidate" != "$old_pid" ]]; then
     new_pid="$candidate"
     break
@@ -262,10 +294,14 @@ print(json.dumps({
     'panic_found': panic,
 }))
 PY
-python3 - "$root/ops/newsyslog/com.wyz541.kshift.conf" > "$scratch/newsyslog-audit.json" <<'PY'
+python3 "$root/deploy/render_config.py" newsyslog \
+  --template "$root/ops/newsyslog/com.wyz541.kshift.conf" \
+  --output "$scratch/newsyslog.conf" \
+  --service-user '_kshift' \
+  --service-group '_kshift' >/dev/null
+python3 - "$scratch/newsyslog.conf" > "$scratch/newsyslog-audit.json" <<'PY'
 import json
 import pathlib
-import re
 import sys
 
 path = pathlib.Path(sys.argv[1])
@@ -279,14 +315,17 @@ if valid:
     filename, owner, mode, count, size, when, flags = lines[0]
     valid = (
         filename == '/Library/Logs/Kshift/*.log'
-        and owner == '_kshift:staff'
+        and owner == '_kshift:_kshift'
         and mode == '640'
         and count.isdigit()
         and size.isdigit()
         and when == '*'
-        and flags == 'J'
+        and flags == 'GJN'
     )
-print(json.dumps({'newsyslog_config': 'passed' if valid else 'failed'}))
+print(json.dumps({
+    'newsyslog_config': 'passed' if valid else 'failed',
+    'newsyslog_runtime': 'not_run',
+}))
 PY
 [[ "$(jq -r '.sensitive_data_found' "$scratch/log-audit.json")" == 'false' ]]
 [[ "$(jq -r '.panic_found' "$scratch/log-audit.json")" == 'false' ]]
@@ -304,6 +343,7 @@ jq -n \
   --arg server_sha256 "$server_sha256" \
   --arg ops_sha256 "$ops_sha256" \
   --arg bundle_payload_sha256 "$bundle_payload_sha256" \
+  --arg launchd_domain "gui/$uid" \
   --arg generated "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg old_pid "$old_pid" \
   --arg new_pid "$new_pid" \
@@ -320,6 +360,9 @@ jq -n \
     status: "passed",
     generated_at: $generated,
     supervisor: "LaunchAgent",
+    launchd_domain: $launchd_domain,
+    process_type: "Adaptive",
+    system_launchdaemon: false,
     transport: "tls",
     server_bundle: "release",
     source_commit: $source_commit,
