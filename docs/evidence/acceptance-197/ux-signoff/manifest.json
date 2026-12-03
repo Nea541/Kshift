@@ -42,6 +42,7 @@
   "documentation": [
     "docs/evidence/acceptance-197/ux-signoff/README.md",
     "docs/evidence/acceptance-197/ux-signoff/manifest.json",
+    "docs/evidence/acceptance-197/ux-signoff/evidence-inventory.json",
     "docs/evidence/acceptance-197/README.md",
     "docs/evidence/acceptance-197/macos/README.md",
     "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/README.md"
@@ -52,6 +53,7 @@
     "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/SHA256SUMS"
   ],
   "json_files": [
+    "docs/evidence/acceptance-197/ux-signoff/evidence-inventory.json",
     "docs/evidence/acceptance-197/macos/matrix.json",
     "docs/evidence/acceptance-197/macos/window-geometry.json",
     "docs/evidence/acceptance-197/macos/fixture/summary.json",

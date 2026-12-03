@@ -166,7 +166,7 @@ python3 scripts/check_ux_signoff.py
 
 校验器只检查本决策包引用的文档和 JSON 可解析、JPEG/PNG 签名和尺寸、`SHA256SUMS` 完整性、截图选择哈希及 `NOT RUN / Open / Blocked / Preview-only` 边界。它不会填写签核，也不会把任何自动结论升级为 UX PASS。
 
-相关文件：[机器可读 manifest](manifest.json) · [本包 SHA-256](SHA256SUMS) · [macOS 证据入口](../macos/README.md) · [Windows 证据索引](../../windows-views/README.md) · [原 Acceptance 记录](../README.md)。
+相关文件：[机器可读 manifest](manifest.json) · [证据文件清单](evidence-inventory.json) · [本包 SHA-256](SHA256SUMS) · [macOS 证据入口](../macos/README.md) · [Windows 证据索引](../../windows-views/README.md) · [原 Acceptance 记录](../README.md)。
 
 ## 7. 当前状态
 

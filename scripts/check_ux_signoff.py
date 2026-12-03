@@ -21,11 +21,13 @@ EXPECTED_BASE_COMMIT = "4bc7497fb6534f1fa3f6cbd9ab9dc115d8e420e0"
 EXPECTED_DOCUMENTATION = [
     "docs/evidence/acceptance-197/ux-signoff/README.md",
     "docs/evidence/acceptance-197/ux-signoff/manifest.json",
+    "docs/evidence/acceptance-197/ux-signoff/evidence-inventory.json",
     "docs/evidence/acceptance-197/README.md",
     "docs/evidence/acceptance-197/macos/README.md",
     "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/README.md",
 ]
 EXPECTED_JSON_FILES = [
+    "docs/evidence/acceptance-197/ux-signoff/evidence-inventory.json",
     "docs/evidence/acceptance-197/macos/matrix.json",
     "docs/evidence/acceptance-197/macos/window-geometry.json",
     "docs/evidence/acceptance-197/macos/fixture/summary.json",
@@ -41,6 +43,8 @@ EXPECTED_HASH_MANIFESTS = [
     "docs/evidence/acceptance-197/macos/SHA256SUMS",
     "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/SHA256SUMS",
 ]
+INVENTORY_PATH = PACK / "evidence-inventory.json"
+EXPECTED_INVENTORY_SHA256 = "e0c31342d937b28206b7e6a0c6eb1e3b2c8422771b24fc2614adb6057d01e49a"
 EXPECTED_SCREENSHOTS = {
     "WIN-BOARD": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-board.png", "png", 1920, 1200),
     "WIN-CALENDAR": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-calendar.png", "png", 1920, 1200),
@@ -131,9 +135,27 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_hash_manifest(path: Path) -> int:
+def validate_hash_inventory_paths(actual_paths: list[str], expected_paths: list[str]) -> None:
+    require(len(expected_paths) == len(set(expected_paths)), "expected hash inventory contains duplicate paths")
+    require(len(actual_paths) == len(set(actual_paths)), "hash inventory contains duplicate paths")
+    require(actual_paths == expected_paths, "hash inventory paths must match the expected file set and order")
+
+
+def load_expected_inventory() -> dict[str, list[str]]:
+    require(INVENTORY_PATH.is_file(), "missing expected evidence inventory")
+    require(sha256(INVENTORY_PATH) == EXPECTED_INVENTORY_SHA256, "expected evidence inventory digest mismatch")
+    inventory = load_json(INVENTORY_PATH)
+    require(isinstance(inventory, dict), "expected evidence inventory must be a JSON object")
+    require(list(inventory) == EXPECTED_HASH_MANIFESTS, "expected evidence inventory must list the required hash manifests in order")
+    for manifest_path, paths in inventory.items():
+        require(isinstance(paths, list) and all(isinstance(item, str) for item in paths), f"inventory for {manifest_path} must be a string list")
+        validate_hash_inventory_paths(paths, paths)
+    return inventory
+
+
+def verify_hash_manifest(path: Path, expected_paths: list[str]) -> int:
     require(path.is_file(), f"missing hash manifest: {path.relative_to(ROOT)}")
-    count = 0
+    actual_paths: list[str] = []
     for line_number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -148,9 +170,10 @@ def verify_hash_manifest(path: Path) -> int:
         require(target.is_file(), f"{path.relative_to(ROOT)}:{line_number}: missing {relative}")
         actual = sha256(target)
         require(actual == expected, f"{path.relative_to(ROOT)}:{line_number}: hash mismatch for {relative}")
-        count += 1
-    require(count > 0, f"{path.relative_to(ROOT)} contains no hash entries")
-    return count
+        actual_paths.append(relative)
+    require(actual_paths, f"{path.relative_to(ROOT)} contains no hash entries")
+    validate_hash_inventory_paths(actual_paths, expected_paths)
+    return len(actual_paths)
 
 
 def png_dimensions(path: Path) -> tuple[int, int]:
@@ -265,9 +288,10 @@ def main() -> int:
         json_count += 1
 
     require(manifest.get("hash_manifests") == EXPECTED_HASH_MANIFESTS, "hash manifests must match the required set")
+    expected_inventory = load_expected_inventory()
     hash_entries = 0
     for relative in EXPECTED_HASH_MANIFESTS:
-        hash_entries += verify_hash_manifest(ROOT / relative)
+        hash_entries += verify_hash_manifest(ROOT / relative, expected_inventory[relative])
 
     decisions = manifest.get("decisions", [])
     require([item.get("id") for item in decisions] == EXPECTED_DECISIONS, "decision IDs must be D01 through D07 in order")

@@ -43,6 +43,20 @@ class UxSignoffValidationTests(unittest.TestCase):
             screenshots.append(shot)
         self.assert_rejected(checker.validate_screenshot_mapping, screenshots, "paths must be unique")
 
+    def test_missing_hash_row_replaced_by_duplicate_fails(self) -> None:
+        self.assert_rejected(
+            lambda paths: checker.validate_hash_inventory_paths(paths, ["./README.md", "./manifest.json"]),
+            ["./manifest.json", "./manifest.json"],
+            "duplicate paths",
+        )
+
+    def test_hash_inventory_cannot_be_reduced(self) -> None:
+        self.assert_rejected(
+            lambda paths: checker.validate_hash_inventory_paths(paths, ["./one", "./two"]),
+            ["./one"],
+            "expected file set",
+        )
+
     def test_release_decision_must_stay_on_173(self) -> None:
         manifest = copy.deepcopy(self.manifest)
         manifest["release_decision"]["issue"] = 999
@@ -67,6 +81,7 @@ class UxSignoffValidationTests(unittest.TestCase):
     def test_committed_pack_still_passes_pure_validators(self) -> None:
         checker.validate_boundaries(self.manifest)
         checker.validate_reference_lists(self.manifest)
+        checker.load_expected_inventory()
         checker.validate_screenshot_mapping(self.manifest["screenshots"])
         checker.validate_provenance(self.manifest)
         checker.validate_human_signoff_fields(self.manifest["human_signoff_record"])
