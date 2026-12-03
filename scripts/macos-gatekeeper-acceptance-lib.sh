@@ -581,9 +581,9 @@ kga_validate_external_receipt() {
   [[ "$body_host_fp" == "$host_fingerprint_sha256" ]] || { KGA_RECEIPT_ERROR='structured receipt host fingerprint mismatch'; return 1; }
   [[ "$body_nonce" == "$receipt_nonce" ]] || { KGA_RECEIPT_ERROR='structured receipt nonce mismatch'; return 1; }
 
-  local expected_plist actual_plist
+  local expected_plist expected_json
   expected_plist="$(/usr/bin/mktemp "${body_json}.expected.XXXXXX")"
-  actual_plist="$(/usr/bin/mktemp "${body_json}.actual.XXXXXX")"
+  expected_json="$(/usr/bin/mktemp "${body_json}.expected-json.XXXXXX")"
   /usr/bin/plutil -create xml1 "$expected_plist"
   /usr/bin/plutil -insert schema -string 'kshift-external-host-approval/v1' "$expected_plist"
   /usr/bin/plutil -insert issue -integer "$expected_issue" "$expected_plist"
@@ -595,13 +595,13 @@ kga_validate_external_receipt() {
   /usr/bin/plutil -insert receipt_nonce -string "$receipt_nonce" "$expected_plist"
   /usr/bin/plutil -insert issued_at -string "$issued_at" "$expected_plist"
   /usr/bin/plutil -insert expires_at -string "$expires_at" "$expected_plist"
-  /usr/bin/plutil -convert xml1 -o "$actual_plist" "$body_json"
-  if ! /usr/bin/cmp -s "$expected_plist" "$actual_plist"; then
-    /bin/rm -- "$expected_plist" "$actual_plist"
-    KGA_RECEIPT_ERROR='structured receipt must contain exactly the controlled approval fields'
+  /usr/bin/plutil -convert json -o "$expected_json" "$expected_plist"
+  if ! /usr/bin/cmp -s "$expected_json" "$body_json"; then
+    /bin/rm -- "$expected_plist" "$expected_json"
+    KGA_RECEIPT_ERROR='structured receipt must exactly match canonical controlled approval JSON bytes'
     return 1
   fi
-  /bin/rm -- "$expected_plist" "$actual_plist"
+  /bin/rm -- "$expected_plist" "$expected_json"
 
   local receipt_epoch attested_epoch issued_epoch expires_epoch now age attestation_age approval_window
   receipt_epoch="$(/bin/date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$created" '+%s' 2>/dev/null || true)"
@@ -717,4 +717,15 @@ README
     /usr/bin/find . -type f ! -name SHA256SUMS -print | LC_ALL=C /usr/bin/sort |
       while IFS= read -r file; do /usr/bin/shasum -a 256 "$file"; done > SHA256SUMS
   )
+}
+
+kga_tamper_hash_rejection_ok() {
+  local error="$1"
+  [[ "$error" == *'artifact SHA-256 mismatch'* ]]
+}
+
+kga_tamper_codesign_rejection_ok() {
+  local log_file="$1"
+  [[ -s "$log_file" ]] || return 1
+  /usr/bin/grep -Eiq 'main executable failed strict validation|code object is not signed at all|invalid signature|sealed resource is missing or invalid|failed strict validation' "$log_file"
 }

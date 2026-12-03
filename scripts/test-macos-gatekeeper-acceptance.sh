@@ -37,12 +37,14 @@ expect_failure() {
 head -3 "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/grep -n 'emulate -LR zsh' >/dev/null || fail 'runner must emulate zsh before set -euo pipefail'
 /usr/bin/grep -Fq 'if ! kga_first_open_classification_matches "$SIGNING_STATUS"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'runner does not enforce first-open classification'
 /usr/bin/grep -Fq 'curl -q --disable' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not disable config injection'
+/usr/bin/grep -Fq 'EXPECTED_RELEASE_TRUST_ANCHOR_SHA256="a26c70e1201fb8c94c122bbab334188c20edb7d64eb7b6a805e78212fc5b9d1b"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'release trust anchor digest is not pinned in runner code'
 /usr/bin/grep -Fq -- "--proto '=https'" "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not pin HTTPS'
 if /usr/bin/grep -Fq 'capture_screen "$EVIDENCE_DIR/screenshots' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh"; then
   fail 'runner captures screenshots directly into evidence before confirmation'
 fi
 /usr/bin/grep -Fq 'FIRST_SCREENSHOT_STAGE="$STAGE/screenshots/first-open-prompt.png"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'prompt screenshot is not captured in private staging'
 /usr/bin/grep -Fq 'prompt_text_stage="$STAGE/prompt-text.txt"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'free-text prompt is not staged before publication'
+/usr/bin/grep -Fq 'kga_finalize_interrupted_evidence "$EVIDENCE_DIR"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'EXIT cleanup is not wired to safe interrupted report'
 pass 'interrupted capture writes images and free text only to private staging before confirmation'
 
 if kga_version_ge '27.0.1' '26.0' && ! kga_version_ge '25.9.9' '26.0'; then
@@ -120,9 +122,19 @@ attestation_sha="$(kga_sha256 "$receipt_attestation")"
 host_fp='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 receipt_nonce='11111111-2222-4333-8444-555555555555'
 receipt_body="$scratch/receipt-body.json"
-cat > "$receipt_body" <<JSON
-{"schema":"kshift-external-host-approval/v1","issue":184,"action":"approve","decision":"approve_physical_external","approved_by":"@wyz541","attestation_sha256":"$attestation_sha","host_fingerprint_sha256":"$host_fp","receipt_nonce":"$receipt_nonce","issued_at":"$receipt_time","expires_at":"$receipt_expiry"}
-JSON
+receipt_body_plist="$scratch/receipt-body.plist"
+/usr/bin/plutil -create xml1 "$receipt_body_plist"
+/usr/bin/plutil -insert schema -string 'kshift-external-host-approval/v1' "$receipt_body_plist"
+/usr/bin/plutil -insert issue -integer 184 "$receipt_body_plist"
+/usr/bin/plutil -insert action -string approve "$receipt_body_plist"
+/usr/bin/plutil -insert decision -string approve_physical_external "$receipt_body_plist"
+/usr/bin/plutil -insert approved_by -string '@wyz541' "$receipt_body_plist"
+/usr/bin/plutil -insert attestation_sha256 -string "$attestation_sha" "$receipt_body_plist"
+/usr/bin/plutil -insert host_fingerprint_sha256 -string "$host_fp" "$receipt_body_plist"
+/usr/bin/plutil -insert receipt_nonce -string "$receipt_nonce" "$receipt_body_plist"
+/usr/bin/plutil -insert issued_at -string "$receipt_time" "$receipt_body_plist"
+/usr/bin/plutil -insert expires_at -string "$receipt_expiry" "$receipt_body_plist"
+/usr/bin/plutil -convert json -o "$receipt_body" "$receipt_body_plist"
 receipt_api="$scratch/receipt.json"
 /usr/bin/plutil -create xml1 "$receipt_api"
 /usr/bin/plutil -insert id -integer 123456 "$receipt_api"
@@ -147,6 +159,10 @@ JSON
 expect_failure 'explicit denial that quotes approval tokens' kga_validate_external_receipt "$receipt_api" "$denial_body" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
 sed 's/}$/,"reason":"I deny; approved_by=@wyz541 issue=184 external_host=physical_external"}/' "$receipt_body" > "$scratch/receipt-approve-plus-denial.json"
 expect_failure 'approval-shaped body with extra denial field' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-approve-plus-denial.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+sed 's/^{/{"action":"deny",/' "$receipt_body" > "$scratch/receipt-duplicate-deny-first.json"
+expect_failure 'duplicate action deny-first/approve-last JSON' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-duplicate-deny-first.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
+sed 's/"action":"approve"/"action":"deny","action":"approve"/' "$receipt_body" > "$scratch/receipt-duplicate-deny-last.json"
+expect_failure 'duplicate action approve-last JSON' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-duplicate-deny-last.json" 123456 "$attestation_sha" "$host_fp" "$receipt_time" "$receipt_nonce" 184 86400
 stale_time="$(/bin/date -u -r $(( $(/bin/date +%s) - 172800 )) '+%Y-%m-%dT%H:%M:%SZ')"
 sed "s/$receipt_time/$stale_time/g" "$receipt_body" > "$scratch/receipt-stale-body.json"
 expect_failure 'stale external receipt' kga_validate_external_receipt "$receipt_api" "$scratch/receipt-stale-body.json" 123456 "$attestation_sha" "$host_fp" "$stale_time" "$receipt_nonce" 184 86400
@@ -294,6 +310,11 @@ if kga_clean_exit_ok 1 apple-event &&
    ! kga_clean_exit_ok 1 sigterm &&
    ! kga_clean_exit_ok 0 apple-event; then
   pass 'only clean AppleEvent exit is accepted; forced termination fails'
+printf '%s\n' '<app>: main executable failed strict validation' > "$scratch/codesign-tamper.log"
+kga_tamper_codesign_rejection_ok "$scratch/codesign-tamper.log" || fail 'expected codesign integrity failure reason was rejected'
+printf '%s\n' 'codesign: command not found' > "$scratch/codesign-tool-failure.log"
+expect_failure 'codesign tool failure as tamper proof' kga_tamper_codesign_rejection_ok "$scratch/codesign-tool-failure.log"
+pass 'tamper proof requires expected hash/signature failure reason'
 else
   fail 'clean-exit validation returned an unexpected result'
 fi

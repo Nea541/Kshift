@@ -48,7 +48,6 @@ scripts/run-macos-gatekeeper-acceptance.sh \
   --host-attestation "$HOME/Downloads/kshift-host-attestation.json" \
   --receipt-comment-id <github-comment-id> \
   --policy release/policy.json \
-  --release-trust-anchor release/gatekeeper-approved-release.json \
   --expected-tag v0.2.0 \
   --evidence-dir "$HOME/Downloads/kshift-gatekeeper-evidence"
 ```
@@ -64,7 +63,6 @@ scripts/run-macos-gatekeeper-acceptance.sh \
   --host-attestation "$HOME/Downloads/kshift-host-attestation.json" \
   --receipt-comment-id <github-comment-id> \
   --policy release/policy.json \
-  --release-trust-anchor release/gatekeeper-approved-release.json \
   --expected-tag v0.2.0 \
   --evidence-dir "$HOME/Downloads/kshift-gatekeeper-evidence"
 ```
@@ -94,7 +92,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 }
 ```
 
-Runner 使用 `curl -q --disable --proto '=https'` 通过 GitHub public API 读取 comment，解析 comment body 为结构化 JSON；要求作者 `wyz541`、`created_at == updated_at`、issue #184、`action=approve`、`decision=approve_physical_external`、`approved_by=@wyz541`、attestation/host hash 与 nonce 完全一致，并在 24 小时 approval window 内。显式 `deny`、引用必需 token 的拒绝文本、编辑过的 comment、错误 nonce/hash 或网络失败均 fail closed。receipt id 通过 `--receipt-comment-id` 传入，不写入 attestation，避免 hash 循环依赖。
+Runner 使用 `curl -q --disable --proto '=https'` 通过 GitHub public API 读取 comment。Comment body 必须是 `external-receipt.request.json` 的逐字节 canonical JSON；runner 重建同一 controlled approval JSON 并做 raw `cmp`，因此 duplicate keys（包括 deny-first/approve-last）、额外 rationale、显式 deny、引用必需 token 的拒绝文本或任何 free text 都会失败。还要求作者 `wyz541`、`created_at == updated_at`、issue #184、`action=approve`、`decision=approve_physical_external`、`approved_by=@wyz541`、attestation/host hash 与 nonce 完全一致，并在 24 小时 approval window 内。receipt id 通过 `--receipt-comment-id` 传入，不写入 attestation，避免 hash 循环依赖。
 
 只检查主机是否合规、不执行产品动作：
 
@@ -111,7 +109,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ## Runner 行为
 
 1. 校验 Darwin、arm64、活动 GUI session、非 root、Gatekeeper enabled、非 CI、`kern.hv_vmm_present=0`、硬件身份、机器绑定 external-host attestation、`@wyz541` immutable receipt、无开发工具、无开发签名身份、无 Kshift 残留和截屏能力。`security`、`lsappinfo` 或进程 inventory 命令失败均 fail closed。
-2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、严格 `X.Y[.Z]` minimum macOS、macOS/arm64/application asset、policy 签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256，并要求 tag、manifest digest、policy digest、artifact digest/size 与 [`release/gatekeeper-approved-release.json`](../../release/gatekeeper-approved-release.json) 的 `@wyz541` approved anchor 完全一致。本地自洽的伪造 manifest/checksum 组合不能通过。
+2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、严格 `X.Y[.Z]` minimum macOS、macOS/arm64/application asset、policy 签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256，并要求 tag、manifest digest、policy digest、artifact digest/size 与 [`release/gatekeeper-approved-release.json`](../../release/gatekeeper-approved-release.json) 的 approved anchor 完全一致。该文件不能由 CLI 替换；runner 代码同时固定其 SHA-256，当前为 `a26c70e1201fb8c94c122bbab334188c20edb7d64eb7b6a805e78212fc5b9d1b`。本地自洽的伪造 manifest/checksum 组合或任意路径 anchor 都不能通过。
 3. 只接受自然浏览器 quarantine。记录 quarantine hash、xattr 名称、DMG natural mount 或 ZIP natural extraction 证明；不写 runner quarantine，也不启动 runner 解压/复制出来的 app。
 4. 用 `/usr/bin/file` 和内置 Mach-O header parser 验证 thin 64-bit arm64 executable，不调用 `lipo` 或其他 Apple developer-tool shim。再验证 bundle identity、`codesign --verify --deep --strict`、`codesign -dv` 和 `spctl --assess`。
 5. `spctl` 使用签名状态的显式期望：`ad-hoc -> reject`，`signed|notarized -> allow`。exit `3` 才是 policy reject；exit `127` 或其他工具错误不冒充 reject，直接 `native_evidence_incomplete`。

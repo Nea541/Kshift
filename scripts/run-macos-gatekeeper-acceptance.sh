@@ -17,7 +17,6 @@ Usage:
     --host-attestation <external-host-attestation.json> \
     --receipt-comment-id <github-comment-id> \
     --evidence-dir <absent-directory> \
-    [--release-trust-anchor release/gatekeeper-approved-release.json] \
     [--policy release/policy.json] [--expected-tag v0.2.0] \
     [--operator-timeout SECONDS]
 
@@ -47,6 +46,7 @@ receipt_comment_id=''
 evidence_input=''
 policy_input="$ROOT/release/policy.json"
 release_trust_anchor_input="$ROOT/release/gatekeeper-approved-release.json"
+EXPECTED_RELEASE_TRUST_ANCHOR_SHA256="a26c70e1201fb8c94c122bbab334188c20edb7d64eb7b6a805e78212fc5b9d1b"
 expected_tag=''
 preflight_only=0
 operator_timeout=900
@@ -61,7 +61,6 @@ while (( $# > 0 )); do
     --receipt-comment-id) receipt_comment_id="${2:-}"; shift 2 ;;
     --evidence-dir) evidence_input="${2:-}"; shift 2 ;;
     --policy) policy_input="${2:-}"; shift 2 ;;
-    --release-trust-anchor) release_trust_anchor_input="${2:-}"; shift 2 ;;
     --expected-tag) expected_tag="${2:-}"; shift 2 ;;
     --operator-timeout) operator_timeout="${2:-}"; shift 2 ;;
     --preflight-only) preflight_only=1; shift ;;
@@ -480,6 +479,7 @@ write_report() {
   /usr/bin/plutil -insert manifest_sha256 -string "$MANIFEST_SHA256" "$plist"
   /usr/bin/plutil -insert policy_sha256 -string "$POLICY_SHA256" "$plist"
   /usr/bin/plutil -insert trust_anchor_sha256 -string "$TRUST_ANCHOR_SHA256" "$plist"
+  /usr/bin/plutil -insert expected_trust_anchor_sha256 -string "$EXPECTED_RELEASE_TRUST_ANCHOR_SHA256" "$plist"
   /usr/bin/plutil -insert release_tag -string "$RELEASE_TAG" "$plist"
   /usr/bin/plutil -insert release_version -string "$RELEASE_VERSION" "$plist"
   /usr/bin/plutil -insert signing_status -string "$SIGNING_STATUS" "$plist"
@@ -744,20 +744,19 @@ if kga_validate_host_attestation "$HOST_ATTESTATION_PATH" "$HOST_UUID" "$HOST_SE
   request_issued_at="$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')"
   request_expires_epoch=$(( $(/bin/date +%s) + 86400 ))
   request_expires_at="$(/bin/date -u -r "$request_expires_epoch" '+%Y-%m-%dT%H:%M:%SZ')"
-  cat > "$EVIDENCE_DIR/external-receipt.request.json" <<JSON
-{
-  "schema": "kshift-external-host-approval/v1",
-  "issue": 184,
-  "action": "approve",
-  "decision": "approve_physical_external",
-  "approved_by": "@wyz541",
-  "attestation_sha256": "$HOST_ATTESTATION_SHA256",
-  "host_fingerprint_sha256": "$HOST_FINGERPRINT_SHA256",
-  "receipt_nonce": "$attestation_nonce",
-  "issued_at": "$request_issued_at",
-  "expires_at": "$request_expires_at"
-}
-JSON
+  request_plist="$STAGE/external-receipt-request.plist"
+  /usr/bin/plutil -create xml1 "$request_plist"
+  /usr/bin/plutil -insert schema -string 'kshift-external-host-approval/v1' "$request_plist"
+  /usr/bin/plutil -insert issue -integer 184 "$request_plist"
+  /usr/bin/plutil -insert action -string approve "$request_plist"
+  /usr/bin/plutil -insert decision -string approve_physical_external "$request_plist"
+  /usr/bin/plutil -insert approved_by -string '@wyz541' "$request_plist"
+  /usr/bin/plutil -insert attestation_sha256 -string "$HOST_ATTESTATION_SHA256" "$request_plist"
+  /usr/bin/plutil -insert host_fingerprint_sha256 -string "$HOST_FINGERPRINT_SHA256" "$request_plist"
+  /usr/bin/plutil -insert receipt_nonce -string "$attestation_nonce" "$request_plist"
+  /usr/bin/plutil -insert issued_at -string "$request_issued_at" "$request_plist"
+  /usr/bin/plutil -insert expires_at -string "$request_expires_at" "$request_plist"
+  /usr/bin/plutil -convert json -o "$EVIDENCE_DIR/external-receipt.request.json" "$request_plist"
   if [[ "$receipt_comment_id" != <-> ]]; then
     EXTERNAL_HOST_ATTESTATION='receipt_required'
     record_preflight_result external_host_attestation 0 "external-owner receipt missing; attestation_sha256=$HOST_ATTESTATION_SHA256 host_fingerprint_sha256=$HOST_FINGERPRINT_SHA256" ''
@@ -953,6 +952,10 @@ fi
 POLICY_SHA256="$(kga_sha256 "$POLICY_PATH")"
 if kga_validate_release_trust_anchor "$TRUST_ANCHOR_PATH" "$MANIFEST_SHA256" "$ARTIFACT_NAME" "$ARTIFACT_SHA256" "$KGA_ASSET_SIZE_BYTES" "$RELEASE_TAG" "$POLICY_SHA256"; then
   TRUST_ANCHOR_SHA256="$KGA_TRUST_ANCHOR_SHA256"
+  if [[ "$TRUST_ANCHOR_SHA256" != "$EXPECTED_RELEASE_TRUST_ANCHOR_SHA256" ]]; then
+    record_check release_trust_anchor failed "repo-pinned digest mismatch: expected=$EXPECTED_RELEASE_TRUST_ANCHOR_SHA256 actual=$TRUST_ANCHOR_SHA256" ''
+    finish 'release_validation_failed' 'Release trust anchor does not match the digest pinned in reviewed runner code.' 1
+  fi
   record_check release_trust_anchor passed "sha256=$TRUST_ANCHOR_SHA256 tag=$RELEASE_TAG asset=$ARTIFACT_NAME" ''
 else
   record_check release_trust_anchor failed "$KGA_TRUST_ERROR" ''
@@ -1137,6 +1140,7 @@ else
   finish 'gatekeeper_behavior_unexpected' "spctl result $SPCTL_ACTUAL_RESULT does not match expected $SPCTL_EXPECTED_RESULT." 1
 fi
 
+record_check tamper_baseline passed 'original manifest/hash/size and app codesign validation passed before temporary-copy mutation' ''
 TAMPER_DIR="$STAGE/tampered-artifact"
 /bin/mkdir -p "$TAMPER_DIR"
 TAMPER_ARTIFACT="$TAMPER_DIR/$ARTIFACT_NAME"
@@ -1145,9 +1149,12 @@ printf 'tampered-by-issue-184-runner\n' >> "$TAMPER_ARTIFACT"
 if kga_validate_release "$TAMPER_ARTIFACT" "$MANIFEST_PATH" "$SUMS_PATH" "$POLICY_PATH" "$expected_tag"; then
   TAMPER_HASH_REJECTED=0
   record_check tampered_artifact failed 'tampered artifact unexpectedly passed hash/manifest validation' ''
-else
+elif kga_tamper_hash_rejection_ok "$KGA_ERROR"; then
   TAMPER_HASH_REJECTED=1
   record_check tampered_artifact passed "$KGA_ERROR" ''
+else
+  TAMPER_HASH_REJECTED=0
+  record_check tampered_artifact failed "unexpected tamper rejection reason: $KGA_ERROR" ''
 fi
 
 TAMPER_APP="$STAGE/tampered-app/Kshift.app"
@@ -1159,9 +1166,12 @@ if /usr/bin/ditto "$STAGED_APP" "$TAMPER_APP"; then
       > "$EVIDENCE_DIR/logs/codesign-tampered.log" 2>&1; then
     TAMPER_SIGNATURE_REJECTED=0
     record_check tampered_signature failed 'tampered app unexpectedly passed codesign verification' logs/codesign-tampered.log
-  else
+  elif kga_tamper_codesign_rejection_ok "$EVIDENCE_DIR/logs/codesign-tampered.log"; then
     TAMPER_SIGNATURE_REJECTED=1
-    record_check tampered_signature passed 'codesign rejected the modified temporary app copy' logs/codesign-tampered.log
+    record_check tampered_signature passed 'codesign returned a signature-integrity failure for the modified temporary app copy' logs/codesign-tampered.log
+  else
+    TAMPER_SIGNATURE_REJECTED=0
+    record_check tampered_signature failed 'codesign failed without a signature-integrity reason' logs/codesign-tampered.log
   fi
 else
   record_check tampered_signature failed 'could not create a temporary app copy for tamper testing' logs/codesign-tampered.log
