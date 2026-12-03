@@ -208,7 +208,7 @@
         "Windows",
         "macOS"
       ],
-      "auto_conclusion_allowed": "可自动确认两端打开同一任务及共有字段；macOS 运行时显示开始/截止日期、标签、Markdown 源码/预览，Windows 当前归档只见一个计划日期且未显示标签。",
+      "auto_conclusion_allowed": "可自动确认两端分别从 Table 打开标题相同、字段结构可比的任务（不是同一数据库记录）及共有字段；macOS 运行时显示开始/截止日期、标签、Markdown 源码/预览，Windows 当前归档只见一个计划日期且未显示标签。",
       "human_question": "这些字段组成和呈现差异是否满足共享任务编辑语义；若不属于 UI-WIN-004 允许项，是否需要修复或另案改变范围。",
       "options": [
         "通过",

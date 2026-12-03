@@ -111,7 +111,7 @@ description: 将 #197 尚需真人判断的跨平台 UI 差异整理成可逐项
 ### D05 — Editor 日期、标签与内容字段
 
 - **事实证据：** [macOS Editor](../macos/screenshots/editor.jpg) · [macOS AX](../macos/ax/editor.ax.txt) · [Windows Editor](../../windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-editor.png) · [历史同 fixture 对照](../../windows-views/2026-12-03-utm-win11-macos-parity-ec9a47e/README.md#five-surface-comparison-ui-win-001004)。
-- **Windows / macOS 对照：** 两端都从 Table 打开同一任务的右侧编辑器，并有标题、状态、优先级、负责人、说明和保存/关闭；macOS 运行时显示独立开始/截止日期、标签和 Markdown 源码/预览，Windows 当前归档只显示一个计划日期且未显示标签。
+- **Windows / macOS 对照：** 两端分别从 Table 打开标题相同、字段结构可比的任务（不是同一数据库记录），都有标题、状态、优先级、负责人、说明和保存/关闭；macOS 运行时显示独立开始/截止日期、标签和 Markdown 源码/预览，Windows 当前归档只显示一个计划日期且未显示标签。
 - **允许的自动结论：** 控件存在、开始日期为 `nil`、截止日期、标签/AX 可读；不能判断字段组成差异是否合规。
 - **必须由 UX 决定：** 这些字段和呈现是否满足共享任务编辑语义；若不属于 `UI-WIN-004` 允许项，是否需要修复或另案改变范围。
 - **签核：** `通过 [ ]` `修复 [ ]` `另案决策 [ ]`；理由 / 后续 Issue：________________。
@@ -126,7 +126,7 @@ description: 将 #197 尚需真人判断的跨平台 UI 差异整理成可逐项
 
 ### D07 — `UI-WIN-004` 允许的平台差异
 
-- **事实证据：** [KS-UI `UI-WIN-001`–`UI-WIN-005`](../../../specs/ui.md#21-windows-parity-边界) · [Windows / macOS 事实差异](../macos/README.md#windowsmacos-事实对照) · [Windows 证据索引](../../windows-views/README.md#196-evidence-acceptance)。
+- **事实证据：** [KS-UI `UI-WIN-001`–`UI-WIN-005`](../../../specs/ui.md#21-windows-parity-边界) · [Windows / macOS 事实差异](../macos/README.md) · [Windows 证据索引](../../windows-views/README.md#196-evidence-acceptance)。
 - **Windows / macOS 对照：** 规格字面只允许窗口 chrome、菜单、文件对话框、DPI 缩放和字体回退。Board 汇总/入口、Calendar 首屏可见性、Table 长字段、Editor 字段组成均不能由自动化直接归入允许集。
 - **允许的自动结论：** 允许项清单和已观察差异存在；不能把“未签核”写成“允许差异”，也不能把 `另案决策` 当成已批准例外。
 - **必须由 UX 决定：** 每个观察到的差异属于通过、修复还是另案决策；另案项必须记录新的 Research/Task Issue 和 Active Spec 更新路径。

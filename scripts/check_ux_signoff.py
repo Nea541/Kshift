@@ -17,6 +17,75 @@ MANIFEST_PATH = PACK / "manifest.json"
 README_PATH = PACK / "README.md"
 EXPECTED_DECISIONS = [f"D{i:02d}" for i in range(1, 8)]
 EXPECTED_OPTIONS = ["通过", "修复", "另案决策"]
+EXPECTED_BASE_COMMIT = "4bc7497fb6534f1fa3f6cbd9ab9dc115d8e420e0"
+EXPECTED_DOCUMENTATION = [
+    "docs/evidence/acceptance-197/ux-signoff/README.md",
+    "docs/evidence/acceptance-197/ux-signoff/manifest.json",
+    "docs/evidence/acceptance-197/README.md",
+    "docs/evidence/acceptance-197/macos/README.md",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/README.md",
+]
+EXPECTED_JSON_FILES = [
+    "docs/evidence/acceptance-197/macos/matrix.json",
+    "docs/evidence/acceptance-197/macos/window-geometry.json",
+    "docs/evidence/acceptance-197/macos/fixture/summary.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/artifact.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/run.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-board.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-calendar.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-table.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-editor.json",
+]
+EXPECTED_HASH_MANIFESTS = [
+    "docs/evidence/acceptance-197/ux-signoff/SHA256SUMS",
+    "docs/evidence/acceptance-197/macos/SHA256SUMS",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/SHA256SUMS",
+]
+EXPECTED_SCREENSHOTS = {
+    "WIN-BOARD": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-board.png", "png", 1920, 1200),
+    "WIN-CALENDAR": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-calendar.png", "png", 1920, 1200),
+    "WIN-TABLE": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-table.png", "png", 1920, 1200),
+    "WIN-EDITOR": ("docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-editor.png", "png", 1920, 1200),
+    "MAC-BOARD": ("docs/evidence/acceptance-197/macos/screenshots/board.jpg", "jpeg", 2560, 1600),
+    "MAC-CALENDAR": ("docs/evidence/acceptance-197/macos/screenshots/calendar.jpg", "jpeg", 2560, 1600),
+    "MAC-CALENDAR-DETAILS": ("docs/evidence/acceptance-197/macos/screenshots/calendar-day-details.jpg", "jpeg", 2560, 1600),
+    "MAC-TABLE": ("docs/evidence/acceptance-197/macos/screenshots/table.jpg", "jpeg", 2560, 1600),
+    "MAC-EDITOR": ("docs/evidence/acceptance-197/macos/screenshots/editor.jpg", "jpeg", 2560, 1600),
+}
+EXPECTED_WINDOWS = {
+    "evidence_commit": "48cfe2ed48d385974de4ef42c43b929a8e2b84a4",
+    "evidence_run": 46997659441,
+    "artifact_id": 15668373628,
+    "artifact_sha256": "513589a931f167aae92a7b2d615dfb94b3089285af98fe1c09f0d39be71b1685",
+    "exe_sha256": "150c69575d69c1d0a2bf2e8c687a2af5f38e2d897e89fc7a99a6f3225854b9aa",
+    "post_merge_ci_commit": "43b40271ceafd4781267a93f738dd0ff33ed8282",
+    "post_merge_ci_run": 47007576004,
+    "post_merge_artifact_id": 15674225937,
+    "post_merge_exe_sha256": "12c782b43f772bb1147f1ef715b5a2b373f84d7b7121b4d98952da78022dbd7a",
+    "post_merge_ux_capture": "NOT RUN",
+}
+EXPECTED_MACOS = {
+    "evidence_commit": "e62cea5d835244470107259a7d93a09cb0c75168",
+    "source_executable_sha256": "6fd05f5d29c0a8b9b4104e6d16c124a2ac6b1542c1f1c2e3c9dfc1669df2d949",
+    "unique_signed_executable_sha256": "23905b11e26d63110ae7014733754f2e66f429a38eafc5e35c7b56354ec63cc9",
+}
+EXPECTED_SIGNOFF_FIELDS = [
+    "signer_name_or_handle",
+    "signed_at_iso8601",
+    "evidence_owner_or_follow_up_owner",
+    "target_decision_deadline",
+    "windows_exe_sha256_actually_run",
+    "macos_app_executable_sha256_actually_run",
+    "fixture_id_and_revision",
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "notes",
+]
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 JPEG_SOF_MARKERS = {
     0xC0,
@@ -144,20 +213,25 @@ def main() -> int:
     require(manifest.get("pack_status") == "human_signoff_not_run", "pack status must remain human_signoff_not_run")
     require(manifest.get("human_signoff") == "NOT RUN", "human signoff must remain NOT RUN before signature")
     require(manifest.get("issue_status") == {"197": "Open / Blocked", "194": "Open / Blocked"}, "Issue statuses must remain Open / Blocked")
+    require(manifest.get("base", {}).get("origin_main_commit") == EXPECTED_BASE_COMMIT, "decision-pack base commit mismatch")
+    require(manifest.get("release_decision", {}).get("issue") == 173, "Windows release decision must reference #173")
     require(manifest.get("release_decision", {}).get("channel") == "Preview-only", "Windows release decision must remain Preview-only")
     require(manifest.get("release_decision", {}).get("stable") is False, "Windows must not be marked Stable")
     require(manifest.get("same_fixture_human_run_required") is True, "same fixture human run must be required")
 
-    for relative in manifest.get("documentation", []):
+    require(manifest.get("documentation") == EXPECTED_DOCUMENTATION, "documentation references must match the required set")
+    for relative in EXPECTED_DOCUMENTATION:
         require((ROOT / relative).is_file(), f"missing required document {relative}")
 
+    require(manifest.get("json_files") == EXPECTED_JSON_FILES, "JSON references must match the required set")
     json_count = 0
-    for relative in manifest.get("json_files", []):
+    for relative in EXPECTED_JSON_FILES:
         load_json(ROOT / relative)
         json_count += 1
 
+    require(manifest.get("hash_manifests") == EXPECTED_HASH_MANIFESTS, "hash manifests must match the required set")
     hash_entries = 0
-    for relative in manifest.get("hash_manifests", []):
+    for relative in EXPECTED_HASH_MANIFESTS:
         hash_entries += verify_hash_manifest(ROOT / relative)
 
     decisions = manifest.get("decisions", [])
@@ -170,8 +244,14 @@ def main() -> int:
         require(bool(item.get("human_question")), f"{item['id']} lacks human question")
 
     screenshots = manifest.get("screenshots", [])
-    require(len(screenshots) == 9, "manifest must pin nine selected screenshots")
+    require([shot.get("id") for shot in screenshots] == list(EXPECTED_SCREENSHOTS), "screenshot IDs must match the required nine in order")
+    require(len({shot.get("path") for shot in screenshots}) == len(screenshots), "selected screenshot paths must be unique")
     for shot in screenshots:
+        shot_id = shot["id"]
+        expected_path, expected_format, expected_width, expected_height = EXPECTED_SCREENSHOTS[shot_id]
+        require(shot.get("path") == expected_path, f"{shot_id} path mismatch")
+        require(shot.get("format") == expected_format, f"{shot_id} format mismatch")
+        require((shot.get("width"), shot.get("height")) == (expected_width, expected_height), f"{shot_id} declared dimensions mismatch")
         path = ROOT / shot["path"]
         require(path.is_file(), f"missing selected screenshot {shot['path']}")
         if shot["format"] == "png":
@@ -186,10 +266,13 @@ def main() -> int:
     require(verify_screenshot_metadata(ROOT / "docs/evidence/acceptance-197/macos/screenshot-metadata.tsv") == 12, "macOS screenshot metadata must validate 12 rows")
 
     windows = manifest["windows"]
+    for key, expected in EXPECTED_WINDOWS.items():
+        require(windows.get(key) == expected, f"Windows provenance mismatch for {key}")
     artifact = load_json(ROOT / "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/artifact.json")
     run = load_json(ROOT / "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/run.json")
     require(artifact["id"] == windows["artifact_id"], "Windows artifact ID mismatch")
     require(artifact["digest"] == f"sha256:{windows['artifact_sha256']}", "Windows artifact digest mismatch")
+    require(artifact["workflow_run"]["id"] == windows["evidence_run"], "Windows artifact run ID mismatch")
     require(artifact["workflow_run"]["head_sha"] == windows["evidence_commit"], "Windows artifact commit mismatch")
     require(run["headSha"] == windows["evidence_commit"] and run["conclusion"] == "success", "Windows run provenance mismatch")
     for name in ("board", "calendar", "table", "editor"):
@@ -200,6 +283,8 @@ def main() -> int:
         require(metadata["clientInWorkArea"] is True and metadata["foreground"] is True, f"Windows {name} capture is not foreground/in-work-area")
 
     macos = manifest["macos"]
+    for key, expected in EXPECTED_MACOS.items():
+        require(macos.get(key) == expected, f"macOS provenance mismatch for {key}")
     environment: dict[str, str] = {}
     for line in (ROOT / "docs/evidence/acceptance-197/macos/environment.txt").read_text(encoding="utf-8").splitlines():
         if "=" in line:
@@ -215,8 +300,7 @@ def main() -> int:
     record = manifest.get("human_signoff_record", {})
     require(record.get("required") is True, "human sign-off record must be required")
     require(record.get("all_decision_options") == EXPECTED_OPTIONS, "human sign-off options mismatch")
-    for field in ("windows_exe_sha256_actually_run", "macos_app_executable_sha256_actually_run", "fixture_id_and_revision"):
-        require(field in record.get("fields", []), f"human sign-off record lacks {field}")
+    require(record.get("fields") == EXPECTED_SIGNOFF_FIELDS, "human sign-off fields must match the required signer, artifact, fixture, decision, and time fields")
 
     readme = README_PATH.read_text(encoding="utf-8")
     for marker in ("human_signoff = NOT RUN", "Open / Blocked", "Preview-only", "AI、CUA、AX、截图、CI", "scripts/check_ux_signoff.py"):
