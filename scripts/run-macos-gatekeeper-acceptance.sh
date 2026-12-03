@@ -851,7 +851,7 @@ SUMS_PATH="$(kga_canonical_path "$sums_input")"
 NATURAL_APP_PATH="$(kga_canonical_path "$app_input")"
 ARTIFACT_NAME="$(basename "$ARTIFACT_PATH")"
 MANIFEST_NAME="$(basename "$MANIFEST_PATH")"
-if [[ "$NATURAL_APP_PATH" != *.app || "$NATURAL_APP_PATH" == "$STAGE"/* || "$NATURAL_APP_PATH" == "$EVIDENCE_DIR"/* ]]; then
+if [[ "$NATURAL_APP_PATH" != *.app || -L "$NATURAL_APP_PATH" || "$NATURAL_APP_PATH" == "$STAGE"/* || "$NATURAL_APP_PATH" == "$EVIDENCE_DIR"/* ]]; then
   record_check natural_app_provenance failed 'app must be a .app outside runner staging/evidence directories' ''
   finish 'input_validation_failed' 'The app path is not a natural Finder-created application bundle.' 1
 fi
