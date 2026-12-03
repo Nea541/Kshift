@@ -78,9 +78,14 @@ fi
 if [[ -n "${SUDO_USER:-}" && "$service_user" == "$SUDO_USER" ]]; then
   deploy_die 'service user must not be the invoking development user'
 fi
-if deploy_service_is_privileged "$service_user" "$service_group"; then
-  deploy_die 'service user must not be root or a member of the admin group'
-fi
+identity_status=0
+deploy_service_is_privileged "$service_user" "$service_group" || identity_status=$?
+case "$identity_status" in
+  0) deploy_die 'service user must not be root or have supplementary groups' ;;
+  1) ;;
+  2) deploy_die 'service identity lookup failed; refusing to assume it is unprivileged' ;;
+  *) deploy_die "unexpected service identity status: $identity_status" ;;
+esac
 if ! deploy_service_group_is_dedicated "$service_user" "$service_group"; then
   deploy_die 'service group must be dedicated, non-shared, and must not be staff, wheel or admin'
 fi
@@ -129,6 +134,7 @@ tool_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-deploy-tools.XXXXXX")" || deploy_
 chmod 700 "$stage_root"
 chmod 755 "$tool_root"
 install -o root -g wheel -m 0755 "$script_dir/env_file.py" "$tool_root/env_file.py"
+install -o root -g wheel -m 0755 "$script_dir/acl.py" "$tool_root/acl.py"
 install -o root -g wheel -m 0755 "$script_dir/render_config.py" "$tool_root/render_config.py"
 install -o root -g wheel -m 0755 "$script_dir/transaction.py" "$tool_root/transaction.py"
 install -o root -g wheel -m 0755 "$script_dir/log_files.py" "$tool_root/log_files.py"

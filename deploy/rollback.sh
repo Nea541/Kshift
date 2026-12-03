@@ -66,6 +66,7 @@ service_user="$(/usr/libexec/PlistBuddy -c 'Print :UserName' "$plist" 2>/dev/nul
 tool_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-rollback-tools.XXXXXX")" || deploy_die 'cannot create rollback tool directory'
 chmod 755 "$tool_root"
 install -o root -g wheel -m 0755 "$script_dir/env_file.py" "$tool_root/env_file.py"
+install -o root -g wheel -m 0755 "$script_dir/acl.py" "$tool_root/acl.py"
 cleanup() {
   local rc=$?
   rm -rf "$tool_root" >/dev/null 2>&1 || true

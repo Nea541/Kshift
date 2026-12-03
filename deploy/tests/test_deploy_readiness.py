@@ -445,6 +445,8 @@ class RenderConfigTests(unittest.TestCase):
             self.assertIn(marker, install)
         self.assertIn('rc=70', install)
         self.assertIn('deploy_die_status 71', rollback)
+        self.assertIn('partial-install recovery materials preserved', install)
+        self.assertIn('transaction.py', install)
         for entrypoint in (install, rollback, uninstall):
             self.assertIn("PATH='/usr/bin:/bin:/usr/sbin:/sbin'", entrypoint)
         self.assertIn('--require-parent-owner', (ROOT / "deploy" / "lib.sh").read_text())
@@ -589,6 +591,76 @@ esac
             )
             self.assertEqual(failed_bootstrap.returncode, 70)
             self.assertIn("bootstrap restored", failed_bootstrap.stderr)
+
+
+class StagedToolTests(unittest.TestCase):
+    def test_staged_helpers_execute_from_isolated_root(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kshift-staged-tools.") as temporary:
+            root = Path(temporary)
+            tool_root = root / "tool"
+            tool_root.mkdir()
+            for helper in ("acl.py", "env_file.py", "log_files.py", "transaction.py"):
+                shutil.copy2(ROOT / "deploy" / helper, tool_root / helper)
+            env_dir = root / "env"; env_dir.mkdir(); env_dir.chmod(0o700)
+            source = env_dir / "kshift.env"
+            write_env(source, ["KSHIFT_TEST_VALUE=staged"])
+            staged = root / "staged.env"
+            stage_result = subprocess.run(
+                [
+                    sys.executable,
+                    str(tool_root / "env_file.py"),
+                    "stage",
+                    "--source",
+                    str(source),
+                    "--output",
+                    str(staged),
+                ],
+                cwd=root,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(stage_result.returncode, 0, stage_result.stderr)
+            validate_result = subprocess.run(
+                [
+                    sys.executable,
+                    str(tool_root / "env_file.py"),
+                    "validate",
+                    "--file",
+                    str(staged),
+                    "--require-parent-owner",
+                ],
+                cwd=root,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(validate_result.returncode, 0, validate_result.stderr)
+            log_dir = root / "logs"; log_dir.mkdir(); log_dir.chmod(0o700)
+            user = pwd.getpwuid(os.getuid()).pw_name
+            group = grp.getgrgid(os.getgid()).gr_name
+            log_result = subprocess.run(
+                [
+                    sys.executable,
+                    str(tool_root / "log_files.py"),
+                    "prepare",
+                    "--directory",
+                    str(log_dir),
+                    "--owner",
+                    user,
+                    "--group",
+                    group,
+                ],
+                cwd=root,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(log_result.returncode, 0, log_result.stderr)
+            self.assertTrue((log_dir / "server.log").is_file())
+
+    def test_install_and_rollback_stage_acl_helper(self) -> None:
+        install = (ROOT / "deploy" / "install.sh").read_text(encoding="utf-8")
+        rollback = (ROOT / "deploy" / "rollback.sh").read_text(encoding="utf-8")
+        self.assertIn('"$script_dir/acl.py" "$tool_root/acl.py"', install)
+        self.assertIn('"$script_dir/acl.py" "$tool_root/acl.py"', rollback)
 
 
 if __name__ == "__main__":

@@ -82,16 +82,21 @@ deploy_service_is_privileged() {
   local user="$1"
   local primary_group="${2:-}"
   local id_bin="${3:-/usr/bin/id}"
-  local groups group
-  [[ -x "$id_bin" ]] || return 1
-  [[ "$("$id_bin" -u "$user" 2>/dev/null)" != '0' ]] || return 0
-  groups="$("$id_bin" -Gn "$user" 2>/dev/null)" || return 1
+  local groups group uid saw_primary='no'
+  [[ -x "$id_bin" ]] || return 2
+  uid="$("$id_bin" -u "$user" 2>/dev/null)" || return 2
+  [[ -n "$uid" ]] || return 2
+  [[ "$uid" != '0' ]] || return 0
+  groups="$("$id_bin" -Gn "$user" 2>/dev/null)" || return 2
+  [[ -n "$groups" ]] || return 2
   for group in ${(z)groups}; do
-    [[ -z "$primary_group" || "$group" == "$primary_group" ]] && continue
-    case "$group" in
-      staff|wheel|admin) return 0 ;;
-    esac
+    if [[ "$group" == "$primary_group" ]]; then
+      saw_primary='yes'
+      continue
+    fi
+    return 0
   done
+  [[ "$saw_primary" == 'yes' ]] || return 2
   return 1
 }
 

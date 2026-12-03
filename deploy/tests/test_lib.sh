@@ -92,14 +92,52 @@ cat > "$scratch/bin/id-fake" <<'STUB'
 if [ "$1" = "-u" ]; then
   printf '%s\n' '501'
 else
-  printf '%s\n' 'svc-test staff'
+  printf '%s\n' 'svc-group staff'
 fi
 STUB
 chmod 755 "$scratch/bin/id-fake"
-if ! deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-fake"; then
-  echo 'supplementary staff group was not rejected' >&2
-  exit 1
+set +e
+deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-fake"; rc=$?
+set -e
+[[ "$rc" == '0' ]]
+
+cat > "$scratch/bin/id-extra" <<'STUB'
+#!/bin/sh
+if [ "$1" = "-u" ]; then
+  printf '%s\n' '501'
+else
+  printf '%s\n' 'svc-group extra-group'
 fi
+STUB
+chmod 755 "$scratch/bin/id-extra"
+set +e
+deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-extra"; rc=$?
+set -e
+[[ "$rc" == '0' ]]
+
+cat > "$scratch/bin/id-primary" <<'STUB'
+#!/bin/sh
+if [ "$1" = "-u" ]; then
+  printf '%s\n' '501'
+else
+  printf '%s\n' 'svc-group'
+fi
+STUB
+chmod 755 "$scratch/bin/id-primary"
+set +e
+deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-primary"; rc=$?
+set -e
+[[ "$rc" == '1' ]]
+
+cat > "$scratch/bin/id-fail" <<'STUB'
+#!/bin/sh
+exit 1
+STUB
+chmod 755 "$scratch/bin/id-fail"
+set +e
+deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-fail"; rc=$?
+set -e
+[[ "$rc" == '2' ]]
 
 cat > "$scratch/bin/newsyslog" <<'STUB'
 #!/bin/sh
