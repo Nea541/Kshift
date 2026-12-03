@@ -38,6 +38,10 @@ head -3 "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/grep -n 'e
 /usr/bin/grep -Fq 'if ! kga_first_open_classification_matches "$SIGNING_STATUS"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'runner does not enforce first-open classification'
 /usr/bin/grep -Fq 'curl -q --disable' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not disable config injection'
 /usr/bin/grep -Fq 'EXPECTED_RELEASE_TRUST_ANCHOR_SHA256="a26c70e1201fb8c94c122bbab334188c20edb7d64eb7b6a805e78212fc5b9d1b"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'release trust anchor digest is not pinned in runner code'
+if /usr/bin/grep -Fq -- '--release-trust-anchor)' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh"; then
+  fail 'runner still accepts a caller-selected release trust anchor'
+fi
+pass 'release trust anchor path and digest are code-pinned without caller override'
 /usr/bin/grep -Fq -- "--proto '=https'" "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" || fail 'receipt curl does not pin HTTPS'
 if /usr/bin/grep -Fq 'capture_screen "$EVIDENCE_DIR/screenshots' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh"; then
   fail 'runner captures screenshots directly into evidence before confirmation'
@@ -389,6 +393,38 @@ kga_validate_release_trust_anchor "$trust_anchor" "$manifest_sha" "${artifact:t}
 sed "s/$artifact_sha/deadbeef/" "$trust_anchor" > "$scratch/trust-anchor-wrong.json"
 expect_failure 'release trust anchor with wrong asset digest' kga_validate_release_trust_anchor "$scratch/trust-anchor-wrong.json" "$manifest_sha" "${artifact:t}" "$artifact_sha" "$artifact_size" 'v0.2.0' "$policy_sha"
 pass 'release trust anchor pins tag, manifest, policy, artifact digest, and size'
+mkdir -p "$scratch/baseline-copy" "$scratch/baseline-copy-corrupt"
+baseline_copy="$scratch/baseline-copy/${artifact:t}"
+cp "$artifact" "$baseline_copy"
+kga_validate_tamper_artifact_baseline "$baseline_copy" "$manifest" "$sums" "$ROOT/release/policy.json" "$trust_anchor" 'v0.2.0' || fail "valid copied artifact baseline failed: $KGA_TAMPER_BASELINE_ERROR"
+corrupt_baseline_copy="$scratch/baseline-copy-corrupt/${artifact:t}"
+cp "$baseline_copy" "$corrupt_baseline_copy"
+printf 'pre-mutation-corruption\n' >> "$corrupt_baseline_copy"
+tamper_outcome='not_started'
+if ! kga_validate_tamper_artifact_baseline "$corrupt_baseline_copy" "$manifest" "$sums" "$ROOT/release/policy.json" "$trust_anchor" 'v0.2.0'; then
+  tamper_outcome='tamper_baseline_failed'
+fi
+[[ "$tamper_outcome" == 'tamper_baseline_failed' ]] || fail 'pre-mutated copied artifact was credited as tamper rejection'
+baseline_line="$(/usr/bin/grep -n 'kga_validate_tamper_artifact_baseline' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/head -1 | /usr/bin/cut -d: -f1)"
+mutation_line="$(/usr/bin/grep -n "printf 'tampered-by-issue-184-runner" "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/head -1 | /usr/bin/cut -d: -f1)"
+[[ -n "$baseline_line" && -n "$mutation_line" && "$baseline_line" -lt "$mutation_line" ]] || fail 'artifact mutation is not gated after copied baseline verification'
+pass 'copied tamper baselines must pass before mutation; pre-corrupted copies are gate errors'
+original_fake_app="$scratch/original-fake.app"
+copied_fake_app="$scratch/copied-fake.app"
+mkdir -p "$original_fake_app/Contents/MacOS"
+printf 'fixture binary\n' > "$original_fake_app/Contents/MacOS/fixture"
+/usr/bin/ditto "$original_fake_app" "$copied_fake_app"
+kga_tamper_app_tree_baseline_ok "$original_fake_app" "$copied_fake_app" || fail "valid copied app baseline failed: $KGA_TAMPER_APP_BASELINE_ERROR"
+printf 'pre-mutation-corruption\n' >> "$copied_fake_app/Contents/MacOS/fixture"
+app_tamper_outcome='not_started'
+if ! kga_tamper_app_tree_baseline_ok "$original_fake_app" "$copied_fake_app"; then
+  app_tamper_outcome='tamper_baseline_failed'
+fi
+[[ "$app_tamper_outcome" == 'tamper_baseline_failed' ]] || fail 'pre-mutated copied app was credited as tamper rejection'
+app_baseline_line="$(/usr/bin/grep -n 'run_capture "$EVIDENCE_DIR/logs/codesign-tamper-baseline.log"' "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/head -1 | /usr/bin/cut -d: -f1)"
+app_mutation_line="$(/usr/bin/grep -n "printf 'tampered-by-issue-184-runner" "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh" | /usr/bin/tail -1 | /usr/bin/cut -d: -f1)"
+[[ -n "$app_baseline_line" && -n "$app_mutation_line" && "$app_baseline_line" -lt "$app_mutation_line" ]] || fail 'app mutation is not gated after copied codesign baseline'
+pass 'copied app tree/codesign baseline must pass before mutation; pre-corrupted app is a gate error'
 mkdir -p "$scratch/tampered"
 cp "$artifact" "$scratch/tampered/${artifact:t}"
 printf 'tamper\n' >> "$scratch/tampered/${artifact:t}"

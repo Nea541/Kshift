@@ -729,3 +729,42 @@ kga_tamper_codesign_rejection_ok() {
   [[ -s "$log_file" ]] || return 1
   /usr/bin/grep -Eiq 'main executable failed strict validation|code object is not signed at all|invalid signature|sealed resource is missing or invalid|failed strict validation' "$log_file"
 }
+
+kga_validate_tamper_artifact_baseline() {
+  local copy_path="$1"
+  local manifest="$2"
+  local sums_file="$3"
+  local policy_file="$4"
+  local trust_anchor="$5"
+  local expected_tag="$6"
+  KGA_TAMPER_BASELINE_ERROR=''
+  KGA_TAMPER_BASELINE_SHA256=''
+  if ! kga_validate_release "$copy_path" "$manifest" "$sums_file" "$policy_file" "$expected_tag"; then
+    KGA_TAMPER_BASELINE_ERROR="copied artifact baseline failed before mutation: $KGA_ERROR"
+    return 1
+  fi
+  local policy_sha
+  policy_sha="$(kga_sha256 "$policy_file")"
+  if ! kga_validate_release_trust_anchor "$trust_anchor" "$KGA_MANIFEST_SHA256" "$KGA_ASSET_NAME" "$KGA_ACTUAL_SHA256" "$KGA_ACTUAL_SIZE_BYTES" "$KGA_TAG" "$policy_sha"; then
+    KGA_TAMPER_BASELINE_ERROR="copied artifact trust-anchor baseline failed before mutation: $KGA_TRUST_ERROR"
+    return 1
+  fi
+  KGA_TAMPER_BASELINE_SHA256="$KGA_ACTUAL_SHA256"
+  return 0
+}
+
+kga_tamper_app_tree_baseline_ok() {
+  local original_app="$1"
+  local copied_app="$2"
+  KGA_TAMPER_APP_BASELINE_ERROR=''
+  KGA_TAMPER_APP_BASELINE_TREE_SHA256=''
+  local original_digest copied_digest
+  original_digest="$(kga_tree_digest "$original_app" || true)"
+  copied_digest="$(kga_tree_digest "$copied_app" || true)"
+  KGA_TAMPER_APP_BASELINE_TREE_SHA256="$copied_digest"
+  if [[ -z "$original_digest" || -z "$copied_digest" || "$original_digest" != "$copied_digest" ]]; then
+    KGA_TAMPER_APP_BASELINE_ERROR='copied app baseline differs from original before mutation'
+    return 1
+  fi
+  return 0
+}

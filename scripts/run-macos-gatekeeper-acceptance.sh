@@ -176,6 +176,10 @@ EXIT_METHOD='not_started'
 UNINSTALLED=0
 TAMPER_HASH_REJECTED=0
 TAMPER_SIGNATURE_REJECTED=0
+TAMPER_ARTIFACT_BASELINE_SHA256=''
+TAMPER_ARTIFACT_MUTATED_SHA256=''
+TAMPER_APP_BASELINE_TREE_SHA256=''
+TAMPER_APP_MUTATED_TREE_SHA256=''
 SYSPOLICY_LOG_CAPTURED=0
 SYSPOLICY_EVENT_COUNT=0
 SYSPOLICY_CORRELATION='not_checked'
@@ -531,6 +535,10 @@ write_report() {
   /usr/bin/plutil -insert exit_method -string "$EXIT_METHOD" "$plist"
   /usr/bin/plutil -insert uninstalled -bool "$([[ "$UNINSTALLED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert tamper_hash_rejected -bool "$([[ "$TAMPER_HASH_REJECTED" == 1 ]] && echo true || echo false)" "$plist"
+  /usr/bin/plutil -insert tamper_artifact_baseline_sha256 -string "$TAMPER_ARTIFACT_BASELINE_SHA256" "$plist"
+  /usr/bin/plutil -insert tamper_artifact_mutated_sha256 -string "$TAMPER_ARTIFACT_MUTATED_SHA256" "$plist"
+  /usr/bin/plutil -insert tamper_app_baseline_tree_sha256 -string "$TAMPER_APP_BASELINE_TREE_SHA256" "$plist"
+  /usr/bin/plutil -insert tamper_app_mutated_tree_sha256 -string "$TAMPER_APP_MUTATED_TREE_SHA256" "$plist"
   /usr/bin/plutil -insert tamper_signature_rejected -bool "$([[ "$TAMPER_SIGNATURE_REJECTED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert syspolicy_log_captured -bool "$([[ "$SYSPOLICY_LOG_CAPTURED" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert syspolicy_event_count -integer "$SYSPOLICY_EVENT_COUNT" "$plist"
@@ -1159,12 +1167,19 @@ else
   finish 'gatekeeper_behavior_unexpected' "spctl result $SPCTL_ACTUAL_RESULT does not match expected $SPCTL_EXPECTED_RESULT." 1
 fi
 
-record_check tamper_baseline passed 'original manifest/hash/size and app codesign validation passed before temporary-copy mutation' ''
+record_check tamper_baseline passed 'original manifest/hash/size, trust anchor, and app codesign validation passed before temporary-copy mutation' ''
 TAMPER_DIR="$STAGE/tampered-artifact"
 /bin/mkdir -p "$TAMPER_DIR"
 TAMPER_ARTIFACT="$TAMPER_DIR/$ARTIFACT_NAME"
 /bin/cp "$ARTIFACT_PATH" "$TAMPER_ARTIFACT"
+if ! kga_validate_tamper_artifact_baseline "$TAMPER_ARTIFACT" "$MANIFEST_PATH" "$SUMS_PATH" "$POLICY_PATH" "$TRUST_ANCHOR_PATH" "$expected_tag"; then
+  record_check tamper_copy_baseline failed "$KGA_TAMPER_BASELINE_ERROR" ''
+  finish 'tamper_baseline_failed' "$KGA_TAMPER_BASELINE_ERROR" 1
+fi
+TAMPER_ARTIFACT_BASELINE_SHA256="$KGA_TAMPER_BASELINE_SHA256"
+record_check tamper_copy_baseline passed "copied artifact matched original manifest/policy/trust anchor before mutation: sha256=$TAMPER_ARTIFACT_BASELINE_SHA256" ''
 printf 'tampered-by-issue-184-runner\n' >> "$TAMPER_ARTIFACT"
+TAMPER_ARTIFACT_MUTATED_SHA256="$(kga_sha256 "$TAMPER_ARTIFACT")"
 if kga_validate_release "$TAMPER_ARTIFACT" "$MANIFEST_PATH" "$SUMS_PATH" "$POLICY_PATH" "$expected_tag"; then
   TAMPER_HASH_REJECTED=0
   record_check tampered_artifact failed 'tampered artifact unexpectedly passed hash/manifest validation' ''
@@ -1178,22 +1193,36 @@ fi
 
 TAMPER_APP="$STAGE/tampered-app/Kshift.app"
 /bin/mkdir -p "$STAGE/tampered-app"
-if /usr/bin/ditto "$STAGED_APP" "$TAMPER_APP"; then
-  TAMPER_BINARY="$TAMPER_APP/Contents/MacOS/$BUNDLE_EXECUTABLE"
-  printf 'tampered-by-issue-184-runner\n' >> "$TAMPER_BINARY"
-  if /usr/bin/codesign --verify --deep --strict --verbose=4 "$TAMPER_APP" \
-      > "$EVIDENCE_DIR/logs/codesign-tampered.log" 2>&1; then
-    TAMPER_SIGNATURE_REJECTED=0
-    record_check tampered_signature failed 'tampered app unexpectedly passed codesign verification' logs/codesign-tampered.log
-  elif kga_tamper_codesign_rejection_ok "$EVIDENCE_DIR/logs/codesign-tampered.log"; then
-    TAMPER_SIGNATURE_REJECTED=1
-    record_check tampered_signature passed 'codesign returned a signature-integrity failure for the modified temporary app copy' logs/codesign-tampered.log
-  else
-    TAMPER_SIGNATURE_REJECTED=0
-    record_check tampered_signature failed 'codesign failed without a signature-integrity reason' logs/codesign-tampered.log
-  fi
+if ! /usr/bin/ditto "$STAGED_APP" "$TAMPER_APP"; then
+  record_check tamper_copy_baseline failed 'could not create temporary app copy for baseline verification' ''
+  finish 'tamper_baseline_failed' 'Temporary app copy could not be created for baseline verification.' 1
+fi
+if ! kga_tamper_app_tree_baseline_ok "$STAGED_APP" "$TAMPER_APP"; then
+  record_check tamper_app_copy_baseline failed "$KGA_TAMPER_APP_BASELINE_ERROR" ''
+  finish 'tamper_baseline_failed' "$KGA_TAMPER_APP_BASELINE_ERROR" 1
+fi
+TAMPER_APP_BASELINE_TREE_SHA256="$KGA_TAMPER_APP_BASELINE_TREE_SHA256"
+copy_info="$TAMPER_APP/Contents/Info.plist"
+copy_bundle="$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$copy_info" 2>/dev/null || true)"
+if [[ "$copy_bundle" != "$BUNDLE_IDENTIFIER" ]] ||
+   ! run_capture "$EVIDENCE_DIR/logs/codesign-tamper-baseline.log" /usr/bin/codesign --verify --deep --strict --verbose=4 "$TAMPER_APP"; then
+  record_check tamper_app_copy_baseline failed 'temporary app copy failed bundle/codesign baseline before mutation' logs/codesign-tamper-baseline.log
+  finish 'tamper_baseline_failed' 'Temporary app copy failed its pre-mutation codesign baseline.' 1
+fi
+record_check tamper_app_copy_baseline passed "copied app matched original tree and codesign before mutation: tree_sha256=$TAMPER_APP_BASELINE_TREE_SHA256" logs/codesign-tamper-baseline.log
+TAMPER_BINARY="$TAMPER_APP/Contents/MacOS/$BUNDLE_EXECUTABLE"
+printf 'tampered-by-issue-184-runner\n' >> "$TAMPER_BINARY"
+TAMPER_APP_MUTATED_TREE_SHA256="$(kga_tree_digest "$TAMPER_APP" || true)"
+if /usr/bin/codesign --verify --deep --strict --verbose=4 "$TAMPER_APP" \
+    > "$EVIDENCE_DIR/logs/codesign-tampered.log" 2>&1; then
+  TAMPER_SIGNATURE_REJECTED=0
+  record_check tampered_signature failed 'tampered app unexpectedly passed codesign verification' logs/codesign-tampered.log
+elif kga_tamper_codesign_rejection_ok "$EVIDENCE_DIR/logs/codesign-tampered.log"; then
+  TAMPER_SIGNATURE_REJECTED=1
+  record_check tampered_signature passed 'codesign returned a signature-integrity failure for the modified temporary app copy' logs/codesign-tampered.log
 else
-  record_check tampered_signature failed 'could not create a temporary app copy for tamper testing' logs/codesign-tampered.log
+  TAMPER_SIGNATURE_REJECTED=0
+  record_check tampered_signature failed 'codesign failed without a signature-integrity reason' logs/codesign-tampered.log
 fi
 
 if (( ! TAMPER_HASH_REJECTED || ! TAMPER_SIGNATURE_REJECTED )); then
