@@ -10,7 +10,7 @@ DRY_RUN ?= 0
 APPLY ?= 0
 STRICT ?= 0
 
-.PHONY: prepare-cargo-home bootstrap rust-fmt rust-lint rust-test postgres-test ffi swift-build swift-test project mac-build ios-build ios-test live-ui-e2e r4-load preview-lifecycle launchd-restart server-launchd-restart test verify app-paths clean-build check-build-governance legacy-deriveddata-manifest close-issue audit-closed-issues clean
+.PHONY: prepare-cargo-home bootstrap rust-fmt rust-lint rust-test postgres-test ffi swift-build swift-test project mac-build ios-build ios-test live-ui-e2e r4-load preview-lifecycle launchd-restart server-launchd-restart gatekeeper-acceptance-test test verify app-paths clean-build check-build-governance legacy-deriveddata-manifest close-issue audit-closed-issues clean
 
 prepare-cargo-home:
 	@mkdir -p "$(CARGO_HOME)"
@@ -67,6 +67,9 @@ launchd-restart:
 
 server-launchd-restart:
 	./scripts/test-server-launchd-restart.sh
+
+gatekeeper-acceptance-test:
+	./scripts/test-macos-gatekeeper-acceptance.sh
 
 test: rust-fmt rust-lint rust-test postgres-test swift-test
 	KSHIFT_SKIP_XCODE_TESTS=1 ./scripts/verify.sh

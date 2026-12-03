@@ -35,6 +35,10 @@ on:
       - "scripts/build-xcframework.sh"
       - "scripts/rust-toolchain.sh"
       - "scripts/test-swift-smoke.sh"
+      - "scripts/run-macos-gatekeeper-acceptance.sh"
+      - "scripts/test-macos-gatekeeper-acceptance.sh"
+      - "scripts/macos-gatekeeper-acceptance-lib.sh"
+      - "docs/r4-r5/gatekeeper-acceptance.md"
       - "scripts/verify-xcframework.sh"
       - "Package.swift"
       - ".github/actions/setup-rust/action.yml"
@@ -75,6 +79,10 @@ on:
       - "scripts/build-xcframework.sh"
       - "scripts/rust-toolchain.sh"
       - "scripts/test-swift-smoke.sh"
+      - "scripts/run-macos-gatekeeper-acceptance.sh"
+      - "scripts/test-macos-gatekeeper-acceptance.sh"
+      - "scripts/macos-gatekeeper-acceptance-lib.sh"
+      - "docs/r4-r5/gatekeeper-acceptance.md"
       - "scripts/verify-xcframework.sh"
       - "Package.swift"
       - ".github/actions/setup-rust/action.yml"
@@ -107,6 +115,8 @@ jobs:
         run: swift test
       - name: Swift C ABI smoke test
         run: scripts/test-swift-smoke.sh
+      - name: macOS Gatekeeper acceptance readiness
+        run: scripts/test-macos-gatekeeper-acceptance.sh
       - name: Build XCFramework
         run: scripts/build-xcframework.sh
       - name: Verify XCFramework provenance

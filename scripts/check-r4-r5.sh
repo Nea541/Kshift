@@ -22,7 +22,9 @@ for note in release/notes/v*.md; do
 done
 
 for script in deploy/*.sh release/platform/*.sh scripts/test-server-launchd-restart.sh \
-  scripts/run-server-release-gates.sh scripts/run-macos-release-gates.sh; do
+  scripts/run-server-release-gates.sh scripts/run-macos-release-gates.sh \
+  scripts/run-macos-gatekeeper-acceptance.sh scripts/test-macos-gatekeeper-acceptance.sh \
+  scripts/macos-gatekeeper-acceptance-lib.sh; do
   zsh -n "$script"
 done
 
@@ -32,6 +34,9 @@ grep -Fq 'exec python3 "$home/deploy/env_file.py" exec' release/platform/build-s
 }
 
 ./scripts/test-deploy-readiness.sh
+if [[ "$(/usr/bin/uname -s)" == "Darwin" ]]; then
+  ./scripts/test-macos-gatekeeper-acceptance.sh
+fi
 
 if [[ "${KSHIFT_RUN_LAUNCHD_TEST:-0}" == "1" ]]; then
   ./scripts/test-launchd-restart.sh

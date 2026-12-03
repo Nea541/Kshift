@@ -1,0 +1,163 @@
+{
+  "acceptance_result": "not_decided",
+  "app_exited": false,
+  "app_quarantine_timestamp": "",
+  "app_quarantine_value_sha256": "",
+  "artifact_name": "",
+  "artifact_quarantine_timestamp": "",
+  "artifact_sha256": "",
+  "bundle_identifier": "",
+  "bundle_short_version": "",
+  "capture": "Sanitized preflight report from the development host. Raw inventories, receipt API response, host serial/UUID, username, hostname, screenshot, and staged free text are not committed.",
+  "checks": [
+    {
+      "detail": "model=MacBookPro18,2 os=27.0.1 arch=arm64 fingerprint=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+      "evidence": "logs/os-arch.log",
+      "name": "host_identity",
+      "status": "passed"
+    },
+    {
+      "detail": "system_profiler model matches MacBookPro18,2",
+      "evidence": "logs/os-arch.log",
+      "name": "hardware_profile",
+      "status": "passed"
+    },
+    {
+      "detail": "no known CI environment variables detected",
+      "evidence": "",
+      "name": "no_ci_environment",
+      "status": "passed"
+    },
+    {
+      "detail": "kern.hv_vmm_present=0",
+      "evidence": "",
+      "name": "non_virtual_machine",
+      "status": "passed"
+    },
+    {
+      "detail": "machine-bound physical_external attestation sha256=a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133 fingerprint=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+      "evidence": "",
+      "name": "host_attestation_local",
+      "status": "passed"
+    },
+    {
+      "detail": "external-owner receipt missing; attestation_sha256=a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133 host_fingerprint_sha256=22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+      "evidence": "",
+      "name": "external_host_attestation",
+      "status": "failed"
+    },
+    {
+      "detail": "running on Darwin",
+      "evidence": "logs/os-arch.log",
+      "name": "darwin",
+      "status": "passed"
+    },
+    {
+      "detail": "runner is not executing as root",
+      "evidence": "",
+      "name": "non_root",
+      "status": "passed"
+    },
+    {
+      "detail": "host architecture is arm64",
+      "evidence": "logs/os-arch.log",
+      "name": "arm64",
+      "status": "passed"
+    },
+    {
+      "detail": "console user matches the active runner user",
+      "evidence": "",
+      "name": "gui_session",
+      "status": "passed"
+    },
+    {
+      "detail": "spctl reports assessments enabled",
+      "evidence": "logs/spctl-status.log",
+      "name": "gatekeeper_enabled",
+      "status": "passed"
+    },
+    {
+      "detail": "developer tooling detected (xcode-select path=/Applications/Xcode.app/Contents/Developer)",
+      "evidence": "logs/developer-tools.log",
+      "name": "no_developer_tools",
+      "status": "failed"
+    },
+    {
+      "detail": "2 valid code-signing identities detected",
+      "evidence": "",
+      "name": "no_codesigning_identity",
+      "status": "failed"
+    },
+    {
+      "detail": "Kshift residue or inventory failure: inventory is not empty",
+      "evidence": "",
+      "name": "no_kiosk_residue",
+      "status": "failed"
+    },
+    {
+      "detail": "screencapture produced a non-empty image",
+      "evidence": "logs/screencapture-preflight-screen.png.log",
+      "name": "screen_capture",
+      "status": "passed"
+    }
+  ],
+  "ci_environment_present": false,
+  "completed_at": "2026-12-03T09:45:15Z",
+  "console_user": "<redacted>",
+  "console_user_matches": true,
+  "evidence_directory": ".",
+  "exit_method": "not_started",
+  "external_host_attestation": "receipt_required",
+  "external_receipt_body_sha256": "",
+  "external_receipt_comment_id": "",
+  "external_receipt_created_at": "",
+  "first_open_launched": false,
+  "first_open_pid": "",
+  "first_open_process_path": "",
+  "host_arch": "arm64",
+  "host_attestation_fingerprint_sha256": "22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+  "host_attestation_sha256": "a683e67f5851e228c9feea4a2ff1b65383af63df0d1124b1591c92a7d0eee133",
+  "host_fingerprint_sha256": "22241821ea38a4da50633644afa0d0c8d535e4ff30a767473c4b2785e45d4a41",
+  "host_model": "MacBookPro18,2",
+  "host_os": "27.0.1",
+  "installed_by_runner": false,
+  "installed_launched": false,
+  "installed_pid": "",
+  "installed_process_path": "",
+  "issue": 184,
+  "manifest_sha256": "",
+  "native_actions_attempted": false,
+  "operator_prompt_classification": "not_collected",
+  "policy_sha256": "",
+  "prompt_observed": false,
+  "quarantine_source": "not_checked",
+  "quarantine_state": "not_checked",
+  "quarantine_value_sha256": "",
+  "reason": "One or more clean-external-Mac preflight checks failed; no product action was attempted.",
+  "release_tag": "",
+  "release_version": "",
+  "runner_applied_quarantine": false,
+  "schema_version": 1,
+  "screen_clean_attested": false,
+  "screenshot_explicit_action_confirmed": false,
+  "screenshot_first_prompt_confirmed": false,
+  "screenshot_first_running_confirmed": false,
+  "screenshot_installed_confirmed": false,
+  "screenshots_require_sensitive_content_review": true,
+  "signing_status": "",
+  "source": "scripts/run-macos-gatekeeper-acceptance.sh --preflight-only; local attestation was a readiness fixture and external-owner receipt intentionally absent",
+  "spctl_actual_result": "not_checked",
+  "spctl_assess_exit_code": "",
+  "spctl_expected_result": "not_checked",
+  "started_at": "2026-12-03T09:45:14Z",
+  "status": "blocked_by_preflight",
+  "syspolicy_correlation": "not_checked",
+  "syspolicy_event_count": 0,
+  "syspolicy_log_captured": false,
+  "syspolicy_run_start_epoch": 0,
+  "tamper_hash_rejected": false,
+  "tamper_signature_rejected": false,
+  "trust_anchor_sha256": "",
+  "uninstalled": false,
+  "vmm_present": "0"
+}
