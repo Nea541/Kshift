@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import grp
 import os
 import plistlib
+import pwd
 import shutil
 import socket
 import stat
@@ -15,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ENV_HELPER = ROOT / "deploy" / "env_file.py"
 RENDER_HELPER = ROOT / "deploy" / "render_config.py"
+LOG_HELPER = ROOT / "deploy" / "log_files.py"
+TRANSACTION_HELPER = ROOT / "deploy" / "transaction.py"
 
 
 def write_env(path: Path, lines: list[str], mode: int = 0o600) -> None:
@@ -138,6 +142,54 @@ class EnvironmentFileTests(unittest.TestCase):
             result = run_helper("validate", "--file", str(source))
             self.assertEqual(result.returncode, 2)
             self.assertIn("parent directory", result.stderr)
+
+    def test_log_preparation_rejects_symlink_and_sets_mode(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kshift-log-files.") as temporary:
+            root = Path(temporary)
+            user = pwd.getpwuid(os.getuid()).pw_name
+            group = grp.getgrgid(os.getgid()).gr_name
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(LOG_HELPER),
+                    "prepare",
+                    "--directory",
+                    str(root),
+                    "--owner",
+                    user,
+                    "--group",
+                    group,
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            logs = sorted(root.glob("*.log"))
+            self.assertEqual(len(logs), 10)
+            self.assertTrue(all(path.stat().st_mode & 0o777 == 0o640 for path in logs))
+            (root / "server.log").unlink()
+            (root / "server.log").symlink_to(root / "missing-target")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(LOG_HELPER),
+                    "prepare",
+                    "--directory",
+                    str(root),
+                    "--owner",
+                    user,
+                    "--group",
+                    group,
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("cannot safely open log file", result.stderr)
 
     def test_listener_check_passes_and_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory(prefix="kshift-listener.") as temporary:
@@ -351,6 +403,150 @@ class RenderConfigTests(unittest.TestCase):
             'newsyslog_installed=',
         ):
             self.assertIn(marker, install)
+        self.assertIn('rc=70', install)
+        self.assertIn('deploy_die_status 71', rollback)
+        for entrypoint in (install, rollback, uninstall):
+            self.assertIn("PATH='/usr/bin:/bin:/usr/sbin:/sbin'", entrypoint)
+
+
+class TransactionRecoveryTests(unittest.TestCase):
+    def make_fixture(self, root: Path) -> tuple[list[str], dict[str, str]]:
+        home = root / "home"
+        (home / "versions" / "old").mkdir(parents=True)
+        (home / "versions" / "new").mkdir(parents=True)
+        (home / "versions" / "new" / "marker").write_text("new", encoding="utf-8")
+        (home / "current").symlink_to("versions/new")
+        (home / "etc").mkdir()
+        (home / "etc" / "kshift.env").write_text("new", encoding="utf-8")
+        (home / "etc" / "age-recipient.txt").write_text("new", encoding="utf-8")
+        plist_root = root / "plists"
+        plist_root.mkdir()
+        old_plists = root / "old-plists"
+        old_plists.mkdir()
+        labels = ["com.wyz541.kshift.server", "com.wyz541.kshift.health"]
+        for label in labels:
+            (old_plists / f"{label}.plist").write_text("old", encoding="utf-8")
+            (plist_root / f"{label}.plist").write_text("new", encoding="utf-8")
+        old_env = root / "old-env"
+        old_env.write_text("old", encoding="utf-8")
+        old_age = root / "old-age"
+        old_age.write_text("old", encoding="utf-8")
+        old_newsyslog = root / "old-newsyslog"
+        old_newsyslog.write_text("old", encoding="utf-8")
+        newsyslog = root / "newsyslog.conf"
+        newsyslog.write_text("new", encoding="utf-8")
+        fake_launchctl = root / "bin" / "launchctl"
+        fake_launchctl.parent.mkdir()
+        fake_launchctl.write_text(
+            """#!/bin/sh
+printf '%s\\n' "$*" >> "$CALL_LOG"
+case "$1" in
+  print) exit 0 ;;
+  bootout) [ ! -e "$BOOTOUT_FAIL" ] ;;
+  bootstrap) [ ! -e "$BOOTSTRAP_FAIL" ] ;;
+esac
+""",
+            encoding="utf-8",
+        )
+        fake_launchctl.chmod(0o755)
+        return labels, {
+            "home": str(home),
+            "plist_root": str(plist_root),
+            "old_plists": str(old_plists),
+            "old_current": "versions/old",
+            "old_env": str(old_env),
+            "old_age": str(old_age),
+            "old_newsyslog": str(old_newsyslog),
+            "newsyslog": str(newsyslog),
+            "target": str(home / "versions" / "new"),
+            "launchctl": str(fake_launchctl),
+        }
+
+    def restore_command(self, fixture: dict[str, str], labels: list[str], state: str) -> list[str]:
+        command = [
+            sys.executable,
+            str(TRANSACTION_HELPER),
+            "restore",
+            "--home",
+            fixture["home"],
+            "--plist-root",
+            fixture["plist_root"],
+            "--old-plist-dir",
+            fixture["old_plists"],
+            "--old-current",
+            fixture["old_current"],
+            "--old-env",
+            fixture["old_env"],
+            "--old-age",
+            fixture["old_age"],
+            "--old-newsyslog",
+            fixture["old_newsyslog"],
+            "--newsyslog",
+            fixture["newsyslog"],
+            "--target",
+            fixture["target"],
+            "--launchctl",
+            fixture["launchctl"],
+            "--state",
+            state,
+            "--original-exit-status",
+            "1",
+        ]
+        for label in labels:
+            command.extend(["--label", label])
+        return command
+
+    def test_restores_installation_transaction_and_reports_recovery_failure(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kshift-transaction.") as temporary:
+            root = Path(temporary)
+            labels, fixture = self.make_fixture(root)
+            state = "current_changed,env_installed,plists_installed,newsyslog_installed,services_bootstrapped"
+            environment = os.environ.copy()
+            environment["CALL_LOG"] = str(root / "calls.log")
+            result = subprocess.run(
+                self.restore_command(fixture, labels, state),
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            home = Path(fixture["home"])
+            self.assertEqual(os.readlink(home / "current"), "versions/old")
+            self.assertEqual((home / "etc" / "kshift.env").read_text(), "old")
+            self.assertFalse((home / "versions" / "new").exists())
+            self.assertEqual(
+                (Path(fixture["plist_root"]) / "com.wyz541.kshift.server.plist").read_text(),
+                "old",
+            )
+            self.assertEqual(Path(fixture["newsyslog"]).read_text(), "old")
+
+            (root / "bootout.fail").write_text("", encoding="utf-8")
+            environment["BOOTOUT_FAIL"] = str(root / "bootout.fail")
+            failed = subprocess.run(
+                self.restore_command(fixture, labels, state),
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                env=environment,
+            )
+            self.assertEqual(failed.returncode, 70)
+            self.assertIn("partial-install recovery FAILED", failed.stderr)
+            self.assertIn("bootout", failed.stderr)
+            self.assertEqual(os.readlink(home / "current"), "versions/old")
+
+            (root / "bootout.fail").unlink()
+            (root / "bootstrap.fail").write_text("", encoding="utf-8")
+            environment["BOOTSTRAP_FAIL"] = str(root / "bootstrap.fail")
+            failed_bootstrap = subprocess.run(
+                self.restore_command(fixture, labels, state),
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                env=environment,
+            )
+            self.assertEqual(failed_bootstrap.returncode, 70)
+            self.assertIn("bootstrap restored", failed_bootstrap.stderr)
 
 
 if __name__ == "__main__":

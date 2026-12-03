@@ -1,8 +1,14 @@
 #!/bin/zsh
 
-deploy_die() {
+deploy_die_status() {
+  local status="$1"
+  shift
   printf '%s\n' "$*" >&2
-  exit 2
+  exit "$status"
+}
+
+deploy_die() {
+  deploy_die_status 2 "$@"
 }
 
 deploy_require_value() {
@@ -74,10 +80,19 @@ deploy_service_identity() {
 
 deploy_service_is_privileged() {
   local user="$1"
-  local id_bin='/usr/bin/id'
+  local primary_group="${2:-}"
+  local id_bin="${3:-/usr/bin/id}"
+  local groups group
   [[ -x "$id_bin" ]] || return 1
   [[ "$("$id_bin" -u "$user" 2>/dev/null)" != '0' ]] || return 0
-  "$id_bin" -Gn "$user" 2>/dev/null | tr ' ' '\n' | grep -qx 'admin'
+  groups="$("$id_bin" -Gn "$user" 2>/dev/null)" || return 1
+  for group in ${(z)groups}; do
+    [[ -z "$primary_group" || "$group" == "$primary_group" ]] && continue
+    case "$group" in
+      staff|wheel|admin) return 0 ;;
+    esac
+  done
+  return 1
 }
 
 deploy_service_group_is_dedicated() {
@@ -93,7 +108,7 @@ deploy_service_group_is_dedicated() {
   [[ "$gid" =~ ^[0-9]+$ ]] || return 1
   primary="$("$dscl_bin" . -list /Users PrimaryGroupID 2>/dev/null | awk -v gid="$gid" '$2 == gid {print $1}')" || return 1
   [[ "$primary" == "$user" ]] || return 1
-  membership="$("$dscl_bin" . -read "/Groups/$group" GroupMembership 2>/dev/null || true)"
+  membership="$("$dscl_bin" . -read "/Groups/$group" GroupMembership 2>/dev/null)" || return 1
   membership="$(print -r -- "$membership" | sed -n 's/^GroupMembership: *//p')"
   for member in ${(z)membership}; do
     [[ "$member" == "$user" ]] || return 1
@@ -117,36 +132,6 @@ deploy_activate_current() {
   else
     mv -fT "$home/current.next" "$home/current"
   fi
-}
-
-deploy_precreate_log_files() {
-  local log_dir="$1"
-  local service_user="$2"
-  local service_group="$3"
-  local names=(
-    server.log server.error.log
-    backup-4h.log backup-4h.error.log
-    backup-weekly.log backup-weekly.error.log
-    backup-monthly.log backup-monthly.error.log
-    health.log health.error.log
-  )
-  local name log_path
-  for name in "${names[@]}"; do
-    log_path="$log_dir/$name"
-    if [[ -L "$log_path" ]]; then
-      printf 'refusing symbolic-link log path: %s\n' "$log_path" >&2
-      return 1
-    fi
-    if [[ -e "$log_path" && ! -f "$log_path" ]]; then
-      printf 'refusing non-regular log path: %s\n' "$log_path" >&2
-      return 1
-    fi
-    if [[ ! -e "$log_path" ]]; then
-      install -o "$service_user" -g "$service_group" -m 0640 /dev/null "$log_path" || return 1
-    fi
-    chown "$service_user:$service_group" "$log_path" || return 1
-    chmod 0640 "$log_path" || return 1
-  done
 }
 
 deploy_launchd_pid() {

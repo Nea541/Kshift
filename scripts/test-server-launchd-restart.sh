@@ -298,7 +298,7 @@ python3 "$root/deploy/render_config.py" newsyslog \
   --template "$root/ops/newsyslog/com.wyz541.kshift.conf" \
   --output "$scratch/newsyslog.conf" \
   --service-user '_kshift' \
-  --service-group 'staff' >/dev/null
+  --service-group '_kshift' >/dev/null
 python3 - "$scratch/newsyslog.conf" > "$scratch/newsyslog-audit.json" <<'PY'
 import json
 import pathlib
@@ -315,7 +315,7 @@ if valid:
     filename, owner, mode, count, size, when, flags = lines[0]
     valid = (
         filename == '/Library/Logs/Kshift/*.log'
-        and owner == '_kshift:staff'
+        and owner == '_kshift:_kshift'
         and mode == '640'
         and count.isdigit()
         and size.isdigit()

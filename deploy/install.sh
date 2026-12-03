@@ -1,5 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
+PATH='/usr/bin:/bin:/usr/sbin:/sbin'
+export PATH
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/lib.sh"
@@ -76,7 +78,7 @@ fi
 if [[ -n "${SUDO_USER:-}" && "$service_user" == "$SUDO_USER" ]]; then
   deploy_die 'service user must not be the invoking development user'
 fi
-if deploy_service_is_privileged "$service_user"; then
+if deploy_service_is_privileged "$service_user" "$service_group"; then
   deploy_die 'service user must not be root or a member of the admin group'
 fi
 if ! deploy_service_group_is_dedicated "$service_user" "$service_group"; then
@@ -128,6 +130,8 @@ chmod 700 "$stage_root"
 chmod 755 "$tool_root"
 install -o root -g wheel -m 0755 "$script_dir/env_file.py" "$tool_root/env_file.py"
 install -o root -g wheel -m 0755 "$script_dir/render_config.py" "$tool_root/render_config.py"
+install -o root -g wheel -m 0755 "$script_dir/transaction.py" "$tool_root/transaction.py"
+install -o root -g wheel -m 0755 "$script_dir/log_files.py" "$tool_root/log_files.py"
 staged_env="$stage_root/kshift.env"
 /usr/bin/python3 "$tool_root/env_file.py" stage --source "$env_file" --output "$staged_env" \
   || deploy_die 'cannot stage the environment file safely'
@@ -152,53 +156,35 @@ services_bootstrapped='no'
 cleanup() {
   local rc=$?
   if [[ "$transaction_active" == 'yes' ]]; then
-    if [[ "$services_bootstrapped" == 'yes' ]]; then
-      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
-        launchctl bootout "system/$label" >/dev/null 2>&1 || true
-      done
-    fi
-    if [[ "$newsyslog_installed" == 'yes' ]]; then
-      if [[ -f "$old_newsyslog" ]]; then
-        install -o root -g wheel -m 0644 "$old_newsyslog" /etc/newsyslog.d/com.wyz541.kshift.conf >/dev/null 2>&1 || true
-      else
-        rm -f /etc/newsyslog.d/com.wyz541.kshift.conf >/dev/null 2>&1 || true
-      fi
-    fi
-    if [[ "$plists_installed" == 'yes' ]]; then
-      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
-        if [[ -f "$old_plist_dir/$label.plist" ]]; then
-          install -o root -g wheel -m 0644 "$old_plist_dir/$label.plist" "$plist_root/$label.plist" >/dev/null 2>&1 || true
-        else
-          rm -f "$plist_root/$label.plist" >/dev/null 2>&1 || true
-        fi
-      done
-    fi
-    if [[ "$current_changed" == 'yes' ]]; then
-      if [[ -n "$old_current" ]]; then
-        deploy_activate_current "$home" "$old_current" >/dev/null 2>&1 || true
-      else
-        rm -f "$home/current" >/dev/null 2>&1 || true
-      fi
-    fi
-    if [[ "$env_installed" == 'yes' ]]; then
-      if [[ -f "$old_env" ]]; then
-        install -o "$service_user" -g "$service_group" -m 0600 "$old_env" "$home/etc/kshift.env" >/dev/null 2>&1 || true
-      else
-        rm -f "$home/etc/kshift.env" >/dev/null 2>&1 || true
-      fi
-    fi
-    if [[ -f "$old_age" ]]; then
-      install -o "$service_user" -g "$service_group" -m 0600 "$old_age" "$home/etc/age-recipient.txt" >/dev/null 2>&1 || true
-    elif [[ -n "$age_recipient_file" ]]; then
-      rm -f "$home/etc/age-recipient.txt" >/dev/null 2>&1 || true
-    fi
-    rm -rf "$target" >/dev/null 2>&1 || true
-    if [[ "$services_bootstrapped" == 'yes' ]]; then
-      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
-        if [[ -f "$old_plist_dir/$label.plist" ]]; then
-          launchctl bootstrap system "$plist_root/$label.plist" >/dev/null 2>&1 || true
-        fi
-      done
+    local -a recovery_state=()
+    [[ "$current_changed" == 'yes' ]] && recovery_state+=(current_changed)
+    [[ "$env_installed" == 'yes' ]] && recovery_state+=(env_installed)
+    [[ "$plists_installed" == 'yes' ]] && recovery_state+=(plists_installed)
+    [[ "$newsyslog_installed" == 'yes' ]] && recovery_state+=(newsyslog_installed)
+    [[ "$services_bootstrapped" == 'yes' ]] && recovery_state+=(services_bootstrapped)
+    local recovery_csv
+    recovery_csv="$(IFS=,; print -r -- "${recovery_state[*]}")"
+    local -a recovery_args=(
+      restore
+      --home "$home"
+      --plist-root "$plist_root"
+      --old-plist-dir "$old_plist_dir"
+      --old-current "$old_current"
+      --old-env "$old_env"
+      --old-age "$old_age"
+      --old-newsyslog "$old_newsyslog"
+      --newsyslog /etc/newsyslog.d/com.wyz541.kshift.conf
+      --target "$target"
+      --launchctl /bin/launchctl
+      --state "$recovery_csv"
+      --original-exit-status "$rc"
+    )
+    [[ -n "$age_recipient_file" ]] && recovery_args+=(--new-age-provided)
+    for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+      recovery_args+=(--label "$label")
+    done
+    if ! /usr/bin/python3 "$tool_root/transaction.py" "${recovery_args[@]}"; then
+      rc=70
     fi
   fi
   rm -rf "$stage_root" "$tool_root" >/dev/null 2>&1 || true
@@ -230,7 +216,10 @@ if [[ -f /etc/newsyslog.d/com.wyz541.kshift.conf ]]; then
 fi
 
 transaction_active='yes'
-install -d -o "$service_user" -g "$service_group" -m 0750 "$home" "$backup_dir" "$log_dir"
+install -d -o "$service_user" -g "$service_group" -m 0750 "$home" "$backup_dir"
+install -d -o root -g "$service_group" -m 0750 "$log_dir"
+chown "root:$service_group" "$log_dir"
+chmod 0750 "$log_dir"
 install -d -o root -g wheel -m 0755 "$home/versions" "$home/etc" "$plist_root"
 install -d -o "$service_user" -g "$service_group" -m 0750 "$target"
 rsync -a "$bundle/" "$target/"
@@ -247,7 +236,11 @@ fi
   --require KSHIFT_DATABASE_URL \
   --require KSHIFT_BACKUP_DATABASE_URL \
   --require KSHIFT_AUTH_FILE || deploy_die 'installed environment file failed strict validation'
-deploy_precreate_log_files "$log_dir" "$service_user" "$service_group" || deploy_die 'cannot prepare protected log files'
+/usr/bin/python3 "$tool_root/log_files.py" prepare \
+  --directory "$log_dir" \
+  --owner "$service_user" \
+  --group "$service_group" \
+  --require-root-owner || deploy_die 'cannot prepare protected log files'
 
 render_root="$tool_root/render"
 render_args=(

@@ -16,9 +16,11 @@
 
 认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。
 
+日志目录由 root 持有、专用服务组可遍历，文件由服务用户持有并固定为 `0640`；安装器用目录 fd、`O_NOFOLLOW`、`fstat`、`fchmod`、`fchown` 创建日志，服务用户不能通过替换路径制造 symlink race。
+
 ## 安装前检查
 
-1. 创建专用服务用户和专用主组，例如 `_kshift:_kshift`；不得使用开发用户、root、`staff`、`wheel`、`admin` 或任何有第二个成员的组。安装器会读取 `dscl` 的主 GID 和组成员表并拒绝共享组。
+1. 创建专用服务用户和专用主组，例如 `_kshift:_kshift`；不得使用开发用户、root、`staff`、`wheel`、`admin` 或任何有第二个成员的组。服务用户不得额外属于 `staff`、`wheel`、`admin` 等共享组。安装器会读取 `dscl` 的主 GID 和组成员表，任何查询失败或共享组成员都会 fail closed。
 2. 把数据库 URL 写入仅服务用户可读、权限为 `0400` 或 `0600` 的环境文件。
 3. 准备 `age` 公共密钥文件。
 4. 使用 `kshift-ops db migrate` 创建迁移前备份。
@@ -52,7 +54,7 @@ sudo deploy/install.sh \
 
 安装脚本执行以下动作。
 
-1. 检查参数和文件权限。
+1. 入口先把 root PATH 固定为 `/usr/bin:/bin:/usr/sbin:/sbin`，检查参数和文件权限。
 2. 复制版本文件。
 3. 原子切换 `current` 符号链接。
 4. 渲染并校验 LaunchDaemon plist。
@@ -85,7 +87,7 @@ sudo deploy/uninstall.sh --confirm --purge-data
 sudo deploy/rollback.sh --version 0.0.9 --allow-schema-compatibility
 ```
 
-schema 不兼容时，恢复迁移前备份。不要只替换二进制。回滚后的 PID owner、监听端口、数据库或可选 HTTP 健康检查失败时，脚本会恢复原 `current` 版本并再次启动旧版本。
+schema 不兼容时，恢复迁移前备份。不要只替换二进制。回滚后的 PID owner、监听端口、数据库或可选 HTTP 健康检查失败时，脚本会恢复原 `current` 版本并再次启动旧版本；恢复或旧版本健康检查失败时返回 `71` 并输出 `rollback-failed` 诊断。
 
 ## 未加密备份例外
 

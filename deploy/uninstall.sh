@@ -1,5 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
+PATH='/usr/bin:/bin:/usr/sbin:/sbin'
+export PATH
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/lib.sh"

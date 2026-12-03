@@ -1,5 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
+PATH='/usr/bin:/bin:/usr/sbin:/sbin'
+export PATH
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/lib.sh"
@@ -79,30 +81,30 @@ restore_previous() {
 
 deploy_activate_current "$home" "versions/$version" || deploy_die 'cannot switch current version'
 if ! launchctl kickstart -k "system/$label"; then
-  old_pid="$(restore_previous)" || deploy_die 'new version did not start and restoring the previous version failed'
+  old_pid="$(restore_previous)" || deploy_die_status 71 'rollback-failed: new version did not start and restoring the previous version failed'
   deploy_run_health_checks \
     "$tool_root" "$home/etc/kshift.env" "$service_user" \
     "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
-    || deploy_die 'new version did not start; previous version was restored but its health checks failed'
-  deploy_die 'new version did not start; previous version was restored and healthy'
+    || deploy_die_status 71 'rollback-failed: new version did not start; previous version was restored but its health checks failed'
+  deploy_die_status 1 'rollback-failed: new version did not start; previous version was restored and healthy'
 fi
 if ! new_pid="$(deploy_wait_for_launchd_owner "$label" "$service_user" 30)"; then
-  old_pid="$(restore_previous)" || deploy_die 'new version startup failed and restoring the previous version also failed'
+  old_pid="$(restore_previous)" || deploy_die_status 71 'rollback-failed: new version startup failed and restoring the previous version also failed'
   deploy_run_health_checks \
     "$tool_root" "$home/etc/kshift.env" "$service_user" \
     "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
-    || deploy_die 'new version startup failed; previous version was restored but its health checks failed'
-  deploy_die 'new version startup failed; previous version was restored and healthy'
+    || deploy_die_status 71 'rollback-failed: new version startup failed; previous version was restored but its health checks failed'
+  deploy_die_status 1 'rollback-failed: new version startup failed; previous version was restored and healthy'
 fi
 if ! deploy_run_health_checks \
   "$tool_root" "$home/etc/kshift.env" "$service_user" \
   "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$new_pid"; then
-  old_pid="$(restore_previous)" || deploy_die 'new version health checks failed and restoring the previous version failed'
+  old_pid="$(restore_previous)" || deploy_die_status 71 'rollback-failed: new version health checks failed and restoring the previous version failed'
   deploy_run_health_checks \
     "$tool_root" "$home/etc/kshift.env" "$service_user" \
     "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
-    || deploy_die 'new version health checks failed; previous version was restored but its health checks failed'
-  deploy_die 'new version health checks failed; previous version was restored and healthy'
+    || deploy_die_status 71 'rollback-failed: new version health checks failed; previous version was restored but its health checks failed'
+  deploy_die_status 1 'rollback-failed: new version health checks failed; previous version was restored and healthy'
 fi
 
 printf 'Rolled back to %s; startup and health checks passed\n' "$version"

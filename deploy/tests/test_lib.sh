@@ -80,6 +80,26 @@ deploy_service_group_is_dedicated "$(id -un)" svc-group "$scratch/bin/dscl"
 printf '%s %s\n' "$(id -un)" other-user > "$scratch/membership"
 ! deploy_service_group_is_dedicated "$(id -un)" svc-group "$scratch/bin/dscl"
 ! deploy_service_group_is_dedicated "$(id -un)" staff
+cat > "$scratch/bin/dscl-fail" <<'STUB'
+#!/bin/sh
+exit 1
+STUB
+chmod 755 "$scratch/bin/dscl-fail"
+! deploy_service_group_is_dedicated "$(id -un)" svc-group "$scratch/bin/dscl-fail"
+
+cat > "$scratch/bin/id-fake" <<'STUB'
+#!/bin/sh
+if [ "$1" = "-u" ]; then
+  printf '%s\n' '501'
+else
+  printf '%s\n' 'svc-test staff'
+fi
+STUB
+chmod 755 "$scratch/bin/id-fake"
+if ! deploy_service_is_privileged svc-test svc-group "$scratch/bin/id-fake"; then
+  echo 'supplementary staff group was not rejected' >&2
+  exit 1
+fi
 
 cat > "$scratch/bin/newsyslog" <<'STUB'
 #!/bin/sh
@@ -97,14 +117,16 @@ if [[ "$(uname -s)" == 'Darwin' ]]; then
   mkdir -p "$scratch/logs"
   service_user="$(id -un)"
   service_group="$(id -gn)"
-  deploy_precreate_log_files "$scratch/logs" "$service_user" "$service_group"
+  /usr/bin/python3 "$root/deploy/log_files.py" prepare \
+    --directory "$scratch/logs" --owner "$service_user" --group "$service_group"
   [[ "$(find "$scratch/logs" -type f | wc -l | tr -d ' ')" == '10' ]]
   for log_file in "$scratch"/logs/*.log; do
     [[ "$(deploy_file_mode "$log_file")" == '640' ]]
   done
   rm -f "$scratch/logs/server.log"
   ln -s "$scratch/missing-target" "$scratch/logs/server.log"
-  ! deploy_precreate_log_files "$scratch/logs" "$service_user" "$service_group"
+  ! /usr/bin/python3 "$root/deploy/log_files.py" prepare \
+    --directory "$scratch/logs" --owner "$service_user" --group "$service_group"
 fi
 
 echo 'deploy lib checks passed'
