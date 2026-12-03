@@ -32,6 +32,18 @@ kga_plist_integer() {
   /usr/bin/plutil -extract "$key" raw -o - "$file" 2>/dev/null
 }
 
+kga_stage_app_with_quarantine() {
+  local source_app="$1"
+  local destination_root="$2"
+  local quarantine_value="$3"
+  local destination_app="$destination_root/${source_app:t}"
+  /bin/mkdir -p "$destination_root" || return 1
+  /usr/bin/ditto "$source_app" "$destination_app" || return 1
+  /usr/bin/xattr -w com.apple.quarantine "$quarantine_value" "$destination_app" || return 1
+  [[ -n "$(/usr/bin/xattr -p com.apple.quarantine "$destination_app" 2>/dev/null || true)" ]] || return 1
+  printf '%s\n' "$destination_app"
+}
+
 kga_version_ge() {
   local current="$1"
   local minimum="$2"

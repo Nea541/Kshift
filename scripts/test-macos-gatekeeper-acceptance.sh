@@ -32,6 +32,13 @@ else
   fail 'macOS version comparison returned an unexpected result'
 fi
 
+fixture_app="$scratch/fixture.app"
+mkdir -p "$fixture_app/Contents/MacOS"
+printf 'fixture executable\n' > "$fixture_app/Contents/MacOS/fixture"
+staged_fixture_app="$(kga_stage_app_with_quarantine "$fixture_app" "$scratch/staged" '0081;0;KshiftGatekeeperTest;fixture')"
+[[ -n "$staged_fixture_app" && -n "$(/usr/bin/xattr -p com.apple.quarantine "$staged_fixture_app" 2>/dev/null || true)" ]] || fail 'app staging did not preserve the explicit quarantine marker'
+pass 'app staging copy carries the explicit quarantine marker'
+
 artifact="$scratch/fixture-macos-arm64.zip"
 printf 'fixture stable asset\n' > "$artifact"
 artifact_sha="$(kga_sha256 "$artifact")"

@@ -64,7 +64,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 1. 校验 Darwin、arm64、活动 GUI session、Gatekeeper enabled、无开发工具、无开发签名身份、无 Kshift 残留和截屏能力。
 2. 校验 manifest schema、Stable channel、promoted status、tag、source commit、minimum macOS、macOS/arm64/application asset、policy 允许的签名状态、manifest/SHA256SUMS/asset 的 byte 数与 SHA-256。
 3. 记录 artifact quarantine、xattr、DMG verify/mount 或 ZIP extraction、bundle identity、`codesign --verify --deep --strict`、`codesign -dv` 和 `spctl --assess` 原文。
-4. 只用临时副本追加 byte，分别证明 artifact 的 SHA-256 校验失败，以及修改后的 app 被 `codesign` 拒绝。Release 原文件在运行前后重新计算 SHA-256。
+4. 只用临时副本追加 byte，分别证明 artifact 的 SHA-256 校验失败，以及修改后的 app 被 `codesign` 拒绝。Release 原文件在运行前后重新计算 SHA-256。DMG 挂载中的 app 通常不继承 artifact 的 quarantine xattr；runner 会把 app byte-copy 到 staging，并把同一 marker 写到该临时副本，报告记录 `quarantine_source=dmg_artifact_marker_copied_to_staged_app`，原始 DMG 不变。
 5. 通过正常 LaunchServices 首次打开。runner 不点击系统提示、不修改 Gatekeeper 设置、不使用绕过命令。操作者负责截图时点、系统提示文本和正常系统动作。
 6. 在 `/Applications/Kshift.app` 安装、启动、记录进程与窗口信息、退出并卸载。任何失败都会停止后续步骤。
 7. 记录 `log show --predicate 'subsystem == "com.apple.syspolicy"'`，生成 `report.json`、`README.md`、原始日志、截图和 `SHA256SUMS`。

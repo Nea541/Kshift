@@ -108,6 +108,7 @@ RELEASE_VERSION=''
 SIGNING_STATUS=''
 QUARANTINE_STATE='not_checked'
 QUARANTINE_VALUE=''
+QUARANTINE_SOURCE='not_checked'
 RUNNER_APPLIED_QUARANTINE=0
 BUNDLE_IDENTIFIER=''
 BUNDLE_SHORT_VERSION=''
@@ -307,6 +308,7 @@ write_report() {
   /usr/bin/plutil -insert signing_status -string "$SIGNING_STATUS" "$plist"
   /usr/bin/plutil -insert quarantine_state -string "$QUARANTINE_STATE" "$plist"
   /usr/bin/plutil -insert quarantine_value -string "$QUARANTINE_VALUE" "$plist"
+  /usr/bin/plutil -insert quarantine_source -string "$QUARANTINE_SOURCE" "$plist"
   /usr/bin/plutil -insert runner_applied_quarantine -bool "$([[ "$RUNNER_APPLIED_QUARANTINE" == 1 ]] && echo true || echo false)" "$plist"
   /usr/bin/plutil -insert bundle_identifier -string "$BUNDLE_IDENTIFIER" "$plist"
   /usr/bin/plutil -insert bundle_short_version -string "$BUNDLE_SHORT_VERSION" "$plist"
@@ -352,7 +354,7 @@ render_readme() {
     printf -- '- Artifact SHA-256: `%s`\n' "$ARTIFACT_SHA256"
     printf -- '- Manifest SHA-256: `%s`\n' "$MANIFEST_SHA256"
     printf -- '- Signing status: `%s`\n' "$SIGNING_STATUS"
-    printf -- '- Quarantine: `%s` (`runner-applied=%s`)\n\n' "$QUARANTINE_STATE" "$RUNNER_APPLIED_QUARANTINE"
+    printf -- '- Quarantine: `%s` (`source=%s`, `runner-applied=%s`)\n\n' "$QUARANTINE_STATE" "$QUARANTINE_SOURCE" "$RUNNER_APPLIED_QUARANTINE"
     printf 'This report records observed behavior. It does not declare #184 PASS; the Issue owner must review the screenshots, prompt text, codesign/spctl output, system log, and uninstall result. This runner does not configure a database.\n\n'
     printf '## Checks\n\n| Check | Status | Detail | Evidence |\n| --- | --- | --- | --- |\n'
     local name check_status detail evidence
@@ -585,8 +587,10 @@ if [[ -z "$quarantine_raw" && "$apply_quarantine" == 1 ]]; then
   /usr/bin/xattr -w com.apple.quarantine "$quarantine_value" "$OPEN_ARTIFACT"
   quarantine_raw="$(/usr/bin/xattr -p com.apple.quarantine "$OPEN_ARTIFACT" 2>/dev/null || true)"
   RUNNER_APPLIED_QUARANTINE=1
+  QUARANTINE_SOURCE='artifact_runner_applied'
 elif [[ -n "$quarantine_raw" ]]; then
   OPEN_ARTIFACT="$ARTIFACT_PATH"
+  QUARANTINE_SOURCE='artifact_preserved'
 else
   record_check quarantine failed 'artifact has no com.apple.quarantine xattr; download it in a browser or rerun with --apply-quarantine' 'logs/quarantine.log'
   printf 'missing com.apple.quarantine\n' > "$EVIDENCE_DIR/logs/quarantine.log"
@@ -604,6 +608,7 @@ fi
 {
   printf 'state=%s\n' "$QUARANTINE_STATE"
   printf 'runner_applied=%s\n' "$RUNNER_APPLIED_QUARANTINE"
+  printf 'source=%s\n' "$QUARANTINE_SOURCE"
   printf 'value=%s\n' "$QUARANTINE_VALUE"
   printf 'artifact_sha256_before=%s\n' "$(kga_sha256 "$OPEN_ARTIFACT")"
 } > "$EVIDENCE_DIR/logs/quarantine.log"
@@ -654,6 +659,24 @@ case "${OPEN_ARTIFACT:e:l}" in
     ;;
 esac
 
+if [[ "${OPEN_ARTIFACT:e:l}" == 'dmg' ]]; then
+  DMG_APP_QUARANTINE="$(/usr/bin/xattr -p com.apple.quarantine "$STAGED_APP" 2>/dev/null || true)"
+  if [[ -z "$DMG_APP_QUARANTINE" ]]; then
+    DMG_APP_COPY="$(kga_stage_app_with_quarantine "$STAGED_APP" "$STAGE/dmg-app" "$QUARANTINE_VALUE" || true)"
+    if [[ -z "$DMG_APP_COPY" ]]; then
+      record_check dmg_app_staging failed 'failed to stage the DMG app with quarantine' logs/hdiutil-attach.log
+      finish 'artifact_inspection_failed' 'DMG app staging or quarantine failed.' 1
+    fi
+    STAGED_APP="$DMG_APP_COPY"
+    RUNNER_APPLIED_QUARANTINE=1
+    QUARANTINE_SOURCE='dmg_artifact_marker_copied_to_staged_app'
+    record_check dmg_app_quarantine passed 'copied the quarantined DMG app to staging and applied the same marker' logs/hdiutil-attach.log
+  else
+    QUARANTINE_SOURCE='dmg_app_preserved'
+    record_check dmg_app_quarantine passed 'mounted DMG app already carried quarantine' logs/app-xattrs.log
+  fi
+fi
+
 INFO_PLIST="$STAGED_APP/Contents/Info.plist"
 if [[ ! -f "$INFO_PLIST" ]]; then
   record_check app_bundle failed 'staged app has no Contents/Info.plist' ''
@@ -678,6 +701,7 @@ if [[ "${OPEN_ARTIFACT:e:l}" == 'zip' && -z "$APP_QUARANTINE" ]]; then
   record_check app_quarantine failed 'ZIP extraction did not preserve quarantine on the app bundle' logs/app-xattrs.log
   finish 'artifact_inspection_failed' 'ZIP quarantine was not preserved on the extracted app.' 1
 elif [[ -n "$APP_QUARANTINE" ]]; then
+  QUARANTINE_SOURCE='zip_extraction_preserved'
   record_check app_quarantine passed "value=$APP_QUARANTINE" logs/app-xattrs.log
 else
   record_check app_quarantine observed 'no app-level quarantine; expected for DMG-first-open testing' logs/app-xattrs.log
