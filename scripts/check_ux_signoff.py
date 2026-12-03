@@ -207,8 +207,7 @@ def verify_screenshot_metadata(path: Path) -> int:
     return len(rows)
 
 
-def main() -> int:
-    manifest = load_json(MANIFEST_PATH)
+def validate_boundaries(manifest: dict[str, Any]) -> None:
     require(manifest.get("issue") == 197, "manifest issue must be 197")
     require(manifest.get("pack_status") == "human_signoff_not_run", "pack status must remain human_signoff_not_run")
     require(manifest.get("human_signoff") == "NOT RUN", "human signoff must remain NOT RUN before signature")
@@ -219,7 +218,43 @@ def main() -> int:
     require(manifest.get("release_decision", {}).get("stable") is False, "Windows must not be marked Stable")
     require(manifest.get("same_fixture_human_run_required") is True, "same fixture human run must be required")
 
+
+def validate_reference_lists(manifest: dict[str, Any]) -> None:
     require(manifest.get("documentation") == EXPECTED_DOCUMENTATION, "documentation references must match the required set")
+    require(manifest.get("json_files") == EXPECTED_JSON_FILES, "JSON references must match the required set")
+    require(manifest.get("hash_manifests") == EXPECTED_HASH_MANIFESTS, "hash manifests must match the required set")
+
+
+def validate_screenshot_mapping(screenshots: list[dict[str, Any]]) -> None:
+    require([shot.get("id") for shot in screenshots] == list(EXPECTED_SCREENSHOTS), "screenshot IDs must match the required nine in order")
+    require(len({shot.get("path") for shot in screenshots}) == len(screenshots), "selected screenshot paths must be unique")
+    for shot in screenshots:
+        shot_id = shot["id"]
+        expected_path, expected_format, expected_width, expected_height = EXPECTED_SCREENSHOTS[shot_id]
+        require(shot.get("path") == expected_path, f"{shot_id} path mismatch")
+        require(shot.get("format") == expected_format, f"{shot_id} format mismatch")
+        require((shot.get("width"), shot.get("height")) == (expected_width, expected_height), f"{shot_id} declared dimensions mismatch")
+
+
+def validate_provenance(manifest: dict[str, Any]) -> None:
+    windows = manifest["windows"]
+    for key, expected in EXPECTED_WINDOWS.items():
+        require(windows.get(key) == expected, f"Windows provenance mismatch for {key}")
+    macos = manifest["macos"]
+    for key, expected in EXPECTED_MACOS.items():
+        require(macos.get(key) == expected, f"macOS provenance mismatch for {key}")
+
+
+def validate_human_signoff_fields(record: dict[str, Any]) -> None:
+    require(record.get("required") is True, "human sign-off record must be required")
+    require(record.get("all_decision_options") == EXPECTED_OPTIONS, "human sign-off options mismatch")
+    require(record.get("fields") == EXPECTED_SIGNOFF_FIELDS, "human sign-off fields must match the required signer, artifact, fixture, decision, and time fields")
+
+
+def main() -> int:
+    manifest = load_json(MANIFEST_PATH)
+    validate_boundaries(manifest)
+    validate_reference_lists(manifest)
     for relative in EXPECTED_DOCUMENTATION:
         require((ROOT / relative).is_file(), f"missing required document {relative}")
 
@@ -244,14 +279,8 @@ def main() -> int:
         require(bool(item.get("human_question")), f"{item['id']} lacks human question")
 
     screenshots = manifest.get("screenshots", [])
-    require([shot.get("id") for shot in screenshots] == list(EXPECTED_SCREENSHOTS), "screenshot IDs must match the required nine in order")
-    require(len({shot.get("path") for shot in screenshots}) == len(screenshots), "selected screenshot paths must be unique")
+    validate_screenshot_mapping(screenshots)
     for shot in screenshots:
-        shot_id = shot["id"]
-        expected_path, expected_format, expected_width, expected_height = EXPECTED_SCREENSHOTS[shot_id]
-        require(shot.get("path") == expected_path, f"{shot_id} path mismatch")
-        require(shot.get("format") == expected_format, f"{shot_id} format mismatch")
-        require((shot.get("width"), shot.get("height")) == (expected_width, expected_height), f"{shot_id} declared dimensions mismatch")
         path = ROOT / shot["path"]
         require(path.is_file(), f"missing selected screenshot {shot['path']}")
         if shot["format"] == "png":
@@ -265,9 +294,8 @@ def main() -> int:
 
     require(verify_screenshot_metadata(ROOT / "docs/evidence/acceptance-197/macos/screenshot-metadata.tsv") == 12, "macOS screenshot metadata must validate 12 rows")
 
+    validate_provenance(manifest)
     windows = manifest["windows"]
-    for key, expected in EXPECTED_WINDOWS.items():
-        require(windows.get(key) == expected, f"Windows provenance mismatch for {key}")
     artifact = load_json(ROOT / "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/artifact.json")
     run = load_json(ROOT / "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/run.json")
     require(artifact["id"] == windows["artifact_id"], "Windows artifact ID mismatch")
@@ -283,8 +311,6 @@ def main() -> int:
         require(metadata["clientInWorkArea"] is True and metadata["foreground"] is True, f"Windows {name} capture is not foreground/in-work-area")
 
     macos = manifest["macos"]
-    for key, expected in EXPECTED_MACOS.items():
-        require(macos.get(key) == expected, f"macOS provenance mismatch for {key}")
     environment: dict[str, str] = {}
     for line in (ROOT / "docs/evidence/acceptance-197/macos/environment.txt").read_text(encoding="utf-8").splitlines():
         if "=" in line:
@@ -298,9 +324,7 @@ def main() -> int:
     require(matrix.get("checks", [{}])[0].get("status") == "observed", "macOS matrix observed checks missing")
 
     record = manifest.get("human_signoff_record", {})
-    require(record.get("required") is True, "human sign-off record must be required")
-    require(record.get("all_decision_options") == EXPECTED_OPTIONS, "human sign-off options mismatch")
-    require(record.get("fields") == EXPECTED_SIGNOFF_FIELDS, "human sign-off fields must match the required signer, artifact, fixture, decision, and time fields")
+    validate_human_signoff_fields(record)
 
     readme = README_PATH.read_text(encoding="utf-8")
     for marker in ("human_signoff = NOT RUN", "Open / Blocked", "Preview-only", "AI、CUA、AX、截图、CI", "scripts/check_ux_signoff.py"):

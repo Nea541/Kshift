@@ -126,7 +126,7 @@ description: 将 #197 尚需真人判断的跨平台 UI 差异整理成可逐项
 
 ### D07 — `UI-WIN-004` 允许的平台差异
 
-- **事实证据：** [KS-UI `UI-WIN-001`–`UI-WIN-005`](../../../specs/ui.md#21-windows-parity-边界) · [Windows / macOS 事实差异](../macos/README.md) · [Windows 证据索引](../../windows-views/README.md#196-evidence-acceptance)。
+- **事实证据：** [KS-UI `UI-WIN-001`–`UI-WIN-005`](../../../specs/ui.md#21-windows-parity-边界) · [Windows / macOS 事实差异](../macos/README.md#ui-win-001--004-事实对照) · [Windows 证据索引](../../windows-views/README.md#196-evidence-acceptance)。
 - **Windows / macOS 对照：** 规格字面只允许窗口 chrome、菜单、文件对话框、DPI 缩放和字体回退。Board 汇总/入口、Calendar 首屏可见性、Table 长字段、Editor 字段组成均不能由自动化直接归入允许集。
 - **允许的自动结论：** 允许项清单和已观察差异存在；不能把“未签核”写成“允许差异”，也不能把 `另案决策` 当成已批准例外。
 - **必须由 UX 决定：** 每个观察到的差异属于通过、修复还是另案决策；另案项必须记录新的 Research/Task Issue 和 Active Spec 更新路径。
