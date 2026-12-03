@@ -41,6 +41,8 @@ class EnvironmentFileError(ValueError):
 
 def _reject_acl(path: Path) -> None:
     """Reject macOS ACLs instead of trying to reason about their effective rights."""
+    if sys.platform != "darwin":
+        return
     try:
         result = subprocess.run(
             ["/bin/ls", "-lde", os.fspath(path)],
