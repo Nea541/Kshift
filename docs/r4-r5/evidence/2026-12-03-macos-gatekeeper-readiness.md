@@ -1,0 +1,85 @@
+---
+slug: "/docs/r4-r5/evidence/2026-12-03-macos-gatekeeper-readiness"
+title: "macOS Gatekeeper readiness negative evidence"
+type: "report"
+status: "review"
+updated: "2026-12-03"
+owner: "@wyz541"
+keywords:
+  - macOS
+  - Gatekeeper
+  - Issue 184
+  - readiness
+  - negative evidence
+description: "记录 Issue #184 runner 的开发机 negative tests 和 release fixture 校验；真实干净外部 Mac 验收仍为 NOT RUN。"
+---
+
+# macOS Gatekeeper readiness negative evidence
+
+Issue: [#184](https://github.com/wyz541/Kshift/issues/184)
+
+结论：runner、release identity 校验、篡改拒绝和 preflight fail-closed 已在开发机验证。开发机不是干净外部 Mac，因此首次打开、系统提示、安装、启动、退出、卸载和 `syspolicy` 真机证据仍为 **NOT RUN**。
+
+## 开发机 preflight
+
+命令：
+
+```bash
+scripts/run-macos-gatekeeper-acceptance.sh \
+  --preflight-only \
+  --policy release/policy.json \
+  --evidence-dir <temporary-absent-directory>
+```
+
+实际结果：exit `3`，`status=blocked_by_preflight`，`acceptance_result=not_decided`，没有执行产品动作。
+
+| 检查 | 结果 | 实际观察 |
+| --- | --- | --- |
+| Darwin / arm64 / 非 root / GUI user | PASS | MacBook Pro M1 Max，macOS 27.0.1，arm64，活动 console user |
+| Gatekeeper | PASS | `spctl --status` 为 `assessments enabled` |
+| 无开发工具 | FAIL | 存在 `/Applications/Xcode.app/Contents/Developer` |
+| 无开发签名身份 | FAIL | `security find-identity -v -p codesigning` 返回 2 个有效身份 |
+| 无 Kshift 残留 | FAIL | `<home>/Applications/Kshift.app` 和运行中的 `com.wyz541.kshift.mac` 均存在 |
+
+机器可读的脱敏摘要见 [`2026-12-03-macos-gatekeeper-preflight.json`](2026-12-03-macos-gatekeeper-preflight.json)。原始临时截图、用户名和进程 ID 未提交。
+
+## Runner negative tests
+
+命令：
+
+```bash
+./scripts/test-macos-gatekeeper-acceptance.sh
+```
+
+实际结果：**6/6 PASS**。
+
+- 有效 Stable fixture 通过 manifest、policy、byte count 和 SHA-256 校验。
+- 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。
+- 缺少 `SHA256SUMS` 时 fail closed。
+- `--expected-tag` 不匹配时 fail closed。
+- 临时 app copy 修改后 hash 发生变化。
+- 开发机 `--preflight-only` 写出 `report.json` 和 `SHA256SUMS`，并以 `blocked_by_preflight` 退出。
+
+## 当前 Stable 输入校验
+
+使用公开发布的 `v0.2.0` ZIP、`release-manifest.json` 和 `SHA256SUMS` 在临时目录执行同一 library 校验：
+
+```text
+PASS real_v0.2.0 tag=v0.2.0
+sha=971d25da1b0486cb0368793259fb56670058b06db3fa40a6b9e3ee7c028062cb
+size=7237080
+```
+
+该检查只证明 release identity、policy、size 和 checksum 相互匹配，不是 Gatekeeper 真机结果。下载的临时资产已删除。
+
+## NOT RUN
+
+以下全部需要在真实、干净的外部 Mac 上执行：
+
+- 首次打开和 Gatekeeper / 系统安全提示截图。
+- 系统提示原文、`spctl --assess` 和 `syspolicy` 日志的人工关联。
+- `/Applications/Kshift.app` 安装、启动、退出和卸载。
+- 真实截屏、进程和窗口信息。
+- 真实 app copy 的 `codesign` 篡改拒绝。
+
+因此 #184 状态仍为 **OPEN / Blocked**，不能把本页的 readiness 结果写成 Gatekeeper PASS。

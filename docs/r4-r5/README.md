@@ -3,7 +3,7 @@ slug: "/docs/r4-r5"
 title: "R4/R5 文档入口"
 type: "reference"
 status: "review"
-updated: "2026-11-30"
+updated: "2026-12-03"
 keywords:
   - R4
   - R5
@@ -20,6 +20,7 @@ description: "提供 R4/R5 基座的验收、运维、发布和回滚入口。"
 | [operations.md](operations.md) | 备份、恢复、角色、日志和启动恢复 |
 | [release.md](release.md) | Candidate、Draft、Promote 和 GitHub 设置 |
 | [rollback.md](rollback.md) | macOS、iOS、服务和数据库回滚 |
+| [gatekeeper-acceptance.md](gatekeeper-acceptance.md) | 干净外部 Mac 的 Gatekeeper 单一命令与证据格式 |
 | [faq.md](faq.md) | 常见问题 |
 | [known-limitations.md](known-limitations.md) | 当前限制和不实声明边界 |
 | [evidence/2026-11-13-local.md](evidence/2026-11-13-local.md) | PostgreSQL 18.7 本地证据 |
@@ -32,3 +33,4 @@ description: "提供 R4/R5 基座的验收、运维、发布和回滚入口。"
 | [evidence/2026-11-17-preview-2-four-platform.md](evidence/2026-11-17-preview-2-four-platform.md) | 四平台 `v0.1.0-preview.2` Draft、attestation 和 same-Draft Promote 证据 |
 | [evidence/2026-11-14-launchd-restart.md](evidence/2026-11-14-launchd-restart.md) | Kshift server LaunchAgent 重启证据 |
 | [evidence/2026-11-14-preview-lifecycle.md](evidence/2026-11-14-preview-lifecycle.md) | iOS Simulator 和 macOS preview lifecycle 证据 |
+| [evidence/2026-12-03-macos-gatekeeper-readiness.md](evidence/2026-12-03-macos-gatekeeper-readiness.md) | #184 runner、negative tests 和 clean-host NOT RUN 记录 |
