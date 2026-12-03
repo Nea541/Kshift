@@ -188,6 +188,19 @@ operator_read() {
   printf '%s\n' "$answer"
 }
 
+operator_read_block() {
+  local prompt="$1"
+  local line=''
+  if [[ ! -r /dev/tty || ! -w /dev/tty ]]; then
+    return 1
+  fi
+  printf '%s' "$prompt" > /dev/tty
+  while IFS= read -r line < /dev/tty; do
+    [[ -n "$line" ]] || break
+    printf '%s\n' "$line"
+  done
+}
+
 capture_screen() {
   local output="$1"
   local rc=0
@@ -381,7 +394,7 @@ generate_checksums() {
 capture_syspolicy_log() {
   local output="$EVIDENCE_DIR/logs/syspolicy.log"
   /bin/sleep 2
-  if run_capture "$output" /usr/bin/log show --last 30m --style syslog \
+  if run_capture "$output" /usr/bin/log show --last 30m --info --debug --style syslog \
     --predicate 'subsystem == "com.apple.syspolicy"'; then
     SYSPOLICY_LOG_CAPTURED=1
   else
@@ -394,7 +407,9 @@ finish() {
   REASON="$2"
   local exit_code="$3"
   if (( SYSPOLICY_LOG_CAPTURED == 0 )) && [[ "$STATUS" != 'blocked_by_preflight' ]]; then
-    if ! capture_syspolicy_log; then
+    if capture_syspolicy_log; then
+      record_check syspolicy_log passed 'captured 30-minute com.apple.syspolicy log window' logs/syspolicy.log
+    else
       record_check syspolicy_log failed 'log show failed; required Gatekeeper log evidence is incomplete' logs/syspolicy.log
       if [[ "$STATUS" == 'completed_pending_review' ]]; then
         STATUS='native_evidence_incomplete'
@@ -764,7 +779,7 @@ if ! answer="$(operator_read 'Was a Gatekeeper/system-security prompt visible in
 fi
 if [[ "$answer" == [Yy]* ]]; then
   PROMPT_OBSERVED=1
-  if ! prompt_text="$(operator_read 'Enter the exact visible prompt text on one line: ')"; then
+  if ! prompt_text="$(operator_read_block 'Enter the exact visible prompt text; finish with a blank line: ')"; then
     record_check operator_checkpoint failed 'could not read the visible prompt text' screenshots/first-open-prompt.png
     finish 'operator_input_unavailable' 'The exact prompt text was not captured.' 1
   fi
@@ -818,6 +833,7 @@ if (( FIRST_OPEN_LAUNCHED )); then
   capture_screen "$EVIDENCE_DIR/screenshots/first-open-running.png" || true
   if quit_app 30; then
     APP_EXITED=1
+    LAUNCHED_PID=''
     record_check first_open_exit passed 'app exited before installation' ''
   else
     record_check first_open_exit failed 'app did not exit within 30 seconds' ''
@@ -868,6 +884,7 @@ fi
 
 if quit_app 30; then
   APP_EXITED=1
+  LAUNCHED_PID=''
   record_check installed_exit passed 'installed app exited before uninstall' ''
 else
   record_check installed_exit failed 'installed app did not exit within 30 seconds' ''
