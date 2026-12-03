@@ -55,7 +55,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 ./scripts/test-macos-gatekeeper-acceptance.sh
 ```
 
-实际结果：**55/55 PASS**。
+实际结果：**56/56 PASS**。
 
 - 严格 `X.Y[.Z]` 版本解析拒绝 `14.hello`、`14..2`、`14.0.0.0.1` 等 malformed 值。
 - 机器绑定 attestation 要求 physical external、非开发、非 CI、非 VM 和自然浏览器/Finder provenance；CI、VM、错 serial、手工 quarantine 声明均 fail closed。
@@ -68,7 +68,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 - 内置 Mach-O header parser 接受 thin arm64 execute，拒绝 x86_64 header；公开 `v0.2.0` 的真实 executable 也返回 `Mach-O 64-bit executable arm64` 并通过 parser。分析链不调用 `lipo`。
 - DMG mount correlation 把 app 绑定到 artifact 的精确挂载点；Finder provenance 由 immutable receipt 记录，错误挂载点 fail closed。
 - PID/path 只接受精确 app 路径，首次运行额外允许严格 macOS AppTranslocation；window JSON 必须绑定同一 PID 和 bundle，安装阶段只接受精确 `/Applications/Kshift.app` executable。
-- 截图/free text 先写 private staging，确认后才发布；模拟中断后 EXIT finalizer 删除 partial logs/images/free text，只保留安全 `interrupted_or_failed` report/README/checksum。截图还需显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
+- 截图/free text 先写 private staging，确认后才发布；显式 INT/TERM handler 与 verification-test SIGTERM 中断路径均删除 partial logs/images/free text，只保留安全 `interrupted_or_failed` report/README/checksum。截图还需显式操作者确认；只接受 clean AppleEvent exit，SIGTERM 不通过。
 - Release trust anchor 固定 tag、manifest、policy、artifact digest/size；runner 代码进一步固定 anchor SHA-256 `a26c70e...`，不可由 CLI 换路径。错误 anchor digest fail closed。
 - 有效 Stable fixture 先通过 manifest、policy、byte count 和 SHA-256 基线，再用临时副本证明以预期 SHA-256 mismatch 失败；codesign tamper 只接受签名完整性失败，不接受 command/tool failure。
 - 同文件名临时副本追加 byte 后，以 `SHA-256 mismatch` 失败。

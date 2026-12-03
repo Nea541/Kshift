@@ -116,7 +116,7 @@ scripts/run-macos-gatekeeper-acceptance.sh \
 6. 只用临时副本追加 byte，分别证明 artifact 的 SHA-256 校验失败，以及修改后的 app 被 `codesign` 拒绝。Release 原文件在运行前后重新计算 SHA-256。
 7. 通过正常 LaunchServices 首次打开自然 app。runner 不点击系统提示、不修改 Gatekeeper 设置、不使用绕过命令。ad-hoc 必须观察到 blocked 提示；`unexpected`、`allowed`、未出现提示或只靠成功启动都不能通过。该判断由实际调用的 `kga_first_open_classification_matches` 门禁执行。
 8. 精确关联 PID、bundle ID 和实际进程路径；首次运行只接受 `--app` 精确路径或合法 macOS AppTranslocation 中同一 app/executable，安装阶段必须精确等于 `/Applications/Kshift.app/Contents/MacOS/<exe>`。窗口信息必须绑定同一 PID 和 bundle。退出只接受成功的 AppleEvent quit 和进程消失，SIGTERM fallback 不作为 clean exit。
-9. 首次运行和安装后运行截图必须成功，并由操作者逐张确认只包含预期界面和无无关敏感内容。截图和 free text 先写入 mode-700 staging；只有确认后才移入证据目录。中断时 EXIT cleanup 会删除所有 partial logs/screenshots/free text，只保留安全的 `interrupted_or_failed` report 和 checksum。
+9. 首次运行和安装后运行截图必须成功，并由操作者逐张确认只包含预期界面和无无关敏感内容。截图和 free text 先写入 mode-700 staging；只有确认后才移入证据目录。中断时显式 INT/TERM handler 和 EXIT cleanup 都会删除所有 partial logs/screenshots/free text，只保留安全的 `interrupted_or_failed` report 和 checksum。
 10. 在 `/Applications/Kshift.app` 安装、启动、记录进程/窗口、退出并卸载。任何失败都会停止后续步骤。
 11. `log show --start <run-start> --info --debug --style json --predicate 'subsystem == "com.apple.syspolicy"'` 必须包含至少一个实际 `logEvent`：timestamp 在 run window 内，subsystem 精确为 `com.apple.syspolicy`，process 为 `syspolicyd` 且有数值 PID，eventMessage 同时包含 bundle/artifact/executable identity。只有 timestamp/header、bundle 出现在非 event 字段、无关 event 或人工说明都不算通过；否则 `native_evidence_incomplete`。
 12. 生成脱敏的 `report.json`、`README.md`、文本日志、截图和 `SHA256SUMS`。原始 `launchctl print`、security identity inventory、host serial/UUID、environment 和完整 xattr value 不进入证据目录；home/host 文本会替换为占位符。

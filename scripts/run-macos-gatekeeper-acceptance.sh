@@ -208,7 +208,26 @@ cleanup() {
   fi
   return $rc
 }
+on_signal() {
+  local signal_name="$1"
+  local exit_code="$2"
+  trap - EXIT INT TERM
+  printf 'interrupted by %s\n' "$signal_name" >&2
+  cleanup
+  exit "$exit_code"
+}
+trap 'on_signal INT 130' INT
+trap 'on_signal TERM 143' TERM
 trap cleanup EXIT
+
+if [[ "${KSHIFT_GATEKEEPER_SIGNAL_TEST:-0}" == '1' ]]; then
+  /bin/mkdir -p "$EVIDENCE_DIR/logs" "$EVIDENCE_DIR/screenshots" "$STAGE/screenshots"
+  printf 'partial secret log\n' > "$EVIDENCE_DIR/logs/partial-signal.log"
+  printf 'partial screenshot\n' > "$EVIDENCE_DIR/screenshots/partial-signal.png"
+  printf 'partial prompt text\n' > "$EVIDENCE_DIR/prompt-text.txt"
+  : > "$EVIDENCE_DIR/.signal-test-ready"
+  while :; do /bin/sleep 1; done
+fi
 
 log_command() {
   local line="$*"

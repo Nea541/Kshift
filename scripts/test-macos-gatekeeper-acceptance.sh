@@ -298,6 +298,29 @@ kga_finalize_interrupted_evidence "$interrupted_evidence" '2026-12-03T00:00:00Z'
   /usr/bin/shasum -a 256 -c SHA256SUMS >/dev/null
 ) || fail 'interrupted evidence checksums failed'
 pass 'interrupted capture cleanup preserves only a safe report and removes partial logs/screenshots/free text'
+signal_evidence="$scratch/signal-evidence"
+KSHIFT_GATEKEEPER_SIGNAL_TEST=1 "$ROOT/scripts/run-macos-gatekeeper-acceptance.sh"   --preflight-only --policy "$ROOT/release/policy.json"   --host-attestation /dev/null --evidence-dir "$signal_evidence"   > "$scratch/signal.stdout" 2> "$scratch/signal.stderr" &
+signal_pid=$!
+signal_ready=0
+for _ in {1..100}; do
+  if [[ -e "$signal_evidence/.signal-test-ready" ]]; then signal_ready=1; break; fi
+  /bin/sleep 0.1
+done
+if (( signal_ready == 0 )); then
+  /bin/kill -TERM "$signal_pid" >/dev/null 2>&1 || true
+  wait "$signal_pid" 2>/dev/null || true
+  fail 'signal-test runner did not reach ready state'
+fi
+/bin/kill -TERM "$signal_pid"
+set +e
+wait "$signal_pid"
+signal_rc=$?
+set -e
+[[ "$signal_rc" == '143' ]] || fail "SIGTERM regression returned $signal_rc instead of 143"
+[[ "$(/usr/bin/plutil -extract status raw -o - "$signal_evidence/report.json")" == 'interrupted_or_failed' ]] || fail 'SIGTERM did not preserve safe interrupted report'
+[[ ! -e "$signal_evidence/logs" && ! -e "$signal_evidence/screenshots" && ! -e "$signal_evidence/prompt-text.txt" ]] || fail 'SIGTERM left partial private output in evidence'
+/usr/bin/grep -RFq 'partial secret' "$signal_evidence" && fail 'SIGTERM safe evidence leaked partial secret' || true
+pass 'SIGTERM handler scrubs private staging and preserves only safe interrupted diagnostics'
 
 if kga_screenshot_confirmation_ok 1 "$image" &&
    ! kga_screenshot_confirmation_ok 0 "$image" &&
