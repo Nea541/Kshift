@@ -1,0 +1,279 @@
+{
+  "issue": 197,
+  "pack_status": "human_signoff_not_run",
+  "human_signoff": "NOT RUN",
+  "issue_status": {
+    "197": "Open / Blocked",
+    "194": "Open / Blocked"
+  },
+  "release_decision": {
+    "issue": 173,
+    "channel": "Preview-only",
+    "stable": false,
+    "source": "closed decision"
+  },
+  "base": {
+    "origin_main_commit": "4bc7497fb6534f1fa3f6cbd9ab9dc115d8e420e0",
+    "date": "2026-12-03",
+    "timezone": "Asia/Shanghai"
+  },
+  "windows": {
+    "evidence_commit": "48cfe2ed48d385974de4ef42c43b929a8e2b84a4",
+    "evidence_run": 46997659441,
+    "artifact_id": 15668373628,
+    "artifact_sha256": "513589a931f167aae92a7b2d615dfb94b3089285af98fe1c09f0d39be71b1685",
+    "exe_sha256": "150c69575d69c1d0a2bf2e8c687a2af5f38e2d897e89fc7a99a6f3225854b9aa",
+    "window": "1280x800 DIP; 150%; 144 DPI; 1920x1200 px",
+    "fixture": "isolated TLS/PostgreSQL 18.7 R25 parity clone plus R1 Havana project",
+    "post_merge_ci_commit": "43b40271ceafd4781267a93f738dd0ff33ed8282",
+    "post_merge_ci_run": 47007576004,
+    "post_merge_artifact_id": 15674225937,
+    "post_merge_exe_sha256": "12c782b43f772bb1147f1ef715b5a2b373f84d7b7121b4d98952da78022dbd7a",
+    "post_merge_ux_capture": "NOT RUN"
+  },
+  "macos": {
+    "evidence_commit": "e62cea5d835244470107259a7d93a09cb0c75168",
+    "source_executable_sha256": "6fd05f5d29c0a8b9b4104e6d16c124a2ac6b1542c1f1c2e3c9dfc1669df2d949",
+    "unique_signed_executable_sha256": "23905b11e26d63110ae7014733754f2e66f429a38eafc5e35c7b56354ec63cc9",
+    "window": "1280x800 logical; Retina 2x; 2560x1600 px",
+    "fixture": "equivalent live_ui_fixture; isolated PostgreSQL 18.6; Alpha R5 Pacific/Kiritimati; Beta R3 America/Los_Angeles"
+  },
+  "same_fixture_human_run_required": true,
+  "documentation": [
+    "docs/evidence/acceptance-197/ux-signoff/README.md",
+    "docs/evidence/acceptance-197/ux-signoff/manifest.json",
+    "docs/evidence/acceptance-197/README.md",
+    "docs/evidence/acceptance-197/macos/README.md",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/README.md"
+  ],
+  "hash_manifests": [
+    "docs/evidence/acceptance-197/ux-signoff/SHA256SUMS",
+    "docs/evidence/acceptance-197/macos/SHA256SUMS",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/SHA256SUMS"
+  ],
+  "json_files": [
+    "docs/evidence/acceptance-197/macos/matrix.json",
+    "docs/evidence/acceptance-197/macos/window-geometry.json",
+    "docs/evidence/acceptance-197/macos/fixture/summary.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/artifact.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/run.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-board.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-calendar.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-table.json",
+    "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-editor.json"
+  ],
+  "screenshots": [
+    {
+      "id": "WIN-BOARD",
+      "path": "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-board.png",
+      "format": "png",
+      "width": 1920,
+      "height": 1200,
+      "sha256": "1c24bd27ec94b74cdab64eebc4c5bceb38f5dc69ec5e44b0dde3ecbd864b04d6"
+    },
+    {
+      "id": "WIN-CALENDAR",
+      "path": "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-calendar.png",
+      "format": "png",
+      "width": 1920,
+      "height": 1200,
+      "sha256": "7ce87952a79f68b88d597ae160b3ba65509243ae720beebcfbe22ecb8ab8bb7a"
+    },
+    {
+      "id": "WIN-TABLE",
+      "path": "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-table.png",
+      "format": "png",
+      "width": 1920,
+      "height": 1200,
+      "sha256": "64a2f6499697203ac6dea9c4c0d0e0f66730d29843524cbcdd3718500669e91b"
+    },
+    {
+      "id": "WIN-EDITOR",
+      "path": "docs/evidence/windows-views/2026-12-03-utm-win11-48cfe2e/k196r279-editor.png",
+      "format": "png",
+      "width": 1920,
+      "height": 1200,
+      "sha256": "b1be02d4e2d4a24aa001c51d31af42303ed3673c50f7cea1fa3875263a2d5283"
+    },
+    {
+      "id": "MAC-BOARD",
+      "path": "docs/evidence/acceptance-197/macos/screenshots/board.jpg",
+      "format": "jpeg",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "92715cced40e6fee73e5af292a13cbc21ae5f95022fc62d5af381e1e41730b21"
+    },
+    {
+      "id": "MAC-CALENDAR",
+      "path": "docs/evidence/acceptance-197/macos/screenshots/calendar.jpg",
+      "format": "jpeg",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "c0403365cd1c8206d505d3a8c04ceab091f096ae7ccd835a21aee7990baaa2bd"
+    },
+    {
+      "id": "MAC-CALENDAR-DETAILS",
+      "path": "docs/evidence/acceptance-197/macos/screenshots/calendar-day-details.jpg",
+      "format": "jpeg",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "3a9690700bb9af54dba93927eaa54f1af1fbcf125c81ba4b0200f7b2077b2072"
+    },
+    {
+      "id": "MAC-TABLE",
+      "path": "docs/evidence/acceptance-197/macos/screenshots/table.jpg",
+      "format": "jpeg",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "652b7a19b770efb43a24abdc31bbe84a8b8832450112f4fc982b286959ba090f"
+    },
+    {
+      "id": "MAC-EDITOR",
+      "path": "docs/evidence/acceptance-197/macos/screenshots/editor.jpg",
+      "format": "jpeg",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "9d67000726112756e298c9904c79a8a0697da54bf4d6c5cb256fe9f7429a4bf5"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D01",
+      "title": "信息架构、布局层级与 1280x800/150% 最终呈现",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认五视图存在、窗口几何、任务语义样例和导航路径；不能确认“无裁切、层级正确、文字清晰”。",
+      "human_question": "两侧的信息架构、布局层级和最终可读性是否符合 UI-WIN-001；观察到的差异是否仅属于 UI-WIN-004 明确允许项。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D02",
+      "title": "Board 汇总与每列新增入口",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认 macOS 有 3/1/1/33% 汇总及每列添加任务，Windows 当前归档未显示同等入口；不能判断 Windows 是否必须补齐。",
+      "human_question": "Windows 是否需要与 macOS 同等的顶部汇总和每列新增入口；若需要，是修复项还是需要改变 UI-WIN-004 的独立决策。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D03",
+      "title": "Calendar 日详情首屏可见性与滚动",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认日详情都位于月历下方；macOS 1280x800 首屏需一次滚动，Windows 150% 归档可在同一窗口看到列表。",
+      "human_question": "Calendar 日详情必须首屏可见，还是滚动可接受；滚动后的信息层级和任务可读性是否满足 UI-WIN-001。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D04",
+      "title": "Table 长负责人省略/截断",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认 macOS 视觉省略但 AX 保留全名，Windows 多负责人文本在列边界被截断/挤靠；不能判断可读性是否达标。",
+      "human_question": "当前省略/截断是否足以读取负责人；是否需要 tooltip、换行、加宽或独立修复。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D05",
+      "title": "Editor 日期、标签与内容字段",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认两端打开同一任务及共有字段；macOS 运行时显示开始/截止日期、标签、Markdown 源码/预览，Windows 当前归档只见一个计划日期且未显示标签。",
+      "human_question": "这些字段组成和呈现差异是否满足共享任务编辑语义；若不属于 UI-WIN-004 允许项，是否需要修复或另案改变范围。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D06",
+      "title": "语义色与非颜色提示",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动确认已采样 Board/Calendar/Table 的 Blocked 琥珀、Done 绿、P2 蓝，并有文字/圆点等非颜色提示；不能代替完整人工视觉判断。",
+      "human_question": "当前语义色与非颜色提示在真实任务组合和最终布局中是否清晰、一致，是否满足 UI-WIN-001。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    },
+    {
+      "id": "D07",
+      "title": "UI-WIN-004 允许的平台差异",
+      "platforms": [
+        "Windows",
+        "macOS"
+      ],
+      "auto_conclusion_allowed": "可自动核对 UI-WIN-004 的字面允许集仅为窗口 chrome、菜单、文件对话框、DPI 缩放和字体回退；不能把 Board/Calendar/Table/Editor 差异自动归入该集合。",
+      "human_question": "已观察到的平台差异哪些属于明确允许项，哪些必须修复，哪些需要另案决策并更新 Active Spec。",
+      "options": [
+        "通过",
+        "修复",
+        "另案决策"
+      ],
+      "status": "pending_human"
+    }
+  ],
+  "human_signoff_record": {
+    "required": true,
+    "filled_by": "human UX owner or approved UX designee only",
+    "fields": [
+      "signer_name_or_handle",
+      "signed_at_iso8601",
+      "evidence_owner_or_follow_up_owner",
+      "target_decision_deadline",
+      "windows_exe_sha256_actually_run",
+      "macos_app_executable_sha256_actually_run",
+      "fixture_id_and_revision",
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D07",
+      "notes"
+    ],
+    "all_decision_options": [
+      "通过",
+      "修复",
+      "另案决策"
+    ]
+  }
+}
