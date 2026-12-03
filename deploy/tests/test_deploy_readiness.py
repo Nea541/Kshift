@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import plistlib
+import shutil
 import socket
 import stat
 import subprocess
@@ -89,6 +90,55 @@ class EnvironmentFileTests(unittest.TestCase):
             target.chmod(0o640)
             self.assertEqual(run_helper("validate", "--file", str(target)).returncode, 2)
 
+    def test_stage_freezes_the_validated_bytes(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kshift-env-stage.") as temporary:
+            root = Path(temporary)
+            source = root / "source.env"
+            staged = root / "staged.env"
+            write_env(source, ["KSHIFT_TEST_VALUE=before"])
+            result = run_helper(
+                "stage", "--source", str(source), "--output", str(staged)
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            source.write_text("KSHIFT_TEST_VALUE=after\n", encoding="utf-8")
+            source.chmod(0o600)
+            staged_value = run_helper("get", "--file", str(staged), "--name", "KSHIFT_TEST_VALUE")
+            self.assertEqual(staged_value.returncode, 0, staged_value.stderr)
+            self.assertEqual(staged_value.stdout.strip(), "before")
+            self.assertEqual(staged.stat().st_mode & 0o777, 0o600)
+
+    def test_stage_rejects_acl_on_macos(self) -> None:
+        if sys.platform != "darwin":
+            self.skipTest("macOS ACL syntax")
+        with tempfile.TemporaryDirectory(prefix="kshift-env-acl.") as temporary:
+            root = Path(temporary)
+            source = root / "source.env"
+            staged = root / "staged.env"
+            write_env(source, ["KSHIFT_TEST_VALUE=before"])
+            acl = subprocess.run(
+                ["chmod", "+a", "everyone allow read", str(source)],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            if acl.returncode != 0:
+                self.skipTest("chmod +a is not available")
+            result = run_helper(
+                "stage", "--source", str(source), "--output", str(staged)
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("ACL", result.stderr)
+
+    def test_rejects_group_or_other_writable_parent_directory(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kshift-env-parent.") as temporary:
+            root = Path(temporary)
+            root.chmod(0o777)
+            source = root / "source.env"
+            write_env(source, ["KSHIFT_TEST_VALUE=before"])
+            result = run_helper("validate", "--file", str(source))
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("parent directory", result.stderr)
+
     def test_listener_check_passes_and_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory(prefix="kshift-listener.") as temporary:
             root = Path(temporary)
@@ -110,6 +160,45 @@ class EnvironmentFileTests(unittest.TestCase):
                 "check-listener", "--file", str(env_file), "--timeout", "0.2"
             )
             self.assertEqual(result.returncode, 2)
+
+    def test_listener_requires_the_expected_pid(self) -> None:
+        if shutil.which("lsof") is None:
+            self.skipTest("lsof is not installed")
+        with tempfile.TemporaryDirectory(prefix="kshift-listener-pid.") as temporary:
+            root = Path(temporary)
+            env_file = root / "kshift.env"
+            listener = socket.socket()
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            host, port = listener.getsockname()
+            write_env(env_file, [f"KSHIFT_BIND_ADDR={host}:{port}"])
+            try:
+                result = run_helper(
+                    "check-listener",
+                    "--file",
+                    str(env_file),
+                    "--timeout",
+                    "1",
+                    "--pid",
+                    str(os.getpid()),
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                payload = json.loads(result.stdout)
+                self.assertEqual(payload["pid"], os.getpid())
+                wrong_pid = os.getpid() + 1
+                mismatch = run_helper(
+                    "check-listener",
+                    "--file",
+                    str(env_file),
+                    "--timeout",
+                    "1",
+                    "--pid",
+                    str(wrong_pid),
+                )
+                self.assertEqual(mismatch.returncode, 2)
+                self.assertIn("does not own a listener", mismatch.stderr)
+            finally:
+                listener.close()
 
 
 class RenderConfigTests(unittest.TestCase):
@@ -247,10 +336,21 @@ class RenderConfigTests(unittest.TestCase):
         install = (ROOT / "deploy" / "install.sh").read_text(encoding="utf-8")
         rollback = (ROOT / "deploy" / "rollback.sh").read_text(encoding="utf-8")
         uninstall = (ROOT / "deploy" / "uninstall.sh").read_text(encoding="utf-8")
-        self.assertIn('newsyslog -N -f "$render_root/newsyslog.conf" || deploy_die', install)
-        self.assertNotIn('newsyslog -N -f "$render_root/newsyslog.conf" || true', install)
-        self.assertIn("restore_previous || deploy_die", rollback)
+        self.assertIn('deploy_validate_newsyslog_config "$render_root/newsyslog.conf" || deploy_die', install)
+        self.assertNotIn('deploy_validate_newsyslog_config "$render_root/newsyslog.conf" || true', install)
+        self.assertIn('old_pid="$(restore_previous)" || deploy_die', rollback)
         self.assertIn('launchctl bootout "system/$label" || deploy_die', uninstall)
+        self.assertIn('/usr/bin/sudo -n -u "$service_user" -- /usr/bin/env -i', (ROOT / "deploy" / "lib.sh").read_text())
+        self.assertIn('system LaunchDaemon installation requires macOS', install)
+        self.assertIn('system LaunchDaemon rollback requires macOS', rollback)
+        self.assertIn('system LaunchDaemon uninstall requires macOS', uninstall)
+        for marker in (
+            'transaction_active=',
+            'plists_installed=',
+            'services_bootstrapped=',
+            'newsyslog_installed=',
+        ):
+            self.assertIn(marker, install)
 
 
 if __name__ == "__main__":

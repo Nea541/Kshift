@@ -18,14 +18,14 @@
 
 ## 安装前检查
 
-1. 创建专用服务用户和专用主组，例如 `_kshift:_kshift`；不得使用开发用户、root 或 `admin` 组成员。
+1. 创建专用服务用户和专用主组，例如 `_kshift:_kshift`；不得使用开发用户、root、`staff`、`wheel`、`admin` 或任何有第二个成员的组。安装器会读取 `dscl` 的主 GID 和组成员表并拒绝共享组。
 2. 把数据库 URL 写入仅服务用户可读、权限为 `0400` 或 `0600` 的环境文件。
 3. 准备 `age` 公共密钥文件。
 4. 使用 `kshift-ops db migrate` 创建迁移前备份。
 5. 确认 schema 版本与发布 manifest 一致。
 6. 确认服务二进制带 `bin/kshift-server` 和 `bin/kshift-ops`。
 
-环境文件只接受每行一个 `KSHIFT_*` 键值，不接受命令替换、glob 或 shell 片段；安装后文件归服务用户所有并设为 `0600`。数据库密码只在受限文件中保存。
+环境文件只接受每行一个 `KSHIFT_*` 键值（`PATH` 是唯一允许的非前缀键），不接受命令替换、glob 或 shell 片段。源文件直属目录不得允许 group/other 写入，文件不得有 ACL；安装器通过 `O_NOFOLLOW` 读取源文件并在 root-owned staging 中冻结内容后再安装为服务用户 `0600`；数据库密码只在受限文件中保存。
 
 ```bash
 KSHIFT_DATABASE_URL='postgresql://kshift_app@db/kshift'
@@ -58,8 +58,8 @@ sudo deploy/install.sh \
 4. 渲染并校验 LaunchDaemon plist。
 5. 预创建所有运行日志为服务用户 `0640`，避免 launchd 首次创建 `0644` 文件。
 6. 渲染并解析 `newsyslog` 配置；glob 使用 `G`，不向无关 syslogd 发信号使用 `N`。
-7. 启动服务和定时任务，确认 system LaunchDaemon 的 PID 属于服务用户。
-8. 检查实际监听端口、数据库和磁盘；传入 `--health-url` 时同时检查 HTTP 健康端点。
+7. 启动服务和定时任务，确认 system LaunchDaemon 的 PID 属于服务用户；健康命令通过服务用户执行，不把服务用户的 `PATH` 传入 root。
+8. 检查该 PID 实际拥有的监听端口、数据库和磁盘；传入 `--health-url` 时同时检查 HTTP 健康端点。安装/启动/健康任一步失败会恢复旧 `current`、环境文件、plist 和 newsyslog，并 bootout 新服务。
 
 安装后的 `newsyslog` 轮转只完成静态配置校验。实际轮转、压缩、权限保持和 launchd 写日志行为必须在目标主机执行，仍属于 #181 的系统验收范围。
 

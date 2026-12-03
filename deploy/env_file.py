@@ -13,8 +13,10 @@ import json
 import os
 import re
 import shlex
+import shutil
 import socket
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -37,21 +39,85 @@ class EnvironmentFileError(ValueError):
     pass
 
 
-def _read_secure_file(path: Path) -> str:
+def _reject_acl(path: Path) -> None:
+    """Reject macOS ACLs instead of trying to reason about their effective rights."""
     try:
-        metadata = path.lstat()
+        result = subprocess.run(
+            ["/bin/ls", "-lde", os.fspath(path)],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
     except OSError as error:
-        raise EnvironmentFileError(f"cannot stat environment file: {path}") from error
-    if stat.S_ISLNK(metadata.st_mode):
-        raise EnvironmentFileError("environment file must not be a symbolic link")
-    if not stat.S_ISREG(metadata.st_mode):
-        raise EnvironmentFileError("environment file must be a regular file")
-    if stat.S_IMODE(metadata.st_mode) not in {0o400, 0o600}:
-        raise EnvironmentFileError("environment file mode must be 0400 or 0600")
+        raise EnvironmentFileError(f"cannot inspect environment file ACL: {path}") from error
+    if result.returncode != 0:
+        raise EnvironmentFileError(f"cannot inspect environment file ACL: {path}")
+    lines = result.stdout.splitlines()
+    first_line = lines[0] if lines else ""
+    mode = first_line.split(maxsplit=1)[0] if first_line else ""
+    has_acl_entries = any(re.match(r"^\s*\d+:\s+", line) for line in lines[1:])
+    if "+" in mode or has_acl_entries:
+        raise EnvironmentFileError("environment file must not have an ACL")
+
+
+def _open_secure_file(path: Path) -> int:
+    absolute = os.path.abspath(os.fspath(path))
+    parent = os.path.dirname(absolute)
+    name = os.path.basename(absolute)
+    if not name:
+        raise EnvironmentFileError("environment file path is invalid")
+    real_parent = os.path.realpath(parent)
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC
+    parent_fd = os.open("/", directory_flags)
     try:
-        return path.read_text(encoding="utf-8")
+        for component in Path(real_parent).parts[1:]:
+            next_fd = os.open(
+                component,
+                directory_flags | os.O_NOFOLLOW,
+                dir_fd=parent_fd,
+            )
+            os.close(parent_fd)
+            parent_fd = next_fd
+        try:
+            parent_metadata = os.fstat(parent_fd)
+            if parent_metadata.st_mode & 0o022:
+                raise EnvironmentFileError(
+                    "environment file parent directory must not be group/other writable"
+                )
+            _reject_acl(Path(real_parent))
+        except OSError as error:
+            raise EnvironmentFileError(
+                f"cannot inspect environment file parent directory: {real_parent}"
+            ) from error
+        return os.open(
+            name,
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+            dir_fd=parent_fd,
+        )
+    except OSError as error:
+        raise EnvironmentFileError(f"cannot safely open environment file: {path}") from error
+    finally:
+        os.close(parent_fd)
+
+
+def _read_secure_file(path: Path) -> str:
+    fd = _open_secure_file(path)
+    try:
+        metadata = os.fstat(fd)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise EnvironmentFileError("environment file must be a regular file")
+        if stat.S_IMODE(metadata.st_mode) not in {0o400, 0o600}:
+            raise EnvironmentFileError("environment file mode must be 0400 or 0600")
+        _reject_acl(Path(os.path.realpath(path)))
+        with os.fdopen(fd, "rb", closefd=True) as handle:
+            fd = -1
+            data = handle.read()
+        return data.decode("utf-8")
     except (OSError, UnicodeError) as error:
         raise EnvironmentFileError(f"cannot read environment file: {path}") from error
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 
 def parse_environment_file(path: Path) -> dict[str, str]:
@@ -141,7 +207,9 @@ def _split_bind_address(value: str) -> tuple[str, int]:
     return host, port
 
 
-def _check_listener(path: Path, timeout_seconds: float) -> dict[str, object]:
+def _check_listener(
+    path: Path, timeout_seconds: float, pid: int | None = None
+) -> dict[str, object]:
     values = parse_environment_file(path)
     bind_address = values.get("KSHIFT_BIND_ADDR", "127.0.0.1:7443")
     host, port = _split_bind_address(bind_address)
@@ -150,7 +218,38 @@ def _check_listener(path: Path, timeout_seconds: float) -> dict[str, object]:
     while True:
         try:
             with socket.create_connection((host, port), timeout=1.0):
-                return {"status": "passed", "host": host, "port": port}
+                if pid is not None:
+                    lsof = next(
+                        (
+                            candidate
+                            for candidate in ("/usr/sbin/lsof", "/usr/bin/lsof")
+                            if os.access(candidate, os.X_OK)
+                        ),
+                        None,
+                    )
+                    if lsof is None:
+                        raise EnvironmentFileError(
+                            "lsof is required to bind listener evidence to a PID"
+                        )
+                    owner_check = subprocess.run(
+                        [
+                            lsof,
+                            "-nP",
+                            "-a",
+                            "-p",
+                            str(pid),
+                            f"-iTCP:{port}",
+                            "-sTCP:LISTEN",
+                        ],
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    if owner_check.returncode != 0 or not owner_check.stdout.strip():
+                        raise EnvironmentFileError(
+                            f"launchd PID {pid} does not own a listener on {host}:{port}"
+                        )
+                return {"status": "passed", "host": host, "port": port, "pid": pid}
         except OSError as error:
             last_error = str(error)
         if time.monotonic() >= deadline:
@@ -158,6 +257,29 @@ def _check_listener(path: Path, timeout_seconds: float) -> dict[str, object]:
                 f"listener did not accept connections at {host}:{port}: {last_error}"
             )
         time.sleep(0.2)
+
+
+def _stage(source: Path, output: Path) -> None:
+    data = _read_secure_file(source).encode("utf-8")
+    try:
+        fd = os.open(
+            output,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
+    except OSError as error:
+        raise EnvironmentFileError(f"cannot create staged environment file: {output}") from error
+    try:
+        os.fchmod(fd, 0o600)
+        view = memoryview(data)
+        while view:
+            written = os.write(fd, view)
+            view = view[written:]
+        os.fsync(fd)
+    except OSError as error:
+        raise EnvironmentFileError(f"cannot write staged environment file: {output}") from error
+    finally:
+        os.close(fd)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -179,6 +301,11 @@ def build_parser() -> argparse.ArgumentParser:
     listener_parser = subparsers.add_parser("check-listener")
     listener_parser.add_argument("--file", type=Path, required=True)
     listener_parser.add_argument("--timeout", type=float, default=10.0)
+    listener_parser.add_argument("--pid", type=int)
+
+    stage_parser = subparsers.add_parser("stage")
+    stage_parser.add_argument("--source", type=Path, required=True)
+    stage_parser.add_argument("--output", type=Path, required=True)
     return parser
 
 
@@ -193,7 +320,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "exec":
             _exec(args.file, args.executable)
         elif args.command == "check-listener":
-            print(json.dumps(_check_listener(args.file, args.timeout), sort_keys=True))
+            print(
+                json.dumps(
+                    _check_listener(args.file, args.timeout, args.pid), sort_keys=True
+                )
+            )
+        elif args.command == "stage":
+            _stage(args.source, args.output)
         else:
             parser.error(f"unsupported command: {args.command}")
     except EnvironmentFileError as error:

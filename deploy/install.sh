@@ -79,6 +79,9 @@ fi
 if deploy_service_is_privileged "$service_user"; then
   deploy_die 'service user must not be root or a member of the admin group'
 fi
+if ! deploy_service_group_is_dedicated "$service_user" "$service_group"; then
+  deploy_die 'service group must be dedicated, non-shared, and must not be staff, wheel or admin'
+fi
 if [[ ! -d "$bundle" ]]; then
   deploy_die "bundle directory is missing: $bundle"
 fi
@@ -91,24 +94,22 @@ fi
 if [[ -n "$age_recipient_file" ]] && ! deploy_validate_regular_file "$age_recipient_file" 'age recipient'; then
   deploy_die 'age recipient file must be a regular non-symlink file'
 fi
-python3 "$script_dir/env_file.py" validate \
-  --file "$env_file" \
-  --require KSHIFT_DATABASE_URL \
-  --require KSHIFT_BACKUP_DATABASE_URL \
-  --require KSHIFT_AUTH_FILE || deploy_die 'environment file failed strict validation'
 
 if [[ $EUID -ne 0 ]]; then
   echo 'install.sh must run as root' >&2
   exit 2
 fi
-for command in install rsync plutil launchctl ps python3 newsyslog; do
+[[ "$(uname -s)" == 'Darwin' ]] || deploy_die 'system LaunchDaemon installation requires macOS'
+for command in install rsync plutil launchctl ps python3 newsyslog dscl sudo lsof; do
   command -v "$command" >/dev/null 2>&1 || deploy_die "missing required command: $command"
 done
+[[ -x /usr/bin/python3 && -x /usr/bin/sudo && -x /usr/bin/env ]] \
+  || deploy_die 'required absolute root-safe tools are missing: /usr/bin/python3, /usr/bin/sudo or /usr/bin/env'
 
 home='/Library/Application Support/Kshift'
 log_dir='/Library/Logs/Kshift'
 backup_dir="$home/backups"
-target="$home/versions/$version"
+target=''
 label_root='com.wyz541.kshift'
 plist_root='/Library/LaunchDaemons'
 if [[ -d "$script_dir/../ops/launchd" ]]; then
@@ -121,30 +122,134 @@ fi
 [[ -d "$template_dir" && -f "$newsyslog_template" ]] \
   || deploy_die 'deployment templates are missing from the release bundle'
 
+stage_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-deploy-stage.XXXXXX")" || deploy_die 'cannot create deployment staging directory'
+tool_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-deploy-tools.XXXXXX")" || deploy_die 'cannot create deployment tool directory'
+chmod 700 "$stage_root"
+chmod 755 "$tool_root"
+install -o root -g wheel -m 0755 "$script_dir/env_file.py" "$tool_root/env_file.py"
+install -o root -g wheel -m 0755 "$script_dir/render_config.py" "$tool_root/render_config.py"
+staged_env="$stage_root/kshift.env"
+/usr/bin/python3 "$tool_root/env_file.py" stage --source "$env_file" --output "$staged_env" \
+  || deploy_die 'cannot stage the environment file safely'
+/usr/bin/python3 "$tool_root/env_file.py" validate \
+  --file "$staged_env" \
+  --require KSHIFT_DATABASE_URL \
+  --require KSHIFT_BACKUP_DATABASE_URL \
+  --require KSHIFT_AUTH_FILE || deploy_die 'staged environment file failed strict validation'
+
+target="$home/versions/$version"
+old_plist_dir="$stage_root/old-plists"
+old_env="$stage_root/old-env"
+old_age="$stage_root/old-age"
+old_newsyslog="$stage_root/old-newsyslog.conf"
+old_current=''
+transaction_active='no'
+current_changed='no'
+env_installed='no'
+plists_installed='no'
+newsyslog_installed='no'
+services_bootstrapped='no'
+cleanup() {
+  local rc=$?
+  if [[ "$transaction_active" == 'yes' ]]; then
+    if [[ "$services_bootstrapped" == 'yes' ]]; then
+      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+        launchctl bootout "system/$label" >/dev/null 2>&1 || true
+      done
+    fi
+    if [[ "$newsyslog_installed" == 'yes' ]]; then
+      if [[ -f "$old_newsyslog" ]]; then
+        install -o root -g wheel -m 0644 "$old_newsyslog" /etc/newsyslog.d/com.wyz541.kshift.conf >/dev/null 2>&1 || true
+      else
+        rm -f /etc/newsyslog.d/com.wyz541.kshift.conf >/dev/null 2>&1 || true
+      fi
+    fi
+    if [[ "$plists_installed" == 'yes' ]]; then
+      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+        if [[ -f "$old_plist_dir/$label.plist" ]]; then
+          install -o root -g wheel -m 0644 "$old_plist_dir/$label.plist" "$plist_root/$label.plist" >/dev/null 2>&1 || true
+        else
+          rm -f "$plist_root/$label.plist" >/dev/null 2>&1 || true
+        fi
+      done
+    fi
+    if [[ "$current_changed" == 'yes' ]]; then
+      if [[ -n "$old_current" ]]; then
+        deploy_activate_current "$home" "$old_current" >/dev/null 2>&1 || true
+      else
+        rm -f "$home/current" >/dev/null 2>&1 || true
+      fi
+    fi
+    if [[ "$env_installed" == 'yes' ]]; then
+      if [[ -f "$old_env" ]]; then
+        install -o "$service_user" -g "$service_group" -m 0600 "$old_env" "$home/etc/kshift.env" >/dev/null 2>&1 || true
+      else
+        rm -f "$home/etc/kshift.env" >/dev/null 2>&1 || true
+      fi
+    fi
+    if [[ -f "$old_age" ]]; then
+      install -o "$service_user" -g "$service_group" -m 0600 "$old_age" "$home/etc/age-recipient.txt" >/dev/null 2>&1 || true
+    elif [[ -n "$age_recipient_file" ]]; then
+      rm -f "$home/etc/age-recipient.txt" >/dev/null 2>&1 || true
+    fi
+    rm -rf "$target" >/dev/null 2>&1 || true
+    if [[ "$services_bootstrapped" == 'yes' ]]; then
+      for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+        if [[ -f "$old_plist_dir/$label.plist" ]]; then
+          launchctl bootstrap system "$plist_root/$label.plist" >/dev/null 2>&1 || true
+        fi
+      done
+    fi
+  fi
+  rm -rf "$stage_root" "$tool_root" >/dev/null 2>&1 || true
+  exit "$rc"
+}
+trap cleanup EXIT
+
 if [[ -e "$target" ]]; then
   deploy_die "version already installed: $version"
 fi
+if [[ -e "$home/current" || -L "$home/current" ]]; then
+  old_current="$(deploy_snapshot_current "$home")" || deploy_die 'current version is not a safe symlink'
+fi
+mkdir -p "$old_plist_dir"
+chmod 700 "$old_plist_dir"
+for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
+  if [[ -f "$plist_root/$label.plist" ]]; then
+    cp -p "$plist_root/$label.plist" "$old_plist_dir/$label.plist"
+  fi
+done
+if [[ -f "$home/etc/kshift.env" ]]; then
+  cp -p "$home/etc/kshift.env" "$old_env"
+fi
+if [[ -f "$home/etc/age-recipient.txt" ]]; then
+  cp -p "$home/etc/age-recipient.txt" "$old_age"
+fi
+if [[ -f /etc/newsyslog.d/com.wyz541.kshift.conf ]]; then
+  cp -p /etc/newsyslog.d/com.wyz541.kshift.conf "$old_newsyslog"
+fi
 
+transaction_active='yes'
 install -d -o "$service_user" -g "$service_group" -m 0750 "$home" "$backup_dir" "$log_dir"
 install -d -o root -g wheel -m 0755 "$home/versions" "$home/etc" "$plist_root"
 install -d -o "$service_user" -g "$service_group" -m 0750 "$target"
 rsync -a "$bundle/" "$target/"
 chown -R "$service_user:$service_group" "$target"
-install -o "$service_user" -g "$service_group" -m 0600 "$env_file" "$home/etc/kshift.env"
+env_installed='yes'
+install -o "$service_user" -g "$service_group" -m 0600 "$staged_env" "$home/etc/kshift.env"
 age_recipient=''
 if [[ -n "$age_recipient_file" ]]; then
   install -o "$service_user" -g "$service_group" -m 0600 "$age_recipient_file" "$home/etc/age-recipient.txt"
   age_recipient="$home/etc/age-recipient.txt"
 fi
-python3 "$script_dir/env_file.py" validate \
+/usr/bin/python3 "$tool_root/env_file.py" validate \
   --file "$home/etc/kshift.env" \
   --require KSHIFT_DATABASE_URL \
   --require KSHIFT_BACKUP_DATABASE_URL \
   --require KSHIFT_AUTH_FILE || deploy_die 'installed environment file failed strict validation'
 deploy_precreate_log_files "$log_dir" "$service_user" "$service_group" || deploy_die 'cannot prepare protected log files'
 
-render_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-deploy-render.XXXXXX")"
-trap 'rm -rf "$render_root"' EXIT
+render_root="$tool_root/render"
 render_args=(
   plists
   --template-dir "$template_dir"
@@ -162,25 +267,28 @@ if [[ "$allow_unencrypted_backup" == 'yes' ]]; then
   render_args+=(--allow-unencrypted-backup)
   echo 'warning: scheduled backups are configured without encryption' >&2
 fi
-python3 "$script_dir/render_config.py" "${render_args[@]}" >/dev/null || deploy_die 'cannot render launchd plists'
-
+/usr/bin/python3 "$tool_root/render_config.py" "${render_args[@]}" >/dev/null || deploy_die 'cannot render launchd plists'
 for rendered in "$render_root/launchd/"*.plist; do
   plutil -lint "$rendered" >/dev/null || deploy_die "invalid rendered plist: $rendered"
-  install -o root -g wheel -m 0644 "$rendered" "$plist_root/$(basename "$rendered")"
 done
-
-python3 "$script_dir/render_config.py" newsyslog \
+/usr/bin/python3 "$tool_root/render_config.py" newsyslog \
   --template "$newsyslog_template" \
   --output "$render_root/newsyslog.conf" \
   --service-user "$service_user" \
   --service-group "$service_group" >/dev/null || deploy_die 'cannot render newsyslog config'
-# This parser must fail the installation rather than silently accepting an invalid log policy.
-newsyslog -N -f "$render_root/newsyslog.conf" || deploy_die 'newsyslog rejected the rendered config'
+deploy_validate_newsyslog_config "$render_root/newsyslog.conf" || deploy_die 'newsyslog rejected the rendered config'
+
+plists_installed='yes'
+for rendered in "$render_root/launchd/"*.plist; do
+  install -o root -g wheel -m 0644 "$rendered" "$plist_root/$(basename "$rendered")"
+done
 install -d -o root -g wheel -m 0755 '/etc/newsyslog.d'
+newsyslog_installed='yes'
 install -o root -g wheel -m 0644 "$render_root/newsyslog.conf" /etc/newsyslog.d/com.wyz541.kshift.conf
 
+current_changed='yes'
 deploy_activate_current "$home" "versions/$version" || deploy_die 'cannot activate installed version'
-
+services_bootstrapped='yes'
 for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-weekly" "$label_root.backup-monthly" "$label_root.health"; do
   if launchctl print "system/$label" >/dev/null 2>&1; then
     launchctl bootout "system/$label" || deploy_die "cannot unload existing LaunchDaemon: $label"
@@ -188,15 +296,18 @@ for label in "$label_root.server" "$label_root.backup-4h" "$label_root.backup-we
   launchctl bootstrap system "$plist_root/$label.plist" || deploy_die "cannot bootstrap LaunchDaemon: $label"
 done
 
-deploy_wait_for_launchd_owner "$label_root.server" "$service_user" 30 >/dev/null \
+server_pid="$(deploy_wait_for_launchd_owner "$label_root.server" "$service_user" 30)" \
   || deploy_die 'server LaunchDaemon did not start under the service user'
 deploy_run_health_checks \
-  "$script_dir" \
+  "$tool_root" \
   "$home/etc/kshift.env" \
+  "$service_user" \
   "$home/current/bin/kshift-ops" \
   "$home/current/bin/kshift-server" \
   "$home" \
   "$minimum_free_gib" \
-  "$health_url" || deploy_die 'post-install health checks failed'
+  "$health_url" \
+  "$server_pid" || deploy_die 'post-install health checks failed'
 
+transaction_active='no'
 printf 'Kshift installed at %s and healthy under %s:%s\n' "$version" "$service_user" "$service_group"

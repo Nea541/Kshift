@@ -45,12 +45,53 @@ printf '%s\n' 'other-user'
 STUB
 chmod 755 "$scratch/bin/launchctl" "$scratch/bin/ps"
 ! PATH="$scratch/bin:$PATH" deploy_wait_for_launchd_owner 'com.example.test' "$(id -un)" 1 >/dev/null
+cat > "$scratch/bin/launchctl" <<'STUB'
+#!/bin/sh
+exit 0
+STUB
+chmod 755 "$scratch/bin/launchctl"
+! PATH="$scratch/bin:$PATH" deploy_wait_for_launchd_owner 'com.example.test' "$(id -un)" 1 >/dev/null
+cat > "$scratch/bin/launchctl" <<'STUB'
+#!/bin/sh
+printf '%s\n' '    pid = 4321'
+STUB
+chmod 755 "$scratch/bin/launchctl"
 cat > "$scratch/bin/ps" <<STUB
 #!/bin/sh
 printf '%s\\n' '$(id -un)'
 STUB
 chmod 755 "$scratch/bin/ps"
 [[ "$(PATH="$scratch/bin:$PATH" deploy_wait_for_launchd_owner 'com.example.test' "$(id -un)" 1)" == '4321' ]]
+
+cat > "$scratch/membership" <<EOF
+$(id -un)
+EOF
+cat > "$scratch/bin/dscl" <<STUB
+#!/bin/sh
+case "\$*" in
+  *'-read /Groups/svc-group PrimaryGroupID'*) printf 'PrimaryGroupID: %s\n' '$(id -g)' ;;
+  *'-list /Users PrimaryGroupID'*) printf '%s %s\n' '$(id -un)' '$(id -g)' ;;
+  *'GroupMembership'*) printf 'GroupMembership: '; cat '$scratch/membership' ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod 755 "$scratch/bin/dscl"
+deploy_service_group_is_dedicated "$(id -un)" svc-group "$scratch/bin/dscl"
+printf '%s %s\n' "$(id -un)" other-user > "$scratch/membership"
+! deploy_service_group_is_dedicated "$(id -un)" svc-group "$scratch/bin/dscl"
+! deploy_service_group_is_dedicated "$(id -un)" staff
+
+cat > "$scratch/bin/newsyslog" <<'STUB'
+#!/bin/sh
+[[ -e "${KSHIFT_NEWSYSLOG_MARKER:-/nonexistent}" ]]
+STUB
+chmod 755 "$scratch/bin/newsyslog"
+newsyslog_config="$scratch/newsyslog.conf"
+printf '%s\n' 'fixture' > "$newsyslog_config"
+! deploy_validate_newsyslog_config "$newsyslog_config" "$scratch/bin/newsyslog"
+export KSHIFT_NEWSYSLOG_MARKER="$scratch/newsyslog.ok"
+touch "$KSHIFT_NEWSYSLOG_MARKER"
+deploy_validate_newsyslog_config "$newsyslog_config" "$scratch/bin/newsyslog"
 
 if [[ "$(uname -s)" == 'Darwin' ]]; then
   mkdir -p "$scratch/logs"

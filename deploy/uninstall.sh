@@ -25,6 +25,7 @@ if [[ $EUID -ne 0 ]]; then
   echo 'uninstall.sh must run as root' >&2
   exit 2
 fi
+[[ "$(uname -s)" == 'Darwin' ]] || deploy_die 'system LaunchDaemon uninstall requires macOS'
 
 plist_root='/Library/LaunchDaemons'
 for label in \

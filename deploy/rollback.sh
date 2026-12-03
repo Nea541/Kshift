@@ -42,6 +42,12 @@ if [[ $EUID -ne 0 ]]; then
   echo 'rollback.sh must run as root' >&2
   exit 2
 fi
+[[ "$(uname -s)" == 'Darwin' ]] || deploy_die 'system LaunchDaemon rollback requires macOS'
+for command in launchctl ps python3 sudo lsof; do
+  command -v "$command" >/dev/null 2>&1 || deploy_die "missing required command: $command"
+done
+[[ -x /usr/bin/python3 && -x /usr/bin/sudo && -x /usr/bin/env ]] \
+  || deploy_die 'required absolute root-safe tools are missing: /usr/bin/python3, /usr/bin/sudo or /usr/bin/env'
 
 home='/Library/Application Support/Kshift'
 target="$home/versions/$version"
@@ -55,31 +61,48 @@ service_user="$(/usr/libexec/PlistBuddy -c 'Print :UserName' "$plist" 2>/dev/nul
   || deploy_die 'cannot read service user from server LaunchDaemon plist'
 [[ -n "$service_user" ]] || deploy_die 'server LaunchDaemon plist has no service user'
 
+tool_root="$(mktemp -d "${TMPDIR:-/tmp}/kshift-rollback-tools.XXXXXX")" || deploy_die 'cannot create rollback tool directory'
+chmod 755 "$tool_root"
+install -o root -g wheel -m 0755 "$script_dir/env_file.py" "$tool_root/env_file.py"
+cleanup() {
+  local rc=$?
+  rm -rf "$tool_root" >/dev/null 2>&1 || true
+  exit "$rc"
+}
+trap cleanup EXIT
+
 restore_previous() {
   deploy_activate_current "$home" "$old_target" || return 1
   launchctl kickstart -k "system/$label" || return 1
-  deploy_wait_for_launchd_owner "$label" "$service_user" 30 >/dev/null || return 1
+  deploy_wait_for_launchd_owner "$label" "$service_user" 30
 }
 
 deploy_activate_current "$home" "versions/$version" || deploy_die 'cannot switch current version'
 if ! launchctl kickstart -k "system/$label"; then
-  restore_previous || deploy_die "cannot restart server after switching to $version, and restoring the previous version also failed"
-  deploy_die "cannot restart server after switching to $version; restored previous version"
+  old_pid="$(restore_previous)" || deploy_die 'new version did not start and restoring the previous version failed'
+  deploy_run_health_checks \
+    "$tool_root" "$home/etc/kshift.env" "$service_user" \
+    "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
+    || deploy_die 'new version did not start; previous version was restored but its health checks failed'
+  deploy_die 'new version did not start; previous version was restored and healthy'
 fi
-if ! deploy_wait_for_launchd_owner "$label" "$service_user" 30 >/dev/null; then
-  restore_previous || deploy_die "server did not restart under $service_user, and restoring the previous version also failed"
-  deploy_die "server did not restart under $service_user; restored previous version"
+if ! new_pid="$(deploy_wait_for_launchd_owner "$label" "$service_user" 30)"; then
+  old_pid="$(restore_previous)" || deploy_die 'new version startup failed and restoring the previous version also failed'
+  deploy_run_health_checks \
+    "$tool_root" "$home/etc/kshift.env" "$service_user" \
+    "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
+    || deploy_die 'new version startup failed; previous version was restored but its health checks failed'
+  deploy_die 'new version startup failed; previous version was restored and healthy'
 fi
 if ! deploy_run_health_checks \
-  "$script_dir" \
-  "$home/etc/kshift.env" \
-  "$home/current/bin/kshift-ops" \
-  "$home/current/bin/kshift-server" \
-  "$home" \
-  10 \
-  "$health_url"; then
-  restore_previous || deploy_die "health checks failed after switching to $version, and restoring the previous version also failed"
-  deploy_die "health checks failed after switching to $version; restored previous version"
+  "$tool_root" "$home/etc/kshift.env" "$service_user" \
+  "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$new_pid"; then
+  old_pid="$(restore_previous)" || deploy_die 'new version health checks failed and restoring the previous version failed'
+  deploy_run_health_checks \
+    "$tool_root" "$home/etc/kshift.env" "$service_user" \
+    "$home/current/bin/kshift-ops" "$home/current/bin/kshift-server" "$home" 10 "$health_url" "$old_pid" \
+    || deploy_die 'new version health checks failed; previous version was restored but its health checks failed'
+  deploy_die 'new version health checks failed; previous version was restored and healthy'
 fi
 
-printf 'Rolled back to %s and health checks passed\n' "$version"
+printf 'Rolled back to %s; startup and health checks passed\n' "$version"

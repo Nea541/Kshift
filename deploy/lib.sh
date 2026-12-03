@@ -63,17 +63,41 @@ deploy_validate_regular_file() {
 
 deploy_service_identity() {
   local user="$1"
-  id "$user" >/dev/null 2>&1 || return 1
+  local id_bin='/usr/bin/id'
+  [[ -x "$id_bin" ]] || return 1
+  "$id_bin" "$user" >/dev/null 2>&1 || return 1
   local group
-  group="$(id -gn "$user" 2>/dev/null)" || return 1
+  group="$("$id_bin" -gn "$user" 2>/dev/null)" || return 1
   [[ -n "$group" ]] || return 1
   print -r -- "$group"
 }
 
 deploy_service_is_privileged() {
   local user="$1"
-  [[ "$(id -u "$user" 2>/dev/null)" != '0' ]] || return 0
-  id -Gn "$user" 2>/dev/null | tr ' ' '\n' | grep -qx 'admin'
+  local id_bin='/usr/bin/id'
+  [[ -x "$id_bin" ]] || return 1
+  [[ "$("$id_bin" -u "$user" 2>/dev/null)" != '0' ]] || return 0
+  "$id_bin" -Gn "$user" 2>/dev/null | tr ' ' '\n' | grep -qx 'admin'
+}
+
+deploy_service_group_is_dedicated() {
+  local user="$1"
+  local group="$2"
+  local dscl_bin="${3:-/usr/bin/dscl}"
+  [[ -x "$dscl_bin" ]] || return 1
+  case "$group" in
+    staff|wheel|admin) return 1 ;;
+  esac
+  local gid primary membership member
+  gid="$("$dscl_bin" . -read "/Groups/$group" PrimaryGroupID 2>/dev/null | awk '{print $2}')" || return 1
+  [[ "$gid" =~ ^[0-9]+$ ]] || return 1
+  primary="$("$dscl_bin" . -list /Users PrimaryGroupID 2>/dev/null | awk -v gid="$gid" '$2 == gid {print $1}')" || return 1
+  [[ "$primary" == "$user" ]] || return 1
+  membership="$("$dscl_bin" . -read "/Groups/$group" GroupMembership 2>/dev/null || true)"
+  membership="$(print -r -- "$membership" | sed -n 's/^GroupMembership: *//p')"
+  for member in ${(z)membership}; do
+    [[ "$member" == "$user" ]] || return 1
+  done
 }
 
 deploy_snapshot_current() {
@@ -131,6 +155,13 @@ deploy_launchd_pid() {
     awk '/^[[:space:]]*pid = /{print $3; exit}' || true
 }
 
+deploy_validate_newsyslog_config() {
+  local config="$1"
+  local newsyslog_bin="${2:-/usr/sbin/newsyslog}"
+  [[ -x "$newsyslog_bin" ]] || return 1
+  "$newsyslog_bin" -N -f "$config"
+}
+
 deploy_wait_for_launchd_owner() {
   local label="$1"
   local expected_user="$2"
@@ -158,11 +189,13 @@ deploy_wait_for_launchd_owner() {
 deploy_run_health_checks() {
   local deploy_dir="$1"
   local env_file="$2"
-  local ops_bin="$3"
-  local server_bin="$4"
-  local disk_path="$5"
-  local minimum_free_gib="$6"
-  local health_url="$7"
+  local service_user="$3"
+  local ops_bin="$4"
+  local server_bin="$5"
+  local disk_path="$6"
+  local minimum_free_gib="$7"
+  local health_url="$8"
+  local expected_pid="$9"
   local -a health_command=(
     "$ops_bin" health
     --server-bin "$server_bin"
@@ -173,6 +206,11 @@ deploy_run_health_checks() {
   if [[ -n "$health_url" ]]; then
     health_command+=(--http-url "$health_url")
   fi
-  python3 "$deploy_dir/env_file.py" exec --file "$env_file" -- "${health_command[@]}" || return 1
-  python3 "$deploy_dir/env_file.py" check-listener --file "$env_file" --timeout 15 >/dev/null || return 1
+  /usr/bin/sudo -n -u "$service_user" -- /usr/bin/env -i \
+    PATH='/usr/bin:/bin:/usr/sbin:/sbin' \
+    HOME="${HOME:-/var/empty}" \
+    /usr/bin/python3 "$deploy_dir/env_file.py" exec \
+    --file "$env_file" -- "${health_command[@]}" || return 1
+  python3 "$deploy_dir/env_file.py" check-listener \
+    --file "$env_file" --timeout 15 --pid "$expected_pid" >/dev/null || return 1
 }

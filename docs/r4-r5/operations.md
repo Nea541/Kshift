@@ -78,9 +78,9 @@ server 测试使用用户 LaunchAgent，并为用户域使用 `ProcessType=Adapt
 `launchd` 保持服务运行。服务异常退出时，任务在 10 秒后重启。
 
 1. 查看 `/Library/Logs/Kshift/server.error.log`。
-2. 执行 `kshift-ops health --server-bin ...`。
+2. 以服务用户执行 `kshift-ops health --server-bin ...`；部署脚本中的 root 只负责 `launchctl`、PID owner 和 `lsof` 校验，不执行服务用户可写的二进制。
 3. 检查数据库连接和 schema digest。
-4. 检查磁盘剩余空间。
+4. 检查磁盘剩余空间，并确认监听端口由 `launchctl print system/<label>` 报告的 PID 所有。
 5. 修复原因后执行 `launchctl kickstart -k system/com.wyz541.kshift.server`。
 
 ## 日志轮转
