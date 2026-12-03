@@ -137,6 +137,7 @@ staged_env="$stage_root/kshift.env"
   || deploy_die 'cannot stage the environment file safely'
 /usr/bin/python3 "$tool_root/env_file.py" validate \
   --file "$staged_env" \
+  --require-parent-owner \
   --require KSHIFT_DATABASE_URL \
   --require KSHIFT_BACKUP_DATABASE_URL \
   --require KSHIFT_AUTH_FILE || deploy_die 'staged environment file failed strict validation'
@@ -155,6 +156,7 @@ newsyslog_installed='no'
 services_bootstrapped='no'
 cleanup() {
   local rc=$?
+  local preserve_recovery_materials='no'
   if [[ "$transaction_active" == 'yes' ]]; then
     local -a recovery_state=()
     [[ "$current_changed" == 'yes' ]] && recovery_state+=(current_changed)
@@ -185,9 +187,15 @@ cleanup() {
     done
     if ! /usr/bin/python3 "$tool_root/transaction.py" "${recovery_args[@]}"; then
       rc=70
+      preserve_recovery_materials='yes'
     fi
   fi
-  rm -rf "$stage_root" "$tool_root" >/dev/null 2>&1 || true
+  if [[ "$preserve_recovery_materials" == 'yes' ]]; then
+    printf 'partial-install recovery materials preserved: stage_root=%s tool_root=%s original_exit_status=%s\n' \
+      "$stage_root" "$tool_root" "$rc" >&2
+  else
+    rm -rf "$stage_root" "$tool_root" >/dev/null 2>&1 || true
+  fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -233,6 +241,7 @@ if [[ -n "$age_recipient_file" ]]; then
 fi
 /usr/bin/python3 "$tool_root/env_file.py" validate \
   --file "$home/etc/kshift.env" \
+  --require-parent-owner \
   --require KSHIFT_DATABASE_URL \
   --require KSHIFT_BACKUP_DATABASE_URL \
   --require KSHIFT_AUTH_FILE || deploy_die 'installed environment file failed strict validation'

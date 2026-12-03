@@ -195,7 +195,7 @@ deploy_run_health_checks() {
     PATH='/usr/bin:/bin:/usr/sbin:/sbin' \
     HOME="${HOME:-/var/empty}" \
     /usr/bin/python3 "$deploy_dir/env_file.py" exec \
-    --file "$env_file" -- "${health_command[@]}" || return 1
+    --file "$env_file" --require-parent-owner -- "${health_command[@]}" || return 1
   python3 "$deploy_dir/env_file.py" check-listener \
-    --file "$env_file" --timeout 15 --pid "$expected_pid" >/dev/null || return 1
+    --file "$env_file" --require-parent-owner --timeout 15 --pid "$expected_pid" >/dev/null || return 1
 }

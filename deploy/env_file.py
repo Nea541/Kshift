@@ -21,6 +21,8 @@ import sys
 import time
 from pathlib import Path
 
+from acl import AclError, has_acl_fd
+
 
 KEY_PATTERN = re.compile(r"^KSHIFT_[A-Z0-9_]+$")
 ALLOWED_NON_PREFIX_KEYS = {"PATH"}
@@ -39,30 +41,7 @@ class EnvironmentFileError(ValueError):
     pass
 
 
-def _reject_acl(path: Path) -> None:
-    """Reject macOS ACLs instead of trying to reason about their effective rights."""
-    if sys.platform != "darwin":
-        return
-    try:
-        result = subprocess.run(
-            ["/bin/ls", "-lde", os.fspath(path)],
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-    except OSError as error:
-        raise EnvironmentFileError(f"cannot inspect environment file ACL: {path}") from error
-    if result.returncode != 0:
-        raise EnvironmentFileError(f"cannot inspect environment file ACL: {path}")
-    lines = result.stdout.splitlines()
-    first_line = lines[0] if lines else ""
-    mode = first_line.split(maxsplit=1)[0] if first_line else ""
-    has_acl_entries = any(re.match(r"^\s*\d+:\s+", line) for line in lines[1:])
-    if "+" in mode or has_acl_entries:
-        raise EnvironmentFileError("environment file must not have an ACL")
-
-
-def _open_secure_file(path: Path) -> int:
+def _open_secure_file(path: Path, require_parent_owner: bool = False) -> int:
     absolute = os.path.abspath(os.fspath(path))
     parent = os.path.dirname(absolute)
     name = os.path.basename(absolute)
@@ -86,7 +65,12 @@ def _open_secure_file(path: Path) -> int:
                 raise EnvironmentFileError(
                     "environment file parent directory must not be group/other writable"
                 )
-            _reject_acl(Path(real_parent))
+            if require_parent_owner and parent_metadata.st_uid not in {0, os.geteuid()}:
+                raise EnvironmentFileError(
+                    "environment file parent directory must be owned by root or the service user"
+                )
+            if has_acl_fd(parent_fd):
+                raise EnvironmentFileError("environment file parent directory must not have an ACL")
             parent_path_metadata = os.lstat(real_parent)
             if (parent_path_metadata.st_dev, parent_path_metadata.st_ino) != (
                 parent_metadata.st_dev,
@@ -108,16 +92,17 @@ def _open_secure_file(path: Path) -> int:
         os.close(parent_fd)
 
 
-def _read_secure_file(path: Path) -> str:
-    fd = _open_secure_file(path)
+def _read_secure_file(path: Path, require_parent_owner: bool = False) -> str:
+    fd = _open_secure_file(path, require_parent_owner)
     try:
         metadata = os.fstat(fd)
         if not stat.S_ISREG(metadata.st_mode):
             raise EnvironmentFileError("environment file must be a regular file")
         if stat.S_IMODE(metadata.st_mode) not in {0o400, 0o600}:
             raise EnvironmentFileError("environment file mode must be 0400 or 0600")
+        if has_acl_fd(fd):
+            raise EnvironmentFileError("environment file must not have an ACL")
         real_path = Path(os.path.realpath(path))
-        _reject_acl(real_path)
         path_metadata = os.lstat(real_path)
         if (path_metadata.st_dev, path_metadata.st_ino) != (
             metadata.st_dev,
@@ -135,9 +120,9 @@ def _read_secure_file(path: Path) -> str:
             os.close(fd)
 
 
-def parse_environment_file(path: Path) -> dict[str, str]:
+def parse_environment_file(path: Path, require_parent_owner: bool = False) -> dict[str, str]:
     values: dict[str, str] = {}
-    for line_number, raw_line in enumerate(_read_secure_file(path).splitlines(), 1):
+    for line_number, raw_line in enumerate(_read_secure_file(path, require_parent_owner).splitlines(), 1):
         if not raw_line.strip() or raw_line.lstrip().startswith("#"):
             continue
         try:
@@ -171,26 +156,26 @@ def _required_keys(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--require", action="append", default=[], metavar="KEY")
 
 
-def _validate(path: Path, required: list[str]) -> None:
-    values = parse_environment_file(path)
+def _validate(path: Path, required: list[str], require_parent_owner: bool = False) -> None:
+    values = parse_environment_file(path, require_parent_owner)
     missing = [key for key in required if not values.get(key)]
     if missing:
         raise EnvironmentFileError("missing required values: " + ", ".join(missing))
 
 
-def _get(path: Path, name: str) -> str:
-    values = parse_environment_file(path)
+def _get(path: Path, name: str, require_parent_owner: bool = False) -> str:
+    values = parse_environment_file(path, require_parent_owner)
     if name not in values:
         raise EnvironmentFileError(f"variable is not set: {name}")
     return values[name]
 
 
-def _exec(path: Path, command: list[str]) -> None:
+def _exec(path: Path, command: list[str], require_parent_owner: bool = False) -> None:
     if command and command[0] == "--":
         command = command[1:]
     if not command:
         raise EnvironmentFileError("an executable is required after --")
-    values = parse_environment_file(path)
+    values = parse_environment_file(path, require_parent_owner)
     environment = {
         key: value for key, value in os.environ.items() if key in SAFE_INHERITED_ENV
     }
@@ -223,9 +208,12 @@ def _split_bind_address(value: str) -> tuple[str, int]:
 
 
 def _check_listener(
-    path: Path, timeout_seconds: float, pid: int | None = None
+    path: Path,
+    timeout_seconds: float,
+    pid: int | None = None,
+    require_parent_owner: bool = False,
 ) -> dict[str, object]:
-    values = parse_environment_file(path)
+    values = parse_environment_file(path, require_parent_owner)
     bind_address = values.get("KSHIFT_BIND_ADDR", "127.0.0.1:7443")
     host, port = _split_bind_address(bind_address)
     deadline = time.monotonic() + timeout_seconds
@@ -303,18 +291,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate_parser = subparsers.add_parser("validate")
     validate_parser.add_argument("--file", type=Path, required=True)
+    validate_parser.add_argument("--require-parent-owner", action="store_true")
     _required_keys(validate_parser)
 
     get_parser = subparsers.add_parser("get")
     get_parser.add_argument("--file", type=Path, required=True)
+    get_parser.add_argument("--require-parent-owner", action="store_true")
     get_parser.add_argument("--name", required=True)
 
     exec_parser = subparsers.add_parser("exec")
     exec_parser.add_argument("--file", type=Path, required=True)
+    exec_parser.add_argument("--require-parent-owner", action="store_true")
     exec_parser.add_argument("executable", nargs=argparse.REMAINDER)
 
     listener_parser = subparsers.add_parser("check-listener")
     listener_parser.add_argument("--file", type=Path, required=True)
+    listener_parser.add_argument("--require-parent-owner", action="store_true")
     listener_parser.add_argument("--timeout", type=float, default=10.0)
     listener_parser.add_argument("--pid", type=int)
 
@@ -329,15 +321,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "validate":
-            _validate(args.file, args.require)
+            _validate(args.file, args.require, args.require_parent_owner)
         elif args.command == "get":
-            print(_get(args.file, args.name))
+            print(_get(args.file, args.name, args.require_parent_owner))
         elif args.command == "exec":
-            _exec(args.file, args.executable)
+            _exec(args.file, args.executable, args.require_parent_owner)
         elif args.command == "check-listener":
             print(
                 json.dumps(
-                    _check_listener(args.file, args.timeout, args.pid), sort_keys=True
+                    _check_listener(args.file, args.timeout, args.pid, args.require_parent_owner), sort_keys=True
                 )
             )
         elif args.command == "stage":

@@ -169,6 +169,46 @@ class EnvironmentFileTests(unittest.TestCase):
             logs = sorted(root.glob("*.log"))
             self.assertEqual(len(logs), 10)
             self.assertTrue(all(path.stat().st_mode & 0o777 == 0o640 for path in logs))
+            if sys.platform == "darwin":
+                acl = subprocess.run(
+                    ["chmod", "+a", "everyone allow read", str(root / "server.log")],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                if acl.returncode == 0:
+                    cleaned = subprocess.run(
+                        [
+                            sys.executable,
+                            str(LOG_HELPER),
+                            "prepare",
+                            "--directory",
+                            str(root),
+                            "--owner",
+                            user,
+                            "--group",
+                            group,
+                        ],
+                        cwd=ROOT,
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(cleaned.returncode, 0, cleaned.stderr)
+                    metadata = subprocess.run(
+                        ["/bin/ls", "-lde", str(root / "server.log")],
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    self.assertEqual(metadata.returncode, 0, metadata.stderr)
+                    self.assertFalse(
+                        any(
+                            line.lstrip().split(maxsplit=1)[0].rstrip(':').isdigit()
+                            for line in metadata.stdout.splitlines()[1:]
+                            if line.strip()
+                        )
+                    )
             (root / "server.log").unlink()
             (root / "server.log").symlink_to(root / "missing-target")
             result = subprocess.run(
@@ -390,7 +430,7 @@ class RenderConfigTests(unittest.TestCase):
         uninstall = (ROOT / "deploy" / "uninstall.sh").read_text(encoding="utf-8")
         self.assertIn('deploy_validate_newsyslog_config "$render_root/newsyslog.conf" || deploy_die', install)
         self.assertNotIn('deploy_validate_newsyslog_config "$render_root/newsyslog.conf" || true', install)
-        self.assertIn('old_pid="$(restore_previous)" || deploy_die', rollback)
+        self.assertIn('old_pid="$(restore_previous)" || deploy_die_status 71', rollback)
         self.assertIn('launchctl bootout "system/$label" || deploy_die', uninstall)
         self.assertIn('/usr/bin/sudo -n -u "$service_user" -- /usr/bin/env -i', (ROOT / "deploy" / "lib.sh").read_text())
         self.assertIn('system LaunchDaemon installation requires macOS', install)
@@ -407,6 +447,8 @@ class RenderConfigTests(unittest.TestCase):
         self.assertIn('deploy_die_status 71', rollback)
         for entrypoint in (install, rollback, uninstall):
             self.assertIn("PATH='/usr/bin:/bin:/usr/sbin:/sbin'", entrypoint)
+        self.assertIn('--require-parent-owner', (ROOT / "deploy" / "lib.sh").read_text())
+        self.assertIn('--require-parent-owner', (ROOT / "release" / "platform" / "build-server.sh").read_text())
 
 
 class TransactionRecoveryTests(unittest.TestCase):

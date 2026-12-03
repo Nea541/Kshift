@@ -11,6 +11,8 @@ import stat
 import sys
 from pathlib import Path
 
+from acl import AclError, clear_acl_fd, has_acl_fd
+
 
 LOG_NAMES = (
     "server.log",
@@ -73,8 +75,14 @@ def prepare_logs(
                 file_metadata = os.fstat(descriptor)
                 if not stat.S_ISREG(file_metadata.st_mode):
                     raise LogPreparationError(f"log path is not a regular file: {name}")
+                try:
+                    clear_acl_fd(descriptor)
+                except AclError as error:
+                    raise LogPreparationError(f"cannot remove ACL from log file: {name}") from error
                 os.fchmod(descriptor, 0o640)
                 os.fchown(descriptor, owner.pw_uid, group.gr_gid)
+                if has_acl_fd(descriptor):
+                    raise LogPreparationError(f"log file still has an ACL: {name}")
                 os.fsync(descriptor)
             finally:
                 os.close(descriptor)
