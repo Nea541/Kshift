@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
-use contract::{capability_catalog, mcp_resource_bindings};
+use contract::{capability_catalog, mcp_resource_bindings, v1};
 use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
 };
@@ -30,6 +30,31 @@ impl McpBackend for FakeBackend {
         } else {
             Err(McpError::PermissionDenied)
         }
+    }
+
+    async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError> {
+        unreachable!("workflow fixture is tested over TLS")
+    }
+
+    async fn get_workflow(
+        &self,
+        _: v1::GetWorkflowRequest,
+    ) -> Result<v1::GetWorkflowResponse, McpError> {
+        unreachable!("workflow fixture is tested over TLS")
+    }
+
+    async fn explain_workflow_gates(
+        &self,
+        _: v1::ExplainWorkflowGatesRequest,
+    ) -> Result<v1::ExplainWorkflowGatesResponse, McpError> {
+        unreachable!("workflow fixture is tested over TLS")
+    }
+
+    async fn preview_workflow_transition(
+        &self,
+        _: v1::PreviewWorkflowTransitionRequest,
+    ) -> Result<v1::PreviewWorkflowTransitionResponse, McpError> {
+        unreachable!("workflow fixture is tested over TLS")
     }
 }
 
@@ -138,6 +163,16 @@ async fn initialize_and_tools_list_are_read_only() {
     assert_eq!(actual_tools, expected_tools);
     assert!(tools.iter().any(|tool| tool["name"] == "get_mind_map"));
     assert!(!tools.iter().any(|tool| tool["name"] == "create_task"));
+
+    for (capability, name) in capability_catalog()
+        .mcp_tools()
+        .filter(|(capability, _)| capability.id.starts_with("workflow."))
+    {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        assert_eq!(&tool["inputSchema"], capability.input_schema_for("mcp"));
+        assert_eq!(&tool["outputSchema"], capability.output_schema_for("mcp"));
+        assert_eq!(tool["annotations"]["readOnlyHint"], true);
+    }
 
     let resources = call(&server, 11, "resources/list", json!({})).await;
     let actual_resources = resources["result"]["resources"]

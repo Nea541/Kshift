@@ -1,8 +1,9 @@
 //! Backend boundary used by the MCP protocol adapter.
 
-use std::{env, fs, time::Duration};
+use std::{env, fs, future::Future, time::Duration};
 
 use async_trait::async_trait;
+use contract::v1;
 use domain::ProjectSnapshot;
 use kshift_client::{
     AuthToken, ClientConfig, ClientError, KshiftClient, ProjectSummary, DEFAULT_DEADLINE,
@@ -33,6 +34,12 @@ pub enum McpError {
     /// The shared client is temporarily unavailable.
     #[error("{0}")]
     Unavailable(String),
+    /// A workflow prerequisite was not satisfied at the RPC boundary.
+    #[error("{0}")]
+    FailedPrecondition(String),
+    /// The workflow RPC reached its deadline.
+    #[error("request deadline exceeded")]
+    DeadlineExceeded,
     /// The request was cancelled.
     #[error("request cancelled")]
     Cancelled,
@@ -51,6 +58,8 @@ impl McpError {
             Self::NotFound(_) => "not_found",
             Self::ReadOnly(_) => "read_only",
             Self::Unavailable(_) => "unavailable",
+            Self::FailedPrecondition(_) => "failed_precondition",
+            Self::DeadlineExceeded => "deadline_exceeded",
             Self::Cancelled => "cancelled",
             Self::Internal => "internal",
         }
@@ -58,7 +67,7 @@ impl McpError {
 
     /// Whether a read-only client may retry the request.
     pub fn retryable(&self) -> bool {
-        matches!(self, Self::Unavailable(_))
+        matches!(self, Self::Unavailable(_) | Self::DeadlineExceeded)
     }
 }
 
@@ -102,6 +111,27 @@ pub trait McpBackend: Send + Sync {
 
     /// Read one authorized project snapshot.
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError>;
+
+    /// Read the published WorkflowService template and pin.
+    async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError>;
+
+    /// Read the workflow prefix and optionally look up one writeback event.
+    async fn get_workflow(
+        &self,
+        request: v1::GetWorkflowRequest,
+    ) -> Result<v1::GetWorkflowResponse, McpError>;
+
+    /// Read the server's current workflow gate explanations.
+    async fn explain_workflow_gates(
+        &self,
+        request: v1::ExplainWorkflowGatesRequest,
+    ) -> Result<v1::ExplainWorkflowGatesResponse, McpError>;
+
+    /// Preview a versioned workflow action without writing.
+    async fn preview_workflow_transition(
+        &self,
+        request: v1::PreviewWorkflowTransitionRequest,
+    ) -> Result<v1::PreviewWorkflowTransitionResponse, McpError>;
 }
 
 /// Shared-client backend for the real stdio MCP process.
@@ -139,6 +169,21 @@ impl KshiftBackend {
         })
     }
 
+    async fn workflow_read<T>(
+        &self,
+        request: impl Future<Output = Result<T, ClientError>>,
+    ) -> Result<T, McpError> {
+        tokio::select! {
+            biased;
+            _ = self.cancellation.cancelled() => Err(McpError::Cancelled),
+            result = request => result.map_err(|error| match error {
+                ClientError::FailedPrecondition(message) => McpError::FailedPrecondition(message),
+                ClientError::DeadlineExceeded => McpError::DeadlineExceeded,
+                error => McpError::from(error),
+            }),
+        }
+    }
+
     /// Cancel any in-flight backend request.
     pub fn cancel(&self) {
         self.cancellation.cancel();
@@ -159,5 +204,37 @@ impl McpBackend for KshiftBackend {
             .get_snapshot(project_id, None, &self.cancellation)
             .await
             .map_err(McpError::from)
+    }
+
+    async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError> {
+        self.workflow_read(
+            self.client
+                .get_workflow_template(v1::GetWorkflowTemplateRequest {}, None),
+        )
+        .await
+    }
+
+    async fn get_workflow(
+        &self,
+        request: v1::GetWorkflowRequest,
+    ) -> Result<v1::GetWorkflowResponse, McpError> {
+        self.workflow_read(self.client.get_workflow(request, None))
+            .await
+    }
+
+    async fn explain_workflow_gates(
+        &self,
+        request: v1::ExplainWorkflowGatesRequest,
+    ) -> Result<v1::ExplainWorkflowGatesResponse, McpError> {
+        self.workflow_read(self.client.explain_workflow_gates(request, None))
+            .await
+    }
+
+    async fn preview_workflow_transition(
+        &self,
+        request: v1::PreviewWorkflowTransitionRequest,
+    ) -> Result<v1::PreviewWorkflowTransitionResponse, McpError> {
+        self.workflow_read(self.client.preview_workflow_transition(request, None))
+            .await
     }
 }

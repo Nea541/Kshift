@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -7951,7 +7951,7 @@
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
-        "mcp": "planned",
+        "mcp": "active",
         "ui": "planned"
       },
       "bindings": {
@@ -7968,7 +7968,7 @@
         "ffi_symbol": {
           "symbol": "kshift_client_explain_workflow_gates"
         },
-        "mcp_tool": null,
+        "mcp_tool": "explain_workflow_gates",
         "cli_dispatch": null
       }
     },
@@ -8189,7 +8189,7 @@
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
-        "mcp": "planned",
+        "mcp": "active",
         "ui": "planned"
       },
       "bindings": {
@@ -8206,8 +8206,48 @@
         "ffi_symbol": {
           "symbol": "kshift_client_get_workflow"
         },
-        "mcp_tool": null,
+        "mcp_tool": "get_workflow",
         "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "state",
+              "locked_stages",
+              "current_node"
+            ],
+            "properties": {
+              "state": {
+                "type": "object"
+              },
+              "locked_stages": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "inherited_platforms": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "writeback_delivery": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "current_node": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     },
     {
@@ -8265,7 +8305,7 @@
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
-        "mcp": "planned",
+        "mcp": "active",
         "ui": "planned"
       },
       "bindings": {
@@ -8282,7 +8322,7 @@
         "ffi_symbol": {
           "symbol": "kshift_client_get_workflow_template"
         },
-        "mcp_tool": null,
+        "mcp_tool": "get_workflow_template",
         "cli_dispatch": null
       }
     },
@@ -8704,7 +8744,7 @@
         "client": "active",
         "ffi": "active",
         "cli": "not_applicable",
-        "mcp": "planned",
+        "mcp": "active",
         "ui": "planned"
       },
       "bindings": {
@@ -8721,8 +8761,105 @@
         "ffi_symbol": {
           "symbol": "kshift_client_preview_workflow_transition"
         },
-        "mcp_tool": null,
+        "mcp_tool": "preview_workflow_transition",
         "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "decision",
+              "command_id",
+              "confirmation"
+            ],
+            "properties": {
+              "decision": {
+                "type": "object",
+                "required": [
+                  "current_revision",
+                  "allowed",
+                  "reasons"
+                ],
+                "properties": {
+                  "current_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "edge": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "destination": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "unlock_successor": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "rollback": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "gates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "confirmation": {
+                "type": "object",
+                "required": [
+                  "required",
+                  "channel",
+                  "human_approval_guard"
+                ],
+                "properties": {
+                  "required": {
+                    "const": true
+                  },
+                  "channel": {
+                    "const": "authorized_gui"
+                  },
+                  "human_approval_guard": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     }
   ]

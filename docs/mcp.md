@@ -3,7 +3,7 @@ slug: /mcp
 title: Kshift MCP Server
 type: reference
 status: active
-updated: "2026-12-02"
+updated: "2026-12-05"
 keywords:
   - MCP
   - Agent
@@ -35,7 +35,7 @@ cargo run -p kshift-mcp
 
 ## 工具
 
-工具元数据来自 [`capabilities/catalog.v1.json`](../capabilities/catalog.v1.json)。MCP resources 使用 `kshift-contract` 的显式 `McpResourceBinding` 元数据，不依赖只检查 tools 的路径。首版只读工具：
+工具元数据来自 [`capabilities/catalog.v1.json`](../capabilities/catalog.v1.json)。MCP resources 使用 `kshift-contract` 的显式 `McpResourceBinding` 元数据，不依赖只检查 tools 的路径。项目只读工具：
 
 - `list_projects`
 - `get_project_overview`
@@ -44,6 +44,29 @@ cargo run -p kshift-mcp
 - `get_mind_map`
 
 `get_mind_map` 使用任务父子关系和依赖关系生成只读导图投影。写入工具不注册；调用 `create_task`、`update_task` 等名称会返回 `read_only` 错误。CLI 与 MCP 的只读语义由 [`scripts/test-cli-contract.sh`](../scripts/test-cli-contract.sh) 对照验收。
+
+### 工作流工具（#294）
+
+以下工具只通过 `kshift-client` → `WorkflowService` 读取，不直接调用 GitHub，不读取数据库。JSON 字段和数字枚举见 [Workflow Contract v1](contracts/workflow-v1.md) 与 [`workflow.proto`](../proto/kshift/v1/workflow.proto)。工具输出在 `structuredContent` 中。
+
+| Tool | `arguments` | 返回 |
+| --- | --- | --- |
+| `get_workflow_template` | `{}` | 已发布的 `template` 和内容摘要 `pin`，含各阶段声明的动作、门禁和副作用。 |
+| `get_workflow` | `selector`；可选 `writeback_event_id` | `state`（含当前 revision、有效尝试、已锁定 Baseline 历史）、`current_node`（最后一个有效尝试）、`locked_stages`、`inherited_platforms` 和可选的 `writeback_delivery`。 |
+| `explain_workflow_gates` | `selector` | 当前 `revision`，以及服务端计算的 `gates` 和有效 `requirements`。证据引用、分支结果、`stale`/`unknown` 不会被改写为通过。 |
+| `preview_workflow_transition` | `selector` 和 `transition` | 服务端 `decision`、输入 `command_id`、`confirmation`。`decision` 包含允许/拒绝原因、可解析的边和目标、门禁证据、下游解锁或失效及回退的 Baseline 影响。 |
+
+`selector` 需要非空的 `project_id` 和 `workflow_id` UUID。以下预览尝试把当前 `Merge`（stage `6`）回退到 `RequirementsReview`（stage `2`）。实际调用时从 `get_workflow` 取得最新 revision 与 `{stage, attempt}`；不要猜测或手动递增它们。
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"preview_workflow_transition","arguments":{"selector":{"project_id":"11111111-1111-4111-8111-111111111111","workflow_id":"22222222-2222-4222-8222-222222222222"},"transition":{"client_id":"55555555-5555-4555-8555-555555555555","command_id":"66666666-6666-4666-8666-666666666666","expected_revision":17,"source":{"stage":6,"attempt":12},"action":7,"rollback_target":2,"reason":"Revisit the locked acceptance criteria"}}}}
+```
+
+- **可用动作**：模板列出声明的候选动作。对当前节点和 revision 逐项预览，`decision.allowed` 才是当前身份的服务端判定。客户端不计算门禁，不填入 actor、DRI、确认或目标状态。预览不会预留 command id；重复预览会重新读取，不能当成已经执行或回放了命令。
+- **拒绝**：服务端工作流拒绝返回 `isError: false`、`decision.allowed: false` 和原因，例如 `role_denied`、`gates_not_passed` 或 `illegal_transition`。`revision_conflict` 同时返回 `current_revision`；应重新读取并预览，不盲目改 revision 重试。项目授权失败等 RPC 错误返回 `isError: true` 和 `error.code`，例如 `permission_denied`、`not_found` 或 `failed_precondition`。
+- **确认**：即使 `decision.allowed: true`，`confirmation.required: true` 和 `channel: "authorized_gui"` 也明确表示 MCP 无权提交。`human_approval_guard` 只显示服务端边是否声明了人工审批门禁（无边时为 `null`），不是确认凭据。
+- **写回**：有外部执行返回的事件 UUID 时可查询 `writeback_event_id`。`operation_state: 4` 表示 `Unknown`；不是失败或成功，也不会触发再次发送或自动对账。`operation_state: 0` 表示未指定，不假定已入队；检查 `operation_id` 和 `handoff_error`。未请求事件时 `writeback_delivery` 为 `null`；请求不存在的事件时返回 `not_found`。
+- **执行与绑定不开放**：[KS-ARCH](specs/architecture.md) 的 `ARC-016`、`CAPC-007` 禁止 MCP 提交或创建待提交提案。没有 `execute_workflow_transition`、`create_workflow` 或 `record_workflow_evidence` 工具；直接猜测这些名字也只返回 `read_only`，不会发出 RPC。已授权的非 MCP 调用者仍使用原有 WorkflowService 提交及同身份、同命令重放；MCP 不接收自报确认或冒用人类凭据。
 
 ## 资源
 
