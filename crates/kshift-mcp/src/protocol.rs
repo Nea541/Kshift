@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use uuid::Uuid;
 
-use crate::{McpBackend, McpError};
+use crate::{workflow, McpBackend, McpError};
 
 const PROTOCOL_VERSION: &str = "2025-06-18";
 const MAX_LIST_PROJECTS: usize = 100;
@@ -185,6 +185,18 @@ where
             .cloned()
             .unwrap_or_else(|| json!({}));
         match name {
+            "get_workflow_template" => Ok(workflow_result(
+                workflow::get_template(&self.backend, arguments).await,
+            )),
+            "get_workflow" => Ok(workflow_result(
+                workflow::get_instance(&self.backend, arguments).await,
+            )),
+            "explain_workflow_gates" => Ok(workflow_result(
+                workflow::explain_gates(&self.backend, arguments).await,
+            )),
+            "preview_workflow_transition" => Ok(workflow_result(
+                workflow::preview_transition(&self.backend, arguments).await,
+            )),
             "list_projects" => self.tool_list_projects().await,
             "get_project_overview" => self.tool_project_overview(&arguments).await,
             "search_tasks" => self.tool_search_tasks(&arguments).await,
@@ -194,9 +206,7 @@ where
             | "delete_task" | "batch_update_tasks" | "set_task_status" => Ok(tool_error(
                 McpError::ReadOnly(format!("tool `{name}` is not available in read-only mode")),
             )),
-            _ => Ok(tool_error(McpError::InvalidArgument(format!(
-                "unknown tool: {name}"
-            )))),
+            _ => Ok(tool_error(unregistered_tool(name))),
         }
     }
 
@@ -331,15 +341,37 @@ where
     }
 }
 
+fn unregistered_tool(name: &str) -> McpError {
+    if matches!(
+        name,
+        "execute_workflow_transition" | "create_workflow" | "record_workflow_evidence"
+    ) {
+        return McpError::ReadOnly("workflow writes are not available over MCP".to_owned());
+    }
+    McpError::InvalidArgument(format!("unknown tool: {name}"))
+}
+
+fn workflow_result(result: Result<Value, McpError>) -> Value {
+    match result {
+        Ok(value) => tool_ok(value),
+        Err(error) => tool_error(error),
+    }
+}
+
 fn tool_definitions() -> Vec<Value> {
     capability_catalog()
         .mcp_tools()
         .map(|(capability, tool_name)| {
-            json!({
+            let mut tool = json!({
                 "name": tool_name,
                 "description": capability.summary,
                 "inputSchema": capability.input_schema_for("mcp")
-            })
+            });
+            if capability.id.starts_with("workflow.") {
+                tool["outputSchema"] = capability.output_schema_for("mcp").clone();
+                tool["annotations"] = json!({"readOnlyHint": true});
+            }
+            tool
         })
         .collect()
 }
@@ -422,6 +454,8 @@ fn mcp_error_to_rpc(error: McpError) -> JsonRpcError {
         McpError::NotFound(message) => JsonRpcError::invalid_params(message),
         McpError::ReadOnly(message) => JsonRpcError::invalid_params(message),
         McpError::Unavailable(message) => JsonRpcError::internal(message),
+        McpError::FailedPrecondition(message) => JsonRpcError::invalid_params(message),
+        McpError::DeadlineExceeded => JsonRpcError::internal("request deadline exceeded"),
         McpError::Cancelled => JsonRpcError::internal("request cancelled"),
         McpError::Internal => JsonRpcError::internal("internal MCP adapter error"),
     }

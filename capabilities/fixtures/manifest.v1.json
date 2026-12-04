@@ -66,6 +66,18 @@
       "surface": "canonical",
       "direction": "output",
       "file": "task.update.canonical.output.json"
+    },
+    {
+      "capability": "workflow.instance.get",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "workflow.instance.get.mcp.output.json"
+    },
+    {
+      "capability": "workflow.transition.preview",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "workflow.transition.preview.mcp.output.json"
     }
   ]
 }

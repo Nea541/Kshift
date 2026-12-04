@@ -1,0 +1,61 @@
+{
+  "decision": {
+    "current_revision": 17,
+    "allowed": true,
+    "reasons": [],
+    "edge": {
+      "from": 3,
+      "action": 7,
+      "to": 1,
+      "guards": [
+        7
+      ],
+      "allowed_roles": [
+        1
+      ],
+      "side_effects": [
+        1,
+        5
+      ]
+    },
+    "destination": {
+      "stage": 2,
+      "attempt": 19
+    },
+    "unlock_successor": null,
+    "rollback": {
+      "target_previous_attempt": {
+        "stage": 2,
+        "attempt": 4
+      },
+      "invalidated_downstream": [
+        {
+          "stage": 3,
+          "attempt": 6
+        },
+        {
+          "stage": 4,
+          "attempt": 8
+        },
+        {
+          "stage": 5,
+          "attempt": 10
+        },
+        {
+          "stage": 6,
+          "attempt": 12
+        }
+      ],
+      "unfreeze_baseline": true,
+      "previous_locked_baseline_version": 3,
+      "unlock_intake_metadata": false
+    },
+    "gates": []
+  },
+  "command_id": "66666666-6666-4666-8666-666666666666",
+  "confirmation": {
+    "required": true,
+    "channel": "authorized_gui",
+    "human_approval_guard": false
+  }
+}

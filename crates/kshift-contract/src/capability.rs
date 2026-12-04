@@ -264,7 +264,10 @@ mod tests {
     fn mcp_tools_are_read_only() {
         let tools = capability_catalog()
             .mcp_tools()
-            .map(|(_, tool)| tool)
+            .map(|(capability, tool)| {
+                assert_eq!(capability.effect, CapabilityEffect::Read);
+                tool
+            })
             .collect::<Vec<_>>();
         assert_eq!(
             tools,
@@ -273,11 +276,23 @@ mod tests {
                 "list_projects",
                 "get_project_overview",
                 "get_task",
-                "search_tasks"
+                "search_tasks",
+                "explain_workflow_gates",
+                "get_workflow",
+                "get_workflow_template",
+                "preview_workflow_transition",
             ]
         );
-        let update = capability_catalog().capability("task.update").unwrap();
-        assert_eq!(update.exposure.mcp, ExposureState::Forbidden);
+        for id in [
+            "task.update",
+            "workflow.transition.execute",
+            "workflow.instance.create",
+            "workflow.evidence.record",
+        ] {
+            let write = capability_catalog().capability(id).unwrap();
+            assert_eq!(write.exposure.mcp, ExposureState::Forbidden);
+            assert!(write.bindings.mcp_tool.is_none());
+        }
     }
 
     #[test]

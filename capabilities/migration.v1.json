@@ -750,14 +750,15 @@
     {
       "capability": "workflow.gates.explain",
       "state": "active",
-      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
         "client:explain_workflow_gates",
         "core:explain",
         "ffi:kshift_client_explain_workflow_gates",
-        "grpc:ExplainWorkflowGates"
+        "grpc:ExplainWorkflowGates",
+        "mcp:explain_workflow_gates"
       ]
     },
     {
@@ -776,27 +777,29 @@
     {
       "capability": "workflow.instance.get",
       "state": "active",
-      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
         "client:get_workflow",
         "core:read",
         "ffi:kshift_client_get_workflow",
-        "grpc:GetWorkflow"
+        "grpc:GetWorkflow",
+        "mcp:get_workflow"
       ]
     },
     {
       "capability": "workflow.template.get",
       "state": "active",
-      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
         "client:get_workflow_template",
         "core:get_workflow_template",
         "ffi:kshift_client_get_workflow_template",
-        "grpc:GetWorkflowTemplate"
+        "grpc:GetWorkflowTemplate",
+        "mcp:get_workflow_template"
       ]
     },
     {
@@ -815,14 +818,15 @@
     {
       "capability": "workflow.transition.preview",
       "state": "active",
-      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
         "client:preview_workflow_transition",
         "core:transition",
         "ffi:kshift_client_preview_workflow_transition",
-        "grpc:PreviewWorkflowTransition"
+        "grpc:PreviewWorkflowTransition",
+        "mcp:preview_workflow_transition"
       ]
     }
   ]

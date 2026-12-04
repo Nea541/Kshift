@@ -4,7 +4,7 @@ title: Kshift Workflow Contract v1
 type: reference
 status: active
 version: "1"
-updated: "2026-12-04"
+updated: "2026-12-05"
 keywords:
   - Workflow
   - protobuf
@@ -43,7 +43,7 @@ description: 定义统一交付状态机的版本化数据形状和兼容边界�
 
 ## 4. Runtime service (#291)
 
-`kshift.v1.WorkflowService` is additive. It does not change the published seed or its digest, existing task/GitHub RPCs, or snapshot schema version. Its stable operations are `workflow.template.get`, `workflow.instance.create`, `workflow.instance.get`, `workflow.evidence.record`, `workflow.gates.explain`, `workflow.transition.preview`, and `workflow.transition.execute`. This slice exposes typed Rust client and C ABI bindings; The catalog registers these bindings but does not enable new UI, CLI or MCP adapters.
+`kshift.v1.WorkflowService` is additive. It does not change the published seed or its digest, existing task/GitHub RPCs, or snapshot schema version. Its stable operations are `workflow.template.get`, `workflow.instance.create`, `workflow.instance.get`, `workflow.evidence.record`, `workflow.gates.explain`, `workflow.transition.preview`, and `workflow.transition.execute`. The catalog registers typed Rust client and C ABI bindings. It does not enable new UI or CLI adapters; the MCP read surface is described in §5.
 
 - Instance operations use a project/workflow UUID selector. Creating an instance requires a project administrator who is also the configured human Workflow Owner and a **visible, projected Discussion** in the same enabled binding. No legacy task or provider record becomes a workflow automatically. `GetWorkflow` returns the active prefix, absent stages as `locked_stages`, and the inherited metadata revision/platform set.
 - The deployment administrator provisions `kshift.workflow_principal` from active editor/admin project members: one principal per workflow role per project. Human roles must use separately held human credentials (not tokens shared with an agent); System uses a separate service identity. Bearer authentication does not independently verify that a person is at the keyboard. Revocation, deactivation and membership changes are rechecked, and missing grants fail closed. DRI assignments are snapshotted when an attempt materializes; changing the configured DRI mid-attempt requires a new attempt. Project membership alone grants no transition authority. There is no client-supplied actor, role, DRI or verdict.
@@ -52,3 +52,9 @@ description: 定义统一交付状态机的版本化数据形状和兼容边界�
 - Preview is read-only, not an authorization grant. Execute re-evaluates inside the workflow row transaction. Allowed replies contain the new snapshot, event and Discussion intent. A guard denial is a successful transport response with `decision.allowed = false`, stable `reasons` (for example `illegal_transition`, `revision_conflict`, `role_denied`, `gates_not_passed`), and no mutation. Invalid envelopes, project authorization failures and command collisions are RPC errors. Exact replay by the same still-authorized actor returns the original success, even after later revisions. Revision is workflow-scoped; task/project revision and watch streams are unchanged. An append-only event, receipt, updated workflow and writeback intent commit together.
 - One durable intent per successful transition is automatically handed off when GitHub writes are enabled. The worker freezes the `DiscussionWritebackPlan` request once a suitable observation exists and uses the existing GitHub write permission, command identity, operation marker and mutation queue. Replaying the handoff cannot create another operation. `GetWorkflow(writeback_event_id=...)` reports handoff and operation state. A writeback failure does not roll back the workflow. A frozen source-version conflict is surfaced rather than silently rebased. `Unknown` (including an expired in-flight send) cannot be retried as a new POST; an authorized operator uses the existing GitHub operation `reconcile` path, which checks the marker even if the target version has advanced. Unresolved results stay unknown; no compensation or force-resend is provided.
 - C ABI inputs and outputs are bounded UTF-8 JSON projections of the protobuf messages: snake_case keys, numeric enum values, byte arrays, and `{seconds,nanos}` timestamps. Send `{}` to read the template and free the returned buffer via `kshift_buffer_free`. Existing FFI calls are unchanged.
+
+## 5. MCP read surface (#294)
+
+The MCP adapter calls `GetWorkflowTemplate`, `GetWorkflow`, `ExplainWorkflowGates`, and `PreviewWorkflowTransition` through the shared typed client. It preserves WorkflowService’s snake_case JSON projection (numeric enums) and adds `current_node` to instance reads (the final attempt of the active prefix) and `command_id` plus `confirmation` to previews. `confirmation.required` and `confirmation.channel` describe the [KS-ARCH submission boundary](../specs/architecture.md), not an extra WorkflowService guard. `confirmation.human_approval_guard` reports whether the returned edge declares `WORKFLOW_GUARD_HUMAN_APPROVAL`; it is `null` if no edge was returned.
+
+`decision.allowed` and `decision.reasons` come only from WorkflowService. Preview does not reserve a command, authorize a later execution, or produce a Discussion writeback. An authorized GUI may submit a separately confirmed command; the service still rechecks it. MCP does not expose execute/replay, create/bind, evidence attestation, or a GitHub mutation/reconciliation tool. See the [MCP tool reference](../mcp.md).
