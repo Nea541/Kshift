@@ -112,6 +112,7 @@ pub(crate) async fn get_instance(
         .get_workflow(v1::GetWorkflowRequest {
             selector: Some(input.selector.into()),
             writeback_event_id: writeback_event_id.clone(),
+            include_recent_history: false,
         })
         .await?;
     if response.writeback_delivery.as_ref().map(|d| &d.event_id) != writeback_event_id.as_ref() {
