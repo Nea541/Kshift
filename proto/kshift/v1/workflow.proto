@@ -1,0 +1,367 @@
+syntax = "proto3";
+
+package kshift.v1;
+
+import "google/protobuf/timestamp.proto";
+import "kshift/v1/github.proto";
+
+option go_package = "github.com/wyz541/Kshift/gen/go/kshift/v1;kshiftv1";
+
+// The Discussion delivery model is additive; it does not extend TaskStatus.
+enum WorkflowStage {
+  WORKFLOW_STAGE_UNSPECIFIED = 0;
+  WORKFLOW_STAGE_REQUIREMENTS_INTAKE = 1;
+  WORKFLOW_STAGE_REQUIREMENTS_REVIEW = 2;
+  WORKFLOW_STAGE_DEVELOPMENT_PLAN = 3;
+  WORKFLOW_STAGE_ISSUE_WORK = 4;
+  WORKFLOW_STAGE_PR_ACCEPTANCE = 5;
+  WORKFLOW_STAGE_MERGE = 6;
+  WORKFLOW_STAGE_BUILD = 7;
+  WORKFLOW_STAGE_BUILD_ACCEPTANCE = 8;
+  WORKFLOW_STAGE_DELIVERY = 9;
+  WORKFLOW_STAGE_CONSISTENCY_REVIEW = 10;
+  WORKFLOW_STAGE_ARCHIVE = 11;
+}
+
+enum WorkflowNodeStatus {
+  WORKFLOW_NODE_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_NODE_STATUS_NOT_STARTED = 1;
+  WORKFLOW_NODE_STATUS_IN_PROGRESS = 2;
+  WORKFLOW_NODE_STATUS_PENDING_VERIFICATION = 3;
+  WORKFLOW_NODE_STATUS_COMPLETED = 4;
+  WORKFLOW_NODE_STATUS_REJECTED = 5;
+  WORKFLOW_NODE_STATUS_CANCELLED = 6;
+}
+
+enum WorkflowMatrixStatus {
+  WORKFLOW_MATRIX_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_MATRIX_STATUS_NOT_STARTED = 1;
+  WORKFLOW_MATRIX_STATUS_DRAFTING = 2;
+  WORKFLOW_MATRIX_STATUS_PENDING_CONFIRMATION = 3;
+  WORKFLOW_MATRIX_STATUS_LOCKED = 4;
+}
+
+enum WorkflowRole {
+  WORKFLOW_ROLE_UNSPECIFIED = 0;
+  WORKFLOW_ROLE_OWNER = 1;
+  WORKFLOW_ROLE_PRODUCT = 2;
+  WORKFLOW_ROLE_DESIGN = 3;
+  WORKFLOW_ROLE_ENGINEERING = 4;
+  WORKFLOW_ROLE_QA = 5;
+  WORKFLOW_ROLE_RELEASE = 6;
+  WORKFLOW_ROLE_SYSTEM = 7;
+}
+
+enum WorkflowAction {
+  WORKFLOW_ACTION_UNSPECIFIED = 0;
+  WORKFLOW_ACTION_START = 1;
+  WORKFLOW_ACTION_SUBMIT = 2;
+  WORKFLOW_ACTION_COMPLETE = 3;
+  WORKFLOW_ACTION_REJECT = 4;
+  WORKFLOW_ACTION_CANCEL = 5;
+  WORKFLOW_ACTION_RESTART = 6;
+  WORKFLOW_ACTION_ROLLBACK = 7;
+}
+
+enum WorkflowGuard {
+  WORKFLOW_GUARD_UNSPECIFIED = 0;
+  WORKFLOW_GUARD_PREDECESSOR_COMPLETED = 1;
+  WORKFLOW_GUARD_EFFECTIVE_GATES_PASSED = 2;
+  WORKFLOW_GUARD_HUMAN_APPROVAL = 3;
+  WORKFLOW_GUARD_INTAKE_METADATA_LOCKED = 4;
+  WORKFLOW_GUARD_BASELINE_LOCKED = 5;
+  WORKFLOW_GUARD_ROLLBACK_TARGET_REACHED = 6;
+  WORKFLOW_GUARD_REASON_RECORDED = 7;
+  WORKFLOW_GUARD_REVIEW_BASELINE_NOT_LOCKED = 8;
+}
+
+enum WorkflowSideEffect {
+  WORKFLOW_SIDE_EFFECT_UNSPECIFIED = 0;
+  WORKFLOW_SIDE_EFFECT_DISCUSSION_WRITEBACK = 1;
+  WORKFLOW_SIDE_EFFECT_UNLOCK_SUCCESSOR = 2;
+  WORKFLOW_SIDE_EFFECT_OPEN_NEW_ATTEMPT = 3;
+  WORKFLOW_SIDE_EFFECT_INVALIDATE_DOWNSTREAM = 4;
+  WORKFLOW_SIDE_EFFECT_UNFREEZE_BASELINE_IF_APPLICABLE = 5;
+}
+
+enum WorkflowTier {
+  WORKFLOW_TIER_UNSPECIFIED = 0;
+  WORKFLOW_TIER_L1 = 1;
+  WORKFLOW_TIER_L2 = 2;
+  WORKFLOW_TIER_L3 = 3;
+}
+
+enum WorkflowGateMode {
+  WORKFLOW_GATE_MODE_UNSPECIFIED = 0;
+  WORKFLOW_GATE_MODE_FULL = 1;
+  WORKFLOW_GATE_MODE_CONDENSED = 2;
+  WORKFLOW_GATE_MODE_SUBSTITUTE = 3;
+  WORKFLOW_GATE_MODE_OMITTED = 4;
+}
+
+enum WorkflowEvidenceKind {
+  WORKFLOW_EVIDENCE_KIND_UNSPECIFIED = 0;
+  WORKFLOW_EVIDENCE_KIND_ARTIFACT = 1;
+  WORKFLOW_EVIDENCE_KIND_HUMAN_APPROVAL = 2;
+  WORKFLOW_EVIDENCE_KIND_PROVIDER_FACT = 3;
+}
+
+enum WorkflowGateVerdict {
+  WORKFLOW_GATE_VERDICT_UNSPECIFIED = 0;
+  WORKFLOW_GATE_VERDICT_PASSED = 1;
+  WORKFLOW_GATE_VERDICT_FAILED = 2;
+  WORKFLOW_GATE_VERDICT_UNKNOWN = 3;
+  WORKFLOW_GATE_VERDICT_STALE = 4;
+}
+
+message WorkflowTemplatePin {
+  string key = 1;
+  uint32 version = 2;
+  bytes content_sha256 = 3;
+}
+
+message WorkflowTemplate {
+  string key = 1;
+  uint32 version = 2;
+  repeated WorkflowStageDefinition stages = 3;
+}
+
+message WorkflowStageDefinition {
+  WorkflowStage stage = 1;
+  optional WorkflowStage predecessor = 2;
+  repeated WorkflowGateDefinition gates = 3;
+  repeated WorkflowTransitionDefinition transitions = 4;
+}
+
+message WorkflowTransitionDefinition {
+  WorkflowNodeStatus from = 1;
+  WorkflowAction action = 2;
+  // Rollback's target stage comes from the request; the target status is fixed.
+  WorkflowNodeStatus to = 3;
+  repeated WorkflowGuard guards = 4;
+  repeated WorkflowRole allowed_roles = 5;
+  repeated WorkflowSideEffect side_effects = 6;
+}
+
+message WorkflowGateDefinition {
+  string key = 1;
+  WorkflowRole dri_role = 2;
+  repeated WorkflowGateRequirement tier_requirements = 3;
+  // When set, the required platform branches are derived from locked metadata.
+  bool all_target_platforms = 4;
+  optional WorkflowFork fork = 5;
+}
+
+message WorkflowGateRequirement {
+  WorkflowTier tier = 1;
+  WorkflowGateMode mode = 2;
+  string evidence_requirement = 3;
+  optional string routing_reason = 4;
+  repeated WorkflowEvidenceKind required_evidence_kinds = 5;
+}
+
+message WorkflowEffectiveGate {
+  WorkflowStage stage = 1;
+  string gate_key = 2;
+  WorkflowGateRequirement requirement = 3;
+}
+
+message WorkflowGateProfile {
+  WorkflowTier requested_tier = 1;
+  WorkflowTier effective_tier = 2;
+  optional string upgrade_reason = 3;
+  repeated WorkflowEffectiveGate gates = 4;
+}
+
+message WorkflowDri {
+  string actor_id = 1;
+  WorkflowRole role = 2;
+}
+
+message WorkflowMatrixItem {
+  string gate_key = 1;
+  WorkflowMatrixStatus status = 2;
+  WorkflowDri dri = 3;
+  repeated WorkflowRole supporting_roles = 4;
+  optional string conclusion = 5;
+  repeated WorkflowEvidenceRef evidence = 6;
+}
+
+// These references point to immutable evidence; provider facts retain their source version.
+message WorkflowEvidenceRef {
+  string evidence_id = 1;
+  WorkflowEvidenceKind kind = 2;
+  optional string source_version = 3;
+}
+
+enum WorkflowJoinRule {
+  WORKFLOW_JOIN_RULE_UNSPECIFIED = 0;
+  WORKFLOW_JOIN_RULE_ALL = 1;
+  WORKFLOW_JOIN_RULE_ANY = 2;
+  WORKFLOW_JOIN_RULE_QUORUM = 3;
+  WORKFLOW_JOIN_RULE_ROLE_INDEPENDENT = 4;
+}
+
+enum WorkflowBranchDisposition {
+  WORKFLOW_BRANCH_DISPOSITION_UNSPECIFIED = 0;
+  WORKFLOW_BRANCH_DISPOSITION_CANCEL = 1;
+  WORKFLOW_BRANCH_DISPOSITION_RETAIN_PENDING = 2;
+  WORKFLOW_BRANCH_DISPOSITION_SKIP = 3;
+  WORKFLOW_BRANCH_DISPOSITION_HAND_OFF = 4;
+}
+
+message WorkflowFork {
+  repeated WorkflowBranchDefinition branches = 1;
+  WorkflowJoinRule join_rule = 2;
+  optional uint32 quorum = 3;
+  optional WorkflowBranchDisposition remaining_branches = 4;
+  optional string same_actor_exception_reason = 5;
+}
+
+message WorkflowBranchDefinition {
+  string key = 1;
+  WorkflowRole role = 2;
+  repeated WorkflowEvidenceKind required_evidence_kinds = 3;
+  optional string platform_key = 4;
+}
+
+message WorkflowAttemptRef {
+  WorkflowStage stage = 1;
+  // Opaque within a workflow: the allocating workflow revision plus one.
+  uint64 attempt = 2;
+}
+
+// Facts are bound to a single attempt before they can participate in a join.
+message WorkflowBranchResult {
+  string branch_key = 1;
+  WorkflowAttemptRef attempt = 2;
+  WorkflowDri dri = 3;
+  WorkflowGateVerdict verdict = 4;
+  repeated WorkflowEvidenceRef evidence = 5;
+}
+
+message WorkflowGateResult {
+  string gate_key = 1;
+  WorkflowAttemptRef attempt = 2;
+  WorkflowGateVerdict verdict = 3;
+  repeated WorkflowEvidenceRef evidence = 4;
+  repeated WorkflowBranchResult branch_results = 5;
+  optional string explanation = 6;
+}
+
+message WorkflowIntakeMetadata {
+  uint64 revision = 1;
+  repeated string target_platforms = 2;
+  WorkflowGateProfile gate_profile = 3;
+  // Required when the platform set changes from the preceding lock.
+  WorkflowEvidenceRef platform_change_approval = 4;
+}
+
+message WorkflowInheritedPlatforms {
+  uint64 intake_revision = 1;
+  repeated string platform_keys = 2;
+}
+
+enum WorkflowBaselineStatus {
+  WORKFLOW_BASELINE_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_BASELINE_STATUS_DRAFT = 1;
+  WORKFLOW_BASELINE_STATUS_LOCKED = 2;
+  WORKFLOW_BASELINE_STATUS_UNFROZEN = 3;
+}
+
+message WorkflowBaselineContent {
+  string target_metrics = 1;
+  string experience_boundaries = 2;
+  string acceptance_criteria = 3;
+}
+
+message WorkflowBaselineVersion {
+  uint32 version = 1;
+  WorkflowBaselineContent content = 2;
+  WorkflowAttemptRef review_attempt = 3;
+  repeated WorkflowEvidenceRef evidence = 4;
+  // Approved non-applicability for full Demo only, not the L3 substitute.
+  optional string demo_not_applicable_reason = 5;
+}
+
+message WorkflowBaseline {
+  WorkflowBaselineStatus status = 1;
+  // Ascending, immutable locked versions. Draft content is not part of history.
+  repeated WorkflowBaselineVersion locked_versions = 2;
+  WorkflowBaselineContent draft_content = 3;
+}
+
+message WorkflowDiscussionRef {
+  string binding_id = 1;
+  string external_object_id = 2;
+}
+
+message WorkflowSourceFactRef {
+  string binding_id = 1;
+  GitHubObjectKind kind = 2;
+  string external_object_id = 3;
+  string source_version = 4;
+}
+
+message WorkflowNodeAttempt {
+  WorkflowAttemptRef attempt = 1;
+  WorkflowNodeStatus status = 2;
+  optional uint64 intake_revision = 3;
+  optional uint32 baseline_version = 4;
+  repeated WorkflowMatrixItem matrix_items = 5;
+}
+
+message WorkflowState {
+  string workflow_id = 1;
+  WorkflowDiscussionRef discussion = 2;
+  uint64 revision = 3;
+  WorkflowTemplatePin template = 4;
+  // Active prefix only; absent stages are locked, not not_started.
+  repeated WorkflowNodeAttempt active_attempts = 5;
+  WorkflowIntakeMetadata locked_intake = 6;
+  WorkflowBaseline baseline = 7;
+}
+
+message WorkflowTransitionRequest {
+  string client_id = 1;
+  string command_id = 2;
+  uint64 expected_revision = 3;
+  WorkflowAttemptRef source = 4;
+  WorkflowAction action = 5;
+  optional WorkflowStage rollback_target = 6;
+  optional string reason = 7;
+}
+
+message WorkflowRollbackImpact {
+  WorkflowAttemptRef target_previous_attempt = 1;
+  repeated WorkflowAttemptRef invalidated_downstream = 2;
+  bool unfreeze_baseline = 3;
+  optional uint32 previous_locked_baseline_version = 4;
+  bool unlock_intake_metadata = 5;
+}
+
+message WorkflowTransitionRecord {
+  string workflow_id = 1;
+  string event_id = 2;
+  uint64 revision = 3;
+  WorkflowTemplatePin template = 4;
+  WorkflowTransitionRequest request = 5;
+  WorkflowDri actor = 6;
+  WorkflowNodeStatus from_status = 7;
+  WorkflowAttemptRef destination = 8;
+  WorkflowNodeStatus to_status = 9;
+  repeated WorkflowEvidenceRef evidence = 10;
+  WorkflowRollbackImpact rollback = 11;
+  google.protobuf.Timestamp occurred_at = 12;
+  repeated WorkflowSourceFactRef source_facts = 13;
+  repeated WorkflowGateResult gate_results = 14;
+}
+
+// One outbox identity per committed transition, never a matrix item.
+message WorkflowDiscussionWriteback {
+  string workflow_id = 1;
+  string event_id = 2;
+  WorkflowDiscussionRef discussion = 3;
+  string idempotency_key = 4;
+  uint64 revision = 5;
+}

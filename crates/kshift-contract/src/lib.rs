@@ -6,6 +6,7 @@ mod command_json;
 mod github_write;
 mod mcp_resource;
 mod plan_depth;
+pub mod workflow;
 
 pub use attachment::{
     attachment_get_availability, validate_attachment_add, AttachmentAddRequest,
