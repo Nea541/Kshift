@@ -3,7 +3,7 @@ slug: /specs/domain
 title: KS-DOMAIN Kshift 任务领域规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-04"
 owner: "@wyz541"
 keywords:
   - 项目
@@ -11,7 +11,7 @@ keywords:
   - 负责人
   - 时区
   - 历史
-description: 定义 Kshift 的项目隔离、任务、负责人、自然日期、查询、并发、历史和附件语义。
+description: 定义 Kshift 的项目隔离、任务、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
 ---
 
 # KS-DOMAIN Kshift 任务领域规范
@@ -20,7 +20,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 ## 1. 适用范围
 
-本 Spec 约束项目、成员、任务、负责人、自然日期、视图、并发、历史和附件的业务语义。
+本 Spec 约束项目、成员、任务、负责人、自然日期、视图、并发、历史、附件和 Discussion 交付工作流的业务语义。
 
 本 Spec 不定义传输格式、数据库事务实现、UI 外观或运维程序。GitHub object identity、原生 sub-issue authority 和 repository binding 见 [KS-INT](integration.md)。接口细节见 [Protocol Contract](../contracts/protocol-v0.1.md)。
 
@@ -143,14 +143,32 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `FR-HIS-004`：日志禁止包含 token、数据库密码、完整敏感请求体或附件内容。
 - `FR-HIS-005`：Snapshot 必须包含有界项目审计记录。Task history 从项目审计记录映射。
 
+## 7.1 Discussion 统一交付工作流
+
+产品范围来自 [Discussion #288（已确认 v36）](https://github.com/wyz541/Kshift/discussions/288) 和 [Feature #289](https://github.com/wyz541/Kshift/issues/289)；[Task #290](https://github.com/wyz541/Kshift/issues/290) 冻结 v1 模型，不交付运行时、持久化、UI、MCP 或 GitHub 同步。
+
+[`workflow.drawio` 第 3 页](../workflow.drawio) 仍是 Kshift 仓库交付流程的权威，[文字镜像](../workflow.md) 与 [KS-GOV](governance.md) 继续约束工单准入、评审、合并、最终验收和关单。下列产品模型不改写这些规则，也不替代 GitHub Project `Status`。Discussion、Issue、Sub-issue、PR、Review、Check 和 Merge 的 provider 事实遵循 [KS-INT](integration.md)；货架、任务列表或驾驶舱的投影不得反向写成工作流或 provider 事实。旧 `TaskStatus` 保持为兼容投影输入，不作为迁移证据，不补造历史。
+
+- `WF-001`：v1 默认模板依序包含需求补充、需求评审、开发方案确认、Issue 工单、PR 验收、Merge、构建、构建产物验收、交付、人工一致性复核和归档。Stage 是模板定义；同一轮的节点按 Stage 实例化。下游只在直接前置节点完成后解锁；未解锁节点不存在于当前有效尝试中，投影显示 `locked`，不是 `not_started`。
+- `WF-002`：节点 State 只有 `not_started / in_progress / pending_verification / completed / rejected / cancelled`。矩阵事项只有 `not_started / drafting / pending_confirmation / locked`；结论和证据独立于完成度。每项只绑定一名 DRI，协作角色不能替代 DRI。流程角色和实际身份须分开保存与校验。
+- `WF-003`：已发布模板按 key、version 和内容摘要固定；只能执行模板声明的来源 State、事件/Action、目标 State 与 Guard 组合。正常完成仅来自待验证状态；驳回后可显式重做，开启新尝试；需求评审已有 Baseline 锁时，必须用显式回退解冻。门禁缺失、失败、未知或过期时不通过。人工作出最终验收、高风险审批、Merge、发布和回退决策；Agent 可准备证据，不能代替人工。模板只描述声明式动作和副作用，不存任意可执行内容。
+- `WF-004`：Fork 声明命名分支、角色和证据要求；Join 只计算同一尝试中取得有效证据的不同分支。`all` 全部通过，`any` 至少一项通过，`quorum(n)` 至少 n 项通过；`role_independent` 每个独立角色均通过，默认要求不同责任人。同一责任人跨角色仅允许模板显式记录例外理由。`any`/`quorum` 必须声明未通过分支的处置；未知或过期证据不计通过。
+- `WF-005`：需求补充完成时锁定 Tier 与 Target Platforms。L1 完整；L2 精简市场竞品和产品备选的证据要求；L3 由模板裁去市场竞品和多方案比较、用验收证据代替完整 Demo，并精简开发方案证据，但仍须锁定 Baseline、确认开发方案并经过 Issue 工单及其后的门禁。需求评审的七项为现状基线、效率与收益、市场与竞品、体验目标、Demo、Expected Effect Baseline 和净收益结论；备选与取舍是市场竞品和净收益门禁的证据，不是新增矩阵状态。开发方案的七项为技术可行性/基准、路线、架构、合同/数据、平台实现、测试映射、风险/回滚。裁剪由模板生成，可审计，执行人不可删除门禁；高风险升级须记录原因，不能降级来规避门禁。适用的 Demo 须确认，不适用须有原因和人工审批。
+- `WF-006`：平台只作为需求补充的版本化元数据写入；下游引用同一 revision 并继承相同平台集合，不得局部维护。增加或变更平台必须回到需求补充并有偏离/需求变更审批；旧尝试保留原平台 revision。角色或平台的实际取值不推断客户端权限。
+- `WF-007`：Expected Effect Baseline 保存目标指标、体验边界和验收口径。首次 `draft`，在需求评审接受 Demo 或模板允许的替代证据后锁定为 v1。回退到需求评审或更早时，已锁定 Baseline 变为 `unfrozen`，保留上一锁定版本；重新锁定才递增为 v2，反复回退不额外递增。回退到更晚节点保留已锁定版本。历史证据不可覆盖。
+- `WF-008`：回退是显式 Transition，必须提供目标和原因，目标为已到达的来源节点或其上游；归档可重开。回退开启目标的新尝试，使其后已物化的尝试失效并重新锁定；旧状态、证据、偏离、Baseline 和 Discussion 事件保留。回退预检须显示目标、失效范围和 Baseline 影响；不会撤销外部 Merge、PR 或发布事实。
+- `WF-009`：每个成功 Transition 默认产生自动 Discussion 写回意图（完成、驳回、回退等均无开关），不是门禁或矩阵项；同一事件重试使用同一写回身份。Transition、审计和写回意图应原子记录。外部写回、权限、重试与对账由后续运行时负责，失败不等同于写入成功，也不把门禁变为人工补写。
+
 ## 8. 关联合同
 
 - [KS-INT](integration.md)：GitHub 原生 sub-issue、外部对象身份和本地父子关系分型。
 - [Protocol Contract](../contracts/protocol-v0.1.md)：ID、负责人集合、时区、命令、快照和审计记录。
+- [Workflow Contract v1](../contracts/workflow-v1.md)：交付模型、模板和兼容边界。
 - [kshift.proto](../../proto/kshift/v1/kshift.proto)：`kshift.v1` 类型定义。
 
 ## 9. 验收入口
 
+- 交付工作流：`buf lint`、`cargo test -p kshift-contract workflow`、`./scripts/check-r0.sh`；端到端见 [Acceptance #295](https://github.com/wyz541/Kshift/issues/295)。
 - 负责人和时区：[Issue #16](https://github.com/wyz541/Kshift/issues/16)
 - 任务和视图：[Issue #7](https://github.com/wyz541/Kshift/issues/7)、[Issue #8](https://github.com/wyz541/Kshift/issues/8)
 - 历史与审计：[MVP](../MVP.md)、[R1 Acceptance](../r1-acceptance.md)
@@ -161,3 +179,5 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 改变项目隔离、任务版本、负责人或时区语义时，必须先建立 Research 或 Task Issue。合同和客户端映射必须在同一个 PR 更新。
 
 回滚使用 Git 中上一版 Active Spec。回滚禁止自动改写已有自然日期或业务数据。
+
+交付工作流模板变更发布新版本，不静默迁移旧实例。回退合同或禁用入口时保留旧任务、provider 事实和已记录历史。

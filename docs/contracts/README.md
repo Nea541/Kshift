@@ -3,7 +3,7 @@ slug: /contracts
 title: Kshift 合同基线
 type: reference
 status: active
-updated: "2026-12-02"
+updated: "2026-12-04"
 keywords:
   - 合同
   - protobuf
@@ -22,6 +22,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | --- | --- | --- |
 | gRPC/protobuf | [kshift.proto](../../proto/kshift/v1/kshift.proto) | 命令、snapshot、事件和服务 |
 | GitHub gRPC/protobuf | [github.proto](../../proto/kshift/v1/github.proto) | GitHub connection、import、projection、binding progress、freshness 和 Source Reader 服务 |
+| Workflow protobuf | [workflow.proto](../../proto/kshift/v1/workflow.proto) | Discussion 交付状态机和审计类型；不新增 RPC |
 | Buf 配置 | [buf.yaml](../../buf.yaml) | lint 和 breaking-change 配置 |
 | Release manifest | [release-manifest.schema.json](../../schemas/release-manifest.schema.json) | 一次 Release 的事实源 |
 | Release fragment | [release-fragment.schema.json](../../schemas/release-fragment.schema.json) | 单平台构建贡献 |
@@ -44,6 +45,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | --- | --- |
 | [Protocol Contract](protocol-v0.1.md) | 传输、错误、幂等、快照、事件和 FFI 边界 |
 | [GitHub Integration Contract](github-integration-v1.md) | 外部身份、仓库映射、权限、同步、写入和迁移边界 |
+| [Workflow Contract](workflow-v1.md) | 模板、状态边、门禁、平台、Baseline 与写回身份 |
 | [Release Contract](release-v0.1.md) | 发布通道、manifest、Promotion 和回滚 |
 
 ## 4. 状态
