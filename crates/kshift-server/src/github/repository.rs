@@ -1341,6 +1341,38 @@ pub async fn apply_page(
         }
     }
 
+    // Replace only native edges for observed issue sources; local edges are independent.
+    if request.stream_kind == GitHubObjectKind::Issue {
+        let sources: Vec<Uuid> = request
+            .page
+            .objects
+            .iter()
+            .filter(|object| {
+                object.kind == GitHubObjectKind::Issue
+                    && object.metadata.get("native_relations").is_some()
+            })
+            .map(|object| object_id(request.binding_id, object.kind, &object.external_object_id))
+            .collect();
+        sqlx::query("DELETE FROM kshift.github_object_relation WHERE binding_id = $1 AND source_object_id = ANY($2) AND authority = 'github_native' AND relation_kind IN ('parent_of', 'blocked_by')")
+            .bind(request.binding_id).bind(&sources).execute(&mut *tx).await
+            .map_err(|error| database_error(error, "replace GitHub issue relations"))?;
+        // A native relation may be observed before its target's top-level page.
+        sqlx::query(
+            r#"
+            UPDATE kshift.github_object_relation r SET target_object_id = o.id
+            FROM kshift.github_external_object o
+            WHERE r.binding_id = $1 AND o.id = ANY($2) AND o.binding_id = r.binding_id
+              AND r.target_external_object_id = o.external_object_id
+              AND r.authority = 'github_native' AND r.relation_kind IN ('parent_of', 'blocked_by')
+              AND r.target_object_id IS DISTINCT FROM o.id
+        "#,
+        )
+        .bind(request.binding_id)
+        .bind(&sources)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "resolve deferred GitHub issue relations"))?;
+    }
     for relation in &request.page.relations {
         let source_id = object_id(
             request.binding_id,
@@ -1358,7 +1390,7 @@ pub async fn apply_page(
             continue;
         }
         let target_id = sqlx::query_scalar::<_, Uuid>(
-            "SELECT id FROM kshift.github_external_object WHERE binding_id = $1 AND external_object_id = $2 ORDER BY kind LIMIT 1",
+            "SELECT id FROM kshift.github_external_object WHERE binding_id = $1 AND external_object_id = $2 AND kind = 'issue'",
         )
         .bind(request.binding_id)
         .bind(&relation.target_external_object_id)
@@ -1374,6 +1406,7 @@ pub async fn apply_page(
             VALUES ($1,$2,$3,$4,$5,$6,'github_native',$7)
             ON CONFLICT (binding_id, source_object_id, relation_kind, target_external_object_id)
             DO UPDATE SET target_object_id = EXCLUDED.target_object_id
+            WHERE kshift.github_object_relation.authority = 'github_native'
             "#,
         )
         .bind(Uuid::new_v4())
@@ -1644,6 +1677,9 @@ pub async fn finalize_stream_run(
             UPDATE kshift.github_external_object
             SET visibility = 'deleted', tombstoned_at = $3, updated_at = $3
             WHERE binding_id = $1 AND last_seen_generation < $2 AND visibility = 'visible'
+              -- Checks are observed only for current PR heads; an old head is not deletion.
+              -- Review scans can be bounded; absence from this scan is not proof of deletion.
+              AND kind NOT IN ('check_run', 'review', 'commit')
             RETURNING id
             "#,
         )
@@ -1866,7 +1902,16 @@ pub async fn list_objects(
     let rows = sqlx::query_as::<_, ObjectDbRow>(
         r#"
         SELECT o.id, o.binding_id, o.kind, o.external_object_id,
-               o.parent_external_object_id, o.source_version, o.title,
+               COALESCE(o.parent_external_object_id, (
+                   SELECT min(parent.external_object_id)
+                   FROM kshift.github_object_relation r
+                   JOIN kshift.github_external_object parent ON parent.id = r.source_object_id
+                   WHERE o.kind = 'issue' AND o.visibility = 'visible'
+                     AND r.binding_id = o.binding_id AND r.target_object_id = o.id
+                     AND r.authority = 'github_native' AND r.relation_kind = 'parent_of'
+                     AND parent.kind = 'issue' AND parent.visibility = 'visible'
+                   HAVING count(*) = 1
+               )) AS parent_external_object_id, o.source_version, o.title,
                o.workflow_state, o.author_login, o.source_url,
                o.external_updated_at, o.last_synced_at, o.freshness,
                o.metadata, o.is_truncated, o.visibility, o.tombstoned_at
@@ -1901,7 +1946,16 @@ pub async fn load_object(
     sqlx::query_as::<_, ObjectDbRow>(
         r#"
         SELECT o.id, o.binding_id, o.kind, o.external_object_id,
-               o.parent_external_object_id, o.source_version, o.title,
+               COALESCE(o.parent_external_object_id, (
+                   SELECT min(parent.external_object_id)
+                   FROM kshift.github_object_relation r
+                   JOIN kshift.github_external_object parent ON parent.id = r.source_object_id
+                   WHERE o.kind = 'issue' AND o.visibility = 'visible'
+                     AND r.binding_id = o.binding_id AND r.target_object_id = o.id
+                     AND r.authority = 'github_native' AND r.relation_kind = 'parent_of'
+                     AND parent.kind = 'issue' AND parent.visibility = 'visible'
+                   HAVING count(*) = 1
+               )) AS parent_external_object_id, o.source_version, o.title,
                o.workflow_state, o.author_login, o.source_url,
                o.external_updated_at, o.last_synced_at, o.freshness,
                o.metadata, o.is_truncated, o.visibility, o.tombstoned_at

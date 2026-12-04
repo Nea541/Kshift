@@ -55,6 +55,30 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         )
         MODULE.validate_fixtures(copy.deepcopy(self.base), copy.deepcopy(self.fixture_manifest))
 
+    def test_github_source_output_accepts_legacy_and_additive_comment_fields(self) -> None:
+        schema = self.capability(self.base, "github.source.get")["output_schema"]
+        legacy = {
+            "object": {},
+            "body_markdown": "Original body",
+            "body_is_truncated": False,
+            "comments": [{"body_markdown": "Original comment", "provider_position": 0}],
+            "permission": {},
+        }
+        MODULE.validate_instance(schema, legacy)
+
+        for source_url in ("https://github.com/o/r/discussions/1#discussioncomment-1", None):
+            with self.subTest(source_url=source_url):
+                current = copy.deepcopy(legacy)
+                current["comments_are_truncated"] = True
+                current["comments"][0]["source_url"] = source_url
+                MODULE.validate_instance(schema, current)
+
+        with self.assertRaisesRegex(MODULE.ValidationError, "comments_are_truncated"):
+            MODULE.validate_instance(schema, dict(legacy, comments_are_truncated="true"))
+        invalid_comment = dict(legacy["comments"][0], source_url=123)
+        with self.assertRaisesRegex(MODULE.ValidationError, "source_url"):
+            MODULE.validate_instance(schema, dict(legacy, comments=[invalid_comment]))
+
     def test_duplicate_id_fails(self) -> None:
         catalog = copy.deepcopy(self.base)
         catalog["capabilities"][1]["id"] = catalog["capabilities"][0]["id"]

@@ -3896,7 +3896,20 @@
             "type": "boolean"
           },
           "comments": {
-            "type": "array"
+            "type": "array",
+            "items": {
+              "properties": {
+                "source_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "comments_are_truncated": {
+            "type": "boolean"
           },
           "next_comment_page_token": {
             "type": [

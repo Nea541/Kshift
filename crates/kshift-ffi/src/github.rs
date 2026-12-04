@@ -717,6 +717,7 @@ fn write_source_document(
             "object": source_object_json(object),
             "body_markdown": response.body_markdown,
             "body_is_truncated": response.body_is_truncated,
+            "comments_are_truncated": response.comments_are_truncated,
             "comments": response.comments.iter().map(source_comment_json).collect::<Vec<_>>(),
             "next_comment_page_token": response.next_comment_page_token,
             "permission": {
@@ -766,6 +767,7 @@ fn source_comment_json(comment: &v1::GitHubSourceComment) -> Value {
         "source_created_at": comment.source_created_at.as_ref().and_then(timestamp_json),
         "source_updated_at": comment.source_updated_at.as_ref().and_then(timestamp_json),
         "provider_position": comment.provider_position,
+        "source_url": comment.source_url,
     })
 }
 
@@ -993,6 +995,7 @@ mod tests {
             source_created_at: None,
             source_updated_at: None,
             provider_position: 7,
+            source_url: Some("https://github.com/o/r/discussions/1#discussioncomment-1".to_owned()),
         };
 
         let projection = source_object_json(&object);
@@ -1003,6 +1006,10 @@ mod tests {
         assert_eq!(projection["visibility"], "visible");
         assert_eq!(comment_projection["provider_position"], 7);
         assert_eq!(comment_projection["body_markdown"], "raw");
+        assert_eq!(
+            comment_projection["source_url"],
+            "https://github.com/o/r/discussions/1#discussioncomment-1"
+        );
         assert_eq!(freshness_name(99), "unknown");
         assert_eq!(permission_reason_name(99), "unknown");
     }

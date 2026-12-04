@@ -358,6 +358,7 @@ public struct SourceReaderComment: Codable, Identifiable, Hashable, Sendable {
     public let sourceCreatedAt: String?
     public let sourceUpdatedAt: String?
     public let providerPosition: Int64
+    public let sourceURL: String?
 
     public var id: String { commentID }
 
@@ -371,6 +372,7 @@ public struct SourceReaderComment: Codable, Identifiable, Hashable, Sendable {
         case sourceCreatedAt = "source_created_at"
         case sourceUpdatedAt = "source_updated_at"
         case providerPosition = "provider_position"
+        case sourceURL = "source_url"
     }
 
     public init(
@@ -382,7 +384,8 @@ public struct SourceReaderComment: Codable, Identifiable, Hashable, Sendable {
         isTruncated: Bool = false,
         sourceCreatedAt: String? = nil,
         sourceUpdatedAt: String? = nil,
-        providerPosition: Int64
+        providerPosition: Int64,
+        sourceURL: String? = nil
     ) {
         self.commentID = commentID
         self.externalCommentID = externalCommentID
@@ -393,6 +396,7 @@ public struct SourceReaderComment: Codable, Identifiable, Hashable, Sendable {
         self.sourceCreatedAt = sourceCreatedAt
         self.sourceUpdatedAt = sourceUpdatedAt
         self.providerPosition = providerPosition
+        self.sourceURL = sourceURL
     }
 }
 
@@ -401,6 +405,7 @@ public struct SourceReaderPage: Codable, Hashable, Sendable {
     public let bodyMarkdown: String
     public let bodyIsTruncated: Bool
     public let comments: [SourceReaderComment]
+    public let commentsAreTruncated: Bool?
     public let nextCommentPageToken: String?
     public let permission: SourceReaderPermissionInfo
 
@@ -409,6 +414,7 @@ public struct SourceReaderPage: Codable, Hashable, Sendable {
         case bodyMarkdown = "body_markdown"
         case bodyIsTruncated = "body_is_truncated"
         case comments
+        case commentsAreTruncated = "comments_are_truncated"
         case nextCommentPageToken = "next_comment_page_token"
         case permission
     }
@@ -418,6 +424,7 @@ public struct SourceReaderPage: Codable, Hashable, Sendable {
         bodyMarkdown: String,
         bodyIsTruncated: Bool,
         comments: [SourceReaderComment],
+        commentsAreTruncated: Bool? = nil,
         nextCommentPageToken: String? = nil,
         permission: SourceReaderPermissionInfo
     ) {
@@ -425,6 +432,7 @@ public struct SourceReaderPage: Codable, Hashable, Sendable {
         self.bodyMarkdown = bodyMarkdown
         self.bodyIsTruncated = bodyIsTruncated
         self.comments = comments
+        self.commentsAreTruncated = commentsAreTruncated
         self.nextCommentPageToken = nextCommentPageToken
         self.permission = permission
     }

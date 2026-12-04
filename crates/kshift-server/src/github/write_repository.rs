@@ -77,8 +77,8 @@ pub async fn submit_operation(
             .map_err(|error| database_error(error, "finish GitHub operation replay"))?;
         return Ok(operation);
     }
-    let binding_project = sqlx::query_scalar::<_, Uuid>(
-        "SELECT project_id FROM kshift.github_project_binding WHERE id = $1 AND state = 'enabled'",
+    let (binding_project, revision, version) = sqlx::query_as::<_, (Uuid, i64, i64)>(
+        "SELECT project_id, projection_revision, version FROM kshift.github_project_binding WHERE id = $1 AND state = 'enabled' FOR SHARE",
     )
     .bind(input.binding_id)
     .fetch_optional(&mut *tx)
@@ -88,19 +88,44 @@ pub async fn submit_operation(
     if binding_project != input.project_id {
         return Err(ApiError::PermissionDenied);
     }
-    if let Some(target_object_id) = input.target_object_id {
-        let valid_target = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM kshift.github_external_object WHERE id = $1 AND binding_id = $2 AND visibility = 'visible')",
-        )
-        .bind(target_object_id)
-        .bind(input.binding_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "validate GitHub write target"))?;
-        if !valid_target {
+    let revision = u64::try_from(revision).map_err(|_| ApiError::Internal)?;
+    if input
+        .expected_projection_revision
+        .is_some_and(|expected| expected != revision)
+    {
+        return Err(ApiError::Conflict {
+            current_revision: Some(revision),
+            entity_id: Some(input.binding_id),
+            current_entity_version: u64::try_from(version).ok(),
+        });
+    }
+    if let Some(target_id) = input.target_object_id {
+        let target = load_target(&mut tx, target_id).await?;
+        let Some(target) = target else {
             return Err(ApiError::Conflict {
-                current_revision: None,
-                entity_id: Some(target_object_id),
+                current_revision: Some(revision),
+                entity_id: Some(target_id),
+                current_entity_version: None,
+            });
+        };
+        if target.binding_id != input.binding_id {
+            return Err(ApiError::PermissionDenied);
+        }
+        let kind =
+            domain::integration::GitHubObjectKind::parse(&target.kind).ok_or(ApiError::Internal)?;
+        if !input.mutation.accepts_target_kind(kind) {
+            return Err(ApiError::InvalidArgument(
+                "GitHub mutation does not support the target object kind".to_owned(),
+            ));
+        }
+        if input
+            .expected_source_version
+            .as_deref()
+            .is_some_and(|expected| target.source_version != expected)
+        {
+            return Err(ApiError::Conflict {
+                current_revision: Some(revision),
+                entity_id: Some(target_id),
                 current_entity_version: None,
             });
         }
