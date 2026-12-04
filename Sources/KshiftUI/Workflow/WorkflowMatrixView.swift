@@ -107,6 +107,7 @@ private extension WorkflowItemStatus {
         case .draft: "pencil"
         case .pendingConfirmation: "clock"
         case .locked: "lock.fill"
+        case .unknown: "questionmark.circle"
         }
     }
 }

@@ -1,0 +1,17 @@
+Live mode, local WorkflowService over TLS:
+PASS workflow-revision: r5
+PASS workflow-selected-stage: 需求评审
+PASS workflow-template: ios、macos
+PASS workflow-stage-solution: 锁定
+PASS locked stage has no AXPress
+PASS live sheet did not expose the Debug scenario selector
+LIMITATION WindowServer returned no capturable live window. A subsequent AX-only run
+  did not retain the active rail in the tree at the keyboard focus step.
+  Native Preview/Execute and conflict were not verified by this probe.
+
+Debug mode, isolated in-memory fixture:
+PASS workflow-selected-stage: 需求评审
+PASS workflow-stage-solution: 锁定
+PASS locked stage has no AXPress
+PASS Debug scenario selector was present; live ID entry and Preview menu were absent
+LIMITATION The PNG returned by WindowServer was blank and was excluded.

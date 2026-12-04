@@ -19,7 +19,8 @@ use kshift_server::{
         model::{
             GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
             GitHubPermissionProbe, GitHubRemoteConfig, GitHubRepositoryData, GitHubSource,
-            GitHubWriteFailure, GitHubWriteOutcome, GitHubWriteRequest, GitHubWriteSource,
+            GitHubSourceDocumentData, GitHubWriteFailure, GitHubWriteOutcome, GitHubWriteRequest,
+            GitHubWriteSource,
         },
         repository,
         secret::{InMemorySecretResolver, SecretResolver, SecretValue},
@@ -35,6 +36,7 @@ use common::*;
 
 struct FixtureSource {
     permission: Mutex<GitHubEffectiveAccess>,
+    workflow_document: Mutex<Option<GitHubSourceDocumentData>>,
     execute_outcomes: Mutex<VecDeque<GitHubWriteOutcome>>,
     reconcile_outcomes: Mutex<VecDeque<GitHubWriteOutcome>>,
     execute_count: AtomicUsize,
@@ -62,6 +64,19 @@ impl GitHubSource for FixtureSource {
                 source_version: Some(format!("{full_name}:{github_user_id}:permission-v1")),
                 github_user_id,
             })),
+            GitHubFetchRequest::SourceDocument {
+                external_object_id, ..
+            } if self
+                .workflow_document
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|doc| doc.object.external_object_id == external_object_id) =>
+            {
+                Ok(GitHubFetchResponse::SourceDocument(
+                    self.workflow_document.lock().unwrap().clone().unwrap(),
+                ))
+            }
             _ => Err(GitHubFetchError {
                 class: domain::integration::GitHubSyncErrorClass::InvalidResponse,
                 status: None,
@@ -304,6 +319,7 @@ async fn setup(
     .await
     .unwrap();
     let source = Arc::new(FixtureSource {
+        workflow_document: Mutex::new(None),
         permission: Mutex::new(GitHubEffectiveAccess::Write),
         execute_outcomes: Mutex::new(VecDeque::new()),
         reconcile_outcomes: Mutex::new(VecDeque::new()),

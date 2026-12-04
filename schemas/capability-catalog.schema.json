@@ -301,6 +301,10 @@
                 "required",
                 "not_applicable"
               ]
+            },
+            "ui": {
+              "type": "string",
+              "enum": ["required"]
             }
           }
         },

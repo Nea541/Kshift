@@ -584,7 +584,7 @@
       "marker": "struct WorkflowCockpitDemoView",
       "owner": "@wyz541",
       "reason": "The macOS Debug host opts in via KSHIFT_DEMO_MODE. The boundary simulates workflow data in memory and does not exercise any production capability.",
-      "verification": "WorkflowCockpitTests and macOS Accessibility-window evidence for #293; live workflow remains dependent on #291.",
+      "verification": "WorkflowCockpitTests and macOS Accessibility-window evidence for #293; isolated from the #300 live workflow.",
       "review_by": "2027-03-01"
     },
     {

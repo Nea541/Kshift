@@ -54,7 +54,7 @@ struct WorkflowRailView: View {
         } else {
             tile(node, ordinal: ordinal)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(node.id.title)，第 \(ordinal) 阶段，锁定")
+                .accessibilityLabel("\(node.id.title)，第 \(ordinal) 阶段，\(node.railState.rawValue)")
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityIdentifier("workflow-stage-\(node.id.rawValue)")
         }
@@ -105,6 +105,7 @@ extension WorkflowRailState {
         case .completed: "checkmark.circle.fill"
         case .active: "circle.inset.filled"
         case .locked: "lock.fill"
+        case .unavailable: "questionmark.circle"
         }
     }
 
@@ -112,7 +113,7 @@ extension WorkflowRailState {
         switch self {
         case .completed: .green
         case .active: .accentColor
-        case .locked: .secondary
+        case .locked, .unavailable: .secondary
         }
     }
 }

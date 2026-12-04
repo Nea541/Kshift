@@ -30,6 +30,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[derive(serde::Serialize, serde::Deserialize)] #[serde(deny_unknown_fields)]",
         )
         .field_attribute(
+            ".kshift.v1.WorkflowHistoryEntry.occurred_at",
+            "#[serde(with = \"crate::workflow::timestamp_json\")]",
+        )
+        .field_attribute(
             ".kshift.v1.WorkflowTransitionRecord.occurred_at",
             "#[serde(with = \"crate::workflow::timestamp_json\")]",
         );

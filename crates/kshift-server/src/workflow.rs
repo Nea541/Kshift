@@ -163,7 +163,46 @@ impl WorkflowApi {
                     intake_revision: m.revision,
                     platform_keys: m.target_platforms.clone(),
                 });
-        let writeback_delivery = if let Some(event) = input.writeback_event_id {
+        // Bound history to the state revision already read (READ COMMITTED).
+        // Project only navigation facts, not the complete replay receipts/attestations.
+        let recent_history = if input.include_recent_history {
+            let rows: Vec<Vec<u8>> = sqlx::query_scalar(
+                "SELECT response FROM kshift.workflow_event WHERE workflow_id=$1 AND revision <= $2 ORDER BY revision DESC LIMIT 12",
+            )
+            .bind(key.workflow)
+            .bind(bigint(state.revision)?)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(db)?;
+            rows.into_iter()
+                .map(|row| {
+                    let record = ExecuteWorkflowTransitionResponse::decode(row.as_slice())
+                        .ok()
+                        .and_then(|response| response.record)
+                        .ok_or(ApiError::Internal)?;
+                    let request = record.request.ok_or(ApiError::Internal)?;
+                    Ok(WorkflowHistoryEntry {
+                        event_id: record.event_id,
+                        revision: record.revision,
+                        source: request.source,
+                        action: request.action,
+                        destination: record.destination,
+                        occurred_at: record.occurred_at,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?
+        } else {
+            Vec::new()
+        };
+        let active_sources = if input.include_recent_history {
+            active_sources(&mut tx, key, &state).await?
+        } else {
+            Vec::new()
+        };
+        let delivery_event = input
+            .writeback_event_id
+            .or_else(|| recent_history.first().map(|entry| entry.event_id.clone()));
+        let writeback_delivery = if let Some(event) = delivery_event {
             let event_id = id(&event)?;
             let (operation_id, operation_state, handoff_error): (Option<Uuid>, Option<String>, Option<String>) = sqlx::query_as(
                 "SELECT w.operation_id,g.state,w.last_error_code FROM kshift.workflow_writeback w JOIN kshift.workflow_event e ON w.event_id=e.event_id LEFT JOIN kshift.github_outbound_operation g ON w.operation_id=g.id AND g.project_id=$1 WHERE e.workflow_id=$2 AND e.event_id=$3",
@@ -188,6 +227,8 @@ impl WorkflowApi {
             locked_stages,
             inherited_platforms,
             writeback_delivery,
+            recent_history,
+            active_sources,
         })
     }
 
@@ -414,6 +455,62 @@ impl WorkflowApi {
         tx.commit().await.map_err(db)?;
         Ok(response)
     }
+}
+
+// Active attempt scopes are indexed by the attestation primary key. Do not scan
+// old events for provider identities or reuse invalidated attempt evidence.
+async fn active_sources(
+    tx: &mut Tx<'_>,
+    key: Key,
+    state: &WorkflowState,
+) -> Result<Vec<WorkflowAttemptSources>> {
+    let mut sources = Vec::new();
+    for node in &state.active_attempts {
+        let attempt = node.attempt.ok_or(ApiError::Internal)?;
+        let provider_keys: Vec<String> = core::stage_definition(attempt.stage)
+            .gates
+            .iter()
+            .filter(|gate| {
+                gate.tier_requirements.iter().any(|r| {
+                    r.required_evidence_kinds
+                        .contains(&(WorkflowEvidenceKind::ProviderFact as i32))
+                })
+            })
+            .map(|gate| gate.key.clone())
+            .collect();
+        if provider_keys.is_empty() {
+            continue;
+        }
+        let rows: Vec<Vec<u8>> = sqlx::query_scalar(
+            "SELECT input FROM kshift.workflow_attestation WHERE workflow_id=$1 AND stage=$2 AND attempt=$3 AND gate_key=ANY($4) ORDER BY gate_key,platform_key LIMIT 64",
+        )
+        .bind(key.workflow)
+        .bind(attempt.stage)
+        .bind(bigint(attempt.attempt)?)
+        .bind(provider_keys)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(db)?;
+        let mut source_facts = Vec::new();
+        'attestations: for row in rows {
+            let input: RecordWorkflowEvidenceRequest = decode(row)?;
+            for fact in input.source_facts {
+                if !source_facts.contains(&fact) {
+                    source_facts.push(fact);
+                    if source_facts.len() == 24 {
+                        break 'attestations;
+                    }
+                }
+            }
+        }
+        if !source_facts.is_empty() {
+            sources.push(WorkflowAttemptSources {
+                attempt: Some(attempt),
+                source_facts,
+            });
+        }
+    }
+    Ok(sources)
 }
 
 async fn state(

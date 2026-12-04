@@ -207,6 +207,7 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingProjectAudit = false
     @State private var isShowingPlanDepth = false
     @Environment(\.kshiftWorkflowCockpitDemoEnabled) private var showsWorkflowCockpitDemo
+    @Environment(\.kshiftWorkflowCockpitLiveProvider) private var workflowLiveProvider
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
 
@@ -223,14 +224,14 @@ struct ProjectWorkspaceContentView: View {
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
         .toolbar {
-            if showsWorkflowCockpitDemo {
+            if showsWorkflowCockpitDemo || (workflowLiveProvider != nil && model.snapshot != nil) {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
                         isShowingWorkflowCockpit = true
                     } label: {
-                        Label("交付链路样例", systemImage: "point.3.connected.trianglepath.dotted")
+                        Label(showsWorkflowCockpitDemo ? "交付链路样例" : "交付链路", systemImage: "point.3.connected.trianglepath.dotted")
                     }
-                    .help("打开本地交付链路样例")
+                    .help(showsWorkflowCockpitDemo ? "打开本地交付链路样例" : "打开实时工作流")
                     .keyboardShortcut("w", modifiers: [.command, .option])
                     .accessibilityIdentifier("workflow-open")
                 }
@@ -324,10 +325,16 @@ struct ProjectWorkspaceContentView: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            if showsWorkflowCockpitDemo { workflowHostSize = size }
+            if showsWorkflowCockpitDemo || workflowLiveProvider != nil { workflowHostSize = size }
         }
         .sheet(isPresented: $isShowingWorkflowCockpit) {
-            WorkflowCockpitDemoView()
+            Group {
+                if showsWorkflowCockpitDemo {
+                    WorkflowCockpitDemoView()
+                } else if let workflowLiveProvider, let projectID = model.snapshot?.project.id {
+                    WorkflowCockpitLiveView(projectID: projectID, provider: workflowLiveProvider).id(projectID)
+                }
+            }
                 .frame(width: workflowWidth, height: workflowHeight)
                 .presentationSizing(.fitted)
         }

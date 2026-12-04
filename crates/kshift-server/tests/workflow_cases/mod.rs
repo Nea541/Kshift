@@ -171,6 +171,7 @@ impl Harness {
                 GetWorkflowRequest {
                     selector: Some(self.selector.clone()),
                     writeback_event_id: event,
+                    include_recent_history: false,
                 },
                 OWNER,
             ))
@@ -840,6 +841,41 @@ async fn provider_gates_fail_closed_and_verified_path_reaches_archive() {
         h.state.active_attempts.last().unwrap().status(),
         WorkflowNodeStatus::Completed
     );
+    let cockpit = h
+        .api
+        .get_workflow(request(
+            GetWorkflowRequest {
+                selector: Some(h.selector.clone()),
+                include_recent_history: true,
+                ..Default::default()
+            },
+            OWNER,
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(cockpit.recent_history.len(), 12);
+    assert!(cockpit
+        .recent_history
+        .windows(2)
+        .all(|pair| pair[0].revision > pair[1].revision));
+    for (stage, external) in [
+        (WorkflowStage::IssueWork, "291"),
+        (WorkflowStage::PrAcceptance, "501"),
+    ] {
+        assert!(
+            cockpit.active_sources.iter().any(|entry| {
+                entry
+                    .attempt
+                    .is_some_and(|attempt| attempt.stage() == stage)
+                    && entry
+                        .source_facts
+                        .iter()
+                        .any(|fact| fact.external_object_id == external)
+            }),
+            "previous active stage source linked: {stage:?}"
+        );
+    }
     let reopen = h.rollback(WorkflowStage::Delivery).await;
     assert!(!reopen.decision.unwrap().rollback.unwrap().unfreeze_baseline);
     assert_eq!(
@@ -907,6 +943,29 @@ async fn tls_rust_client_and_ffi_share_one_committed_workflow() {
         .unwrap();
     assert!(result.decision.as_ref().unwrap().allowed);
 
+    let history = client
+        .get_workflow(
+            GetWorkflowRequest {
+                selector: Some(h.selector.clone()),
+                include_recent_history: true,
+                ..Default::default()
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    let record = result.record.as_ref().unwrap();
+    assert_eq!(history.recent_history.len(), 1);
+    assert_eq!(history.recent_history[0].event_id, record.event_id);
+    assert_eq!(history.recent_history[0].occurred_at, record.occurred_at);
+    assert_eq!(
+        history.writeback_delivery.unwrap().event_id,
+        record.event_id
+    );
+    let legacy = h.get(None).await;
+    assert!(legacy.recent_history.is_empty());
+    assert!(legacy.writeback_delivery.is_none());
+
     // Exercise the same C memory layout the cockpit will use, not a second
     // in-process business implementation.
     let json = serde_json::to_vec(&command).unwrap();
@@ -969,6 +1028,108 @@ async fn tls_rust_client_and_ffi_share_one_committed_workflow() {
     .unwrap();
     assert_eq!(ffi_outcome, result);
     drop(client);
+    shutdown.cancel();
+    server.await.unwrap().unwrap();
+    db.cleanup().await;
+}
+
+/// Starts real services only on loopback and only on explicit invocation. The GUI/Swift
+/// probe supplies a temporary rendezvous path (never a production credential).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "interactive macOS / cross-adapter TLS fixture"]
+async fn macos_cockpit_tls_fixture() {
+    use contract::v1::{
+        git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer,
+        workflow_service_server::WorkflowServiceServer,
+    };
+    use kshift_server::github::model::{
+        GitHubObjectData, GitHubSourceCommentData, GitHubSourceDocumentData,
+    };
+    use std::{collections::HashMap, path::PathBuf};
+    use tonic::transport::{Identity, Server, ServerTlsConfig};
+
+    let ready = PathBuf::from(std::env::var_os("KSHIFT_WORKFLOW_FIXTURE_PATH").unwrap());
+    let stopped = ready.with_extension("stop");
+    let db = TestDatabase::create().await.expect("set TEST_DATABASE_URL");
+    let mut h = Harness::new(&db).await;
+    h.step(WorkflowAction::Start).await;
+    h.intake(WorkflowTier::L1, false, &["macos", "ios"], false)
+        .await;
+    h.step(WorkflowAction::Submit).await;
+    h.step(WorkflowAction::Complete).await;
+    h.step(WorkflowAction::Start).await;
+    h.review("cockpit").await;
+    h.step(WorkflowAction::Submit).await;
+    assert_eq!(h.state.revision, 5);
+    sqlx::query("UPDATE kshift.github_external_object SET title='Local TLS Discussion',author_login='fixture-author',external_updated_at=now() WHERE id=$1")
+        .bind(h.discussion_id).execute(&db.pool).await.unwrap();
+    *h.source.workflow_document.lock().unwrap() = Some(GitHubSourceDocumentData {
+        object: GitHubObjectData {
+            kind: domain::integration::GitHubObjectKind::Discussion,
+            external_object_id: "D_test".into(),
+            parent_external_object_id: None,
+            source_version: "source-v1".into(),
+            title: Some("Local TLS Discussion".into()),
+            workflow_state: Some("open".into()),
+            author_login: Some("fixture-author".into()),
+            source_url: "https://github.com/wyz541/Kshift/discussions/1".into(),
+            external_updated_at: Some(chrono::Utc::now()),
+            metadata: serde_json::json!({"number": 1}),
+            is_truncated: false,
+        },
+        body_markdown: "This Discussion body came from the local WorkflowService fixture.".into(),
+        body_is_truncated: false,
+        comments_are_truncated: false,
+        comments: vec![GitHubSourceCommentData {
+            external_comment_id: "fixture-comment".into(),
+            parent_external_comment_id: None,
+            author_login: Some("fixture-reviewer".into()),
+            body_markdown: "Provider comment in stored order.".into(),
+            is_truncated: false,
+            source_created_at: Some(chrono::Utc::now()),
+            source_updated_at: None,
+            provider_position: 0,
+            source_url: Some(
+                "https://github.com/wyz541/Kshift/discussions/1#fixture-comment".into(),
+            ),
+        }],
+        next_cursor: None,
+        exhausted: true,
+    });
+
+    let plan = super::TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(h.owner, OWNER.to_owned())]),
+    );
+    let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
+    let cert = std::fs::read(tls.join("server.pem")).unwrap();
+    let key = std::fs::read(tls.join("server-key.pem")).unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let endpoint = format!("https://{}", listener.local_addr().unwrap());
+    let shutdown = CancellationToken::new();
+    let server = tokio::spawn(
+        Server::builder()
+            .tls_config(ServerTlsConfig::new().identity(Identity::from_pem(cert, key)))
+            .unwrap()
+            .add_service(WorkflowServiceServer::new(h.api.clone()))
+            .add_service(GitHubServiceServer::new(h.app.clone()))
+            .add_service(KshiftServiceServer::new(plan.api))
+            .serve_with_incoming_shutdown(
+                tokio_stream::wrappers::TcpListenerStream::new(listener),
+                shutdown.clone().cancelled_owned(),
+            ),
+    );
+    let rendezvous = serde_json::json!({"endpoint": endpoint, "projectID": h.selector.project_id, "workflowID": h.selector.workflow_id});
+    let tmp = ready.with_extension("tmp");
+    std::fs::write(&tmp, rendezvous.to_string()).unwrap();
+    std::fs::rename(tmp, ready).unwrap();
+    println!("macOS WorkflowService TLS fixture ready");
+    for _ in 0..1_800 {
+        if stopped.exists() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
     shutdown.cancel();
     server.await.unwrap().unwrap();
     db.cleanup().await;

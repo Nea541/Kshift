@@ -1,8 +1,82 @@
-/// A display projection, not a workflow runtime or wire contract. The eventual Core adapter
-/// supplies the same snapshot and allowed actions; SwiftUI owns only selection and focus.
+import Foundation
+
+/// Display-only boundary. Live mutation is deliberately not a fixture operation.
 public protocol WorkflowCockpitBoundary: Sendable {
     func load() async throws -> WorkflowCockpitSnapshot
+}
+
+public protocol WorkflowCockpitDemoBoundary: WorkflowCockpitBoundary {
     func perform(_ request: WorkflowActionRequest) async throws -> WorkflowCockpitSnapshot
+}
+
+public protocol WorkflowCockpitLiveBoundary: WorkflowCockpitBoundary {
+    func preview(_ request: WorkflowActionRequest, reason: String?) async throws -> WorkflowTransitionPreview
+    func execute(_ preview: WorkflowTransitionPreview) async throws
+    func readSource(_ reference: WorkflowSourceReference) async -> WorkflowProviderSource
+}
+
+public protocol WorkflowCockpitProviding: Sendable {
+    func workflowCockpit(projectID: String, workflowID: UUID) -> any WorkflowCockpitLiveBoundary
+}
+
+public struct WorkflowSourceReference: Hashable, Identifiable, Sendable {
+    public let bindingID: String
+    public let kind: Int
+    public let externalID: String
+    public let evidenceVersion: String?
+    public var id: Self { self }
+    public var title: String {
+        switch kind {
+        case 2: "Issue / Feature"
+        case 3: "Discussion"
+        case 4: "Pull Request"
+        default: "GitHub 来源"
+        }
+    }
+
+    public init(bindingID: String, kind: Int, externalID: String, evidenceVersion: String? = nil) {
+        self.bindingID = bindingID
+        self.kind = kind
+        self.externalID = externalID
+        self.evidenceVersion = evidenceVersion
+    }
+}
+
+public struct WorkflowTransitionPreview: Identifiable, Sendable {
+    public let id: UUID
+    public let revision: Int
+    public let title: String
+    public let allowed: Bool
+    public let reasons: [String]
+    public let impacts: [String]
+    public let gates: [String]
+
+    public init(id: UUID, revision: Int, title: String, allowed: Bool, reasons: [String], impacts: [String], gates: [String]) {
+        self.id = id
+        self.revision = revision
+        self.title = title
+        self.allowed = allowed
+        self.reasons = reasons
+        self.impacts = impacts
+        self.gates = gates
+    }
+}
+
+public enum WorkflowCockpitError: LocalizedError, Equatable, Sendable {
+    case conflict(Int?)
+    case denied([String])
+    case outcomeUnknown
+    case unavailable(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case let .conflict(revision):
+            "版本冲突\(revision.map { "（服务端 r\($0)）" } ?? "")。请刷新并重新预览。"
+        case let .denied(reasons): reasons.joined(separator: "；") + "。请刷新，或联系相应负责人。"
+        case .outcomeUnknown: "提交结果未知。仅可安全重试同一命令；不要新建命令或手动重发 Discussion 写回。"
+        case let .unavailable(explanation): explanation
+        }
+    }
 }
 
 public enum WorkflowStage: String, CaseIterable, Identifiable, Sendable {
@@ -30,8 +104,9 @@ public enum WorkflowRailState: String, Sendable {
     case completed = "已完成"
     case active = "当前阶段"
     case locked = "锁定"
+    case unavailable = "状态未知"
 
-    public var isSelectable: Bool { self != .locked }
+    public var isSelectable: Bool { self == .active || self == .completed }
 }
 
 public enum WorkflowItemStatus: String, CaseIterable, Sendable {
@@ -39,6 +114,7 @@ public enum WorkflowItemStatus: String, CaseIterable, Sendable {
     case draft = "草稿中"
     case pendingConfirmation = "待确认"
     case locked = "已锁定"
+    case unknown = "未知"
 }
 
 public enum WorkflowPlatformScope: Equatable, Sendable {
@@ -86,15 +162,20 @@ public struct WorkflowCockpitNode: Identifiable, Sendable {
     public let items: [WorkflowMatrixItem]
     public let source: WorkflowProviderSource
     public let action: WorkflowNodeAction
+    public let sourceReferences: [WorkflowSourceReference]
+    public let gateExplanations: [String]
 
     public init(id: WorkflowStage, railState: WorkflowRailState, summary: String, items: [WorkflowMatrixItem],
-                source: WorkflowProviderSource, action: WorkflowNodeAction) {
+                source: WorkflowProviderSource, action: WorkflowNodeAction,
+                sourceReferences: [WorkflowSourceReference] = [], gateExplanations: [String] = []) {
         self.id = id
         self.railState = railState
         self.summary = summary
         self.items = items
         self.source = source
         self.action = action
+        self.sourceReferences = sourceReferences
+        self.gateExplanations = gateExplanations
     }
 }
 
@@ -102,15 +183,19 @@ public enum WorkflowNodeAction: Sendable {
     case none
     case unavailable(String)
     case allowed(WorkflowAction)
+    case previewOptions([WorkflowAction])
 }
 
-public struct WorkflowAction: Sendable {
+public struct WorkflowAction: Identifiable, Sendable {
     public let id: String
     public let title: String
 
-    public init(id: String, title: String) {
+    public let requiresReason: Bool
+
+    public init(id: String, title: String, requiresReason: Bool = false) {
         self.id = id
         self.title = title
+        self.requiresReason = requiresReason
     }
 }
 
@@ -127,10 +212,12 @@ public struct WorkflowActionRequest: Sendable {
 public struct WorkflowProviderSource: Sendable {
     public let label: String
     public let state: WorkflowSourceState
+    public let metadata: [String]
 
-    public init(label: String, state: WorkflowSourceState) {
+    public init(label: String, state: WorkflowSourceState, metadata: [String] = []) {
         self.label = label
         self.state = state
+        self.metadata = metadata
     }
 }
 
@@ -140,6 +227,7 @@ public enum WorkflowSourceState: Sendable {
     case loading
     case missing
     case error(String)
+    case unknown(String)
     case permissionDenied
     case unauthorized
 
@@ -207,9 +295,13 @@ public struct WorkflowCockpitSnapshot: Sendable {
     public let nodes: [WorkflowCockpitNode]
     /// Newest first; ties keep the ordering provided by the boundary.
     public let events: [WorkflowEvent]
+    public let platformRevision: UInt64?
+    public let baselineSummary: String?
+    public let templateSummary: String?
 
     public init(revision: Int, title: String, reference: String, targetPlatforms: [String], activeStage: WorkflowStage?,
-                nodes: [WorkflowCockpitNode], events: [WorkflowEvent]) {
+                nodes: [WorkflowCockpitNode], events: [WorkflowEvent], platformRevision: UInt64? = nil,
+                baselineSummary: String? = nil, templateSummary: String? = nil) {
         self.revision = revision
         self.title = title
         self.reference = reference
@@ -217,6 +309,9 @@ public struct WorkflowCockpitSnapshot: Sendable {
         self.activeStage = activeStage
         self.nodes = nodes
         self.events = events
+        self.platformRevision = platformRevision
+        self.baselineSummary = baselineSummary
+        self.templateSummary = templateSummary
     }
 
     public var latestWriteback: WorkflowEvent? { events.first { $0.kind == .discussionWriteback } }
