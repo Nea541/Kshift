@@ -1,17 +1,43 @@
 Live mode, local WorkflowService over TLS:
 PASS workflow-revision: r5
 PASS workflow-selected-stage: 需求评审
-PASS workflow-template: ios、macos
+PASS workflow-template: 模板：discussion_delivery v1 · 平台：ios、macos · 继承 r1
 PASS workflow-stage-solution: 锁定
 PASS locked stage has no AXPress
 PASS live sheet did not expose the Debug scenario selector
-LIMITATION WindowServer returned no capturable live window. A subsequent AX-only run
-  did not retain the active rail in the tree at the keyboard focus step.
-  Native Preview/Execute and conflict were not verified by this probe.
+PASS workflow-source-status: 最新
+PASS workflow-latest-writeback readable through the live source panel
+
+Native Preview:
+PASS workflow-preview-decision: 服务端允许 · r5
+PASS revision remained r5 while the preview was open
+PASS workflow-execute -> workflow-revision: r6
+PASS workflow-selected-stage: 方案确认
+PASS workflow-stage-review: 已完成
+
+Native keyboard:
+PASS focused 方案确认, left -> 需求评审
+PASS right -> 方案确认
+PASS another right stayed on 方案确认; locked downstream stages were skipped
+
+Native conflict recovery with two app instances:
+PASS both instances previewed r6
+PASS first workflow-execute advanced the service to r7
+PASS second workflow-execute -> workflow-transition-error:
+  版本冲突（服务端 r7）。请刷新并重新预览。
+PASS close + workflow-refresh -> workflow-revision: r7
+PASS refreshed template remained ios、macos and source status remained 最新
 
 Debug mode, isolated in-memory fixture:
 PASS workflow-selected-stage: 需求评审
 PASS workflow-stage-solution: 锁定
 PASS locked stage has no AXPress
 PASS Debug scenario selector was present; live ID entry and Preview menu were absent
-LIMITATION The PNG returned by WindowServer was blank and was excluded.
+
+Screenshots captured from the exact AX window:
+macos-live-r5.png
+macos-preview-approved-r5.png
+macos-live-r6.png
+macos-live-r6-narrow.png
+macos-conflict-r6.png
+macos-conflict-refreshed-r7.png

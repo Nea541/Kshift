@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Darwin
 import Foundation
 
 let args = CommandLine.arguments
@@ -18,16 +19,27 @@ func attr<T>(_ element: AXUIElement, _ key: String) -> T? {
     guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
     return value as? T
 }
-func tree(_ element: AXUIElement, depth: Int = 0) -> [AXUIElement] {
-    guard depth < 30 else { return [] }
-    return [element] + (attr(element, "AXChildren") as [AXUIElement]? ?? []).flatMap { tree($0, depth: depth + 1) }
+func tree(_ element: AXUIElement, depth: Int = 0, visited: inout [AXUIElement]) -> [AXUIElement] {
+    guard depth < 30, !visited.contains(where: { CFEqual($0, element) }) else { return [] }
+    visited.append(element)
+    return [element] + (attr(element, "AXChildren") as [AXUIElement]? ?? []).flatMap {
+        tree($0, depth: depth + 1, visited: &visited)
+    }
+}
+func tree(_ element: AXUIElement) -> [AXUIElement] {
+    var visited: [AXUIElement] = []
+    return tree(element, visited: &visited)
 }
 func identifier(_ element: AXUIElement) -> String { attr(element, "AXIdentifier") ?? "" }
 func label(_ element: AXUIElement) -> String {
     ["AXTitle", "AXDescription", "AXValue"].compactMap { attr(element, $0) as String? }.joined(separator: " ")
 }
 func find(_ query: String) -> AXUIElement? {
-    tree(application).first { identifier($0) == query || label($0) == query }
+    let elements = tree(application)
+    if let identified = elements.first(where: { identifier($0) == query }) {
+        return identified
+    }
+    return elements.first { label($0) == query }
 }
 func node(_ query: String) -> AXUIElement {
     for _ in 0..<40 {
@@ -92,12 +104,28 @@ func scroll(_ query: String, horizontal: Bool = false, to value: Double) {
     }
     print("PASS \(query) scrolled to \(value)")
 }
+typealias GetAXWindowID = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
+
 func capture(_ name: String) {
     guard !axOnly else { return }
     let windows = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-    guard let window = windows.first(where: {
+    var id = windows.first(where: {
         ($0[kCGWindowOwnerPID as String] as? Int) == Int(pid) && ($0[kCGWindowLayer as String] as? Int) == 0
-    }), let id = window[kCGWindowNumber as String] as? Int else {
+    }).flatMap { $0[kCGWindowNumber as String] as? Int }
+
+    // WindowServer may omit otherwise-accessible app windows when screen-capture
+    // metadata is restricted. Resolve the same AX window directly as a fallback.
+    if id == nil,
+       let axWindow = (attr(application, "AXWindows") as [AXUIElement]?)?.first,
+       let handle = dlopen(nil, RTLD_LAZY),
+       let symbol = dlsym(handle, "_AXUIElementGetWindow") {
+        let getWindow = unsafeBitCast(symbol, to: GetAXWindowID.self)
+        var windowID: CGWindowID = 0
+        if getWindow(axWindow, &windowID) == .success {
+            id = Int(windowID)
+        }
+    }
+    guard let id else {
         fail("Missing Kshift window; WindowServer reports \(windows.filter { ($0[kCGWindowOwnerPID as String] as? Int) == Int(pid) })")
     }
     let image = output.appendingPathComponent("macos-\(name).png")
