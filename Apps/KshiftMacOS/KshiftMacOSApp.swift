@@ -32,6 +32,15 @@
       )
     }
 
+    private var showsWorkflowCockpitDemo: Bool {
+      #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        return environment["KSHIFT_DEMO_MODE"] == "1" && environment["KSHIFT_USE_FFI"] != "1"
+      #else
+        return false
+      #endif
+    }
+
     var body: some Scene {
       WindowGroup {
         KshiftSourceReaderDesktopHost(
@@ -45,6 +54,7 @@
           }
         ) {
           KshiftRootView(model: model)
+            .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo)
         }
           .modifier(
             KshiftEvidenceEnvironmentModifier(

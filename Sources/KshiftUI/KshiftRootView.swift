@@ -206,6 +206,9 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingFilters = false
     @State private var isShowingProjectAudit = false
     @State private var isShowingPlanDepth = false
+    @Environment(\.kshiftWorkflowCockpitDemoEnabled) private var showsWorkflowCockpitDemo
+    @State private var isShowingWorkflowCockpit = false
+    @State private var workflowHostSize = CGSize(width: 940, height: 620)
 
     init(model: AppModel, workspace: WorkspaceModel, workListSession: WorkListSession) {
         self.model = model
@@ -214,10 +217,24 @@ struct ProjectWorkspaceContentView: View {
     }
 
     var body: some View {
+        let workflowWidth = min(1_120, max(640, workflowHostSize.width - 64))
+        let workflowHeight = min(760, max(500, workflowHostSize.height - 24))
         rootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
         .toolbar {
+            if showsWorkflowCockpitDemo {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        isShowingWorkflowCockpit = true
+                    } label: {
+                        Label("交付链路样例", systemImage: "point.3.connected.trianglepath.dotted")
+                    }
+                    .help("打开本地交付链路样例")
+                    .keyboardShortcut("w", modifiers: [.command, .option])
+                    .accessibilityIdentifier("workflow-open")
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 Picker("视图", selection: $model.viewMode) {
                     ForEach(PlannerViewMode.allCases) { mode in
@@ -305,6 +322,14 @@ struct ProjectWorkspaceContentView: View {
                 )
                 .frame(minWidth: 420, minHeight: 320)
             }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            if showsWorkflowCockpitDemo { workflowHostSize = size }
+        }
+        .sheet(isPresented: $isShowingWorkflowCockpit) {
+            WorkflowCockpitDemoView()
+                .frame(width: workflowWidth, height: workflowHeight)
+                .presentationSizing(.fitted)
         }
         .overlay(alignment: .top) {
             if let conflict = model.conflict {

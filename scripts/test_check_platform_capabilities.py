@@ -18,7 +18,7 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
-TODAY = dt.date(2026, 12, 2)
+TODAY = dt.date(2026, 12, 4)
 
 
 class PlatformCapabilityTests(unittest.TestCase):

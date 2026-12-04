@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-02"
+updated: "2026-12-04"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -264,6 +264,11 @@ flowchart TB
 - `UI-GH-IMP-004`：首次回填中必须显示真实 completed/total checkpoint 进度；stale/error 必须提供立即对账，unauthorized 必须提供重新授权入口。失败项目、binding 或远端内容不得被自动删除。
 - `UI-GH-IMP-005`：重复导入同一 Repository 必须聚焦已有项目 Tab；不得新增重复项目、binding 或追踪 Tab。创建新项目与导入到已有项目的选择必须在提交前可见。
 
+
+### 7.4 交付链路驾驶舱样例
+
+- `UI-WF-001`：驾驶舱只渲染 presentation boundary 投影的节点状态、事项状态、单一 DRI、平台、门禁、授权动作和证据。节点选择不改变工作流；提供方原文、来源健康状态和生命周期记录在工作区内展示。自动 Discussion 写回只进入最新写回和时间线。
+- `UI-WF-002`：#293 在 #291 运行时能力可用之前仅提供明确标记的 macOS Debug demo，按 `UI-CAP-019` 登记。样例可消费独立的内存 fixture 并模拟转换；不读取生产任务，不申请授权，不发起 GitHub 写入，也不登记为已实现的 UI capability。接入真实提供方时必须更新 capability catalog、UI map 和跨适配器证据。
 
 ## 8. 关联合同
 
