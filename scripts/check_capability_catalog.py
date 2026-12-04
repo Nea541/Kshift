@@ -24,6 +24,7 @@ CORE_API_PATHS = (
     ROOT / "crates" / "kshift-server" / "src" / "core_watch_api.rs",
     ROOT / "crates" / "kshift-server" / "src" / "core_github_api.rs",
     ROOT / "crates" / "kshift-server" / "src" / "core_attachment_api.rs",
+    ROOT / "crates" / "kshift-server" / "src" / "workflow.rs",
 )
 FFI_ROOT = ROOT / "crates" / "kshift-ffi" / "src"
 FFI_HEADER = ROOT / "include" / "kshift_ffi.h"

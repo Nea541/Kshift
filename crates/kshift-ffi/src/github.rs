@@ -665,7 +665,7 @@ fn read_string(slice: KshiftSlice, field: &'static str) -> Result<String, FfiErr
     read_utf8(slice, field, 1024, false)
 }
 
-fn block_on_cancel<T, F>(
+pub(crate) fn block_on_cancel<T, F>(
     runtime: &tokio::runtime::Runtime,
     cancel: CancellationToken,
     future: F,

@@ -6,19 +6,25 @@ use crate::error::FfiError;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KshiftSlice {
+    /// Start of the borrowed bytes.
     pub data: *const u8,
+    /// Number of bytes available.
     pub len: usize,
 }
 
 /// Owned C byte buffer.
 #[repr(C)]
 pub struct KshiftBuffer {
+    /// Start of the owned bytes.
     pub data: *mut u8,
+    /// Number of bytes available.
     pub len: usize,
+    /// Allocation size used by `kshift_buffer_free`.
     pub capacity: usize,
 }
 
 impl KshiftBuffer {
+    /// Empty buffer to pass as an output slot.
     pub const EMPTY: Self = Self {
         data: ptr::null_mut(),
         len: 0,

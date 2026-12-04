@@ -262,7 +262,7 @@ impl LegacyFixture {
 
     async fn upgrade(&self) -> TestApi {
         let result = migration::run(&self.db.pool).await.unwrap();
-        assert_eq!(result.migration_count, 6);
+        assert_eq!(result.migration_count, 7);
         TestApi::create(
             self.db.pool.clone(),
             HashMap::from([

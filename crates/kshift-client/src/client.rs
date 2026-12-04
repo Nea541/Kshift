@@ -113,6 +113,7 @@ pub enum WatchExit {
 pub struct KshiftClient {
     pub(crate) config: Arc<ClientConfig>,
     service: contract::KshiftServiceClient<Channel>,
+    pub(crate) workflow_service: v1::workflow_service_client::WorkflowServiceClient<Channel>,
     pub(crate) github_service: contract::GitHubServiceClient<Channel>,
     pub(crate) token: RwLock<Option<AuthToken>>,
     snapshots: Arc<SnapshotCache>,
@@ -138,10 +139,14 @@ impl KshiftClient {
         let service = contract::KshiftServiceClient::new(channel.clone())
             .max_decoding_message_size(config.max_response_bytes())
             .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
-        let github_service = contract::GitHubServiceClient::new(channel)
+        let github_service = contract::GitHubServiceClient::new(channel.clone())
+            .max_decoding_message_size(config.max_response_bytes())
+            .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
+        let workflow_service = v1::workflow_service_client::WorkflowServiceClient::new(channel)
             .max_decoding_message_size(config.max_response_bytes())
             .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         Ok(Self {
+            workflow_service,
             config: Arc::new(config),
             service,
             github_service,
@@ -786,7 +791,7 @@ impl KshiftClient {
         }
     }
 
-    fn request<T>(
+    pub(crate) fn request<T>(
         &self,
         message: T,
         deadline: Duration,

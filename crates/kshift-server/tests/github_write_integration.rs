@@ -777,3 +777,6 @@ async fn discussion_writeback_replays_same_operation_after_provider_version_adva
     ));
     db.cleanup().await;
 }
+
+#[path = "workflow_cases/mod.rs"]
+mod workflow_cases;

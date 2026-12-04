@@ -2,6 +2,13 @@
 
 GRANT USAGE ON SCHEMA kshift TO kshift_app, kshift_backup, kshift_admin;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA kshift TO kshift_app;
+DO $$ BEGIN
+  IF to_regclass('kshift.workflow_principal') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON kshift.workflow_principal FROM kshift_app;
+    REVOKE UPDATE, DELETE ON kshift.workflow_attestation, kshift.workflow_event FROM kshift_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON kshift.workflow_principal TO kshift_admin;
+  END IF;
+END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA kshift TO kshift_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA kshift TO kshift_backup;
 GRANT SELECT ON kshift.app_user, kshift.project TO kshift_admin;

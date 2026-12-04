@@ -219,6 +219,31 @@ KshiftStatus kshift_buffer_free(KshiftBuffer *buffer);
 
 const char *kshift_status_name(KshiftStatus status);
 
+/* Workflow v1 JSON projections: snake_case keys and numeric protobuf enums.
+ * Inspect decision.allowed on preview/execute even when the call returns OK.
+ * Use {} for the template request. Free output with kshift_buffer_free. */
+KshiftStatus kshift_client_get_workflow_template(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_create_workflow(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_workflow(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_record_workflow_evidence(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_explain_workflow_gates(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_preview_workflow_transition(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_execute_workflow_transition(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+
 #ifdef __cplusplus
 }
 #endif

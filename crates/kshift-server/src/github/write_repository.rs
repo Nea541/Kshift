@@ -36,6 +36,7 @@ pub struct OperationWork {
     pub binding: BindingRecord,
     pub connection: ConnectionRecord,
     pub target: Option<ObjectRecord>,
+    pub recovered_in_flight: bool,
 }
 
 /// Submit or replay one idempotent operation.
@@ -280,6 +281,12 @@ pub async fn claim_due_operation(
         Some(target) => load_target(&mut tx, target).await?,
         None => None,
     };
+    // The previous owner committed the send fence but not its result. Its
+    // request may already exist remotely, so reclaiming is not a fresh send.
+    let recovered_in_flight = row.state == "pending" && sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT FROM kshift.github_outbound_attempt WHERE operation_id=$1 AND attempt_no=$2 AND outcome='in_flight')",
+    ).bind(row.id).bind(row.attempt_count).fetch_one(&mut *tx).await
+        .map_err(|error| database_error(error, "inspect expired GitHub operation attempt"))?;
     let operation: GitHubOperation = row.clone().try_into()?;
     tx.commit()
         .await
@@ -290,6 +297,7 @@ pub async fn claim_due_operation(
         binding,
         connection,
         target,
+        recovered_in_flight,
     }))
 }
 
