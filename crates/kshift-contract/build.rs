@@ -33,11 +33,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &[
                 "../../proto/kshift/v1/kshift.proto",
                 "../../proto/kshift/v1/github.proto",
+                "../../proto/kshift/v1/workflow.proto",
             ],
             &["../../proto"],
         )?;
 
     println!("cargo:rerun-if-changed=../../proto/kshift/v1/kshift.proto");
     println!("cargo:rerun-if-changed=../../proto/kshift/v1/github.proto");
+    println!("cargo:rerun-if-changed=../../proto/kshift/v1/workflow.proto");
     Ok(())
 }

@@ -3,7 +3,7 @@ slug: /specs
 title: Kshift Active Spec 索引
 type: reference
 status: active
-updated: "2026-12-01"
+updated: "2026-12-04"
 keywords:
   - Active Spec
   - 索引
@@ -40,7 +40,7 @@ ADR 不在权威顺序中。ADR 只解释历史原因。
 | ID | 路径 | Owner | 状态 | 范围 |
 | --- | --- | --- | --- | --- |
 | `KS-CORE` | [core.md](core.md) | `@wyz541` | `active` | 目标、用户、场景、产品范围、非目标和路线 |
-| `KS-DOMAIN` | [domain.md](domain.md) | `@wyz541` | `active` | 项目、成员、任务、日期、查询、并发历史 |
+| `KS-DOMAIN` | [domain.md](domain.md) | `@wyz541` | `active` | 项目、成员、任务、日期、查询、并发历史与 [Discussion 交付工作流](domain.md#71-discussion-统一交付工作流) |
 | `KS-ARCH` | [architecture.md](architecture.md) | `@wyz541` | `active` | 运行时边界、同步、缓存、协议和数据库架构 |
 | `KS-INT` | [integration.md](integration.md) | `@wyz541` | `active` | GitHub 认证、事实源、仓库映射、同步、权限和读写边界 |
 | `KS-OPS` | [operations.md](operations.md) | `@wyz541` | `active` | 安全、容量、备份、恢复和部署 |
