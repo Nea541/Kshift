@@ -1,0 +1,54 @@
+Captured macos-before-desktop.png
+Captured macos-before-narrow.png
+PASS workflow-selected-stage: 需求评审
+PASS workflow-item-review-0: 已锁定，DRI：产品负责人，协同：数据分析
+PASS workflow-item-review-4: macOS · iOS · Windows · Server
+PASS workflow-stage-solution: 锁定
+Captured macos-after-desktop.png
+PASS workflow-selected-stage: 需求补充
+PASS workflow-selected-stage: 需求评审
+PASS workflow-selected-stage: 需求评审
+PASS workspace scrolled to 1.0
+PASS workflow-source-status: 最新
+Captured macos-after-source.png
+PASS workspace scrolled to 0.0
+PASS workflow-selected-stage: 方案确认
+PASS workflow-item-solution-0: 技术可行性 / 基准
+PASS workflow-latest-writeback: 需求评审已写回 Discussion
+PASS workspace scrolled to 1.0
+Captured macos-after-writeback.png
+PASS workspace scrolled to 0.0
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 缓存已过期
+PASS workspace scrolled to 1.0
+Captured macos-after-stale.png
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 读取失败
+PASS workspace scrolled to 1.0
+Captured macos-after-error.png
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 提供方未授权
+PASS workspace scrolled to 1.0
+Captured macos-after-unauthorized.png
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 权限不足
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 无原文
+PASS workflow-selected-stage: 需求评审
+PASS workflow-source-status: 加载中
+PASS workflow-selected-stage: 需求评审
+Captured macos-after-narrow.png
+PASS workflow-rail scrolled to 1.0
+PASS workflow-matrix scrolled to 1.0
+Captured macos-after-narrow-scrolled.png
+PASS workflow-matrix scrolled to 0.0
+PASS workflow-selected-stage: 方案确认
+PASS workflow-selected-stage: Issue 工单
+PASS workflow-selected-stage: PR 验收
+PASS workflow-selected-stage: Merge
+PASS workflow-selected-stage: 构建
+PASS workflow-selected-stage: 构建产物验收
+PASS workflow-selected-stage: 交付
+PASS workflow-selected-stage: 一致性复核
+PASS workflow-selected-stage: 归档
+PASS auto-revealed the late active stage at narrow width
