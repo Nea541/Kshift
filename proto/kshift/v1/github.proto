@@ -311,6 +311,7 @@ message GitHubSourceComment {
   optional google.protobuf.Timestamp source_created_at = 7;
   optional google.protobuf.Timestamp source_updated_at = 8;
   int64 provider_position = 9;
+  optional string source_url = 10;
 }
 
 // GetGitHubSourceDocumentRequest reads one raw source document.
@@ -329,6 +330,8 @@ message GetGitHubSourceDocumentResponse {
   repeated GitHubSourceComment comments = 4;
   optional string next_comment_page_token = 5;
   GitHubPermissionInfo permission = 6;
+  // True when the provider or the cache did not supply the full requested thread.
+  bool comments_are_truncated = 7;
 }
 
 // GetGitHubSyncStatusRequest returns binding synchronization state.

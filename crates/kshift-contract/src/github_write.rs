@@ -1,11 +1,28 @@
 //! GitHub write contract and domain conversions.
 
 use domain::github_write::{
-    GitHubIssueState, GitHubMutation, GitHubMutationKind, GitHubOperation,
+    DiscussionWritebackPlan, GitHubIssueState, GitHubMutation, GitHubMutationKind, GitHubOperation,
     GitHubOperationErrorClass, GitHubOperationResult, GitHubOperationState,
 };
 
 use crate::{v1, ApiError};
+
+/// Prepare the existing comment operation for the normal user-confirmed submit
+/// path. No separate workflow endpoint, credentials or delivery queue is used.
+impl From<DiscussionWritebackPlan> for v1::SubmitGitHubMutationRequest {
+    fn from(plan: DiscussionWritebackPlan) -> Self {
+        Self {
+            client_id: plan.client_id.to_string(),
+            command_id: plan.command_id.to_string(),
+            project_id: plan.project_id.to_string(),
+            binding_id: plan.binding_id.to_string(),
+            // Only the target Discussion version is a write precondition; unrelated
+            // repository activity must not invalidate a valid completion event.
+            expected_projection_revision: None,
+            mutation: Some(mutation_to_proto(&plan.mutation)),
+        }
+    }
+}
 
 pub fn parse_github_mutation(value: v1::GitHubMutation) -> Result<GitHubMutation, ApiError> {
     let mutation = value

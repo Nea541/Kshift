@@ -183,9 +183,11 @@ impl ReqwestGitHubSource {
             }
             objects.push(issue_from_json(item)?);
         }
+        let next_cursor = next.or_else(|| next_page_cursor(page, items.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
+            objects,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             ..GitHubObjectPage::default()
         })
     }
@@ -213,9 +215,10 @@ impl ReqwestGitHubSource {
             .iter()
             .map(pull_request_from_json)
             .collect::<Result<Vec<_>, _>>()?;
+        let next_cursor = next.or_else(|| next_page_cursor(page, objects.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             objects,
             ..GitHubObjectPage::default()
         })
@@ -225,17 +228,40 @@ impl ReqwestGitHubSource {
         &self,
         config: &GitHubRemoteConfig,
         token: &str,
-        full_name: &str,
+        _full_name: &str,
         query: &str,
         variables: Value,
     ) -> Result<(Value, Option<String>), GitHubFetchError> {
         let body = json!({ "query": query, "variables": variables });
-        self.execute(Method::POST, config.graphql_url.clone(), token, Some(body))
-            .await
-            .map_err(|mut error| {
-                error.message = format!("GraphQL {full_name}: {}", error.message);
-                error
-            })
+        let result = self
+            .execute(Method::POST, config.graphql_url.clone(), token, Some(body))
+            .await?;
+        if let Some(errors) = result
+            .0
+            .get("errors")
+            .and_then(Value::as_array)
+            .filter(|errors| !errors.is_empty())
+        {
+            let kinds: Vec<_> = errors
+                .iter()
+                .filter_map(|error| error.get("type").and_then(Value::as_str))
+                .collect();
+            let mut error = invalid_response("GitHub GraphQL response contains errors");
+            error.class = if kinds
+                .iter()
+                .any(|kind| matches!(*kind, "FORBIDDEN" | "UNAUTHORIZED"))
+            {
+                GitHubSyncErrorClass::Forbidden
+            } else if kinds.contains(&"RATE_LIMITED") {
+                GitHubSyncErrorClass::RateLimited
+            } else if kinds.contains(&"NOT_FOUND") {
+                GitHubSyncErrorClass::NotFound
+            } else {
+                GitHubSyncErrorClass::InvalidResponse
+            };
+            return Err(error);
+        }
+        Ok(result)
     }
 }
 
@@ -362,11 +388,31 @@ impl GitHubSource for ReqwestGitHubSource {
                 cursor,
                 limit,
             } => self
-                .fetch_sub_issues(
+                .fetch_issue_relations(
                     config,
                     installation_token,
                     &full_name,
                     issue_number,
+                    "sub_issues",
+                    "parent_of",
+                    cursor.as_deref(),
+                    limit,
+                )
+                .await
+                .map(GitHubFetchResponse::Objects),
+            GitHubFetchRequest::BlockedBy {
+                full_name,
+                issue_number,
+                cursor,
+                limit,
+            } => self
+                .fetch_issue_relations(
+                    config,
+                    installation_token,
+                    &full_name,
+                    issue_number,
+                    "dependencies/blocked_by",
+                    "blocked_by",
                     cursor.as_deref(),
                     limit,
                 )
@@ -457,7 +503,7 @@ impl ReqwestGitHubSource {
           query($owner:String!,$name:String!,$first:Int!,$after:String){
             repository(owner:$owner,name:$name){
               discussions(first:$first,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){
-                nodes{id number title body url state updatedAt createdAt category{name} author{login}}
+                nodes{id number title body url closed closedAt isAnswered answerChosenAt answer{url} updatedAt createdAt category{name} author{login}}
                 pageInfo{hasNextPage endCursor}
               }
             }
@@ -483,15 +529,7 @@ impl ReqwestGitHubSource {
             .iter()
             .map(discussion_from_json)
             .collect::<Result<Vec<_>, _>>()?;
-        let has_next = connection
-            .pointer("/pageInfo/hasNextPage")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let next_cursor = connection
-            .pointer("/pageInfo/endCursor")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .filter(|_| has_next);
+        let (has_next, next_cursor) = graphql_page_info(connection)?;
         Ok(GitHubObjectPage {
             objects,
             next_cursor,
@@ -520,9 +558,10 @@ impl ReqwestGitHubSource {
             .iter()
             .map(|item| review_from_json(number, item))
             .collect::<Result<Vec<_>, _>>()?;
+        let next_cursor = next.or_else(|| next_page_cursor(page, objects.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             objects,
             ..GitHubObjectPage::default()
         })
@@ -539,7 +578,7 @@ impl ReqwestGitHubSource {
     ) -> Result<GitHubObjectPage, GitHubFetchError> {
         let page = page_number(cursor);
         let url = format!(
-            "{}/repos/{full_name}/commits/{git_ref}/check-runs?per_page={limit}&page={page}",
+            "{}/repos/{full_name}/commits/{git_ref}/check-runs?filter=all&per_page={limit}&page={page}",
             config.rest_base.trim_end_matches('/')
         );
         let (value, next) = self.execute(Method::GET, url, token, None).await?;
@@ -551,9 +590,10 @@ impl ReqwestGitHubSource {
             .iter()
             .map(|item| check_run_from_json(git_ref, item))
             .collect::<Result<Vec<_>, _>>()?;
+        let next_cursor = next.or_else(|| next_page_cursor(page, objects.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             objects,
             ..GitHubObjectPage::default()
         })
@@ -598,48 +638,69 @@ impl ReqwestGitHubSource {
             };
             objects.push(commit_from_json(item, detail.as_ref())?);
         }
+        let next_cursor = next.or_else(|| next_page_cursor(page, objects.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             objects,
             ..GitHubObjectPage::default()
         })
     }
 
-    async fn fetch_sub_issues(
+    #[allow(clippy::too_many_arguments)]
+    async fn fetch_issue_relations(
         &self,
         config: &GitHubRemoteConfig,
         token: &str,
         full_name: &str,
         issue_number: u64,
+        endpoint: &str,
+        relation_kind: &str,
         cursor: Option<&str>,
         limit: u32,
     ) -> Result<GitHubObjectPage, GitHubFetchError> {
         let page = page_number(cursor);
-        let url = format!(
-            "{}/repos/{full_name}/issues/{issue_number}/sub_issues?per_page={limit}&page={page}",
+        let repo_url = format!(
+            "{}/repos/{full_name}",
             config.rest_base.trim_end_matches('/')
         );
-        let (value, next) = self.execute(Method::GET, url, token, None).await?;
+        let (value, next) = self
+            .execute(
+                Method::GET,
+                format!("{repo_url}/issues/{issue_number}/{endpoint}?per_page={limit}&page={page}"),
+                token,
+                None,
+            )
+            .await?;
         let items = value
             .as_array()
-            .ok_or_else(|| invalid_array("sub-issues"))?;
-        let mut objects = Vec::new();
+            .ok_or_else(|| invalid_array("issue relations"))?;
         let mut relations = Vec::new();
+        let mut relations_truncated = false;
         for item in items {
-            let child = issue_from_json(item)?;
+            // Issue numbers are only unique within a repository. Do not expose content
+            // or guess an identity for an issue outside this authorized binding.
+            if !item
+                .get("repository_url")
+                .and_then(Value::as_str)
+                .is_some_and(|url| url.eq_ignore_ascii_case(&repo_url))
+                || item.get("pull_request").is_some()
+            {
+                relations_truncated = true;
+                continue;
+            }
             relations.push(GitHubRelationData {
                 source_external_object_id: issue_number.to_string(),
-                target_external_object_id: child.external_object_id.clone(),
-                relation_kind: "parent_of".to_owned(),
+                target_external_object_id: required_u64(item, "number")?.to_string(),
+                relation_kind: relation_kind.to_owned(),
             });
-            objects.push(child);
         }
+        let next_cursor = next.or_else(|| next_page_cursor(page, items.len(), limit));
         Ok(GitHubObjectPage {
-            next_cursor: next.or_else(|| next_page_cursor(page, objects.len(), limit)),
-            exhausted: objects.len() < limit as usize,
-            objects,
+            exhausted: next_cursor.is_none(),
+            next_cursor,
             relations,
+            relations_truncated,
             ..GitHubObjectPage::default()
         })
     }
@@ -660,12 +721,24 @@ impl ReqwestGitHubSource {
             GitHubObjectKind::Issue | GitHubObjectKind::PullRequest => {
                 let number = object_number
                     .ok_or_else(|| invalid_response("issue or PR number is required"))?;
+                let resource = if kind == GitHubObjectKind::PullRequest {
+                    "pulls"
+                } else {
+                    "issues"
+                };
                 let issue_url = format!(
-                    "{}/repos/{full_name}/issues/{number}",
+                    "{}/repos/{full_name}/{resource}/{number}",
                     config.rest_base.trim_end_matches('/')
                 );
                 let (object, _) = self.execute(Method::GET, issue_url, token, None).await?;
-                let page = page_number(cursor);
+                let page = match cursor {
+                    None => 1,
+                    Some(value) => value
+                        .parse::<u32>()
+                        .ok()
+                        .filter(|page| *page > 0)
+                        .ok_or_else(|| invalid_response("invalid source comment page token"))?,
+                };
                 let comments_url = format!(
                     "{}/repos/{full_name}/issues/{number}/comments?per_page={limit}&page={page}",
                     config.rest_base.trim_end_matches('/')
@@ -682,7 +755,7 @@ impl ReqwestGitHubSource {
                     next.or_else(|| {
                         next_page_cursor(page, comments.as_array().map_or(0, Vec::len), limit)
                     }),
-                    limit,
+                    i64::from(page - 1) * i64::from(limit),
                 )?)
             }
             GitHubObjectKind::Discussion => {
@@ -722,47 +795,64 @@ impl ReqwestGitHubSource {
           query($id:ID!,$first:Int!,$after:String){
             node(id:$id){
               ... on Discussion {
-                id number title body url state updatedAt createdAt category{name} author{login}
+                id number title body url closed closedAt isAnswered answerChosenAt answer{url} updatedAt createdAt category{name} author{login} repository{nameWithOwner}
                 comments(first:$first,after:$after){
-                  nodes{id body createdAt updatedAt author{login} replies(first:100){nodes{id body createdAt updatedAt author{login}}}}
+                  nodes{id body url createdAt updatedAt author{login} replies(first:9){nodes{id body url createdAt updatedAt author{login}} pageInfo{hasNextPage}}}
                   pageInfo{hasNextPage endCursor}
                 }
               }
             }
           }
         "#;
+        let (after, offset) = match cursor {
+            None => (None, 0),
+            Some(cursor) => {
+                let (id, after, offset): (String, String, i64) = serde_json::from_str(cursor)
+                    .map_err(|_| invalid_response("invalid Discussion comment page token"))?;
+                if id != discussion_id || !(0..=i64::MAX / 2).contains(&offset) {
+                    return Err(invalid_response("invalid Discussion comment page scope"));
+                }
+                (Some(after), offset)
+            }
+        };
         let (value, _) = self
             .graphql(
                 config,
                 token,
                 full_name,
                 query,
-                json!({"id": discussion_id, "first": limit, "after": cursor}),
+                json!({"id": discussion_id, "first": limit.min(10), "after": after}),
             )
             .await?;
         let node = value
             .pointer("/data/node")
             .ok_or_else(|| invalid_response("discussion node missing"))?;
+        if !node
+            .pointer("/repository/nameWithOwner")
+            .and_then(Value::as_str)
+            .is_some_and(|name| name.eq_ignore_ascii_case(full_name))
+        {
+            return Err(invalid_response(
+                "discussion repository identity not verified",
+            ));
+        }
         let object = discussion_from_json(node)?;
         let connection = node
             .get("comments")
             .ok_or_else(|| invalid_response("discussion comments missing"))?;
-        let comments = parse_discussion_comments(connection)?;
-        let has_next = connection
-            .pointer("/pageInfo/hasNextPage")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let next_cursor = connection
-            .pointer("/pageInfo/endCursor")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .filter(|_| has_next);
+        let (mut comments, comments_are_truncated) = parse_discussion_comments(connection, offset)?;
+        bound_comment_page(&mut comments);
+        let (has_next, cursor) = graphql_page_info(connection)?;
+        let next_cursor = cursor.map(|cursor| {
+            json!([discussion_id, cursor, offset + comments.len() as i64]).to_string()
+        });
         let body = node.get("body").and_then(Value::as_str).unwrap_or_default();
         let (body, truncated) = bounded_text(body, MAX_ISSUE_BODY_BYTES);
         Ok(GitHubSourceDocumentData {
             object,
             body_markdown: body,
             body_is_truncated: truncated,
+            comments_are_truncated,
             comments,
             next_cursor,
             exhausted: !has_next,
@@ -1089,6 +1179,26 @@ fn sanitize_error(value: &str, secret: Option<&str>) -> String {
         .to_owned()
 }
 
+fn graphql_page_info(connection: &Value) -> Result<(bool, Option<String>), GitHubFetchError> {
+    let has_next = connection
+        .pointer("/pageInfo/hasNextPage")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| invalid_response("GitHub GraphQL pageInfo missing"))?;
+    let cursor = if has_next {
+        Some(
+            connection
+                .pointer("/pageInfo/endCursor")
+                .and_then(Value::as_str)
+                .filter(|cursor| !cursor.is_empty())
+                .ok_or_else(|| invalid_response("GitHub GraphQL continuation missing"))?
+                .to_owned(),
+        )
+    } else {
+        None
+    };
+    Ok((has_next, cursor))
+}
+
 fn page_number(cursor: Option<&str>) -> u32 {
     cursor.and_then(|value| value.parse().ok()).unwrap_or(1)
 }
@@ -1198,7 +1308,12 @@ fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> 
             "assignees": string_array(value.get("assignees"), "login"),
             "milestone": value.pointer("/milestone/title").and_then(Value::as_str),
             "comments": value.get("comments").and_then(Value::as_u64).unwrap_or(0),
-            "sub_issue_count": value.pointer("/sub_issues_summary/total").and_then(Value::as_u64).unwrap_or(0),
+            "issue_type": value.pointer("/type/name").and_then(Value::as_str),
+            "state_reason": value.get("state_reason"),
+            "created_at": value.get("created_at"),
+            "closed_at": value.get("closed_at"),
+            "sub_issue_count": value.pointer("/sub_issues_summary/total").and_then(Value::as_u64),
+            "blocked_by_count": value.pointer("/issue_dependencies_summary/blocked_by").and_then(Value::as_u64),
         }),
         is_truncated,
     })
@@ -1206,6 +1321,7 @@ fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> 
 
 fn pull_request_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
     let number = required_u64(value, "number")?;
+    let merged_at = optional_timestamp(value, "merged_at")?;
     let body = value
         .get("body")
         .and_then(Value::as_str)
@@ -1235,7 +1351,12 @@ fn pull_request_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetch
             "body": body,
             "body_is_truncated": is_truncated,
             "draft": value.get("draft").and_then(Value::as_bool).unwrap_or(false),
-            "merged": value.get("merged_at").is_some(),
+            "merged": merged_at.is_some(),
+            "merged_at": merged_at,
+            // An unmerged PR can have a test merge SHA. It is not a merge receipt.
+            "merge_commit_sha": merged_at.and_then(|_| value.get("merge_commit_sha").and_then(Value::as_str)),
+            "created_at": value.get("created_at"),
+            "closed_at": value.get("closed_at"),
             "head_ref": value.pointer("/head/ref").and_then(Value::as_str),
             "head_sha": value.pointer("/head/sha").and_then(Value::as_str),
             "base_ref": value.pointer("/base/ref").and_then(Value::as_str),
@@ -1263,9 +1384,9 @@ fn discussion_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchEr
             .and_then(Value::as_str)
             .map(str::to_owned),
         workflow_state: value
-            .get("state")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+            .get("closed")
+            .and_then(Value::as_bool)
+            .map(|closed| if closed { "closed" } else { "open" }.to_owned()),
         author_login: value
             .pointer("/author/login")
             .and_then(Value::as_str)
@@ -1277,6 +1398,11 @@ fn discussion_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchEr
             "body": body,
             "body_is_truncated": is_truncated,
             "category": value.pointer("/category/name").and_then(Value::as_str),
+            "created_at": value.get("createdAt"),
+            "closed_at": value.get("closedAt"),
+            "is_answered": value.get("isAnswered"),
+            "answer_chosen_at": value.get("answerChosenAt"),
+            "answer_url": value.pointer("/answer/url"),
         }),
         is_truncated,
     })
@@ -1304,7 +1430,7 @@ fn review_from_json(number: u64, value: &Value) -> Result<GitHubObjectData, GitH
             .map(str::to_owned),
         source_url: required_str(value, "html_url")?.to_owned(),
         external_updated_at: optional_timestamp(value, "submitted_at")?,
-        metadata: json!({"pull_request_number": number, "body": value.get("body")}),
+        metadata: json!({"pull_request_number": number, "commit_sha": value.get("commit_id"), "submitted_at": value.get("submitted_at")}),
         is_truncated: false,
     })
 }
@@ -1401,7 +1527,7 @@ fn source_document_from_issue(
     object: GitHubObjectData,
     comments: &Value,
     next_cursor: Option<String>,
-    limit: u32,
+    offset: i64,
 ) -> Result<GitHubSourceDocumentData, GitHubFetchError> {
     let body = object
         .metadata
@@ -1417,23 +1543,25 @@ fn source_document_from_issue(
     let items = comments
         .as_array()
         .ok_or_else(|| invalid_array("comments"))?;
-    let comments = items
+    let mut comments = items
         .iter()
         .enumerate()
-        .map(|(index, value)| comment_from_json(index, value))
+        .map(|(index, value)| comment_from_json(offset + index as i64, value))
         .collect::<Result<Vec<_>, _>>()?;
+    bound_comment_page(&mut comments);
     Ok(GitHubSourceDocumentData {
         object,
         body_markdown: body,
         body_is_truncated,
-        exhausted: comments.len() < limit as usize && next_cursor.is_none(),
+        comments_are_truncated: false,
+        exhausted: next_cursor.is_none(),
         next_cursor,
         comments,
     })
 }
 
 fn comment_from_json(
-    index: usize,
+    position: i64,
     value: &Value,
 ) -> Result<GitHubSourceCommentData, GitHubFetchError> {
     let body = value
@@ -1455,24 +1583,34 @@ fn comment_from_json(
         is_truncated,
         source_created_at: optional_timestamp(value, "created_at")?,
         source_updated_at: optional_timestamp(value, "updated_at")?,
-        provider_position: index as i64,
+        provider_position: position,
+        source_url: value
+            .get("html_url")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     })
 }
 
 fn parse_discussion_comments(
     connection: &Value,
-) -> Result<Vec<GitHubSourceCommentData>, GitHubFetchError> {
+    offset: i64,
+) -> Result<(Vec<GitHubSourceCommentData>, bool), GitHubFetchError> {
     let nodes = connection
         .get("nodes")
         .and_then(Value::as_array)
         .ok_or_else(|| invalid_response("discussion comment nodes missing"))?;
     let mut comments = Vec::new();
-    let mut position = 0_i64;
+    let mut position = offset;
+    let mut truncated = false;
     for node in nodes {
         let mut comment = discussion_comment_from_json(node)?;
         comment.provider_position = position;
         position += 1;
         comments.push(comment);
+        truncated |= node
+            .pointer("/replies/pageInfo/hasNextPage")
+            .and_then(Value::as_bool)
+            == Some(true);
         if let Some(replies) = node.pointer("/replies/nodes").and_then(Value::as_array) {
             for reply in replies {
                 let mut reply = discussion_comment_from_json(reply)?;
@@ -1484,7 +1622,7 @@ fn parse_discussion_comments(
             }
         }
     }
-    Ok(comments)
+    Ok((comments, truncated))
 }
 
 fn discussion_comment_from_json(
@@ -1507,7 +1645,21 @@ fn discussion_comment_from_json(
         source_created_at: optional_timestamp(value, "createdAt")?,
         source_updated_at: optional_timestamp(value, "updatedAt")?,
         provider_position: 0,
+        source_url: value.get("url").and_then(Value::as_str).map(str::to_owned),
     })
+}
+
+// Leave headroom for JSON escaping and other response fields across gRPC and FFI.
+fn bound_comment_page(comments: &mut [GitHubSourceCommentData]) {
+    let mut remaining = 1024 * 1024;
+    for comment in comments {
+        if comment.body_markdown.len() > remaining {
+            let (body, _) = bounded_text(&comment.body_markdown, remaining);
+            comment.body_markdown = body;
+            comment.is_truncated = true;
+        }
+        remaining -= comment.body_markdown.len();
+    }
 }
 
 fn bounded_text(value: &str, max_bytes: usize) -> (String, bool) {
@@ -1546,7 +1698,7 @@ fn optional_timestamp(
     value: &Value,
     field: &str,
 ) -> Result<Option<DateTime<Utc>>, GitHubFetchError> {
-    let Some(raw) = value.pointer(field).and_then(Value::as_str) else {
+    let Some(raw) = value.get(field).and_then(Value::as_str) else {
         return Ok(None);
     };
     DateTime::parse_from_rfc3339(raw)

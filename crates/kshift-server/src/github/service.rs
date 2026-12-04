@@ -1273,7 +1273,7 @@ impl GitHubService for GitHubApi {
         let binding = repository::load_binding(&self.pool, project_id, binding_id)
             .await
             .map_err(|e| e.to_status())?;
-        let (_binding, _connection, permission) = self
+        let (binding, _connection, permission) = self
             .authorize_binding(&actor, project_id, binding.id, GitHubEffectiveAccess::Read)
             .await
             .map_err(|e| e.to_status())?;
@@ -1307,7 +1307,12 @@ impl GitHubService for GitHubApi {
         Ok(Response::new(v1::ListGitHubObjectsResponse {
             objects: objects
                 .iter()
-                .map(|object| object_to_proto(object, effective_freshness(&binding, &self.config)))
+                .map(|object| {
+                    object_to_proto(
+                        object,
+                        projected_object_freshness(object, &binding, &self.config),
+                    )
+                })
                 .collect(),
             next_page_token: (objects.len() == limit as usize)
                 .then(|| (offset + i64::from(limit)).to_string()),
@@ -1347,6 +1352,16 @@ impl GitHubService for GitHubApi {
             )
             .await
             .map_err(|e| e.to_status())?;
+        if object.visibility == "deleted" {
+            return Ok(Response::new(v1::GetGitHubSourceDocumentResponse {
+                object: Some(object_to_proto(&object, GitHubFreshness::Stale)),
+                permission: Some(permission_to_proto(&permission)),
+                ..Default::default()
+            }));
+        }
+        if object.visibility != "visible" {
+            return Err(ApiError::PermissionDenied.to_status());
+        }
         let installation_token = self
             .installation_token(&connection)
             .await
@@ -1386,67 +1401,110 @@ impl GitHubService for GitHubApi {
                 },
             )
             .await;
+        let mut object = object;
         let document = match fetch {
             Ok(GitHubFetchResponse::SourceDocument(document)) => {
+                if document.object.kind != kind
+                    || document.object.external_object_id != object.external_object_id
+                {
+                    return Err(ApiError::FailedPrecondition(
+                        "GitHub source identity changed".to_owned(),
+                    )
+                    .to_status());
+                }
+                // Cache only the body: partial pages from different provider snapshots
+                // cannot safely be joined together during an outage.
                 repository::store_source_document(
                     &self.pool,
                     project_id,
                     &object,
                     &document.body_markdown,
                     document.body_is_truncated,
-                    &document.comments,
+                    &[],
                     self.retention_days(),
                 )
                 .await
                 .map_err(|e| e.to_status())?;
+                if object.source_version != document.object.source_version {
+                    repository::queue_reconcile(&self.pool, object.binding_id)
+                        .await
+                        .map_err(|e| e.to_status())?;
+                }
                 document
             }
             Ok(_) => return Err(ApiError::Internal.to_status()),
-            Err(error) if error.retryable() => {
-                let stored = repository::load_source_document(&self.pool, object.id)
-                    .await
-                    .map_err(|e| e.to_status())?;
-                let Some(stored) = stored else {
-                    return Err(fetch_error_to_api(error).to_status());
-                };
-                let comments = repository::load_comments(
+            Err(error)
+                if matches!(
+                    error.class,
+                    domain::integration::GitHubSyncErrorClass::Unauthorized
+                        | domain::integration::GitHubSyncErrorClass::Forbidden
+                ) =>
+            {
+                repository::cache_repository_access(
                     &self.pool,
-                    object.id,
-                    i64::from(page_size(input.comment_page_size)),
-                    input
-                        .comment_page_token
-                        .as_deref()
-                        .unwrap_or("0")
-                        .parse()
-                        .unwrap_or(0),
+                    identity.id,
+                    binding.repository_uuid,
+                    GitHubEffectiveAccess::None,
+                    None,
+                    Utc::now(),
                 )
                 .await
                 .map_err(|e| e.to_status())?;
+                return Err(ApiError::PermissionDenied.to_status());
+            }
+            Err(error) if error.retryable() && input.comment_page_token.is_some() => {
+                // Do not consume the continuation token on transient failure.
+                return Err(fetch_error_to_api(error).to_status());
+            }
+            Err(error) => {
+                // An ambiguous 404 (including private or gone installations) is not a
+                // tombstone. Only reconciliation can confirm disappearance here.
+                let stored = if error.retryable() {
+                    repository::load_source_document(&self.pool, object.id)
+                        .await
+                        .map_err(|e| e.to_status())?
+                } else {
+                    None
+                };
+                let (body_markdown, body_is_truncated, freshness) = match stored {
+                    Some(stored) => {
+                        object.last_synced_at = stored.fetched_at;
+                        (
+                            stored.body_markdown,
+                            stored.is_truncated,
+                            GitHubFreshness::Stale,
+                        )
+                    }
+                    None => (String::new(), false, GitHubFreshness::Error),
+                };
                 return Ok(Response::new(v1::GetGitHubSourceDocumentResponse {
-                    object: Some(object_to_proto(
-                        &object,
-                        effective_freshness(&binding, &self.config),
-                    )),
-                    body_markdown: stored.body_markdown,
-                    body_is_truncated: stored.is_truncated,
-                    comments: comments.iter().map(comment_to_proto).collect(),
-                    next_comment_page_token: None,
+                    object: Some(object_to_proto(&object, freshness)),
+                    body_markdown,
+                    body_is_truncated,
+                    comments_are_truncated: true,
                     permission: Some(permission_to_proto(&permission)),
+                    ..Default::default()
                 }));
             }
-            Err(error) => return Err(fetch_error_to_api(error).to_status()),
         };
+        object.source_version = document.object.source_version;
+        object.title = document.object.title;
+        object.workflow_state = document.object.workflow_state;
+        object.author_login = document.object.author_login;
+        object.source_url = document.object.source_url;
+        object.external_updated_at = document.object.external_updated_at;
+        object.last_synced_at = Utc::now();
+        object.is_truncated = document.object.is_truncated;
+        object.metadata = document.object.metadata;
         Ok(Response::new(v1::GetGitHubSourceDocumentResponse {
-            object: Some(object_to_proto(
-                &object,
-                effective_freshness(&binding, &self.config),
-            )),
+            object: Some(object_to_proto(&object, GitHubFreshness::Fresh)),
             body_markdown: document.body_markdown,
             body_is_truncated: document.body_is_truncated,
+            comments_are_truncated: document.comments_are_truncated,
             comments: document
                 .comments
                 .iter()
-                .map(source_comment_to_proto)
+                .map(|comment| source_comment_to_proto(object.id, comment))
                 .collect(),
             next_comment_page_token: document.next_cursor,
             permission: Some(permission_to_proto(&permission)),
@@ -1629,48 +1687,12 @@ impl GitHubService for GitHubApi {
             },
         )
         .await?;
-        let (binding, _connection, _permission) = self
-            .authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Write)
+        self.authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Write)
             .await
             .map_err(|e| e.to_status())?;
-        if let Some(expected_revision) = input.expected_projection_revision {
-            if expected_revision != binding.projection_revision {
-                return Err(ApiError::Conflict {
-                    current_revision: Some(binding.projection_revision),
-                    entity_id: Some(binding.id),
-                    current_entity_version: Some(binding.version),
-                }
-                .to_status());
-            }
-        }
+        // Resolve exact replays before testing version preconditions for new work.
+        // The operation itself may have advanced the provider source version.
         let expected_source_version = expected_source_version(&mutation);
-        if let Some(target_object_id) = mutation.target_object_id() {
-            let target = repository::load_object(&self.pool, project_id, target_object_id)
-                .await
-                .map_err(|e| e.to_status())?;
-            if target.binding_id != binding_id {
-                return Err(ApiError::PermissionDenied.to_status());
-            }
-            let target_kind = domain::integration::GitHubObjectKind::parse(&target.kind)
-                .ok_or_else(|| ApiError::Internal.to_status())?;
-            if !mutation.accepts_target_kind(target_kind) {
-                return Err(ApiError::InvalidArgument(
-                    "GitHub mutation does not support the target object kind".to_owned(),
-                )
-                .to_status());
-            }
-            if expected_source_version
-                .as_deref()
-                .is_some_and(|expected| expected != target.source_version)
-            {
-                return Err(ApiError::Conflict {
-                    current_revision: Some(binding.projection_revision),
-                    entity_id: Some(target.id),
-                    current_entity_version: None,
-                }
-                .to_status());
-            }
-        }
         let payload = serde_json::to_vec(&mutation).map_err(|_| ApiError::Internal.to_status())?;
         let operation = write_repository::submit_operation(
             &self.pool,
@@ -2422,7 +2444,39 @@ fn binding_to_proto(
     }
 }
 
+fn projected_object_freshness(
+    object: &ObjectRecord,
+    binding: &BindingRecord,
+    config: &GitHubIntegrationConfig,
+) -> GitHubFreshness {
+    let freshness = effective_freshness(binding, config);
+    // Historical check runs and reviews may no longer be visited by the current scan.
+    // A fresh binding does not imply that those individual observations are fresh.
+    if freshness == GitHubFreshness::Fresh
+        && matches!(object.kind.as_str(), "review" | "check_run" | "commit")
+    {
+        compute_freshness(
+            freshness,
+            Some(object.last_synced_at),
+            Utc::now(),
+            chrono::Duration::from_std(config.freshness_budget)
+                .unwrap_or_else(|_| chrono::Duration::minutes(10)),
+        )
+    } else {
+        freshness
+    }
+}
+
 fn object_to_proto(object: &ObjectRecord, freshness: GitHubFreshness) -> v1::GitHubObject {
+    let visible = object.visibility == "visible";
+    let mut metadata = if visible {
+        object.metadata.clone()
+    } else {
+        serde_json::json!({})
+    };
+    if let Some(map) = metadata.as_object_mut() {
+        map.remove("body");
+    }
     v1::GitHubObject {
         object_id: object.id.to_string(),
         binding_id: object.binding_id.to_string(),
@@ -2430,40 +2484,26 @@ fn object_to_proto(object: &ObjectRecord, freshness: GitHubFreshness) -> v1::Git
         external_object_id: object.external_object_id.clone(),
         parent_external_object_id: object.parent_external_object_id.clone(),
         source_version: object.source_version.clone(),
-        title: object.title.clone(),
-        workflow_state: object.workflow_state.clone(),
-        author_login: object.author_login.clone(),
+        title: visible.then(|| object.title.clone()).flatten(),
+        workflow_state: visible.then(|| object.workflow_state.clone()).flatten(),
+        author_login: visible.then(|| object.author_login.clone()).flatten(),
         source_url: object.source_url.clone(),
         external_updated_at: object.external_updated_at.map(timestamp),
         last_synced_at: Some(timestamp(object.last_synced_at)),
         freshness: freshness_to_proto(freshness.as_str()) as i32,
-        metadata_json: object.metadata.to_string(),
+        metadata_json: metadata.to_string(),
         is_truncated: object.is_truncated,
         visibility: visibility_to_proto(&object.visibility) as i32,
         tombstoned_at: object.tombstoned_at.map(timestamp),
     }
 }
 
-fn comment_to_proto(comment: &repository::CommentRecord) -> v1::GitHubSourceComment {
-    v1::GitHubSourceComment {
-        comment_id: comment.id.to_string(),
-        external_comment_id: comment.external_comment_id.clone(),
-        parent_external_comment_id: comment.parent_external_comment_id.clone(),
-        author_login: comment.author_login.clone(),
-        body_markdown: comment.body_markdown.clone(),
-        is_truncated: comment.is_truncated,
-        source_created_at: comment.source_created_at.map(timestamp),
-        source_updated_at: comment.source_updated_at.map(timestamp),
-        provider_position: comment.provider_position,
-    }
-}
-
 fn source_comment_to_proto(
+    object_id: Uuid,
     comment: &super::model::GitHubSourceCommentData,
 ) -> v1::GitHubSourceComment {
     v1::GitHubSourceComment {
-        comment_id: Uuid::new_v5(&Uuid::NAMESPACE_OID, comment.external_comment_id.as_bytes())
-            .to_string(),
+        comment_id: Uuid::new_v5(&object_id, comment.external_comment_id.as_bytes()).to_string(),
         external_comment_id: comment.external_comment_id.clone(),
         parent_external_comment_id: comment.parent_external_comment_id.clone(),
         author_login: comment.author_login.clone(),
@@ -2472,6 +2512,7 @@ fn source_comment_to_proto(
         source_created_at: comment.source_created_at.map(timestamp),
         source_updated_at: comment.source_updated_at.map(timestamp),
         provider_position: comment.provider_position,
+        source_url: comment.source_url.clone(),
     }
 }
 

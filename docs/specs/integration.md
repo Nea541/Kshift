@@ -125,6 +125,8 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-READ-004`：任何详情读取都必须返回 `last_synced_at`、`external_updated_at`、freshness 和来源深链。读取到更新版本时必须刷新对应 projection，不得只在客户端临时拼接。
 - `INT-READ-005`：首版只读闭环包括导入、项目切换、父子事项列表、peek、原文 Source Reader、commit/PR/check 状态和 stale/unauthorized/deleted 呈现。
 
+- `INT-READ-006`：生命周期投影区分 provider Issue 分类、原生 `parent_of` / `blocked_by`、PR 当前 head 的 Checks 及确认的 Merge 时间与 commit；这些事实不得自动推进 Kshift workflow。未观察或超出仓库授权范围的关系不得推断为不存在。
+
 ## 8. 写入范围
 
 - `INT-WRITE-001`：GitHub 写入必须位于独立的受控开关之后并默认关闭。启用前必须具备已交付的读取闭环、用户/App 权限交集、同步状态和审计；禁止用 installation token 跳过用户权限。
@@ -135,6 +137,8 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-WRITE-006`：所有写操作必须由用户在确认界面明确触发。AI、MCP 或批量视图只能生成待确认预览，不得持有 GitHub 提交权限或自行批准写入。
 - `INT-WRITE-007`：写入和之后的重新对账必须共用同一 operation identity。`pending`/`failed` 的自动重试只允许针对可证明未发送的 definite failure；`unknown`、timeout、5xx 和损坏响应必须先只读 reconcile，且同一 command 不得产生第二次非幂等副作用。
 - `INT-WRITE-008`：write audit 只允许保存 digest、bounded metadata、Kshift/GitHub actor、结果 identity 和稳定错误分类；禁止 token、完整 body、raw webhook、request payload 或附件字节进入 audit。
+
+- `INT-WRITE-009`：已提交的工作流完成事件可生成绑定到 Discussion 和预期 source version 的幂等评论计划；无授权、目标未知或版本冲突时不得发送。计划不代替 `INT-WRITE-006` 的用户确认，也不从轮询事实推断工作流完成。
 
 ## 9. 保存和清理
 

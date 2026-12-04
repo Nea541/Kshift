@@ -38,6 +38,7 @@ struct FixtureState {
     issues: Vec<GitHubObjectData>,
     sub_issue: Option<GitHubObjectData>,
     access: GitHubEffectiveAccess,
+    source_error: Option<domain::integration::GitHubSyncErrorClass>,
 }
 
 #[async_trait::async_trait]
@@ -71,7 +72,9 @@ impl GitHubSource for FixtureSource {
                 exhausted: true,
                 ..GitHubObjectPage::default()
             }),
-            GitHubFetchRequest::SubIssues { .. } => {
+            GitHubFetchRequest::SubIssues {
+                issue_number: 1, ..
+            } => {
                 let child = state.sub_issue.clone().into_iter().collect::<Vec<_>>();
                 GitHubFetchResponse::Objects(GitHubObjectPage {
                     relations: child
@@ -83,6 +86,27 @@ impl GitHubSource for FixtureSource {
                         })
                         .collect(),
                     objects: child,
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::SubIssues { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::BlockedBy { issue_number, .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    relations: if issue_number == 1 && state.sub_issue.is_some() {
+                        vec![kshift_server::github::model::GitHubRelationData {
+                            source_external_object_id: "1".to_owned(),
+                            target_external_object_id: "3".to_owned(),
+                            relation_kind: "blocked_by".to_owned(),
+                        }]
+                    } else {
+                        vec![]
+                    },
                     exhausted: true,
                     ..GitHubObjectPage::default()
                 })
@@ -146,6 +170,17 @@ impl GitHubSource for FixtureSource {
                 ..GitHubObjectPage::default()
             }),
             GitHubFetchRequest::SourceDocument { .. } => {
+                if let Some(class) = state.source_error {
+                    return Err(GitHubFetchError {
+                        class,
+                        status: None,
+                        retry_after_seconds: None,
+                        rate_limit_reset_at: None,
+                        rate_limit_remaining: None,
+                        request_id: None,
+                        message: "fixture response".to_owned(),
+                    });
+                }
                 GitHubFetchResponse::SourceDocument(GitHubSourceDocumentData {
                     object: object(
                         GitHubObjectKind::Issue,
@@ -155,6 +190,7 @@ impl GitHubSource for FixtureSource {
                     ),
                     body_markdown: "# GitHub original\n\nRaw body".to_owned(),
                     body_is_truncated: false,
+                    comments_are_truncated: false,
                     comments: vec![GitHubSourceCommentData {
                         external_comment_id: "comment-1".to_owned(),
                         parent_external_comment_id: None,
@@ -164,6 +200,7 @@ impl GitHubSource for FixtureSource {
                         source_created_at: Some(Utc::now()),
                         source_updated_at: Some(Utc::now()),
                         provider_position: 0,
+                        source_url: None,
                     }],
                     next_cursor: None,
                     exhausted: true,
@@ -307,12 +344,20 @@ async fn setup_binding(
 fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
     Arc::new(FixtureSource {
         state: Mutex::new(FixtureState {
-            issues: vec![object(
-                GitHubObjectKind::Issue,
-                "1",
-                "Parent issue",
-                serde_json::json!({"number": 1, "sub_issue_count": 1}),
-            )],
+            issues: vec![
+                object(
+                    GitHubObjectKind::Issue,
+                    "1",
+                    "Parent issue",
+                    serde_json::json!({"number": 1, "sub_issue_count": 1, "issue_type": "Feature"}),
+                ),
+                object(
+                    GitHubObjectKind::Issue,
+                    "3",
+                    "Child issue",
+                    serde_json::json!({"number": 3, "sub_issue_count": 0, "blocked_by_count": 0}),
+                ),
+            ],
             sub_issue: Some(object(
                 GitHubObjectKind::Issue,
                 "3",
@@ -320,6 +365,7 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
                 serde_json::json!({"number": 3}),
             )),
             access,
+            source_error: None,
         }),
     })
 }
@@ -379,6 +425,24 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     .await
     .unwrap();
     assert_eq!(relation_count, 1);
+    let parent = objects
+        .iter()
+        .find(|o| o.kind == "issue" && o.external_object_id == "1")
+        .unwrap();
+    assert_eq!(parent.metadata["issue_type"], "Feature");
+    let relations = parent.metadata["native_relations"].as_array().unwrap();
+    assert_eq!(relations.len(), 2);
+    assert_eq!(relations[0]["kind"], "blocked_by");
+    assert_eq!(relations[1]["kind"], "parent_of");
+    let child = objects
+        .iter()
+        .find(|o| o.kind == "issue" && o.external_object_id == "3")
+        .unwrap();
+    assert_eq!(child.parent_external_object_id.as_deref(), Some("1"));
+    let child_id = child.id;
+    let targets: Vec<uuid::Uuid> = sqlx::query_scalar("SELECT target_object_id FROM kshift.github_object_relation WHERE binding_id = $1 AND authority = 'github_native'")
+        .bind(binding_id).fetch_all(&db.pool).await.unwrap();
+    assert_eq!(targets, vec![child_id, child_id]);
     let binding = repository::load_binding(&db.pool, project_id, Some(binding_id))
         .await
         .unwrap();
@@ -482,6 +546,68 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     assert_eq!(source_response.comments.len(), 1);
     assert!(!source_response.body_markdown.contains("Kshift"));
 
+    use domain::integration::GitHubSyncErrorClass;
+    let source_request = || {
+        request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        )
+    };
+    source.state.lock().unwrap().source_error = Some(GitHubSyncErrorClass::Transient);
+    let stale = github
+        .get_git_hub_source_document(source_request())
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        stale.object.unwrap().freshness,
+        v1::GitHubFreshness::Stale as i32
+    );
+    assert_eq!(stale.body_markdown, source_response.body_markdown);
+    assert!(stale.comments_are_truncated && stale.comments.is_empty());
+
+    source.state.lock().unwrap().source_error = Some(GitHubSyncErrorClass::NotFound);
+    let ambiguous = github
+        .get_git_hub_source_document(source_request())
+        .await
+        .unwrap()
+        .into_inner();
+    let object = ambiguous.object.unwrap();
+    assert_eq!(object.freshness, v1::GitHubFreshness::Error as i32);
+    assert_eq!(
+        object.visibility,
+        v1::GitHubObjectVisibility::Visible as i32
+    );
+    assert!(ambiguous.body_markdown.is_empty() && ambiguous.comments.is_empty());
+
+    source.state.lock().unwrap().source_error = Some(GitHubSyncErrorClass::Forbidden);
+    let denied = github
+        .get_git_hub_source_document(source_request())
+        .await
+        .unwrap_err();
+    assert_eq!(denied.code(), tonic::Code::PermissionDenied);
+    // Restore the fixture's permission cache after proving denial invalidated it.
+    let identity = repository::load_user_identity(&db.pool, admin_id, "github.com")
+        .await
+        .unwrap()
+        .unwrap();
+    repository::cache_repository_access(
+        &db.pool,
+        identity.id,
+        binding.repository_uuid,
+        GitHubEffectiveAccess::Read,
+        None,
+        Utc::now(),
+    )
+    .await
+    .unwrap();
+    source.state.lock().unwrap().source_error = None;
+
     source.state.lock().unwrap().issues.clear();
     repository::queue_reconcile(&db.pool, binding_id)
         .await
@@ -495,6 +621,24 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     .await
     .unwrap();
     assert_eq!(issue_visibility, "deleted");
+    let deleted = github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        deleted.object.unwrap().visibility,
+        v1::GitHubObjectVisibility::Deleted as i32
+    );
+    assert!(deleted.body_markdown.is_empty() && deleted.comments.is_empty());
 
     db.cleanup().await;
 }

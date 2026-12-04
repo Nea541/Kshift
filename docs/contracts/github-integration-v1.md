@@ -287,6 +287,13 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 
 旧客户端可忽略新增 enum、message、field 和 RPC。写入摘要和 mutation 不进入 `ProjectSnapshot`；客户端必须通过 operation RPC 读取。
 
+### #292 GitHub provider lifecycle slice
+
+- `ListGitHubObjects` continues to use the existing kinds. Feature uses the provider Issue `type` (`metadata_json.issue_type`), not a second object or a label-derived workflow status. `native_relations` contains same-binding `parent_of` / `blocked_by` edges with `authority`, `target_kind`, and `target_external_object_id`; `native_relations_truncated` means the data is incomplete. An absent relation field on older projections means it has not been observed. Cross-repository targets are omitted rather than resolved by a colliding issue number.
+- PR facts include `head_sha`, `merged`, `merged_at`, and `merge_commit_sha` (no test-merge SHA for an unmerged PR). Reviews retain the PR number and review commit; Check Runs retain the commit ref. PR `check_run_ids` points to its current head's observations. `reviews_complete` and `checks_complete` describe read coverage, not workflow gates.
+- `GetGitHubSourceDocument` adds optional `GitHubSourceComment.source_url` and `comments_are_truncated`. Page tokens are opaque; positions are sequence-wide, including visible replies. A bounded reply preview can be incomplete; use the provider deep link for remaining replies. A transport outage may return a stale cached body without comments; a denied read never returns the cache. Ambiguous provider `404`/`410` returns a source error, not a confirmed deletion. Confirmed tombstones return identity without raw body/comments.
+- `DiscussionWritebackEvent` turns an explicit workflow completion into a stable `SubmitGitHubMutation` comment candidate. A stale/missing target or changed expected source version does not produce a write. Submission keeps the existing actor, confirmation, permissions, queue and unknown-result reconciliation; exact command replays reuse the operation even after the target version advances. No workflow transition, automatic merge, or automatic provider submission is implied by reading these facts.
+
 ## 11. 迁移计划
 
 | 顺序 | Migration | 目的 | 回滚/保护 |

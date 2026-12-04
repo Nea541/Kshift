@@ -30,9 +30,11 @@ final class SourceReaderTests: XCTestCase {
                 "external_comment_id": "IC_1",
                 "body_markdown": "provider ordered comment",
                 "is_truncated": false,
-                "provider_position": 1
+                "provider_position": 1,
+                "source_url": "https://github.com/wyz541/Kshift/discussions/211#discussioncomment-1"
               }],
               "next_comment_page_token": "comments-page-2",
+              "comments_are_truncated": true,
               "permission": {
                 "allowed": true,
                 "effective_access": "read",
@@ -50,6 +52,8 @@ final class SourceReaderTests: XCTestCase {
         XCTAssertEqual(page.bodyMarkdown, "## GitHub original\n\nRaw body")
         XCTAssertTrue(page.bodyIsTruncated)
         XCTAssertEqual(page.comments.first?.providerPosition, 1)
+        XCTAssertEqual(page.comments.first?.sourceURL, "https://github.com/wyz541/Kshift/discussions/211#discussioncomment-1")
+        XCTAssertEqual(page.commentsAreTruncated, true)
         XCTAssertEqual(page.nextCommentPageToken, "comments-page-2")
         XCTAssertEqual(page.availability, .stale)
     }

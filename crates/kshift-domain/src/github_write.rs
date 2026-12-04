@@ -14,6 +14,97 @@ pub const MAX_GITHUB_COMMENT_BYTES: usize = 128 * 1024;
 pub const MAX_GITHUB_LABELS: usize = 50;
 pub const MAX_GITHUB_ASSIGNEES: usize = 20;
 
+/// Provider boundary input for a committed workflow completion. The workflow
+/// owner supplies the event ID and expected source version; polling cannot
+/// manufacture a completion or authorize a GitHub write.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DiscussionWritebackEvent {
+    pub event_id: Uuid,
+    pub project_id: Uuid,
+    pub binding_id: Uuid,
+    pub discussion_id: Uuid,
+    pub expected_source_version: String,
+    pub body_markdown: String,
+}
+
+/// A command candidate, not permission to submit. Keep this original payload for
+/// replay rather than silently rebasing it onto a later provider version.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DiscussionWritebackPlan {
+    pub client_id: Uuid,
+    pub command_id: Uuid,
+    pub project_id: Uuid,
+    pub binding_id: Uuid,
+    pub mutation: GitHubMutation,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DiscussionWritebackBlocked {
+    UnknownTarget,
+    SourceConflict,
+    InvalidEvent(String),
+}
+
+impl DiscussionWritebackEvent {
+    pub fn plan(
+        self,
+        observation: Option<&crate::integration::GitHubObjectProjection>,
+    ) -> Result<DiscussionWritebackPlan, DiscussionWritebackBlocked> {
+        use crate::integration::{GitHubFreshness, GitHubObjectVisibility};
+
+        if [
+            self.event_id,
+            self.project_id,
+            self.binding_id,
+            self.discussion_id,
+        ]
+        .iter()
+        .any(Uuid::is_nil)
+        {
+            return Err(DiscussionWritebackBlocked::InvalidEvent(
+                "stable event and target identities are required".to_owned(),
+            ));
+        }
+        let target = observation
+            .filter(|target| {
+                target.id == self.discussion_id
+                    && target.binding_id == self.binding_id
+                    && target.kind == GitHubObjectKind::Discussion
+                    && target.visibility == GitHubObjectVisibility::Visible
+                    && target.freshness == GitHubFreshness::Fresh
+            })
+            .ok_or(DiscussionWritebackBlocked::UnknownTarget)?;
+        if target.source_version != self.expected_source_version {
+            return Err(DiscussionWritebackBlocked::SourceConflict);
+        }
+        let mutation = GitHubMutation::AddComment {
+            target_object_id: self.discussion_id,
+            expected_source_version: self.expected_source_version,
+            body_markdown: self.body_markdown,
+        };
+        mutation
+            .validate()
+            .map_err(DiscussionWritebackBlocked::InvalidEvent)?;
+        // Scope the event to the project/binding but not the mutable payload.
+        // Reusing an event ID with edited content or a new target must conflict.
+        let namespace = Uuid::new_v5(
+            &Uuid::NAMESPACE_OID,
+            b"kshift.github.discussion-writeback.v1",
+        );
+        let client_id = Uuid::new_v5(
+            &Uuid::new_v5(&namespace, self.project_id.as_bytes()),
+            self.binding_id.as_bytes(),
+        );
+        Ok(DiscussionWritebackPlan {
+            client_id,
+            command_id: self.event_id,
+            project_id: self.project_id,
+            binding_id: self.binding_id,
+            mutation,
+        })
+    }
+}
+
 /// Public operation state. `Unknown` may have reached GitHub and must be
 /// reconciled before another non-idempotent mutation is attempted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -472,6 +563,56 @@ fn validate_ref(value: &str, field: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writeback_plans_are_stable_and_do_not_rebase_or_infer_completion() {
+        use crate::integration::{GitHubFreshness, GitHubObjectProjection, GitHubObjectVisibility};
+        let mut observed = GitHubObjectProjection {
+            id: Uuid::new_v4(),
+            binding_id: Uuid::new_v4(),
+            kind: GitHubObjectKind::Discussion,
+            external_object_id: "D_1".to_owned(),
+            parent_external_object_id: None,
+            source_version: "v1".to_owned(),
+            payload_digest: [0; 32],
+            title: None,
+            workflow_state: None,
+            author_login: None,
+            source_url: "https://github.com/o/r/discussions/1".to_owned(),
+            external_updated_at: None,
+            last_synced_at: chrono::Utc::now(),
+            freshness: GitHubFreshness::Fresh,
+            metadata: serde_json::json!({}),
+            is_truncated: false,
+            visibility: GitHubObjectVisibility::Visible,
+            tombstoned_at: None,
+        };
+        let event = DiscussionWritebackEvent {
+            event_id: Uuid::new_v4(),
+            project_id: Uuid::new_v4(),
+            binding_id: observed.binding_id,
+            discussion_id: observed.id,
+            expected_source_version: "v1".to_owned(),
+            body_markdown: "Node completed".to_owned(),
+        };
+        let first = event.clone().plan(Some(&observed)).unwrap();
+        assert_eq!(first, event.clone().plan(Some(&observed)).unwrap());
+        assert_eq!(first.command_id, event.event_id);
+        observed.source_version = "v2".to_owned();
+        assert_eq!(
+            event.clone().plan(Some(&observed)),
+            Err(DiscussionWritebackBlocked::SourceConflict)
+        );
+        observed.freshness = GitHubFreshness::Stale;
+        assert_eq!(
+            event.clone().plan(Some(&observed)),
+            Err(DiscussionWritebackBlocked::UnknownTarget)
+        );
+        assert_eq!(
+            event.plan(None),
+            Err(DiscussionWritebackBlocked::UnknownTarget)
+        );
+    }
 
     #[test]
     fn pull_request_requires_distinct_existing_style_refs() {

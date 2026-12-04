@@ -440,3 +440,94 @@ async fn reqwest_write_patch_reads_back_and_never_claims_unverified_success() {
     assert!(patch.contains("\"state\":\"closed\""));
     assert!(get.starts_with("GET /repos/wyz541/Kshift/issues/7 HTTP/1.1"));
 }
+
+#[tokio::test]
+async fn lifecycle_projection_distinguishes_test_merge_sha_from_a_confirmed_merge() {
+    let (base, request) = serve_once("200 OK", &[("Content-Type", "application/json")], r#"[
+      {"number":5,"state":"open","draft":true,"merged_at":null,"merge_commit_sha":"test-only","updated_at":"2026-12-01T00:00:00Z","html_url":"https://github.com/o/r/pull/5","head":{"sha":"head5"}},
+      {"number":6,"state":"closed","merged_at":"2026-12-02T00:00:00Z","merge_commit_sha":"confirmed","updated_at":"2026-12-02T00:00:00Z","html_url":"https://github.com/o/r/pull/6","head":{"sha":"head6"}}
+    ]"#).await;
+    let source =
+        kshift_server::github::ReqwestGitHubSource::new(Duration::from_secs(5), 1, "test").unwrap();
+    let GitHubFetchResponse::Objects(page) = source
+        .fetch(
+            &config(base),
+            &credentials(),
+            GitHubFetchRequest::PullRequests {
+                full_name: "o/r".to_owned(),
+                cursor: None,
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap()
+    else {
+        panic!("expected pull requests")
+    };
+    assert!(request
+        .await
+        .unwrap()
+        .contains("/repos/o/r/pulls?state=all"));
+    assert_eq!(page.objects[0].metadata["draft"], true);
+    assert_eq!(page.objects[0].metadata["merged"], false);
+    assert!(page.objects[0].metadata["merge_commit_sha"].is_null());
+    assert_eq!(page.objects[1].metadata["merged"], true);
+    assert_eq!(page.objects[1].metadata["merge_commit_sha"], "confirmed");
+    assert_eq!(page.objects[1].metadata["head_sha"], "head6");
+}
+
+#[tokio::test]
+async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links() {
+    let source =
+        kshift_server::github::ReqwestGitHubSource::new(Duration::from_secs(5), 1, "test").unwrap();
+    let fetch = |cursor| GitHubFetchRequest::SourceDocument {
+        full_name: "o/r".to_owned(),
+        kind: GitHubObjectKind::Discussion,
+        external_object_id: "D_1".to_owned(),
+        object_number: Some(1),
+        cursor,
+        limit: 1,
+    };
+    let (base, _) = serve_once("200 OK", &[("Content-Type", "application/json")], r##"{"data":{"node":{
+      "id":"D_1","number":1,"title":"Design discussion","url":"https://github.com/o/r/discussions/1","closed":false,"updatedAt":"2026-12-01T00:00:00Z","body":"**raw**","repository":{"nameWithOwner":"o/r"},
+      "comments":{"pageInfo":{"hasNextPage":true,"endCursor":"provider-cursor"},"nodes":[{"id":"z","body":"first","author":{"login":"mia"},"url":"https://github.com/o/r/discussions/1#discussioncomment-7","createdAt":"2026-12-01T00:00:00Z","replies":{"pageInfo":{"hasNextPage":true},"nodes":[{"id":"a","body":"reply"}]}}]}
+    }}}"##).await;
+    let GitHubFetchResponse::SourceDocument(first) = source
+        .fetch(&config(base), &credentials(), fetch(None))
+        .await
+        .unwrap()
+    else {
+        panic!("expected document")
+    };
+    assert_eq!(first.body_markdown, "**raw**");
+    assert_eq!(first.object.workflow_state.as_deref(), Some("open"));
+    assert!(first.comments_are_truncated);
+    assert_eq!(first.comments[0].external_comment_id, "z");
+    assert_eq!(first.comments[0].author_login.as_deref(), Some("mia"));
+    assert!(first.comments[0].source_created_at.is_some());
+    assert!(first.comments[0]
+        .source_url
+        .as_deref()
+        .unwrap()
+        .ends_with("#discussioncomment-7"));
+    assert_eq!(
+        first.comments[1].parent_external_comment_id.as_deref(),
+        Some("z")
+    );
+    assert_eq!(first.comments[1].provider_position, 1);
+
+    let (base, _) = serve_once("200 OK", &[("Content-Type", "application/json")], r#"{"data":{"node":{
+      "id":"D_1","number":1,"url":"https://github.com/o/r/discussions/1","updatedAt":"2026-12-01T00:00:00Z","repository":{"nameWithOwner":"o/r"},
+      "comments":{"pageInfo":{"hasNextPage":false},"nodes":[{"id":"b","body":"second"}]}
+    }}}"#).await;
+    let GitHubFetchResponse::SourceDocument(second) = source
+        .fetch(&config(base), &credentials(), fetch(first.next_cursor))
+        .await
+        .unwrap()
+    else {
+        panic!("expected document")
+    };
+    assert_eq!(second.comments[0].external_comment_id, "b");
+    assert_eq!(second.comments[0].provider_position, 2);
+    assert!(second.exhausted);
+}
