@@ -8159,6 +8159,18 @@
               "object",
               "null"
             ]
+          },
+          "active_sources": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "recent_history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "additionalProperties": false
@@ -8243,6 +8255,18 @@
               },
               "current_node": {
                 "type": "object"
+              },
+              "active_sources": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "recent_history": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
               }
             },
             "additionalProperties": false
