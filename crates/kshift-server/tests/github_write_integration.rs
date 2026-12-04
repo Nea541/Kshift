@@ -690,3 +690,90 @@ async fn revoked_permission_blocks_send_and_unknown_can_be_abandoned() {
     assert!(audit.contains("reason_sha256"));
     db.cleanup().await;
 }
+
+#[tokio::test]
+async fn discussion_writeback_replays_same_operation_after_provider_version_advances() {
+    use domain::{
+        github_write::DiscussionWritebackEvent,
+        integration::{
+            GitHubFreshness, GitHubObjectKind, GitHubObjectProjection, GitHubObjectVisibility,
+        },
+    };
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let (project_id, actor_id, binding_id, _, _, _) = setup(&db).await;
+    let id = uuid::Uuid::new_v4();
+    sqlx::query(r#"
+        INSERT INTO kshift.github_external_object
+        (id,binding_id,kind,external_object_id,source_version,payload_digest,source_url,last_synced_at,freshness,visibility,created_at,updated_at)
+        VALUES ($1,$2,'discussion','D_1','v1',$3,'https://github.com/o/r/discussions/1',now(),'fresh','visible',now(),now())
+    "#).bind(id).bind(binding_id).bind(vec![0_u8;32]).execute(&db.pool).await.unwrap();
+    let observed = GitHubObjectProjection {
+        id,
+        binding_id,
+        kind: GitHubObjectKind::Discussion,
+        external_object_id: "D_1".to_owned(),
+        parent_external_object_id: None,
+        source_version: "v1".to_owned(),
+        payload_digest: [0; 32],
+        title: None,
+        workflow_state: None,
+        author_login: None,
+        source_url: "https://github.com/o/r/discussions/1".to_owned(),
+        external_updated_at: None,
+        last_synced_at: Utc::now(),
+        freshness: GitHubFreshness::Fresh,
+        metadata: serde_json::json!({}),
+        is_truncated: false,
+        visibility: GitHubObjectVisibility::Visible,
+        tombstoned_at: None,
+    };
+    let event = DiscussionWritebackEvent {
+        event_id: uuid::Uuid::new_v4(),
+        project_id,
+        binding_id,
+        discussion_id: id,
+        expected_source_version: "v1".to_owned(),
+        body_markdown: "Accepted step complete".to_owned(),
+    };
+    let plan = event.clone().plan(Some(&observed)).unwrap();
+    let request: contract::v1::SubmitGitHubMutationRequest = plan.clone().into();
+    assert_eq!(request.command_id, event.event_id.to_string());
+    let mutation = contract::parse_github_mutation(request.mutation.unwrap()).unwrap();
+    assert_eq!(mutation, plan.mutation);
+    let payload = serde_json::to_vec(&mutation).unwrap();
+    let submit = || SubmitOperation {
+        client_id: plan.client_id,
+        command_id: plan.command_id,
+        project_id,
+        binding_id,
+        actor_id,
+        mutation: &mutation,
+        request_payload: &payload,
+        request_summary: serde_json::json!({"kind": "add_comment"}),
+        expected_projection_revision: None,
+        expected_source_version: Some("v1".to_owned()),
+        target_object_id: Some(id),
+        retention_days: 7,
+    };
+    let first = write_repository::submit_operation(&db.pool, submit())
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_external_object SET source_version = 'v2' WHERE id = $1")
+        .bind(id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let replay = write_repository::submit_operation(&db.pool, submit())
+        .await
+        .unwrap();
+    assert_eq!(first.id, replay.id);
+    let mut new_command = submit();
+    new_command.command_id = uuid::Uuid::new_v4();
+    assert!(matches!(
+        write_repository::submit_operation(&db.pool, new_command).await,
+        Err(contract::ApiError::Conflict { .. })
+    ));
+    db.cleanup().await;
+}

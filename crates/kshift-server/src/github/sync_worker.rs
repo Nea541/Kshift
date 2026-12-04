@@ -227,7 +227,14 @@ impl GitHubSyncWorker {
                     )
                     .await?
                 {
-                    GitHubFetchResponse::Repository(repository) => repository,
+                    GitHubFetchResponse::Repository(repository)
+                        if repository.repository_id == work.binding.repository_id =>
+                    {
+                        repository
+                    }
+                    GitHubFetchResponse::Repository(_) => {
+                        return Err(invalid_response("GitHub repository identity changed"))
+                    }
                     _ => {
                         return Err(invalid_response(
                             "repository request returned a non-repository response",
@@ -320,6 +327,11 @@ impl GitHubSyncWorker {
                         ))
                     }
                 };
+                if page.exhausted == page.next_cursor.is_some() {
+                    return Err(invalid_response(
+                        "GitHub object page has inconsistent continuation",
+                    ));
+                }
                 self.hydrate_nested(
                     remote,
                     credentials,
@@ -384,8 +396,7 @@ impl GitHubSyncWorker {
     ) -> Result<(), GitHubFetchError> {
         match kind {
             GitHubObjectKind::Issue => {
-                let parents = page.objects.clone();
-                for issue in parents {
+                for issue in &mut page.objects {
                     let Some(number) = issue
                         .metadata
                         .get("number")
@@ -393,46 +404,78 @@ impl GitHubSyncWorker {
                     else {
                         continue;
                     };
-                    if issue
-                        .metadata
-                        .get("sub_issue_count")
-                        .and_then(serde_json::Value::as_u64)
-                        .unwrap_or(0)
-                        == 0
-                    {
-                        continue;
-                    }
-                    let mut cursor = None;
-                    for _ in 0..self.config.max_pages_per_run {
-                        let response = self
-                            .fetch(
-                                remote,
-                                credentials,
-                                GitHubFetchRequest::SubIssues {
-                                    full_name: full_name.to_owned(),
-                                    issue_number: number,
-                                    cursor: cursor.clone(),
-                                    limit: self.config.page_size,
-                                },
-                            )
-                            .await?;
-                        let GitHubFetchResponse::Objects(child_page) = response else {
-                            return Err(invalid_response(
-                                "sub-issue request returned invalid response",
-                            ));
-                        };
-                        page.objects.extend(child_page.objects);
-                        page.relations.extend(child_page.relations);
-                        if child_page.exhausted || child_page.next_cursor.is_none() {
-                            break;
+                    let mut relations = Vec::new();
+                    let mut truncated = false;
+                    for (kind, count) in [
+                        ("parent_of", "sub_issue_count"),
+                        ("blocked_by", "blocked_by_count"),
+                    ] {
+                        if issue
+                            .metadata
+                            .get(count)
+                            .and_then(serde_json::Value::as_u64)
+                            == Some(0)
+                        {
+                            continue;
                         }
-                        cursor = child_page.next_cursor;
+                        let mut cursor = None;
+                        let mut complete = false;
+                        for _ in 0..self.config.max_pages_per_run {
+                            let full_name = full_name.to_owned();
+                            let limit = self.config.page_size;
+                            let request = if kind == "parent_of" {
+                                GitHubFetchRequest::SubIssues {
+                                    full_name,
+                                    issue_number: number,
+                                    cursor,
+                                    limit,
+                                }
+                            } else {
+                                GitHubFetchRequest::BlockedBy {
+                                    full_name,
+                                    issue_number: number,
+                                    cursor,
+                                    limit,
+                                }
+                            };
+                            let GitHubFetchResponse::Objects(nested) =
+                                self.fetch(remote, credentials, request).await?
+                            else {
+                                return Err(invalid_response(
+                                    "issue relation request returned invalid response",
+                                ));
+                            };
+                            truncated |= nested.relations_truncated;
+                            relations.extend(nested.relations);
+                            cursor = nested.next_cursor;
+                            complete = cursor.is_none() && nested.exhausted;
+                            if complete || cursor.is_none() || relations.len() >= 500 {
+                                break;
+                            }
+                        }
+                        truncated |= !complete;
                     }
+                    relations.sort_unstable_by(|a, b| {
+                        (&a.relation_kind, &a.target_external_object_id)
+                            .cmp(&(&b.relation_kind, &b.target_external_object_id))
+                    });
+                    relations.dedup();
+                    truncated |= relations.len() > 500;
+                    relations.truncate(500);
+                    issue.metadata["native_relations"] = serde_json::Value::Array(relations.iter().map(|relation| {
+                        serde_json::json!({
+                            "authority": "github_native", "kind": relation.relation_kind,
+                            "target_kind": "issue", "target_external_object_id": relation.target_external_object_id,
+                        })
+                    }).collect());
+                    issue.metadata["native_relations_truncated"] =
+                        serde_json::Value::Bool(truncated);
+                    page.relations.extend(relations);
                 }
             }
             GitHubObjectKind::PullRequest => {
-                let pulls = page.objects.clone();
-                for pull in pulls {
+                let mut nested_objects = Vec::new();
+                for pull in &mut page.objects {
                     let Some(number) = pull
                         .metadata
                         .get("number")
@@ -441,6 +484,7 @@ impl GitHubSyncWorker {
                         continue;
                     };
                     let mut review_cursor = None;
+                    let mut reviews_complete = false;
                     for _ in 0..self.config.max_pages_per_run {
                         let response = self
                             .fetch(
@@ -459,18 +503,23 @@ impl GitHubSyncWorker {
                                 "review request returned invalid response",
                             ));
                         };
-                        page.objects.extend(review_page.objects);
-                        if review_page.exhausted || review_page.next_cursor.is_none() {
+                        nested_objects.extend(review_page.objects);
+                        reviews_complete =
+                            review_page.next_cursor.is_none() && review_page.exhausted;
+                        if review_page.next_cursor.is_none() {
                             break;
                         }
                         review_cursor = review_page.next_cursor;
                     }
+                    pull.metadata["reviews_complete"] = serde_json::Value::Bool(reviews_complete);
                     if let Some(head_sha) = pull
                         .metadata
                         .get("head_sha")
                         .and_then(serde_json::Value::as_str)
                     {
                         let mut check_cursor = None;
+                        let mut checks_complete = false;
+                        let mut ids = Vec::new();
                         for _ in 0..self.config.max_pages_per_run {
                             let response = self
                                 .fetch(
@@ -489,14 +538,29 @@ impl GitHubSyncWorker {
                                     "check request returned invalid response",
                                 ));
                             };
-                            page.objects.extend(check_page.objects);
-                            if check_page.exhausted || check_page.next_cursor.is_none() {
+                            ids.extend(
+                                check_page
+                                    .objects
+                                    .iter()
+                                    .map(|check| check.external_object_id.clone()),
+                            );
+                            nested_objects.extend(check_page.objects);
+                            checks_complete =
+                                check_page.next_cursor.is_none() && check_page.exhausted;
+                            if check_page.next_cursor.is_none() || ids.len() >= 500 {
                                 break;
                             }
                             check_cursor = check_page.next_cursor;
                         }
+                        ids.sort_unstable();
+                        ids.dedup();
+                        checks_complete &= ids.len() <= 500;
+                        ids.truncate(500);
+                        pull.metadata["check_run_ids"] = serde_json::json!(ids);
+                        pull.metadata["checks_complete"] = serde_json::Value::Bool(checks_complete);
                     }
                 }
+                page.objects.extend(nested_objects);
             }
             _ => {}
         }

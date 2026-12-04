@@ -81,6 +81,12 @@ pub enum GitHubFetchRequest {
         cursor: Option<String>,
         limit: u32,
     },
+    BlockedBy {
+        full_name: String,
+        issue_number: u64,
+        cursor: Option<String>,
+        limit: u32,
+    },
     SourceDocument {
         full_name: String,
         kind: GitHubObjectKind,
@@ -157,6 +163,7 @@ pub struct GitHubObjectPage {
     pub repository: Option<GitHubRepositoryData>,
     pub objects: Vec<GitHubObjectData>,
     pub relations: Vec<GitHubRelationData>,
+    pub relations_truncated: bool,
     pub tombstone_external_object_ids: Vec<String>,
     pub next_cursor: Option<String>,
     pub exhausted: bool,
@@ -168,6 +175,7 @@ pub struct GitHubSourceDocumentData {
     pub object: GitHubObjectData,
     pub body_markdown: String,
     pub body_is_truncated: bool,
+    pub comments_are_truncated: bool,
     pub comments: Vec<GitHubSourceCommentData>,
     pub next_cursor: Option<String>,
     pub exhausted: bool,
@@ -184,6 +192,7 @@ pub struct GitHubSourceCommentData {
     pub source_created_at: Option<DateTime<Utc>>,
     pub source_updated_at: Option<DateTime<Utc>>,
     pub provider_position: i64,
+    pub source_url: Option<String>,
 }
 
 /// Result of a user-specific repository permission probe.
