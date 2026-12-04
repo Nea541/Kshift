@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "owner": "@wyz541",
   "items": [
     {
@@ -732,6 +732,97 @@
         "client:get_snapshot",
         "core:project_snapshot",
         "ui:swiftui.work_item.search"
+      ]
+    },
+    {
+      "capability": "workflow.evidence.record",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:record_workflow_evidence",
+        "core:record",
+        "ffi:kshift_client_record_workflow_evidence",
+        "grpc:RecordWorkflowEvidence"
+      ]
+    },
+    {
+      "capability": "workflow.gates.explain",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:explain_workflow_gates",
+        "core:explain",
+        "ffi:kshift_client_explain_workflow_gates",
+        "grpc:ExplainWorkflowGates"
+      ]
+    },
+    {
+      "capability": "workflow.instance.create",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:create_workflow",
+        "core:create",
+        "ffi:kshift_client_create_workflow",
+        "grpc:CreateWorkflow"
+      ]
+    },
+    {
+      "capability": "workflow.instance.get",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_workflow",
+        "core:read",
+        "ffi:kshift_client_get_workflow",
+        "grpc:GetWorkflow"
+      ]
+    },
+    {
+      "capability": "workflow.template.get",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_workflow_template",
+        "core:get_workflow_template",
+        "ffi:kshift_client_get_workflow_template",
+        "grpc:GetWorkflowTemplate"
+      ]
+    },
+    {
+      "capability": "workflow.transition.execute",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_workflow_transition",
+        "core:transition",
+        "ffi:kshift_client_execute_workflow_transition",
+        "grpc:ExecuteWorkflowTransition"
+      ]
+    },
+    {
+      "capability": "workflow.transition.preview",
+      "state": "active",
+      "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:preview_workflow_transition",
+        "core:transition",
+        "ffi:kshift_client_preview_workflow_transition",
+        "grpc:PreviewWorkflowTransition"
       ]
     }
   ]

@@ -13,6 +13,8 @@ mod error;
 mod github;
 mod queue;
 mod registry;
+mod workflow;
+pub use workflow::*;
 
 pub mod host;
 
@@ -33,7 +35,8 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use buffer::{copy_slice, free_buffer, write_buffer, KshiftBuffer, KshiftSlice};
+use buffer::{copy_slice, free_buffer, write_buffer};
+pub use buffer::{KshiftBuffer, KshiftSlice};
 use error::{run, FfiError, KshiftStatus};
 use queue::ByteQueue;
 use registry::{ClientSlot, SubscriptionSlot};

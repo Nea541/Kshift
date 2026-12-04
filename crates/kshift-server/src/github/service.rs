@@ -1666,56 +1666,7 @@ impl GitHubService for GitHubApi {
             .await
             .map_err(|e| e.to_status())?;
         let input = request.into_inner();
-        let project_id = parse_uuid(&input.project_id)?;
-        let binding_id = parse_uuid(&input.binding_id)?;
-        let client_id = parse_uuid(&input.client_id)?;
-        let command_id = parse_uuid(&input.command_id)?;
-        let mutation = parse_github_mutation(
-            input
-                .mutation
-                .ok_or_else(|| ApiError::InvalidArgument("mutation is required".to_owned()))
-                .map_err(|error| error.to_status())?,
-        )
-        .map_err(|e| e.to_status())?;
-        self.delegate_github_capability(
-            &actor,
-            github_capability_for_mutation(&mutation),
-            GitHubCoreTarget {
-                project_id: Some(project_id),
-                binding_id: Some(binding_id),
-                ..GitHubCoreTarget::default()
-            },
-        )
-        .await?;
-        self.authorize_binding(&actor, project_id, binding_id, GitHubEffectiveAccess::Write)
-            .await
-            .map_err(|e| e.to_status())?;
-        // Resolve exact replays before testing version preconditions for new work.
-        // The operation itself may have advanced the provider source version.
-        let expected_source_version = expected_source_version(&mutation);
-        let payload = serde_json::to_vec(&mutation).map_err(|_| ApiError::Internal.to_status())?;
-        let operation = write_repository::submit_operation(
-            &self.pool,
-            SubmitOperation {
-                client_id,
-                command_id,
-                project_id,
-                binding_id,
-                actor_id: actor.id,
-                mutation: &mutation,
-                request_payload: &payload,
-                request_summary: mutation_summary(&mutation),
-                expected_projection_revision: input.expected_projection_revision,
-                expected_source_version,
-                target_object_id: mutation.target_object_id(),
-                retention_days: self.retention_days(),
-            },
-        )
-        .await
-        .map_err(|e| e.to_status())?;
-        Ok(Response::new(v1::SubmitGitHubMutationResponse {
-            operation: Some(operation_to_proto(&operation)),
-        }))
+        self.queue_mutation(&actor, input).await
     }
 
     async fn get_git_hub_operation(
@@ -1866,6 +1817,65 @@ impl GitHubService for GitHubApi {
 }
 
 impl GitHubApi {
+    #[allow(clippy::result_large_err)]
+    pub(crate) async fn queue_mutation(
+        &self,
+        actor: &AuthenticatedUser,
+        input: v1::SubmitGitHubMutationRequest,
+    ) -> Result<Response<v1::SubmitGitHubMutationResponse>, Status> {
+        self.require_writes_enabled()?;
+        let project_id = parse_uuid(&input.project_id)?;
+        let binding_id = parse_uuid(&input.binding_id)?;
+        let client_id = parse_uuid(&input.client_id)?;
+        let command_id = parse_uuid(&input.command_id)?;
+        let mutation = parse_github_mutation(
+            input
+                .mutation
+                .ok_or_else(|| ApiError::InvalidArgument("mutation is required".to_owned()))
+                .map_err(|error| error.to_status())?,
+        )
+        .map_err(|e| e.to_status())?;
+        self.delegate_github_capability(
+            actor,
+            github_capability_for_mutation(&mutation),
+            GitHubCoreTarget {
+                project_id: Some(project_id),
+                binding_id: Some(binding_id),
+                ..GitHubCoreTarget::default()
+            },
+        )
+        .await?;
+        self.authorize_binding(actor, project_id, binding_id, GitHubEffectiveAccess::Write)
+            .await
+            .map_err(|e| e.to_status())?;
+        // Resolve exact replays before testing version preconditions for new work.
+        // The operation itself may have advanced the provider source version.
+        let expected_source_version = expected_source_version(&mutation);
+        let payload = serde_json::to_vec(&mutation).map_err(|_| ApiError::Internal.to_status())?;
+        let operation = write_repository::submit_operation(
+            &self.pool,
+            SubmitOperation {
+                client_id,
+                command_id,
+                project_id,
+                binding_id,
+                actor_id: actor.id,
+                mutation: &mutation,
+                request_payload: &payload,
+                request_summary: mutation_summary(&mutation),
+                expected_projection_revision: input.expected_projection_revision,
+                expected_source_version,
+                target_object_id: mutation.target_object_id(),
+                retention_days: self.retention_days(),
+            },
+        )
+        .await
+        .map_err(|e| e.to_status())?;
+        Ok(Response::new(v1::SubmitGitHubMutationResponse {
+            operation: Some(operation_to_proto(&operation)),
+        }))
+    }
+
     fn retention_days(&self) -> i32 {
         self.retention_days
     }

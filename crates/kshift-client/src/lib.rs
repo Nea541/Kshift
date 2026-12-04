@@ -15,6 +15,7 @@ mod error;
 mod github;
 mod retry;
 mod secret;
+mod workflow;
 
 pub use cache::{AttachmentCache, CacheStats, EventApplyResult, SnapshotCache};
 pub use client::schedule::{PlanPredictions, TaskPrediction};

@@ -114,6 +114,24 @@ impl GitHubWriteWorker {
     }
 
     async fn process(&self, work: OperationWork) -> Result<(), contract::ApiError> {
+        if work.recovered_in_flight {
+            write_repository::mark_operation_unknown(
+                &self.pool,
+                work.operation.id,
+                work.operation.attempt_count,
+                GitHubOperationErrorClass::Ambiguous,
+                "worker lease expired after send was fenced",
+                None,
+                None,
+                None,
+                None,
+                self.lease_owner,
+                self.retention_days(),
+            )
+            .await?;
+            return Ok(());
+        }
+
         let mutation: GitHubMutation = match serde_json::from_slice(&work.payload) {
             Ok(mutation) => mutation,
             Err(_) => {
@@ -160,28 +178,32 @@ impl GitHubWriteWorker {
                 )
                 .await;
         }
-        if let Some(expected_revision) = work.operation.expected_projection_revision {
-            if expected_revision != work.binding.projection_revision {
-                return self
-                    .fail(
-                        &work,
-                        GitHubOperationErrorClass::Conflict,
-                        "GitHub projection revision changed before submission",
-                        false,
-                    )
-                    .await;
+        // A successful send can itself advance these versions. They fence
+        // writes, not marker-based, read-only reconciliation of an Unknown.
+        if work.operation.state != GitHubOperationState::Unknown {
+            if let Some(expected_revision) = work.operation.expected_projection_revision {
+                if expected_revision != work.binding.projection_revision {
+                    return self
+                        .fail(
+                            &work,
+                            GitHubOperationErrorClass::Conflict,
+                            "GitHub projection revision changed before submission",
+                            false,
+                        )
+                        .await;
+                }
             }
-        }
-        if let Some(target) = work.target.as_ref() {
-            if validate_target_version(&work.operation, target).is_err() {
-                return self
-                    .fail(
-                        &work,
-                        GitHubOperationErrorClass::Conflict,
-                        "GitHub target changed before submission",
-                        false,
-                    )
-                    .await;
+            if let Some(target) = work.target.as_ref() {
+                if validate_target_version(&work.operation, target).is_err() {
+                    return self
+                        .fail(
+                            &work,
+                            GitHubOperationErrorClass::Conflict,
+                            "GitHub target changed before submission",
+                            false,
+                        )
+                        .await;
+                }
             }
         }
         let credentials = match self.write_credentials(&work).await {

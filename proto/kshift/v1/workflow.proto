@@ -365,3 +365,111 @@ message WorkflowDiscussionWriteback {
   string idempotency_key = 4;
   uint64 revision = 5;
 }
+
+// Runtime service is additive; the published template and existing payloads are unchanged.
+service WorkflowService {
+  rpc GetWorkflowTemplate(GetWorkflowTemplateRequest) returns (GetWorkflowTemplateResponse);
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse);
+  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse);
+  rpc RecordWorkflowEvidence(RecordWorkflowEvidenceRequest) returns (RecordWorkflowEvidenceResponse);
+  rpc ExplainWorkflowGates(ExplainWorkflowGatesRequest) returns (ExplainWorkflowGatesResponse);
+  rpc PreviewWorkflowTransition(PreviewWorkflowTransitionRequest) returns (PreviewWorkflowTransitionResponse);
+  rpc ExecuteWorkflowTransition(ExecuteWorkflowTransitionRequest) returns (ExecuteWorkflowTransitionResponse);
+}
+
+message GetWorkflowTemplateRequest {}
+message GetWorkflowTemplateResponse {
+  WorkflowTemplate template = 1;
+  WorkflowTemplatePin pin = 2;
+}
+message WorkflowSelector {
+  string project_id = 1;
+  string workflow_id = 2;
+}
+message CreateWorkflowRequest {
+  WorkflowSelector selector = 1;
+  WorkflowDiscussionRef discussion = 2;
+}
+message CreateWorkflowResponse {
+  WorkflowState state = 1;
+}
+message GetWorkflowRequest {
+  WorkflowSelector selector = 1;
+  optional string writeback_event_id = 2;
+}
+message GetWorkflowResponse {
+  WorkflowState state = 1;
+  repeated WorkflowStage locked_stages = 2;
+  WorkflowInheritedPlatforms inherited_platforms = 3;
+  WorkflowWritebackDelivery writeback_delivery = 4;
+}
+message WorkflowWritebackDelivery {
+  string event_id = 1;
+  optional string operation_id = 2;
+  GitHubOperationState operation_state = 3;
+  optional string handoff_error = 4;
+}
+message WorkflowIntakeAttestation {
+  WorkflowTier requested_tier = 1;
+  bool high_risk = 2;
+  optional string upgrade_reason = 3;
+}
+message WorkflowPlatformAttestation {
+  repeated string target_platforms = 1;
+  optional string change_approval_reason = 2;
+}
+message RecordWorkflowEvidenceRequest {
+  WorkflowSelector selector = 1;
+  uint64 expected_revision = 2;
+  WorkflowAttemptRef attempt = 3;
+  string gate_key = 4;
+  optional string platform_key = 5;
+  // Explicit DRI attestation, never a client-supplied gate verdict or actor.
+  string conclusion = 6;
+  repeated string artifact_refs = 7;
+  repeated WorkflowSourceFactRef source_facts = 8;
+  WorkflowIntakeAttestation tier = 9;
+  WorkflowPlatformAttestation platforms = 10;
+  WorkflowBaselineContent baseline = 11;
+  optional string demo_not_applicable_reason = 12;
+}
+message RecordWorkflowEvidenceResponse {
+  repeated WorkflowEvidenceRef evidence = 1;
+}
+message ExplainWorkflowGatesRequest {
+  WorkflowSelector selector = 1;
+}
+message ExplainWorkflowGatesResponse {
+  uint64 revision = 1;
+  repeated WorkflowGateResult gates = 2;
+  repeated WorkflowEffectiveGate requirements = 3;
+}
+message WorkflowTransitionDecision {
+  uint64 current_revision = 1;
+  bool allowed = 2;
+  // Stable machine-readable codes, empty on allow.
+  repeated string reasons = 3;
+  WorkflowTransitionDefinition edge = 4;
+  WorkflowAttemptRef destination = 5;
+  WorkflowAttemptRef unlock_successor = 6;
+  WorkflowRollbackImpact rollback = 7;
+  repeated WorkflowGateResult gates = 8;
+}
+message PreviewWorkflowTransitionRequest {
+  WorkflowSelector selector = 1;
+  WorkflowTransitionRequest transition = 2;
+}
+message PreviewWorkflowTransitionResponse {
+  WorkflowTransitionDecision decision = 1;
+}
+message ExecuteWorkflowTransitionRequest {
+  WorkflowSelector selector = 1;
+  WorkflowTransitionRequest transition = 2;
+}
+message ExecuteWorkflowTransitionResponse {
+  WorkflowTransitionDecision decision = 1;
+  // Absent on denial. An exact successful replay returns the original response.
+  WorkflowState state = 2;
+  WorkflowTransitionRecord record = 3;
+  WorkflowDiscussionWriteback writeback = 4;
+}

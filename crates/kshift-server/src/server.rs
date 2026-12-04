@@ -2,7 +2,10 @@ use std::{fs, str::FromStr, time::Duration};
 
 use anyhow::{bail, Context};
 use contract::{
-    v1::{git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer},
+    v1::{
+        git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer,
+        workflow_service_server::WorkflowServiceServer,
+    },
     MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES,
 };
 use sqlx::PgPool;
@@ -94,7 +97,7 @@ pub async fn serve(
     let github_secrets = github::secret::server_secret_resolver()?;
     let github_api = GitHubApi::new(
         pool.clone(),
-        auth,
+        auth.clone(),
         github_source,
         github_secrets,
         std::sync::Arc::new(github::AppInstallationTokenSource),
@@ -102,6 +105,21 @@ pub async fn serve(
         shutdown.clone(),
     )
     .with_retention_days(config.retention_days);
+    let workflow_service = WorkflowServiceServer::new(crate::workflow::WorkflowApi::new(
+        pool.clone(),
+        auth,
+        config.github.freshness_budget,
+    ))
+    .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
+    .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
+    let workflow_worker = (config.github.enabled && config.github.writes_enabled).then(|| {
+        crate::workflow::writeback::spawn(
+            pool.clone(),
+            github_api.clone(),
+            config.github.freshness_budget,
+            shutdown.clone(),
+        )
+    });
     let github_service = GitHubServiceServer::new(github_api)
         .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
         .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
@@ -133,6 +151,7 @@ pub async fn serve(
         .layer(TraceLayer::new_for_grpc().make_span_with(DefaultMakeSpan::new().level(Level::INFO)))
         .add_service(health_service)
         .add_service(github_service)
+        .add_service(workflow_service)
         .add_service(service);
 
     let address = std::net::SocketAddr::from_str(&config.bind_address)
@@ -153,5 +172,8 @@ pub async fn serve(
 
     shutdown.cancel();
     let _ = probe_task.await;
+    if let Some(worker) = workflow_worker {
+        let _ = worker.await;
+    }
     Ok(())
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -7679,6 +7679,1048 @@
           "projection": "work_item_search"
         },
         "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.evidence.record",
+      "since": 1,
+      "summary": "Record an immutable gate attestation from its authorized human DRI",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "expected_revision",
+          "attempt",
+          "gate_key",
+          "conclusion"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attempt": {
+            "type": "object",
+            "required": [
+              "stage",
+              "attempt"
+            ],
+            "properties": {
+              "stage": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 11
+              },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "gate_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "platform_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source_facts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tier": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "platforms": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "baseline": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "demo_not_applicable_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "evidence"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "replay_same_input"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "RecordWorkflowEvidence"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "record"
+        },
+        "client": {
+          "method": "record_workflow_evidence"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_record_workflow_evidence"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "workflow_attempt_gate_platform",
+        "replay_guard": "same_dri_and_normalized_attestation"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "workflow.gates.explain",
+      "since": 1,
+      "summary": "Evaluate the active attempt gates against the pinned template",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "revision",
+          "gates",
+          "requirements"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "planned",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExplainWorkflowGates"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "explain"
+        },
+        "client": {
+          "method": "explain_workflow_gates"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_explain_workflow_gates"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.instance.create",
+      "since": 1,
+      "summary": "Register a projected Discussion as a workflow with its initial attempt",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "discussion"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "discussion": {
+            "type": "object",
+            "required": [
+              "binding_id",
+              "external_object_id"
+            ],
+            "properties": {
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "external_object_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "replay_same_input"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "CreateWorkflow"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "create"
+        },
+        "client": {
+          "method": "create_workflow"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_create_workflow"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "workflow_id",
+        "replay_guard": "same_project_and_discussion"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "workflow.instance.get",
+      "since": 1,
+      "summary": "Read the active workflow prefix, locks and optional Discussion writeback status",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "writeback_event_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "state",
+          "locked_stages"
+        ],
+        "properties": {
+          "state": {
+            "type": "object"
+          },
+          "locked_stages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "inherited_platforms": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "writeback_delivery": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "planned",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetWorkflow"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "read"
+        },
+        "client": {
+          "method": "get_workflow"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_workflow"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.template.get",
+      "since": 1,
+      "summary": "Read the immutable Discussion delivery template and pin",
+      "status": "active",
+      "effect": "read",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "template",
+          "pin"
+        ],
+        "properties": {
+          "template": {
+            "type": "object"
+          },
+          "pin": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "planned",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetWorkflowTemplate"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "get_workflow_template"
+        },
+        "client": {
+          "method": "get_workflow_template"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_workflow_template"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.transition.execute",
+      "since": 1,
+      "summary": "Recheck and commit a workflow transition, audit receipt and Discussion intent",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "transition"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "transition": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 11
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "rollback_target": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "object",
+            "required": [
+              "current_revision",
+              "allowed",
+              "reasons"
+            ],
+            "properties": {
+              "current_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "edge": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "destination": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "unlock_successor": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "rollback": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "gates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "state": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "record": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "writeback": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "replay_same_input"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "transition"
+        },
+        "client": {
+          "method": "execute_workflow_transition"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_workflow_transition"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "workflow_client_command_id",
+        "replay_guard": "same_authorized_actor_and_exact_request"
+      },
+      "confirmation": {
+        "cli": "not_applicable"
+      }
+    },
+    {
+      "id": "workflow.transition.preview",
+      "since": 1,
+      "summary": "Preview guards and rollback impact on a workflow revision without mutation",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "transition"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "transition": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 11
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "rollback_target": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "object",
+            "required": [
+              "current_revision",
+              "allowed",
+              "reasons"
+            ],
+            "properties": {
+              "current_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "edge": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "destination": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "unlock_successor": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "rollback": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "gates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "planned",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "PreviewWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "transition"
+        },
+        "client": {
+          "method": "preview_workflow_transition"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_preview_workflow_transition"
+        },
         "mcp_tool": null,
         "cli_dispatch": null
       }

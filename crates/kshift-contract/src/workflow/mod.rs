@@ -482,3 +482,40 @@ pub fn discussion_writeback(
         revision: event.revision,
     })
 }
+
+/// Projection of protobuf's imported timestamp for the bounded workflow C ABI.
+pub(crate) mod timestamp_json {
+    use prost_types::Timestamp;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct TimestampParts {
+        seconds: i64,
+        nanos: i32,
+    }
+
+    pub fn serialize<S: Serializer>(
+        value: &Option<Timestamp>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        value
+            .as_ref()
+            .map(|t| TimestampParts {
+                seconds: t.seconds,
+                nanos: t.nanos,
+            })
+            .serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Timestamp>, D::Error> {
+        Option::<TimestampParts>::deserialize(deserializer).map(|value| {
+            value.map(|t| Timestamp {
+                seconds: t.seconds,
+                nanos: t.nanos,
+            })
+        })
+    }
+}
