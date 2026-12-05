@@ -66,7 +66,8 @@ cargo run -p kshift-mcp
 - **拒绝**：服务端工作流拒绝返回 `isError: false`、`decision.allowed: false` 和原因，例如 `role_denied`、`gates_not_passed` 或 `illegal_transition`。`revision_conflict` 同时返回 `current_revision`；应重新读取并预览，不盲目改 revision 重试。项目授权失败等 RPC 错误返回 `isError: true` 和 `error.code`，例如 `permission_denied`、`not_found` 或 `failed_precondition`。
 - **确认**：即使 `decision.allowed: true`，`confirmation.required: true` 和 `channel: "authorized_gui"` 也明确表示 MCP 无权提交。`human_approval_guard` 只显示服务端边是否声明了人工审批门禁（无边时为 `null`），不是确认凭据。
 - **写回**：有外部执行返回的事件 UUID 时可查询 `writeback_event_id`。`operation_state: 4` 表示 `Unknown`；不是失败或成功，也不会触发再次发送或自动对账。`operation_state: 0` 表示未指定，不假定已入队；检查 `operation_id` 和 `handoff_error`。未请求事件时 `writeback_delivery` 为 `null`；请求不存在的事件时返回 `not_found`。
-- **执行与绑定不开放**：[KS-ARCH](specs/architecture.md) 的 `ARC-016`、`CAPC-007` 禁止 MCP 提交或创建待提交提案。没有 `execute_workflow_transition`、`create_workflow` 或 `record_workflow_evidence` 工具；直接猜测这些名字也只返回 `read_only`，不会发出 RPC。已授权的非 MCP 调用者仍使用原有 WorkflowService 提交及同身份、同命令重放；MCP 不接收自报确认或冒用人类凭据。
+- **执行与绑定不开放**：没有 `execute_workflow_transition`、`create_workflow` 或 `record_workflow_evidence` 工具；调用这些名字返回 `read_only`，不会发出 RPC。MCP 不接收自报确认或 GUI 凭据。
+- **S3 仅有合同，尚未启用**：[KS-ARCH](specs/architecture.md) 的 `ARC-016`、`CAPC-007` 和 [S3 合同](contracts/workflow-v1.md#6-s3-transition-handoff-contract-294) 允许未来生成无授权效力的低风险 Transition 草稿，而非提交。当前没有草稿工具，现有 preview 仍是只读结果。实现验收后也只有授权 macOS GUI 能在用户查看 Core 重算的影响并显式确认后提交；仓库绑定不在 MCP 范围。
 
 ## 资源
 

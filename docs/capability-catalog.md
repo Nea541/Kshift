@@ -17,6 +17,8 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 
 > 结论：`capabilities/catalog.v1.json` 是跨适配器能力语义的 canonical manifest，也是版本化机器可读 snapshot。`kshift.v1` protobuf 继续是 wire schema authority。
 
+[#294 S3 草稿合同](contracts/workflow-v1.md#6-s3-transition-handoff-contract-294) 不改变当前 catalog 或 bindings：`workflow.transition.preview` 的 MCP binding 仍只读，`workflow.transition.execute` 的 MCP exposure 仍为 `forbidden`。只有在后续实现验收合并时，才可登记独立的只读草稿 capability 和受控的 macOS GUI binding。
+
 ## 文件
 
 | 文件 | 作用 |

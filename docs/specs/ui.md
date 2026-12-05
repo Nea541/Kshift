@@ -271,6 +271,7 @@ flowchart TB
 - `UI-WF-002`：macOS 在已选项目中以已注册的 Workflow ID 打开实时驾驶舱；使用同一个 RustClient 会话通过 FFI 读取 WorkflowService。Debug demo 按 `UI-CAP-019` 单独登记；使用独立的内存 fixture，不查询实时工作流、申请授权或写入 GitHub。两种模式不能互相回退。
 - `UI-WF-003`：实时动作必须先经服务端 Preview，展示门禁、目标、Baseline 和影响；只有获准预览可让用户显式确认 Execute。提交原样复用已确认预览的 revision、命令 ID 和参数。冲突须刷新并重新预览；提交结果未知时仅允许重试同一命令，不重新生成 ID。写回与转换分别显示，刷新交付状态不得重发 GitHub 写回。
 - `UI-WF-004`：只用服务端可见的同绑定、同对象类型/ID 的 provider 投影读取原文；不得把不相关的 Issue 或 PR 猜成工作流来源。区分观察版本与证据引用版本；缺失、过期、权限不足、未授权或未知必须显式显示。历史只展示服务端返回的近期记录，不当作完整审计。
+- `UI-WF-005`：仅在 [S3 实现验收](../contracts/workflow-v1.md#64-activation-evidence)合并后，授权 macOS GUI 可接收不可信的命令草稿。独立 GUI 会话要展示 Core 重新计算的权限、门禁、目标、下游影响、Baseline 和预期 Discussion 写回，再请求用户显式确认。不得用草稿、旧 Preview、客户端按钮状态或 Demo fixture 替代可信确认，也不得在 S3 校验失败时回退旧 Execute。取消、权限失效、版本或影响变化须停在预览或要求刷新；命令提交与异步写回状态分别展示。
 
 ## 8. 关联合同
 

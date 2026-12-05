@@ -3,7 +3,7 @@ slug: /specs/architecture
 title: KS-ARCH Kshift 架构与同步规范
 type: standard
 status: active
-updated: "2026-12-02"
+updated: "2026-12-05"
 owner: "@wyz541"
 keywords:
   - 架构
@@ -70,7 +70,7 @@ flowchart LR
 - `ARC-013`：所有适配器必须保留 command/request ID、trace ID、deadline、取消信号、项目 revision 和实体版本，并返回结构化业务错误及恢复线索。
 - `ARC-014`：跨适配器验收必须覆盖成功、幂等重放、revision 冲突、实体冲突、权限拒绝、取消和错误映射；同一语义不得因入口不同而改变。
 - `ARC-015`：Core API 先作为 `kshift-server` 内的 shell 无关应用服务模块；是否需要独立 crate 由后续评审决定。现有 `kshift-core` 继续承载 R3 共享投影和内存参考 store，不得成为生产写入路径，也不得被提升为第二套业务内核。
-- `ARC-016`：MCP 必须保持只读（包括 v0.3.0）。不得注册写入或待提交提案工具，不得通过读工具产生业务写入。未来如开放写入工作流，只允许 S3 边界：MCP 可经共享 client 请求只读预览或生成待确认命令，不持有提交权限；只有经授权的 GUI 会话在用户查看差异并显式确认后才能提交。Core 必须在提交时重新鉴权并校验 revision、实体版本和命令内容；提案 ID 或客户端自报确认不是授权。启用前必须另建 Research，批准并合并 Spec 与人工确认、权限隔离、幂等、失效和审计合同。
+- `ARC-016`：MCP 不得持有 GUI 凭据或业务提交权限，也不得通过读工具产生业务写入。按 [#303](https://github.com/wyz541/Kshift/issues/303) 批准的 S3 边界，首发仅允许 MCP 经共享 client 获取只读预览、为 Core 正向 allowlist 中的低风险 Workflow Transition 生成无授权效力的命令草稿。Merge、发布、归档、Project Status 写入、高风险审批和仓库绑定不进入 S3；仓库绑定是独立的 GUI-only 交付。只有经授权的隔离 macOS GUI 会话在用户查看 Core 重算的影响并显式确认后才能提交。Core 签发短期、一次性 challenge，将可信确认绑定到 actor、GUI 会话、项目、工作流、实体版本、revision、规范化命令及影响摘要；在提交事务内重新鉴权、验证并消费。草稿 ID、普通 bearer、客户端自报确认或模板人工审批证据都不是 S3 提交授权。必须先合并 [S3 授权合同](../contracts/workflow-v1.md#6-s3-transition-handoff-contract-294)，再单独合并经验证的实现；在此之前 MCP 保持现有只读行为（含 v0.3.0），不注册草稿工具、不开放 S3 执行。
 - `ARC-017`：MCP 默认输出必须是紧凑摘要或分页结果，不得返回完整 project snapshot。列表、搜索和导图节点必须有明确上限。
 
 ### 2.2 GitHub 外部适配器
@@ -189,7 +189,7 @@ sequenceDiagram
 - `CAPC-004`：`kshift.v1` protobuf 继续是 wire RPC、message 和 field number 的权威。Capability catalog 通过 binding 引用 protobuf，不得取代或复制 wire 合同。
 - `CAPC-005`：Core API 是 server 内 shell 无关用例边界。Capability catalog 的 `core_api` binding 只记录实现映射，不得把 server 内部类型暴露给 CLI、MCP、FFI 或 UI。
 - `CAPC-006`：所有 active exposure 必须与实现 binding 一致。gRPC binding 必须由 `buf build` descriptor set 校验；适配器载荷不同时必须声明 `adapter_schemas` 并用 golden fixture 验证；MCP 工具必须有真实 dispatch；CLI active exposure 必须有显式 typed dispatch。
-- `CAPC-007`：MCP 首版必须保持只读。任何 `write` 或 `destructive` capability 的 MCP exposure 必须是 `forbidden`；开放 MCP 写能力必须建立新的 Research 并修改本 Spec。
+- `CAPC-007`：任何 `write` 或 `destructive` capability 的 MCP exposure 必须是 `forbidden`，包括 `workflow.transition.execute`。`ARC-016` 的 S3 草稿不提交、不预留命令、不持久化业务状态；未来只可作为独立的只读 capability 注册，不得借 preview、旧 Execute 或其他 adapter 绕过授权。在实现验证合并前，catalog、MCP 和 UI binding 不登记 S3 为已启用。扩大已批准范围须经新 Research 和 Active Spec 变更。
 - `CAPC-008`：写入 capability 必须声明 idempotency 和 confirmation 语义。CLI 写命令必须要求显式确认，并保留 command/request ID、project revision 和 entity version。
 - `CAPC-009`：已知边界缺口必须使用 `known_gap` status，并记录 owner、原因和不超过 180 天的复核日期。Known-gap capability 不得声明 active Core API exposure。
 - `CAPC-010`：Capability id 发布后不得重命名。删除公开字段、改变 effect/auth/confirmation/recovery 语义或新增必填输入属于破坏性变化，必须提升 catalog major 或建立新 capability id；任何破坏性 protobuf 变化仍必须新增 package major。

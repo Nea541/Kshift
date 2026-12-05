@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/workflow-transition-draft.v1.schema.json",
+  "title": "Kshift S3 untrusted Workflow Transition draft v1",
+  "description": "Handoff shape only; not a registered MCP tool, RPC, allowlist or authorization grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "selector", "transition"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "workflow_id"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/id" },
+        "workflow_id": { "$ref": "#/$defs/id" }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["client_id", "command_id", "expected_revision", "source", "action"],
+      "properties": {
+        "client_id": { "$ref": "#/$defs/id" },
+        "command_id": { "$ref": "#/$defs/id" },
+        "expected_revision": { "$ref": "#/$defs/revision" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stage", "attempt"],
+          "properties": {
+            "stage": { "$ref": "#/$defs/stage" },
+            "attempt": {
+              "$ref": "#/$defs/revision",
+              "not": { "const": "0" }
+            }
+          }
+        },
+        "action": { "enum": [1, 2, 3, 4, 5, 6, 7] },
+        "rollback_target": { "$ref": "#/$defs/stage" },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^[^\\u0000]*$"
+        }
+      },
+      "if": { "properties": { "action": { "const": 7 } } },
+      "then": { "required": ["rollback_target"] },
+      "else": { "not": { "required": ["rollback_target"] } }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    },
+    "revision": {
+      "description": "Lexical uint64 form; receiver additionally enforces numeric range.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "stage": {
+      "description": "Known WorkflowStage numbers, excluding unspecified, Merge and Archive. Core decides edge and effect eligibility.",
+      "enum": [1, 2, 3, 4, 5, 7, 8, 9, 10]
+    }
+  }
+}
