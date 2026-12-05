@@ -102,6 +102,12 @@
       "surface": "ffi",
       "direction": "output",
       "file": "workflow.binding.commit.ffi.output.json"
+    },
+    {
+      "capability": "workflow.binding.commit",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workflow.binding.commit.ffi.closed.output.json"
     }
   ]
 }

@@ -8,7 +8,8 @@ use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 
 const SESSION_HEADER: &str = "kshift-workflow-binding-session";
-const IMPACT: &str = "register_workflow_requirements_intake_only";
+const CREATE_IMPACT: &str = "register_workflow_requirements_intake_only";
+const EXISTING_IMPACT: &str = "bind_existing_workflow_preserve_state";
 const PAGE: i64 = 25;
 const PREVIEW_TTL_SECONDS: i64 = 120;
 
@@ -109,6 +110,69 @@ fn validate_source(
     Ok(())
 }
 
+async fn binding_clock(tx: &mut Tx<'_>) -> Result<chrono::DateTime<Utc>> {
+    sqlx::query_scalar("SELECT clock_timestamp()")
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(db)
+}
+
+async fn preview_mac(
+    tx: &mut Tx<'_>,
+    session: Uuid,
+    preview: &WorkflowBindingPreview,
+) -> Result<Hmac<Sha256>> {
+    let key: zeroize::Zeroizing<Vec<u8>> = zeroize::Zeroizing::new(
+        sqlx::query_scalar(
+            "SELECT key_bytes FROM kshift.workflow_binding_signing_key WHERE singleton",
+        )
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(db)?,
+    );
+    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_slice()).map_err(|_| ApiError::Internal)?;
+    mac.update(b"kshift.workflow.binding.preview.v1\0");
+    mac.update(session.as_bytes());
+    let mut message = preview.clone();
+    message.signature.clear();
+    mac.update(&message.encode_to_vec());
+    Ok(mac)
+}
+
+async fn anchored_workflow(
+    tx: &mut Tx<'_>,
+    ids: &CommandIds,
+    external: &str,
+    lock: bool,
+) -> Result<Option<Uuid>> {
+    let sql = if lock {
+        "SELECT id,project_id FROM kshift.workflow_instance WHERE binding_id=$1 AND discussion_external_id=$2 FOR NO KEY UPDATE"
+    } else {
+        "SELECT id,project_id FROM kshift.workflow_instance WHERE binding_id=$1 AND discussion_external_id=$2"
+    };
+    let row: Option<(Uuid, Uuid)> = sqlx::query_as(sql)
+        .bind(ids.binding)
+        .bind(external)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(db)?;
+    match row {
+        Some((id, project)) if project == ids.project => Ok(Some(id)),
+        Some(_) => Err(precondition("workflow_anchor_project_mismatch")),
+        None => Ok(None),
+    }
+}
+
+async fn has_gui_receipt(tx: &mut Tx<'_>, workflow: Uuid) -> Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT FROM kshift.workflow_binding_receipt WHERE workflow_id=$1)",
+    )
+    .bind(workflow)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db)
+}
+
 impl WorkflowApi {
     fn github_binding_authority(&self) -> Result<&GitHubApi> {
         self.github
@@ -137,17 +201,6 @@ impl WorkflowApi {
         }
         let session = operator(&mut tx, actor, project, digest).await?;
         Ok((tx, session))
-    }
-
-    fn preview_mac(&self, session: Uuid, preview: &WorkflowBindingPreview) -> Hmac<Sha256> {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.binding_preview_key)
-            .expect("fixed-length HMAC key");
-        mac.update(b"kshift.workflow.binding.preview.v1\0");
-        mac.update(session.as_bytes());
-        let mut message = preview.clone();
-        message.signature.clear();
-        mac.update(&message.encode_to_vec());
-        mac
     }
 
     pub(super) async fn binding_sources(
@@ -216,13 +269,16 @@ impl WorkflowApi {
         let discussion = source_summary(github.workflow_binding_projection(&binding, &object));
         validate_source(&discussion, &command)?;
         operator(&mut tx, actor, ids.project, &digest).await?;
-        let existing: bool = sqlx::query_scalar("SELECT EXISTS(SELECT FROM kshift.workflow_instance WHERE binding_id=$1 AND discussion_external_id=$2)")
-            .bind(ids.binding).bind(&discussion.external_object_id).fetch_one(&mut *tx).await.map_err(db)?;
-        if existing {
-            return Err(ApiError::AlreadyExists(
-                "discussion_already_registered".into(),
-            ));
-        }
+        let (workflow, impact) =
+            match anchored_workflow(&mut tx, &ids, &discussion.external_object_id, false).await? {
+                Some(id) if has_gui_receipt(&mut tx, id).await? => {
+                    return Err(ApiError::AlreadyExists(
+                        "discussion_already_gui_bound".into(),
+                    ))
+                }
+                Some(id) => (id, EXISTING_IMPACT),
+                None => (Uuid::new_v4(), CREATE_IMPACT),
+            };
         let mut preview = WorkflowBindingPreview {
             command: Some(command),
             repository: Some(repository_summary(&binding)),
@@ -230,13 +286,18 @@ impl WorkflowApi {
             repository_access: access.into(),
             actor_id: actor.to_string(),
             gui_session_id: session.to_string(),
-            workflow_id: Uuid::new_v4().to_string(),
-            expires_at_unix_seconds: Utc::now().timestamp() + PREVIEW_TTL_SECONDS,
+            workflow_id: workflow.to_string(),
+            expires_at_unix_seconds: binding_clock(&mut tx).await?.timestamp()
+                + PREVIEW_TTL_SECONDS,
             signature: String::new(),
-            impact: IMPACT.into(),
+            impact: impact.into(),
         };
-        preview.signature =
-            hex::encode(self.preview_mac(session, &preview).finalize().into_bytes());
+        preview.signature = hex::encode(
+            preview_mac(&mut tx, session, &preview)
+                .await?
+                .finalize()
+                .into_bytes(),
+        );
         Ok(PreviewWorkflowBindingResponse {
             preview: Some(preview),
         })
@@ -249,7 +310,8 @@ impl WorkflowApi {
         let actor = self.actor(&request).await?;
         let digest = session_digest(&request)?;
         let github = self.github_binding_authority()?;
-        let input = request.into_inner();
+        let mut input = request.into_inner();
+        let reconcile = std::mem::take(&mut input.reconcile_expired);
         if !input.confirmed {
             return Err(precondition("binding_confirmation_required"));
         }
@@ -277,29 +339,66 @@ impl WorkflowApi {
             .execute(&mut *tx)
             .await
             .map_err(db)?;
-        let previous: Option<(Uuid, Vec<u8>, Vec<u8>)> = sqlx::query_as("SELECT session_id,request_sha256,response FROM kshift.workflow_binding_receipt WHERE actor_id=$1 AND command_id=$2")
-            .bind(actor).bind(ids.command).fetch_optional(&mut *tx).await.map_err(db)?;
-        if previous
-            .as_ref()
-            .is_some_and(|(stored, _, _)| *stored != session)
-        {
-            return Err(ApiError::PermissionDenied);
+        let mut outcomes: Vec<(Uuid, Vec<u8>, Vec<u8>, bool)> = sqlx::query_as(
+            "SELECT session_id,request_sha256,response,false FROM kshift.workflow_binding_receipt WHERE actor_id=$1 AND command_id=$2
+             UNION ALL SELECT session_id,request_sha256,response,true FROM kshift.workflow_binding_noncommit WHERE actor_id=$1 AND command_id=$2"
+        ).bind(actor).bind(ids.command).fetch_all(&mut *tx).await.map_err(db)?;
+        if outcomes.len() > 1 {
+            return Err(ApiError::Internal);
         }
-        if previous
-            .as_ref()
-            .is_some_and(|(_, hash, _)| hash.as_slice() != request_hash.as_slice())
-        {
-            return Err(ApiError::AlreadyExists("binding_command_collision".into()));
-        }
-        if previous.is_none() {
-            if Utc::now().timestamp() >= preview.expires_at_unix_seconds {
+        let previous = outcomes.pop();
+        if let Some((stored, hash, response, closed)) = &previous {
+            if *stored != session {
+                return Err(ApiError::PermissionDenied);
+            }
+            if hash.as_slice() != request_hash.as_slice() {
+                return Err(ApiError::AlreadyExists("binding_command_collision".into()));
+            }
+            if *closed {
+                operator(&mut tx, actor, ids.project, &digest).await?;
+                return if reconcile {
+                    decode(response.clone())
+                } else {
+                    Err(precondition("binding_command_closed_uncommitted"))
+                };
+            }
+        } else {
+            let expired =
+                binding_clock(&mut tx).await?.timestamp() >= preview.expires_at_unix_seconds;
+            if expired && !reconcile {
                 return Err(precondition("binding_preview_expired"));
             }
             let signature = hex::decode(&preview.signature)
                 .map_err(|_| precondition("invalid_binding_preview"))?;
-            self.preview_mac(session, preview)
+            preview_mac(&mut tx, session, preview)
+                .await?
                 .verify_slice(&signature)
                 .map_err(|_| precondition("invalid_binding_preview"))?;
+            if reconcile {
+                if !expired {
+                    return Err(precondition("binding_recovery_pending"));
+                }
+                operator(&mut tx, actor, ids.project, &digest).await?;
+                let terminal_id = Uuid::new_v4();
+                let now = binding_clock(&mut tx).await?;
+                let response = CommitWorkflowBindingResponse {
+                    receipt: None,
+                    closed_uncommitted: Some(WorkflowBindingClosedUncommitted {
+                        terminal_id: terminal_id.to_string(),
+                        project_id: command.project_id.clone(),
+                        workflow_id: workflow.to_string(),
+                        command_id: command.command_id.clone(),
+                        actor_id: actor.to_string(),
+                        gui_session_id: session.to_string(),
+                        closed_at_unix_seconds: now.timestamp(),
+                    }),
+                };
+                sqlx::query("INSERT INTO kshift.workflow_binding_noncommit (terminal_id,project_id,workflow_id,actor_id,session_id,command_id,request_sha256,response,closed_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)")
+                    .bind(terminal_id).bind(ids.project).bind(workflow).bind(actor).bind(session).bind(ids.command)
+                    .bind(request_hash.as_slice()).bind(response.encode_to_vec()).bind(now).execute(&mut *tx).await.map_err(db)?;
+                tx.commit().await.map_err(db)?;
+                return Ok(response);
+            }
         }
         let binding =
             repository::locked_imported_binding(&mut tx, ids.project, Some(ids.binding)).await?;
@@ -308,10 +407,10 @@ impl WorkflowApi {
             .authorize_workflow_binding_source(&mut tx, actor, &binding)
             .await?;
         operator(&mut tx, actor, ids.project, &digest).await?;
-        if let Some((_, _, receipt)) = previous {
+        if let Some((_, _, receipt, _)) = previous {
             return decode(receipt);
         }
-        let now = Utc::now();
+        let now = binding_clock(&mut tx).await?;
         if now.timestamp() >= preview.expires_at_unix_seconds {
             return Err(precondition("binding_preview_expired"));
         }
@@ -337,21 +436,58 @@ impl WorkflowApi {
         {
             return Err(ApiError::PermissionDenied);
         }
-        let discussion_ref = WorkflowDiscussionRef {
-            binding_id: command.binding_id.clone(),
-            external_object_id: discussion.external_object_id.clone(),
-        };
-        let initial = core::initial_state(workflow, discussion_ref, &roster);
-        let inserted = sqlx::query("INSERT INTO kshift.workflow_instance (id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES ($1,$2,$3,$4,0,$5) ON CONFLICT DO NOTHING")
-            .bind(workflow).bind(ids.project).bind(ids.binding).bind(&discussion.external_object_id).bind(initial.encode_to_vec())
-            .execute(&mut *tx).await.map_err(db)?.rows_affected();
-        if inserted != 1 {
-            return Err(ApiError::AlreadyExists(
-                "discussion_already_registered".into(),
-            ));
+        let existing =
+            anchored_workflow(&mut tx, &ids, &discussion.external_object_id, true).await?;
+        // Check again after an anchor lock wait, not just before provider I/O.
+        let now = binding_clock(&mut tx).await?;
+        if now.timestamp() >= preview.expires_at_unix_seconds {
+            return Err(precondition("binding_preview_expired"));
         }
+        operator(&mut tx, actor, ids.project, &digest).await?;
+        match (preview.impact.as_str(), existing) {
+            (EXISTING_IMPACT, Some(id)) if id == workflow => {
+                if has_gui_receipt(&mut tx, id).await? {
+                    return Err(ApiError::AlreadyExists(
+                        "discussion_already_gui_bound".into(),
+                    ));
+                }
+                // The receipt is the only write: preserve legacy state and history.
+            }
+            (CREATE_IMPACT, None) => {
+                let discussion_ref = WorkflowDiscussionRef {
+                    binding_id: command.binding_id.clone(),
+                    external_object_id: discussion.external_object_id.clone(),
+                };
+                let initial = core::initial_state(workflow, discussion_ref, &roster);
+                let inserted = sqlx::query("INSERT INTO kshift.workflow_instance (id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES ($1,$2,$3,$4,0,$5) ON CONFLICT DO NOTHING")
+                    .bind(workflow).bind(ids.project).bind(ids.binding).bind(&discussion.external_object_id).bind(initial.encode_to_vec())
+                    .execute(&mut *tx).await.map_err(db)?.rows_affected();
+                if inserted != 1 {
+                    return Err(ApiError::AlreadyExists(
+                        "binding_workflow_anchor_changed".into(),
+                    ));
+                }
+            }
+            _ => {
+                return Err(ApiError::AlreadyExists(
+                    "binding_workflow_anchor_changed".into(),
+                ))
+            }
+        }
+        // The insert for a new instance can also wait on a competing legacy
+        // insert. If that consumed the remaining budget, roll back everything.
+        let now = binding_clock(&mut tx).await?;
+        if now.timestamp() >= preview.expires_at_unix_seconds {
+            return Err(precondition("binding_preview_expired"));
+        }
+        operator(&mut tx, actor, ids.project, &digest).await?;
+        validate_source(
+            &source_summary(github.workflow_binding_projection(&binding, &object)),
+            command,
+        )?;
         let receipt_id = Uuid::new_v4();
         let response = CommitWorkflowBindingResponse {
+            closed_uncommitted: None,
             receipt: Some(WorkflowBindingReceipt {
                 receipt_id: receipt_id.to_string(),
                 project_id: command.project_id.clone(),

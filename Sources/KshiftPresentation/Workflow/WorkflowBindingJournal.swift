@@ -63,17 +63,19 @@ public struct WorkflowBindingJournal: Sendable {
         Data(SHA256.hash(data: Data(("kshift.workflow-binding.journal.v1\0" + session).utf8)))
     }
 
-    /// Once an ACK is uncertain, only a matching receipt can resolve the slot.
+    /// Once an ACK is uncertain, only a matching committed or terminal receipt can resolve the slot.
     /// A later rejection proves nothing about an earlier dispatch.
     public func resolve(
-        _ outcome: Result<WorkflowBindingReceipt, WorkflowBindingFailure>,
+        _ outcome: Result<WorkflowBindingCommitOutcome, WorkflowBindingFailure>,
         for expected: WorkflowBindingPreview,
         session: String,
         recovering: Bool
     ) throws -> Bool {
         switch outcome {
-        case let .success(receipt):
+        case let .success(.committed(receipt)):
             guard receipt.matches(expected) else { return false }
+        case let .success(.closedUncommitted(closed)):
+            guard recovering, closed.matches(expected) else { return false }
         case .failure(.rejected) where !recovering:
             break
         case .failure:

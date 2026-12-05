@@ -217,6 +217,10 @@ private struct WorkflowCockpitView: View {
                                     items: node.items, targetPlatforms: snapshot.targetPlatforms,
                                     availableWidth: max(0, geometry.size.width - 48)
                                 )
+                                if let binding = snapshot.repositoryBindingStatus {
+                                    Text(binding.label)
+                                        .accessibilityIdentifier("workflow-repository-binding-status")
+                                }
                                 if let baseline = snapshot.baselineSummary {
                                     Text(baseline).font(.callout).textSelection(.enabled)
                                         .accessibilityIdentifier("workflow-baseline")

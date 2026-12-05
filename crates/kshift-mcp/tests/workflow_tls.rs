@@ -155,6 +155,7 @@ impl WorkflowService for Fixture {
             ..Default::default()
         };
         Ok(Response::new(GetWorkflowResponse {
+            repository_binding_status: WorkflowRepositoryBindingStatus::GuiBound as i32,
             state: Some(state),
             locked_stages: (i32::from(WorkflowStage::Build)..=i32::from(WorkflowStage::Archive))
                 .collect(),

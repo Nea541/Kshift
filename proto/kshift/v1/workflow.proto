@@ -402,6 +402,12 @@ message GetWorkflowRequest {
   // Include bounded history and active-attempt source references. Delivery defaults to its newest event.
   bool include_recent_history = 3;
 }
+// A legacy Discussion anchor is not a verified GUI binding.
+enum WorkflowRepositoryBindingStatus {
+  WORKFLOW_REPOSITORY_BINDING_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_REPOSITORY_BINDING_STATUS_LEGACY_ONLY = 1;
+  WORKFLOW_REPOSITORY_BINDING_STATUS_GUI_BOUND = 2;
+}
 message GetWorkflowResponse {
   WorkflowState state = 1;
   repeated WorkflowStage locked_stages = 2;
@@ -409,6 +415,7 @@ message GetWorkflowResponse {
   WorkflowWritebackDelivery writeback_delivery = 4;
   repeated WorkflowHistoryEntry recent_history = 5;
   repeated WorkflowAttemptSources active_sources = 6;
+  WorkflowRepositoryBindingStatus repository_binding_status = 7;
 }
 message WorkflowHistoryEntry {
   string event_id = 1;
@@ -550,6 +557,8 @@ message PreviewWorkflowBindingResponse {
 message CommitWorkflowBindingRequest {
   WorkflowBindingPreview preview = 1;
   bool confirmed = 2;
+  // Reconcile an exact confirmation without applying it; only expiry permits closing an absent commit.
+  bool reconcile_expired = 3;
 }
 message WorkflowBindingReceipt {
   string receipt_id = 1;
@@ -563,6 +572,17 @@ message WorkflowBindingReceipt {
   // Identity of the session that committed this receipt, not its credential.
   string gui_session_id = 9;
 }
+message WorkflowBindingClosedUncommitted {
+  string terminal_id = 1;
+  string project_id = 2;
+  string workflow_id = 3;
+  string command_id = 4;
+  string actor_id = 5;
+  string gui_session_id = 6;
+  int64 closed_at_unix_seconds = 7;
+}
 message CommitWorkflowBindingResponse {
+  // Exactly one outcome on success. A closed command cannot later commit.
   WorkflowBindingReceipt receipt = 1;
+  WorkflowBindingClosedUncommitted closed_uncommitted = 2;
 }

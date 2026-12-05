@@ -14,6 +14,11 @@ DO $$ BEGIN
     GRANT EXECUTE ON FUNCTION kshift.lock_workflow_binding_operator(uuid, uuid, bytea) TO kshift_app;
     GRANT INSERT, SELECT, UPDATE ON kshift.workflow_binding_gui_session TO kshift_admin;
   END IF;
+  IF to_regclass('kshift.workflow_binding_noncommit') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON kshift.workflow_binding_signing_key FROM kshift_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON kshift.workflow_binding_noncommit FROM kshift_app;
+    GRANT SELECT ON kshift.workflow_binding_noncommit, kshift.workflow_binding_receipt TO kshift_admin;
+  END IF;
 END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA kshift TO kshift_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA kshift TO kshift_backup;

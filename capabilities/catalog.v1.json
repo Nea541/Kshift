@@ -7686,7 +7686,7 @@
     {
       "id": "workflow.binding.commit",
       "since": 1,
-      "summary": "Register and persist the confirmed local workflow and append-only receipt",
+      "summary": "Confirm a new or existing workflow binding, or audit closure of an expired uncommitted command",
       "status": "active",
       "effect": "write",
       "auth": "project_admin",
@@ -7835,7 +7835,10 @@
                 "maxLength": 64
               },
               "impact": {
-                "const": "register_workflow_requirements_intake_only"
+                "enum": [
+                  "register_workflow_requirements_intake_only",
+                  "bind_existing_workflow_preserve_state"
+                ]
               },
               "gui_session_id": {
                 "type": "string",
@@ -7846,129 +7849,195 @@
           },
           "confirmed": {
             "const": true
+          },
+          "reconcile_expired": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
       },
       "output_schema": {
         "type": "object",
-        "required": [
-          "receipt"
-        ],
-        "properties": {
-          "receipt": {
+        "oneOf": [
+          {
             "type": "object",
-            "required": [
-              "receipt_id",
-              "project_id",
-              "workflow_id",
-              "command_id",
-              "actor_id",
-              "repository",
-              "discussion",
-              "bound_at_unix_seconds",
-              "gui_session_id"
-            ],
             "properties": {
-              "receipt_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "project_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "workflow_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "command_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "actor_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "repository": {
+              "receipt": {
                 "type": "object",
                 "required": [
-                  "binding_id",
-                  "repository_uuid",
-                  "repository_name",
-                  "binding_version"
+                  "receipt_id",
+                  "project_id",
+                  "workflow_id",
+                  "command_id",
+                  "actor_id",
+                  "repository",
+                  "discussion",
+                  "bound_at_unix_seconds",
+                  "gui_session_id"
                 ],
                 "properties": {
-                  "binding_id": {
+                  "receipt_id": {
                     "type": "string",
                     "format": "uuid"
                   },
-                  "repository_uuid": {
+                  "project_id": {
                     "type": "string",
                     "format": "uuid"
                   },
-                  "repository_name": {
-                    "type": "string"
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
                   },
-                  "binding_version": {
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository": {
+                    "type": "object",
+                    "required": [
+                      "binding_id",
+                      "repository_uuid",
+                      "repository_name",
+                      "binding_version"
+                    ],
+                    "properties": {
+                      "binding_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "repository_uuid": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "repository_name": {
+                        "type": "string"
+                      },
+                      "binding_version": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "discussion": {
+                    "type": "object",
+                    "required": [
+                      "object_id",
+                      "external_object_id",
+                      "title",
+                      "source_version",
+                      "freshness",
+                      "observed_at_unix_seconds",
+                      "source_url"
+                    ],
+                    "properties": {
+                      "object_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "external_object_id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "source_version": {
+                        "type": "string"
+                      },
+                      "freshness": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "observed_at_unix_seconds": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "source_url": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "bound_at_unix_seconds": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "gui_session_id": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "additionalProperties": false
               },
-              "discussion": {
-                "type": "object",
-                "required": [
-                  "object_id",
-                  "external_object_id",
-                  "title",
-                  "source_version",
-                  "freshness",
-                  "observed_at_unix_seconds",
-                  "source_url"
-                ],
-                "properties": {
-                  "object_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "external_object_id": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "source_version": {
-                    "type": "string"
-                  },
-                  "freshness": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "observed_at_unix_seconds": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "source_url": {
-                    "type": "string"
-                  }
-                },
-                "additionalProperties": false
-              },
-              "bound_at_unix_seconds": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "gui_session_id": {
-                "type": "string",
-                "format": "uuid"
+              "closed_uncommitted": {
+                "type": "null"
               }
             },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "type": "null"
+              },
+              "closed_uncommitted": {
+                "type": "object",
+                "properties": {
+                  "terminal_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "gui_session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "closed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "terminal_id",
+                  "project_id",
+                  "workflow_id",
+                  "command_id",
+                  "actor_id",
+                  "gui_session_id",
+                  "closed_at_unix_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "closed_uncommitted"
+            ],
             "additionalProperties": false
           }
-        },
-        "additionalProperties": false
+        ]
       },
       "errors": [
         "invalid_argument",
@@ -8218,7 +8287,10 @@
                 "maxLength": 64
               },
               "impact": {
-                "const": "register_workflow_requirements_intake_only"
+                "enum": [
+                  "register_workflow_requirements_intake_only",
+                  "bind_existing_workflow_preserve_state"
+                ]
               },
               "gui_session_id": {
                 "type": "string",
@@ -8921,6 +8993,14 @@
             "items": {
               "type": "object"
             }
+          },
+          "repository_binding_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
           }
         },
         "additionalProperties": false

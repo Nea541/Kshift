@@ -4,7 +4,7 @@ public protocol WorkflowRepositoryBindingProviding: Sendable {
     var workflowBindingServerScope: String? { get }
     func workflowBindingSources(project: String, page: String?, session: String) async throws -> WorkflowBindingPage
     func previewWorkflowBinding(_ command: WorkflowBindingCommand, session: String) async throws -> WorkflowBindingPreview
-    func commitWorkflowBinding(_ preview: WorkflowBindingPreview, session: String) async throws -> WorkflowBindingReceipt
+    func commitWorkflowBinding(_ preview: WorkflowBindingPreview, session: String, reconcileExpired: Bool) async throws -> WorkflowBindingCommitOutcome
 }
 
 public struct WorkflowBindingRepository: Codable, Equatable, Sendable {
@@ -67,8 +67,10 @@ public struct WorkflowBindingPreview: Codable, Equatable, Sendable {
             discussion.isFresh && (2...4).contains(repository_access) &&
             UUID(uuidString: workflow_id) != nil && UUID(uuidString: actor_id) != nil &&
             UUID(uuidString: gui_session_id) != nil && UUID(uuidString: command.command_id) != nil &&
-            !signature.isEmpty && impact == "register_workflow_requirements_intake_only"
+            !signature.isEmpty && ["register_workflow_requirements_intake_only", "bind_existing_workflow_preserve_state"].contains(impact)
     }
+
+    public var bindsExistingWorkflow: Bool { impact == "bind_existing_workflow_preserve_state" }
 
     public var repositoryAccessLabel: String {
         switch repository_access {
@@ -102,13 +104,37 @@ public struct WorkflowBindingReceipt: Decodable, Sendable {
     }
 }
 
+public struct WorkflowBindingClosedUncommitted: Decodable, Sendable {
+    public let terminal_id: String
+    public let project_id: String
+    public let workflow_id: String
+    public let command_id: String
+    public let actor_id: String
+    public let gui_session_id: String
+    public let closed_at_unix_seconds: Int64
+
+    public func matches(_ preview: WorkflowBindingPreview) -> Bool {
+        UUID(uuidString: terminal_id) != nil && project_id == preview.command.project_id &&
+            workflow_id == preview.workflow_id && command_id == preview.command.command_id &&
+            actor_id == preview.actor_id && gui_session_id == preview.gui_session_id &&
+            closed_at_unix_seconds >= preview.expires_at_unix_seconds
+    }
+}
+
+public enum WorkflowBindingCommitOutcome: Sendable {
+    case committed(WorkflowBindingReceipt)
+    case closedUncommitted(WorkflowBindingClosedUncommitted)
+}
+
 public enum WorkflowBindingFailure: LocalizedError, Sendable {
     case rejected(String)
+    case recoveryPending
     case unresolved
 
     public var errorDescription: String? {
         switch self {
         case let .rejected(message): message
+        case .recoveryPending: "目前尚无回执，原命令仍有效。请等待预览过期后重新核对。"
         case .unresolved: "提交结果未知。请使用原操作者和原绑定会话恢复同一命令；不要重新创建绑定。"
         }
     }

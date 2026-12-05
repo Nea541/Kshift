@@ -21,7 +21,6 @@ use crate::{
 mod evidence;
 mod repo_binding;
 
-use rand::RngCore;
 pub mod writeback;
 
 #[derive(Clone)]
@@ -30,7 +29,6 @@ pub struct WorkflowApi {
     auth: TokenAuthenticator,
     provider_freshness_seconds: i64,
     github: Option<crate::github::GitHubApi>,
-    binding_preview_key: [u8; 32],
 }
 
 #[derive(Clone, Copy)]
@@ -75,13 +73,10 @@ fn decode<M: Message + Default>(bytes: Vec<u8>) -> Result<M> {
 
 impl WorkflowApi {
     pub fn new(pool: PgPool, auth: TokenAuthenticator, provider_freshness: Duration) -> Self {
-        let mut binding_preview_key = [0; 32];
-        rand::rngs::OsRng.fill_bytes(&mut binding_preview_key);
         Self {
             pool,
             auth,
             github: None,
-            binding_preview_key,
             provider_freshness_seconds: i64::try_from(provider_freshness.as_secs())
                 .unwrap_or(i64::MAX),
         }
@@ -236,8 +231,21 @@ impl WorkflowApi {
         } else {
             None
         };
+        let has_binding: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT FROM kshift.workflow_binding_receipt WHERE workflow_id=$1)",
+        )
+        .bind(key.workflow)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db)?;
+        let repository_binding_status = if has_binding {
+            WorkflowRepositoryBindingStatus::GuiBound
+        } else {
+            WorkflowRepositoryBindingStatus::LegacyOnly
+        };
         tx.commit().await.map_err(db)?;
         Ok(GetWorkflowResponse {
+            repository_binding_status: repository_binding_status.into(),
             state: Some(state),
             locked_stages,
             inherited_platforms,

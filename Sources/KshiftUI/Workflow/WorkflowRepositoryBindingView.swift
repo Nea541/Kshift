@@ -40,8 +40,8 @@ struct WorkflowRepositoryBindingView: View {
                     if let receipt { receiptView(receipt) }
                     else if hasPending {
                         Label("提交结果未知", systemImage: "questionmark.circle").font(.headline)
-                        Text("请使用原操作者和原绑定会话恢复同一命令。若原会话无法恢复，请联系管理员核对审计回执；本地记录会保留。")
-                        Button("恢复原提交") { run { await recover() } }
+                        Text("请使用原操作者和原绑定会话核对同一命令。若服务端确认过期命令未提交，将封存原命令并允许重新选择；其他情况下保留原记录。")
+                        Button("核对原提交") { run { await recover() } }
                             .disabled(!hasSession)
                             .accessibilityIdentifier("workflow-binding-recover")
                     } else if let preview {
@@ -77,7 +77,8 @@ struct WorkflowRepositoryBindingView: View {
             Button("取消", role: .cancel) {}
         } message: {
             if let preview {
-                Text("\(preview.repository.repository_name) · \(preview.discussion.label)\n仅注册本地工作流，并保留审计回执。不会写入 GitHub。")
+                Text("\(preview.repository.repository_name) · \(preview.discussion.label)\n" +
+                     (preview.bindsExistingWorkflow ? "绑定已有工作流，不改动现有状态与历史。" : "注册本地工作流，并保留审计回执。") + "不会写入 GitHub。")
             }
         }
     }
@@ -181,16 +182,23 @@ struct WorkflowRepositoryBindingView: View {
             catch { restore(); storageProblem(); return }
         }
         defer { preview = nil }
-        let outcome: Result<WorkflowBindingReceipt, WorkflowBindingFailure>
-        do { outcome = .success(try await provider.commitWorkflowBinding(input, session: session)) }
+        let outcome: Result<WorkflowBindingCommitOutcome, WorkflowBindingFailure>
+        do { outcome = .success(try await provider.commitWorkflowBinding(input, session: session, reconcileExpired: recovering)) }
         catch { outcome = .failure(error as? WorkflowBindingFailure ?? .unresolved) }
         do {
             let resolved = try journal.resolve(outcome, for: input, session: session, recovering: recovering)
             switch outcome {
-            case let .success(value) where resolved:
+            case let .success(.committed(value)) where resolved:
                 receipt = value
                 hasPending = false
                 session = ""
+            case let .success(.closedUncommitted(value)) where resolved:
+                hasPending = try journal.hasPending()
+                sources = nil
+                notice = "Core 已确认原命令未提交并封存。可重新选择。对账回执：\(value.terminal_id)"
+            case .failure(.recoveryPending):
+                hasPending = true
+                notice = WorkflowBindingFailure.recoveryPending.localizedDescription
             case let .failure(failure) where resolved:
                 hasPending = try journal.hasPending()
                 notice = failure.localizedDescription
@@ -219,7 +227,12 @@ struct WorkflowBindingPreviewPanel: View {
             bindingDetail("当前授权", "项目管理员 · Workflow Owner · GitHub：\(preview.repositoryAccessLabel)")
             bindingDetail("操作者", preview.actor_id)
             bindingDetail("预览有效至", bindingDate(preview.expires_at_unix_seconds))
-            Text("在当前项目注册一个新工作流，初始阶段为「需求补充」，并保存审计回执。不修改 GitHub、Project Status 或任何交付阶段状态。")
+            if preview.bindsExistingWorkflow {
+                bindingDetail("已有工作流", preview.workflow_id)
+                Text("为已有工作流保存 GUI 绑定回执。不会重建实例，也不改动其阶段、修订或历史。不会写入 GitHub。")
+            } else {
+                Text("在当前项目注册一个新工作流，初始阶段为「需求补充」，并保存审计回执。不修改 GitHub、Project Status 或任何交付阶段状态。")
+            }
             HStack {
                 Button("返回选择", action: onBack)
                 Button("继续确认…", action: onConfirm)

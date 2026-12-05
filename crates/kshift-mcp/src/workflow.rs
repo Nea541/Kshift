@@ -124,14 +124,25 @@ pub(crate) async fn get_instance(
         .and_then(|state| state.active_attempts.last())
         .filter(|node| node.attempt.is_some())
         .ok_or(McpError::Internal)?;
+    // Keep the established MCP JSON surface explicit; new GUI-only metadata
+    // on the shared response must not leak through a flattened protobuf view.
     #[derive(Serialize)]
     struct Instance<'a> {
-        #[serde(flatten)]
-        workflow: &'a v1::GetWorkflowResponse,
+        state: &'a Option<v1::WorkflowState>,
+        locked_stages: &'a [i32],
+        inherited_platforms: &'a Option<v1::WorkflowInheritedPlatforms>,
+        writeback_delivery: &'a Option<v1::WorkflowWritebackDelivery>,
+        recent_history: &'a [v1::WorkflowHistoryEntry],
+        active_sources: &'a [v1::WorkflowAttemptSources],
         current_node: &'a v1::WorkflowNodeAttempt,
     }
     encode(Instance {
-        workflow: &response,
+        state: &response.state,
+        locked_stages: &response.locked_stages,
+        inherited_platforms: &response.inherited_platforms,
+        writeback_delivery: &response.writeback_delivery,
+        recent_history: &response.recent_history,
+        active_sources: &response.active_sources,
         current_node,
     })
 }

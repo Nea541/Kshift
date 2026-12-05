@@ -19,6 +19,12 @@ final class WorkflowBindingVisualTests: XCTestCase {
             .frame(width: 720, height: 510), "304-after")
         _ = try await capture(WorkflowBindingPreviewPanel(preview: preview, onBack: {}, onConfirm: {})
             .padding(28).frame(width: 580, height: 440), "304-preview")
+        let legacyData = String(decoding: try Data(contentsOf: fixture), as: UTF8.self)
+            .replacingOccurrences(of: "register_workflow_requirements_intake_only", with: "bind_existing_workflow_preserve_state")
+        let legacy = try JSONDecoder().decode(Wire.self, from: Data(legacyData.utf8)).preview
+        XCTAssertTrue(legacy.bindsExistingWorkflow)
+        _ = try await capture(WorkflowBindingPreviewPanel(preview: legacy, onBack: {}, onConfirm: {})
+            .padding(28).frame(width: 580, height: 440), "304-preview-existing")
         XCTAssertNotEqual(before, after)
     }
 
@@ -53,6 +59,6 @@ private struct NoNetwork: WorkflowCockpitProviding, WorkflowRepositoryBindingPro
     func workflowCockpit(projectID: String, workflowID: UUID) -> any WorkflowCockpitLiveBoundary { fatalError("render only") }
     func workflowBindingSources(project: String, page: String?, session: String) async throws -> WorkflowBindingPage { fatalError("render only") }
     func previewWorkflowBinding(_ command: WorkflowBindingCommand, session: String) async throws -> WorkflowBindingPreview { fatalError("render only") }
-    func commitWorkflowBinding(_ preview: WorkflowBindingPreview, session: String) async throws -> WorkflowBindingReceipt { fatalError("no confirmation or submit in visual evidence") }
+    func commitWorkflowBinding(_ preview: WorkflowBindingPreview, session: String, reconcileExpired: Bool) async throws -> WorkflowBindingCommitOutcome { fatalError("no confirmation or submit in visual evidence") }
 }
 #endif

@@ -16,6 +16,7 @@ const OTHER_SESSION: &str = "123412341234123412341234123412341234123412341234123
 struct LostAck {
     api: WorkflowApi,
     lose_next_ack: Arc<AtomicBool>,
+    drop_next_dispatch: Arc<AtomicBool>,
 }
 
 #[tonic::async_trait]
@@ -24,6 +25,9 @@ impl WorkflowService for LostAck {
         &self,
         request: Request<CommitWorkflowBindingRequest>,
     ) -> Result<Response<CommitWorkflowBindingResponse>, Status> {
+        if self.drop_next_dispatch.swap(false, Ordering::SeqCst) {
+            return Err(Status::unavailable("fixture dropped dispatch before Core"));
+        }
         let committed = self.api.commit_workflow_binding(request).await?;
         if self.lose_next_ack.swap(false, Ordering::SeqCst) {
             // A genuine TLS client sees an ambiguous transport error after the
@@ -130,6 +134,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     let endpoint = format!("https://{}", listener.local_addr().unwrap());
     let shutdown = CancellationToken::new();
     let lose_next_ack = Arc::new(AtomicBool::new(false));
+    let drop_next_dispatch = Arc::new(AtomicBool::new(false));
     let server = tokio::spawn(
         Server::builder()
             .tls_config(ServerTlsConfig::new().identity(Identity::from_pem(cert, key)))
@@ -138,6 +143,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
                 LostAck {
                     api,
                     lose_next_ack: lose_next_ack.clone(),
+                    drop_next_dispatch: drop_next_dispatch.clone(),
                 },
             ))
             .serve_with_incoming_shutdown(
@@ -272,7 +278,24 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     );
     // Preserve the pre-#304 wire behavior, including exact replay with no GUI
     // session and no new capability receipt. Keep the source separate.
-    seed_discussion(&db, h.binding, "D_legacy_imported").await;
+    let legacy_object = seed_discussion(&db, h.binding, "D_legacy_imported").await;
+    let collision_preview = client
+        .preview_workflow_binding(
+            PreviewWorkflowBindingRequest {
+                command: Some(WorkflowBindingCommand {
+                    project_id: project.to_string(),
+                    binding_id: h.binding.to_string(),
+                    object_id: legacy_object.to_string(),
+                    expected_source_version: "v1".into(),
+                    command_id: Uuid::new_v4().to_string(),
+                }),
+            },
+            SESSION,
+            None,
+        )
+        .await
+        .unwrap()
+        .preview;
     let legacy = CreateWorkflowRequest {
         selector: Some(WorkflowSelector {
             project_id: project.to_string(),
@@ -297,11 +320,29 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     assert_eq!(state.revision, 0);
     assert_eq!(
         ordinary
-            .create_workflow(request(legacy, OWNER))
+            .create_workflow(request(legacy.clone(), OWNER))
             .await
             .unwrap()
             .into_inner(),
         created
+    );
+    let legacy_get = GetWorkflowRequest {
+        selector: legacy.selector.clone(),
+        ..Default::default()
+    };
+    let legacy_status = ordinary
+        .get_workflow(request(legacy_get.clone(), OWNER))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        legacy_status.repository_binding_status(),
+        WorkflowRepositoryBindingStatus::LegacyOnly
+    );
+    assert!(
+        matches!(client.commit_workflow_binding(CommitWorkflowBindingRequest {
+        preview:collision_preview, confirmed:true, reconcile_expired:false,
+    }, SESSION, None).await, Err(ClientError::AlreadyExists(reason)) if reason == "binding_workflow_anchor_changed")
     );
     drop(ordinary);
     let command = WorkflowBindingCommand {
@@ -373,6 +414,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     let submit = CommitWorkflowBindingRequest {
         preview: Some(preview.clone()),
         confirmed: true,
+        reconcile_expired: false,
     };
     assert!(matches!(
         client
@@ -549,6 +591,20 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     );
     let response = a.unwrap();
     assert_eq!(response, b.unwrap());
+    assert_eq!(
+        client
+            .commit_workflow_binding(
+                CommitWorkflowBindingRequest {
+                    reconcile_expired: true,
+                    ..submit.clone()
+                },
+                SESSION,
+                None
+            )
+            .await
+            .unwrap(),
+        response
+    );
     let receipt = response.receipt.as_ref().unwrap();
     assert_eq!(receipt.workflow_id, preview.workflow_id);
     assert_eq!(receipt.actor_id, h.owner.to_string());
@@ -612,7 +668,8 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
         client.commit_workflow_binding(
             CommitWorkflowBindingRequest {
                 preview: a.preview,
-                confirmed: true
+                confirmed: true,
+                reconcile_expired: false,
             },
             SESSION,
             None
@@ -620,7 +677,8 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
         client.commit_workflow_binding(
             CommitWorkflowBindingRequest {
                 preview: b.preview,
-                confirmed: true
+                confirmed: true,
+                reconcile_expired: false,
             },
             SESSION,
             None
@@ -652,12 +710,244 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
         );
     }
     assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    // Exercise the existing unique anchor after its legacy workflow has real
+    // history. The old API is not a GUI binding and cannot bypass the new guard.
+    let mut progress = h.command(WorkflowAction::Start);
+    progress.selector = legacy.selector;
+    assert!(
+        client
+            .execute_workflow_transition(progress, None)
+            .await
+            .unwrap()
+            .decision
+            .unwrap()
+            .allowed
+    );
+    let before = client
+        .get_workflow(
+            GetWorkflowRequest {
+                include_recent_history: true,
+                ..legacy_get.clone()
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(before.state.as_ref().unwrap().revision, 1);
+    assert_eq!(before.recent_history.len(), 1);
+    assert_eq!(
+        before.repository_binding_status(),
+        WorkflowRepositoryBindingStatus::LegacyOnly
+    );
+    let on_legacy = WorkflowBindingCommand {
+        object_id: legacy_object.to_string(),
+        command_id: Uuid::new_v4().to_string(),
+        ..command.clone()
+    };
+    let upgrade = client
+        .preview_workflow_binding(make_request(on_legacy.clone()), SESSION, None)
+        .await
+        .unwrap()
+        .preview
+        .unwrap();
+    assert_eq!(upgrade.impact, "bind_existing_workflow_preserve_state");
+    assert_eq!(
+        upgrade.workflow_id,
+        before.state.as_ref().unwrap().workflow_id
+    );
+    let upgrade = CommitWorkflowBindingRequest {
+        preview: Some(upgrade),
+        confirmed: true,
+        reconcile_expired: false,
+    };
+    *h.source.permission.lock().unwrap() = GitHubEffectiveAccess::None;
+    assert!(matches!(
+        client
+            .commit_workflow_binding(upgrade.clone(), SESSION, None)
+            .await,
+        Err(ClientError::PermissionDenied)
+    ));
+    *h.source.permission.lock().unwrap() = GitHubEffectiveAccess::Write;
+    let receipt = client
+        .commit_workflow_binding(upgrade, SESSION, None)
+        .await
+        .unwrap()
+        .receipt
+        .unwrap();
+    assert_eq!(
+        receipt.workflow_id,
+        before.state.as_ref().unwrap().workflow_id
+    );
+    let after = client
+        .get_workflow(
+            GetWorkflowRequest {
+                include_recent_history: true,
+                ..legacy_get
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        after.repository_binding_status(),
+        WorkflowRepositoryBindingStatus::GuiBound
+    );
+    assert_eq!(before.state, after.state);
+    assert_eq!(before.recent_history, after.recent_history);
+    assert!(matches!(
+        client
+            .preview_workflow_binding(make_request(on_legacy), SESSION, None)
+            .await,
+        Err(ClientError::AlreadyExists(_))
+    ));
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    close_lost_uncommitted(
+        &db,
+        &client,
+        &command,
+        h.owner,
+        h.binding,
+        session_id,
+        &drop_next_dispatch,
+    )
+    .await;
     run_sync_interleave(&db, &client, project, h.binding, true).await;
     run_sync_interleave(&db, &client, project, h.binding, false).await;
     drop(client);
     shutdown.cancel();
     server.await.unwrap().unwrap();
     db.cleanup().await;
+}
+
+async fn close_lost_uncommitted(
+    db: &TestDatabase,
+    client: &KshiftClient,
+    original: &WorkflowBindingCommand,
+    actor: Uuid,
+    binding: Uuid,
+    session: Uuid,
+    drop_next_dispatch: &AtomicBool,
+) {
+    use hmac::{Hmac, Mac};
+    let object = seed_discussion(db, binding, "D_uncommitted").await;
+    let mut command = WorkflowBindingCommand {
+        object_id: object.to_string(),
+        command_id: Uuid::new_v4().to_string(),
+        ..original.clone()
+    };
+    let submitted = client
+        .preview_workflow_binding(
+            PreviewWorkflowBindingRequest {
+                command: Some(command.clone()),
+            },
+            SESSION,
+            None,
+        )
+        .await
+        .unwrap()
+        .preview
+        .unwrap();
+    let normal = CommitWorkflowBindingRequest {
+        preview: Some(submitted.clone()),
+        confirmed: true,
+        reconcile_expired: false,
+    };
+    let early = CommitWorkflowBindingRequest {
+        reconcile_expired: true,
+        ..normal.clone()
+    };
+    assert!(
+        matches!(client.commit_workflow_binding(early.clone(), SESSION, None).await, Err(ClientError::FailedPrecondition(reason)) if reason == "binding_recovery_pending")
+    );
+    assert!(matches!(
+        client
+            .commit_workflow_binding(early, OTHER_SESSION, None)
+            .await,
+        Err(ClientError::PermissionDenied)
+    ));
+    let mut aged = submitted;
+    aged.expires_at_unix_seconds = super::super::Utc::now().timestamp() - 1;
+    let mut reconcile = CommitWorkflowBindingRequest {
+        preview: Some(aged.clone()),
+        confirmed: true,
+        reconcile_expired: true,
+    };
+    assert!(
+        matches!(client.commit_workflow_binding(reconcile.clone(), SESSION, None).await, Err(ClientError::FailedPrecondition(reason)) if reason == "invalid_binding_preview")
+    );
+    // Age the authenticated envelope without sleeping 120s. Only the isolated
+    // test DB owner can sign this; caller-supplied unsigned age was rejected.
+    let key: Vec<u8> = sqlx::query_scalar(
+        "SELECT key_bytes FROM kshift.workflow_binding_signing_key WHERE singleton",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    aged.signature.clear();
+    let mut mac = Hmac::<Sha256>::new_from_slice(&key).unwrap();
+    mac.update(b"kshift.workflow.binding.preview.v1\0");
+    mac.update(session.as_bytes());
+    mac.update(&aged.encode_to_vec());
+    aged.signature = hex::encode(mac.finalize().into_bytes());
+    reconcile.preview = Some(aged);
+    let delayed_commit = CommitWorkflowBindingRequest {
+        reconcile_expired: false,
+        ..reconcile.clone()
+    };
+    drop_next_dispatch.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        client
+            .commit_workflow_binding(delayed_commit.clone(), SESSION, None)
+            .await,
+        Err(ClientError::Unavailable(_))
+    ));
+    let (a, b, late) = tokio::join!(
+        client.commit_workflow_binding(reconcile.clone(), SESSION, None),
+        client.commit_workflow_binding(reconcile.clone(), SESSION, None),
+        client.commit_workflow_binding(delayed_commit.clone(), SESSION, None),
+    );
+    let outcome = a.unwrap();
+    assert_eq!(outcome, b.unwrap());
+    assert!(outcome.receipt.is_none());
+    let closed = outcome.closed_uncommitted.unwrap();
+    assert_eq!(closed.actor_id, actor.to_string());
+    assert_eq!(closed.gui_session_id, session.to_string());
+    assert_eq!(closed.command_id, command.command_id);
+    assert!(
+        matches!(late, Err(ClientError::FailedPrecondition(reason)) if matches!(reason.as_str(), "binding_preview_expired" | "binding_command_closed_uncommitted"))
+    );
+    assert!(
+        matches!(client.commit_workflow_binding(delayed_commit, SESSION, None).await, Err(ClientError::FailedPrecondition(reason)) if reason == "binding_command_closed_uncommitted")
+    );
+    let stored: (i64,i64) = sqlx::query_as("SELECT (SELECT count(*) FROM kshift.workflow_binding_noncommit WHERE command_id=$1),(SELECT count(*) FROM kshift.workflow_binding_receipt WHERE command_id=$1)")
+        .bind(Uuid::parse_str(&command.command_id).unwrap()).fetch_one(&db.pool).await.unwrap();
+    assert_eq!(stored, (1, 0));
+    command.command_id = Uuid::new_v4().to_string();
+    let next = client
+        .preview_workflow_binding(
+            PreviewWorkflowBindingRequest {
+                command: Some(command),
+            },
+            SESSION,
+            None,
+        )
+        .await
+        .unwrap()
+        .preview;
+    assert!(client
+        .commit_workflow_binding(
+            CommitWorkflowBindingRequest {
+                preview: next,
+                confirmed: true,
+                reconcile_expired: false
+            },
+            SESSION,
+            None
+        )
+        .await
+        .unwrap()
+        .receipt
+        .is_some());
 }
 
 async fn import_fixture(
@@ -787,6 +1077,7 @@ async fn run_sync_interleave(
         CommitWorkflowBindingRequest {
             preview,
             confirmed: true,
+            reconcile_expired: false,
         },
         SESSION,
         None,

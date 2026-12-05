@@ -92,7 +92,8 @@ enum WorkflowLiveProjection {
         return .init(revision: state.revision, title: "交付链路", reference: "r\(state.revision)",
                      targetPlatforms: instance.inherited_platforms?.platform_keys ?? [], activeStage: frontier.flatMap { stage($0.attempt.stage) },
                      nodes: nodes, events: events, platformRevision: instance.inherited_platforms?.intake_revision,
-                     baselineSummary: baseline, templateSummary: "\(template.key) v\(template.version)")
+                     baselineSummary: baseline, templateSummary: "\(template.key) v\(template.version)",
+                     repositoryBindingStatus: WorkflowRepositoryBindingStatus(rawValue: instance.repository_binding_status ?? 0) ?? .unknown)
     }
 
     private static func matrixItem(_ gate: Wire.GateDefinition, node: Wire.Node, requirements: [Wire.EffectiveGate], results: [Wire.Gate]) -> WorkflowMatrixItem {

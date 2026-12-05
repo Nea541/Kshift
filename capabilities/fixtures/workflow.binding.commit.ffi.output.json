@@ -22,5 +22,6 @@
     },
     "bound_at_unix_seconds": 1796443240,
     "gui_session_id": "00000000-0000-4000-8000-000000000009"
-  }
+  },
+  "closed_uncommitted": null
 }
