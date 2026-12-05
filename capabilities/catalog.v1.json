@@ -7708,7 +7708,8 @@
               "workflow_id",
               "expires_at_unix_seconds",
               "signature",
-              "impact"
+              "impact",
+              "gui_session_id"
             ],
             "properties": {
               "command": {
@@ -7835,6 +7836,10 @@
               },
               "impact": {
                 "const": "register_workflow_requirements_intake_only"
+              },
+              "gui_session_id": {
+                "type": "string",
+                "format": "uuid"
               }
             },
             "additionalProperties": false
@@ -7861,7 +7866,8 @@
               "actor_id",
               "repository",
               "discussion",
-              "bound_at_unix_seconds"
+              "bound_at_unix_seconds",
+              "gui_session_id"
             ],
             "properties": {
               "receipt_id": {
@@ -7953,6 +7959,10 @@
               "bound_at_unix_seconds": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "gui_session_id": {
+                "type": "string",
+                "format": "uuid"
               }
             },
             "additionalProperties": false
@@ -8007,7 +8017,7 @@
       },
       "idempotency": {
         "key": "actor_command_id",
-        "replay_guard": "same_authorized_actor_and_exact_request"
+        "replay_guard": "same_authorized_actor_gui_session_and_exact_request"
       },
       "confirmation": {
         "cli": "not_applicable",
@@ -8081,7 +8091,8 @@
               "workflow_id",
               "expires_at_unix_seconds",
               "signature",
-              "impact"
+              "impact",
+              "gui_session_id"
             ],
             "properties": {
               "command": {
@@ -8208,6 +8219,10 @@
               },
               "impact": {
                 "const": "register_workflow_requirements_intake_only"
+              },
+              "gui_session_id": {
+                "type": "string",
+                "format": "uuid"
               }
             },
             "additionalProperties": false

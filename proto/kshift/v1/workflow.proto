@@ -541,6 +541,8 @@ message WorkflowBindingPreview {
   string signature = 8;
   // Stable local effect identifier, not a transition or provider mutation.
   string impact = 9;
+  // Opaque, non-secret identity of the operator session that received the preview.
+  string gui_session_id = 10;
 }
 message PreviewWorkflowBindingResponse {
   WorkflowBindingPreview preview = 1;
@@ -558,6 +560,8 @@ message WorkflowBindingReceipt {
   WorkflowBindingRepository repository = 6;
   WorkflowBindingSource discussion = 7;
   int64 bound_at_unix_seconds = 8;
+  // Identity of the session that committed this receipt, not its credential.
+  string gui_session_id = 9;
 }
 message CommitWorkflowBindingResponse {
   WorkflowBindingReceipt receipt = 1;

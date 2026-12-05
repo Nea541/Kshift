@@ -229,6 +229,7 @@ impl WorkflowApi {
             discussion: Some(discussion),
             repository_access: access.into(),
             actor_id: actor.to_string(),
+            gui_session_id: session.to_string(),
             workflow_id: Uuid::new_v4().to_string(),
             expires_at_unix_seconds: Utc::now().timestamp() + PREVIEW_TTL_SECONDS,
             signature: String::new(),
@@ -264,6 +265,11 @@ impl WorkflowApi {
         let workflow = id(&preview.workflow_id)?;
         let request_hash = Sha256::digest(input.encode_to_vec());
         let (mut tx, session) = self.begin_binding(actor, ids.project, &digest).await?;
+        // Reject another operator or GUI session before looking up any receipt
+        // or interpreting an expired preview as evidence of non-commit.
+        if preview.actor_id != actor.to_string() || preview.gui_session_id != session.to_string() {
+            return Err(ApiError::PermissionDenied);
+        }
         // Independent of provider binding so two different targets sharing a
         // command identity cannot both commit, even across projects/sessions.
         sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
@@ -271,11 +277,17 @@ impl WorkflowApi {
             .execute(&mut *tx)
             .await
             .map_err(db)?;
-        let previous: Option<(Vec<u8>, Vec<u8>)> = sqlx::query_as("SELECT request_sha256,response FROM kshift.workflow_binding_receipt WHERE actor_id=$1 AND command_id=$2")
+        let previous: Option<(Uuid, Vec<u8>, Vec<u8>)> = sqlx::query_as("SELECT session_id,request_sha256,response FROM kshift.workflow_binding_receipt WHERE actor_id=$1 AND command_id=$2")
             .bind(actor).bind(ids.command).fetch_optional(&mut *tx).await.map_err(db)?;
         if previous
             .as_ref()
-            .is_some_and(|(hash, _)| hash.as_slice() != request_hash.as_slice())
+            .is_some_and(|(stored, _, _)| *stored != session)
+        {
+            return Err(ApiError::PermissionDenied);
+        }
+        if previous
+            .as_ref()
+            .is_some_and(|(_, hash, _)| hash.as_slice() != request_hash.as_slice())
         {
             return Err(ApiError::AlreadyExists("binding_command_collision".into()));
         }
@@ -296,7 +308,7 @@ impl WorkflowApi {
             .authorize_workflow_binding_source(&mut tx, actor, &binding)
             .await?;
         operator(&mut tx, actor, ids.project, &digest).await?;
-        if let Some((_, receipt)) = previous {
+        if let Some((_, _, receipt)) = previous {
             return decode(receipt);
         }
         let now = Utc::now();
@@ -346,6 +358,7 @@ impl WorkflowApi {
                 workflow_id: workflow.to_string(),
                 command_id: command.command_id.clone(),
                 actor_id: actor.to_string(),
+                gui_session_id: session.to_string(),
                 repository: Some(repository),
                 discussion: Some(discussion),
                 bound_at_unix_seconds: now.timestamp(),

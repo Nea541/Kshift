@@ -16,8 +16,9 @@ description: Records the isolated repository binding transport and native visual
 | 检查 | 结果 |
 | --- | --- |
 | Rust server/client/FFI/contract/MCP | PostgreSQL 18 隔离实例：`cargo test --offline --locked --no-fail-fast -p kshift-server -p kshift-client -p kshift-ffi -p kshift-contract -p kshift-mcp`：150 通过，1 个已有交互 fixture 忽略。 |
-| 真实 TLS / PostgreSQL | `imported_workflow_binding_tls_postgres_and_ffi`：使用 Core import、TLS server、shared Rust client、C ABI 和 PostgreSQL。覆盖普通 bearer、未导入、隐藏/缺失对象、跨项目/绑定、版本/新鲜度、权限撤销、会话过期、未确认、篡改。模拟提交成功后丢弃回执；同命令恢复原回执，不同命令并发仅一个注册成功。拒绝无部分业务写；服务端 GitHub probe 使用可控 fixture，无 GitHub 写入或 outbox。 |
-| macOS Swift 与 Xcode | `KSHIFT_CARGO_OFFLINE=1 make swift-test`；`xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath build/DerivedData build`：通过。Swift 套件 4 个既有环境/fixture 跳过；包含 journal 在重开后继续原命令、拒绝覆盖和 scope 隔离的测试。 |
+| 真实 TLS / PostgreSQL | Core import → TLS server → shared Rust client → PostgreSQL。覆盖两个真实导入项目/绑定的 Discussion 错配、权限/版本拒绝、重复与并发。同一命令提交后丢弃 ACK：新 Owner 和原账号的另一会话均拒绝；原操作者用原会话取回同一回执。旧 `CreateWorkflow` 仍能注册及重放已导入且可见的 Discussion，不签发新的绑定回执。真实 `apply_page` 与 TLS 提交按两个顺序交错；同步先到拒绝旧版本，绑定先到保留回执来源版本。 |
+| C FFI 范围 | 在同一 TLS/PostgreSQL 测试中通过 C ABI 重放已提交回执。没有通过 FFI 单独运行列表 → 预览 → 首次提交（完整链路使用 shared Rust client）。GitHub probe 使用可控 fixture，无 GitHub 写入或 outbox。 |
+| macOS Swift 与 Xcode | `KSHIFT_CARGO_OFFLINE=1 make swift-test`；`xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath build/DerivedData build`：通过。Swift 套件 4 个既有环境/fixture 跳过；覆盖新会话无法打开原恢复记录、拒绝或未找到回执时保留记录，以及拒绝 actor/会话/workflow/command 不匹配的回执。 |
 | R0 / catalog / 平台边界 / reverse | 通过；61 capabilities / 39 RPCs；56 UI mappings；可选 Mermaid 未配置。 |
 | fmt / Clippy / Buf | `cargo fmt --all -- --check`、相关 crate 的 `cargo clippy --offline --locked --all-targets -- -D warnings`、`buf lint`、`buf breaking --against '.git#ref=93d1d0d'`：通过。 |
 
@@ -29,4 +30,4 @@ description: Records the isolated repository binding transport and native visual
 - [After：macOS 绑定入口](304-after.png)
 - [After：来源、授权与影响预览](304-preview.png)
 
-复现：设 `KSHIFT_BINDING_VISUAL_DIR` 为预先创建的输出目录后运行 `swift test --filter WorkflowBindingVisualTests`。离屏测试窗口未返回可用的动态 AX 控件树；动态 AX、真人确认和实际配置的 GitHub 授权端到端留给 #295。没有部署生产服务、启用 #294 S3、合并或关闭 Issue。
+复现：设 `KSHIFT_BINDING_VISUAL_DIR` 为预先创建的输出目录后运行 `swift test --filter WorkflowBindingVisualTests`。离屏测试窗口未返回可用的动态 AX 控件树；未运行真人确认和实际部署的 GitHub 授权流。合并后由 #304 Owner 先完成本项交付验收、证据和关闭门禁，#295 再做整个 Feature 终验（包括真人、动态 AX 与实际授权场景）。本 PR 不部署、不启用 #294 S3、不合并或关闭 Issue。

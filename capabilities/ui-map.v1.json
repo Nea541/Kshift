@@ -1133,7 +1133,7 @@
       "surface": "macOS only: Authorize and preview the exact imported Discussion, source version and local impact",
       "source": "Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift",
       "markers": [
-        "accessibilityIdentifier(\"workflow-binding-confirm\")"
+        "accessibilityIdentifier(\"workflow-binding-preview-\\(source.id)\")"
       ],
       "adapter_evidence": [
         {

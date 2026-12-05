@@ -9,7 +9,7 @@ struct WorkflowRepositoryBindingView: View {
     @State private var session = ""
     @State private var sources: WorkflowBindingPage?
     @State private var preview: WorkflowBindingPreview?
-    @State private var pending: WorkflowBindingPreview?
+    @State private var hasPending = false
     @State private var receipt: WorkflowBindingReceipt?
     @State private var notice: String?
     @State private var showingConfirmation = false
@@ -32,16 +32,16 @@ struct WorkflowRepositoryBindingView: View {
                     .onChange(of: session) { _, _ in
                         sources = nil
                         preview = nil
-                        if pending == nil && !storageFailed { notice = nil }
+                        if !hasPending && !storageFailed { notice = nil }
                     }
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let receipt { receiptView(receipt) }
-                    else if let pending {
+                    else if hasPending {
                         Label("提交结果未知", systemImage: "questionmark.circle").font(.headline)
-                        Text("只能恢复同一命令；不会创建第二个绑定。")
-                        Button("恢复原提交") { run { await commit(pending, recovering: true) } }
+                        Text("请使用原操作者和原绑定会话恢复同一命令。若原会话无法恢复，请联系管理员核对审计回执；本地记录会保留。")
+                        Button("恢复原提交") { run { await recover() } }
                             .disabled(!hasSession)
                             .accessibilityIdentifier("workflow-binding-recover")
                     } else if let preview {
@@ -154,7 +154,7 @@ struct WorkflowRepositoryBindingView: View {
 
     private func restore() {
         guard let journal else { storageProblem(); return }
-        do { pending = try journal.load() }
+        do { hasPending = try journal.hasPending() }
         catch { storageProblem() }
     }
 
@@ -163,32 +163,43 @@ struct WorkflowRepositoryBindingView: View {
         notice = "无法读取或保存本地提交恢复记录。未发送新命令。"
     }
 
+    private func recover() async {
+        guard let journal, !storageFailed else { storageProblem(); return }
+        do {
+            guard let original = try journal.load(session: session) else {
+                notice = WorkflowBindingFailure.unresolved.localizedDescription
+                return
+            }
+            await commit(original, recovering: true)
+        } catch { storageProblem() }
+    }
+
     private func commit(_ input: WorkflowBindingPreview, recovering: Bool) async {
         guard let journal, !storageFailed else { storageProblem(); return }
         if !recovering {
-            do { try journal.save(input) }
+            do { try journal.save(input, session: session) }
             catch { restore(); storageProblem(); return }
         }
         defer { preview = nil }
+        let outcome: Result<WorkflowBindingReceipt, WorkflowBindingFailure>
+        do { outcome = .success(try await provider.commitWorkflowBinding(input, session: session)) }
+        catch { outcome = .failure(error as? WorkflowBindingFailure ?? .unresolved) }
         do {
-            receipt = try await provider.commitWorkflowBinding(input, session: session)
-            pending = nil
-            try? journal.clear()
-            session = ""
-        } catch let failure as WorkflowBindingFailure {
-            switch failure {
-            case .notCommitted:
-                pending = nil
-                try? journal.clear()
-            case .rejected where !recovering:
-                pending = nil
-                try? journal.clear()
-            case .rejected, .unresolved:
-                pending = input
+            let resolved = try journal.resolve(outcome, for: input, session: session, recovering: recovering)
+            switch outcome {
+            case let .success(value) where resolved:
+                receipt = value
+                hasPending = false
+                session = ""
+            case let .failure(failure) where resolved:
+                hasPending = try journal.hasPending()
+                notice = failure.localizedDescription
+            default:
+                hasPending = true
+                notice = WorkflowBindingFailure.unresolved.localizedDescription
             }
-            notice = failure.localizedDescription
         } catch {
-            pending = input
+            hasPending = true
             notice = WorkflowBindingFailure.unresolved.localizedDescription
         }
     }

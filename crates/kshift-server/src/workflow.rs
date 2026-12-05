@@ -137,22 +137,6 @@ impl WorkflowApi {
         if !exists {
             return Err(precondition("discussion_not_available"));
         }
-        if crate::github::repository::is_imported_binding(&mut tx, key.project, binding).await? {
-            let (existing, _) = state(&mut tx, key, false)
-                .await
-                .map_err(|error| match error {
-                    ApiError::NotFound(_) => precondition("macos_binding_confirmation_required"),
-                    other => other,
-                })?;
-            if existing.discussion.as_ref() != Some(&discussion) {
-                return Err(ApiError::AlreadyExists(
-                    "workflow identity or Discussion already registered".into(),
-                ));
-            }
-            return Ok(CreateWorkflowResponse {
-                state: Some(existing),
-            });
-        }
         let initial = core::initial_state(key.workflow, discussion.clone(), &roster);
         let inserted = sqlx::query("INSERT INTO kshift.workflow_instance (id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES ($1,$2,$3,$4,0,$5) ON CONFLICT DO NOTHING")
             .bind(key.workflow).bind(key.project).bind(binding).bind(&discussion.external_object_id).bind(initial.encode_to_vec()).execute(&mut *tx).await.map_err(db)?.rows_affected();

@@ -9,6 +9,8 @@ use tonic::{
 };
 
 const SESSION: &str = "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd";
+const NEXT_OWNER: &str = "next-workflow-owner";
+const NEXT_SESSION: &str = "5678567856785678567856785678567856785678567856785678567856785678";
 const OTHER_SESSION: &str = "1234123412341234123412341234123412341234123412341234123412341234";
 
 struct LostAck {
@@ -102,13 +104,23 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     };
     let h = Harness::new(&db).await;
     let project = Uuid::parse_str(&h.selector.project_id).unwrap();
+    let next_owner = Uuid::new_v4();
+    db.seed_user(next_owner, "Next Owner", false).await;
+    sqlx::query("INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'admin',now(),now())").bind(project).bind(next_owner).execute(&db.pool).await.unwrap();
     let session_id = Uuid::new_v4();
-    let other_id = Uuid::new_v4();
-    for (id, secret) in [(session_id, SESSION), (other_id, OTHER_SESSION)] {
+    for (id, actor, secret) in [
+        (session_id, h.owner, SESSION),
+        (Uuid::new_v4(), h.owner, OTHER_SESSION),
+        (Uuid::new_v4(), next_owner, NEXT_SESSION),
+    ] {
         sqlx::query("INSERT INTO kshift.workflow_binding_gui_session(id, actor_id, token_sha256, expires_at) VALUES ($1,$2,$3,now()+interval '10 minutes')")
-            .bind(id).bind(h.owner).bind(Sha256::digest(secret.as_bytes()).as_slice()).execute(&db.pool).await.unwrap();
+            .bind(id).bind(actor).bind(Sha256::digest(secret.as_bytes()).as_slice()).execute(&db.pool).await.unwrap();
     }
-    let auth = TokenAuthenticator::from_entries([(OWNER.to_owned(), h.owner)]).unwrap();
+    let auth = TokenAuthenticator::from_entries([
+        (OWNER.to_owned(), h.owner),
+        (NEXT_OWNER.to_owned(), next_owner),
+    ])
+    .unwrap();
     let api = WorkflowApi::new(db.pool.clone(), auth, FRESHNESS).with_github(h.app.clone());
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
     let cert = std::fs::read(fixtures.join("server.pem")).unwrap();
@@ -166,33 +178,38 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     let binding = repository::load_binding(&db.pool, project, Some(h.binding))
         .await
         .unwrap();
-    let repo = super::super::repository_data();
-    let imported = repository::import_repository(
+    let connection = binding.connection_id;
+    let imported = import_fixture(&db, h.owner, connection, project, 42).await;
+    assert_eq!(imported, h.binding);
+    let second_project = Uuid::new_v4();
+    let second_binding = import_fixture(&db, h.owner, connection, second_project, 43).await;
+    sqlx::query("INSERT INTO kshift.workflow_principal (project_id,role,actor_id,human) VALUES ($1,$2,$3,true)")
+        .bind(second_project).bind(WorkflowRole::Owner as i32).bind(h.owner).execute(&db.pool).await.unwrap();
+    sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh' WHERE id=$1")
+        .bind(second_binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=now() WHERE binding_id=$1")
+        .bind(second_binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let foreign_discussion = seed_discussion(&db, second_binding, "D_other_project").await;
+    repository::register_user_identity(
         &db.pool,
-        &kshift_server::auth::load_user(&db.pool, h.owner)
-            .await
-            .unwrap(),
-        binding.connection_id,
-        &repository::GitHubRepositoryPageData {
-            repository_id: repo.repository_id,
-            full_name: repo.full_name.clone(),
-            visibility: repo.visibility.clone(),
-            default_branch: repo.default_branch.clone(),
-            archived: repo.archived,
-            source_url: repo.source_url.clone(),
-            external_updated_at: repo.external_updated_at,
-            metadata: serde_json::to_value(&repo).unwrap(),
-        },
-        project,
-        "",
-        "",
-        Uuid::new_v4(),
-        Uuid::new_v4(),
-        7,
+        next_owner,
+        connection,
+        9002,
+        "next-owner",
+        "envelope:access-token",
+        "envelope:refresh-token",
+        super::super::Utc::now() + ChronoDuration::hours(1),
+        None,
+        &serde_json::json!({"discussions": "read"}),
     )
     .await
     .unwrap();
-    assert_eq!(imported.binding.id, h.binding);
     sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=now() WHERE binding_id=$1")
         .bind(h.binding)
         .execute(&db.pool)
@@ -253,25 +270,38 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
             .code(),
         Code::Unauthenticated
     );
+    // Preserve the pre-#304 wire behavior, including exact replay with no GUI
+    // session and no new capability receipt. Keep the source separate.
+    seed_discussion(&db, h.binding, "D_legacy_imported").await;
+    let legacy = CreateWorkflowRequest {
+        selector: Some(WorkflowSelector {
+            project_id: project.to_string(),
+            workflow_id: Uuid::new_v4().to_string(),
+        }),
+        discussion: Some(WorkflowDiscussionRef {
+            binding_id: h.binding.to_string(),
+            external_object_id: "D_legacy_imported".into(),
+        }),
+    };
+    let created = ordinary
+        .create_workflow(request(legacy.clone(), OWNER))
+        .await
+        .unwrap()
+        .into_inner();
+    let state = created.state.as_ref().unwrap();
+    assert_eq!(
+        state.workflow_id,
+        legacy.selector.as_ref().unwrap().workflow_id
+    );
+    assert_eq!(state.discussion, legacy.discussion);
+    assert_eq!(state.revision, 0);
     assert_eq!(
         ordinary
-            .create_workflow(request(
-                CreateWorkflowRequest {
-                    selector: Some(WorkflowSelector {
-                        project_id: project.to_string(),
-                        workflow_id: Uuid::new_v4().to_string()
-                    }),
-                    discussion: Some(WorkflowDiscussionRef {
-                        binding_id: h.binding.to_string(),
-                        external_object_id: "D_new".into()
-                    }),
-                },
-                OWNER
-            ))
+            .create_workflow(request(legacy, OWNER))
             .await
-            .unwrap_err()
-            .code(),
-        Code::FailedPrecondition
+            .unwrap()
+            .into_inner(),
+        created
     );
     drop(ordinary);
     let command = WorkflowBindingCommand {
@@ -284,14 +314,35 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     let make_request = |command| PreviewWorkflowBindingRequest {
         command: Some(command),
     };
+    let foreign = WorkflowBindingCommand {
+        project_id: second_project.to_string(),
+        binding_id: second_binding.to_string(),
+        object_id: foreign_discussion.to_string(),
+        ..command.clone()
+    };
+    assert!(
+        client
+            .preview_workflow_binding(make_request(foreign.clone()), SESSION, None)
+            .await
+            .is_ok(),
+        "the second source really exists and is authorized"
+    );
     for invalid in [
         WorkflowBindingCommand {
-            project_id: Uuid::new_v4().to_string(),
+            project_id: second_project.to_string(),
             ..command.clone()
         },
         WorkflowBindingCommand {
-            binding_id: Uuid::new_v4().to_string(),
+            binding_id: second_binding.to_string(),
             ..command.clone()
+        },
+        WorkflowBindingCommand {
+            object_id: foreign_discussion.to_string(),
+            ..command.clone()
+        },
+        WorkflowBindingCommand {
+            object_id: discussion.to_string(),
+            ..foreign
         },
         WorkflowBindingCommand {
             object_id: hidden.to_string(),
@@ -340,7 +391,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
         client
             .commit_workflow_binding(submit.clone(), OTHER_SESSION, None)
             .await,
-        Err(ClientError::FailedPrecondition(_))
+        Err(ClientError::PermissionDenied)
     ));
     let mut expired = submit.clone();
     expired.preview.as_mut().unwrap().expires_at_unix_seconds = 1;
@@ -440,7 +491,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
             .fetch_one(&db.pool)
             .await
             .unwrap(),
-        1
+        2
     );
     lose_next_ack.store(true, Ordering::SeqCst);
     assert!(matches!(
@@ -449,6 +500,49 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
             .await,
         Err(ClientError::Unavailable(_))
     ));
+    // An ACK was lost after the DB commit. Neither a second session of the
+    // original actor nor the next authorized project Owner can take it over.
+    assert!(matches!(
+        client
+            .commit_workflow_binding(submit.clone(), OTHER_SESSION, None)
+            .await,
+        Err(ClientError::PermissionDenied)
+    ));
+    swap_owner(&db, project, next_owner).await;
+    assert!(matches!(
+        client
+            .commit_workflow_binding(submit.clone(), SESSION, None)
+            .await,
+        Err(ClientError::PermissionDenied)
+    ));
+    client
+        .set_token(AuthToken::new(NEXT_OWNER.to_owned()).unwrap())
+        .await;
+    assert!(
+        client
+            .list_workflow_binding_sources(list, NEXT_SESSION, None)
+            .await
+            .is_ok(),
+        "new Owner is independently authorized"
+    );
+    assert!(matches!(
+        client
+            .commit_workflow_binding(submit.clone(), NEXT_SESSION, None)
+            .await,
+        Err(ClientError::PermissionDenied)
+    ));
+    let (stored_actor, stored_session): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT actor_id,session_id FROM kshift.workflow_binding_receipt WHERE workflow_id=$1",
+    )
+    .bind(Uuid::parse_str(&preview.workflow_id).unwrap())
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!((stored_actor, stored_session), (h.owner, session_id));
+    swap_owner(&db, project, h.owner).await;
+    client
+        .set_token(AuthToken::new(OWNER.to_owned()).unwrap())
+        .await;
     let (a, b) = tokio::join!(
         client.commit_workflow_binding(submit.clone(), SESSION, None),
         client.commit_workflow_binding(submit.clone(), SESSION, None)
@@ -458,6 +552,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
     let receipt = response.receipt.as_ref().unwrap();
     assert_eq!(receipt.workflow_id, preview.workflow_id);
     assert_eq!(receipt.actor_id, h.owner.to_string());
+    assert_eq!(receipt.gui_session_id, session_id.to_string());
     assert_eq!(receipt.discussion.as_ref().unwrap().source_version, "v1");
     assert!(receipt.bound_at_unix_seconds > 0);
     assert!(matches!(
@@ -489,7 +584,7 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
             .fetch_one(&db.pool)
             .await
             .unwrap(),
-        2
+        3
     );
     let next_object = seed_discussion(&db, h.binding, "D_race").await.to_string();
     let race_command = |command_id| WorkflowBindingCommand {
@@ -557,10 +652,208 @@ async fn imported_workflow_binding_tls_postgres_and_ffi() {
         );
     }
     assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    run_sync_interleave(&db, &client, project, h.binding, true).await;
+    run_sync_interleave(&db, &client, project, h.binding, false).await;
     drop(client);
     shutdown.cancel();
     server.await.unwrap().unwrap();
     db.cleanup().await;
+}
+
+async fn import_fixture(
+    db: &TestDatabase,
+    owner: Uuid,
+    connection: Uuid,
+    project: Uuid,
+    repo_id: i64,
+) -> Uuid {
+    let mut repo = super::super::repository_data();
+    repo.repository_id = repo_id;
+    if repo_id != 42 {
+        repo.full_name = "wyz541/Kshift-fixture-other".into();
+        repo.source_url = "https://github.com/wyz541/Kshift-fixture-other".into();
+    }
+    let metadata = serde_json::to_value(&repo).unwrap();
+    repository::import_repository(
+        &db.pool,
+        &kshift_server::auth::load_user(&db.pool, owner)
+            .await
+            .unwrap(),
+        connection,
+        &repository::GitHubRepositoryPageData {
+            repository_id: repo.repository_id,
+            full_name: repo.full_name,
+            visibility: repo.visibility,
+            default_branch: repo.default_branch,
+            archived: repo.archived,
+            source_url: repo.source_url,
+            external_updated_at: repo.external_updated_at,
+            metadata,
+        },
+        project,
+        "Imported fixture project",
+        "UTC",
+        Uuid::new_v4(),
+        Uuid::new_v4(),
+        7,
+    )
+    .await
+    .unwrap()
+    .binding
+    .id
+}
+
+async fn swap_owner(db: &TestDatabase, project: Uuid, actor: Uuid) {
+    sqlx::query("UPDATE kshift.workflow_principal SET actor_id=$3 WHERE project_id=$1 AND role=$2")
+        .bind(project)
+        .bind(WorkflowRole::Owner as i32)
+        .bind(actor)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+}
+
+async fn wait_for_lock(db: &TestDatabase, prefix: &str) {
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            let waiting: bool = sqlx::query_scalar("SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE $1)")
+                .bind(prefix).fetch_one(&db.pool).await.unwrap();
+            if waiting { return; }
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+    }).await.unwrap_or_else(|_| panic!("no blocked query matching {prefix}"));
+}
+
+async fn run_sync_interleave(
+    db: &TestDatabase,
+    client: &KshiftClient,
+    project: Uuid,
+    binding: Uuid,
+    sync_first: bool,
+) {
+    use domain::integration::{GitHubFreshness as Freshness, GitHubObjectKind as Kind};
+    use kshift_server::github::model::{GitHubObjectData, GitHubObjectPage};
+    let external = if sync_first {
+        "D_sync_first"
+    } else {
+        "D_bind_first"
+    };
+    let object = seed_discussion(db, binding, external).await;
+    let command = WorkflowBindingCommand {
+        project_id: project.to_string(),
+        binding_id: binding.to_string(),
+        object_id: object.to_string(),
+        expected_source_version: "v1".into(),
+        command_id: Uuid::new_v4().to_string(),
+    };
+    let preview = client
+        .preview_workflow_binding(
+            PreviewWorkflowBindingRequest {
+                command: Some(command),
+            },
+            SESSION,
+            None,
+        )
+        .await
+        .unwrap()
+        .preview;
+    let run = repository::begin_sync_run(&db.pool, binding, "incremental", 1, "poll")
+        .await
+        .unwrap();
+    let mut blocker = db.pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM kshift.github_external_object WHERE id=$1 FOR UPDATE")
+        .bind(object)
+        .execute(&mut *blocker)
+        .await
+        .unwrap();
+    let page = GitHubObjectPage {
+        objects: vec![GitHubObjectData {
+            kind: Kind::Discussion,
+            external_object_id: external.into(),
+            parent_external_object_id: None,
+            source_version: "v2".into(),
+            title: Some("synced title".into()),
+            workflow_state: None,
+            author_login: None,
+            source_url: "https://github.com/wyz541/Kshift/discussions/2".into(),
+            external_updated_at: None,
+            metadata: serde_json::json!({"number":2}),
+            is_truncated: false,
+        }],
+        exhausted: true,
+        ..Default::default()
+    };
+    let commit = client.commit_workflow_binding(
+        CommitWorkflowBindingRequest {
+            preview,
+            confirmed: true,
+        },
+        SESSION,
+        None,
+    );
+    let sync = repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id: binding,
+            run_id: run,
+            stream_kind: Kind::Discussion,
+            scope_key: "repo",
+            query_fingerprint: "test-sync",
+            scan_generation: 1,
+            page: &page,
+            freshness: Freshness::Fresh,
+            retention_days: 7,
+        },
+    );
+    // Pause the first real operation on the Discussion, after it already
+    // holds the state lock. Verify the second operation waits on the state,
+    // not on any binding or object row. Exercise both arrival orders.
+    let (first_wait, second_wait) = if sync_first {
+        (
+            "%INSERT INTO kshift.github_external_object%ON CONFLICT%",
+            "SELECT binding_id FROM kshift.github_sync_state%FOR SHARE",
+        )
+    } else {
+        (
+            "SELECT id FROM kshift.github_external_object WHERE id=$1 AND binding_id=%FOR SHARE",
+            "SELECT binding_id FROM kshift.github_sync_state%FOR UPDATE",
+        )
+    };
+    let release = async {
+        wait_for_lock(db, second_wait).await;
+        blocker.commit().await.unwrap();
+    };
+    let (result, applied, ()) = tokio::join!(
+        async {
+            if sync_first {
+                wait_for_lock(db, first_wait).await;
+            }
+            commit.await
+        },
+        async {
+            if !sync_first {
+                wait_for_lock(db, first_wait).await;
+            }
+            sync.await
+        },
+        release,
+    );
+    assert!(applied.unwrap().objects_changed > 0);
+    if sync_first {
+        assert!(
+            matches!(result, Err(ClientError::FailedPrecondition(reason)) if reason == "discussion_source_version_changed")
+        );
+    } else {
+        let receipt = result.unwrap().receipt.unwrap();
+        assert_eq!(receipt.discussion.unwrap().source_version, "v1");
+    }
+    assert_eq!(
+        repository::load_object(&db.pool, project, object)
+            .await
+            .unwrap()
+            .source_version,
+        "v2"
+    );
 }
 
 async fn run_ffi_replay(

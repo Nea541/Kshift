@@ -55,6 +55,7 @@ public struct WorkflowBindingPreview: Codable, Equatable, Sendable {
     public let discussion: WorkflowBindingDiscussion
     public let repository_access: Int
     public let actor_id: String
+    public let gui_session_id: String
     public let workflow_id: String
     public let expires_at_unix_seconds: Int64
     public let signature: String
@@ -65,6 +66,7 @@ public struct WorkflowBindingPreview: Codable, Equatable, Sendable {
             discussion.object_id == request.object_id && discussion.source_version == request.expected_source_version &&
             discussion.isFresh && (2...4).contains(repository_access) &&
             UUID(uuidString: workflow_id) != nil && UUID(uuidString: actor_id) != nil &&
+            UUID(uuidString: gui_session_id) != nil && UUID(uuidString: command.command_id) != nil &&
             !signature.isEmpty && impact == "register_workflow_requirements_intake_only"
     }
 
@@ -84,13 +86,15 @@ public struct WorkflowBindingReceipt: Decodable, Sendable {
     public let workflow_id: String
     public let command_id: String
     public let actor_id: String
+    public let gui_session_id: String
     public let repository: WorkflowBindingRepository
     public let discussion: WorkflowBindingDiscussion
     public let bound_at_unix_seconds: Int64
 
     public func matches(_ preview: WorkflowBindingPreview) -> Bool {
         UUID(uuidString: receipt_id) != nil && workflow_id == preview.workflow_id &&
-            actor_id == preview.actor_id && command_id == preview.command.command_id &&
+            actor_id == preview.actor_id && gui_session_id == preview.gui_session_id &&
+            command_id == preview.command.command_id &&
             project_id == preview.command.project_id && repository == preview.repository &&
             discussion.object_id == preview.discussion.object_id &&
             discussion.external_object_id == preview.discussion.external_object_id &&
@@ -101,13 +105,11 @@ public struct WorkflowBindingReceipt: Decodable, Sendable {
 public enum WorkflowBindingFailure: LocalizedError, Sendable {
     case rejected(String)
     case unresolved
-    // Core looked for *this command* and established it has not committed.
-    case notCommitted(String)
 
     public var errorDescription: String? {
         switch self {
-        case let .rejected(message), let .notCommitted(message): message
-        case .unresolved: "提交结果未知。请恢复同一命令；不要重新创建绑定。"
+        case let .rejected(message): message
+        case .unresolved: "提交结果未知。请使用原操作者和原绑定会话恢复同一命令；不要重新创建绑定。"
         }
     }
 }

@@ -1242,6 +1242,42 @@ pub async fn load_cursor(
     .transpose()
 }
 
+// Shared ordering barrier for source readers that hold transactional locks
+// (workflow binding) and sync writers. Acquire it before touching the projection
+// or binding rows, not as part of a JOIN whose row-lock order can vary.
+async fn lock_projection_state(
+    tx: &mut Transaction<'_, Postgres>,
+    binding: Uuid,
+    writer: bool,
+) -> Result<(), ApiError> {
+    let sql = if writer {
+        "SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR UPDATE"
+    } else {
+        "SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR SHARE"
+    };
+    sqlx::query_scalar::<_, Uuid>(sql)
+        .bind(binding)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(|e| database_error(e, "lock GitHub projection state"))?
+        .ok_or_else(|| ApiError::FailedPrecondition("imported_repository_not_available".into()))?;
+    Ok(())
+}
+
+async fn lock_binding_for_projection_update(
+    tx: &mut Transaction<'_, Postgres>,
+    binding: Uuid,
+) -> Result<(), ApiError> {
+    sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM kshift.github_project_binding WHERE id=$1 FOR NO KEY UPDATE",
+    )
+    .bind(binding)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(|e| database_error(e, "lock GitHub projection revision"))?;
+    Ok(())
+}
+
 /// Apply one normalized stream page atomically.
 pub async fn apply_page(
     pool: &PgPool,
@@ -1251,6 +1287,7 @@ pub async fn apply_page(
         .begin()
         .await
         .map_err(|error| database_error(error, "begin GitHub projection apply"))?;
+    lock_projection_state(&mut tx, request.binding_id, true).await?;
     let now = Utc::now();
     let connection_id = sqlx::query_scalar::<_, Uuid>(
         "SELECT connection_id FROM kshift.github_project_binding WHERE id = $1",
@@ -1296,6 +1333,7 @@ pub async fn apply_page(
         }
     }
 
+    lock_binding_for_projection_update(&mut tx, request.binding_id).await?;
     for object in &request.page.objects {
         let object_id = object_id(request.binding_id, object.kind, &object.external_object_id);
         let payload = serde_json::to_vec(object).map_err(|_| ApiError::Internal)?;
@@ -1643,6 +1681,8 @@ pub async fn finalize_stream_run(
         .begin()
         .await
         .map_err(|error| database_error(error, "begin GitHub finalize"))?;
+    lock_projection_state(&mut tx, binding_id, true).await?;
+    lock_binding_for_projection_update(&mut tx, binding_id).await?;
     let now = Utc::now();
     for (kind, scope) in expected_streams {
         let completed = sqlx::query_scalar::<_, bool>(
@@ -1844,6 +1884,26 @@ pub async fn record_sync_failure(
         .begin()
         .await
         .map_err(|error| database_error(error, "begin GitHub failure transaction"))?;
+    lock_projection_state(&mut tx, binding_id, true).await?;
+    if matches!(
+        class,
+        GitHubSyncErrorClass::Unauthorized | GitHubSyncErrorClass::Forbidden
+    ) {
+        let connection_id = sqlx::query_scalar::<_, Uuid>(
+            "SELECT connection_id FROM kshift.github_project_binding WHERE id = $1",
+        )
+        .bind(binding_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "load connection for authorization failure"))?;
+        sqlx::query(
+            "UPDATE kshift.github_connection SET state = 'unauthorized', updated_at = now() WHERE id = $1",
+        )
+        .bind(connection_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "mark GitHub connection unauthorized"))?;
+    }
     sqlx::query(
         r#"
         UPDATE kshift.github_sync_state
@@ -1892,25 +1952,6 @@ pub async fn record_sync_failure(
         .execute(&mut *tx)
         .await
         .map_err(|error| database_error(error, "record GitHub sync run failure"))?;
-    }
-    if matches!(
-        class,
-        GitHubSyncErrorClass::Unauthorized | GitHubSyncErrorClass::Forbidden
-    ) {
-        let connection_id = sqlx::query_scalar::<_, Uuid>(
-            "SELECT connection_id FROM kshift.github_project_binding WHERE id = $1",
-        )
-        .bind(binding_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "load connection for authorization failure"))?;
-        sqlx::query(
-            "UPDATE kshift.github_connection SET state = 'unauthorized', updated_at = now() WHERE id = $1",
-        )
-        .bind(connection_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "mark GitHub connection unauthorized"))?;
     }
     tx.commit()
         .await
@@ -3001,14 +3042,32 @@ pub(crate) async fn locked_imported_binding(
     project: Uuid,
     binding: Option<Uuid>,
 ) -> Result<BindingRecord, ApiError> {
-    let selected: Uuid = sqlx::query_scalar("SELECT b.id FROM kshift.github_project_binding b JOIN kshift.github_repository r ON b.repository_uuid=r.id AND r.connection_id=b.connection_id JOIN kshift.github_connection c ON c.id=b.connection_id JOIN kshift.github_sync_state s ON s.binding_id=b.id WHERE b.project_id=$1 AND ($2::uuid IS NULL OR b.id=$2) AND b.state='enabled' AND c.state='active' AND NOT r.archived FOR SHARE OF s,b,r,c")
-        .bind(project).bind(binding).fetch_optional(&mut **tx).await
-        .map_err(|e| database_error(e, "lock imported GitHub binding"))?
-        .ok_or_else(|| ApiError::FailedPrecondition("imported_repository_not_available".into()))?;
-    if !is_imported_binding(tx, project, selected).await? {
-        return Err(ApiError::FailedPrecondition(
-            "imported_repository_not_available".into(),
-        ));
+    let unavailable = || ApiError::FailedPrecondition("imported_repository_not_available".into());
+    // Resolve without row locks so the first acquired lock is always the sync
+    // state row. A joined FOR SHARE does not enforce its lock-list order.
+    let (id, connection_id, repo_id): (Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT id,connection_id,repository_uuid FROM kshift.github_project_binding WHERE project_id=$1 AND ($2::uuid IS NULL OR id=$2) AND state='enabled'",
+    ).bind(project).bind(binding).fetch_optional(&mut **tx).await
+        .map_err(|e| database_error(e, "select imported GitHub binding"))?.ok_or_else(unavailable)?;
+    if !is_imported_binding(tx, project, id).await? {
+        return Err(unavailable());
     }
-    Ok(load_binding_tx(tx, project, selected).await?.into())
+    lock_projection_state(tx, id, false).await?;
+    // Import writes connection → repository → binding. Follow that order,
+    // then lock any Discussion in the caller. Revalidate the resolved tuple.
+    let active: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM kshift.github_connection WHERE id=$1 AND state='active' FOR SHARE",
+    )
+    .bind(connection_id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(|e| database_error(e, "lock GitHub connection"))?;
+    let repo: Option<Uuid> = sqlx::query_scalar("SELECT id FROM kshift.github_repository WHERE id=$1 AND connection_id=$2 AND NOT archived FOR SHARE")
+        .bind(repo_id).bind(connection_id).fetch_optional(&mut **tx).await.map_err(|e| database_error(e, "lock GitHub repository"))?;
+    let selected: Option<Uuid> = sqlx::query_scalar("SELECT id FROM kshift.github_project_binding WHERE id=$1 AND project_id=$2 AND connection_id=$3 AND repository_uuid=$4 AND state='enabled' FOR SHARE")
+        .bind(id).bind(project).bind(connection_id).bind(repo_id).fetch_optional(&mut **tx).await.map_err(|e| database_error(e, "lock GitHub project binding"))?;
+    if active.is_none() || repo.is_none() || selected.is_none() {
+        return Err(unavailable());
+    }
+    Ok(load_binding_tx(tx, project, id).await?.into())
 }

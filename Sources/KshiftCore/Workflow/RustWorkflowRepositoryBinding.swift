@@ -30,10 +30,6 @@ extension RustClient: WorkflowRepositoryBindingProviding {
             guard result.receipt.matches(preview) else { throw WorkflowBindingFailure.unresolved }
             return result.receipt
         } catch let error as KshiftCFFIError {
-            if ["binding_preview_expired", "invalid_binding_preview", "binding_preview_changed",
-                "discussion_source_version_changed", "discussion_not_fresh", "discussion_already_registered"].contains(error.message) {
-                throw WorkflowBindingFailure.notCommitted(bindingMessage(error))
-            }
             if [KshiftFFIStatus.unauthenticated, KshiftFFIStatus.permissionDenied, KshiftFFIStatus.invalidArgument,
                 KshiftFFIStatus.invalidState, KshiftFFIStatus.conflict, KshiftFFIStatus.notFound].contains(error.status) {
                 throw WorkflowBindingFailure.rejected(bindingMessage(error))

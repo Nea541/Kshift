@@ -20,6 +20,7 @@
       "observed_at_unix_seconds": 1796443200,
       "source_url": "https://example.invalid/fixture/planning/discussions/1"
     },
-    "bound_at_unix_seconds": 1796443240
+    "bound_at_unix_seconds": 1796443240,
+    "gui_session_id": "00000000-0000-4000-8000-000000000009"
   }
 }
