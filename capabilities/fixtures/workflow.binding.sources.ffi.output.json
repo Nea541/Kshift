@@ -1,0 +1,20 @@
+{
+  "repository": {
+    "binding_id": "00000000-0000-4000-8000-000000000001",
+    "repository_uuid": "00000000-0000-4000-8000-000000000002",
+    "repository_name": "fixture/planning",
+    "binding_version": 1
+  },
+  "discussions": [
+    {
+      "object_id": "00000000-0000-4000-8000-000000000003",
+      "external_object_id": "D_fixture",
+      "title": "Release readiness",
+      "source_version": "fixture:v1",
+      "freshness": 2,
+      "observed_at_unix_seconds": 1796443200,
+      "source_url": "https://example.invalid/fixture/planning/discussions/1"
+    }
+  ],
+  "next_page_token": null
+}

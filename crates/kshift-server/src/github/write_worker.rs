@@ -415,6 +415,7 @@ impl GitHubWriteWorker {
                 &credentials,
                 GitHubFetchRequest::RepositoryPermission {
                     full_name: work.binding.full_name.clone(),
+                    expected_repository_id: None,
                     github_user_id: identity.github_user_id,
                     github_login: identity.login.clone(),
                 },

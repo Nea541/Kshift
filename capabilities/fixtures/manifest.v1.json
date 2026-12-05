@@ -78,6 +78,30 @@
       "surface": "mcp",
       "direction": "output",
       "file": "workflow.transition.preview.mcp.output.json"
+    },
+    {
+      "capability": "workflow.binding.sources",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workflow.binding.sources.ffi.output.json"
+    },
+    {
+      "capability": "workflow.binding.preview",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workflow.binding.preview.ffi.output.json"
+    },
+    {
+      "capability": "workflow.binding.commit",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workflow.binding.commit.ffi.input.json"
+    },
+    {
+      "capability": "workflow.binding.commit",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workflow.binding.commit.ffi.output.json"
     }
   ]
 }

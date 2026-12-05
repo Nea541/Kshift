@@ -375,6 +375,9 @@ service WorkflowService {
   rpc ExplainWorkflowGates(ExplainWorkflowGatesRequest) returns (ExplainWorkflowGatesResponse);
   rpc PreviewWorkflowTransition(PreviewWorkflowTransitionRequest) returns (PreviewWorkflowTransitionResponse);
   rpc ExecuteWorkflowTransition(ExecuteWorkflowTransitionRequest) returns (ExecuteWorkflowTransitionResponse);
+  rpc ListWorkflowBindingSources(ListWorkflowBindingSourcesRequest) returns (ListWorkflowBindingSourcesResponse);
+  rpc PreviewWorkflowBinding(PreviewWorkflowBindingRequest) returns (PreviewWorkflowBindingResponse);
+  rpc CommitWorkflowBinding(CommitWorkflowBindingRequest) returns (CommitWorkflowBindingResponse);
 }
 
 message GetWorkflowTemplateRequest {}
@@ -489,4 +492,73 @@ message ExecuteWorkflowTransitionResponse {
   WorkflowState state = 2;
   WorkflowTransitionRecord record = 3;
   WorkflowDiscussionWriteback writeback = 4;
+}
+
+// Independent of Workflow Transition and provider writes.
+message ListWorkflowBindingSourcesRequest {
+  string project_id = 1;
+  optional string page_token = 2;
+}
+message WorkflowBindingRepository {
+  string binding_id = 1;
+  string repository_uuid = 2;
+  string repository_name = 3;
+  uint64 binding_version = 4;
+}
+message WorkflowBindingSource {
+  string object_id = 1;
+  string external_object_id = 2;
+  string title = 3;
+  string source_version = 4;
+  GitHubFreshness freshness = 5;
+  int64 observed_at_unix_seconds = 6;
+  string source_url = 7;
+}
+message ListWorkflowBindingSourcesResponse {
+  WorkflowBindingRepository repository = 1;
+  repeated WorkflowBindingSource discussions = 2;
+  optional string next_page_token = 3;
+}
+message WorkflowBindingCommand {
+  string project_id = 1;
+  string binding_id = 2;
+  string object_id = 3;
+  string expected_source_version = 4;
+  string command_id = 5;
+}
+message PreviewWorkflowBindingRequest {
+  WorkflowBindingCommand command = 1;
+}
+message WorkflowBindingPreview {
+  WorkflowBindingCommand command = 1;
+  WorkflowBindingRepository repository = 2;
+  WorkflowBindingSource discussion = 3;
+  GitHubEffectiveAccess repository_access = 4;
+  string actor_id = 5;
+  string workflow_id = 6;
+  // Unix seconds. The server checks against its own clock.
+  int64 expires_at_unix_seconds = 7;
+  string signature = 8;
+  // Stable local effect identifier, not a transition or provider mutation.
+  string impact = 9;
+}
+message PreviewWorkflowBindingResponse {
+  WorkflowBindingPreview preview = 1;
+}
+message CommitWorkflowBindingRequest {
+  WorkflowBindingPreview preview = 1;
+  bool confirmed = 2;
+}
+message WorkflowBindingReceipt {
+  string receipt_id = 1;
+  string project_id = 2;
+  string workflow_id = 3;
+  string command_id = 4;
+  string actor_id = 5;
+  WorkflowBindingRepository repository = 6;
+  WorkflowBindingSource discussion = 7;
+  int64 bound_at_unix_seconds = 8;
+}
+message CommitWorkflowBindingResponse {
+  WorkflowBindingReceipt receipt = 1;
 }

@@ -105,13 +105,17 @@ pub async fn serve(
         shutdown.clone(),
     )
     .with_retention_days(config.retention_days);
-    let workflow_service = WorkflowServiceServer::new(crate::workflow::WorkflowApi::new(
-        pool.clone(),
-        auth,
-        config.github.freshness_budget,
-    ))
-    .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
-    .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
+    let workflow_api =
+        crate::workflow::WorkflowApi::new(pool.clone(), auth, config.github.freshness_budget);
+    // Never accept the separate binding credential over a plaintext listener.
+    let workflow_api = if config.tls.is_some() {
+        workflow_api.with_github(github_api.clone())
+    } else {
+        workflow_api
+    };
+    let workflow_service = WorkflowServiceServer::new(workflow_api)
+        .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
+        .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
     let workflow_worker = (config.github.enabled && config.github.writes_enabled).then(|| {
         crate::workflow::writeback::spawn(
             pool.clone(),

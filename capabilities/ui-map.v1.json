@@ -1097,6 +1097,90 @@
           "marker": "kshift_client_execute_workflow_transition"
         }
       ]
+    },
+    {
+      "id": "swiftui.workflow.binding.commit",
+      "platform": "shared-swiftui",
+      "capability": "workflow.binding.commit",
+      "surface": "macOS only: Register and persist the confirmed local workflow and append-only receipt",
+      "source": "Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-binding-commit\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowRepositoryBindingProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowRepositoryBinding.swift",
+          "marker": "bindingRPC(.commit,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_commit_workflow_binding"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_commit_workflow_binding"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.binding.preview",
+      "platform": "shared-swiftui",
+      "capability": "workflow.binding.preview",
+      "surface": "macOS only: Authorize and preview the exact imported Discussion, source version and local impact",
+      "source": "Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-binding-confirm\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowRepositoryBindingProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowRepositoryBinding.swift",
+          "marker": "bindingRPC(.preview,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_preview_workflow_binding"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_preview_workflow_binding"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.binding.sources",
+      "platform": "shared-swiftui",
+      "capability": "workflow.binding.sources",
+      "surface": "macOS only: List visible Discussions from the selected project’s Core-imported repository with a macOS operator session",
+      "source": "Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-binding-load\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowRepositoryBindingProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowRepositoryBinding.swift",
+          "marker": "bindingRPC(.sources,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_list_workflow_binding_sources"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_list_workflow_binding_sources"
+        }
+      ]
     }
   ]
 }

@@ -3,6 +3,7 @@ import SwiftUI
 
 public extension EnvironmentValues {
     @Entry var kshiftWorkflowCockpitDemoEnabled = false
+    @Entry var kshiftWorkflowRepositoryBindingProvider: (any WorkflowRepositoryBindingProviding)? = nil
     @Entry var kshiftWorkflowCockpitLiveProvider: (any WorkflowCockpitProviding)? = nil
 }
 
@@ -66,6 +67,9 @@ struct WorkflowCockpitLiveView: View {
     @State private var workflowID = ""
     @State private var boundary: (any WorkflowCockpitLiveBoundary)?
 
+    @Environment(\.kshiftWorkflowRepositoryBindingProvider) private var bindingProvider
+    @State private var showsRepositoryBinding = false
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -91,20 +95,34 @@ struct WorkflowCockpitLiveView: View {
                 } description: {
                     Text("输入此项目中已注册的 Workflow ID。不会创建实例或载入样例。")
                 } actions: {
-                    HStack {
-                        TextField("Workflow ID", text: $workflowID)
-                            .frame(maxWidth: 330)
-                            .accessibilityIdentifier("workflow-live-id")
-                            .onSubmit(open)
-                        Button("载入", action: open)
-                            .disabled(parsedID == nil)
-                            .accessibilityIdentifier("workflow-live-load")
+                    VStack(spacing: 12) {
+                        HStack {
+                            TextField("Workflow ID", text: $workflowID)
+                                .frame(minWidth: 150, maxWidth: 330)
+                                .accessibilityIdentifier("workflow-live-id")
+                                .onSubmit(open)
+                            Button("载入", action: open)
+                                .disabled(parsedID == nil)
+                                .accessibilityIdentifier("workflow-live-load")
+                        }
+                        if bindingProvider != nil {
+                            Button("绑定已导入仓库…", systemImage: "link") { showsRepositoryBinding = true }
+                                .accessibilityIdentifier("workflow-binding-open")
+                        }
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
+        .sheet(isPresented: $showsRepositoryBinding) {
+            if let bindingProvider {
+                WorkflowRepositoryBindingView(projectID: projectID, provider: bindingProvider) { id in
+                    workflowID = id.uuidString.lowercased()
+                    open()
+                }
+            }
+        }
     }
 
     private var parsedID: UUID? {

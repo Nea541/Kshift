@@ -1134,3 +1134,5 @@ async fn macos_cockpit_tls_fixture() {
     server.await.unwrap().unwrap();
     db.cleanup().await;
 }
+
+mod repo_binding;

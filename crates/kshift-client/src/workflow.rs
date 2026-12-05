@@ -110,4 +110,79 @@ impl KshiftClient {
         })
         .await
     }
+    async fn workflow_binding_unary<I, O, F: Future<Output = Result<Response<O>, Status>>>(
+        &self,
+        input: I,
+        session: &str,
+        deadline: Option<Duration>,
+        operation: impl FnOnce(Request<I>) -> F,
+    ) -> Result<O, ClientError> {
+        let token = self.required_token().await?;
+        let timeout = self.config.effective_deadline(deadline);
+        let mut request = self.request(input, timeout, &token)?;
+        if session.len() != 64
+            || !session
+                .bytes()
+                .all(|x| x.is_ascii_digit() || (b'a'..=b'f').contains(&x))
+        {
+            return Err(ClientError::InvalidArgument(
+                "invalid macOS binding session credential".into(),
+            ));
+        }
+        let mut credential = session
+            .parse::<tonic::metadata::MetadataValue<_>>()
+            .map_err(|_| {
+                ClientError::InvalidArgument("invalid macOS binding session credential".into())
+            })?;
+        credential.set_sensitive(true);
+        request
+            .metadata_mut()
+            .insert("kshift-workflow-binding-session", credential);
+        let response = tokio::time::timeout(timeout, operation(request))
+            .await
+            .map_err(|_| ClientError::DeadlineExceeded)??;
+        Ok(response.into_inner())
+    }
+
+    /// macOS binding transport only; requires a separate operator session credential.
+    pub async fn list_workflow_binding_sources(
+        &self,
+        input: v1::ListWorkflowBindingSourcesRequest,
+        session: &str,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ListWorkflowBindingSourcesResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_binding_unary(input, session, deadline, |request| async move {
+            client.list_workflow_binding_sources(request).await
+        })
+        .await
+    }
+
+    /// macOS binding transport only; requires a separate operator session credential.
+    pub async fn preview_workflow_binding(
+        &self,
+        input: v1::PreviewWorkflowBindingRequest,
+        session: &str,
+        deadline: Option<Duration>,
+    ) -> Result<v1::PreviewWorkflowBindingResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_binding_unary(input, session, deadline, |request| async move {
+            client.preview_workflow_binding(request).await
+        })
+        .await
+    }
+
+    /// macOS binding transport only; requires a separate operator session credential.
+    pub async fn commit_workflow_binding(
+        &self,
+        input: v1::CommitWorkflowBindingRequest,
+        session: &str,
+        deadline: Option<Duration>,
+    ) -> Result<v1::CommitWorkflowBindingResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_binding_unary(input, session, deadline, |request| async move {
+            client.commit_workflow_binding(request).await
+        })
+        .await
+    }
 }

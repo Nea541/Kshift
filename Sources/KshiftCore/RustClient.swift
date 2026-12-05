@@ -20,6 +20,7 @@ public final class RustClient:
     let client: KshiftClient?
     let setupError: String?
     let deadlineMilliseconds: UInt64
+    public let workflowBindingServerScope: String?
 
     public init(
         actorID: String = "person-mia",
@@ -35,6 +36,7 @@ public final class RustClient:
         self.deadlineMilliseconds = deadlineMilliseconds
 
         let resolvedEndpoint = endpoint ?? environment["KSHIFT_ENDPOINT"]
+        self.workflowBindingServerScope = resolvedEndpoint.map { $0 + "|" + (environment["KSHIFT_TLS_DOMAIN"] ?? "") }
         let resolvedToken = token ?? environment["KSHIFT_TOKEN"]
         let resolvedCA = caPEM ?? Self.caPEM(from: environment)
 

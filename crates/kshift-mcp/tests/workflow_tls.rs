@@ -81,6 +81,24 @@ fn check_request<T>(request: &Request<T>) {
 
 #[tonic::async_trait]
 impl WorkflowService for Fixture {
+    async fn list_workflow_binding_sources(
+        &self,
+        _: Request<ListWorkflowBindingSourcesRequest>,
+    ) -> Rpc<ListWorkflowBindingSourcesResponse> {
+        panic!("macOS-only RPC must not be called by MCP")
+    }
+    async fn preview_workflow_binding(
+        &self,
+        _: Request<PreviewWorkflowBindingRequest>,
+    ) -> Rpc<PreviewWorkflowBindingResponse> {
+        panic!("macOS-only RPC must not be called by MCP")
+    }
+    async fn commit_workflow_binding(
+        &self,
+        _: Request<CommitWorkflowBindingRequest>,
+    ) -> Rpc<CommitWorkflowBindingResponse> {
+        panic!("macOS-only RPC must not be called by MCP")
+    }
     async fn get_workflow_template(
         &self,
         request: Request<GetWorkflowTemplateRequest>,

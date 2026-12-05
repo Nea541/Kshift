@@ -58,6 +58,7 @@
           KshiftRootView(model: model)
             .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
             .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
+            .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
         }
           .modifier(
             KshiftEvidenceEnvironmentModifier(

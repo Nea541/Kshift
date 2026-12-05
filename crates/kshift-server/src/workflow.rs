@@ -19,6 +19,9 @@ use crate::{
 };
 
 mod evidence;
+mod repo_binding;
+
+use rand::RngCore;
 pub mod writeback;
 
 #[derive(Clone)]
@@ -26,6 +29,8 @@ pub struct WorkflowApi {
     pool: PgPool,
     auth: TokenAuthenticator,
     provider_freshness_seconds: i64,
+    github: Option<crate::github::GitHubApi>,
+    binding_preview_key: [u8; 32],
 }
 
 #[derive(Clone, Copy)]
@@ -70,12 +75,22 @@ fn decode<M: Message + Default>(bytes: Vec<u8>) -> Result<M> {
 
 impl WorkflowApi {
     pub fn new(pool: PgPool, auth: TokenAuthenticator, provider_freshness: Duration) -> Self {
+        let mut binding_preview_key = [0; 32];
+        rand::rngs::OsRng.fill_bytes(&mut binding_preview_key);
         Self {
             pool,
             auth,
+            github: None,
+            binding_preview_key,
             provider_freshness_seconds: i64::try_from(provider_freshness.as_secs())
                 .unwrap_or(i64::MAX),
         }
+    }
+
+    /// Enable imported repository binding with the existing GitHub authority.
+    pub fn with_github(mut self, github: crate::github::GitHubApi) -> Self {
+        self.github = Some(github);
+        self
     }
 
     async fn actor<T>(&self, request: &Request<T>) -> Result<Uuid> {
@@ -121,6 +136,22 @@ impl WorkflowApi {
             .bind(binding).bind(key.project).bind(&discussion.external_object_id).fetch_optional(&mut *tx).await.map_err(db)?.is_some();
         if !exists {
             return Err(precondition("discussion_not_available"));
+        }
+        if crate::github::repository::is_imported_binding(&mut tx, key.project, binding).await? {
+            let (existing, _) = state(&mut tx, key, false)
+                .await
+                .map_err(|error| match error {
+                    ApiError::NotFound(_) => precondition("macos_binding_confirmation_required"),
+                    other => other,
+                })?;
+            if existing.discussion.as_ref() != Some(&discussion) {
+                return Err(ApiError::AlreadyExists(
+                    "workflow identity or Discussion already registered".into(),
+                ));
+            }
+            return Ok(CreateWorkflowResponse {
+                state: Some(existing),
+            });
         }
         let initial = core::initial_state(key.workflow, discussion.clone(), &roster);
         let inserted = sqlx::query("INSERT INTO kshift.workflow_instance (id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES ($1,$2,$3,$4,0,$5) ON CONFLICT DO NOTHING")
@@ -677,6 +708,33 @@ fn validate_attestation(
 
 #[tonic::async_trait]
 impl WorkflowService for WorkflowApi {
+    async fn list_workflow_binding_sources(
+        &self,
+        request: Request<ListWorkflowBindingSourcesRequest>,
+    ) -> std::result::Result<Response<ListWorkflowBindingSourcesResponse>, Status> {
+        self.binding_sources(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
+    async fn preview_workflow_binding(
+        &self,
+        request: Request<PreviewWorkflowBindingRequest>,
+    ) -> std::result::Result<Response<PreviewWorkflowBindingResponse>, Status> {
+        self.binding_preview(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
+    async fn commit_workflow_binding(
+        &self,
+        request: Request<CommitWorkflowBindingRequest>,
+    ) -> std::result::Result<Response<CommitWorkflowBindingResponse>, Status> {
+        self.binding_commit(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
     async fn get_workflow_template(
         &self,
         request: Request<GetWorkflowTemplateRequest>,

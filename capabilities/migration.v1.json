@@ -735,6 +735,45 @@
       ]
     },
     {
+      "capability": "workflow.binding.commit",
+      "state": "active",
+      "next_step": "Verify separate macOS operator session, exact command and receipt without MCP or CLI exposure.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:commit_workflow_binding",
+        "core:binding_commit",
+        "ffi:kshift_client_commit_workflow_binding",
+        "grpc:CommitWorkflowBinding"
+      ]
+    },
+    {
+      "capability": "workflow.binding.preview",
+      "state": "active",
+      "next_step": "Verify separate macOS operator session, exact command and receipt without MCP or CLI exposure.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:preview_workflow_binding",
+        "core:binding_preview",
+        "ffi:kshift_client_preview_workflow_binding",
+        "grpc:PreviewWorkflowBinding"
+      ]
+    },
+    {
+      "capability": "workflow.binding.sources",
+      "state": "active",
+      "next_step": "Verify separate macOS operator session, exact command and receipt without MCP or CLI exposure.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:list_workflow_binding_sources",
+        "core:binding_sources",
+        "ffi:kshift_client_list_workflow_binding_sources",
+        "grpc:ListWorkflowBindingSources"
+      ]
+    },
+    {
       "capability": "workflow.evidence.record",
       "state": "active",
       "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",

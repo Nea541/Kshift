@@ -440,6 +440,7 @@ impl GitHubSource for ReqwestGitHubSource {
                 .map(GitHubFetchResponse::SourceDocument),
             GitHubFetchRequest::RepositoryPermission {
                 full_name,
+                expected_repository_id,
                 github_user_id,
                 github_login,
             } => {
@@ -451,6 +452,7 @@ impl GitHubSource for ReqwestGitHubSource {
                     config,
                     user_token.as_str(),
                     &full_name,
+                    expected_repository_id,
                     github_user_id,
                     &github_login,
                 )
@@ -864,6 +866,7 @@ impl ReqwestGitHubSource {
         config: &GitHubRemoteConfig,
         user_token: &str,
         full_name: &str,
+        expected_repository_id: Option<i64>,
         expected_user_id: i64,
         expected_login: &str,
     ) -> Result<GitHubPermissionProbe, GitHubFetchError> {
@@ -891,6 +894,11 @@ impl ReqwestGitHubSource {
                 None,
             )
             .await?;
+        if expected_repository_id
+            .is_some_and(|id| repo.get("id").and_then(Value::as_i64) != Some(id))
+        {
+            return Err(permission_error("repository identity mismatch"));
+        }
         let permissions = repo
             .get("permissions")
             .ok_or_else(|| permission_error("repository permissions missing"))?;

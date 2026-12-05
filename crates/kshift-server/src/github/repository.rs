@@ -355,8 +355,8 @@ pub async fn register_user_identity(
 }
 
 /// Load the actor's GitHub identity for a host.
-pub async fn load_user_identity(
-    pool: &PgPool,
+pub async fn load_user_identity<'e>(
+    pool: impl sqlx::PgExecutor<'e>,
     user_id: Uuid,
     host: &str,
 ) -> Result<Option<UserIdentityRecord>, ApiError> {
@@ -624,6 +624,18 @@ pub async fn import_repository(
     .await
     .map_err(|error| database_error(error, "load imported GitHub binding"))?;
     if let Some(binding) = existing_binding {
+        if binding.project_id == project_id
+            && !is_imported_binding(&mut tx, binding.project_id, binding.id).await?
+        {
+            audit_repository_import(
+                &mut tx,
+                (binding.project_id, binding.id, connection_id),
+                actor.id,
+                (client_id, command_id),
+                repository,
+            )
+            .await?;
+        }
         let project = load_project_tx(&mut tx, binding.project_id).await?;
         tx.commit()
             .await
@@ -712,6 +724,33 @@ pub async fn import_repository(
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "initialize imported GitHub sync state"))?;
+    audit_repository_import(
+        &mut tx,
+        (project_id, binding_id, connection_id),
+        actor.id,
+        (client_id, command_id),
+        repository,
+    )
+    .await?;
+    let binding = load_binding_tx(&mut tx, project_id, binding_id).await?;
+    let project = load_project_tx(&mut tx, project_id).await?;
+    tx.commit()
+        .await
+        .map_err(|error| database_error(error, "commit imported GitHub binding"))?;
+    Ok(ImportRepositoryResult {
+        project,
+        binding: binding.into(),
+        reused_existing: false,
+    })
+}
+
+async fn audit_repository_import(
+    tx: &mut Transaction<'_, Postgres>,
+    (project_id, binding_id, connection_id): (Uuid, Uuid, Uuid),
+    actor_id: Uuid,
+    (client_id, command_id): (Uuid, Uuid),
+    repository: &GitHubRepositoryPageData,
+) -> Result<(), ApiError> {
     sqlx::query(
         r#"
         INSERT INTO kshift.audit_log (
@@ -723,7 +762,7 @@ pub async fn import_repository(
     )
     .bind(Uuid::new_v4())
     .bind(project_id)
-    .bind(actor.id)
+    .bind(actor_id)
     .bind(client_id)
     .bind(command_id)
     .bind(binding_id)
@@ -732,20 +771,11 @@ pub async fn import_repository(
         "repository_id": repository.repository_id,
         "full_name": repository.full_name,
     }))
-    .bind(now)
-    .execute(&mut *tx)
+    .bind(Utc::now())
+    .execute(&mut **tx)
     .await
     .map_err(|error| command_database_error(error, "audit imported GitHub binding"))?;
-    let binding = load_binding_tx(&mut tx, project_id, binding_id).await?;
-    let project = load_project_tx(&mut tx, project_id).await?;
-    tx.commit()
-        .await
-        .map_err(|error| database_error(error, "commit imported GitHub binding"))?;
-    Ok(ImportRepositoryResult {
-        project,
-        binding: binding.into(),
-        reused_existing: false,
-    })
+    Ok(())
 }
 
 /// Create or reuse a binding and initialize its sync state.
@@ -1889,8 +1919,8 @@ pub async fn record_sync_failure(
 }
 
 /// List bounded provider projections for one project.
-pub async fn list_objects(
-    pool: &PgPool,
+pub async fn list_objects<'e>(
+    pool: impl sqlx::PgExecutor<'e>,
     project_id: Uuid,
     binding_id: Option<Uuid>,
     kinds: &[GitHubObjectKind],
@@ -1938,8 +1968,8 @@ pub async fn list_objects(
 }
 
 /// Load one projection object visible through a project binding.
-pub async fn load_object(
-    pool: &PgPool,
+pub async fn load_object<'e>(
+    pool: impl sqlx::PgExecutor<'e>,
     project_id: Uuid,
     object_id: Uuid,
 ) -> Result<ObjectRecord, ApiError> {
@@ -2377,8 +2407,8 @@ pub async fn record_delivery_hint(
 }
 
 /// Load a connection by ID.
-pub async fn load_connection(
-    pool: &PgPool,
+pub async fn load_connection<'e>(
+    pool: impl sqlx::PgExecutor<'e>,
     connection_id: Uuid,
 ) -> Result<ConnectionRecord, ApiError> {
     sqlx::query_as::<_, ConnectionDbRow>(
@@ -2953,4 +2983,32 @@ struct RateLimitDbRow {
     remaining: Option<i32>,
     reset_at: Option<DateTime<Utc>>,
     retry_after_seconds: Option<i32>,
+}
+
+/// Import provenance comes from the existing Core import audit, not a repository name.
+pub(crate) async fn is_imported_binding(
+    tx: &mut Transaction<'_, Postgres>,
+    project: Uuid,
+    binding: Uuid,
+) -> Result<bool, ApiError> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT FROM kshift.audit_log WHERE project_id=$1 AND entity_id=$2 AND command_name='import_github_repository' AND entity_type='github_binding')")
+        .bind(project).bind(binding).fetch_one(&mut **tx).await
+        .map_err(|e| database_error(e, "read GitHub import provenance"))
+}
+
+pub(crate) async fn locked_imported_binding(
+    tx: &mut Transaction<'_, Postgres>,
+    project: Uuid,
+    binding: Option<Uuid>,
+) -> Result<BindingRecord, ApiError> {
+    let selected: Uuid = sqlx::query_scalar("SELECT b.id FROM kshift.github_project_binding b JOIN kshift.github_repository r ON b.repository_uuid=r.id AND r.connection_id=b.connection_id JOIN kshift.github_connection c ON c.id=b.connection_id JOIN kshift.github_sync_state s ON s.binding_id=b.id WHERE b.project_id=$1 AND ($2::uuid IS NULL OR b.id=$2) AND b.state='enabled' AND c.state='active' AND NOT r.archived FOR SHARE OF s,b,r,c")
+        .bind(project).bind(binding).fetch_optional(&mut **tx).await
+        .map_err(|e| database_error(e, "lock imported GitHub binding"))?
+        .ok_or_else(|| ApiError::FailedPrecondition("imported_repository_not_available".into()))?;
+    if !is_imported_binding(tx, project, selected).await? {
+        return Err(ApiError::FailedPrecondition(
+            "imported_repository_not_available".into(),
+        ));
+    }
+    Ok(load_binding_tx(tx, project, selected).await?.into())
 }

@@ -30,7 +30,7 @@ class ReverseCoverageTests(unittest.TestCase):
     def test_valid_inventory_passes(self) -> None:
         summary = self.validate()
         self.assertGreater(summary["capabilities"], 0)
-        self.assertEqual(summary["rpcs"], 36)
+        self.assertEqual(summary["rpcs"], 39)
 
     def test_unknown_rpc_fails(self) -> None:
         inputs = copy.deepcopy(self.base)

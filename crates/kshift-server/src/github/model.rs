@@ -97,6 +97,7 @@ pub enum GitHubFetchRequest {
     },
     RepositoryPermission {
         full_name: String,
+        expected_repository_id: Option<i64>,
         github_user_id: i64,
         github_login: String,
     },

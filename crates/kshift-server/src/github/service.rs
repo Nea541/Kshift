@@ -194,50 +194,67 @@ impl GitHubApi {
         let identity = self
             .refresh_identity_if_needed(identity, connection)
             .await?;
+        let probe = self
+            .probe_repository_access(&identity, binding, connection, false)
+            .await?;
+        repository::cache_repository_access(
+            &self.pool,
+            identity.id,
+            binding.repository_uuid,
+            probe.effective_access,
+            probe.source_version.as_deref(),
+            now,
+        )
+        .await?;
+        Ok(GitHubPermissionDecision {
+            allowed: probe.effective_access.can_read(),
+            effective_access: probe.effective_access,
+            reason: if probe.effective_access.can_read() {
+                GitHubPermissionReason::Allowed
+            } else {
+                GitHubPermissionReason::GithubRepoDenied
+            },
+            checked_at: now,
+            source_version: probe.source_version,
+            github_user_id: Some(probe.github_user_id),
+        })
+    }
+
+    async fn probe_repository_access(
+        &self,
+        identity: &repository::UserIdentityRecord,
+        binding: &BindingRecord,
+        connection: &repository::ConnectionRecord,
+        check_repository_id: bool,
+    ) -> Result<super::model::GitHubPermissionProbe, ApiError> {
         let user_token =
             repository::resolve_secret(self.secrets.as_ref(), &identity.access_secret_ref).await?;
-        let installation_token = self.installation_token(connection).await?;
+        // RepositoryPermission uses the OAuth user token exclusively; do not
+        // mint an installation token for this read-only provider check.
         let credentials = GitHubCredentials {
-            installation_token,
+            installation_token: super::secret::SecretValue::new(String::new()),
             user_token: Some(user_token),
             github_login: Some(identity.login.clone()),
         };
         let remote = remote_config(connection, &self.config);
-        let response = self
+        match self
             .source
             .fetch(
                 &remote,
                 &credentials,
                 GitHubFetchRequest::RepositoryPermission {
                     full_name: binding.full_name.clone(),
+                    expected_repository_id: check_repository_id.then_some(binding.repository_id),
                     github_user_id: identity.github_user_id,
                     github_login: identity.login.clone(),
                 },
             )
-            .await;
-        match response {
-            Ok(GitHubFetchResponse::Permission(probe)) => {
-                repository::cache_repository_access(
-                    &self.pool,
-                    identity.id,
-                    binding.repository_uuid,
-                    probe.effective_access,
-                    probe.source_version.as_deref(),
-                    now,
-                )
-                .await?;
-                Ok(GitHubPermissionDecision {
-                    allowed: probe.effective_access.can_read(),
-                    effective_access: probe.effective_access,
-                    reason: if probe.effective_access.can_read() {
-                        GitHubPermissionReason::Allowed
-                    } else {
-                        GitHubPermissionReason::GithubRepoDenied
-                    },
-                    checked_at: now,
-                    source_version: probe.source_version,
-                    github_user_id: Some(probe.github_user_id),
-                })
+            .await
+        {
+            Ok(GitHubFetchResponse::Permission(probe))
+                if probe.github_user_id == identity.github_user_id =>
+            {
+                Ok(probe)
             }
             Ok(_) => Err(ApiError::Internal),
             Err(error)
@@ -249,11 +266,73 @@ impl GitHubApi {
             {
                 Err(ApiError::PermissionDenied)
             }
-            Err(error) if error.retryable() => Err(ApiError::FailedPrecondition(
-                "permission_unverified".to_owned(),
-            )),
+            Err(error) if error.retryable() => {
+                Err(ApiError::FailedPrecondition("permission_unverified".into()))
+            }
             Err(error) => Err(fetch_error_to_api(error)),
         }
+    }
+
+    /// Reuse the provider authorization probe without permission cache writes
+    /// or OAuth refresh. The workflow transaction holds the source and grant rows.
+    pub(crate) async fn authorize_workflow_binding_source(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        actor: Uuid,
+        binding: &BindingRecord,
+    ) -> Result<v1::GitHubEffectiveAccess, ApiError> {
+        if !self.config.enabled {
+            return Err(ApiError::FailedPrecondition(
+                "GitHub integration is disabled".into(),
+            ));
+        }
+        let connection = repository::load_connection(&mut **tx, binding.connection_id).await?;
+        let identity_id: Uuid = sqlx::query_scalar("SELECT id FROM kshift.github_user_identity WHERE user_id=$1 AND host=$2 AND state='active' AND access_expires_at>clock_timestamp() FOR SHARE")
+            .bind(actor).bind(&connection.host).fetch_optional(&mut **tx).await.map_err(|e| {
+                tracing::error!(%e, "lock GitHub workflow identity"); ApiError::Internal
+            })?.ok_or(ApiError::PermissionDenied)?;
+        let identity = repository::load_user_identity(&mut **tx, actor, &connection.host)
+            .await?
+            .filter(|identity| identity.id == identity_id)
+            .ok_or(ApiError::PermissionDenied)?;
+        let probe = self
+            .probe_repository_access(&identity, binding, &connection, true)
+            .await?;
+        if !probe.effective_access.can_read() || identity.access_expires_at <= Utc::now() {
+            return Err(ApiError::PermissionDenied);
+        }
+        Ok(match probe.effective_access {
+            GitHubEffectiveAccess::None => v1::GitHubEffectiveAccess::None,
+            GitHubEffectiveAccess::Read => v1::GitHubEffectiveAccess::Read,
+            GitHubEffectiveAccess::Write => v1::GitHubEffectiveAccess::Write,
+            GitHubEffectiveAccess::Admin => v1::GitHubEffectiveAccess::Admin,
+        })
+    }
+
+    pub(crate) fn workflow_binding_projection(
+        &self,
+        binding: &BindingRecord,
+        object: &ObjectRecord,
+    ) -> v1::GitHubObject {
+        let now = Utc::now();
+        let budget = chrono::Duration::from_std(self.config.freshness_budget)
+            .unwrap_or(chrono::Duration::MAX);
+        let fresh = binding.freshness == "fresh"
+            && binding
+                .last_success_at
+                .is_some_and(|t| t <= now && now - t <= budget)
+            && object.visibility == "visible"
+            && object.freshness == "fresh"
+            && object.last_synced_at <= now
+            && now - object.last_synced_at <= budget;
+        object_to_proto(
+            object,
+            if fresh {
+                GitHubFreshness::Fresh
+            } else {
+                GitHubFreshness::Stale
+            },
+        )
     }
 
     async fn fetch_installation_repository(
@@ -333,6 +412,7 @@ impl GitHubApi {
                 &credentials,
                 GitHubFetchRequest::RepositoryPermission {
                     full_name: repository.full_name.clone(),
+                    expected_repository_id: None,
                     github_user_id: identity.github_user_id,
                     github_login: identity.login,
                 },

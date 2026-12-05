@@ -71,6 +71,7 @@ flowchart LR
 - `ARC-014`：跨适配器验收必须覆盖成功、幂等重放、revision 冲突、实体冲突、权限拒绝、取消和错误映射；同一语义不得因入口不同而改变。
 - `ARC-015`：Core API 先作为 `kshift-server` 内的 shell 无关应用服务模块；是否需要独立 crate 由后续评审决定。现有 `kshift-core` 继续承载 R3 共享投影和内存参考 store，不得成为生产写入路径，也不得被提升为第二套业务内核。
 - `ARC-016`：MCP 不得持有 GUI 凭据或业务提交权限，也不得通过读工具产生业务写入。按 [#303](https://github.com/wyz541/Kshift/issues/303) 批准的 S3 边界，首发仅允许 MCP 经共享 client 获取只读预览、为 Core 正向 allowlist 中的低风险 Workflow Transition 生成无授权效力的命令草稿。Merge、发布、归档、Project Status 写入、高风险审批和仓库绑定不进入 S3；仓库绑定是独立的 GUI-only 交付。只有经授权的隔离 macOS GUI 会话在用户查看 Core 重算的影响并显式确认后才能提交。Core 签发短期、一次性 challenge，将可信确认绑定到 actor、GUI 会话、项目、工作流、实体版本、revision、规范化命令及影响摘要；在提交事务内重新鉴权、验证并消费。草稿 ID、普通 bearer、客户端自报确认或模板人工审批证据都不是 S3 提交授权。必须先合并 [S3 授权合同](../contracts/workflow-v1.md#6-s3-transition-handoff-contract-294)，再单独合并经验证的实现；在此之前 MCP 保持现有只读行为（含 v0.3.0），不注册草稿工具、不开放 S3 执行。
+- `ARC-022`：#304 的仓库绑定仅在独立授权的 macOS 操作者会话开放；Core 复用导入来源和只读提供方授权，以明确确认的版本化预览完成本地注册及审计。不向 MCP、Agent 或 CLI 登记入口，不影响 S3。
 - `ARC-017`：MCP 默认输出必须是紧凑摘要或分页结果，不得返回完整 project snapshot。列表、搜索和导图节点必须有明确上限。
 
 ### 2.2 GitHub 外部适配器
