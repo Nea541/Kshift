@@ -194,6 +194,9 @@ where
             "explain_workflow_gates" => Ok(workflow_result(
                 workflow::explain_gates(&self.backend, arguments).await,
             )),
+            "draft_workflow_transition" => Ok(workflow_result(
+                workflow::draft_transition(&self.backend, arguments).await,
+            )),
             "preview_workflow_transition" => Ok(workflow_result(
                 workflow::preview_transition(&self.backend, arguments).await,
             )),

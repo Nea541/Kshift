@@ -1183,6 +1183,90 @@
           "marker": "kshift_client_list_workflow_binding_sources"
         }
       ]
+    },
+    {
+      "id": "swiftui.workflow.transition.s3.challenge",
+      "platform": "shared-swiftui",
+      "capability": "workflow.transition.s3.challenge",
+      "surface": "macOS S3 confirmation window: Issue a short-lived confirmation challenge for the reviewed impact, without a workflow write",
+      "source": "Sources/KshiftUI/Workflow/WorkflowS3HandoffView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-s3-confirm\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "WorkflowS3HandoffView(boundary: workflowS3)"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowS3Handoff.swift",
+          "marker": "workflowRPC(.s3Challenge,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_issue_workflow_transition_challenge"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_issue_workflow_transition_challenge"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.transition.s3.commit",
+      "platform": "shared-swiftui",
+      "capability": "workflow.transition.s3.commit",
+      "surface": "macOS S3 confirmation window: Verify and consume S3 confirmation transactionally or recover the exact receipt without writing",
+      "source": "Sources/KshiftUI/Workflow/WorkflowS3HandoffView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-s3-receipt\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "WorkflowS3HandoffView(boundary: workflowS3)"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowS3Handoff.swift",
+          "marker": "workflowRPC(.s3Commit,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_commit_s3_workflow_transition"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_commit_s3_workflow_transition"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.transition.s3.preview",
+      "platform": "shared-swiftui",
+      "capability": "workflow.transition.s3.preview",
+      "surface": "macOS S3 confirmation window: Read a Core recomputed S3 impact bound to the exact typed command",
+      "source": "Sources/KshiftUI/Workflow/WorkflowS3HandoffView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-s3-preview\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "WorkflowS3HandoffView(boundary: workflowS3)"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowS3Handoff.swift",
+          "marker": "workflowRPC(.s3Preview,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_preview_s3_workflow_transition"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_preview_s3_workflow_transition"
+        }
+      ]
     }
   ]
 }

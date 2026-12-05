@@ -3,6 +3,7 @@
   import Darwin
   import KshiftAppKitAdapter
   import KshiftCore
+  import KshiftPresentation
   import KshiftUI
   import SwiftUI
 
@@ -14,13 +15,20 @@
     private let sourceReaderEvidenceWindows: [SourceReaderWindowValue]
     private let launchUptime: TimeInterval
     private let workflowClient: RustClient?
+    private let workflowS3: (any WorkflowS3Boundary)?
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
       let platform = AppKitPlatformCapabilities()
       platform.installScrollWheelRouting()
       let client = KshiftClientFactory.makeDefault()
-      workflowClient = client as? RustClient
+      let rust = client as? RustClient
+      workflowClient = rust
+      if let rust, let scope = rust.workflowBindingServerScope {
+        workflowS3 = rust.workflowS3Handoff(key: SecureWorkflowS3Key(authority: scope))
+      } else {
+        workflowS3 = nil
+      }
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
       _sourceReaderController = StateObject(
@@ -102,6 +110,14 @@
         KshiftPlannerCommands(model: model)
         KshiftSourceReaderCommands(controller: sourceReaderController)
       }
+
+      Window("工作流命令确认", id: "workflow-s3") {
+        if let workflowS3 {
+          WorkflowS3HandoffView(boundary: workflowS3)
+        } else {
+          ContentUnavailableView("工作流命令确认不可用", systemImage: "lock", description: Text("需要配置远端授权的 macOS 会话。"))
+        }
+      }.defaultSize(width: 710, height: 700)
 
       WindowGroup(
         "原文详情",

@@ -13,14 +13,55 @@ const NEXT_OWNER: &str = "next-workflow-owner";
 const NEXT_SESSION: &str = "5678567856785678567856785678567856785678567856785678567856785678";
 const OTHER_SESSION: &str = "1234123412341234123412341234123412341234123412341234123412341234";
 
-struct LostAck {
-    api: WorkflowApi,
-    lose_next_ack: Arc<AtomicBool>,
-    drop_next_dispatch: Arc<AtomicBool>,
+pub(super) struct LostAck {
+    pub(super) api: WorkflowApi,
+    pub(super) lose_next_ack: Arc<AtomicBool>,
+    pub(super) drop_next_dispatch: Arc<AtomicBool>,
 }
 
 #[tonic::async_trait]
 impl WorkflowService for LostAck {
+    async fn draft_workflow_transition(
+        &self,
+        _: Request<DraftWorkflowTransitionRequest>,
+    ) -> Result<Response<DraftWorkflowTransitionResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn preview_s3_workflow_transition(
+        &self,
+        _: Request<PreviewS3WorkflowTransitionRequest>,
+    ) -> Result<Response<PreviewS3WorkflowTransitionResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn issue_workflow_transition_challenge(
+        &self,
+        _: Request<IssueWorkflowTransitionChallengeRequest>,
+    ) -> Result<Response<IssueWorkflowTransitionChallengeResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn commit_s3_workflow_transition(
+        &self,
+        request: Request<CommitS3WorkflowTransitionRequest>,
+    ) -> Result<Response<CommitS3WorkflowTransitionResponse>, Status> {
+        if self.drop_next_dispatch.swap(false, Ordering::SeqCst) {
+            return Err(Status::unavailable(
+                "fixture discarded before Core dispatch",
+            ));
+        }
+        let response = self.api.commit_s3_workflow_transition(request).await?;
+        if self.lose_next_ack.swap(false, Ordering::SeqCst) {
+            assert!(
+                response.get_ref().record.is_some(),
+                "fault must follow committed receipt"
+            );
+            return Err(Status::unavailable("fixture suppressed committed response"));
+        }
+        Ok(response)
+    }
+
     async fn commit_workflow_binding(
         &self,
         request: Request<CommitWorkflowBindingRequest>,

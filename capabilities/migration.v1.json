@@ -842,6 +842,19 @@
       ]
     },
     {
+      "capability": "workflow.transition.draft",
+      "state": "active",
+      "next_step": "Verify project opt-in and #295 human acceptance before activation.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:draft_workflow_transition",
+        "core:s3_draft",
+        "grpc:DraftWorkflowTransition",
+        "mcp:draft_workflow_transition"
+      ]
+    },
+    {
       "capability": "workflow.transition.execute",
       "state": "active",
       "next_step": "Keep the server, Rust client and FFI bindings verified; UI and MCP integration are separate issues.",
@@ -866,6 +879,45 @@
         "ffi:kshift_client_preview_workflow_transition",
         "grpc:PreviewWorkflowTransition",
         "mcp:preview_workflow_transition"
+      ]
+    },
+    {
+      "capability": "workflow.transition.s3.challenge",
+      "state": "active",
+      "next_step": "Verify project opt-in and #295 human acceptance before activation.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:issue_workflow_transition_challenge",
+        "core:s3_preview",
+        "ffi:kshift_client_issue_workflow_transition_challenge",
+        "grpc:IssueWorkflowTransitionChallenge"
+      ]
+    },
+    {
+      "capability": "workflow.transition.s3.commit",
+      "state": "active",
+      "next_step": "Verify project opt-in and #295 human acceptance before activation.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:commit_s3_workflow_transition",
+        "core:s3_commit",
+        "ffi:kshift_client_commit_s3_workflow_transition",
+        "grpc:CommitS3WorkflowTransition"
+      ]
+    },
+    {
+      "capability": "workflow.transition.s3.preview",
+      "state": "active",
+      "next_step": "Verify project opt-in and #295 human acceptance before activation.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:preview_s3_workflow_transition",
+        "core:s3_preview",
+        "ffi:kshift_client_preview_s3_workflow_transition",
+        "grpc:PreviewS3WorkflowTransition"
       ]
     }
   ]

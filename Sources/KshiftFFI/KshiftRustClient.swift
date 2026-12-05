@@ -417,7 +417,7 @@ public final class KshiftClient: @unchecked Sendable {
     }
 
     public enum WorkflowOperation: Sendable {
-        case template, instance, gates, preview, execute
+        case template, instance, gates, preview, execute, s3Preview, s3Challenge, s3Commit
     }
 
     public func workflow(
@@ -435,6 +435,9 @@ public final class KshiftClient: @unchecked Sendable {
             case .instance: return kshift_client_get_workflow(handle, slice, deadlineMilliseconds, token, &buffer)
             case .gates: return kshift_client_explain_workflow_gates(handle, slice, deadlineMilliseconds, token, &buffer)
             case .preview: return kshift_client_preview_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .s3Preview: return kshift_client_preview_s3_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .s3Challenge: return kshift_client_issue_workflow_transition_challenge(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .s3Commit: return kshift_client_commit_s3_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
             case .execute: return kshift_client_execute_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
             }
         }

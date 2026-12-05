@@ -375,6 +375,10 @@ service WorkflowService {
   rpc ExplainWorkflowGates(ExplainWorkflowGatesRequest) returns (ExplainWorkflowGatesResponse);
   rpc PreviewWorkflowTransition(PreviewWorkflowTransitionRequest) returns (PreviewWorkflowTransitionResponse);
   rpc ExecuteWorkflowTransition(ExecuteWorkflowTransitionRequest) returns (ExecuteWorkflowTransitionResponse);
+  rpc DraftWorkflowTransition(DraftWorkflowTransitionRequest) returns (DraftWorkflowTransitionResponse);
+  rpc PreviewS3WorkflowTransition(PreviewS3WorkflowTransitionRequest) returns (PreviewS3WorkflowTransitionResponse);
+  rpc IssueWorkflowTransitionChallenge(IssueWorkflowTransitionChallengeRequest) returns (IssueWorkflowTransitionChallengeResponse);
+  rpc CommitS3WorkflowTransition(CommitS3WorkflowTransitionRequest) returns (CommitS3WorkflowTransitionResponse);
   rpc ListWorkflowBindingSources(ListWorkflowBindingSourcesRequest) returns (ListWorkflowBindingSourcesResponse);
   rpc PreviewWorkflowBinding(PreviewWorkflowBindingRequest) returns (PreviewWorkflowBindingResponse);
   rpc CommitWorkflowBinding(CommitWorkflowBindingRequest) returns (CommitWorkflowBindingResponse);
@@ -496,6 +500,72 @@ message ExecuteWorkflowTransitionRequest {
 message ExecuteWorkflowTransitionResponse {
   WorkflowTransitionDecision decision = 1;
   // Absent on denial. An exact successful replay returns the original response.
+  WorkflowState state = 2;
+  WorkflowTransitionRecord record = 3;
+  WorkflowDiscussionWriteback writeback = 4;
+}
+
+// Read-only admission; the MCP adapter projects the unchanged typed command as draft JSON v1.
+message DraftWorkflowTransitionRequest {
+  WorkflowSelector selector = 1;
+  WorkflowTransitionRequest transition = 2;
+}
+message DraftWorkflowTransitionResponse {
+  WorkflowTransitionDecision decision = 1;
+}
+message WorkflowS3Session {
+  string credential_id = 1;
+  string session_id = 2;
+}
+message PreviewS3WorkflowTransitionRequest {
+  WorkflowSelector selector = 1;
+  WorkflowTransitionRequest transition = 2;
+  WorkflowS3Session session = 3;
+}
+message WorkflowS3Impact {
+  WorkflowTransitionDecision decision = 1;
+  string actor_id = 2;
+  WorkflowRole role = 3;
+  string project_role = 4;
+  WorkflowDiscussionRef discussion = 5;
+  string discussion_source_version = 6;
+  uint64 binding_version = 7;
+  uint32 baseline_version = 8;
+  WorkflowBaselineStatus baseline_status = 9;
+}
+message PreviewS3WorkflowTransitionResponse {
+  WorkflowS3Impact impact = 1;
+  bytes impact_sha256 = 2;
+  // Stateless MAC-authenticated preview ticket. Does not reserve a slot or authorize a write.
+  bytes confirmation_ticket = 3;
+  bytes signing_message = 4;
+}
+message IssueWorkflowTransitionChallengeRequest {
+  PreviewS3WorkflowTransitionRequest preview = 1;
+  bytes impact_sha256 = 2;
+  bytes confirmation_ticket = 3;
+  // The registered GUI key signs the preview's signing_message after the user reviews it.
+  bytes signature_der = 4;
+}
+message IssueWorkflowTransitionChallengeResponse {
+  string challenge_id = 1;
+  // Domain-separated canonical binding, signed by the provisioned P-256 key.
+  bytes signing_message = 2;
+  int64 expires_at_unix_seconds = 3;
+}
+message CommitS3WorkflowTransitionRequest {
+  PreviewS3WorkflowTransitionRequest preview = 1;
+  string challenge_id = 2;
+  bytes signature_der = 3;
+  // Recovery never authorizes a new submission, even if confirmation is still valid.
+  bool recover_only = 4;
+  // Lets read-only recovery adjudicate a missing pending row after ticket expiry.
+  bytes confirmation_ticket = 5;
+  bytes impact_sha256 = 6;
+}
+
+message CommitS3WorkflowTransitionResponse {
+  WorkflowTransitionDecision decision = 1;
   WorkflowState state = 2;
   WorkflowTransitionRecord record = 3;
   WorkflowDiscussionWriteback writeback = 4;

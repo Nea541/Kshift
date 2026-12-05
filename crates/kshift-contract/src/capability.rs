@@ -280,6 +280,7 @@ mod tests {
                 "explain_workflow_gates",
                 "get_workflow",
                 "get_workflow_template",
+                "draft_workflow_transition",
                 "preview_workflow_transition",
             ]
         );

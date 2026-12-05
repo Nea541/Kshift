@@ -185,4 +185,52 @@ impl KshiftClient {
         })
         .await
     }
+    /// Call the S3 DraftWorkflowTransition boundary without automatic retries.
+    pub async fn draft_workflow_transition(
+        &self,
+        input: v1::DraftWorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::DraftWorkflowTransitionResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.draft_workflow_transition(request).await
+        })
+        .await
+    }
+    /// Call the S3 PreviewS3WorkflowTransition boundary without automatic retries.
+    pub async fn preview_s3_workflow_transition(
+        &self,
+        input: v1::PreviewS3WorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::PreviewS3WorkflowTransitionResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.preview_s3_workflow_transition(request).await
+        })
+        .await
+    }
+    /// Call the S3 IssueWorkflowTransitionChallenge boundary without automatic retries.
+    pub async fn issue_workflow_transition_challenge(
+        &self,
+        input: v1::IssueWorkflowTransitionChallengeRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::IssueWorkflowTransitionChallengeResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.issue_workflow_transition_challenge(request).await
+        })
+        .await
+    }
+    /// Call the S3 CommitS3WorkflowTransition boundary without automatic retries.
+    pub async fn commit_s3_workflow_transition(
+        &self,
+        input: v1::CommitS3WorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::CommitS3WorkflowTransitionResponse, ClientError> {
+        let mut client = self.workflow_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.commit_s3_workflow_transition(request).await
+        })
+        .await
+    }
 }

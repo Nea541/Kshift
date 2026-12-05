@@ -240,6 +240,12 @@ KshiftStatus kshift_client_explain_workflow_gates(
 KshiftStatus kshift_client_preview_workflow_transition(
     KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_preview_s3_workflow_transition(void *client, KshiftSlice request_json,
+    uint64_t deadline_ms, void *cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_issue_workflow_transition_challenge(void *client, KshiftSlice request_json,
+    uint64_t deadline_ms, void *cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_commit_s3_workflow_transition(void *client, KshiftSlice request_json,
+    uint64_t deadline_ms, void *cancel, KshiftBuffer *out_json);
 KshiftStatus kshift_client_execute_workflow_transition(
     KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);
