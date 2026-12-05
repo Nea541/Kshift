@@ -15,8 +15,7 @@ public enum KshiftRuntimeEnvironment {
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> Bool {
         #if DEBUG
-        environment["KSHIFT_DEMO_MODE"] == "1" && environment["KSHIFT_USE_FFI"] != "1"
-            && client is DemoKshiftClient
+        environment["KSHIFT_WORKFLOW_COCKPIT_DEMO"] == "1" && client is DemoKshiftClient
         #else
         false
         #endif

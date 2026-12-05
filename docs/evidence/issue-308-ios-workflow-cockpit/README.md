@@ -21,12 +21,42 @@ description: 记录 Issue 308 的 iOS 模拟器真实服务读取、可访问性
 | 截图 | 证据 |
 | --- | --- |
 | [Before：已载入项目，无入口](ios-live-before.png) / [After：入口在项目标题右侧](ios-live-entry.png) | 同一 `GitHub writes` 测试项目布局 |
+| [XXXL 的 live 入口](ios-live-entry-xxxl.png) | 实际项目标题与按钮同一行；日期不被按钮顶下去 |
 | [注册 ID 入口](ios-live-registered-id.png) | 明示只读；不创建、不绑定、不载入样例 |
 | [r5 驾驶舱](ios-live-r5.png) | 需求评审、7 项、继承平台及锁定的下一阶段 |
 | [门禁与 Baseline](ios-live-gates.png) | 服务端门禁解释，Baseline 草稿 |
 | [提供方原文](ios-live-source.png) / [写回状态](ios-live-writeback.png) | `source-v1` 正文和评论；最新 Discussion 写回状态为尚无交付回执 |
 
-[XCTest / Swift / server 摘录](results.txt) 包含动态 UI 树检查。XCTest 在实际模拟器上发现需求评审按钮，但 `workflow-stage-solution` 只以 `StaticText` 出现，带锁定文本，无同 ID 按钮。切换到另一授权项目 `Workflow empty` 后，旧 ID 不被预填；再输入该 ID，界面显式显示加载失败，不出现旧 revision、rail 或 Demo。另两个 UI 测试验证显式 Debug Demo 和未加载项目时的入口行为。动态 VoiceOver 播报、实体键盘操作和 iOS 真机仍须人工验证；不能以 XCTest 代替人工验收。
+[XCTest / Swift / server 摘录](results.txt) 包含动态 UI 树检查。XCTest 在实际模拟器上发现需求评审按钮，但 `workflow-stage-solution` 只以 `StaticText` 出现，带锁定文本，无同 ID 按钮。切换到另一授权项目 `Workflow empty` 后，旧 ID 不被预填；再输入该 ID，界面显式显示加载失败，不出现旧 revision、rail 或 Demo。另外验证普通 Planner Demo 无入口、显式驾驶舱 Demo 与 live 隔离、未加载项目无入口，以及 XXXL 标题行中 44pt 的 live 入口。动态 VoiceOver 播报、实体键盘操作和 iOS 真机仍须人工验证；不能以 XCTest 代替人工验收。
+
+## 同机六项对照
+
+旧 `make ios-test`：51 项执行，39 通过、6 跳过、6 未通过。与最初的五项不同，`testWorkListRestorationAcrossTabsAndRelaunch` 在旧完整轮次的 `KshiftIOSUITests.swift:975` 首次打开 `work-item-peek` 时失败，尚未进行 relaunch。该轮次[失败录屏截帧](work-list-full-before-fix.jpg)单独保留，不当作同机筛选轮次。
+
+同机配对使用同一台专用 iPhone 18 Pro / iOS 27.0 (`24A434`)，Xcode 27.2 (`27B52`)，亮色、竖屏、不覆盖状态栏、禁止测试并行。同一套命令、每轮清除该专用模拟器的 Kshift 安装再安装；两侧的 `project.yml` 均用 `xcodegen generate`。执行顺序、未放宽的首次断言和判定见 [XCTest 摘录](paired-xctest.txt) 及 [同机对照截图](paired-simulator.jpg)。原始 `.xcresult` 和 `xcresulttool export attachments` 输出保留在 `build/issue-308/paired/`，未提交体积较大的结果包。
+
+- 原 iOS host 把驾驶舱交互加入所有 Planner Demo，独立的玻璃按钮参与外层的文字基线对齐。旧 head 的紧凑标题 y 从 118 移到 125；XXXL 用例从基线的后续任务断言提前到找不到 Mia 行。修复将入口放进标题同一行，iOS Debug 入口另用 `KSHIFT_WORKFLOW_COCKPIT_DEMO=1` 显式开启；未启用的 Planner Demo 不改变布局。真实服务继续默认提供只读入口，并另验证标准字号和 XXXL 触控目标。
+- Work List 的旧测试以整行中心点击，`isHittable` 不保证中心避开底部搜索覆盖区。只修布局时，同机仍录得首个 peek 未出现：AX 行 `y=728.0, h=106.7`（中心约 `781.4`），底部工具栏覆盖区从 `y=748.0` 开始，搜索栏可见区域边界 `y=798.0`；旧完整轮次的行中心约 `800.2`，直接落入搜索栏外框。用例改为点实际可见的标题文本，不改产品 Work List，不跳过打开、重启和切换标签页的恢复断言；基线的额外对照轮只应用同一处测试修正。
+
+复现配对：对 `8efb4e9` 保存干净副本，先运行未改测试的基线和 `aa7056a`；另对 `8efb4e9` 仅应用 `testWorkListRestorationAcrossTabsAndRelaunch` 的点击目标修正，与修正后的分支重复同一命令。每轮用新 `RESULT`，依次在相应源码目录执行。仅对专用模拟器清除 App 安装。
+
+```bash
+suite=Kshift-iOS-PlannerUITests/KshiftIOSUITests
+args=()
+for test in testAccessibilityTextSizeKeepsCoreActionsAvailable \
+  testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch \
+  testCompactProjectAuditShowsEmptyStateForOtherProject \
+  testCompactProjectAuditTwoTapAccessAndSnapshotContents \
+  testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize \
+  testWorkListRestorationAcrossTabsAndRelaunch; do
+  args+=("-only-testing:$suite/$test")
+done
+KSHIFT_CARGO_OFFLINE=1 xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS \
+  -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_UDID" \
+  -derivedDataPath build/DerivedData -parallel-testing-enabled NO \
+  "${args[@]}" -resultBundlePath "$RESULT" test
+xcrun xcresulttool export attachments --path "$RESULT" --output-path "${RESULT%.xcresult}-attachments"
+```
 
 ## 给 #295 的复现步骤
 

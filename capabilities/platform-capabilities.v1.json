@@ -583,7 +583,7 @@
       "surface": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
       "marker": "struct WorkflowCockpitDemoView",
       "owner": "@wyz541",
-      "reason": "The macOS and iOS Debug hosts opt in via KSHIFT_DEMO_MODE only for the demo client. The boundary simulates workflow data in memory and does not exercise any production capability.",
+      "reason": "macOS opts in via KSHIFT_DEMO_MODE; iOS additionally requires KSHIFT_WORKFLOW_COCKPIT_DEMO=1. Both require the Debug demo client. The boundary simulates workflow data in memory and does not exercise any production capability.",
       "verification": "WorkflowCockpitTests, macOS Accessibility-window evidence (#293), and iOS demo/live host tests (#308).",
       "review_by": "2027-03-01"
     },

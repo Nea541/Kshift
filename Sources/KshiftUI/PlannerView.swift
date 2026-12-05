@@ -154,19 +154,7 @@ struct PlannerView: View {
         VStack(alignment: .leading, spacing: usesAccessibilityLayout ? 12 : 8) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if horizontalSizeClass == .regular {
-                        Text(project?.name ?? "Kshift")
-                            .font(projectTitleFont)
-                            .dynamicTypeSize(.large ... .accessibility1)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                    } else {
-                        ProjectSwitcherButton(
-                            workspace: workspace,
-                            project: project,
-                            style: .title
-                        )
-                    }
+                    projectHeading
                     Text(selectedDateTitle)
                         .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))
                         .foregroundStyle(.primary)
@@ -174,17 +162,6 @@ struct PlannerView: View {
                         .accessibilityIdentifier("selected-date")
                 }
                 Spacer()
-                if let workflowEntryTitle {
-                    Button(action: onOpenWorkflow) {
-                        Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
-                            .labelStyle(.iconOnly)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier("workflow-open")
-                    .keyboardShortcut("w", modifiers: [.command, .option])
-                }
                 if model.viewMode != .peopleSchedule {
                     Button(action: onOpenPlanDepth) {
                         Image(systemName: "chart.bar.doc.horizontal")
@@ -205,6 +182,48 @@ struct PlannerView: View {
             }
 
             plannerControls
+        }
+    }
+
+    // Keep the 44pt workflow target inside the title row. Baseline-aligning
+    // a separate glass button with the entire heading pushes the date and list down.
+    @ViewBuilder
+    private var projectHeading: some View {
+        if let workflowEntryTitle {
+            HStack(spacing: 8) {
+                projectTitle
+                Spacer(minLength: 4)
+                Button(action: onOpenWorkflow) {
+                    Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("workflow-open")
+                .keyboardShortcut("w", modifiers: [.command, .option])
+            }
+        } else {
+            projectTitle
+        }
+    }
+
+    @ViewBuilder
+    private var projectTitle: some View {
+        if horizontalSizeClass == .regular {
+            Text(project?.name ?? "Kshift")
+                .font(projectTitleFont)
+                .dynamicTypeSize(.large ... .accessibility1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        } else {
+            ProjectSwitcherButton(
+                workspace: workspace,
+                project: project,
+                style: .title
+            )
         }
     }
 

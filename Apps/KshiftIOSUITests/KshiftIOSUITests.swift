@@ -967,9 +967,12 @@ final class KshiftIOSUITests: XCTestCase {
         let bottomItem = app.descendants(matching: .any)[
             "work-item-github-issue-issue-233"
         ].firstMatch
-        scroll(app, untilHittable: bottomItem)
-        XCTAssertTrue(bottomItem.exists && bottomItem.isHittable, app.debugDescription)
-        bottomItem.tap()
+        // The bottom search bar can cover the center of a partially visible
+        // row while XCTest still considers the accessibility container hittable.
+        let bottomTitle = bottomItem.staticTexts["历史 Work List 数据待对账"].firstMatch
+        scroll(app, untilHittable: bottomTitle)
+        XCTAssertTrue(bottomTitle.exists && bottomTitle.isHittable, app.debugDescription)
+        bottomTitle.tap()
 
         let peek = app.descendants(matching: .any)["work-item-peek"].firstMatch
         XCTAssertTrue(peek.waitForExistence(timeout: 5), app.debugDescription)
@@ -1568,13 +1571,25 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func testExplicitDemoDoesNotOpenLiveAndLauncherHasNoEntry() {
+    func testPlannerDemoWithoutCockpitOptInHasNoEntry() {
         let app = XCUIApplication()
         app.launchEnvironment = launchEnvironment.merging(["KSHIFT_DEMO_MODE": "1"]) { _, new in new }
+        app.launch()
+        XCTAssertTrue(app.buttons["project-switcher"].waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertTrue(element("people-schedule-view", in: app).waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["workflow-open"].exists)
+    }
+
+    func testExplicitDemoDoesNotOpenLiveAndLauncherHasNoEntry() {
+        let app = XCUIApplication()
+        app.launchEnvironment = launchEnvironment.merging([
+            "KSHIFT_DEMO_MODE": "1", "KSHIFT_WORKFLOW_COCKPIT_DEMO": "1",
+        ]) { _, new in new }
         app.launch()
         let entry = app.buttons["workflow-open"]
         XCTAssertTrue(entry.waitForExistence(timeout: 12), app.debugDescription)
         XCTAssertEqual(entry.label, "交付链路样例")
+        assertEntryBesideTitle(entry, in: app)
         entry.tap()
         XCTAssertTrue(element("workflow-rail", in: app).waitForExistence(timeout: 8))
         XCTAssertFalse(app.textFields["workflow-live-id"].exists)
@@ -1594,24 +1609,24 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workflow-open"].exists)
     }
 
+    func testLiveEntryAtAccessibilityTextSize() throws {
+        let (app, _) = try launchLiveWorkflowApp(accessibilityTextSize: true)
+        let entry = app.buttons["workflow-open"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 12), app.debugDescription)
+        assertEntryBesideTitle(entry, in: app)
+        capture(app, "ios-live-entry-xxxl")
+        entry.tap()
+        XCTAssertTrue(app.textFields["workflow-live-id"].waitForExistence(timeout: 8), app.debugDescription)
+        assertNoWrites(app)
+    }
+
     func testReadOnlyWorkflowOverTLS() throws {
-        let environment = ProcessInfo.processInfo.environment
-        guard let json = environment["KSHIFT_IOS_WORKFLOW_FIXTURE"], let ca = environment["KSHIFT_IOS_WORKFLOW_CA"] else {
-            throw XCTSkip("Requires a running PostgreSQL/TLS WorkflowService fixture")
-        }
-        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(json.utf8))
-        let app = XCUIApplication()
-        app.launchEnvironment = launchEnvironment.merging([
-            "KSHIFT_DEMO_MODE": "0", "KSHIFT_ENDPOINT": fixture.endpoint, "KSHIFT_CA_PEM": ca,
-            "KSHIFT_TLS_DOMAIN": "localhost", "KSHIFT_TOKEN": "workflow-owner",
-        ]) { _, new in new }
-        app.launch()
+        let (app, fixture) = try launchLiveWorkflowApp()
         let switcher = app.buttons["project-switcher"]
-        XCTAssertTrue(switcher.waitForExistence(timeout: 20), app.debugDescription)
-        if !switcher.label.contains("GitHub writes") { selectProject(fixture.projectID, in: app) }
         let entry = app.buttons["workflow-open"]
         XCTAssertTrue(entry.waitForExistence(timeout: 12))
         XCTAssertEqual(entry.label, "交付链路")
+        assertEntryBesideTitle(entry, in: app)
         capture(app, "ios-live-entry")
         entry.tap()
         XCTAssertTrue(app.staticTexts["实时工作流 · 只读"].waitForExistence(timeout: 8))
@@ -1663,6 +1678,39 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         XCTAssertFalse(element("workflow-rail", in: app).exists)
         assertNoWrites(app)
         print("PASS switched project rejects the original Workflow ID; no stale snapshot, write path or demo fallback")
+    }
+
+    private func launchLiveWorkflowApp(accessibilityTextSize: Bool = false) throws -> (XCUIApplication, Fixture) {
+        let environment = ProcessInfo.processInfo.environment
+        guard let json = environment["KSHIFT_IOS_WORKFLOW_FIXTURE"], let ca = environment["KSHIFT_IOS_WORKFLOW_CA"] else {
+            throw XCTSkip("Requires a running PostgreSQL/TLS WorkflowService fixture")
+        }
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(json.utf8))
+        let app = XCUIApplication()
+        if accessibilityTextSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        app.launchEnvironment = launchEnvironment.merging([
+            "KSHIFT_DEMO_MODE": "0", "KSHIFT_ENDPOINT": fixture.endpoint, "KSHIFT_CA_PEM": ca,
+            "KSHIFT_TLS_DOMAIN": "localhost", "KSHIFT_TOKEN": "workflow-owner",
+        ]) { _, new in new }
+        app.launch()
+        let switcher = app.buttons["project-switcher"]
+        XCTAssertTrue(switcher.waitForExistence(timeout: 20), app.debugDescription)
+        if !switcher.label.contains("GitHub writes") { selectProject(fixture.projectID, in: app) }
+        return (app, fixture)
+    }
+
+    private func assertEntryBesideTitle(_ entry: XCUIElement, in app: XCUIApplication,
+                                        file: StaticString = #filePath, line: UInt = #line) {
+        let title = app.buttons["project-switcher"]
+        let date = element("selected-date", in: app)
+        XCTAssertTrue(title.exists && date.exists && entry.isHittable, app.debugDescription, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(entry.frame.width, 43.99, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(entry.frame.height, 43.99, file: file, line: line)
+        XCTAssertEqual(title.frame.midY, entry.frame.midY, accuracy: 1, file: file, line: line)
+        XCTAssertLessThanOrEqual(entry.frame.maxY, date.frame.minY + 1, file: file, line: line)
+        XCTAssertLessThanOrEqual(title.frame.maxX, entry.frame.minX + 1, file: file, line: line)
     }
 
     private var launchEnvironment: [String: String] {

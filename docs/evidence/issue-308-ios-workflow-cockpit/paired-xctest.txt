@@ -1,0 +1,69 @@
+iPhone 18 Pro / iOS 27.0 (24A434), Xcode 27.2 (27B52).
+Same dedicated simulator udid E12F13B8-8673-48BF-8D98-CC7524E43A5A; clean app install each pass.
+First assertion only, chronological XCTest order. App address/pid and local absolute paths removed.
+
+=== Baseline 8efb4e9 (baseline.xcresult) ===
+1. testAccessibilityTextSizeKeepsCoreActionsAvailable — FAILED (30.579 seconds).
+   KshiftIOSUITests.swift:713: XCTAssertNotNil failed
+2. testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch — FAILED (17.279 seconds).
+   KshiftIOSUITests.swift:317: XCTAssertLessThan failed: ("118.0") is not less than ("100.0")
+3. testCompactProjectAuditShowsEmptyStateForOtherProject — FAILED (14.767 seconds).
+   KshiftIOSUITests.swift:1291: XCTAssertTrue failed
+4. testCompactProjectAuditTwoTapAccessAndSnapshotContents — FAILED (9.754 seconds).
+   KshiftIOSUITests.swift:1233: XCTAssertGreaterThanOrEqual failed: ("43.99999999999997") is less than ("44.0")
+5. testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize — FAILED (19.703 seconds).
+   KshiftIOSUITests.swift:417: XCTAssertNotNil failed
+6. testWorkListRestorationAcrossTabsAndRelaunch — PASSED (40.395 seconds).
+
+=== Reviewed head aa7056a (reviewed-head.xcresult) ===
+1. testAccessibilityTextSizeKeepsCoreActionsAvailable — FAILED (33.816 seconds).
+   KshiftIOSUITests.swift:696: XCTAssertTrue failed
+2. testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch — FAILED (10.035 seconds).
+   KshiftIOSUITests.swift:317: XCTAssertLessThan failed: ("125.0") is not less than ("100.0")
+3. testCompactProjectAuditShowsEmptyStateForOtherProject — FAILED (29.675 seconds).
+   KshiftIOSUITests.swift:1291: XCTAssertTrue failed
+4. testCompactProjectAuditTwoTapAccessAndSnapshotContents — FAILED (16.200 seconds).
+   KshiftIOSUITests.swift:1233: XCTAssertGreaterThanOrEqual failed: ("43.99999999999997") is less than ("44.0")
+5. testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize — FAILED (12.891 seconds).
+   KshiftIOSUITests.swift:417: XCTAssertNotNil failed
+6. testWorkListRestorationAcrossTabsAndRelaunch — PASSED (43.083 seconds).
+
+=== Layout fix; original tap (fixed-head.xcresult) ===
+1. testAccessibilityTextSizeKeepsCoreActionsAvailable — FAILED (31.919 seconds).
+   KshiftIOSUITests.swift:713: XCTAssertNotNil failed
+2. testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch — FAILED (10.350 seconds).
+   KshiftIOSUITests.swift:317: XCTAssertLessThan failed: ("118.0") is not less than ("100.0")
+3. testCompactProjectAuditShowsEmptyStateForOtherProject — FAILED (14.800 seconds).
+   KshiftIOSUITests.swift:1291: XCTAssertTrue failed
+4. testCompactProjectAuditTwoTapAccessAndSnapshotContents — FAILED (10.275 seconds).
+   KshiftIOSUITests.swift:1233: XCTAssertGreaterThanOrEqual failed: ("43.99999999999997") is less than ("44.0")
+5. testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize — FAILED (20.549 seconds).
+   KshiftIOSUITests.swift:417: XCTAssertNotNil failed
+6. testWorkListRestorationAcrossTabsAndRelaunch — FAILED (23.153 seconds).
+   KshiftIOSUITests.swift:975: XCTAssertTrue failed
+
+=== Baseline; title tap (baseline-title-tap.xcresult) ===
+1. testAccessibilityTextSizeKeepsCoreActionsAvailable — FAILED (29.846 seconds).
+   KshiftIOSUITests.swift:713: XCTAssertNotNil failed
+2. testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch — FAILED (10.233 seconds).
+   KshiftIOSUITests.swift:317: XCTAssertLessThan failed: ("118.0") is not less than ("100.0")
+3. testCompactProjectAuditShowsEmptyStateForOtherProject — FAILED (15.710 seconds).
+   KshiftIOSUITests.swift:1294: XCTAssertTrue failed
+4. testCompactProjectAuditTwoTapAccessAndSnapshotContents — FAILED (9.562 seconds).
+   KshiftIOSUITests.swift:1236: XCTAssertGreaterThanOrEqual failed: ("43.99999999999997") is less than ("44.0")
+5. testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize — FAILED (19.705 seconds).
+   KshiftIOSUITests.swift:417: XCTAssertNotNil failed
+6. testWorkListRestorationAcrossTabsAndRelaunch — PASSED (40.905 seconds).
+
+=== Final head; title tap (final-head.xcresult) ===
+1. testAccessibilityTextSizeKeepsCoreActionsAvailable — FAILED (30.201 seconds).
+   KshiftIOSUITests.swift:713: XCTAssertNotNil failed
+2. testCompactLayoutHidesEmptyNavigationBarAndKeepsSearch — FAILED (10.006 seconds).
+   KshiftIOSUITests.swift:317: XCTAssertLessThan failed: ("118.0") is not less than ("100.0")
+3. testCompactProjectAuditShowsEmptyStateForOtherProject — FAILED (14.699 seconds).
+   KshiftIOSUITests.swift:1294: XCTAssertTrue failed
+4. testCompactProjectAuditTwoTapAccessAndSnapshotContents — FAILED (9.667 seconds).
+   KshiftIOSUITests.swift:1236: XCTAssertGreaterThanOrEqual failed: ("43.99999999999997") is less than ("44.0")
+5. testCompactScheduleLastCardClearsFloatingAddButtonAtAccessibilitySize — FAILED (20.024 seconds).
+   KshiftIOSUITests.swift:417: XCTAssertNotNil failed
+6. testWorkListRestorationAcrossTabsAndRelaunch — PASSED (40.932 seconds).

@@ -15,12 +15,14 @@ final class KshiftIOSTests: XCTestCase {
         let demoEnvironment = ["KSHIFT_DEMO_MODE": "1"]
         let demo = KshiftClientFactory.makeDefault(environment: demoEnvironment)
         XCTAssertNil(KshiftRuntimeEnvironment.makeReadOnlyWorkflowProvider(client: demo))
-        XCTAssertFalse(KshiftRuntimeEnvironment.isWorkflowCockpitDemo(client: demo, environment: [:]))
+        XCTAssertFalse(KshiftRuntimeEnvironment.isWorkflowCockpitDemo(client: demo, environment: demoEnvironment))
         #if DEBUG
-        XCTAssertTrue(KshiftRuntimeEnvironment.isWorkflowCockpitDemo(client: demo, environment: demoEnvironment))
+        XCTAssertTrue(KshiftRuntimeEnvironment.isWorkflowCockpitDemo(
+            client: demo, environment: ["KSHIFT_WORKFLOW_COCKPIT_DEMO": "1"]
+        ))
         #endif
 
-        let liveEnvironment = ["KSHIFT_DEMO_MODE": "1", "KSHIFT_USE_FFI": "1"]
+        let liveEnvironment = ["KSHIFT_DEMO_MODE": "1", "KSHIFT_USE_FFI": "1", "KSHIFT_WORKFLOW_COCKPIT_DEMO": "1"]
         let live = KshiftClientFactory.makeDefault(environment: liveEnvironment)
         XCTAssertFalse(KshiftRuntimeEnvironment.isWorkflowCockpitDemo(client: live, environment: liveEnvironment))
         let provider = try XCTUnwrap(KshiftRuntimeEnvironment.makeReadOnlyWorkflowProvider(client: live))
