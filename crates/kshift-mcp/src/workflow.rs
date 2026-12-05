@@ -214,3 +214,98 @@ pub(crate) async fn preview_transition(
         }
     }))
 }
+
+// Keep draft JSON's integers exact even when consumed by a JS runner.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DraftInput {
+    schema_version: u8,
+    selector: Selector,
+    transition: DraftTransition,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DraftTransition {
+    client_id: Uuid,
+    command_id: Uuid,
+    expected_revision: String,
+    source: DraftAttempt,
+    action: i32,
+    rollback_target: Option<i32>,
+    reason: Option<String>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DraftAttempt {
+    stage: i32,
+    attempt: String,
+}
+
+fn decimal(value: &str) -> Option<u64> {
+    value.parse::<u64>().ok().filter(|v| v.to_string() == value)
+}
+
+pub(crate) async fn draft_transition(
+    backend: &impl McpBackend,
+    input: Value,
+) -> Result<Value, McpError> {
+    let draft: DraftInput = decode(input)?;
+    let t = draft.transition;
+    let invalid = || McpError::InvalidArgument("invalid S3 draft".into());
+    if draft.schema_version != 1
+        || ![1, 2, 3, 4, 5, 7, 8, 9, 10].contains(&t.source.stage)
+        || !(1..=7).contains(&t.action)
+        || t.rollback_target.is_some() != (t.action == 7)
+        || t.rollback_target
+            .is_some_and(|t| ![1, 2, 3, 4, 5, 7, 8, 9, 10].contains(&t))
+        || [
+            draft.selector.project_id,
+            draft.selector.workflow_id,
+            t.client_id,
+            t.command_id,
+        ]
+        .iter()
+        .any(Uuid::is_nil)
+        || t.reason
+            .as_ref()
+            .is_some_and(|r| r.trim().is_empty() || r.len() > 2048 || r.contains('\0'))
+    {
+        return Err(invalid());
+    }
+    let selector: v1::WorkflowSelector = draft.selector.into();
+    let transition = v1::WorkflowTransitionRequest {
+        client_id: t.client_id.to_string(),
+        command_id: t.command_id.to_string(),
+        expected_revision: decimal(&t.expected_revision).ok_or_else(invalid)?,
+        source: Some(v1::WorkflowAttemptRef {
+            stage: t.source.stage,
+            attempt: decimal(&t.source.attempt)
+                .filter(|v| *v > 0)
+                .ok_or_else(invalid)?,
+        }),
+        action: t.action,
+        rollback_target: t.rollback_target,
+        reason: t.reason,
+    };
+    let reply = backend
+        .draft_workflow_transition(v1::DraftWorkflowTransitionRequest {
+            selector: Some(selector.clone()),
+            transition: Some(transition.clone()),
+        })
+        .await?;
+    let decision = reply.decision.ok_or(McpError::Internal)?;
+    let draft = if decision.allowed {
+        let mut value = json!({"client_id":transition.client_id,"command_id":transition.command_id,
+            "expected_revision":t.expected_revision,"source":{"stage":t.source.stage,"attempt":t.source.attempt},"action":t.action});
+        if let Some(reason) = transition.reason {
+            value["reason"] = json!(reason);
+        }
+        if let Some(rollback) = transition.rollback_target {
+            value["rollback_target"] = json!(rollback);
+        }
+        json!({"schema_version":1,"selector":selector,"transition":value})
+    } else {
+        Value::Null
+    };
+    Ok(json!({"decision":decision,"draft":draft}))
+}

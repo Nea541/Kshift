@@ -20,6 +20,7 @@ use crate::{
 
 mod evidence;
 mod repo_binding;
+mod s3;
 
 pub mod writeback;
 
@@ -29,6 +30,7 @@ pub struct WorkflowApi {
     auth: TokenAuthenticator,
     provider_freshness_seconds: i64,
     github: Option<crate::github::GitHubApi>,
+    s3_tls: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -77,6 +79,7 @@ impl WorkflowApi {
             pool,
             auth,
             github: None,
+            s3_tls: false,
             provider_freshness_seconds: i64::try_from(provider_freshness.as_secs())
                 .unwrap_or(i64::MAX),
         }
@@ -85,6 +88,12 @@ impl WorkflowApi {
     /// Enable imported repository binding with the existing GitHub authority.
     pub fn with_github(mut self, github: crate::github::GitHubApi) -> Self {
         self.github = Some(github);
+        self
+    }
+
+    /// Enable the S3 channel only when serving behind the TLS listener.
+    pub fn with_s3_tls(mut self) -> Self {
+        self.s3_tls = true;
         self
     }
 
@@ -353,6 +362,7 @@ impl WorkflowApi {
         selector: Option<WorkflowSelector>,
         transition: Option<WorkflowTransitionRequest>,
         execute: bool,
+        proof: Option<s3::CommitProof>,
     ) -> Result<ExecuteWorkflowTransitionResponse> {
         let key = key(selector)?;
         let request = transition.ok_or_else(|| bad("transition is required"))?;
@@ -365,10 +375,20 @@ impl WorkflowApi {
         {
             return Err(bad("invalid transition reason"));
         }
-        let (mut tx, _) = self.begin(key, actor, execute).await?;
+        let (mut tx, project_role) = self.begin(key, actor, execute).await?;
+        let policy = if execute {
+            s3::policy(&mut tx, key.project).await?
+        } else {
+            None
+        };
         let (state, previous_intake) = state(&mut tx, key, execute).await?;
         let roster = roster(&mut tx, key.project).await?;
         let encoded = request.encode_to_vec();
+        let verified = if let Some(proof) = proof {
+            Some(s3::verify(&mut tx, key, actor, &encoded, proof).await?)
+        } else {
+            None
+        };
         if execute {
             let replay: Option<(Uuid, Vec<u8>, Vec<u8>)> = sqlx::query_as("SELECT actor_id, request, response FROM kshift.workflow_event WHERE workflow_id=$1 AND client_id=$2 AND command_id=$3")
                 .bind(key.workflow).bind(client_id).bind(command_id).fetch_optional(&mut *tx).await.map_err(db)?;
@@ -382,6 +402,21 @@ impl WorkflowApi {
                     ));
                 }
                 let response: ExecuteWorkflowTransitionResponse = decode(response)?;
+                let event = id(&response.record.as_ref().ok_or(ApiError::Internal)?.event_id)?;
+                if let Some(verified) = &verified {
+                    if verified.event_id != Some(event) {
+                        return Err(ApiError::PermissionDenied);
+                    }
+                    let role = response
+                        .record
+                        .as_ref()
+                        .and_then(|r| r.actor.as_ref())
+                        .ok_or(ApiError::Internal)?
+                        .role;
+                    s3::require_human(&mut tx, key, actor, role).await?;
+                } else if s3::has_receipt(&mut tx, event).await? {
+                    return Err(ApiError::PermissionDenied);
+                }
                 if !response
                     .record
                     .as_ref()
@@ -395,6 +430,9 @@ impl WorkflowApi {
                 return Ok(response);
             }
         }
+        if let Some(verified) = &verified {
+            verified.require_fresh(policy.as_ref())?;
+        }
         let attestations = if request.action() == WorkflowAction::Complete
             && state.revision == request.expected_revision
         {
@@ -402,7 +440,7 @@ impl WorkflowApi {
         } else {
             Vec::new()
         };
-        let evaluated = core::evaluate(
+        let mut evaluated = core::evaluate(
             &state,
             &request,
             previous_intake.as_ref(),
@@ -410,6 +448,31 @@ impl WorkflowApi {
             actor,
             &attestations,
         );
+        let protected = s3::protected_edge(&state, &request, &evaluated.decision);
+        if let Some(verified) = &verified {
+            if !protected || !evaluated.decision.allowed {
+                if evaluated.decision.allowed {
+                    return Err(precondition("s3_action_excluded"));
+                }
+                return Ok(ExecuteWorkflowTransitionResponse {
+                    decision: Some(evaluated.decision),
+                    ..Default::default()
+                });
+            }
+            let impact = self
+                .s3_impact(&mut tx, key, actor, &project_role, &state, &evaluated)
+                .await?;
+            if verified.impact_sha256 != s3::impact_digest(&impact, &encoded) {
+                return Err(precondition("s3_impact_changed"));
+            }
+        } else if execute && policy.is_some() && protected && evaluated.decision.allowed {
+            evaluated.decision.allowed = false;
+            evaluated
+                .decision
+                .reasons
+                .push("s3_confirmation_required".into());
+            evaluated.next = None;
+        }
         let mut response = ExecuteWorkflowTransitionResponse {
             decision: Some(evaluated.decision),
             ..Default::default()
@@ -474,6 +537,9 @@ impl WorkflowApi {
                 .bind(key.workflow).bind(bigint(writeback.revision)?).bind(event_id).bind(client_id).bind(command_id).bind(actor).bind(encoded).bind(response.encode_to_vec()).execute(&mut *tx).await.map_err(db)?;
             sqlx::query("INSERT INTO kshift.workflow_writeback (event_id,idempotency_key,body) VALUES ($1,$2,$3)")
                 .bind(event_id).bind(&writeback.idempotency_key).bind(body).execute(&mut *tx).await.map_err(db)?;
+            if let Some(verified) = verified {
+                verified.consume(&mut tx, event_id).await?;
+            }
         }
         tx.commit().await.map_err(db)?;
         Ok(response)
@@ -788,12 +854,67 @@ impl WorkflowService for WorkflowApi {
         let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
         let input = request.into_inner();
         let result = self
-            .transition(actor, input.selector, input.transition, false)
+            .transition(actor, input.selector, input.transition, false, None)
             .await
             .map_err(|e| e.to_status())?;
         Ok(Response::new(PreviewWorkflowTransitionResponse {
             decision: result.decision,
         }))
+    }
+    async fn draft_workflow_transition(
+        &self,
+        request: Request<DraftWorkflowTransitionRequest>,
+    ) -> std::result::Result<Response<DraftWorkflowTransitionResponse>, Status> {
+        let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
+        self.s3_draft(actor, request.into_inner())
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
+    async fn preview_s3_workflow_transition(
+        &self,
+        request: Request<PreviewS3WorkflowTransitionRequest>,
+    ) -> std::result::Result<Response<PreviewS3WorkflowTransitionResponse>, Status> {
+        let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
+        self.s3_preview(actor, request.into_inner(), None)
+            .await
+            .map(|(preview, _)| Response::new(preview))
+            .map_err(|e| e.to_status())
+    }
+    async fn issue_workflow_transition_challenge(
+        &self,
+        request: Request<IssueWorkflowTransitionChallengeRequest>,
+    ) -> std::result::Result<Response<IssueWorkflowTransitionChallengeResponse>, Status> {
+        let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
+        let input = request.into_inner();
+        self.s3_preview(
+            actor,
+            input
+                .preview
+                .ok_or_else(|| bad("preview required").to_status())?,
+            Some(input.impact_sha256),
+        )
+        .await
+        .and_then(|(_, challenge)| challenge.ok_or(ApiError::Internal))
+        .map(Response::new)
+        .map_err(|e| e.to_status())
+    }
+    async fn commit_s3_workflow_transition(
+        &self,
+        request: Request<CommitS3WorkflowTransitionRequest>,
+    ) -> std::result::Result<Response<CommitS3WorkflowTransitionResponse>, Status> {
+        let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
+        self.s3_commit(actor, request.into_inner())
+            .await
+            .map(|r| {
+                Response::new(CommitS3WorkflowTransitionResponse {
+                    decision: r.decision,
+                    state: r.state,
+                    record: r.record,
+                    writeback: r.writeback,
+                })
+            })
+            .map_err(|e| e.to_status())
     }
     async fn execute_workflow_transition(
         &self,
@@ -801,7 +922,7 @@ impl WorkflowService for WorkflowApi {
     ) -> std::result::Result<Response<ExecuteWorkflowTransitionResponse>, Status> {
         let actor = self.actor(&request).await.map_err(|e| e.to_status())?;
         let input = request.into_inner();
-        self.transition(actor, input.selector, input.transition, true)
+        self.transition(actor, input.selector, input.transition, true, None)
             .await
             .map(Response::new)
             .map_err(|e| e.to_status())

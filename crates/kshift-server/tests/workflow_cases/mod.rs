@@ -1,3 +1,4 @@
+mod s3;
 use std::time::Duration;
 
 use contract::v1::{workflow_service_server::WorkflowService, *};

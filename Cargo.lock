@@ -1196,6 +1196,7 @@ dependencies = [
  "prost-types",
  "rand",
  "reqwest",
+ "ring",
  "rsa",
  "rustix",
  "rustls",

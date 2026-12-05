@@ -377,6 +377,10 @@ def validate_write_adapter_sources(
             required_sources = (required_sources - {"Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift"}) | {
                 "Sources/KshiftCore/Workflow/RustWorkflowRepositoryBinding.swift"
             }
+        if capability_id.startswith("workflow.transition.s3."):
+            required_sources = (required_sources - {"Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift"}) | {
+                "Sources/KshiftCore/Workflow/RustWorkflowS3Handoff.swift"
+            }
         _require((capability.get("confirmation") or {}).get("ui") == "required",
                  f"{capability_id}: workflow write UI requires explicit confirmation")
         symbol = ((capability.get("bindings") or {}).get("ffi_symbol") or {}).get("symbol")

@@ -9181,6 +9181,611 @@
       }
     },
     {
+      "id": "workflow.transition.draft",
+      "since": 1,
+      "summary": "Validate and project a non-authorizing S3 command draft in an opted-in project",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "transition"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "transition": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 11
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "rollback_target": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "object",
+            "required": [
+              "current_revision",
+              "allowed",
+              "reasons"
+            ],
+            "properties": {
+              "current_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "edge": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "destination": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "unlock_successor": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "rollback": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "gates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "active",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "DraftWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "s3_draft"
+        },
+        "client": {
+          "method": "draft_workflow_transition"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": "draft_workflow_transition",
+        "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "input_schema": {
+            "title": "Kshift S3 untrusted Workflow Transition draft v1",
+            "description": "Handoff shape only; not a registered MCP tool, RPC, allowlist or authorization grant.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema_version",
+              "selector",
+              "transition"
+            ],
+            "properties": {
+              "schema_version": {
+                "const": 1
+              },
+              "selector": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "project_id",
+                  "workflow_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "not": {
+                      "const": "00000000-0000-0000-0000-000000000000"
+                    }
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "not": {
+                      "const": "00000000-0000-0000-0000-000000000000"
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "client_id",
+                  "command_id",
+                  "expected_revision",
+                  "source",
+                  "action"
+                ],
+                "properties": {
+                  "client_id": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "not": {
+                      "const": "00000000-0000-0000-0000-000000000000"
+                    }
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                    "not": {
+                      "const": "00000000-0000-0000-0000-000000000000"
+                    }
+                  },
+                  "expected_revision": {
+                    "description": "Lexical uint64 form; receiver additionally enforces numeric range.",
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  "source": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "stage",
+                      "attempt"
+                    ],
+                    "properties": {
+                      "stage": {
+                        "description": "Known WorkflowStage numbers, excluding unspecified, Merge and Archive. Core decides edge and effect eligibility.",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          7,
+                          8,
+                          9,
+                          10
+                        ]
+                      },
+                      "attempt": {
+                        "description": "Lexical uint64 form; receiver additionally enforces numeric range.",
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$",
+                        "not": {
+                          "const": "0"
+                        }
+                      }
+                    }
+                  },
+                  "action": {
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7
+                    ]
+                  },
+                  "rollback_target": {
+                    "description": "Known WorkflowStage numbers, excluding unspecified, Merge and Archive. Core decides edge and effect eligibility.",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      7,
+                      8,
+                      9,
+                      10
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "pattern": "^[^\\u0000]*$"
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": 7
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "rollback_target"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "rollback_target"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "decision",
+              "draft"
+            ],
+            "properties": {
+              "decision": {
+                "type": "object",
+                "required": [
+                  "current_revision",
+                  "allowed",
+                  "reasons"
+                ],
+                "properties": {
+                  "current_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "edge": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "destination": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "unlock_successor": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "rollback": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "gates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "draft": {
+                "anyOf": [
+                  {
+                    "title": "Kshift S3 untrusted Workflow Transition draft v1",
+                    "description": "Handoff shape only; not a registered MCP tool, RPC, allowlist or authorization grant.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "schema_version",
+                      "selector",
+                      "transition"
+                    ],
+                    "properties": {
+                      "schema_version": {
+                        "const": 1
+                      },
+                      "selector": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "project_id",
+                          "workflow_id"
+                        ],
+                        "properties": {
+                          "project_id": {
+                            "type": "string",
+                            "minLength": 36,
+                            "maxLength": 36,
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "not": {
+                              "const": "00000000-0000-0000-0000-000000000000"
+                            }
+                          },
+                          "workflow_id": {
+                            "type": "string",
+                            "minLength": 36,
+                            "maxLength": 36,
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "not": {
+                              "const": "00000000-0000-0000-0000-000000000000"
+                            }
+                          }
+                        }
+                      },
+                      "transition": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "client_id",
+                          "command_id",
+                          "expected_revision",
+                          "source",
+                          "action"
+                        ],
+                        "properties": {
+                          "client_id": {
+                            "type": "string",
+                            "minLength": 36,
+                            "maxLength": 36,
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "not": {
+                              "const": "00000000-0000-0000-0000-000000000000"
+                            }
+                          },
+                          "command_id": {
+                            "type": "string",
+                            "minLength": 36,
+                            "maxLength": 36,
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "not": {
+                              "const": "00000000-0000-0000-0000-000000000000"
+                            }
+                          },
+                          "expected_revision": {
+                            "description": "Lexical uint64 form; receiver additionally enforces numeric range.",
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "source": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "stage",
+                              "attempt"
+                            ],
+                            "properties": {
+                              "stage": {
+                                "description": "Known WorkflowStage numbers, excluding unspecified, Merge and Archive. Core decides edge and effect eligibility.",
+                                "enum": [
+                                  1,
+                                  2,
+                                  3,
+                                  4,
+                                  5,
+                                  7,
+                                  8,
+                                  9,
+                                  10
+                                ]
+                              },
+                              "attempt": {
+                                "description": "Lexical uint64 form; receiver additionally enforces numeric range.",
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                                "not": {
+                                  "const": "0"
+                                }
+                              }
+                            }
+                          },
+                          "action": {
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5,
+                              6,
+                              7
+                            ]
+                          },
+                          "rollback_target": {
+                            "description": "Known WorkflowStage numbers, excluding unspecified, Merge and Archive. Core decides edge and effect eligibility.",
+                            "enum": [
+                              1,
+                              2,
+                              3,
+                              4,
+                              5,
+                              7,
+                              8,
+                              9,
+                              10
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048,
+                            "pattern": "^[^\\u0000]*$"
+                          }
+                        },
+                        "if": {
+                          "properties": {
+                            "action": {
+                              "const": 7
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "rollback_target"
+                          ]
+                        },
+                        "else": {
+                          "not": {
+                            "required": [
+                              "rollback_target"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
       "id": "workflow.transition.execute",
       "since": 1,
       "summary": "Recheck and commit a workflow transition, audit receipt and Discussion intent",
@@ -9715,6 +10320,786 @@
             "additionalProperties": false
           }
         }
+      }
+    },
+    {
+      "id": "workflow.transition.s3.challenge",
+      "since": 1,
+      "summary": "Issue a short-lived confirmation challenge for the reviewed impact, without a workflow write",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "preview",
+          "impact_sha256"
+        ],
+        "properties": {
+          "preview": {
+            "type": "object",
+            "required": [
+              "selector",
+              "transition",
+              "session"
+            ],
+            "properties": {
+              "selector": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "workflow_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "transition": {
+                "type": "object",
+                "required": [
+                  "client_id",
+                  "command_id",
+                  "expected_revision",
+                  "source",
+                  "action"
+                ],
+                "properties": {
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source": {
+                    "type": "object",
+                    "required": [
+                      "stage",
+                      "attempt"
+                    ],
+                    "properties": {
+                      "stage": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 11
+                      },
+                      "attempt": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "action": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "rollback_target": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "session": {
+                "type": "object",
+                "required": [
+                  "credential_id",
+                  "session_id"
+                ],
+                "properties": {
+                  "credential_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "impact_sha256": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 32,
+            "maxItems": 32
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "signing_message",
+          "expires_at_unix_seconds"
+        ],
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signing_message": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 32,
+            "maxItems": 32
+          },
+          "expires_at_unix_seconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "review_again"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "IssueWorkflowTransitionChallenge"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "s3_preview"
+        },
+        "client": {
+          "method": "issue_workflow_transition_challenge"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_issue_workflow_transition_challenge"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      },
+      "idempotency": {
+        "key": "workflow_session_command_impact",
+        "replay_guard": "same_still_authorized_gui_session_and_exact_command"
+      }
+    },
+    {
+      "id": "workflow.transition.s3.commit",
+      "since": 1,
+      "summary": "Verify and consume S3 confirmation transactionally or recover the exact receipt without writing",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "preview",
+          "challenge_id",
+          "signature_der"
+        ],
+        "properties": {
+          "preview": {
+            "type": "object",
+            "required": [
+              "selector",
+              "transition",
+              "session"
+            ],
+            "properties": {
+              "selector": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "workflow_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "transition": {
+                "type": "object",
+                "required": [
+                  "client_id",
+                  "command_id",
+                  "expected_revision",
+                  "source",
+                  "action"
+                ],
+                "properties": {
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source": {
+                    "type": "object",
+                    "required": [
+                      "stage",
+                      "attempt"
+                    ],
+                    "properties": {
+                      "stage": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 11
+                      },
+                      "attempt": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "action": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "rollback_target": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "session": {
+                "type": "object",
+                "required": [
+                  "credential_id",
+                  "session_id"
+                ],
+                "properties": {
+                  "credential_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signature_der": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "recover_only": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "object",
+            "required": [
+              "current_revision",
+              "allowed",
+              "reasons"
+            ],
+            "properties": {
+              "current_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "edge": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "destination": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "unlock_successor": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "rollback": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "gates": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "state": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "record": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "writeback": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "recover_exact_receipt_only"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "CommitS3WorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "s3_commit"
+        },
+        "client": {
+          "method": "commit_s3_workflow_transition"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_commit_s3_workflow_transition"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      },
+      "idempotency": {
+        "key": "workflow_client_command_id",
+        "replay_guard": "same_still_authorized_gui_session_and_exact_command"
+      }
+    },
+    {
+      "id": "workflow.transition.s3.preview",
+      "since": 1,
+      "summary": "Read a Core recomputed S3 impact bound to the exact typed command",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_editor",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "selector",
+          "transition",
+          "session"
+        ],
+        "properties": {
+          "selector": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "workflow_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "transition": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 11
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "action": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "rollback_target": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "session": {
+            "type": "object",
+            "required": [
+              "credential_id",
+              "session_id"
+            ],
+            "properties": {
+              "credential_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "session_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "impact",
+          "impact_sha256"
+        ],
+        "properties": {
+          "impact": {
+            "type": "object",
+            "required": [
+              "decision",
+              "actor_id",
+              "role",
+              "project_role",
+              "discussion",
+              "discussion_source_version",
+              "binding_version",
+              "baseline_version",
+              "baseline_status"
+            ],
+            "properties": {
+              "decision": {
+                "type": "object",
+                "required": [
+                  "current_revision",
+                  "allowed",
+                  "reasons"
+                ],
+                "properties": {
+                  "current_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "edge": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "destination": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "unlock_successor": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "rollback": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "gates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "actor_id": {
+                "type": "string"
+              },
+              "role": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "project_role": {
+                "type": "string"
+              },
+              "discussion": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "discussion_source_version": {
+                "type": "string"
+              },
+              "binding_version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "baseline_version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "baseline_status": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "impact_sha256": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_workflow_access",
+        "revision_conflict": "refresh_workflow",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "PreviewS3WorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "s3_preview"
+        },
+        "client": {
+          "method": "preview_s3_workflow_transition"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_preview_s3_workflow_transition"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
       }
     }
   ]

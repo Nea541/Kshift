@@ -335,3 +335,84 @@ pub unsafe extern "C" fn kshift_client_commit_workflow_binding(
         )
     }
 }
+
+/// S3 workflow PreviewS3WorkflowTransition. Uses bounded UTF-8 JSON.
+///
+/// # Safety
+/// Input/output pointers must be valid for the duration of this call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_preview_s3_workflow_transition(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::PreviewS3WorkflowTransitionRequest, timeout| async move {
+                core.preview_s3_workflow_transition(request, Some(timeout))
+                    .await
+            },
+        )
+    }
+}
+
+/// S3 workflow IssueWorkflowTransitionChallenge. Uses bounded UTF-8 JSON.
+///
+/// # Safety
+/// Input/output pointers must be valid for the duration of this call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_issue_workflow_transition_challenge(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::IssueWorkflowTransitionChallengeRequest, timeout| async move {
+                core.issue_workflow_transition_challenge(request, Some(timeout))
+                    .await
+            },
+        )
+    }
+}
+
+/// S3 workflow CommitS3WorkflowTransition. Uses bounded UTF-8 JSON.
+///
+/// # Safety
+/// Input/output pointers must be valid for the duration of this call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_commit_s3_workflow_transition(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::CommitS3WorkflowTransitionRequest, timeout| async move {
+                core.commit_s3_workflow_transition(request, Some(timeout))
+                    .await
+            },
+        )
+    }
+}

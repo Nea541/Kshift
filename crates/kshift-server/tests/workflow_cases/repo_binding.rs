@@ -21,6 +21,34 @@ struct LostAck {
 
 #[tonic::async_trait]
 impl WorkflowService for LostAck {
+    async fn draft_workflow_transition(
+        &self,
+        _: Request<DraftWorkflowTransitionRequest>,
+    ) -> Result<Response<DraftWorkflowTransitionResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn preview_s3_workflow_transition(
+        &self,
+        _: Request<PreviewS3WorkflowTransitionRequest>,
+    ) -> Result<Response<PreviewS3WorkflowTransitionResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn issue_workflow_transition_challenge(
+        &self,
+        _: Request<IssueWorkflowTransitionChallengeRequest>,
+    ) -> Result<Response<IssueWorkflowTransitionChallengeResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
+    async fn commit_s3_workflow_transition(
+        &self,
+        _: Request<CommitS3WorkflowTransitionRequest>,
+    ) -> Result<Response<CommitS3WorkflowTransitionResponse>, Status> {
+        Err(Status::unimplemented("not exercised by this fixture"))
+    }
+
     async fn commit_workflow_binding(
         &self,
         request: Request<CommitWorkflowBindingRequest>,

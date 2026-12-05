@@ -199,6 +199,7 @@ enum WorkflowLiveProjection {
     }
     private static func reason(_ code: String) -> String {
         switch code {
+        case "s3_confirmation_required": "此转换须在 macOS 的「工作流命令确认」窗口查看影响并验证身份。"
         case "role_denied": "当前角色未获准执行此动作"
         case "human_approval_required": "需要获授权的人类负责人确认"
         case "illegal_transition", "rollback_target_invalid": "当前状态不允许此迁移"
@@ -223,10 +224,10 @@ enum WorkflowLiveProjection {
         guard let timestamp else { return "时间未知" }
         return Date(timeIntervalSince1970: Double(timestamp.seconds) + Double(timestamp.nanos) / 1_000_000_000).formatted(date: .abbreviated, time: .standard)
     }
-    private static func deliveryTitle(_ value: Int) -> String {
+    static func deliveryTitle(_ value: Int) -> String {
         switch value { case 1: "等待交付"; case 2: "已确认"; case 3: "交付失败"; case 4: "交付结果未知"; default: "尚无交付回执" }
     }
-    private static func deliveryDetail(_ delivery: Wire.Delivery) -> String {
+    static func deliveryDetail(_ delivery: Wire.Delivery) -> String {
         ([delivery.operation_id.map { "操作 ID：\($0)" }, delivery.handoff_error.map { "交接错误：\($0)" }].compactMap { $0 } + [
             delivery.operation_state == 4 ? "请让授权操作人员用该操作 ID 核对状态，不要重发。" : "刷新可读取最新交付状态，不会重发写回。",
         ]).joined(separator: " · ")

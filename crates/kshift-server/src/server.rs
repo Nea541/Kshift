@@ -109,7 +109,7 @@ pub async fn serve(
         crate::workflow::WorkflowApi::new(pool.clone(), auth, config.github.freshness_budget);
     // Never accept the separate binding credential over a plaintext listener.
     let workflow_api = if config.tls.is_some() {
-        workflow_api.with_github(github_api.clone())
+        workflow_api.with_github(github_api.clone()).with_s3_tls()
     } else {
         workflow_api
     };

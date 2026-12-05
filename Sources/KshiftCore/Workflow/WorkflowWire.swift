@@ -7,8 +7,8 @@ enum WorkflowWire {
     struct Selector: Codable, Sendable { let project_id: String; let workflow_id: String }
     struct Read: Encodable { let selector: Selector; let include_recent_history = true }
     struct Explain: Encodable { let selector: Selector }
-    struct Command: Encodable, Sendable {
-        struct Transition: Encodable, Sendable {
+    struct Command: Codable, Sendable {
+        struct Transition: Codable, Sendable {
             let client_id: String
             let command_id: String
             let expected_revision: Int
@@ -31,7 +31,7 @@ enum WorkflowWire {
     }
     struct Stage: Decodable { let stage: Int; let gates: [GateDefinition]; let transitions: [Edge] }
     struct GateDefinition: Decodable { let key: String; let dri_role: Int; let all_target_platforms: Bool }
-    struct Edge: Decodable { let from: Int; let action: Int; let to: Int; let guards: [Int]; let side_effects: [Int] }
+    struct Edge: Decodable, Sendable { let from: Int; let action: Int; let to: Int; let guards: [Int]; let side_effects: [Int] }
     struct Instance: Decodable {
         let state: State
         let locked_stages: [Int]
@@ -49,7 +49,7 @@ enum WorkflowWire {
         let active_attempts: [Node]
         let baseline: Baseline?
     }
-    struct Discussion: Decodable { let binding_id: String; let external_object_id: String }
+    struct Discussion: Decodable, Sendable { let binding_id: String; let external_object_id: String }
     struct Platforms: Decodable { let intake_revision: UInt64; let platform_keys: [String] }
     struct Node: Decodable {
         let attempt: Attempt; let status: Int; let intake_revision: UInt64?; let baseline_version: UInt32?
@@ -60,28 +60,28 @@ enum WorkflowWire {
         let conclusion: String?; let evidence: [Evidence]
     }
     struct DRI: Decodable { let actor_id: String; let role: Int }
-    struct Evidence: Decodable { let evidence_id: String; let source_version: String? }
+    struct Evidence: Decodable, Sendable { let evidence_id: String; let source_version: String? }
     struct Baseline: Decodable {
         let status: Int; let locked_versions: [Version]; let draft_content: Content?
     }
     struct Version: Decodable { let version: UInt32; let content: Content? }
     struct Content: Decodable { let target_metrics: String; let experience_boundaries: String; let acceptance_criteria: String }
     struct Gates: Decodable { let revision: Int; let gates: [Gate]; let requirements: [EffectiveGate] }
-    struct Gate: Decodable {
+    struct Gate: Decodable, Sendable {
         let gate_key: String; let attempt: Attempt?; let verdict: Int
         let branch_results: [Branch]; let explanation: String?; let evidence: [Evidence]
     }
-    struct Branch: Decodable { let branch_key: String; let verdict: Int }
+    struct Branch: Decodable, Sendable { let branch_key: String; let verdict: Int }
     struct EffectiveGate: Decodable { let stage: Int; let gate_key: String; let requirement: Requirement? }
     struct Requirement: Decodable { let mode: Int; let evidence_requirement: String; let routing_reason: String? }
     struct DecisionReply: Decodable { let decision: Decision }
-    struct ExecuteReply: Decodable { let decision: Decision; let record: Receipt? }
-    struct Receipt: Decodable { let event_id: String; let revision: Int }
-    struct Decision: Decodable {
+    struct ExecuteReply: Decodable, Sendable { let decision: Decision; let record: Receipt? }
+    struct Receipt: Decodable, Sendable { let event_id: String; let revision: Int }
+    struct Decision: Decodable, Sendable {
         let current_revision: Int; let allowed: Bool; let reasons: [String]; let edge: Edge?
         let destination: Attempt?; let unlock_successor: Attempt?; let rollback: Rollback?; let gates: [Gate]
     }
-    struct Rollback: Decodable {
+    struct Rollback: Decodable, Sendable {
         let target_previous_attempt: Attempt?; let invalidated_downstream: [Attempt]
         let unfreeze_baseline: Bool; let previous_locked_baseline_version: UInt32?; let unlock_intake_metadata: Bool
     }

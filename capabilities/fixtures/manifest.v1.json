@@ -108,6 +108,18 @@
       "surface": "ffi",
       "direction": "output",
       "file": "workflow.binding.commit.ffi.closed.output.json"
+    },
+    {
+      "capability": "workflow.transition.draft",
+      "surface": "mcp",
+      "direction": "input",
+      "file": "workflow.transition.draft.mcp.input.json"
+    },
+    {
+      "capability": "workflow.transition.draft",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "workflow.transition.draft.mcp.output.json"
     }
   ]
 }

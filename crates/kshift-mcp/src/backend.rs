@@ -132,6 +132,15 @@ pub trait McpBackend: Send + Sync {
         &self,
         request: v1::PreviewWorkflowTransitionRequest,
     ) -> Result<v1::PreviewWorkflowTransitionResponse, McpError>;
+    /// Validate a read-only draft through Core, with no confirmation channel.
+    async fn draft_workflow_transition(
+        &self,
+        _: v1::DraftWorkflowTransitionRequest,
+    ) -> Result<v1::DraftWorkflowTransitionResponse, McpError> {
+        Err(McpError::ReadOnly(
+            "S3 drafts unavailable for this backend".into(),
+        ))
+    }
 }
 
 /// Shared-client backend for the real stdio MCP process.
@@ -235,6 +244,13 @@ impl McpBackend for KshiftBackend {
         request: v1::PreviewWorkflowTransitionRequest,
     ) -> Result<v1::PreviewWorkflowTransitionResponse, McpError> {
         self.workflow_read(self.client.preview_workflow_transition(request, None))
+            .await
+    }
+    async fn draft_workflow_transition(
+        &self,
+        request: v1::DraftWorkflowTransitionRequest,
+    ) -> Result<v1::DraftWorkflowTransitionResponse, McpError> {
+        self.workflow_read(self.client.draft_workflow_transition(request, None))
             .await
     }
 }

@@ -81,6 +81,45 @@ fn check_request<T>(request: &Request<T>) {
 
 #[tonic::async_trait]
 impl WorkflowService for Fixture {
+    async fn draft_workflow_transition(
+        &self,
+        request: Request<DraftWorkflowTransitionRequest>,
+    ) -> Rpc<DraftWorkflowTransitionResponse> {
+        check_request(&request);
+        let command = request.into_inner();
+        assert_eq!(command.selector, Some(selector()));
+        let transition = command.transition.unwrap();
+        assert_eq!(transition.action(), WorkflowAction::Start);
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../capabilities/fixtures/workflow.transition.draft.mcp.output.json"
+        ))
+        .unwrap();
+        Ok(Response::new(DraftWorkflowTransitionResponse {
+            decision: Some(serde_json::from_value(fixture["decision"].clone()).unwrap()),
+        }))
+    }
+
+    async fn preview_s3_workflow_transition(
+        &self,
+        _: Request<PreviewS3WorkflowTransitionRequest>,
+    ) -> Result<Response<PreviewS3WorkflowTransitionResponse>, Status> {
+        panic!("GUI-only S3 RPC must not be called by MCP")
+    }
+
+    async fn issue_workflow_transition_challenge(
+        &self,
+        _: Request<IssueWorkflowTransitionChallengeRequest>,
+    ) -> Result<Response<IssueWorkflowTransitionChallengeResponse>, Status> {
+        panic!("GUI-only S3 RPC must not be called by MCP")
+    }
+
+    async fn commit_s3_workflow_transition(
+        &self,
+        _: Request<CommitS3WorkflowTransitionRequest>,
+    ) -> Result<Response<CommitS3WorkflowTransitionResponse>, Status> {
+        panic!("GUI-only S3 RPC must not be called by MCP")
+    }
+
     async fn list_workflow_binding_sources(
         &self,
         _: Request<ListWorkflowBindingSourcesRequest>,
@@ -395,6 +434,35 @@ async fn stdio_workflow_reads_and_preview_use_typed_tls_without_any_writes() {
     .await;
     assert_eq!(denied["error"]["code"], "permission_denied");
 
+    let draft: Value = serde_json::from_str(include_str!(
+        "../../../capabilities/fixtures/workflow.transition.draft.mcp.input.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        response(
+            &mut stdin,
+            &mut stdout,
+            "draft_workflow_transition",
+            draft.clone()
+        )
+        .await,
+        serde_json::from_str::<Value>(include_str!(
+            "../../../capabilities/fixtures/workflow.transition.draft.mcp.output.json"
+        ))
+        .unwrap()
+    );
+    let mut invalid = draft;
+    invalid["confirmed"] = json!(true);
+    assert_eq!(
+        response(
+            &mut stdin,
+            &mut stdout,
+            "draft_workflow_transition",
+            invalid
+        )
+        .await["error"]["code"],
+        "invalid_argument"
+    );
     let valid = rollback_args();
     let preview = response(
         &mut stdin,
