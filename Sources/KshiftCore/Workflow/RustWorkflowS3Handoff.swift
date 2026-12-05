@@ -9,8 +9,8 @@ extension RustClient {
 }
 
 actor RustWorkflowS3Handoff: WorkflowS3Boundary {
-    private struct Session: Encodable, Sendable { let credential_id: String; let session_id: String }
-    private struct Preview: Encodable, Sendable {
+    struct Session: Codable, Sendable { let credential_id: String; let session_id: String }
+    struct Preview: Codable, Sendable {
         let selector: WorkflowWire.Selector
         let transition: WorkflowWire.Command.Transition
         let session: Session
@@ -26,20 +26,36 @@ actor RustWorkflowS3Handoff: WorkflowS3Boundary {
         let baseline_version: UInt32
         let baseline_status: Int
     }
-    private struct PreviewReply: Decodable, Sendable { let impact: Impact; let impact_sha256: [UInt8] }
-    private struct ChallengeQuery: Encodable, Sendable { let preview: Preview; let impact_sha256: [UInt8] }
+    private struct PreviewReply: Decodable, Sendable {
+        let impact: Impact; let impact_sha256: [UInt8]; let confirmation_ticket: [UInt8]; let signing_message: [UInt8]
+    }
+    private struct Reviewed: Sendable {
+        let preview: Preview; let impact: [UInt8]; let ticket: [UInt8]; let message: [UInt8]; let actor: String
+    }
+    private struct ChallengeQuery: Encodable, Sendable {
+        let preview: Preview; let impact_sha256: [UInt8]; let confirmation_ticket: [UInt8]; let signature_der: [UInt8]
+    }
     private struct Challenge: Decodable, Sendable { let challenge_id: String; let signing_message: [UInt8] }
-    private struct Commit: Encodable, Sendable { let preview: Preview; let challenge_id: String; let signature_der: [UInt8]; var recover_only: Bool }
+    struct Commit: Codable, Sendable {
+        let preview: Preview; let challenge_id: String; let signature_der: [UInt8]
+        let confirmation_ticket: [UInt8]; let impact_sha256: [UInt8]; var recover_only: Bool
+    }
+    struct Journal: Codable, Sendable { let actor: String; let submission: Commit }
+    typealias SendCommit = @Sendable (Commit) async throws -> WorkflowWire.ExecuteReply
     private struct DeliveryQuery: Encodable, Sendable { let selector: WorkflowWire.Selector; let writeback_event_id: String }
     private let client: RustClient
     private let key: any WorkflowS3Key
     private let sessionID = UUID().uuidString.lowercased()
-    private var shown: ChallengeQuery?
-    private var pending: Commit?
+    private var shown: Reviewed?
+    private let sendCommit: SendCommit
     private var latest: (WorkflowWire.Selector, WorkflowWire.Receipt)?
     private var busy = false
 
-    init(client: RustClient, key: any WorkflowS3Key) { self.client = client; self.key = key }
+    init(client: RustClient, key: any WorkflowS3Key, sendCommit: SendCommit? = nil) {
+        self.client = client
+        self.key = key
+        self.sendCommit = sendCommit ?? { request in try await client.workflowRPC(.s3Commit, request) }
+    }
 
     func enrollment(project: String) async throws -> WorkflowS3Enrollment {
         guard Self.uuid(project) else { throw WorkflowS3Error.draft }
@@ -47,9 +63,10 @@ actor RustWorkflowS3Handoff: WorkflowS3Boundary {
     }
 
     func review(draft: String) async throws -> WorkflowS3Review {
-        guard pending == nil, !busy else { throw WorkflowS3Error.awaitingReceipt }
+        guard !busy else { throw WorkflowS3Error.awaitingReceipt }
         busy = true; shown = nil
         defer { busy = false }
+        guard try await key.loadRecovery() == nil else { throw WorkflowS3Error.awaitingReceipt }
         let command = try Self.decodeDraft(draft)
         let enrollment = try await key.publicEnrollment(project: command.selector.project_id, createIfMissing: false)
         let preview = Preview(selector: command.selector, transition: command.transition,
@@ -64,8 +81,9 @@ actor RustWorkflowS3Handoff: WorkflowS3Boundary {
               impact.decision.destination == command.transition.source,
               impact.decision.unlock_successor == nil, impact.decision.rollback == nil,
               impact.decision.current_revision == command.transition.expected_revision,
-              reply.impact_sha256.count == 32 else { throw WorkflowS3Error.noPreview }
-        shown = ChallengeQuery(preview: preview, impact_sha256: reply.impact_sha256)
+              reply.impact_sha256.count == 32, reply.confirmation_ticket.count == 64,
+              reply.signing_message.count == 32 else { throw WorkflowS3Error.noPreview }
+        shown = Reviewed(preview: preview, impact: reply.impact_sha256, ticket: reply.confirmation_ticket, message: reply.signing_message, actor: impact.actor_id)
         return .init(allowed: true, lines: [
             "项目：\(preview.selector.project_id)", "工作流：\(preview.selector.workflow_id)",
             "命令：\(preview.transition.command_id) · r\(impact.decision.current_revision) · 尝试 \(preview.transition.source.attempt)",
@@ -78,42 +96,64 @@ actor RustWorkflowS3Handoff: WorkflowS3Boundary {
     }
 
     func confirm() async throws -> String {
-        guard pending == nil, !busy, let shown else { throw WorkflowS3Error.noPreview }
+        guard !busy, let shown else { throw WorkflowS3Error.noPreview }
         self.shown = nil; busy = true
         defer { busy = false }
-        let challenge: Challenge = try await client.workflowRPC(.s3Challenge, shown)
-        let signature = try await key.sign(project: shown.preview.selector.project_id, message: Data(challenge.signing_message))
+        guard try await key.loadRecovery() == nil else { throw WorkflowS3Error.awaitingReceipt }
+        let signature = try await key.sign(project: shown.preview.selector.project_id, message: Data(shown.message))
+        try Task.checkCancellation()
+        let challenge: Challenge = try await client.workflowRPC(.s3Challenge,
+            ChallengeQuery(preview: shown.preview, impact_sha256: shown.impact,
+                           confirmation_ticket: shown.ticket, signature_der: Array(signature)))
+        guard challenge.signing_message == shown.message else { throw WorkflowS3Error.noPreview }
         try Task.checkCancellation()
         let submission = Commit(preview: shown.preview, challenge_id: challenge.challenge_id,
-                                signature_der: Array(signature), recover_only: false)
-        pending = submission
+                                signature_der: Array(signature), confirmation_ticket: shown.ticket,
+                                impact_sha256: shown.impact, recover_only: false)
+        return try await submit(Journal(actor: shown.actor, submission: submission))
+    }
+
+    // Save before transport. A cancellation, crash, definitive-looking transport
+    // error or lost response must not release the exact command on this device.
+    func submit(_ journal: Journal) async throws -> String {
+        let bytes = try JSONEncoder().encode(journal)
+        try await key.saveRecovery(bytes)
         do {
-            let response: WorkflowWire.ExecuteReply = try await client.workflowRPC(.s3Commit, submission)
-            return try record(response, selector: submission.preview.selector)
-        } catch let error as KshiftCFFIError {
-            // Known rejections cannot commit. Other transport failures are ambiguous.
-            if ["invalid_argument", "unauthenticated", "permission_denied", "not_found", "failed_precondition", "already_exists"].contains(error.code) { pending = nil; throw error }
-            throw WorkflowS3Error.awaitingReceipt
+            let response = try await sendCommit(journal.submission)
+            return try await record(response, journal: journal, envelope: bytes)
         } catch {
             throw WorkflowS3Error.awaitingReceipt
         }
     }
 
     func recoverReceipt() async throws -> String {
-        guard !busy, var submission = pending else { throw WorkflowS3Error.noReceipt }
+        guard !busy else { throw WorkflowS3Error.awaitingReceipt }
         busy = true
         defer { busy = false }
+        guard let bytes = try await key.loadRecovery() else { throw WorkflowS3Error.noReceipt }
+        let journal = try JSONDecoder().decode(Journal.self, from: bytes)
+        var submission = journal.submission
         submission.recover_only = true
+        let reply: WorkflowWire.ExecuteReply
         do {
-            let response: WorkflowWire.ExecuteReply = try await client.workflowRPC(.s3Commit, submission)
-            return try record(response, selector: submission.preview.selector)
-        } catch { throw WorkflowS3Error.missingReceipt }
+            reply = try await sendCommit(submission)
+        } catch {
+            throw WorkflowS3Error.missingReceipt
+        }
+        if !reply.decision.allowed && reply.record == nil && reply.decision.reasons == ["s3_not_committed_expired"] {
+            try await key.removeRecovery(bytes)
+            return "Core 已确认原命令未提交，且确认已过期。若仍需执行，请重新预检原命令；不要更换 command ID。"
+        }
+        return try await record(reply, journal: journal, envelope: bytes)
     }
 
-    private func record(_ response: WorkflowWire.ExecuteReply, selector: WorkflowWire.Selector) throws -> String {
-        pending = nil
-        guard let receipt = response.record else { return response.decision.reasons.joined(separator: " · ") }
-        latest = (selector, receipt)
+    private func record(_ response: WorkflowWire.ExecuteReply, journal: Journal, envelope: Data) async throws -> String {
+        guard response.decision.allowed, let receipt = response.record, Self.uuid(receipt.event_id),
+              receipt.revision > 0, receipt.revision - 1 == journal.submission.preview.transition.expected_revision else {
+            throw WorkflowS3Error.awaitingReceipt
+        }
+        try await key.removeRecovery(envelope)
+        latest = (journal.submission.preview.selector, receipt)
         return "转换已提交：r\(receipt.revision) · \(receipt.event_id)。Discussion 写回独立处理。"
     }
 

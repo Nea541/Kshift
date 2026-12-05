@@ -536,10 +536,16 @@ message WorkflowS3Impact {
 message PreviewS3WorkflowTransitionResponse {
   WorkflowS3Impact impact = 1;
   bytes impact_sha256 = 2;
+  // Stateless MAC-authenticated preview ticket. Does not reserve a slot or authorize a write.
+  bytes confirmation_ticket = 3;
+  bytes signing_message = 4;
 }
 message IssueWorkflowTransitionChallengeRequest {
   PreviewS3WorkflowTransitionRequest preview = 1;
   bytes impact_sha256 = 2;
+  bytes confirmation_ticket = 3;
+  // The registered GUI key signs the preview's signing_message after the user reviews it.
+  bytes signature_der = 4;
 }
 message IssueWorkflowTransitionChallengeResponse {
   string challenge_id = 1;
@@ -553,6 +559,9 @@ message CommitS3WorkflowTransitionRequest {
   bytes signature_der = 3;
   // Recovery never authorizes a new submission, even if confirmation is still valid.
   bool recover_only = 4;
+  // Lets read-only recovery adjudicate a missing pending row after ticket expiry.
+  bytes confirmation_ticket = 5;
+  bytes impact_sha256 = 6;
 }
 
 message CommitS3WorkflowTransitionResponse {

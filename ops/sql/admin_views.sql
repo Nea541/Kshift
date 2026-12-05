@@ -20,11 +20,11 @@ DO $$ BEGIN
     GRANT SELECT ON kshift.workflow_binding_noncommit, kshift.workflow_binding_receipt TO kshift_admin;
   END IF;
   IF to_regclass('kshift.workflow_s3_policy') IS NOT NULL THEN
-    REVOKE ALL ON kshift.workflow_s3_policy,kshift.workflow_s3_credential,kshift.workflow_s3_challenge FROM kshift_app;
-    GRANT SELECT ON kshift.workflow_s3_policy TO kshift_app;
+    REVOKE ALL ON kshift.workflow_s3_policy,kshift.workflow_s3_credential,kshift.workflow_s3_challenge,kshift.workflow_s3_ticket_key FROM kshift_app;
+    GRANT SELECT ON kshift.workflow_s3_policy,kshift.workflow_s3_ticket_key TO kshift_app;
     GRANT SELECT,INSERT,UPDATE (event_id,consumed_at) ON kshift.workflow_s3_challenge TO kshift_app;
-    GRANT EXECUTE ON FUNCTION kshift.lock_workflow_s3_credential(uuid, uuid, uuid, boolean),
-      kshift.lock_workflow_s3_principal(uuid, uuid, integer) TO kshift_app;
+    GRANT EXECUTE ON FUNCTION kshift.read_workflow_s3_credential(uuid, uuid, uuid), kshift.lock_workflow_s3_credential(uuid, uuid, uuid, boolean),
+      kshift.lock_workflow_s3_principal(uuid, uuid, integer),kshift.cleanup_workflow_s3_challenges(uuid) TO kshift_app;
     GRANT SELECT,INSERT,UPDATE ON kshift.workflow_s3_policy,kshift.workflow_s3_credential TO kshift_admin;
     GRANT SELECT ON kshift.workflow_s3_challenge TO kshift_admin;
   END IF;

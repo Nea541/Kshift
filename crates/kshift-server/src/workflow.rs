@@ -431,6 +431,18 @@ impl WorkflowApi {
             }
         }
         if let Some(verified) = &verified {
+            if verified.expired_without_commit() {
+                // The workflow row is locked and the exact receipt is absent. The
+                // expired proof cannot race into a commit after this read-only result.
+                return Ok(ExecuteWorkflowTransitionResponse {
+                    decision: Some(WorkflowTransitionDecision {
+                        current_revision: state.revision,
+                        reasons: vec!["s3_not_committed_expired".into()],
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                });
+            }
             verified.require_fresh(policy.as_ref())?;
         }
         let attestations = if request.action() == WorkflowAction::Complete
@@ -892,7 +904,11 @@ impl WorkflowService for WorkflowApi {
             input
                 .preview
                 .ok_or_else(|| bad("preview required").to_status())?,
-            Some(input.impact_sha256),
+            Some(s3::Issuance {
+                impact: input.impact_sha256,
+                ticket: input.confirmation_ticket,
+                signature: input.signature_der,
+            }),
         )
         .await
         .and_then(|(_, challenge)| challenge.ok_or(ApiError::Internal))

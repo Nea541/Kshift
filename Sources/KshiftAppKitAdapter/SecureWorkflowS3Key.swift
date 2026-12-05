@@ -80,6 +80,52 @@ public struct SecureWorkflowS3Key: WorkflowS3Key {
         }.value
     }
 
+    // Shared by windows/launches for this configured authority. Never replace
+    // a pending envelope. Its server-bound actor/session and exact command are
+    // inside the item, and are reauthenticated by Core on every recovery.
+    private var recoveryQuery: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "com.wyz541.kshift.s3.recovery.v1",
+         kSecAttrAccount as String: Data(SHA256.hash(data: Data(authority.utf8))).base64EncodedString(),
+         kSecUseDataProtectionKeychain as String: true,
+         kSecAttrSynchronizable as String: false]
+    }
+
+    public func loadRecovery() async throws -> Data? {
+        var query = recoveryQuery
+        query[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let bytes = result as? Data else { throw WorkflowS3Error.recoveryStorage }
+        return bytes
+    }
+
+    public func saveRecovery(_ envelope: Data) async throws {
+        var query = recoveryQuery
+        query[kSecValueData as String] = envelope
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(query as CFDictionary, nil)
+        if status == errSecDuplicateItem { throw WorkflowS3Error.awaitingReceipt }
+        guard status == errSecSuccess else { throw WorkflowS3Error.recoveryStorage }
+    }
+
+    public func removeRecovery(_ envelope: Data) async throws {
+        var query = recoveryQuery
+        query[kSecReturnData as String] = true
+        query[kSecReturnPersistentRef as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return }
+        guard status == errSecSuccess, let item = result as? [String: Any],
+              let current = item[kSecValueData as String] as? Data,
+              let reference = item[kSecValuePersistentRef as String] as? Data else { throw WorkflowS3Error.recoveryStorage }
+        guard current == envelope else { return }
+        let deletion: [String: Any] = [kSecValuePersistentRef as String: reference, kSecUseDataProtectionKeychain as String: true]
+        let deleted = SecItemDelete(deletion as CFDictionary)
+        guard [errSecSuccess, errSecItemNotFound].contains(deleted) else { throw WorkflowS3Error.recoveryStorage }
+    }
+
     public func sign(project: String, message: Data) async throws -> Data {
         guard message.count == 32 else { throw WorkflowS3Error.noPreview }
         return try await Task.detached {

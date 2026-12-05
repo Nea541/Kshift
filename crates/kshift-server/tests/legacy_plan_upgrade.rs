@@ -262,7 +262,10 @@ impl LegacyFixture {
 
     async fn upgrade(&self) -> TestApi {
         let result = migration::run(&self.db.pool).await.unwrap();
-        assert_eq!(result.migration_count, 9);
+        assert_eq!(
+            result.migration_count,
+            migration::MIGRATOR.iter().count() as i64
+        );
         TestApi::create(
             self.db.pool.clone(),
             HashMap::from([
@@ -702,4 +705,63 @@ async fn legacy_same_revision_ordinary_commit_blocks_migration_before_overwritin
         assert!(!applied);
         f.db.cleanup().await;
     }
+}
+
+#[tokio::test]
+async fn upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects() {
+    let Some(db) = TestDatabase::create_unmigrated(4).await else {
+        return;
+    };
+    let through_0009 = sqlx::migrate::Migrator {
+        migrations: Cow::Owned(
+            migration::MIGRATOR
+                .iter()
+                .filter(|m| m.version <= 9)
+                .cloned()
+                .collect(),
+        ),
+        ..sqlx::migrate::Migrator::DEFAULT
+    };
+    through_0009.run(&db.pool).await.unwrap();
+    let version = || async {
+        sqlx::query_scalar::<_, i64>("SELECT max(version) FROM _sqlx_migrations WHERE success")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap()
+    };
+    assert_eq!(version().await, 9);
+    assert!(!sqlx::query_scalar::<_, bool>(
+        "SELECT to_regclass('kshift.workflow_s3_policy') IS NOT NULL"
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap());
+    let actor = Uuid::new_v4();
+    let project = Uuid::new_v4();
+    db.seed_user(actor, "Legacy administrator", true).await;
+    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Before S3','UTC',5,$2,now(),now())")
+        .bind(project).bind(actor).execute(&db.pool).await.unwrap();
+    let read = || async {
+        sqlx::query_scalar::<_, serde_json::Value>(
+            "SELECT to_jsonb(p) FROM kshift.project p WHERE id=$1",
+        )
+        .bind(project)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap()
+    };
+    let before = read().await;
+    migration::run(&db.pool).await.unwrap();
+    assert!(version().await >= 10);
+    assert!(sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM _sqlx_migrations WHERE version=10 AND success)"
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap());
+    assert_eq!(read().await, before);
+    let counts: (i64,i64,i64,i64) = sqlx::query_as("SELECT (SELECT count(*) FROM kshift.workflow_s3_policy),(SELECT count(*) FROM kshift.workflow_s3_credential),(SELECT count(*) FROM kshift.workflow_s3_challenge),(SELECT count(*) FROM kshift.workflow_s3_ticket_key WHERE octet_length(key_bytes)=32)")
+        .fetch_one(&db.pool).await.unwrap();
+    assert_eq!(counts, (0, 0, 0, 1));
+    db.cleanup().await;
 }

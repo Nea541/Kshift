@@ -3,6 +3,7 @@ use ring::{
     rand::SystemRandom,
     signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_ASN1_SIGNING},
 };
+use std::sync::atomic::AtomicBool;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn s3_is_opt_in_signed_serial_and_fail_closed() {
@@ -49,7 +50,7 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
             .message(),
         "s3_inactive"
     );
-    sqlx::query("INSERT INTO kshift.workflow_s3_policy(project_id,active,generation,acceptance_ref) VALUES ($1,true,$2,'automation only')").bind(project).bind(Uuid::new_v4()).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.workflow_s3_policy(project_id,active,acceptance_ref) VALUES ($1,true,'automation only')").bind(project).execute(&db.pool).await.unwrap();
     assert_eq!(
         h.api
             .preview_s3_workflow_transition(request(preview.clone(), OWNER))
@@ -130,38 +131,80 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
     };
     assert_eq!(counts().await, (0, 0, 0));
     let api = &h.api;
-    let issue = |p: PreviewS3WorkflowTransitionRequest| async move {
+    let review = |p: PreviewS3WorkflowTransitionRequest| async move {
         let viewed = api
             .preview_s3_workflow_transition(request(p.clone(), OWNER))
             .await
             .unwrap()
             .into_inner();
         assert!(viewed.impact.unwrap().decision.unwrap().allowed);
-        let q = IssueWorkflowTransitionChallengeRequest {
+        IssueWorkflowTransitionChallengeRequest {
             preview: Some(p),
             impact_sha256: viewed.impact_sha256,
-        };
-        api.issue_workflow_transition_challenge(request(q, OWNER))
-            .await
-            .unwrap()
-            .into_inner()
-    };
-    let sign = |p: PreviewS3WorkflowTransitionRequest,
-                ch: IssueWorkflowTransitionChallengeResponse| {
-        CommitS3WorkflowTransitionRequest {
-            preview: Some(p),
-            challenge_id: ch.challenge_id,
-            signature_der: pair
-                .sign(&random, &ch.signing_message)
-                .unwrap()
-                .as_ref()
-                .to_vec(),
-            recover_only: false,
+            confirmation_ticket: viewed.confirmation_ticket,
+            signature_der: viewed.signing_message,
         }
     };
-    let ch = issue(preview.clone()).await;
-    assert_eq!(ch, issue(preview.clone()).await);
-    let submit = sign(preview.clone(), ch);
+    let approve = |mut q: IssueWorkflowTransitionChallengeRequest| {
+        q.signature_der = pair
+            .sign(&random, &q.signature_der)
+            .unwrap()
+            .as_ref()
+            .to_vec();
+        q
+    };
+    let issue = |q| api.issue_workflow_transition_challenge(request(q, OWNER));
+    let pending_count = || async {
+        sqlx::query_scalar::<_,i64>("SELECT count(*) FROM kshift.workflow_s3_challenge WHERE credential_id=$1 AND event_id IS NULL")
+            .bind(cred).fetch_one(&db.pool).await.unwrap()
+    };
+    let issue_valid = |q: IssueWorkflowTransitionChallengeRequest| async move {
+        let ch = issue(q.clone()).await.unwrap().into_inner();
+        CommitS3WorkflowTransitionRequest {
+            preview: q.preview,
+            challenge_id: ch.challenge_id,
+            signature_der: q.signature_der,
+            recover_only: false,
+            confirmation_ticket: q.confirmation_ticket,
+            impact_sha256: q.impact_sha256,
+        }
+    };
+    let q = review(preview.clone()).await;
+    assert_eq!(pending_count().await, 0);
+    let untrusted = futures_util::future::join_all((0..16).map(|_| {
+        let mut q = q.clone();
+        q.signature_der.clear();
+        issue(q)
+    }))
+    .await;
+    for attempt in untrusted {
+        assert_eq!(attempt.unwrap_err().code(), Code::PermissionDenied);
+    }
+    assert_eq!(pending_count().await, 0);
+    let signed = approve(q);
+    let mut cross_session = signed.clone();
+    cross_session
+        .preview
+        .as_mut()
+        .unwrap()
+        .session
+        .as_mut()
+        .unwrap()
+        .session_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        issue(cross_session).await.unwrap_err().code(),
+        Code::PermissionDenied
+    );
+    let mut forged = signed.clone();
+    forged.confirmation_ticket[63] ^= 1;
+    assert_eq!(
+        issue(forged).await.unwrap_err().code(),
+        Code::PermissionDenied
+    );
+    let (one, two) = tokio::join!(issue_valid(signed.clone()), issue_valid(signed));
+    assert_eq!(one, two);
+    assert_eq!(pending_count().await, 1);
+    let submit = one;
     let send = |x, token| h.api.commit_s3_workflow_transition(request(x, token));
     assert_eq!(
         send(submit.clone(), UNASSIGNED).await.unwrap_err().code(),
@@ -214,7 +257,7 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
         send(submit.clone(), OWNER).await.unwrap_err().message(),
         "s3_impact_changed"
     );
-    let submit = sign(preview.clone(), issue(preview.clone()).await);
+    let submit = issue_valid(approve(review(preview.clone()).await)).await;
     sqlx::query(
         "UPDATE kshift.workflow_s3_challenge SET expires_at=now()-interval '1 second' WHERE id=$1",
     )
@@ -226,19 +269,20 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
         send(submit, OWNER).await.unwrap_err().message(),
         "s3_confirmation_expired_or_inactive"
     );
-    let submit = sign(preview.clone(), issue(preview.clone()).await);
-    sqlx::query(
-        "UPDATE kshift.workflow_s3_policy SET active=false,generation=$2 WHERE project_id=$1",
+    let submit = issue_valid(approve(review(preview.clone()).await)).await;
+    let epoch: i64 = sqlx::query_scalar(
+        "UPDATE kshift.workflow_s3_policy SET active=false WHERE project_id=$1 RETURNING epoch",
     )
     .bind(project)
-    .bind(Uuid::new_v4())
-    .execute(&db.pool)
+    .fetch_one(&db.pool)
     .await
     .unwrap();
+    assert_eq!(epoch, 2);
     assert_eq!(
-        send(submit, OWNER).await.unwrap_err().message(),
+        send(submit.clone(), OWNER).await.unwrap_err().message(),
         "s3_confirmation_expired_or_inactive"
     );
+    let old_submit = submit;
     assert_eq!(
         h.execute(start.clone(), OWNER)
             .await
@@ -247,19 +291,15 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
             .reasons,
         ["s3_confirmation_required"]
     );
-    sqlx::query(
-        "UPDATE kshift.workflow_s3_policy SET active=true,generation=$2 WHERE project_id=$1",
+    let epoch: i64 = sqlx::query_scalar(
+        "UPDATE kshift.workflow_s3_policy SET active=true,epoch=1 WHERE project_id=$1 RETURNING epoch",
     )
     .bind(project)
-    .bind(Uuid::new_v4())
-    .execute(&db.pool)
+    .fetch_one(&db.pool)
     .await
     .unwrap();
+    assert_eq!(epoch, 3);
     assert_eq!(counts().await, (0, 0, 0));
-    let submit = sign(preview.clone(), issue(preview.clone()).await);
-    let mut parallel_preview = preview.clone();
-    parallel_preview.transition.as_mut().unwrap().command_id = Uuid::new_v4().to_string();
-    let stale_submit = sign(parallel_preview.clone(), issue(parallel_preview).await);
     let fixtures = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
     let cert = std::fs::read(fixtures.join("server.pem")).unwrap();
     let tls_key = std::fs::read(fixtures.join("server-key.pem")).unwrap();
@@ -267,6 +307,8 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let endpoint = format!("https://{}", listener.local_addr().unwrap());
     let stop = CancellationToken::new();
+    let lost = Arc::new(AtomicBool::new(false));
+    let undelivered = Arc::new(AtomicBool::new(false));
     let server = tokio::spawn(
         tonic::transport::Server::builder()
             .tls_config(
@@ -275,7 +317,11 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
             )
             .unwrap()
             .add_service(workflow_service_server::WorkflowServiceServer::new(
-                h.api.clone(),
+                super::repo_binding::LostAck {
+                    api: h.api.clone(),
+                    lose_next_ack: lost.clone(),
+                    drop_next_dispatch: undelivered.clone(),
+                },
             ))
             .serve_with_incoming_shutdown(
                 tokio_stream::wrappers::TcpListenerStream::new(listener),
@@ -295,12 +341,76 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
     .unwrap();
     tcp.set_token(kshift_client::AuthToken::new(OWNER.to_owned()).unwrap())
         .await;
+    let stale = tcp
+        .commit_s3_workflow_transition(old_submit, None)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(stale,kshift_client::ClientError::FailedPrecondition(ref message) if message == "s3_confirmation_expired_or_inactive")
+    );
+    let submit = issue_valid(approve(review(preview.clone()).await)).await;
+    let mut parallel_preview = preview.clone();
+    parallel_preview.transition.as_mut().unwrap().command_id = Uuid::new_v4().to_string();
+    let stale_submit = issue_valid(approve(review(parallel_preview).await)).await;
+    assert_eq!(pending_count().await, 2); // prior epoch/expired rows were removed
+    let mut absent_preview = preview.clone();
+    absent_preview.transition.as_mut().unwrap().command_id = Uuid::new_v4().to_string();
+    let absent = issue_valid(approve(review(absent_preview).await)).await;
+    undelivered.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        tcp.commit_s3_workflow_transition(absent.clone(), None)
+            .await,
+        Err(kshift_client::ClientError::Unavailable(_))
+    ));
+    let mut reconcile = absent.clone();
+    reconcile.recover_only = true;
+    let pending = tcp
+        .commit_s3_workflow_transition(reconcile.clone(), None)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(pending, kshift_client::ClientError::FailedPrecondition(ref message)
+        if message == "s3_receipt_not_found"),
+        "{pending:?}"
+    );
+    assert_eq!(counts().await, (0, 0, 0));
+    sqlx::query(
+        "UPDATE kshift.workflow_s3_challenge SET expires_at=now()-interval '1 second' WHERE id=$1",
+    )
+    .bind(Uuid::parse_str(&absent.challenge_id).unwrap())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        tcp.commit_s3_workflow_transition(reconcile, None)
+            .await
+            .unwrap()
+            .decision
+            .unwrap()
+            .reasons,
+        ["s3_not_committed_expired"]
+    );
+    assert_eq!(counts().await, (0, 0, 0));
+    lost.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        tcp.commit_s3_workflow_transition(submit.clone(), None)
+            .await,
+        Err(kshift_client::ClientError::Unavailable(_))
+    ));
+    assert_eq!(counts().await, (1, 1, 1));
+    let mut exact = submit.clone();
+    exact.recover_only = true;
+    let recovered = tcp
+        .commit_s3_workflow_transition(exact, None)
+        .await
+        .unwrap();
     let (a, b) = tokio::join!(
         tcp.commit_s3_workflow_transition(submit.clone(), None),
         tcp.commit_s3_workflow_transition(submit.clone(), None)
     );
     let committed = a.unwrap();
     assert_eq!(committed, b.unwrap());
+    assert_eq!(committed, recovered);
     let stale = send(stale_submit, OWNER).await.unwrap().into_inner();
     assert!(stale.record.is_none());
     assert!(stale
@@ -421,6 +531,8 @@ async fn s3_is_opt_in_signed_serial_and_fail_closed() {
     .execute(&db.pool)
     .await
     .unwrap();
+    assert_eq!(pending_count().await, 0); // revocation prunes outstanding, preserves receipt
+    assert_eq!(counts().await, (1, 1, 1));
     assert_eq!(
         send(recovery, OWNER).await.unwrap_err().code(),
         Code::PermissionDenied

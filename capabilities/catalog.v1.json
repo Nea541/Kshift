@@ -10333,7 +10333,9 @@
         "type": "object",
         "required": [
           "preview",
-          "impact_sha256"
+          "impact_sha256",
+          "confirmation_ticket",
+          "signature_der"
         ],
         "properties": {
           "preview": {
@@ -10453,6 +10455,26 @@
             },
             "minItems": 32,
             "maxItems": 32
+          },
+          "confirmation_ticket": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 64,
+            "minItems": 64
+          },
+          "signature_der": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 80,
+            "minItems": 8
           }
         },
         "additionalProperties": false
@@ -10537,7 +10559,7 @@
         "ui": "required"
       },
       "idempotency": {
-        "key": "workflow_session_command_impact",
+        "key": "verified_preview_ticket",
         "replay_guard": "same_still_authorized_gui_session_and_exact_command"
       }
     },
@@ -10678,6 +10700,24 @@
           },
           "recover_only": {
             "type": "boolean"
+          },
+          "confirmation_ticket": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 64
+          },
+          "impact_sha256": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 32
           }
         },
         "additionalProperties": false
@@ -10938,7 +10978,9 @@
         "type": "object",
         "required": [
           "impact",
-          "impact_sha256"
+          "impact_sha256",
+          "confirmation_ticket",
+          "signing_message"
         ],
         "properties": {
           "impact": {
@@ -11051,6 +11093,24 @@
               "minimum": 0,
               "maximum": 255
             }
+          },
+          "confirmation_ticket": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 64
+          },
+          "signing_message": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "maxItems": 32
           }
         },
         "additionalProperties": false

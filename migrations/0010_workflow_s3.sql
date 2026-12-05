@@ -3,7 +3,7 @@
 CREATE TABLE kshift.workflow_s3_policy (
     project_id uuid PRIMARY KEY REFERENCES kshift.project(id),
     active boolean NOT NULL,
-    generation uuid NOT NULL,
+    epoch bigint NOT NULL CHECK (epoch > 0),
     changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     acceptance_ref text NOT NULL CHECK (length(btrim(acceptance_ref)) BETWEEN 1 AND 400)
 );
@@ -13,9 +13,7 @@ BEGIN
         RAISE EXCEPTION 'S3 policy is sticky; suspend instead of deleting';
     END IF;
     PERFORM pg_advisory_xact_lock(hashtextextended('workflow-s3:' || NEW.project_id::text, 0));
-    IF TG_OP = 'UPDATE' AND NEW.generation = OLD.generation THEN
-        RAISE EXCEPTION 'rotate S3 policy generation on every change';
-    END IF;
+    NEW.epoch := CASE WHEN TG_OP = 'INSERT' THEN 1 ELSE OLD.epoch + 1 END;
     NEW.changed_at := clock_timestamp();
     RETURN NEW;
 END $$;
@@ -48,7 +46,7 @@ CREATE TABLE kshift.workflow_s3_challenge (
     workflow_id uuid NOT NULL REFERENCES kshift.workflow_instance(id),
     credential_id uuid NOT NULL REFERENCES kshift.workflow_s3_credential(id),
     session_id uuid NOT NULL,
-    policy_generation uuid NOT NULL,
+    policy_epoch bigint NOT NULL CHECK (policy_epoch > 0),
     client_id uuid NOT NULL,
     command_id uuid NOT NULL,
     command_sha256 bytea NOT NULL CHECK (octet_length(command_sha256) = 32),
@@ -66,8 +64,42 @@ CREATE TABLE kshift.workflow_s3_challenge (
 CREATE INDEX workflow_s3_challenge_expiry_idx ON kshift.workflow_s3_challenge (credential_id,expires_at)
     WHERE event_id IS NULL;
 
+-- Unpersisted preview tickets are authenticated across server restarts/replicas.
+CREATE TABLE kshift.workflow_s3_ticket_key (
+    singleton boolean PRIMARY KEY CHECK (singleton),
+    key_bytes bytea NOT NULL CHECK (octet_length(key_bytes) = 32)
+);
+INSERT INTO kshift.workflow_s3_ticket_key VALUES (true,
+    sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid())));
+
+CREATE FUNCTION kshift.cleanup_workflow_s3_challenges(p_credential uuid)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+    DELETE FROM kshift.workflow_s3_challenge c
+    USING kshift.workflow_s3_credential k, kshift.workflow_s3_policy p
+    WHERE c.credential_id = p_credential AND k.id = c.credential_id
+        AND p.project_id = k.project_id AND c.event_id IS NULL
+        AND (c.policy_epoch < p.epoch OR c.expires_at <= clock_timestamp());
+$$;
+REVOKE ALL ON FUNCTION kshift.cleanup_workflow_s3_challenges(uuid) FROM PUBLIC;
+
+CREATE FUNCTION kshift.cleanup_revoked_workflow_s3_challenges()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    DELETE FROM kshift.workflow_s3_challenge WHERE credential_id = NEW.id AND event_id IS NULL;
+    RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION kshift.cleanup_revoked_workflow_s3_challenges() FROM PUBLIC;
+CREATE TRIGGER workflow_s3_cleanup_revoked AFTER UPDATE OF revoked_at
+    ON kshift.workflow_s3_credential FOR EACH ROW EXECUTE FUNCTION kshift.cleanup_revoked_workflow_s3_challenges();
+
 -- PostgreSQL row locking normally requires UPDATE. Keep enrollment and
 -- revocation off the runtime role instead of granting update for the lock.
+CREATE FUNCTION kshift.read_workflow_s3_credential(p_id uuid, p_project uuid, p_actor uuid)
+RETURNS bytea LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT public_key FROM kshift.workflow_s3_credential
+    WHERE id=p_id AND project_id=p_project AND actor_id=p_actor AND revoked_at IS NULL;
+$$;
+REVOKE ALL ON FUNCTION kshift.read_workflow_s3_credential(uuid, uuid, uuid) FROM PUBLIC;
 CREATE FUNCTION kshift.lock_workflow_s3_credential(p_id uuid, p_project uuid, p_actor uuid, p_issue boolean)
 RETURNS bytea LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE key_bytes bytea;
@@ -94,10 +126,10 @@ $$;
 REVOKE ALL ON FUNCTION kshift.lock_workflow_s3_principal(uuid, uuid, integer) FROM PUBLIC;
 DO $$ BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'kshift_app') THEN
-        REVOKE ALL ON kshift.workflow_s3_policy,kshift.workflow_s3_credential,kshift.workflow_s3_challenge FROM kshift_app;
-        GRANT SELECT ON kshift.workflow_s3_policy TO kshift_app;
+        REVOKE ALL ON kshift.workflow_s3_policy,kshift.workflow_s3_credential,kshift.workflow_s3_challenge,kshift.workflow_s3_ticket_key FROM kshift_app;
+        GRANT SELECT ON kshift.workflow_s3_policy,kshift.workflow_s3_ticket_key TO kshift_app;
         GRANT SELECT,INSERT,UPDATE (event_id,consumed_at) ON kshift.workflow_s3_challenge TO kshift_app;
-        GRANT EXECUTE ON FUNCTION kshift.lock_workflow_s3_credential(uuid, uuid, uuid, boolean),
-            kshift.lock_workflow_s3_principal(uuid, uuid, integer) TO kshift_app;
+        GRANT EXECUTE ON FUNCTION kshift.read_workflow_s3_credential(uuid, uuid, uuid), kshift.lock_workflow_s3_credential(uuid, uuid, uuid, boolean),
+            kshift.lock_workflow_s3_principal(uuid, uuid, integer),kshift.cleanup_workflow_s3_challenges(uuid) TO kshift_app;
     END IF;
 END $$;
