@@ -7952,7 +7952,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -8159,6 +8159,18 @@
               "object",
               "null"
             ]
+          },
+          "active_sources": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "recent_history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "additionalProperties": false
@@ -8190,7 +8202,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -8243,6 +8255,18 @@
               },
               "current_node": {
                 "type": "object"
+              },
+              "active_sources": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "recent_history": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
               }
             },
             "additionalProperties": false
@@ -8306,7 +8330,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -8531,7 +8555,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "forbidden",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -8555,7 +8579,8 @@
         "replay_guard": "same_authorized_actor_and_exact_request"
       },
       "confirmation": {
-        "cli": "not_applicable"
+        "cli": "not_applicable",
+        "ui": "required"
       }
     },
     {
@@ -8745,7 +8770,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {

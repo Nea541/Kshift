@@ -24,7 +24,7 @@ public enum WorkflowFixtureError: LocalizedError, Equatable {
 }
 
 /// In-memory data for the macOS preview only. No provider reads, writes or persistence.
-public actor WorkflowCockpitFixture: WorkflowCockpitBoundary {
+public actor WorkflowCockpitFixture: WorkflowCockpitDemoBoundary {
     private let scenario: WorkflowFixtureScenario
     private let targetPlatforms: [String]
     private var activeIndex = 1
@@ -112,6 +112,8 @@ public actor WorkflowCockpitFixture: WorkflowCockpitBoundary {
         case .locked: .notStarted
         case .active: row.activeStatus
         case .completed: .locked
+        case .unavailable: .unknown
+
         }
     }
 

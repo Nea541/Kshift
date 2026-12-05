@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-05",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -955,6 +955,146 @@
         {
           "source": "crates/kshift-core/src/work_list.rs",
           "marker": "WORK_ITEM_SEARCH_CAPABILITY_ID"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.template.get",
+      "platform": "shared-swiftui",
+      "capability": "workflow.template.get",
+      "surface": "macOS live cockpit: Published workflow template and inherited platform display",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-template\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "workflowRPC(.template,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_get_workflow_template"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_get_workflow_template"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.instance.get",
+      "platform": "shared-swiftui",
+      "capability": "workflow.instance.get",
+      "surface": "macOS live cockpit: Workflow instance, locked stages, history and latest writeback",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-revision\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "workflowRPC(.instance,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_get_workflow"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_get_workflow"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.gates.explain",
+      "platform": "shared-swiftui",
+      "capability": "workflow.gates.explain",
+      "surface": "macOS live cockpit: Current gate explanations and platform branches",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-gates\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "workflowRPC(.gates,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_explain_workflow_gates"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_explain_workflow_gates"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.transition.preview",
+      "platform": "shared-swiftui",
+      "capability": "workflow.transition.preview",
+      "surface": "macOS live cockpit: User-requested transition decision and impact preview",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-preview\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "workflowRPC(.preview,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_preview_workflow_transition"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_preview_workflow_transition"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.transition.execute",
+      "platform": "shared-swiftui",
+      "capability": "workflow.transition.execute",
+      "surface": "macOS live cockpit: Explicit confirmation or exact-replay recovery of a server-approved transition",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"workflow-execute\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "workflowRPC(.execute,"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_workflow_transition"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_execute_workflow_transition"
         }
       ]
     }

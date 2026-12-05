@@ -156,6 +156,12 @@ GITHUB_WRITE_ADAPTER_REQUIRED_SOURCES = {
     "Sources/KshiftCore/RustClient.swift",
     "crates/kshift-ffi/src/github.rs",
 }
+WORKFLOW_WRITE_ADAPTER_REQUIRED_SOURCES = {
+    "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+    "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+    "Sources/KshiftFFI/KshiftRustClient.swift",
+    "crates/kshift-ffi/src/workflow.rs",
+}
 FFI_COMMAND_VARIANTS = {"create_task", "update_task", "delete_task", "batch_update_tasks"}
 
 
@@ -364,11 +370,19 @@ def validate_write_adapter_sources(
         for evidence in adapter_evidence
         if isinstance(evidence, dict)
     }
-    required_sources = (
-        GITHUB_WRITE_ADAPTER_REQUIRED_SOURCES
-        if str(capability.get("id", "")).startswith("github.")
-        else WRITE_ADAPTER_REQUIRED_SOURCES
-    )
+    capability_id = str(capability.get("id", ""))
+    if capability_id.startswith("workflow."):
+        required_sources = WORKFLOW_WRITE_ADAPTER_REQUIRED_SOURCES
+        _require((capability.get("confirmation") or {}).get("ui") == "required",
+                 f"{capability_id}: workflow write UI requires explicit confirmation")
+        symbol = ((capability.get("bindings") or {}).get("ffi_symbol") or {}).get("symbol")
+        for source in ("Sources/KshiftFFI/KshiftRustClient.swift", "crates/kshift-ffi/src/workflow.rs"):
+            _require(bool(symbol) and any(e.get("source") == source and e.get("marker") == symbol
+                     for e in adapter_evidence if isinstance(e, dict)), f"{capability_id}: missing workflow FFI symbol in {source}")
+    elif capability_id.startswith("github."):
+        required_sources = GITHUB_WRITE_ADAPTER_REQUIRED_SOURCES
+    else:
+        required_sources = WRITE_ADAPTER_REQUIRED_SOURCES
     missing = sorted(required_sources - present_sources)
     _require(
         not missing,

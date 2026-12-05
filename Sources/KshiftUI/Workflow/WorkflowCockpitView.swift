@@ -3,6 +3,7 @@ import SwiftUI
 
 public extension EnvironmentValues {
     @Entry var kshiftWorkflowCockpitDemoEnabled = false
+    @Entry var kshiftWorkflowCockpitLiveProvider: (any WorkflowCockpitProviding)? = nil
 }
 
 /// The only place that chooses a fixture. The cockpit below does not know how a snapshot is produced.
@@ -58,13 +59,81 @@ private struct WorkflowFixtureSessionView: View {
     }
 }
 
+struct WorkflowCockpitLiveView: View {
+    let projectID: String
+    let provider: any WorkflowCockpitProviding
+    @Environment(\.dismiss) private var dismiss
+    @State private var workflowID = ""
+    @State private var boundary: (any WorkflowCockpitLiveBoundary)?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Label("实时工作流", systemImage: "point.3.connected.trianglepath.dotted")
+                    .font(.callout.weight(.semibold))
+                if boundary != nil {
+                    Text(workflowID).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                Spacer()
+                Button("关闭", systemImage: "xmark") { dismiss() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("workflow-close")
+            }
+            .padding(.horizontal, 24).padding(.vertical, 12)
+            Divider()
+            if let boundary {
+                WorkflowCockpitView(boundary: boundary, onChooseAnother: { self.boundary = nil })
+            } else {
+                ContentUnavailableView {
+                    Label("打开已注册的交付链路", systemImage: "point.3.connected.trianglepath.dotted")
+                } description: {
+                    Text("输入此项目中已注册的 Workflow ID。不会创建实例或载入样例。")
+                } actions: {
+                    HStack {
+                        TextField("Workflow ID", text: $workflowID)
+                            .frame(maxWidth: 330)
+                            .accessibilityIdentifier("workflow-live-id")
+                            .onSubmit(open)
+                        Button("载入", action: open)
+                            .disabled(parsedID == nil)
+                            .accessibilityIdentifier("workflow-live-load")
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
+    }
+
+    private var parsedID: UUID? {
+        UUID(uuidString: workflowID.trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap { $0.uuidString == "00000000-0000-0000-0000-000000000000" ? nil : $0 }
+    }
+
+    private func open() {
+        guard let parsedID else { return }
+        workflowID = parsedID.uuidString.lowercased()
+        boundary = provider.workflowCockpit(projectID: projectID, workflowID: parsedID)
+    }
+}
+
 private struct WorkflowCockpitView: View {
     let boundary: any WorkflowCockpitBoundary
+    var onChooseAnother: (() -> Void)? = nil
     @State private var snapshot: WorkflowCockpitSnapshot?
     @State private var selection: WorkflowStage?
     @State private var loadError: String?
     @State private var actionError: String?
     @State private var isPerforming = false
+    @State private var requiresRefresh = false
+    @State private var sourceEpoch = 0
+    @State private var previewRequest: WorkflowAction?
+    @State private var prepared: WorkflowTransitionPreview?
+    @State private var unknownOutcome = false
+    @State private var reason = ""
+    private var live: (any WorkflowCockpitLiveBoundary)? { boundary as? any WorkflowCockpitLiveBoundary }
 
     var body: some View {
         Group {
@@ -76,7 +145,10 @@ private struct WorkflowCockpitView: View {
                 } description: {
                     Text(loadError)
                 } actions: {
-                    Button("重试") { Task { await load() } }
+                    HStack {
+                        Button("重试") { reload() }.disabled(isPerforming)
+                        if let onChooseAnother { Button("更换 Workflow ID", action: onChooseAnother) }
+                    }
                 }
             } else {
                 ProgressView("正在载入交付链路…")
@@ -84,6 +156,10 @@ private struct WorkflowCockpitView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await load() }
+        .sheet(item: $previewRequest, onDismiss: { if !unknownOutcome { prepared = nil } }) { option in
+            transitionSheet(option)
+                .interactiveDismissDisabled(isPerforming || unknownOutcome)
+        }
     }
 
     private func workspace(_ snapshot: WorkflowCockpitSnapshot) -> some View {
@@ -91,11 +167,25 @@ private struct WorkflowCockpitView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(snapshot.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(snapshot.reference).font(.callout).foregroundStyle(.secondary)
+                Text(snapshot.reference).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("workflow-revision")
+                if live != nil {
+                    Button("刷新", systemImage: "arrow.clockwise", action: reload)
+                        .disabled(isPerforming)
+                        .accessibilityIdentifier("workflow-refresh")
+                    if let onChooseAnother {
+                        Button("更换 ID", action: onChooseAnother).disabled(isPerforming || unknownOutcome)
+                    }
+                }
             }
             .padding(.horizontal, 24)
             .padding(.top, 18)
             .padding(.bottom, 10)
+            if let template = snapshot.templateSummary {
+                Text("模板：\(template) · 平台：\(snapshot.targetPlatforms.isEmpty ? "尚未锁定" : snapshot.targetPlatforms.joined(separator: "、"))\(snapshot.platformRevision.map { " · 继承 r\($0)" } ?? "")")
+                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 24).padding(.bottom, 8)
+                    .accessibilityIdentifier("workflow-template")
+            }
             WorkflowRailView(snapshot: snapshot, selection: $selection)
             Divider()
             GeometryReader { geometry in
@@ -109,6 +199,19 @@ private struct WorkflowCockpitView: View {
                                     items: node.items, targetPlatforms: snapshot.targetPlatforms,
                                     availableWidth: max(0, geometry.size.width - 48)
                                 )
+                                if let baseline = snapshot.baselineSummary {
+                                    Text(baseline).font(.callout).textSelection(.enabled)
+                                        .accessibilityIdentifier("workflow-baseline")
+                                }
+                                if !node.gateExplanations.isEmpty {
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text("服务端门禁解释").font(.headline).accessibilityAddTraits(.isHeader)
+                                        ForEach(Array(node.gateExplanations.enumerated()), id: \.offset) { _, explanation in
+                                            Text(explanation).font(.callout)
+                                        }
+                                    }
+                                    .accessibilityIdentifier("workflow-gates")
+                                }
                                 context(node, snapshot: snapshot, sideBySide: geometry.size.width >= 980)
                             } else {
                                 ContentUnavailableView("没有可查看的节点", systemImage: "point.3.connected.trianglepath.dotted")
@@ -149,6 +252,20 @@ private struct WorkflowCockpitView: View {
                     .buttonStyle(.glassProminent)
                     .disabled(isPerforming)
                     .accessibilityIdentifier("workflow-perform")
+                case let .previewOptions(options):
+                    Menu("预览动作", systemImage: "list.bullet.rectangle") {
+                        ForEach(options) { option in
+                            Button(option.title) {
+                                actionError = nil
+                                reason = ""
+                                prepared = nil
+                                previewRequest = option
+                            }
+                            .accessibilityIdentifier("workflow-option-\(option.id)")
+                        }
+                    }
+                    .disabled(isPerforming || requiresRefresh || unknownOutcome)
+                    .accessibilityIdentifier("workflow-preview-menu")
                 case let .unavailable(reason):
                     Label(reason, systemImage: "lock.shield")
                         .font(.callout)
@@ -172,36 +289,174 @@ private struct WorkflowCockpitView: View {
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
         return layout {
-            WorkflowSourcePanel(source: node.source)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if let live {
+                    WorkflowLiveSourceView(references: node.sourceReferences, live: live)
+                        .id("\(node.id.rawValue):\(sourceEpoch)")
+                } else {
+                    WorkflowSourcePanel(source: node.source)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             WorkflowTimelineView(events: snapshot.events, latestWriteback: snapshot.latestWriteback)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    private func transitionSheet(_ option: WorkflowAction) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("预览：\(option.title)").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            if prepared == nil && option.requiresReason {
+                TextField("转换原因", text: $reason)
+                    .accessibilityIdentifier("workflow-reason")
+            }
+            if let prepared {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label(prepared.allowed ? "服务端允许 · r\(prepared.revision)" : "服务端未允许 · r\(prepared.revision)",
+                              systemImage: prepared.allowed ? "checkmark.circle" : "lock.shield")
+                            .font(.headline).accessibilityIdentifier("workflow-preview-decision")
+                        ForEach(Array((prepared.reasons + prepared.impacts + prepared.gates).enumerated()), id: \.offset) { _, detail in
+                            Text(detail).textSelection(.enabled)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(maxHeight: 270)
+            } else {
+                Text("预览不会提交，也不会改变版本。服务端将检查权限、门禁和影响。")
+                    .foregroundStyle(.secondary)
+            }
+            if let actionError {
+                Label(actionError, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    .accessibilityIdentifier("workflow-transition-error")
+            }
+            HStack {
+                Spacer()
+                Button(prepared?.allowed == true ? "取消" : "关闭") { previewRequest = nil }
+                    .disabled(isPerforming || unknownOutcome)
+                    .accessibilityIdentifier("workflow-preview-close")
+                if let prepared, prepared.allowed {
+                    Button(unknownOutcome ? "重试同一命令" : "确认执行") {
+                        isPerforming = true
+                        Task { await execute(prepared) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isPerforming || requiresRefresh)
+                    .accessibilityIdentifier("workflow-execute")
+                } else if prepared == nil {
+                    Button("检查预览") {
+                        isPerforming = true
+                        Task { await preview(option) }
+                    }
+                    .disabled(isPerforming || requiresRefresh || (option.requiresReason && reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    .accessibilityIdentifier("workflow-preview")
+                }
+            }
+        }
+        .padding(24)
+        .frame(width: 490)
+    }
+
+    private func reload() {
+        guard !isPerforming else { return }
+        isPerforming = true
+        Task { await load() }
+    }
+
     private func load() async {
+        isPerforming = true
+        defer { isPerforming = false }
         loadError = nil
         do {
             let loaded = try await boundary.load()
             guard !Task.isCancelled else { return }
             snapshot = loaded
-            selection = loaded.initialSelection
+            if loaded.node(for: selection)?.railState.isSelectable != true { selection = loaded.initialSelection }
+            if !unknownOutcome { actionError = nil }
+            requiresRefresh = false
+            sourceEpoch += 1
         } catch {
             guard !Task.isCancelled else { return }
+            if live != nil { snapshot = nil }
             loadError = error.localizedDescription
         }
     }
 
+    private func preview(_ option: WorkflowAction) async {
+        defer { isPerforming = false }
+        guard let live, let revision = snapshot?.revision else { return }
+        actionError = nil
+        do {
+            prepared = try await live.preview(.init(actionID: option.id, expectedRevision: revision), reason: option.requiresReason ? reason : nil)
+        } catch {
+            actionError = error.localizedDescription
+            if case .conflict? = error as? WorkflowCockpitError { requiresRefresh = true }
+        }
+    }
+
+    private func execute(_ confirmed: WorkflowTransitionPreview) async {
+        defer { isPerforming = false }
+        guard let live else { return }
+        actionError = nil
+        do {
+            try await live.execute(confirmed)
+        } catch {
+            actionError = error.localizedDescription
+            if (error as? WorkflowCockpitError) == .outcomeUnknown {
+                unknownOutcome = true
+            } else {
+                requiresRefresh = true
+                prepared = nil
+            }
+            return
+        }
+        unknownOutcome = false
+        prepared = nil
+        previewRequest = nil
+        selection = nil
+        await load()
+    }
+
     private func perform(_ action: WorkflowAction, from stage: WorkflowStage, revision: Int) async {
         defer { isPerforming = false }
+        guard let demo = boundary as? any WorkflowCockpitDemoBoundary else { return }
         do {
-            let updated = try await boundary.perform(WorkflowActionRequest(actionID: action.id, expectedRevision: revision))
+            let updated = try await demo.perform(WorkflowActionRequest(actionID: action.id, expectedRevision: revision))
             snapshot = updated
             if selection == stage || updated.node(for: selection)?.railState.isSelectable != true {
                 selection = updated.initialSelection
             }
         } catch {
             actionError = error.localizedDescription
+        }
+    }
+}
+
+private struct WorkflowLiveSourceView: View {
+    let references: [WorkflowSourceReference]
+    let live: any WorkflowCockpitLiveBoundary
+    @State private var selected: WorkflowSourceReference?
+    @State private var source: WorkflowProviderSource?
+
+    private var reference: WorkflowSourceReference? { selected ?? references.first }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if references.count > 1 {
+                Picker("来源记录", selection: $selected) {
+                    ForEach(references) { value in
+                        Text("\(value.title) · \(value.externalID)").tag(Optional(value))
+                    }
+                }
+                .accessibilityIdentifier("workflow-source-picker")
+            }
+            WorkflowSourcePanel(source: source ?? .init(label: reference?.title ?? "GitHub", state: reference == nil ? .missing : .loading))
+        }
+        .task(id: reference) {
+            if selected == nil { selected = reference }
+            source = nil
+            guard let reference else { return }
+            let loaded = await live.readSource(reference)
+            if !Task.isCancelled { source = loaded }
         }
     }
 }

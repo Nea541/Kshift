@@ -145,6 +145,8 @@ impl WorkflowService for Fixture {
                 platform_keys: vec!["macos".into(), "windows".into()],
             }),
             writeback_delivery,
+            active_sources: Vec::new(),
+            recent_history: Vec::new(),
         }))
     }
 

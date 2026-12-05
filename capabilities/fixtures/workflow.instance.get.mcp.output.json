@@ -101,5 +101,7 @@
     "intake_revision": 2,
     "baseline_version": 3,
     "matrix_items": []
-  }
+  },
+  "active_sources": [],
+  "recent_history": []
 }

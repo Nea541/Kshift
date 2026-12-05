@@ -416,6 +416,31 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public enum WorkflowOperation: Sendable {
+        case template, instance, gates, preview, execute
+    }
+
+    public func workflow(
+        _ operation: WorkflowOperation,
+        input: Data,
+        deadlineMilliseconds: UInt64,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { slice in
+            let token = cancel?.rawHandle
+            switch operation {
+            case .template: return kshift_client_get_workflow_template(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .instance: return kshift_client_get_workflow(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .gates: return kshift_client_explain_workflow_gates(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .preview: return kshift_client_preview_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
+            case .execute: return kshift_client_execute_workflow_transition(handle, slice, deadlineMilliseconds, token, &buffer)
+            }
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func githubSourceDocument(
         projectID: String,
         objectID: String,

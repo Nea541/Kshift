@@ -17,6 +17,9 @@ struct WorkflowSourcePanel: View {
             if let explanation = source.state.explanation {
                 Text(explanation).font(.callout).foregroundStyle(.secondary)
             }
+            ForEach(Array(source.metadata.enumerated()), id: \.offset) { _, detail in
+                Text(detail).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
             if let document = source.state.document {
                 Divider()
                 sourceEntry(document.body, role: "正文")
@@ -36,11 +39,13 @@ struct WorkflowSourcePanel: View {
             Text(entry.text)
                 .font(.callout)
                 .textSelection(.enabled)
-            Text(entry.deepLink)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-                .accessibilityLabel("来源深链（可复制）：\(entry.deepLink)")
+            if !entry.deepLink.isEmpty {
+                Text(entry.deepLink)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .accessibilityLabel("来源深链（可复制）：\(entry.deepLink)")
+            }
         }
     }
 }
@@ -109,6 +114,7 @@ private extension WorkflowSourceState {
         case .stale: "缓存已过期"
         case .loading: "加载中"
         case .missing: "无原文"
+        case .unknown: "状态未知"
         case .error: "读取失败"
         case .permissionDenied: "权限不足"
         case .unauthorized: "提供方未授权"
@@ -121,6 +127,7 @@ private extension WorkflowSourceState {
         case .stale: "clock.badge.exclamationmark"
         case .loading: "hourglass"
         case .missing: "doc.badge.ellipsis"
+        case .unknown: "questionmark.circle"
         case .error: "exclamationmark.triangle.fill"
         case .permissionDenied: "lock.shield"
         case .unauthorized: "person.crop.circle.badge.exclamationmark"
@@ -132,14 +139,14 @@ private extension WorkflowSourceState {
         case .fresh: .green
         case .stale: .orange
         case .error, .unauthorized, .permissionDenied: .red
-        case .loading, .missing: .secondary
+        case .loading, .missing, .unknown: .secondary
         }
     }
 
     var explanation: String? {
         switch self {
         case .fresh: nil
-        case let .stale(_, explanation), let .error(explanation): explanation
+        case let .stale(_, explanation), let .error(explanation), let .unknown(explanation): explanation
         case .loading: "等待提供方返回内容。"
         case .missing: "此节点没有提供方原文。"
         case .permissionDenied: "当前角色不能读取该来源。"

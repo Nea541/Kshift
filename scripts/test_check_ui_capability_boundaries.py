@@ -126,6 +126,24 @@ class UiCapabilityBoundaryTests(unittest.TestCase):
                 [{"source": "crates/kshift-ffi/src/command.rs"}]
             )
 
+    def test_workflow_write_requires_confirmation_and_its_own_ffi_symbol(self) -> None:
+        capability = {
+            "id": "workflow.transition.execute",
+            "bindings": {"ffi_symbol": {"symbol": "kshift_client_execute_workflow_transition"}},
+        }
+        evidence = [
+            {"source": source, "marker": "kshift_client_execute_workflow_transition"}
+            for source in MODULE.WORKFLOW_WRITE_ADAPTER_REQUIRED_SOURCES
+        ]
+        with self.assertRaisesRegex(MODULE.ValidationError, "requires explicit confirmation"):
+            MODULE.validate_write_adapter_sources(capability, evidence)
+        capability["confirmation"] = {"ui": "required"}
+        MODULE.validate_write_adapter_sources(capability, evidence)
+        with self.assertRaisesRegex(MODULE.ValidationError, "missing workflow FFI symbol"):
+            MODULE.validate_write_adapter_sources(capability, [
+                {**entry, "marker": "kshift_client_preview_workflow_transition"} for entry in evidence
+            ])
+
     def test_ffi_marker_must_match_catalog_command_variant(self) -> None:
         capability = {"id": "task.update", "bindings": {"command_variant": "update_task"}}
         with self.assertRaisesRegex(MODULE.ValidationError, "command token update_task"):

@@ -13,12 +13,14 @@
     private let sourceReaderBoundary: any KshiftSourceReaderBoundary
     private let sourceReaderEvidenceWindows: [SourceReaderWindowValue]
     private let launchUptime: TimeInterval
+    private let workflowClient: RustClient?
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
       let platform = AppKitPlatformCapabilities()
       platform.installScrollWheelRouting()
       let client = KshiftClientFactory.makeDefault()
+      workflowClient = client as? RustClient
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
       _sourceReaderController = StateObject(
@@ -54,7 +56,8 @@
           }
         ) {
           KshiftRootView(model: model)
-            .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo)
+            .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
+            .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
         }
           .modifier(
             KshiftEvidenceEnvironmentModifier(

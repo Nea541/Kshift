@@ -396,12 +396,29 @@ message CreateWorkflowResponse {
 message GetWorkflowRequest {
   WorkflowSelector selector = 1;
   optional string writeback_event_id = 2;
+  // Include bounded history and active-attempt source references. Delivery defaults to its newest event.
+  bool include_recent_history = 3;
 }
 message GetWorkflowResponse {
   WorkflowState state = 1;
   repeated WorkflowStage locked_stages = 2;
   WorkflowInheritedPlatforms inherited_platforms = 3;
   WorkflowWritebackDelivery writeback_delivery = 4;
+  repeated WorkflowHistoryEntry recent_history = 5;
+  repeated WorkflowAttemptSources active_sources = 6;
+}
+message WorkflowHistoryEntry {
+  string event_id = 1;
+  uint64 revision = 2;
+  WorkflowAttemptRef source = 3;
+  WorkflowAction action = 4;
+  WorkflowAttemptRef destination = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+message WorkflowAttemptSources {
+  WorkflowAttemptRef attempt = 1;
+  // Source references are navigation evidence, not gate verdicts.
+  repeated WorkflowSourceFactRef source_facts = 2;
 }
 message WorkflowWritebackDelivery {
   string event_id = 1;

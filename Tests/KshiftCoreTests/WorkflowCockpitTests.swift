@@ -28,7 +28,7 @@ struct WorkflowCockpitTests {
     }
 
     @Test func canonicalStatusesReviewGatesAndSingleDRI() async throws {
-        #expect(WorkflowItemStatus.allCases.map(\.rawValue) == ["未开始", "草稿中", "待确认", "已锁定"])
+        #expect(WorkflowItemStatus.allCases.filter { $0 != .unknown }.map(\.rawValue) == ["未开始", "草稿中", "待确认", "已锁定"])
         let fixture = WorkflowCockpitFixture()
         let initial = await fixture.load()
         let review = try #require(initial.node(for: .review))

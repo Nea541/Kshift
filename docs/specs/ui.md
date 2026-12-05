@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-04"
+updated: "2026-12-05"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -265,10 +265,12 @@ flowchart TB
 - `UI-GH-IMP-005`：重复导入同一 Repository 必须聚焦已有项目 Tab；不得新增重复项目、binding 或追踪 Tab。创建新项目与导入到已有项目的选择必须在提交前可见。
 
 
-### 7.4 交付链路驾驶舱样例
+### 7.4 macOS 交付链路驾驶舱
 
 - `UI-WF-001`：驾驶舱只渲染 presentation boundary 投影的节点状态、事项状态、单一 DRI、平台、门禁、授权动作和证据。节点选择不改变工作流；提供方原文、来源健康状态和生命周期记录在工作区内展示。自动 Discussion 写回只进入最新写回和时间线。
-- `UI-WF-002`：#293 在 #291 运行时能力可用之前仅提供明确标记的 macOS Debug demo，按 `UI-CAP-019` 登记。样例可消费独立的内存 fixture 并模拟转换；不读取生产任务，不申请授权，不发起 GitHub 写入，也不登记为已实现的 UI capability。接入真实提供方时必须更新 capability catalog、UI map 和跨适配器证据。
+- `UI-WF-002`：macOS 在已选项目中以已注册的 Workflow ID 打开实时驾驶舱；使用同一个 RustClient 会话通过 FFI 读取 WorkflowService。Debug demo 按 `UI-CAP-019` 单独登记；使用独立的内存 fixture，不查询实时工作流、申请授权或写入 GitHub。两种模式不能互相回退。
+- `UI-WF-003`：实时动作必须先经服务端 Preview，展示门禁、目标、Baseline 和影响；只有获准预览可让用户显式确认 Execute。提交原样复用已确认预览的 revision、命令 ID 和参数。冲突须刷新并重新预览；提交结果未知时仅允许重试同一命令，不重新生成 ID。写回与转换分别显示，刷新交付状态不得重发 GitHub 写回。
+- `UI-WF-004`：只用服务端可见的同绑定、同对象类型/ID 的 provider 投影读取原文；不得把不相关的 Issue 或 PR 猜成工作流来源。区分观察版本与证据引用版本；缺失、过期、权限不足、未授权或未知必须显式显示。历史只展示服务端返回的近期记录，不当作完整审计。
 
 ## 8. 关联合同
 
