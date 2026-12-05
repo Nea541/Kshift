@@ -208,6 +208,7 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingPlanDepth = false
     @Environment(\.kshiftWorkflowCockpitDemoEnabled) private var showsWorkflowCockpitDemo
     @Environment(\.kshiftWorkflowCockpitLiveProvider) private var workflowLiveProvider
+    @Environment(\.kshiftWorkflowCockpitReadProvider) private var workflowReadProvider
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
 
@@ -217,21 +218,40 @@ struct ProjectWorkspaceContentView: View {
         self.workListSession = workListSession
     }
 
+    private var makeWorkflowBoundary: ((String, UUID) -> any WorkflowCockpitReadBoundary)? {
+        if usesPlannerWorkflowEntry {
+            return workflowReadProvider.map { provider in { provider.readOnlyWorkflowCockpit(projectID: $0, workflowID: $1) } }
+        }
+        if let workflowLiveProvider { return { workflowLiveProvider.workflowCockpit(projectID: $0, workflowID: $1) } }
+        return nil
+    }
+
+    private var workflowProjectID: String? {
+        guard let id = model.snapshot?.project.id, model.selectedProjectID == id else { return nil }
+        return id
+    }
+
+    private var workflowEntryTitle: String? {
+        guard workflowProjectID != nil else { return nil }
+        if makeWorkflowBoundary != nil { return "交付链路" }
+        return showsWorkflowCockpitDemo ? "交付链路样例" : nil
+    }
+
+    private var usesPlannerWorkflowEntry: Bool { model.platformCapabilities.platform == .iOS }
+
     var body: some View {
-        let workflowWidth = min(1_120, max(640, workflowHostSize.width - 64))
-        let workflowHeight = min(760, max(500, workflowHostSize.height - 24))
         rootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
         .toolbar {
-            if showsWorkflowCockpitDemo || (workflowLiveProvider != nil && model.snapshot != nil) {
+            if !usesPlannerWorkflowEntry, let workflowEntryTitle {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
                         isShowingWorkflowCockpit = true
                     } label: {
-                        Label(showsWorkflowCockpitDemo ? "交付链路样例" : "交付链路", systemImage: "point.3.connected.trianglepath.dotted")
+                        Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
                     }
-                    .help(showsWorkflowCockpitDemo ? "打开本地交付链路样例" : "打开实时工作流")
+                    .help(workflowEntryTitle)
                     .keyboardShortcut("w", modifiers: [.command, .option])
                     .accessibilityIdentifier("workflow-open")
                 }
@@ -325,18 +345,11 @@ struct ProjectWorkspaceContentView: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            if showsWorkflowCockpitDemo || workflowLiveProvider != nil { workflowHostSize = size }
+            if !usesPlannerWorkflowEntry, workflowEntryTitle != nil { workflowHostSize = size }
         }
+        .onChange(of: workflowProjectID) { _, _ in isShowingWorkflowCockpit = false }
         .sheet(isPresented: $isShowingWorkflowCockpit) {
-            Group {
-                if showsWorkflowCockpitDemo {
-                    WorkflowCockpitDemoView()
-                } else if let workflowLiveProvider, let projectID = model.snapshot?.project.id {
-                    WorkflowCockpitLiveView(projectID: projectID, provider: workflowLiveProvider).id(projectID)
-                }
-            }
-                .frame(width: workflowWidth, height: workflowHeight)
-                .presentationSizing(.fitted)
+            workflowSheet
         }
         .overlay(alignment: .top) {
             if let conflict = model.conflict {
@@ -444,6 +457,31 @@ struct ProjectWorkspaceContentView: View {
         model.platformCapabilities.platform == .iOS && horizontalSizeClass == .compact
     }
 
+    @ViewBuilder
+    private var workflowSheet: some View {
+        if usesPlannerWorkflowEntry {
+            workflowContent.presentationDetents([.large])
+        } else {
+            workflowContent
+                .frame(width: min(1_120, max(640, workflowHostSize.width - 64)),
+                       height: min(760, max(500, workflowHostSize.height - 24)))
+                .presentationSizing(.fitted)
+        }
+    }
+
+    private var workflowContent: some View {
+        Group {
+            if let projectID = workflowProjectID {
+                if let makeWorkflowBoundary {
+                    WorkflowCockpitLiveView(projectID: projectID, makeBoundary: makeWorkflowBoundary, isReadOnly: usesPlannerWorkflowEntry)
+                        .id(projectID)
+                } else if showsWorkflowCockpitDemo {
+                    WorkflowCockpitDemoView().id(projectID)
+                }
+            }
+        }
+    }
+
     private var planner: some View {
         PlannerView(
             model: model,
@@ -451,7 +489,9 @@ struct ProjectWorkspaceContentView: View {
             project: model.selectedProject,
             workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
-            onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil
+            onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil,
+            workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
+            onOpenWorkflow: { isShowingWorkflowCockpit = true }
         )
     }
 

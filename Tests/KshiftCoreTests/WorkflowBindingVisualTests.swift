@@ -13,7 +13,7 @@ final class WorkflowBindingVisualTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let fixture = root.appendingPathComponent("capabilities/fixtures/workflow.binding.preview.ffi.output.json")
         let preview = try JSONDecoder().decode(Wire.self, from: Data(contentsOf: fixture)).preview
-        let shell = WorkflowCockpitLiveView(projectID: preview.command.project_id, provider: NoNetwork())
+        let shell = WorkflowCockpitLiveView(projectID: preview.command.project_id, makeBoundary: { NoNetwork().workflowCockpit(projectID: $0, workflowID: $1) })
         let before = try await capture(shell.frame(width: 720, height: 510), "304-before")
         let after = try await capture(shell.environment(\.kshiftWorkflowRepositoryBindingProvider, NoNetwork())
             .frame(width: 720, height: 510), "304-after")
@@ -32,7 +32,7 @@ final class WorkflowBindingVisualTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["KSHIFT_S3_VISUAL_DIR"] != nil else {
             throw XCTSkip("Set KSHIFT_S3_VISUAL_DIR for native fixture renders.")
         }
-        let before = try await capture(WorkflowCockpitLiveView(projectID: "11111111-1111-4111-8111-111111111111", provider: NoNetwork())
+        let before = try await capture(WorkflowCockpitLiveView(projectID: "11111111-1111-4111-8111-111111111111", makeBoundary: { NoNetwork().workflowCockpit(projectID: $0, workflowID: $1) })
             .frame(width: 720, height: 600), "294-before")
         let review = WorkflowS3Review(allowed: true, lines: [
             "测试预览：隔离样例，不是授权或真人验收。", "需求补充：未开始 → 进行中；无额外门禁。",

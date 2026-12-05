@@ -8,6 +8,8 @@ struct PlannerView: View {
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
+    private let workflowEntryTitle: String?
+    private let onOpenWorkflow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
@@ -18,7 +20,9 @@ struct PlannerView: View {
         project: ProjectSummary?,
         workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
-        onOpenProjectAudit: (() -> Void)? = nil
+        onOpenProjectAudit: (() -> Void)? = nil,
+        workflowEntryTitle: String? = nil,
+        onOpenWorkflow: @escaping () -> Void = {}
     ) {
         self.model = model
         self.workspace = workspace
@@ -26,6 +30,8 @@ struct PlannerView: View {
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
+        self.workflowEntryTitle = workflowEntryTitle
+        self.onOpenWorkflow = onOpenWorkflow
     }
 
     private var usesAccessibilityLayout: Bool {
@@ -168,6 +174,17 @@ struct PlannerView: View {
                         .accessibilityIdentifier("selected-date")
                 }
                 Spacer()
+                if let workflowEntryTitle {
+                    Button(action: onOpenWorkflow) {
+                        Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("workflow-open")
+                    .keyboardShortcut("w", modifiers: [.command, .option])
+                }
                 if model.viewMode != .peopleSchedule {
                     Button(action: onOpenPlanDepth) {
                         Image(systemName: "chart.bar.doc.horizontal")

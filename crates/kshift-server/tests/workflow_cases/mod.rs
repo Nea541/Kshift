@@ -1037,7 +1037,7 @@ async fn tls_rust_client_and_ffi_share_one_committed_workflow() {
 /// Starts real services only on loopback and only on explicit invocation. The GUI/Swift
 /// probe supplies a temporary rendezvous path (never a production credential).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "interactive macOS / cross-adapter TLS fixture"]
+#[ignore = "interactive SwiftUI / cross-adapter TLS fixture"]
 async fn macos_cockpit_tls_fixture() {
     use contract::v1::{
         git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer,
@@ -1098,6 +1098,14 @@ async fn macos_cockpit_tls_fixture() {
         exhausted: true,
     });
 
+    // A visible project without a Workflow verifies that changing the host's
+    // selected project doesn't reuse the previous project's instance or ID.
+    let empty_project = Uuid::new_v4();
+    sqlx::query("INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'Workflow empty','UTC',1,$2,now(),now())")
+        .bind(empty_project).bind(h.owner).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'admin',now(),now())")
+        .bind(empty_project).bind(h.owner).execute(&db.pool).await.unwrap();
+
     let plan = super::TestApi::create(
         db.pool.clone(),
         HashMap::from([(h.owner, OWNER.to_owned())]),
@@ -1120,11 +1128,13 @@ async fn macos_cockpit_tls_fixture() {
                 shutdown.clone().cancelled_owned(),
             ),
     );
-    let rendezvous = serde_json::json!({"endpoint": endpoint, "projectID": h.selector.project_id, "workflowID": h.selector.workflow_id});
+    let rendezvous = serde_json::json!({"endpoint": endpoint, "projectID": h.selector.project_id, "workflowID": h.selector.workflow_id, "emptyProjectID": empty_project});
     let tmp = ready.with_extension("tmp");
     std::fs::write(&tmp, rendezvous.to_string()).unwrap();
     std::fs::rename(tmp, ready).unwrap();
-    println!("macOS WorkflowService TLS fixture ready");
+    println!(
+        "WorkflowService TLS/PostgreSQL fixture ready (registered workflow r5, plus empty project)"
+    );
     for _ in 0..1_800 {
         if stopped.exists() {
             break;

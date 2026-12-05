@@ -1,5 +1,6 @@
 #if os(iOS)
   import KshiftCore
+  import KshiftPresentation
   import KshiftUI
   import KshiftUIKitAdapter
   import SwiftUI
@@ -60,9 +61,13 @@
     @StateObject private var sourceReaderController: KshiftSourceReaderController
     private let sourceReaderBoundary: any KshiftSourceReaderBoundary
     private let sourceReaderEvidenceIdentity: SourceReaderIdentity?
+    private let workflowReadProvider: (any WorkflowCockpitReadProviding)?
+    private let workflowDemoEnabled: Bool
 
     init() {
       let client = KshiftClientFactory.makeDefault()
+      workflowReadProvider = KshiftRuntimeEnvironment.makeReadOnlyWorkflowProvider(client: client)
+      workflowDemoEnabled = KshiftRuntimeEnvironment.isWorkflowCockpitDemo(client: client)
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceIdentity = KshiftRuntimeEnvironment.makeSourceReaderEvidenceIdentity()
       _sourceReaderController = StateObject(
@@ -90,6 +95,8 @@
           }
         ) {
           KshiftRootView(model: model)
+            .environment(\.kshiftWorkflowCockpitReadProvider, workflowReadProvider)
+            .environment(\.kshiftWorkflowCockpitDemoEnabled, workflowDemoEnabled)
         }
           .environment(
             \.kshiftForceReduceTransparency,

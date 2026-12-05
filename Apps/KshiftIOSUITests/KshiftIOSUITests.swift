@@ -1553,3 +1553,161 @@ extension KshiftIOSUITests {
     }
 
 }
+
+@MainActor
+final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
+    private struct Fixture: Decodable {
+        let endpoint: String
+        let projectID: String
+        let workflowID: String
+        let emptyProjectID: String
+    }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testExplicitDemoDoesNotOpenLiveAndLauncherHasNoEntry() {
+        let app = XCUIApplication()
+        app.launchEnvironment = launchEnvironment.merging(["KSHIFT_DEMO_MODE": "1"]) { _, new in new }
+        app.launch()
+        let entry = app.buttons["workflow-open"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertEqual(entry.label, "交付链路样例")
+        entry.tap()
+        XCTAssertTrue(element("workflow-rail", in: app).waitForExistence(timeout: 8))
+        XCTAssertFalse(app.textFields["workflow-live-id"].exists)
+        app.buttons["workflow-close"].tap()
+        app.buttons["new-project-tab"].tap()
+        XCTAssertTrue(element("project-launcher", in: app).waitForExistence(timeout: 8))
+        XCTAssertFalse(entry.exists)
+    }
+
+    func testLiveWithoutLoadedProjectHasNoEntry() {
+        let app = XCUIApplication()
+        app.launchEnvironment = launchEnvironment.merging([
+            "KSHIFT_DEMO_MODE": "0", "KSHIFT_ENDPOINT": "", "KSHIFT_CA_PATH": "", "KSHIFT_CA_PEM": "",
+        ]) { _, new in new }
+        app.launch()
+        XCTAssertTrue(app.buttons["new-project-tab"].waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertFalse(app.buttons["workflow-open"].exists)
+    }
+
+    func testReadOnlyWorkflowOverTLS() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let json = environment["KSHIFT_IOS_WORKFLOW_FIXTURE"], let ca = environment["KSHIFT_IOS_WORKFLOW_CA"] else {
+            throw XCTSkip("Requires a running PostgreSQL/TLS WorkflowService fixture")
+        }
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(json.utf8))
+        let app = XCUIApplication()
+        app.launchEnvironment = launchEnvironment.merging([
+            "KSHIFT_DEMO_MODE": "0", "KSHIFT_ENDPOINT": fixture.endpoint, "KSHIFT_CA_PEM": ca,
+            "KSHIFT_TLS_DOMAIN": "localhost", "KSHIFT_TOKEN": "workflow-owner",
+        ]) { _, new in new }
+        app.launch()
+        let switcher = app.buttons["project-switcher"]
+        XCTAssertTrue(switcher.waitForExistence(timeout: 20), app.debugDescription)
+        if !switcher.label.contains("GitHub writes") { selectProject(fixture.projectID, in: app) }
+        let entry = app.buttons["workflow-open"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 12))
+        XCTAssertEqual(entry.label, "交付链路")
+        capture(app, "ios-live-entry")
+        entry.tap()
+        XCTAssertTrue(app.staticTexts["实时工作流 · 只读"].waitForExistence(timeout: 8))
+        assertNoWrites(app)
+        capture(app, "ios-live-registered-id")
+        openWorkflow(fixture.workflowID, in: app)
+
+        let revision = element("workflow-revision", in: app)
+        XCTAssertTrue(revision.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(revision.label, "r5")
+        let platforms = element("workflow-template", in: app).label
+        XCTAssertTrue(platforms.contains("ios、macos") && platforms.contains("继承"), platforms)
+        XCTAssertTrue(app.staticTexts["7 项"].exists)
+        XCTAssertTrue(app.buttons["workflow-stage-review"].exists)
+        let locked = app.staticTexts["workflow-stage-solution"]
+        XCTAssertTrue(locked.exists)
+        XCTAssertTrue(locked.label.contains("锁定"))
+        XCTAssertFalse(app.buttons["workflow-stage-solution"].exists)
+        assertNoWrites(app)
+        capture(app, "ios-live-r5")
+
+        let gates = app.staticTexts["服务端门禁解释"]
+        let baseline = element("workflow-baseline", in: app)
+        scrollTo(baseline, in: app)
+        XCTAssertTrue(baseline.label.contains("Baseline"))
+        scrollTo(gates, in: app)
+        capture(app, "ios-live-gates")
+
+        let source = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "This Discussion body came from")).firstMatch
+        scrollTo(source, in: app)
+        let status = element("workflow-source-status", in: app)
+        XCTAssertTrue(status.exists && status.label.contains("最新"))
+        capture(app, "ios-live-source")
+        scrollTo(element("workflow-latest-writeback", in: app), in: app)
+        capture(app, "ios-live-writeback")
+        print("PASS iOS UI → Swift/Core → FFI → TLS/PostgreSQL: r5 active review, 7 items, ios/macos inherited, locked static stage, gates/Baseline, original source and latest writeback; no write controls")
+
+        app.buttons["workflow-close"].tap()
+        selectProject(fixture.emptyProjectID, in: app)
+        XCTAssertTrue(switcher.label.contains("Workflow empty"), switcher.label)
+        XCTAssertTrue(entry.waitForExistence(timeout: 8))
+        entry.tap()
+        let field = app.textFields["workflow-live-id"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        XCTAssertFalse((field.value as? String ?? "").contains(fixture.workflowID))
+        openWorkflow(fixture.workflowID, in: app)
+        XCTAssertTrue(app.staticTexts["无法载入交付链路"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(revision.exists)
+        XCTAssertFalse(element("workflow-rail", in: app).exists)
+        assertNoWrites(app)
+        print("PASS switched project rejects the original Workflow ID; no stale snapshot, write path or demo fallback")
+    }
+
+    private var launchEnvironment: [String: String] {
+        ["KSHIFT_UI_TEST_DEFAULTS_SUITE": "kshift-workflow-\(UUID())",
+         "KSHIFT_INITIAL_VIEW_MODE": "people_schedule"]
+    }
+
+    private func selectProject(_ id: String, in app: XCUIApplication) {
+        app.buttons["project-switcher"].tap()
+        let row = element("launcher-project-\(id)", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 8), app.debugDescription)
+        row.buttons["打开"].tap()
+    }
+
+    private func openWorkflow(_ id: String, in app: XCUIApplication) {
+        let field = app.textFields["workflow-live-id"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        field.tap()
+        field.typeText(id)
+        app.buttons["workflow-live-load"].tap()
+    }
+
+    private func assertNoWrites(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        for id in ["workflow-binding-open", "workflow-preview-menu", "workflow-preview", "workflow-execute",
+                   "workflow-s3-preview", "workflow-s3-confirm", "workflow-s3-receipt"] {
+            XCTAssertFalse(element(id, in: app).exists, id, file: file, line: line)
+        }
+    }
+
+    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func scrollTo(_ target: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<12 where !target.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.83))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.58)))
+        }
+        XCTAssertTrue(target.isHittable, app.debugDescription, file: file, line: line)
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

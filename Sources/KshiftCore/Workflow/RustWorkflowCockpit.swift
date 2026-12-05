@@ -2,7 +2,15 @@ import Foundation
 import KshiftFFI
 import KshiftPresentation
 
-extension RustClient: WorkflowCockpitProviding {
+extension RustClient: WorkflowCockpitProviding, WorkflowCockpitReadProviding {
+    public func readOnlyWorkflowCockpit(projectID: String, workflowID: UUID) -> any WorkflowCockpitReadBoundary {
+        ReadOnlyWorkflowCockpit(cockpit: RustWorkflowCockpit(
+            client: self,
+            selector: .init(project_id: projectID, workflow_id: workflowID.uuidString.lowercased()),
+            readOnly: true
+        ))
+    }
+
     public func workflowCockpit(projectID: String, workflowID: UUID) -> any WorkflowCockpitLiveBoundary {
         RustWorkflowCockpit(client: self, selector: .init(project_id: projectID, workflow_id: workflowID.uuidString.lowercased()))
     }
@@ -24,10 +32,22 @@ extension RustClient: WorkflowCockpitProviding {
     }
 }
 
+// Do not expose the writable actor to callers, including via a downcast.
+private struct ReadOnlyWorkflowCockpit: WorkflowCockpitReadBoundary {
+    let cockpit: RustWorkflowCockpit
+
+    func load() async throws -> WorkflowCockpitSnapshot { try await cockpit.load() }
+
+    func readSource(_ reference: WorkflowSourceReference) async -> WorkflowProviderSource {
+        await cockpit.readSource(reference)
+    }
+}
+
 actor RustWorkflowCockpit: WorkflowCockpitLiveBoundary {
     private typealias Wire = WorkflowWire
     private let client: RustClient
     private let selector: Wire.Selector
+    private let readOnly: Bool
     private var loaded: Loaded?
     private var prepared: Prepared?
     private var reading = false
@@ -47,9 +67,10 @@ actor RustWorkflowCockpit: WorkflowCockpitLiveBoundary {
         var uncertain = false
     }
 
-    init(client: RustClient, selector: WorkflowWire.Selector) {
+    init(client: RustClient, selector: WorkflowWire.Selector, readOnly: Bool = false) {
         self.client = client
         self.selector = selector
+        self.readOnly = readOnly
     }
 
     func load() async throws -> WorkflowCockpitSnapshot {
@@ -71,8 +92,8 @@ actor RustWorkflowCockpit: WorkflowCockpitLiveBoundary {
                 throw WorkflowCockpitError.unavailable("工作流与已发布模板不一致，无法安全载入。")
             }
             guard current.state.revision == evaluated.revision else { throw WorkflowCockpitError.conflict(nil) }
-            let options = WorkflowLiveProjection.options(template: published.template, instance: current)
-            let snapshot = WorkflowLiveProjection.snapshot(template: published.template, instance: current, gates: evaluated, options: options)
+            let options = readOnly ? [] : WorkflowLiveProjection.options(template: published.template, instance: current)
+            let snapshot = WorkflowLiveProjection.snapshot(template: published.template, instance: current, gates: evaluated, options: options, readOnly: readOnly)
             try Task.checkCancellation()
             loaded = Loaded(revision: snapshot.revision, frontier: frontier.attempt,
                             baseline: snapshot.baselineSummary ?? "Baseline：未返回", options: options,

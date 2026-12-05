@@ -37,7 +37,7 @@ enum WorkflowLiveProjection {
         }
     }
 
-    static func snapshot(template: Wire.Template, instance: Wire.Instance, gates: Wire.Gates, options: [Option]) -> WorkflowCockpitSnapshot {
+    static func snapshot(template: Wire.Template, instance: Wire.Instance, gates: Wire.Gates, options: [Option], readOnly: Bool = false) -> WorkflowCockpitSnapshot {
         let state = instance.state
         let frontier = state.active_attempts.last
         let history = instance.recent_history ?? []
@@ -73,7 +73,7 @@ enum WorkflowLiveProjection {
             let label = [status(node.status), "尝试 \(node.attempt.attempt)",
                          node.intake_revision.map { "继承平台 r\($0)" }, node.baseline_version.map { "Baseline v\($0)" }]
                 .compactMap { $0 }.joined(separator: " · ")
-            let action: WorkflowNodeAction = isFrontier ? (options.isEmpty ? .unavailable("当前没有可预览的转换") : .previewOptions(options.map(\.action))) : .none
+            let action: WorkflowNodeAction = !readOnly && isFrontier ? (options.isEmpty ? .unavailable("当前没有可预览的转换") : .previewOptions(options.map(\.action))) : .none
             return .init(id: id, railState: isFrontier && node.status != 4 ? .active : (node.status == 4 ? .completed : .unavailable),
                          summary: label, items: items, source: .init(label: "GitHub", state: .loading), action: action,
                          sourceReferences: references, gateExplanations: results.map(explanation))

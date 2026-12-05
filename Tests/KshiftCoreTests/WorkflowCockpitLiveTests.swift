@@ -8,6 +8,7 @@ final class WorkflowCockpitLiveTests: XCTestCase {
         let endpoint: String
         let projectID: String
         let workflowID: UUID
+        let emptyProjectID: String
     }
 
     func testPreviewExecuteConflictAndProviderReadOverTLS() async throws {
@@ -25,7 +26,24 @@ final class WorkflowCockpitLiveTests: XCTestCase {
         let executing = connect("workflow-owner")
         let racing = connect("workflow-owner")
         let denied = connect("workflow-unassigned")
-        let initial = try await executing.load()
+        let readOnly = KshiftClientFactory.makeDefault(environment: [
+            "KSHIFT_ENDPOINT": fixture.endpoint, "KSHIFT_CA_PEM": String(decoding: ca, as: UTF8.self),
+            "KSHIFT_TLS_DOMAIN": "localhost", "KSHIFT_TOKEN": "workflow-owner",
+        ]) as? any WorkflowCockpitReadProviding
+        let reader = try XCTUnwrap(readOnly)
+        let read = reader.readOnlyWorkflowCockpit(projectID: fixture.projectID, workflowID: fixture.workflowID)
+        XCTAssertFalse(read is any WorkflowCockpitLiveBoundary)
+        let initial = try await read.load()
+        XCTAssertTrue(initial.nodes.allSatisfy { if case .none = $0.action { return true }; return false })
+        let wrongProject = reader.readOnlyWorkflowCockpit(projectID: fixture.emptyProjectID, workflowID: fixture.workflowID)
+        do {
+            _ = try await wrongProject.load()
+            XCTFail("A Workflow ID from another project must never load or fall back to demo")
+        } catch let error as WorkflowCockpitError {
+            guard case let .unavailable(message) = error else { return XCTFail("Expected a visible load error, got \(error)") }
+            XCTAssertFalse(message.isEmpty)
+        }
+        _ = try await executing.load()
         XCTAssertEqual(initial.revision, 5)
         XCTAssertEqual(initial.activeStage, .review)
         XCTAssertEqual(initial.targetPlatforms, ["ios", "macos"])
@@ -36,7 +54,7 @@ final class WorkflowCockpitLiveTests: XCTestCase {
         XCTAssertEqual(initial.events.filter { $0.kind == .lifecycle }.count, 5)
         XCTAssertNotNil(initial.latestWriteback)
         let reference = try XCTUnwrap(review.sourceReferences.first)
-        let provider = await executing.readSource(reference)
+        let provider = await read.readSource(reference)
         let document = try XCTUnwrap(provider.state.document, "Expected real GitHub projection fixture, got \(provider.state)")
         XCTAssertTrue(provider.metadata.contains("观察版本：source-v1"))
         XCTAssertEqual(document.body.author, "fixture-author")
