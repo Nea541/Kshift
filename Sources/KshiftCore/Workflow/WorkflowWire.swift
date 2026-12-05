@@ -39,6 +39,7 @@ enum WorkflowWire {
         let writeback_delivery: Delivery?
         let recent_history: [History]?
         let active_sources: [AttemptSources]?
+        let repository_binding_status: Int?
     }
     struct State: Decodable {
         let workflow_id: String

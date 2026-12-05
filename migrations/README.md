@@ -62,3 +62,15 @@ reschedule facts live in `kshift.plan_task_reschedule`, and attachment links liv
 in `kshift.plan_attachment_link`. `kshift.plan_state` is retained only as a
 rollback checkpoint and legacy migration source; it is never treated as a second
 current authority.
+
+## Workflow repository binding
+
+`0008_workflow_repo_binding.sql` adds append-only receipts and deployment-managed
+macOS binding sessions without changing the snapshot/event schema version.
+Apply the normal migration and runtime-role grant checks before using the new
+RPCs. See [operational setup and revocation](../docs/contracts/workflow-v1.md#71-provisioning-and-recovery).
+
+`0009_workflow_binding_reconcile.sql` adds an append-only ledger for terminal
+non-commit outcomes and a database-scoped signing key for exact confirmations.
+Keep the key and audit tables in database backups. The key is not application
+configuration, a GUI session credential, or part of an audit response.

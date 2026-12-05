@@ -7684,6 +7684,828 @@
       }
     },
     {
+      "id": "workflow.binding.commit",
+      "since": 1,
+      "summary": "Confirm a new or existing workflow binding, or audit closure of an expired uncommitted command",
+      "status": "active",
+      "effect": "write",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "preview",
+          "confirmed"
+        ],
+        "properties": {
+          "preview": {
+            "type": "object",
+            "required": [
+              "command",
+              "repository",
+              "discussion",
+              "repository_access",
+              "actor_id",
+              "workflow_id",
+              "expires_at_unix_seconds",
+              "signature",
+              "impact",
+              "gui_session_id"
+            ],
+            "properties": {
+              "command": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "binding_id",
+                  "object_id",
+                  "expected_source_version",
+                  "command_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "binding_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_source_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "repository": {
+                "type": "object",
+                "required": [
+                  "binding_id",
+                  "repository_uuid",
+                  "repository_name",
+                  "binding_version"
+                ],
+                "properties": {
+                  "binding_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository_uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository_name": {
+                    "type": "string"
+                  },
+                  "binding_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              },
+              "discussion": {
+                "type": "object",
+                "required": [
+                  "object_id",
+                  "external_object_id",
+                  "title",
+                  "source_version",
+                  "freshness",
+                  "observed_at_unix_seconds",
+                  "source_url"
+                ],
+                "properties": {
+                  "object_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "external_object_id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "source_version": {
+                    "type": "string"
+                  },
+                  "freshness": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "observed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source_url": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "repository_access": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 4
+              },
+              "actor_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expires_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "signature": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "impact": {
+                "enum": [
+                  "register_workflow_requirements_intake_only",
+                  "bind_existing_workflow_preserve_state"
+                ]
+              },
+              "gui_session_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "confirmed": {
+            "const": true
+          },
+          "reconcile_expired": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "type": "object",
+                "required": [
+                  "receipt_id",
+                  "project_id",
+                  "workflow_id",
+                  "command_id",
+                  "actor_id",
+                  "repository",
+                  "discussion",
+                  "bound_at_unix_seconds",
+                  "gui_session_id"
+                ],
+                "properties": {
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository": {
+                    "type": "object",
+                    "required": [
+                      "binding_id",
+                      "repository_uuid",
+                      "repository_name",
+                      "binding_version"
+                    ],
+                    "properties": {
+                      "binding_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "repository_uuid": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "repository_name": {
+                        "type": "string"
+                      },
+                      "binding_version": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "discussion": {
+                    "type": "object",
+                    "required": [
+                      "object_id",
+                      "external_object_id",
+                      "title",
+                      "source_version",
+                      "freshness",
+                      "observed_at_unix_seconds",
+                      "source_url"
+                    ],
+                    "properties": {
+                      "object_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "external_object_id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "source_version": {
+                        "type": "string"
+                      },
+                      "freshness": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "observed_at_unix_seconds": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "source_url": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "bound_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "gui_session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "closed_uncommitted": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "receipt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "receipt": {
+                "type": "null"
+              },
+              "closed_uncommitted": {
+                "type": "object",
+                "properties": {
+                  "terminal_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "gui_session_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "closed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "terminal_id",
+                  "project_id",
+                  "workflow_id",
+                  "command_id",
+                  "actor_id",
+                  "gui_session_id",
+                  "closed_at_unix_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "closed_uncommitted"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_macos_binding_session_and_source_access",
+        "unavailable": "replay_same_input"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "CommitWorkflowBinding"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "binding_commit"
+        },
+        "client": {
+          "method": "commit_workflow_binding"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_commit_workflow_binding"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "actor_command_id",
+        "replay_guard": "same_authorized_actor_gui_session_and_exact_request"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    },
+    {
+      "id": "workflow.binding.preview",
+      "since": 1,
+      "summary": "Authorize and preview the exact imported Discussion, source version and local impact",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "binding_id",
+              "object_id",
+              "expected_source_version",
+              "command_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "object_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_source_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "preview"
+        ],
+        "properties": {
+          "preview": {
+            "type": "object",
+            "required": [
+              "command",
+              "repository",
+              "discussion",
+              "repository_access",
+              "actor_id",
+              "workflow_id",
+              "expires_at_unix_seconds",
+              "signature",
+              "impact",
+              "gui_session_id"
+            ],
+            "properties": {
+              "command": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "binding_id",
+                  "object_id",
+                  "expected_source_version",
+                  "command_id"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "binding_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_source_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "repository": {
+                "type": "object",
+                "required": [
+                  "binding_id",
+                  "repository_uuid",
+                  "repository_name",
+                  "binding_version"
+                ],
+                "properties": {
+                  "binding_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository_uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "repository_name": {
+                    "type": "string"
+                  },
+                  "binding_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              },
+              "discussion": {
+                "type": "object",
+                "required": [
+                  "object_id",
+                  "external_object_id",
+                  "title",
+                  "source_version",
+                  "freshness",
+                  "observed_at_unix_seconds",
+                  "source_url"
+                ],
+                "properties": {
+                  "object_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "external_object_id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "source_version": {
+                    "type": "string"
+                  },
+                  "freshness": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "observed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source_url": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "repository_access": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 4
+              },
+              "actor_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expires_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "signature": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "impact": {
+                "enum": [
+                  "register_workflow_requirements_intake_only",
+                  "bind_existing_workflow_preserve_state"
+                ]
+              },
+              "gui_session_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "request_macos_binding_session_and_source_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "PreviewWorkflowBinding"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "binding_preview"
+        },
+        "client": {
+          "method": "preview_workflow_binding"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_preview_workflow_binding"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.binding.sources",
+      "since": 1,
+      "summary": "List visible Discussions from the selected project’s Core-imported repository with a macOS operator session",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "repository",
+          "discussions"
+        ],
+        "properties": {
+          "repository": {
+            "type": "object",
+            "required": [
+              "binding_id",
+              "repository_uuid",
+              "repository_name",
+              "binding_version"
+            ],
+            "properties": {
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "repository_uuid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "repository_name": {
+                "type": "string"
+              },
+              "binding_version": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "discussions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "object_id",
+                "external_object_id",
+                "title",
+                "source_version",
+                "freshness",
+                "observed_at_unix_seconds",
+                "source_url"
+              ],
+              "properties": {
+                "object_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "external_object_id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "source_version": {
+                  "type": "string"
+                },
+                "freshness": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "observed_at_unix_seconds": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source_url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "next_page_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "already_exists",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "permission_denied": "request_macos_binding_session_and_source_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListWorkflowBindingSources"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "binding_sources"
+        },
+        "client": {
+          "method": "list_workflow_binding_sources"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_workflow_binding_sources"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
       "id": "workflow.evidence.record",
       "since": 1,
       "summary": "Record an immutable gate attestation from its authorized human DRI",
@@ -8171,6 +8993,14 @@
             "items": {
               "type": "object"
             }
+          },
+          "repository_binding_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
           }
         },
         "additionalProperties": false

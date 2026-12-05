@@ -19,6 +19,8 @@ use crate::{
 };
 
 mod evidence;
+mod repo_binding;
+
 pub mod writeback;
 
 #[derive(Clone)]
@@ -26,6 +28,7 @@ pub struct WorkflowApi {
     pool: PgPool,
     auth: TokenAuthenticator,
     provider_freshness_seconds: i64,
+    github: Option<crate::github::GitHubApi>,
 }
 
 #[derive(Clone, Copy)]
@@ -73,9 +76,16 @@ impl WorkflowApi {
         Self {
             pool,
             auth,
+            github: None,
             provider_freshness_seconds: i64::try_from(provider_freshness.as_secs())
                 .unwrap_or(i64::MAX),
         }
+    }
+
+    /// Enable imported repository binding with the existing GitHub authority.
+    pub fn with_github(mut self, github: crate::github::GitHubApi) -> Self {
+        self.github = Some(github);
+        self
     }
 
     async fn actor<T>(&self, request: &Request<T>) -> Result<Uuid> {
@@ -221,8 +231,21 @@ impl WorkflowApi {
         } else {
             None
         };
+        let has_binding: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT FROM kshift.workflow_binding_receipt WHERE workflow_id=$1)",
+        )
+        .bind(key.workflow)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db)?;
+        let repository_binding_status = if has_binding {
+            WorkflowRepositoryBindingStatus::GuiBound
+        } else {
+            WorkflowRepositoryBindingStatus::LegacyOnly
+        };
         tx.commit().await.map_err(db)?;
         Ok(GetWorkflowResponse {
+            repository_binding_status: repository_binding_status.into(),
             state: Some(state),
             locked_stages,
             inherited_platforms,
@@ -677,6 +700,33 @@ fn validate_attestation(
 
 #[tonic::async_trait]
 impl WorkflowService for WorkflowApi {
+    async fn list_workflow_binding_sources(
+        &self,
+        request: Request<ListWorkflowBindingSourcesRequest>,
+    ) -> std::result::Result<Response<ListWorkflowBindingSourcesResponse>, Status> {
+        self.binding_sources(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
+    async fn preview_workflow_binding(
+        &self,
+        request: Request<PreviewWorkflowBindingRequest>,
+    ) -> std::result::Result<Response<PreviewWorkflowBindingResponse>, Status> {
+        self.binding_preview(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
+    async fn commit_workflow_binding(
+        &self,
+        request: Request<CommitWorkflowBindingRequest>,
+    ) -> std::result::Result<Response<CommitWorkflowBindingResponse>, Status> {
+        self.binding_commit(request)
+            .await
+            .map(Response::new)
+            .map_err(|e| e.to_status())
+    }
     async fn get_workflow_template(
         &self,
         request: Request<GetWorkflowTemplateRequest>,

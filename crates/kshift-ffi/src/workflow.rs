@@ -215,3 +215,123 @@ pub unsafe extern "C" fn kshift_client_execute_workflow_transition(
         )
     }
 }
+
+/// macOS binding RPC; the separate operator credential is never in the JSON body.
+///
+/// # Safety
+/// Input slices and the output pointer must remain valid for the duration of the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_list_workflow_binding_sources(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    session: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::ListWorkflowBindingSourcesRequest, timeout| async move {
+                if session.len != 64 || session.data.is_null() {
+                    return Err(ClientError::InvalidArgument(
+                        "invalid macOS binding session credential".into(),
+                    ));
+                }
+                let secret =
+                    std::str::from_utf8(std::slice::from_raw_parts(session.data, session.len))
+                        .map_err(|_| {
+                            ClientError::InvalidArgument(
+                                "invalid macOS binding session credential".into(),
+                            )
+                        })?;
+                core.list_workflow_binding_sources(request, secret, Some(timeout))
+                    .await
+            },
+        )
+    }
+}
+
+/// macOS binding RPC; the separate operator credential is never in the JSON body.
+///
+/// # Safety
+/// Input slices and the output pointer must remain valid for the duration of the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_preview_workflow_binding(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    session: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::PreviewWorkflowBindingRequest, timeout| async move {
+                if session.len != 64 || session.data.is_null() {
+                    return Err(ClientError::InvalidArgument(
+                        "invalid macOS binding session credential".into(),
+                    ));
+                }
+                let secret =
+                    std::str::from_utf8(std::slice::from_raw_parts(session.data, session.len))
+                        .map_err(|_| {
+                            ClientError::InvalidArgument(
+                                "invalid macOS binding session credential".into(),
+                            )
+                        })?;
+                core.preview_workflow_binding(request, secret, Some(timeout))
+                    .await
+            },
+        )
+    }
+}
+
+/// macOS binding RPC; the separate operator credential is never in the JSON body.
+///
+/// # Safety
+/// Input slices and the output pointer must remain valid for the duration of the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_commit_workflow_binding(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    session: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::CommitWorkflowBindingRequest, timeout| async move {
+                if session.len != 64 || session.data.is_null() {
+                    return Err(ClientError::InvalidArgument(
+                        "invalid macOS binding session credential".into(),
+                    ));
+                }
+                let secret =
+                    std::str::from_utf8(std::slice::from_raw_parts(session.data, session.len))
+                        .map_err(|_| {
+                            ClientError::InvalidArgument(
+                                "invalid macOS binding session credential".into(),
+                            )
+                        })?;
+                core.commit_workflow_binding(request, secret, Some(timeout))
+                    .await
+            },
+        )
+    }
+}

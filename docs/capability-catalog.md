@@ -102,3 +102,5 @@ python3 scripts/test_check_pr_capability_evidence.py
 - 已知边界缺口使用 `known_gap`，记录 owner、原因和不超过 180 天的复核日期。
 - 不新增内容重复的第二份 capability snapshot。
 - 新增 UI command surface 时，同一个 PR 更新 catalog、`ui-map.v1.json` 和跨适配器测试。
+
+The `workflow.binding.sources`, `workflow.binding.preview` and `workflow.binding.commit` capabilities are wired only to the macOS host UI. All three require a separate operator session in addition to the account bearer, and none are available via MCP or CLI. See [Workflow Contract §7](contracts/workflow-v1.md#7-macos-imported-repository-binding-304).

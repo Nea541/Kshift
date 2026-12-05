@@ -441,6 +441,32 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public enum WorkflowBindingOperation: Sendable {
+        case sources, preview, commit
+    }
+
+    public func workflowBinding(
+        _ operation: WorkflowBindingOperation,
+        input: Data,
+        session: String,
+        deadlineMilliseconds: UInt64,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(input) { json in
+            withSlice(Data(session.utf8)) { secret in
+                let token = cancel?.rawHandle
+                switch operation {
+                case .sources: return kshift_client_list_workflow_binding_sources(handle, json, secret, deadlineMilliseconds, token, &buffer)
+                case .preview: return kshift_client_preview_workflow_binding(handle, json, secret, deadlineMilliseconds, token, &buffer)
+                case .commit: return kshift_client_commit_workflow_binding(handle, json, secret, deadlineMilliseconds, token, &buffer)
+                }
+            }
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public func githubSourceDocument(
         projectID: String,
         objectID: String,

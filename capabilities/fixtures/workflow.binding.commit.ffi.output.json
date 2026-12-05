@@ -1,0 +1,27 @@
+{
+  "receipt": {
+    "receipt_id": "00000000-0000-4000-8000-000000000008",
+    "project_id": "00000000-0000-4000-8000-000000000004",
+    "workflow_id": "00000000-0000-4000-8000-000000000007",
+    "command_id": "00000000-0000-4000-8000-000000000005",
+    "actor_id": "00000000-0000-4000-8000-000000000006",
+    "repository": {
+      "binding_id": "00000000-0000-4000-8000-000000000001",
+      "repository_uuid": "00000000-0000-4000-8000-000000000002",
+      "repository_name": "fixture/planning",
+      "binding_version": 1
+    },
+    "discussion": {
+      "object_id": "00000000-0000-4000-8000-000000000003",
+      "external_object_id": "D_fixture",
+      "title": "Release readiness",
+      "source_version": "fixture:v1",
+      "freshness": 2,
+      "observed_at_unix_seconds": 1796443200,
+      "source_url": "https://example.invalid/fixture/planning/discussions/1"
+    },
+    "bound_at_unix_seconds": 1796443240,
+    "gui_session_id": "00000000-0000-4000-8000-000000000009"
+  },
+  "closed_uncommitted": null
+}

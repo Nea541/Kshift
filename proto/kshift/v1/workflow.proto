@@ -375,6 +375,9 @@ service WorkflowService {
   rpc ExplainWorkflowGates(ExplainWorkflowGatesRequest) returns (ExplainWorkflowGatesResponse);
   rpc PreviewWorkflowTransition(PreviewWorkflowTransitionRequest) returns (PreviewWorkflowTransitionResponse);
   rpc ExecuteWorkflowTransition(ExecuteWorkflowTransitionRequest) returns (ExecuteWorkflowTransitionResponse);
+  rpc ListWorkflowBindingSources(ListWorkflowBindingSourcesRequest) returns (ListWorkflowBindingSourcesResponse);
+  rpc PreviewWorkflowBinding(PreviewWorkflowBindingRequest) returns (PreviewWorkflowBindingResponse);
+  rpc CommitWorkflowBinding(CommitWorkflowBindingRequest) returns (CommitWorkflowBindingResponse);
 }
 
 message GetWorkflowTemplateRequest {}
@@ -399,6 +402,12 @@ message GetWorkflowRequest {
   // Include bounded history and active-attempt source references. Delivery defaults to its newest event.
   bool include_recent_history = 3;
 }
+// A legacy Discussion anchor is not a verified GUI binding.
+enum WorkflowRepositoryBindingStatus {
+  WORKFLOW_REPOSITORY_BINDING_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_REPOSITORY_BINDING_STATUS_LEGACY_ONLY = 1;
+  WORKFLOW_REPOSITORY_BINDING_STATUS_GUI_BOUND = 2;
+}
 message GetWorkflowResponse {
   WorkflowState state = 1;
   repeated WorkflowStage locked_stages = 2;
@@ -406,6 +415,7 @@ message GetWorkflowResponse {
   WorkflowWritebackDelivery writeback_delivery = 4;
   repeated WorkflowHistoryEntry recent_history = 5;
   repeated WorkflowAttemptSources active_sources = 6;
+  WorkflowRepositoryBindingStatus repository_binding_status = 7;
 }
 message WorkflowHistoryEntry {
   string event_id = 1;
@@ -489,4 +499,90 @@ message ExecuteWorkflowTransitionResponse {
   WorkflowState state = 2;
   WorkflowTransitionRecord record = 3;
   WorkflowDiscussionWriteback writeback = 4;
+}
+
+// Independent of Workflow Transition and provider writes.
+message ListWorkflowBindingSourcesRequest {
+  string project_id = 1;
+  optional string page_token = 2;
+}
+message WorkflowBindingRepository {
+  string binding_id = 1;
+  string repository_uuid = 2;
+  string repository_name = 3;
+  uint64 binding_version = 4;
+}
+message WorkflowBindingSource {
+  string object_id = 1;
+  string external_object_id = 2;
+  string title = 3;
+  string source_version = 4;
+  GitHubFreshness freshness = 5;
+  int64 observed_at_unix_seconds = 6;
+  string source_url = 7;
+}
+message ListWorkflowBindingSourcesResponse {
+  WorkflowBindingRepository repository = 1;
+  repeated WorkflowBindingSource discussions = 2;
+  optional string next_page_token = 3;
+}
+message WorkflowBindingCommand {
+  string project_id = 1;
+  string binding_id = 2;
+  string object_id = 3;
+  string expected_source_version = 4;
+  string command_id = 5;
+}
+message PreviewWorkflowBindingRequest {
+  WorkflowBindingCommand command = 1;
+}
+message WorkflowBindingPreview {
+  WorkflowBindingCommand command = 1;
+  WorkflowBindingRepository repository = 2;
+  WorkflowBindingSource discussion = 3;
+  GitHubEffectiveAccess repository_access = 4;
+  string actor_id = 5;
+  string workflow_id = 6;
+  // Unix seconds. The server checks against its own clock.
+  int64 expires_at_unix_seconds = 7;
+  string signature = 8;
+  // Stable local effect identifier, not a transition or provider mutation.
+  string impact = 9;
+  // Opaque, non-secret identity of the operator session that received the preview.
+  string gui_session_id = 10;
+}
+message PreviewWorkflowBindingResponse {
+  WorkflowBindingPreview preview = 1;
+}
+message CommitWorkflowBindingRequest {
+  WorkflowBindingPreview preview = 1;
+  bool confirmed = 2;
+  // Reconcile an exact confirmation without applying it; only expiry permits closing an absent commit.
+  bool reconcile_expired = 3;
+}
+message WorkflowBindingReceipt {
+  string receipt_id = 1;
+  string project_id = 2;
+  string workflow_id = 3;
+  string command_id = 4;
+  string actor_id = 5;
+  WorkflowBindingRepository repository = 6;
+  WorkflowBindingSource discussion = 7;
+  int64 bound_at_unix_seconds = 8;
+  // Identity of the session that committed this receipt, not its credential.
+  string gui_session_id = 9;
+}
+message WorkflowBindingClosedUncommitted {
+  string terminal_id = 1;
+  string project_id = 2;
+  string workflow_id = 3;
+  string command_id = 4;
+  string actor_id = 5;
+  string gui_session_id = 6;
+  int64 closed_at_unix_seconds = 7;
+}
+message CommitWorkflowBindingResponse {
+  // Exactly one outcome on success. A closed command cannot later commit.
+  WorkflowBindingReceipt receipt = 1;
+  WorkflowBindingClosedUncommitted closed_uncommitted = 2;
 }

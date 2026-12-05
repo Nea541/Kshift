@@ -244,6 +244,18 @@ KshiftStatus kshift_client_execute_workflow_transition(
     KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);
 
+KshiftStatus kshift_client_list_workflow_binding_sources(
+    KshiftClientHandle client, KshiftSlice request_json, KshiftSlice session,
+    uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
+
+KshiftStatus kshift_client_preview_workflow_binding(
+    KshiftClientHandle client, KshiftSlice request_json, KshiftSlice session,
+    uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
+
+KshiftStatus kshift_client_commit_workflow_binding(
+    KshiftClientHandle client, KshiftSlice request_json, KshiftSlice session,
+    uint64_t deadline_ms, KshiftCancelHandle cancel, KshiftBuffer *out_json);
+
 #ifdef __cplusplus
 }
 #endif

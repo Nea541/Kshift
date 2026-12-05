@@ -286,6 +286,18 @@ public struct WorkflowEvent: Identifiable, Sendable {
     }
 }
 
+public enum WorkflowRepositoryBindingStatus: Int, Sendable {
+    case unknown = 0, legacyOnly = 1, guiBound = 2
+
+    public var label: String {
+        switch self {
+        case .unknown: "仓库绑定未核实"
+        case .legacyOnly: "未通过 GUI 绑定"
+        case .guiBound: "已通过 GUI 绑定"
+        }
+    }
+}
+
 public struct WorkflowCockpitSnapshot: Sendable {
     public let revision: Int
     public let title: String
@@ -298,10 +310,12 @@ public struct WorkflowCockpitSnapshot: Sendable {
     public let platformRevision: UInt64?
     public let baselineSummary: String?
     public let templateSummary: String?
+    public let repositoryBindingStatus: WorkflowRepositoryBindingStatus?
 
     public init(revision: Int, title: String, reference: String, targetPlatforms: [String], activeStage: WorkflowStage?,
                 nodes: [WorkflowCockpitNode], events: [WorkflowEvent], platformRevision: UInt64? = nil,
-                baselineSummary: String? = nil, templateSummary: String? = nil) {
+                baselineSummary: String? = nil, templateSummary: String? = nil,
+                repositoryBindingStatus: WorkflowRepositoryBindingStatus? = nil) {
         self.revision = revision
         self.title = title
         self.reference = reference
@@ -312,6 +326,7 @@ public struct WorkflowCockpitSnapshot: Sendable {
         self.platformRevision = platformRevision
         self.baselineSummary = baselineSummary
         self.templateSummary = templateSummary
+        self.repositoryBindingStatus = repositoryBindingStatus
     }
 
     public var latestWriteback: WorkflowEvent? { events.first { $0.kind == .discussionWriteback } }
