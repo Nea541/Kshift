@@ -230,6 +230,26 @@
       ]
     },
     {
+      "id": "swiftui.workflow.github.objects.list",
+      "platform": "shared-swiftui",
+      "capability": "github.objects.list",
+      "surface": "macOS and read-only iOS live cockpit: resolve and display authorized Workflow source references",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "await reader.readSource(reference)"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/Workflow/WorkflowProviderReader.swift",
+          "marker": "try ffi.githubWorkItems(projectID:"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "kshift_client_list_github_work_items"
+        }
+      ]
+    },
+    {
       "id": "swiftui.github.operation.abandon",
       "platform": "shared-swiftui",
       "capability": "github.operation.abandon",
@@ -332,6 +352,26 @@
         {
           "source": "Sources/KshiftCore/RustClient.swift",
           "marker": "client.githubSourceDocument("
+        },
+        {
+          "source": "crates/kshift-ffi/src/github.rs",
+          "marker": "kshift_client_get_github_source_document"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.github.source.get",
+      "platform": "shared-swiftui",
+      "capability": "github.source.get",
+      "surface": "macOS and read-only iOS live cockpit: resolve and display authorized Workflow source references",
+      "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
+      "markers": [
+        "await reader.readSource(reference)"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/Workflow/WorkflowProviderReader.swift",
+          "marker": "try await loadSourceDocument(identity:"
         },
         {
           "source": "crates/kshift-ffi/src/github.rs",
@@ -962,7 +1002,7 @@
       "id": "swiftui.workflow.template.get",
       "platform": "shared-swiftui",
       "capability": "workflow.template.get",
-      "surface": "macOS live cockpit: Published workflow template and inherited platform display",
+      "surface": "macOS and read-only iOS live cockpit: Published template and inherited platforms",
       "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
       "markers": [
         "accessibilityIdentifier(\"workflow-template\")"
@@ -971,6 +1011,14 @@
         {
           "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
           "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Apps/KshiftIOS/KshiftIOSApp.swift",
+          "marker": "kshiftWorkflowCockpitReadProvider, workflowReadProvider"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "func readOnlyWorkflowCockpit("
         },
         {
           "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
@@ -990,7 +1038,7 @@
       "id": "swiftui.workflow.instance.get",
       "platform": "shared-swiftui",
       "capability": "workflow.instance.get",
-      "surface": "macOS live cockpit: Workflow instance, locked stages, history and latest writeback",
+      "surface": "macOS and read-only iOS live cockpit: Workflow instance, locked stages, Baseline, history and latest writeback",
       "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
       "markers": [
         "accessibilityIdentifier(\"workflow-revision\")",
@@ -1000,6 +1048,14 @@
         {
           "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
           "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Apps/KshiftIOS/KshiftIOSApp.swift",
+          "marker": "kshiftWorkflowCockpitReadProvider, workflowReadProvider"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "func readOnlyWorkflowCockpit("
         },
         {
           "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
@@ -1019,7 +1075,7 @@
       "id": "swiftui.workflow.gates.explain",
       "platform": "shared-swiftui",
       "capability": "workflow.gates.explain",
-      "surface": "macOS live cockpit: Current gate explanations and platform branches",
+      "surface": "macOS and read-only iOS live cockpit: Current gate explanations and platform branches",
       "source": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
       "markers": [
         "accessibilityIdentifier(\"workflow-gates\")"
@@ -1028,6 +1084,14 @@
         {
           "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
           "marker": "kshiftWorkflowCockpitLiveProvider, workflowClient"
+        },
+        {
+          "source": "Apps/KshiftIOS/KshiftIOSApp.swift",
+          "marker": "kshiftWorkflowCockpitReadProvider, workflowReadProvider"
+        },
+        {
+          "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",
+          "marker": "func readOnlyWorkflowCockpit("
         },
         {
           "source": "Sources/KshiftCore/Workflow/RustWorkflowCockpit.swift",

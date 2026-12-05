@@ -8,6 +8,8 @@ struct PlannerView: View {
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
+    private let workflowEntryTitle: String?
+    private let onOpenWorkflow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
@@ -18,7 +20,9 @@ struct PlannerView: View {
         project: ProjectSummary?,
         workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
-        onOpenProjectAudit: (() -> Void)? = nil
+        onOpenProjectAudit: (() -> Void)? = nil,
+        workflowEntryTitle: String? = nil,
+        onOpenWorkflow: @escaping () -> Void = {}
     ) {
         self.model = model
         self.workspace = workspace
@@ -26,6 +30,8 @@ struct PlannerView: View {
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
+        self.workflowEntryTitle = workflowEntryTitle
+        self.onOpenWorkflow = onOpenWorkflow
     }
 
     private var usesAccessibilityLayout: Bool {
@@ -148,19 +154,7 @@ struct PlannerView: View {
         VStack(alignment: .leading, spacing: usesAccessibilityLayout ? 12 : 8) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if horizontalSizeClass == .regular {
-                        Text(project?.name ?? "Kshift")
-                            .font(projectTitleFont)
-                            .dynamicTypeSize(.large ... .accessibility1)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                    } else {
-                        ProjectSwitcherButton(
-                            workspace: workspace,
-                            project: project,
-                            style: .title
-                        )
-                    }
+                    projectHeading
                     Text(selectedDateTitle)
                         .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))
                         .foregroundStyle(.primary)
@@ -188,6 +182,48 @@ struct PlannerView: View {
             }
 
             plannerControls
+        }
+    }
+
+    // Keep the 44pt workflow target inside the title row. Baseline-aligning
+    // a separate glass button with the entire heading pushes the date and list down.
+    @ViewBuilder
+    private var projectHeading: some View {
+        if let workflowEntryTitle {
+            HStack(spacing: 8) {
+                projectTitle
+                Spacer(minLength: 4)
+                Button(action: onOpenWorkflow) {
+                    Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("workflow-open")
+                .keyboardShortcut("w", modifiers: [.command, .option])
+            }
+        } else {
+            projectTitle
+        }
+    }
+
+    @ViewBuilder
+    private var projectTitle: some View {
+        if horizontalSizeClass == .regular {
+            Text(project?.name ?? "Kshift")
+                .font(projectTitleFont)
+                .dynamicTypeSize(.large ... .accessibility1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        } else {
+            ProjectSwitcherButton(
+                workspace: workspace,
+                project: project,
+                style: .title
+            )
         }
     }
 

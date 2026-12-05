@@ -9,10 +9,17 @@ public protocol WorkflowCockpitDemoBoundary: WorkflowCockpitBoundary {
     func perform(_ request: WorkflowActionRequest) async throws -> WorkflowCockpitSnapshot
 }
 
-public protocol WorkflowCockpitLiveBoundary: WorkflowCockpitBoundary {
+public protocol WorkflowCockpitReadBoundary: WorkflowCockpitBoundary {
+    func readSource(_ reference: WorkflowSourceReference) async -> WorkflowProviderSource
+}
+
+public protocol WorkflowCockpitLiveBoundary: WorkflowCockpitReadBoundary {
     func preview(_ request: WorkflowActionRequest, reason: String?) async throws -> WorkflowTransitionPreview
     func execute(_ preview: WorkflowTransitionPreview) async throws
-    func readSource(_ reference: WorkflowSourceReference) async -> WorkflowProviderSource
+}
+
+public protocol WorkflowCockpitReadProviding: Sendable {
+    func readOnlyWorkflowCockpit(projectID: String, workflowID: UUID) -> any WorkflowCockpitReadBoundary
 }
 
 public protocol WorkflowCockpitProviding: Sendable {

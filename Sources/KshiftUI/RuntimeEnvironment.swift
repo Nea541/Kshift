@@ -4,6 +4,23 @@ import KshiftPresentation
 
 @MainActor
 public enum KshiftRuntimeEnvironment {
+    public static func makeReadOnlyWorkflowProvider(
+        client: any KshiftClientProtocol
+    ) -> (any WorkflowCockpitReadProviding)? {
+        client as? any WorkflowCockpitReadProviding
+    }
+
+    public static func isWorkflowCockpitDemo(
+        client: any KshiftClientProtocol,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> Bool {
+        #if DEBUG
+        environment["KSHIFT_WORKFLOW_COCKPIT_DEMO"] == "1" && client is DemoKshiftClient
+        #else
+        false
+        #endif
+    }
+
     public static func makeSourceReaderIdentity(
         from request: KshiftOpenSourceRequest,
         project: ProjectSummary?

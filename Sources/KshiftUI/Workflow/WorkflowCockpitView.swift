@@ -2,6 +2,7 @@ import KshiftPresentation
 import SwiftUI
 
 public extension EnvironmentValues {
+    @Entry var kshiftWorkflowCockpitReadProvider: (any WorkflowCockpitReadProviding)? = nil
     @Entry var kshiftWorkflowCockpitDemoEnabled = false
     @Entry var kshiftWorkflowRepositoryBindingProvider: (any WorkflowRepositoryBindingProviding)? = nil
     @Entry var kshiftWorkflowCockpitLiveProvider: (any WorkflowCockpitProviding)? = nil
@@ -62,10 +63,12 @@ private struct WorkflowFixtureSessionView: View {
 
 struct WorkflowCockpitLiveView: View {
     let projectID: String
-    let provider: any WorkflowCockpitProviding
+    let makeBoundary: (String, UUID) -> any WorkflowCockpitReadBoundary
+    var isReadOnly = false
     @Environment(\.dismiss) private var dismiss
     @State private var workflowID = ""
-    @State private var boundary: (any WorkflowCockpitLiveBoundary)?
+    @State private var boundary: (any WorkflowCockpitReadBoundary)?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @Environment(\.kshiftWorkflowRepositoryBindingProvider) private var bindingProvider
     @State private var showsRepositoryBinding = false
@@ -73,9 +76,9 @@ struct WorkflowCockpitLiveView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Label("实时工作流", systemImage: "point.3.connected.trianglepath.dotted")
+                Label(liveTitle, systemImage: "point.3.connected.trianglepath.dotted")
                     .font(.callout.weight(.semibold))
-                if boundary != nil {
+                if horizontalSizeClass != .compact, boundary != nil {
                     Text(workflowID).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 Spacer()
@@ -88,7 +91,7 @@ struct WorkflowCockpitLiveView: View {
             .padding(.horizontal, 24).padding(.vertical, 12)
             Divider()
             if let boundary {
-                WorkflowCockpitView(boundary: boundary, onChooseAnother: { self.boundary = nil })
+                WorkflowCockpitView(boundary: boundary, onChooseAnother: { self.boundary = nil }, isReadOnly: isReadOnly)
             } else {
                 ContentUnavailableView {
                     Label("打开已注册的交付链路", systemImage: "point.3.connected.trianglepath.dotted")
@@ -98,6 +101,7 @@ struct WorkflowCockpitLiveView: View {
                     VStack(spacing: 12) {
                         HStack {
                             TextField("Workflow ID", text: $workflowID)
+                                .autocorrectionDisabled()
                                 .frame(minWidth: 150, maxWidth: 330)
                                 .accessibilityIdentifier("workflow-live-id")
                                 .onSubmit(open)
@@ -105,7 +109,7 @@ struct WorkflowCockpitLiveView: View {
                                 .disabled(parsedID == nil)
                                 .accessibilityIdentifier("workflow-live-load")
                         }
-                        if bindingProvider != nil {
+                        if !isReadOnly, bindingProvider != nil {
                             Button("绑定已导入仓库…", systemImage: "link") { showsRepositoryBinding = true }
                                 .accessibilityIdentifier("workflow-binding-open")
                         }
@@ -116,7 +120,7 @@ struct WorkflowCockpitLiveView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
         .sheet(isPresented: $showsRepositoryBinding) {
-            if let bindingProvider {
+            if !isReadOnly, let bindingProvider {
                 WorkflowRepositoryBindingView(projectID: projectID, provider: bindingProvider) { id in
                     workflowID = id.uuidString.lowercased()
                     open()
@@ -124,6 +128,8 @@ struct WorkflowCockpitLiveView: View {
             }
         }
     }
+
+    private var liveTitle: String { isReadOnly ? "实时工作流 · 只读" : "实时工作流" }
 
     private var parsedID: UUID? {
         UUID(uuidString: workflowID.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -133,13 +139,14 @@ struct WorkflowCockpitLiveView: View {
     private func open() {
         guard let parsedID else { return }
         workflowID = parsedID.uuidString.lowercased()
-        boundary = provider.workflowCockpit(projectID: projectID, workflowID: parsedID)
+        boundary = makeBoundary(projectID, parsedID)
     }
 }
 
 private struct WorkflowCockpitView: View {
     let boundary: any WorkflowCockpitBoundary
     var onChooseAnother: (() -> Void)? = nil
+    var isReadOnly = false
     @State private var snapshot: WorkflowCockpitSnapshot?
     @State private var selection: WorkflowStage?
     @State private var loadError: String?
@@ -151,7 +158,10 @@ private struct WorkflowCockpitView: View {
     @State private var prepared: WorkflowTransitionPreview?
     @State private var unknownOutcome = false
     @State private var reason = ""
-    private var live: (any WorkflowCockpitLiveBoundary)? { boundary as? any WorkflowCockpitLiveBoundary }
+    private var sourceReader: (any WorkflowCockpitReadBoundary)? { boundary as? any WorkflowCockpitReadBoundary }
+    private var live: (any WorkflowCockpitLiveBoundary)? {
+        isReadOnly ? nil : (boundary as? any WorkflowCockpitLiveBoundary)
+    }
 
     var body: some View {
         Group {
@@ -187,7 +197,7 @@ private struct WorkflowCockpitView: View {
                 Spacer()
                 Text(snapshot.reference).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                     .accessibilityIdentifier("workflow-revision")
-                if live != nil {
+                if sourceReader != nil {
                     Button("刷新", systemImage: "arrow.clockwise", action: reload)
                         .disabled(isPerforming)
                         .accessibilityIdentifier("workflow-refresh")
@@ -232,6 +242,7 @@ private struct WorkflowCockpitView: View {
                                             Text(explanation).font(.callout)
                                         }
                                     }
+                                    .accessibilityElement(children: .contain)
                                     .accessibilityIdentifier("workflow-gates")
                                 }
                                 context(node, snapshot: snapshot, sideBySide: geometry.size.width >= 980)
@@ -264,7 +275,7 @@ private struct WorkflowCockpitView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                switch node.action {
+                switch isReadOnly ? .none : node.action {
                 case let .allowed(action):
                     Button(action.title, systemImage: "arrow.right") {
                         isPerforming = true
@@ -312,8 +323,8 @@ private struct WorkflowCockpitView: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
         return layout {
             Group {
-                if let live {
-                    WorkflowLiveSourceView(references: node.sourceReferences, live: live)
+                if let sourceReader {
+                    WorkflowLiveSourceView(references: node.sourceReferences, reader: sourceReader)
                         .id("\(node.id.rawValue):\(sourceEpoch)")
                 } else {
                     WorkflowSourcePanel(source: node.source)
@@ -398,7 +409,7 @@ private struct WorkflowCockpitView: View {
             sourceEpoch += 1
         } catch {
             guard !Task.isCancelled else { return }
-            if live != nil { snapshot = nil }
+            if sourceReader != nil { snapshot = nil }
             loadError = error.localizedDescription
         }
     }
@@ -455,7 +466,7 @@ private struct WorkflowCockpitView: View {
 
 private struct WorkflowLiveSourceView: View {
     let references: [WorkflowSourceReference]
-    let live: any WorkflowCockpitLiveBoundary
+    let reader: any WorkflowCockpitReadBoundary
     @State private var selected: WorkflowSourceReference?
     @State private var source: WorkflowProviderSource?
 
@@ -477,7 +488,7 @@ private struct WorkflowLiveSourceView: View {
             if selected == nil { selected = reference }
             source = nil
             guard let reference else { return }
-            let loaded = await live.readSource(reference)
+            let loaded = await reader.readSource(reference)
             if !Task.isCancelled { source = loaded }
         }
     }

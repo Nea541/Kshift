@@ -578,13 +578,13 @@
       "review_by": "2027-03-01"
     },
     {
-      "id": "debug.macos.workflow-cockpit-demo",
+      "id": "debug.swiftui.workflow-cockpit-demo",
       "platform": "shared-swiftui",
       "surface": "Sources/KshiftUI/Workflow/WorkflowCockpitView.swift",
       "marker": "struct WorkflowCockpitDemoView",
       "owner": "@wyz541",
-      "reason": "The macOS Debug host opts in via KSHIFT_DEMO_MODE. The boundary simulates workflow data in memory and does not exercise any production capability.",
-      "verification": "WorkflowCockpitTests and macOS Accessibility-window evidence for #293; isolated from the #300 live workflow.",
+      "reason": "macOS opts in via KSHIFT_DEMO_MODE; iOS additionally requires KSHIFT_WORKFLOW_COCKPIT_DEMO=1. Both require the Debug demo client. The boundary simulates workflow data in memory and does not exercise any production capability.",
+      "verification": "WorkflowCockpitTests, macOS Accessibility-window evidence (#293), and iOS demo/live host tests (#308).",
       "review_by": "2027-03-01"
     },
     {

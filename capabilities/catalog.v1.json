@@ -8916,7 +8916,7 @@
     {
       "id": "workflow.instance.get",
       "since": 1,
-      "summary": "Read the active workflow prefix, locks and optional Discussion writeback status",
+      "summary": "Read the active workflow prefix, locks and optional Discussion writeback status; consumed by macOS and read-only iOS cockpits",
       "status": "active",
       "effect": "read",
       "auth": "project_viewer",
