@@ -50,9 +50,13 @@ final class WorkflowCockpitLiveTests: XCTestCase {
         XCTAssertEqual(initial.node(for: .solution)?.railState, .locked)
         let review = try XCTUnwrap(initial.node(for: .review))
         XCTAssertEqual(review.items.count, 7)
-        XCTAssertTrue(review.gateExplanations.contains { $0.contains("通过") })
+        XCTAssertEqual(Set(review.gateExplanations), Set([
+            "现状与基线", "效率与收益", "市场与竞品", "体验目标", "Demo 原型", "预期效果 Baseline", "净收益与取舍",
+        ].map { "\($0)：通过 · passed" }))
+        XCTAssertEqual(initial.baselineSummary, "Baseline：草稿")
         XCTAssertEqual(initial.events.filter { $0.kind == .lifecycle }.count, 5)
-        XCTAssertNotNil(initial.latestWriteback)
+        XCTAssertEqual(initial.latestWriteback?.title, "尚无交付回执")
+        XCTAssertTrue(initial.latestWriteback?.detail.contains("不会重发写回") == true)
         let reference = try XCTUnwrap(review.sourceReferences.first)
         let provider = await read.readSource(reference)
         let document = try XCTUnwrap(provider.state.document, "Expected real GitHub projection fixture, got \(provider.state)")

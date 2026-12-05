@@ -1647,12 +1647,16 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workflow-stage-solution"].exists)
         assertNoWrites(app)
         capture(app, "ios-live-r5")
+        try assertMatrixCanReadFirstAndLastColumn(in: app)
 
         let gates = app.staticTexts["服务端门禁解释"]
         let baseline = element("workflow-baseline", in: app)
         scrollTo(baseline, in: app)
-        XCTAssertTrue(baseline.label.contains("Baseline"))
+        XCTAssertTrue(baseline.label.hasPrefix("Baseline：草稿"), baseline.label)
         scrollTo(gates, in: app)
+        for title in ["现状与基线", "效率与收益", "市场与竞品", "体验目标", "Demo 原型", "预期效果 Baseline", "净收益与取舍"] {
+            XCTAssertTrue(app.staticTexts["\(title)：通过 · passed"].exists, "Missing passing gate: \(title)")
+        }
         capture(app, "ios-live-gates")
 
         let source = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "This Discussion body came from")).firstMatch
@@ -1660,8 +1664,12 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         let status = element("workflow-source-status", in: app)
         XCTAssertTrue(status.exists && status.label.contains("最新"))
         capture(app, "ios-live-source")
-        scrollTo(element("workflow-latest-writeback", in: app), in: app)
+        let writeback = element("workflow-latest-writeback", in: app)
+        scrollTo(writeback, in: app)
+        XCTAssertTrue(writeback.label.contains("尚无交付回执"), writeback.label)
+        XCTAssertTrue(writeback.label.contains("不会重发写回"), writeback.label)
         capture(app, "ios-live-writeback")
+        print("PASS all seven passed gate verdicts, draft Baseline, and latest writeback without a delivery receipt")
         print("PASS iOS UI → Swift/Core → FFI → TLS/PostgreSQL: r5 active review, 7 items, ios/macos inherited, locked static stage, gates/Baseline, original source and latest writeback; no write controls")
 
         app.buttons["workflow-close"].tap()
@@ -1678,6 +1686,37 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         XCTAssertFalse(element("workflow-rail", in: app).exists)
         assertNoWrites(app)
         print("PASS switched project rejects the original Workflow ID; no stale snapshot, write path or demo fallback")
+    }
+
+    private func assertMatrixCanReadFirstAndLastColumn(in app: XCUIApplication) throws {
+        let matrix = app.scrollViews["workflow-matrix"].firstMatch
+        let row = matrix.staticTexts["workflow-item-current_baseline"].firstMatch
+        XCTAssertTrue(matrix.exists && row.exists, app.debugDescription)
+        for field in ["平台：", "内容：", "状态：", "DRI：", "门禁或证据："] {
+            XCTAssertTrue(row.label.contains(field), row.label)
+        }
+        let evidence = try XCTUnwrap(row.label.components(separatedBy: "门禁或证据：").last)
+        // r5 has real evidence references; do not count a placeholder as readable evidence.
+        XCTAssertNotNil(evidence.range(of: #"[0-9a-f-]{36}:\d+:\d+"#, options: .regularExpression), evidence)
+        let firstCell = row.staticTexts["现状与基线"].firstMatch
+        let lastCell = row.staticTexts[evidence].firstMatch
+        func isHorizontallyVisible(_ element: XCUIElement) -> Bool {
+            guard element.exists, element.frame.width > 0 else { return false }
+            let viewport = matrix.frame.intersection(app.windows.firstMatch.frame)
+            return element.frame.minX >= viewport.minX - 1 && element.frame.maxX <= viewport.maxX + 1
+        }
+        func slide(from: CGFloat, to: CGFloat) {
+            matrix.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.20))
+                .press(forDuration: 0.05, thenDragTo: matrix.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.20)))
+        }
+        XCTAssertTrue(isHorizontallyVisible(firstCell), app.debugDescription)
+        XCTAssertFalse(isHorizontallyVisible(lastCell), "The last evidence column should start offscreen on iPhone")
+        for _ in 0..<6 where !isHorizontallyVisible(lastCell) { slide(from: 0.86, to: 0.14) }
+        XCTAssertTrue(isHorizontallyVisible(lastCell), app.debugDescription)
+        capture(app, "ios-live-matrix-evidence")
+        for _ in 0..<6 where !isHorizontallyVisible(firstCell) { slide(from: 0.14, to: 0.86) }
+        XCTAssertTrue(isHorizontallyVisible(firstCell), app.debugDescription)
+        print("PASS compact matrix horizontally revealed the real evidence cell and returned to the first column")
     }
 
     private func launchLiveWorkflowApp(accessibilityTextSize: Bool = false) throws -> (XCUIApplication, Fixture) {

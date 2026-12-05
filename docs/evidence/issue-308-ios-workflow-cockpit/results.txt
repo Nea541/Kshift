@@ -3,36 +3,37 @@
 --- Rust WorkflowService fixture (independent migrated PostgreSQL, loopback TLS) ---
      Running tests/github_write_integration.rs (target/debug/deps/github_write_integration-3aad58b9b3d58b45)
 WorkflowService TLS/PostgreSQL fixture ready (registered workflow r5, plus empty project)
-test workflow_cases::macos_cockpit_tls_fixture ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 111.03s
 
 --- iOS XCUI assertions, raw excerpt from the passing result ---
-Test Case '-[Kshift_iOS_PlannerTests.KshiftIOSTests testWorkflowHostModesFollowSelectedClient]' passed (0.005 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testExplicitDemoDoesNotOpenLiveAndLauncherHasNoEntry]' passed (14.048 seconds).
-    t =    10.58s Added attachment named 'ios-live-entry-xxxl'
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testLiveEntryAtAccessibilityTextSize]' passed (13.897 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testLiveWithoutLoadedProjectHasNoEntry]' passed (7.969 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testPlannerDemoWithoutCockpitOptInHasNoEntry]' passed (9.304 seconds).
-    t =     9.78s Added attachment named 'ios-live-entry'
-    t =    13.38s Added attachment named 'ios-live-registered-id'
-    t =    18.10s Checking existence of `"workflow-stage-solution" StaticText`
-    t =    18.21s Find the "workflow-stage-solution" StaticText
-    t =    18.31s Checking existence of `"workflow-stage-solution" Button`
-    t =    22.38s Added attachment named 'ios-live-r5'
-    t =    27.61s Added attachment named 'ios-live-gates'
-    t =    31.19s Added attachment named 'ios-live-source'
-    t =    34.68s Added attachment named 'ios-live-writeback'
+Test Case '-[Kshift_iOS_PlannerTests.KshiftIOSTests testWorkflowHostModesFollowSelectedClient]' passed (0.004 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testExplicitDemoDoesNotOpenLiveAndLauncherHasNoEntry]' passed (12.945 seconds).
+    t =     9.26s Added attachment named 'ios-live-entry-xxxl'
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testLiveEntryAtAccessibilityTextSize]' passed (12.554 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testLiveWithoutLoadedProjectHasNoEntry]' passed (7.647 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testPlannerDemoWithoutCockpitOptInHasNoEntry]' passed (9.391 seconds).
+    t =     9.92s Added attachment named 'ios-live-entry'
+    t =    13.45s Added attachment named 'ios-live-registered-id'
+    t =    18.07s Checking existence of `"workflow-stage-solution" StaticText`
+    t =    18.16s Find the "workflow-stage-solution" StaticText
+    t =    18.26s Checking existence of `"workflow-stage-solution" Button`
+    t =    22.09s Added attachment named 'ios-live-r5'
+    t =    30.85s Added attachment named 'ios-live-matrix-evidence'
+PASS compact matrix horizontally revealed the real evidence cell and returned to the first column
+    t =    43.06s Added attachment named 'ios-live-gates'
+    t =    46.25s Added attachment named 'ios-live-source'
+    t =    50.10s Added attachment named 'ios-live-writeback'
+PASS all seven passed gate verdicts, draft Baseline, and latest writeback without a delivery receipt
 PASS iOS UI → Swift/Core → FFI → TLS/PostgreSQL: r5 active review, 7 items, ios/macos inherited, locked static stage, gates/Baseline, original source and latest writeback; no write controls
 PASS switched project rejects the original Workflow ID; no stale snapshot, write path or demo fallback
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testReadOnlyWorkflowOverTLS]' passed (46.876 seconds).
-** TEST EXECUTE SUCCEEDED **
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSWorkflowCockpitUITests testReadOnlyWorkflowOverTLS]' passed (61.736 seconds).
+** TEST SUCCEEDED **
 
 --- Swift to FFI test with separate r5 fixture ---
-	 Executed 131 tests, with 4 tests skipped and 0 failures (0 unexpected) in 2.169 (2.184) seconds
-	 Executed 131 tests, with 4 tests skipped and 0 failures (0 unexpected) in 2.169 (2.185) seconds
-	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
-	 Executed 6 tests, with 0 failures (0 unexpected) in 0.551 (0.553) seconds
-	 Executed 6 tests, with 0 failures (0 unexpected) in 0.551 (0.555) seconds
+	 Executed 131 tests, with 4 tests skipped and 0 failures (0 unexpected) in 1.996 (2.010) seconds
+	 Executed 131 tests, with 4 tests skipped and 0 failures (0 unexpected) in 1.996 (2.011) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.544 (0.545) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.544 (0.546) seconds
 PASS Swift → C ABI → TLS → PostgreSQL: preview r5; confirmed r6; competing Execute rejected; reopened history and original source verified
-Test Case '-[KshiftCoreTests.WorkflowCockpitLiveTests testPreviewExecuteConflictAndProviderReadOverTLS]' passed (0.172 seconds).
-✔ Test run with 7 tests in 2 suites passed after 0.017 seconds.
+Test Case '-[KshiftCoreTests.WorkflowCockpitLiveTests testPreviewExecuteConflictAndProviderReadOverTLS]' passed (0.126 seconds).
+✔ Test run with 7 tests in 2 suites passed after 0.015 seconds.
