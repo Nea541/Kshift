@@ -4,7 +4,7 @@ title: Kshift Workflow Contract v1
 type: reference
 status: active
 version: "1"
-updated: "2026-12-05"
+updated: "2026-12-07"
 keywords:
   - Workflow
   - protobuf
@@ -15,7 +15,7 @@ description: 定义统一交付状态机的版本化数据形状和兼容边界�
 
 # Kshift Workflow Contract v1
 
-> 规则见 [KS-DOMAIN：Discussion 统一交付工作流](../specs/domain.md#71-discussion-统一交付工作流)。决策见 [Discussion #288（v36）](https://github.com/wyz541/Kshift/discussions/288)，交付范围见 [Feature #289](https://github.com/wyz541/Kshift/issues/289) 和 [Task #290](https://github.com/wyz541/Kshift/issues/290)。仓库交付流程仍以 [workflow.drawio 第 3 页](../workflow.drawio) 为准。
+> 规则见 [KS-DOMAIN：Discussion 统一交付工作流](../specs/domain.md#71-discussion-统一交付工作流)。决策见 [Discussion #288（v36）](https://github.com/wyz541/Kshift/discussions/288)，交付范围见 [Feature #289](https://github.com/wyz541/Kshift/issues/289) 和 [Task #290](https://github.com/wyz541/Kshift/issues/290)。生产自动化授权见 [#310](https://github.com/wyz541/Kshift/issues/310) 和 [#311](https://github.com/wyz541/Kshift/issues/311)。仓库交付流程仍以 [workflow.drawio 第 3 页](../workflow.drawio) 为准。
 
 ## 1. 版本边界
 
@@ -107,3 +107,52 @@ Core rechecks active project membership, human Workflow Owner, imported reposito
 - The macOS app journals the confirmed envelope before dispatch without storing the session secret. A domain-separated local fingerprint gates opening the envelope with the original credential; it is not an authority or the server’s token digest. The server/project slot retains the signed actor, non-secret GUI session ID, workflow ID and command ID. Core checks actor and session before any receipt lookup and validates the stored session on replay. Once delivery is uncertain, any refusal (including a different Owner, a different session, or an invalid or expired preview) leaves the entry intact and the outcome Unknown. The app only clears a recovered entry on a matching authenticated binding receipt or a matching closed-uncommitted receipt. If the original session cannot be restored, an operator must reconcile the original identity against the persistent audit records; a new Owner must not retry or discard it.
 
 `CommitWorkflowBinding` with `reconcile_expired = true` never creates a workflow or attaches a binding. Core authorizes the original actor/session, serializes on the same actor/command lock as commit, and returns an existing exact outcome. Before expiry, absence means unresolved. Once expired, Core verifies the signed exact envelope using the database key and appends an irrevocable closed-uncommitted audit record under the same lock. That key is permanently barred from committing; the macOS slot can now release so an explicitly reviewed new command can proceed. Receipt absence alone, an invalid signature, or an unrelated actor/session is never terminal.
+
+## 8. Workflow Automation Authorization (#311)
+
+本章冻结 [#310](https://github.com/wyz541/Kshift/issues/310) 选择的独立 Automation Authorization，不启用任何运行时。它取代生产 S3 对当前唯一低风险边的真人运行时确认要求，但不改变现有 S3 P-256 RPC 的 wire 形状、历史语义或回滚证据；旧 S3 challenge 永远不是 automation 授权，新 automation 路径也不得通过关闭 challenge、普通 bearer、legacy `ExecuteWorkflowTransition`、MCP、CLI 或 UI 绕过。`kshift.v1` additive wire contract 新增独立 `WorkflowAutomationService`，包含 `PrepareAutomatedWorkflowTransition`、`ExecuteAutomatedWorkflowTransition` 和 `RecoverAutomatedWorkflowTransition`；它不加入交互式 `WorkflowService`，由独立非交互 `kshift-workflow-automation` workload executor 调用，不注册为 MCP tool。
+
+### 8.1 Principal、policy 与唯一 allowlist
+
+Core 只从 TLS 认证上下文取得 `automation_principal_id`，再匹配项目 `workflow_automation_principal` 和 `workflow_automation_policy`。`WorkflowAutomationCommand` 不得携带 actor、role、DRI、confirmed、policy mode、permission 或 effect；出现这些客户端字段必须拒绝。Principal 绑定 project、专用 service actor、workflow role 和专用 GitHub bot identity。部署/IaC 使用 `SEC-020` 隔离的 root-owned、精确 `0600` service bearer 登记和撤销 principal；同一身份还必须被 policy 明确授权，普通用户 bearer 不能借用。Policy 只能由部署/IaC 或独立控制面修改，MCP 和 workload executor 无权修改。
+
+首个且唯一的代码级 allowlist 是 revision `0`、`RequirementsIntake`、`NotStarted → InProgress`、action `Start`、同一 attempt、无 guard/rollback/unlock successor、无链式 Transition，且解析后的唯一副作用是 Discussion writeback。Workflow 必须绑定 visible、untruncated、fresh 的 Discussion projection；binding version、source version、template pin、policy id/epoch、principal 和规范化 impact 全部匹配。未知或新增 edge/effect、任何高风险类别、人工 attestation、Baseline/平台、仓库绑定、Merge、发布、归档、Project Status 或 ACL 都 deny by default。Policy 不能扩大 allowlist；新增边必须另建 Research 和 Active Spec 修改。
+
+### 8.2 Policy routing matrix
+
+| Policy state | Legacy `ExecuteWorkflowTransition` | Legacy S3 manual commit | Automation prepare | Automation execute/recover |
+| --- | --- | --- | --- | --- |
+| 无 policy | 保持 v1 | 保持旧合同，但生产不得新 opt-in | 拒绝 `automation_policy_missing` | 拒绝 |
+| `observe` | 受保护边拒绝 | 受保护边拒绝 | 只返回 Core 计划；不写业务状态、不持久 intent | 拒绝 |
+| `enforce` | 受保护边拒绝 | 受保护边拒绝 | 可持久化带 TTL intent | 仅 allowlist；Recover 只读原 command |
+| `suspended` | 拒绝 | 拒绝 | 拒绝 | 拒绝；pending intent 失效，迟到 execute 拒绝，Recover 可封存已过期未提交命令 |
+
+Policy 行一经创建即 sticky。`observe → enforce`、暂停和重新启用都递增 PostgreSQL 单调 `epoch`；恢复时即使调用者传入旧 epoch 也不能让旧 intent 复活。Suspended 不得删除已经提交的 receipt、event、outbox 或审计，也不得回落到 legacy/S3 路径。Policy 到期、principal 撤销、project membership 变化、binding/来源失去可见性或 freshness 过期同样 fail closed。
+
+### 8.3 Prepare, Execute and Recover
+
+[`workflow-automation-command.v1.schema.json`](../../schemas/workflow-automation-command.v1.schema.json) 定义 portable JSON projection；protobuf 的 `WorkflowAutomationCommand` 是 wire authority。命令固定携带 `project_id`、`workflow_id`、`binding_id`、客户端预先生成且稳定的 `intent_id`、`client_id`、`command_id`、`expected_revision`、source、action、`expected_source_version`、`expected_policy_id`、`expected_policy_epoch` 和不超过 300 秒的 `intent_ttl_seconds`。服务端可使用更短 TTL，但必须在 intent 中保存实际值。命令摘要必须对固定字段顺序和 UTF-8 规范化内容计算；幂等键固定为 `(project_id, workflow_id, client_id, command_id)`，`intent_id` 属于命令内容，因此同键更换 intent ID、TTL、impact 或其他字段都是 collision。
+
+Prepare 在事务内重新认证 principal、验证项目/policy、模板 pin、binding/source 和唯一 allowlist，再重新解析 edge、guard、副作用、revision 和影响。Observe 返回 `WorkflowAutomationImpact` 与 `impact_sha256`，但 `intent` 为空且不持久化。Enforce 持久化 `WorkflowAutomationIntent`，使用上述 command 幂等键；同键同内容重试返回同一 intent/impact，同键异内容拒绝。Intent 是“可能执行”的恢复凭据，不是成功、event 或对外可见授权。
+
+Execute 重复原始 command 并携带 Prepare 返回的 `impact_sha256`；Core 在同一事务中重新认证、匹配原 intent/policy epoch/principal、重新计算 guard/impact 和 source/binding/freshness，消费 intent，并一次性写入唯一 workflow event、receipt 和 Discussion outbox。成功响应返回 `WorkflowAutomationReceipt`；拒绝不得更新 workflow、消费另一个 intent 或创建 outbox。Exact retry 只能返回原 receipt，不重新应用 mutation。
+
+Recover 只接受原 command，不生成新 command ID、不重算新 impact、不执行业务写入。存在已提交 receipt 时返回原 state/record/writeback/receipt。存在未消费且未过期 intent 时返回 `PENDING`，不能证明成功或失败。Intent 或命令确实过期后，Recover 必须与 Prepare/Execute 使用同一 command lock，并在持有 workflow lock 时写 append-only `WorkflowAutomationClosedUncommitted` tombstone；此后旧 Execute 永久拒绝。所有 recovery 路径不得以 timeout、撤权或缺行本身证明未提交。
+
+### 8.4 Blast radius、锁序、撤权与审计
+
+Policy 必须设置项目级最大执行次数、频率、并发 pending intent、允许 binding 范围和到期时间。超过限制必须拒绝，不得通过队列或重试放大。一个执行周期只能推进一个 allowlist edge；禁止自动链式推进、批量启动多个 workflow 或跨 binding 重放。
+
+固定锁序为 `policy → principal → workflow → binding sync-state → Discussion/source → intent/receipt`。Prepare、Execute、Recover、source sync、binding 和 policy suspend 必须遵守该顺序；事务内重验 policy epoch、principal、membership、revision、template pin、binding/source version 和 impact digest。撤权或 suspend 与 execute 的并发测试必须证明只有一个结果：execute 先提交则产生一个 receipt；suspend 先提交则 execute 被拒且旧 intent 不可复活。
+
+审计记录 `authorization_basis=automation_policy`、automation principal、policy id/epoch、workflow role、intent/command/impact digest、revision、binding/source version、rejection class 或 event/receipt/outbox identity，以及 GitHub bot author。不得记录 token、认证文件内容、私钥、签名原文或完整 provider payload。撤权只新增不可变审计和失效状态，不删除已提交 receipt；管理员可暂停 policy、撤销 principal/bot、清空 pending intent 并保留 reconciliation 线索。
+
+### 8.5 GitHub bot writeback and Unknown
+
+自动化 Discussion 写回不复用真人 OAuth。专用 GitHub App/bot 只申请 Discussion comment 所需最小权限和 repository allowlist，发送前重验 App installation、repository binding、policy/principal、bot identity、Discussion visibility/source version/freshness 和 outbox identity。每次成功 Transition 仍只有一个稳定 outbox key；bot author、automation requester 和 event/receipt 分开审计。
+
+提交 ACK `Unknown` 与 provider delivery `Unknown` 是两个状态。前者只能通过 Recover 原 workflow command 查询或封存；后者只能通过原 GitHub operation identity 只读 reconcile，不得重发 Transition、创建新 bot operation 或换上新的 command ID。Provider `Unknown` 不能显示为 workflow 失败或成功；在解决前保留 receipt、outbox、operation 和 last observed digest。
+
+### 8.6 Activation boundary
+
+本合同的合并不等于实现或生产启用。Catalog 对三个 automation capability 只登记 wire/RPC contract，`grpc/core/client=planned`、`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。

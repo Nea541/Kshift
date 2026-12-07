@@ -3,7 +3,7 @@ slug: /specs/integration
 title: KS-INT Kshift GitHub 集成规范
 type: standard
 status: active
-updated: "2026-12-02"
+updated: "2026-12-07"
 owner: "@wyz541"
 keywords:
   - GitHub
@@ -35,6 +35,8 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-AUTH-006`：connection 必须区分 `configuring`、`active`、`unauthorized`、`disabled` 和 `error`。installation 撤销、权限不足、用户授权撤销或 repository allowlist 变化必须使相关缓存访问失效。
 - `INT-AUTH-007`：用户授权必须保存 `active`、`reauth_required` 或 `revoked` 状态、access/refresh expiry 和 granted permissions，并启用 expiring user token。刷新必须按 `(Kshift user, host)` single-flight、原子替换旋转后的 refresh token；并发旧 refresh token、`invalid_grant` 或重新授权要求必须立即使该用户状态进入 `reauth_required` 并要求重新连接。
 - `INT-AUTH-008`：v1 每个 Kshift 用户在每个 GitHub host 最多关联一个 GitHub identity，一个 GitHub identity 也不能关联多个 Kshift 用户。重新授权到不同 GitHub account 必须先撤销旧关联、清除缓存并重新完成权限校验。
+- `INT-AUTH-009`：Workflow Automation 的 Discussion 写回使用独立、最小权限、可撤销的 GitHub App/bot service identity。该身份只绑定 policy allowlist 内的 repository binding，只可执行契约允许的 Discussion comment writeback；不得借用人类 OAuth refresh token、普通用户 bearer 或交互式 CLI 会话。Bot 的 App installation、repository allowlist、policy/principal 和 credential version 必须分别可审计。
+- `INT-AUTH-010`：Automation principal 与 GitHub bot identity 分开撤销但必须成对校验。撤销 automation principal、暂停/过期 policy、撤销 App installation、移除 repository allowlist 或轮换 bot credential 后，新 writeback 立即 fail closed；已进入 `unknown` 的 operation 只能按既有 operation identity 只读 reconcile，不得以新 bot 身份盲目重发。
 
 - `INT-NET-001`：GitHub API 请求必须由 `kshift-server` 内的出站适配器发起，并经过唯一 Core Runtime 的应用用例、授权和审计边界。UI host 和客户端禁止直接调用 GitHub API。
 - `INT-NET-002`：允许 Kshift server 主动访问受控 GitHub API，但不改变 [KS-OPS](operations.md) 的入站边界；Kshift server 仍禁止直接暴露到公网。
@@ -89,6 +91,8 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-PERM-007`：超过 5 分钟且 GitHub 暂时不可达时，permission decision 为 `permission_unverified`。任何用户都不得继续读取 GitHub-derived 内容；Admin 也只能查看 connection health 和同步错误，不得查看仓库正文。恢复 GitHub 验证后才可重新显示最后成功 projection。
 - `INT-PERM-005`：Kshift 用户必须显式关联 GitHub account 才能对 GitHub-backed 项目执行写入。未关联或 GitHub 权限不足时，UI 必须返回可解释的只读或拒绝状态。
 - `INT-PERM-006`：用户失去仓库访问时必须立即失去该项目 GitHub-derived 数据的读取能力并断开相关订阅。安装级凭据失效时，connection 进入 `unauthorized`，相关 GitHub-derived 数据停止更新；本地任务是否仍可见由 Kshift 项目权限和既有 Spec 决定，但不得把旧 GitHub 投影当作当前事实。
+- `INT-PERM-008`：`automation_workload` 写入不接受用户 repository permission 冒充授权，也不因缺少真人 OAuth 而失败。其有效授权等于 active automation principal、项目 automation policy epoch/mode、App installation operation permission、repository allowlist 和 exact binding/source 的交集；任何一项不匹配即拒绝。每次 Prepare 和发送前都必须重算，禁止复用旧 decision。
+- `INT-PERM-009`：Automation bot 的 GitHub 操作只允许将已提交工作流事件映射为一次 Discussion comment；不得创建 Issue/Discussion、修改标签/负责人/里程碑、Merge、发布、归档或写其他 provider 对象。Bot 不能借 installation token 读取或写入 allowlist 之外的 repository。
 
 - `INT-SEC-001`：GitHub App private key、client secret 和 webhook secret 必须存放在服务端 OS secret store，或以运行账户独占的 `0600` 文件挂载；数据库只保存 secret reference、key version 和 fingerprint。
 - `INT-SEC-002`：用户 access token 和 refresh token 必须使用服务端 envelope encryption 加密后保存，并记录 KEK version、expiry 和 granted permissions。KEK 只能来自服务端 OS secret store；轮换时保留旧 KEK 仅供受控解密和 rewrap，完成后撤销。日志、trace、错误和审计只能记录 token fingerprint 或 secret reference。
@@ -131,14 +135,15 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 - `INT-WRITE-001`：GitHub 写入必须位于独立的受控开关之后并默认关闭。启用前必须具备已交付的读取闭环、用户/App 权限交集、同步状态和审计；禁止用 installation token 跳过用户权限。
 - `INT-WRITE-002`：v1 受控写入只允许 create Issue/Discussion、comment、label、assignee、milestone 和 close/reopen Issue。PR 创建只接受已有 `head_ref`/`base_ref`；Merge、删除对象、删除仓库、branch create/rewrite、force push、权限和 App 设置写入必须保持拒绝。
-- `INT-WRITE-003`：写入必须使用用户 GitHub 授权、即时复核 Kshift/GitHub 权限交集、记录 Kshift actor 与 GitHub actor、携带 idempotency key 和预期 source version，并生成不可变审计。
+- `INT-WRITE-003`：用户触发的写入必须使用用户 GitHub 授权、即时复核 Kshift/GitHub 权限交集、记录 Kshift actor 与 GitHub actor、携带 idempotency key 和预期 source version，并生成不可变审计。`INT-WRITE-010` 的 policy-authorized automation 是唯一例外：它使用专用 automation principal 与 bot identity，但仍须记录 requester、bot author、policy/epoch 和同一组幂等/来源版本证据。
 - `INT-WRITE-004`：写入结果必须区分 `pending`、`confirmed`、`failed` 和 `unknown`。收到超时或连接中断时不得假定失败；必须先查询 GitHub 目标状态或幂等结果，再决定重试或标记 unknown。
 - `INT-WRITE-005`：写入前必须读取并记录目标 source version。预检发现 source version 已变化时必须拒绝并要求刷新预览；若 GitHub operation 不支持原子 conditional mutation，合同和 UI 必须把冲突检查标为 `best_effort`，禁止宣称原子乐观锁，写后必须回读并记录最终差异。
-- `INT-WRITE-006`：所有写操作必须由用户在确认界面明确触发。AI、MCP 或批量视图只能生成待确认预览，不得持有 GitHub 提交权限或自行批准写入。
+- `INT-WRITE-006`：用户发起的写操作必须由用户在确认界面明确触发。AI、MCP 或批量视图只能生成待确认预览，不得持有 GitHub 提交权限或自行批准写入。唯一非交互例外是 `INT-WRITE-010`：它不声称真人确认，只允许服务端 policy 授权、Core 事务复核的单一低风险 Discussion writeback。
 - `INT-WRITE-007`：写入和之后的重新对账必须共用同一 operation identity。`pending`/`failed` 的自动重试只允许针对可证明未发送的 definite failure；`unknown`、timeout、5xx 和损坏响应必须先只读 reconcile，且同一 command 不得产生第二次非幂等副作用。
 - `INT-WRITE-008`：write audit 只允许保存 digest、bounded metadata、Kshift/GitHub actor、结果 identity 和稳定错误分类；禁止 token、完整 body、raw webhook、request payload 或附件字节进入 audit。
 
-- `INT-WRITE-009`：已提交的工作流完成事件可生成绑定到 Discussion 和预期 source version 的幂等评论计划；无授权、目标未知或版本冲突时不得发送。计划不代替 `INT-WRITE-006` 的用户确认，也不从轮询事实推断工作流完成。
+- `INT-WRITE-009`：已提交的工作流完成事件可生成绑定到 Discussion 和预期 source version 的幂等评论计划；无授权、目标未知或版本冲突时不得发送。计划不能从轮询事实推断工作流完成；普通用户路径仍按 `INT-WRITE-006` 确认，只有匹配 `INT-WRITE-010` 的 automation policy 才可由 bot 发送。
+- `INT-WRITE-010`：Workflow Automation 的 Discussion writeback 由 automation policy、automation principal 和专用 GitHub bot 三者共同授权。发送前必须重验 policy id/epoch/mode、principal、binding allowlist、App installation、Discussion visible/untruncated/fresh、source version 和同一 command/outbox identity；只允许 comment，不产生第二条评论。Bot author、automation requester、policy、event/receipt、operation identity 和结果分类写入不可变审计。提交 ACK `Unknown` 与 provider delivery `Unknown` 分开处理：前者只 Recover 原 workflow command，后者只 reconcile 原 GitHub operation，均不得触发 Transition 重发。
 
 ## 9. 保存和清理
 

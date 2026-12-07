@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://kshift.dev/schemas/workflow-automation-command.v1.schema.json",
+  "title": "Kshift Workflow Automation workload command v1",
+  "description": "Canonical non-interactive workload command envelope. Authorization comes only from authenticated automation transport context and a matching server-side policy; this document cannot self-authorize.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "command"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "workflow_id",
+        "binding_id",
+        "intent_id",
+        "client_id",
+        "command_id",
+        "expected_revision",
+        "source",
+        "action",
+        "expected_source_version",
+        "expected_policy_id",
+        "expected_policy_epoch",
+        "intent_ttl_seconds"
+      ],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/id" },
+        "workflow_id": { "$ref": "#/$defs/id" },
+        "binding_id": { "$ref": "#/$defs/id" },
+        "intent_id": { "$ref": "#/$defs/id" },
+        "client_id": { "$ref": "#/$defs/id" },
+        "command_id": { "$ref": "#/$defs/id" },
+        "expected_revision": { "const": "0" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stage", "attempt"],
+          "properties": {
+            "stage": { "const": 1 },
+            "attempt": { "const": "1" }
+          }
+        },
+        "action": { "const": 1 },
+        "expected_source_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]*$"
+        },
+        "expected_policy_id": { "$ref": "#/$defs/id" },
+        "expected_policy_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intent_ttl_seconds": {
+          "description": "The server may apply a shorter maximum but must persist the accepted value in the intent.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    }
+  }
+}

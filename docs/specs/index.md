@@ -3,7 +3,7 @@ slug: /specs
 title: Kshift Active Spec 索引
 type: reference
 status: active
-updated: "2026-12-04"
+updated: "2026-12-07"
 keywords:
   - Active Spec
   - 索引

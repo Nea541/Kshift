@@ -384,6 +384,14 @@ service WorkflowService {
   rpc CommitWorkflowBinding(CommitWorkflowBindingRequest) returns (CommitWorkflowBindingResponse);
 }
 
+// Separate transport boundary for the non-interactive automation workload identity.
+// It is never exposed through MCP, UI or the interactive WorkflowService surface.
+service WorkflowAutomationService {
+  rpc PrepareAutomatedWorkflowTransition(PrepareAutomatedWorkflowTransitionRequest) returns (PrepareAutomatedWorkflowTransitionResponse);
+  rpc ExecuteAutomatedWorkflowTransition(ExecuteAutomatedWorkflowTransitionRequest) returns (ExecuteAutomatedWorkflowTransitionResponse);
+  rpc RecoverAutomatedWorkflowTransition(RecoverAutomatedWorkflowTransitionRequest) returns (RecoverAutomatedWorkflowTransitionResponse);
+}
+
 message GetWorkflowTemplateRequest {}
 message GetWorkflowTemplateResponse {
   WorkflowTemplate template = 1;
@@ -655,4 +663,152 @@ message CommitWorkflowBindingResponse {
   // Exactly one outcome on success. A closed command cannot later commit.
   WorkflowBindingReceipt receipt = 1;
   WorkflowBindingClosedUncommitted closed_uncommitted = 2;
+}
+
+// Automation policy is a server-side authorization basis, never human confirmation.
+enum WorkflowAutomationPolicyMode {
+  WORKFLOW_AUTOMATION_POLICY_MODE_UNSPECIFIED = 0;
+  WORKFLOW_AUTOMATION_POLICY_MODE_OBSERVE = 1;
+  WORKFLOW_AUTOMATION_POLICY_MODE_ENFORCE = 2;
+  WORKFLOW_AUTOMATION_POLICY_MODE_SUSPENDED = 3;
+}
+
+enum WorkflowAutomationIntentState {
+  WORKFLOW_AUTOMATION_INTENT_STATE_UNSPECIFIED = 0;
+  WORKFLOW_AUTOMATION_INTENT_STATE_PREPARED = 1;
+  WORKFLOW_AUTOMATION_INTENT_STATE_CONSUMED = 2;
+  WORKFLOW_AUTOMATION_INTENT_STATE_CLOSED_UNCOMMITTED = 3;
+}
+
+enum WorkflowAutomationRecoveryState {
+  WORKFLOW_AUTOMATION_RECOVERY_STATE_UNSPECIFIED = 0;
+  // The server cannot yet prove whether the original command committed.
+  WORKFLOW_AUTOMATION_RECOVERY_STATE_PENDING = 1;
+  WORKFLOW_AUTOMATION_RECOVERY_STATE_COMMITTED = 2;
+  // A terminal tombstone prevents the original command from committing later.
+  WORKFLOW_AUTOMATION_RECOVERY_STATE_NOT_COMMITTED_EXPIRED = 3;
+}
+
+// The caller cannot supply actor, role, DRI, policy mode, confirmation or effect.
+// The server derives the automation principal from authenticated transport context.
+message WorkflowAutomationCommand {
+  string project_id = 1;
+  string workflow_id = 2;
+  string binding_id = 3;
+  // Client-generated and stable across prepare, execute and recover.
+  // It is part of command content; changing it under the same command_id is a collision.
+  string intent_id = 4;
+  string client_id = 5;
+  string command_id = 6;
+  uint64 expected_revision = 7;
+  WorkflowAttemptRef source = 8;
+  WorkflowAction action = 9;
+  string expected_source_version = 10;
+  string expected_policy_id = 11;
+  uint64 expected_policy_epoch = 12;
+  // Bounded by server policy. Recovery uses the same value to close an unseen command.
+  uint32 intent_ttl_seconds = 13;
+}
+
+message WorkflowAutomationBudget {
+  uint32 max_executions = 1;
+  uint32 executions_remaining = 2;
+  uint32 max_pending_intents = 3;
+  uint32 pending_intents = 4;
+  int64 policy_expires_at_unix_seconds = 5;
+}
+
+message WorkflowAutomationImpact {
+  WorkflowTransitionDecision decision = 1;
+  string automation_principal_id = 2;
+  WorkflowRole workflow_role = 3;
+  string policy_id = 4;
+  uint64 policy_epoch = 5;
+  WorkflowAutomationPolicyMode policy_mode = 6;
+  WorkflowDiscussionRef discussion = 7;
+  string discussion_source_version = 8;
+  uint64 binding_version = 9;
+  WorkflowAutomationBudget budget = 10;
+}
+
+message WorkflowAutomationIntent {
+  string intent_id = 1;
+  string project_id = 2;
+  string workflow_id = 3;
+  string automation_principal_id = 4;
+  string policy_id = 5;
+  uint64 policy_epoch = 6;
+  bytes command_sha256 = 7;
+  int64 prepared_at_unix_seconds = 8;
+  int64 expires_at_unix_seconds = 9;
+  WorkflowAutomationIntentState state = 10;
+}
+
+message PrepareAutomatedWorkflowTransitionRequest {
+  WorkflowAutomationCommand command = 1;
+}
+
+message PrepareAutomatedWorkflowTransitionResponse {
+  WorkflowAutomationImpact impact = 1;
+  // Digest of the exact normalized command and Core-computed impact.
+  bytes impact_sha256 = 2;
+  // Absent in observe mode; observe never persists an intent.
+  WorkflowAutomationIntent intent = 3;
+}
+
+message ExecuteAutomatedWorkflowTransitionRequest {
+  WorkflowAutomationCommand command = 1;
+  bytes impact_sha256 = 2;
+}
+
+message WorkflowAutomationReceipt {
+  string receipt_id = 1;
+  string intent_id = 2;
+  string project_id = 3;
+  string workflow_id = 4;
+  string automation_principal_id = 5;
+  string policy_id = 6;
+  uint64 policy_epoch = 7;
+  string client_id = 8;
+  string command_id = 9;
+  bytes command_sha256 = 10;
+  bytes impact_sha256 = 11;
+  uint64 revision = 12;
+  string event_id = 13;
+  int64 committed_at_unix_seconds = 14;
+}
+
+message ExecuteAutomatedWorkflowTransitionResponse {
+  WorkflowTransitionDecision decision = 1;
+  // Absent on denial. An exact successful replay returns the original response.
+  WorkflowState state = 2;
+  WorkflowTransitionRecord record = 3;
+  WorkflowDiscussionWriteback writeback = 4;
+  WorkflowAutomationReceipt receipt = 5;
+}
+
+message RecoverAutomatedWorkflowTransitionRequest {
+  // Repeats the exact original command. A changed command is a collision.
+  WorkflowAutomationCommand command = 1;
+}
+
+message WorkflowAutomationClosedUncommitted {
+  string terminal_id = 1;
+  string intent_id = 2;
+  string project_id = 3;
+  string workflow_id = 4;
+  string automation_principal_id = 5;
+  string client_id = 6;
+  string command_id = 7;
+  bytes command_sha256 = 8;
+  int64 closed_at_unix_seconds = 9;
+}
+
+message RecoverAutomatedWorkflowTransitionResponse {
+  WorkflowAutomationRecoveryState recovery_state = 1;
+  WorkflowState state = 2;
+  WorkflowTransitionRecord record = 3;
+  WorkflowDiscussionWriteback writeback = 4;
+  WorkflowAutomationReceipt receipt = 5;
+  WorkflowAutomationClosedUncommitted closed_uncommitted = 6;
 }

@@ -3,7 +3,7 @@ slug: /specs/operations
 title: KS-OPS Kshift 运行与运维规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-07"
 owner: "@wyz541"
 keywords:
   - 安全
@@ -69,6 +69,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-017`：通过受控渠道交付原始 token；启动环境仅作当前启动传递，不是长期凭据库。Unix 认证文件必须为运行服务的账户持有、精确 `0600` 的普通文件；以绝对物理路径配置。服务启动时核验文件属主和 mode，以及父目录由 root 或服务账户持有、不得由 group/other 写入；部署时还须检查额外 ACL，防止未授权账户读取或替换文件。
 - `SEC-018`：轮换时为同一用户签发新 token 并删除其原摘要，不保留重叠凭据；撤销时删除对应摘要，账号离职时同时停用该用户及其项目访问。泄漏时优先撤销，不等正常轮换。认证文件只在启动时读取；先停服并确认旧进程退出、旧订阅终止，再原子替换文件并启动。验证旧 token 的新请求和重连均被拒绝；不得在回滚中重新启用已泄漏或撤销的 token。参见[本地凭据运行手册](../runbooks/local-bearer-tokens.md)。
 - `SEC-019`：GitHub API 出站只能由服务端 adapter 向显式 allowlist 的 HTTPS origin 发起，并校验证书、API version 和 repository scope。出站能力不得要求、暗示或授权任何公网入站监听。
+- `SEC-020`：Workflow Automation workload executor 必须使用与人类用户不同的认证文件、principal 和 service actor。认证文件必须 root-owned、原子创建为普通文件并精确 `0600`；只允许受信启动器/系统服务管理器在完成绝对物理路径、owner、mode、父目录和额外 ACL 校验后读取，并在暴露给 executor 前完成权限降级。文件只保存可撤销的高熵 service token digest，不保存明文 token 或 GitHub secret；轮换/撤销必须先停止旧 executor、确认旧连接消失、原子替换并重启。普通用户 bearer、MCP、GUI 会话和 CLI 不得读取该文件或复用其 token。
 
 ## 5. 并发与容量
 
@@ -90,6 +91,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `CAP-008`：2 倍负载测试持续至少 30 分钟。
 - `CAP-009`：测试必须记录 CPU、内存、连接数、事务等待、事件延迟和重连次数。
 - `CAP-010`：发布门禁要求无崩溃、无内存无界增长、无丢事件和无静默覆盖。
+- `CAP-011`：Automation policy 必须有项目级最大执行次数、频率、并发未完成 intent、允许 binding 范围和到期时间；达到限制返回 `RESOURCE_EXHAUSTED` 或 `failed_precondition`，不得排队放大。暂停 policy、撤销 principal/bot、DB/TLS 故障或 provider 撤权必须抑制新 execute；恢复后不得自动复活旧 intent。
 
 ## 6. 备份与恢复
 

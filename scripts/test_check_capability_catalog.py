@@ -161,6 +161,27 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ValidationError, "MCP must remain read-only"):
             self.validate(catalog)
 
+    def test_automation_workload_requires_policy_confirmation(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        execute = self.capability(catalog, "workflow.transition.automation.execute")
+        execute["confirmation"]["automation"] = "not_applicable"
+        with self.assertRaisesRegex(MODULE.ValidationError, "policy confirmation metadata"):
+            self.validate(catalog)
+
+    def test_automation_workload_cannot_use_interactive_confirmation(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        execute = self.capability(catalog, "workflow.transition.automation.execute")
+        execute["confirmation"]["ui"] = "required"
+        with self.assertRaisesRegex(MODULE.ValidationError, "cannot require interactive confirmation"):
+            self.validate(catalog)
+
+    def test_automation_workload_mcp_must_be_forbidden(self) -> None:
+        catalog = copy.deepcopy(self.base)
+        execute = self.capability(catalog, "workflow.transition.automation.execute")
+        execute["exposure"]["mcp"] = "planned"
+        with self.assertRaisesRegex(MODULE.ValidationError, "must not be exposed through MCP"):
+            self.validate(catalog)
+
     def test_mcp_tool_requires_dispatch_arm(self) -> None:
         catalog = copy.deepcopy(self.base)
         self.capability(catalog, "task.get")["bindings"]["mcp_tool"] = "get_task_v2"
