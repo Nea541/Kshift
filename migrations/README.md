@@ -76,3 +76,5 @@ Keep the key and audit tables in database backups. The key is not application
 configuration, a GUI session credential, or part of an audit response.
 
 - `0010_workflow_s3.sql` adds the default-off S3 policy, administrator-pinned public keys, and expiring challenge/receipt audit linkage. No legacy Workflow, repository binding, or provider data is rewritten. Use the [S3 operator guide](../docs/runbooks/workflow-s3.md) for opt-in and sticky suspension.
+
+- `0011_workflow_automation.sql` adds default-off automation principals, append-only policy history/epochs, intents, recovery observations, receipts, terminal tombstones, bot identity/binding grants and automation attribution on workflow events/outbox. No project is opted in and existing human events remain `HUMAN`.

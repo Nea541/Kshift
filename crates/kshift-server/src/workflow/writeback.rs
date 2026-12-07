@@ -69,7 +69,7 @@ pub async fn dispatch_once(
     let intent = sqlx::query_as::<_, Intent>(r#"
         WITH due AS (
             SELECT event_id FROM kshift.workflow_writeback
-            WHERE operation_id IS NULL AND next_attempt_at <= now()
+            WHERE operation_id IS NULL AND github_bot_identity_id IS NULL AND next_attempt_at <= now()
             ORDER BY next_attempt_at,event_id FOR UPDATE SKIP LOCKED LIMIT 1
         )
         UPDATE kshift.workflow_writeback w SET next_attempt_at=now()+interval '60 seconds'

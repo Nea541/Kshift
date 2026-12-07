@@ -81,6 +81,8 @@ pub struct ServerConfig {
     pub bind_address: String,
     pub database: DatabaseConfig,
     pub auth_file: PathBuf,
+    pub workflow_automation_enabled: bool,
+    pub workflow_automation_auth_file: Option<PathBuf>,
     pub tls: Option<TlsConfig>,
     pub allow_insecure: bool,
     pub limits: ApiLimits,
@@ -101,6 +103,14 @@ impl fmt::Debug for ServerConfig {
             .field("bind_address", &self.bind_address)
             .field("database", &self.database)
             .field("auth_file", &self.auth_file)
+            .field(
+                "workflow_automation_enabled",
+                &self.workflow_automation_enabled,
+            )
+            .field(
+                "workflow_automation_auth_file",
+                &self.workflow_automation_auth_file,
+            )
             .field(
                 "tls",
                 &self.tls.as_ref().map(|value| {
@@ -147,6 +157,9 @@ impl ServerConfig {
             auth_file: PathBuf::from(
                 env::var("KSHIFT_AUTH_FILE").context("KSHIFT_AUTH_FILE is required")?,
             ),
+            workflow_automation_enabled: env_bool("KSHIFT_WORKFLOW_AUTOMATION_ENABLED", false)?,
+            workflow_automation_auth_file: env::var_os("KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE")
+                .map(PathBuf::from),
             tls,
             allow_insecure: env_bool("KSHIFT_ALLOW_INSECURE", false)?,
             limits: ApiLimits::from_env()?,
@@ -170,6 +183,16 @@ impl ServerConfig {
             bail!(
                 "TLS is required. Set KSHIFT_TLS_CERT_PATH and KSHIFT_TLS_KEY_PATH, or explicitly set KSHIFT_ALLOW_INSECURE=true for local testing"
             );
+        }
+        if self.workflow_automation_enabled {
+            if self.tls.is_none() {
+                bail!("Workflow Automation requires TLS");
+            }
+            if self.workflow_automation_auth_file.is_none() {
+                bail!(
+                    "KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE is required when automation is enabled"
+                );
+            }
         }
         if self.heartbeat_interval.is_zero() {
             bail!("KSHIFT_EVENT_HEARTBEAT_SECONDS must be greater than zero");

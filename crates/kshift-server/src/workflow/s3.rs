@@ -40,6 +40,16 @@ pub(super) async fn policy(tx: &mut Tx<'_>, project: Uuid) -> Result<Option<Poli
 
 // Narrow allowlist: the resolved initial intake Start, no unlock, rollback,
 // approvals, platform change, or provider operation other than the usual outbox.
+pub(super) fn protected_request(request: &WorkflowTransitionRequest) -> bool {
+    let source = request.source.as_ref();
+    request.expected_revision == 0
+        && source.is_some_and(|attempt| {
+            attempt.stage() == WorkflowStage::RequirementsIntake && attempt.attempt == 1
+        })
+        && request.action() == WorkflowAction::Start
+        && request.rollback_target.is_none()
+}
+
 pub(super) fn protected_edge(
     state: &WorkflowState,
     request: &WorkflowTransitionRequest,

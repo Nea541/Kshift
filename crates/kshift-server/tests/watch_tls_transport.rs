@@ -56,6 +56,8 @@ async fn tls_grpc_event_watch_emits_change_and_reset_from_core_port() {
             idle_in_transaction_timeout: Duration::from_secs(30),
         },
         auth_file: PathBuf::from("/unused"),
+        workflow_automation_enabled: false,
+        workflow_automation_auth_file: None,
         tls: Some(TlsConfig {
             certificate_path: fixture_root.join("server.pem"),
             private_key_path: fixture_root.join("server-key.pem"),
@@ -86,6 +88,7 @@ async fn tls_grpc_event_watch_emits_change_and_reset_from_core_port() {
         config,
         db.pool.clone(),
         authenticator,
+        None,
         NotificationHub::new(64),
         shutdown.clone(),
     ));

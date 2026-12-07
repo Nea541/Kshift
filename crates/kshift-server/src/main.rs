@@ -2,7 +2,7 @@ use std::io::{self, Read};
 
 use anyhow::{bail, Context};
 use kshift_server::{
-    auth::{hash_token, TokenAuthenticator},
+    auth::{hash_token, AutomationAuthenticator, TokenAuthenticator},
     config::DatabaseConfig,
     db, migration,
     notifications::NotificationHub,
@@ -32,6 +32,11 @@ async fn serve() -> anyhow::Result<()> {
     let config = kshift_server::config::ServerConfig::from_env()?;
     telemetry::init(&config.log_filter)?;
     let auth = TokenAuthenticator::from_path(&config.auth_file)?;
+    let automation_auth = config
+        .workflow_automation_auth_file
+        .as_deref()
+        .map(AutomationAuthenticator::from_path)
+        .transpose()?;
     let pool = db::connect(&config.database).await?;
     let evidence = migration::verify(&pool).await?;
     tracing::info!(
@@ -84,8 +89,15 @@ async fn serve() -> anyhow::Result<()> {
     };
     let signal_task = tokio::spawn(shutdown_signal(shutdown.clone()));
 
-    let server_result =
-        server::serve(config, pool.clone(), auth, notifications, shutdown.clone()).await;
+    let server_result = server::serve(
+        config,
+        pool.clone(),
+        auth,
+        automation_auth,
+        notifications,
+        shutdown.clone(),
+    )
+    .await;
     shutdown.cancel();
     let _ = signal_task.await;
     let _ = listener_task.await;

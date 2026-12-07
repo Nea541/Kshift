@@ -114,7 +114,7 @@ Core rechecks active project membership, human Workflow Owner, imported reposito
 
 ### 8.1 Principal、policy 与唯一 allowlist
 
-Core 只从 TLS 认证上下文取得 `automation_principal_id`，再匹配项目 `workflow_automation_principal` 和 `workflow_automation_policy`。`WorkflowAutomationCommand` 不得携带 actor、role、DRI、confirmed、policy mode、permission 或 effect；出现这些客户端字段必须拒绝。Principal 绑定 project、专用 service actor、workflow role 和专用 GitHub bot identity。按 `SEC-020`，root-owned、精确 `0600` 的 executor auth file 保存 executor bearer 本身；server auth file 只保存其 SHA-256 到 principal 映射。普通用户 bearer 不能借用该身份，同一 principal 还必须被 policy 明确授权。Policy 只能由部署/IaC 或独立控制面修改，MCP 和 workload executor 无权修改。
+Core 只从 TLS 认证上下文取得 `automation_principal_id`，再匹配项目 `workflow_automation_principal` 和 `workflow_automation_policy`。`WorkflowAutomationCommand` 不得携带 actor、role、DRI、confirmed、policy mode、permission 或 effect；出现这些客户端字段必须拒绝。Principal 绑定 project、专用 service actor、workflow role 和专用 GitHub bot identity。按 `SEC-020`，受信 launcher 从服务用户可读、精确 `0600` 的 executor credential 文件读取 bearer，并在权限降级后将已打开的 token FD（`KSHIFT_AUTOMATION_TOKEN_FD`，必须 >=3）继承给 executor；executor 不直接打开文件。server automation mapping 文件由服务用户持有、精确 `0600`，只保存 bearer 的 SHA-256 到 principal 映射。普通用户 bearer 不能借用该身份，同一 principal 还必须被 policy 明确授权。Policy 只能由部署/IaC 或独立控制面修改，MCP 和 workload executor 无权修改。
 
 首个且唯一的代码级 allowlist 是 revision `0`、`RequirementsIntake`、`NotStarted → InProgress`、action `Start`、同一 attempt、无 guard/rollback/unlock successor、无链式 Transition，且解析后的唯一副作用是 Discussion writeback。Workflow 必须绑定 visible、untruncated、fresh 的 Discussion projection；binding version、source version、template pin、policy id/epoch、principal 和规范化 impact 全部匹配。未知或新增 edge/effect、任何高风险类别、人工 attestation、Baseline/平台、仓库绑定、Merge、发布、归档、Project Status 或 ACL 都 deny by default。Policy 不能扩大 allowlist；新增边必须另建 Research 和 Active Spec 修改。
 
@@ -184,4 +184,4 @@ Policy 必须设置项目级最大执行次数、频率、并发 pending intent�
 
 ### 8.6 Activation boundary
 
-本合同的合并不等于实现或生产启用。Catalog 对三个 automation capability 只登记 wire/RPC contract，`grpc/core/client=planned`、`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。
+本合同的合并不等于生产启用。#312 已实现并注册 automation runtime；Catalog 对三个 automation capability 激活 `grpc/core/client`，`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。

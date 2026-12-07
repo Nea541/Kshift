@@ -45,6 +45,8 @@ async fn grpc_health_and_graceful_shutdown_work() {
             idle_in_transaction_timeout: Duration::from_secs(30),
         },
         auth_file: PathBuf::from("/unused"),
+        workflow_automation_enabled: false,
+        workflow_automation_auth_file: None,
         tls: None,
         allow_insecure: true,
         limits: ApiLimits {
@@ -70,6 +72,7 @@ async fn grpc_health_and_graceful_shutdown_work() {
         config,
         db.pool.clone(),
         authenticator,
+        None,
         NotificationHub::new(256),
         shutdown.clone(),
     ));

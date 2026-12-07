@@ -4,6 +4,7 @@ use anyhow::{bail, Context};
 use contract::{
     v1::{
         git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer,
+        workflow_automation_service_server::WorkflowAutomationServiceServer,
         workflow_service_server::WorkflowServiceServer,
     },
     MAX_UNARY_REQUEST_BYTES, MAX_UNARY_RESPONSE_BYTES,
@@ -17,7 +18,7 @@ use tower_http::trace::{DefaultMakeSpan, TraceLayer};
 use tracing::Level;
 
 use crate::{
-    auth::TokenAuthenticator,
+    auth::{AutomationAuthenticator, TokenAuthenticator},
     config::ServerConfig,
     db,
     github::{self, GitHubApi},
@@ -31,6 +32,7 @@ pub async fn serve(
     config: ServerConfig,
     pool: PgPool,
     auth: TokenAuthenticator,
+    automation_auth: Option<AutomationAuthenticator>,
     notifications: NotificationHub,
     shutdown: CancellationToken,
 ) -> anyhow::Result<()> {
@@ -116,6 +118,25 @@ pub async fn serve(
     let workflow_service = WorkflowServiceServer::new(workflow_api)
         .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
         .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
+    let automation_service = if config.workflow_automation_enabled {
+        let automation_auth = automation_auth.ok_or_else(|| {
+            anyhow::anyhow!("automation auth file was not loaded while automation is enabled")
+        })?;
+        Some(
+            WorkflowAutomationServiceServer::new(
+                crate::workflow::WorkflowAutomationApi::new(
+                    pool.clone(),
+                    automation_auth,
+                    config.github.freshness_budget,
+                )
+                .with_tls(),
+            )
+            .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
+            .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES),
+        )
+    } else {
+        None
+    };
     let workflow_worker = (config.github.enabled && config.github.writes_enabled).then(|| {
         crate::workflow::writeback::spawn(
             pool.clone(),
@@ -150,13 +171,16 @@ pub async fn serve(
     }
 
     let shutdown_for_serve = shutdown.clone();
-    let router = builder
+    let mut router = builder
         .layer(ConcurrencyLimitLayer::new(config.limits.unary_rpc))
         .layer(TraceLayer::new_for_grpc().make_span_with(DefaultMakeSpan::new().level(Level::INFO)))
         .add_service(health_service)
         .add_service(github_service)
         .add_service(workflow_service)
         .add_service(service);
+    if let Some(automation_service) = automation_service {
+        router = router.add_service(automation_service);
+    }
 
     let address = std::net::SocketAddr::from_str(&config.bind_address)
         .context("KSHIFT_BIND_ADDR must be an IP address and port")?;

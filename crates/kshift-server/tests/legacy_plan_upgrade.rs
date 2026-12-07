@@ -752,7 +752,7 @@ async fn upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_project
     };
     let before = read().await;
     migration::run(&db.pool).await.unwrap();
-    assert!(version().await >= 10);
+    assert!(version().await >= 11);
     assert!(sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM _sqlx_migrations WHERE version=10 AND success)"
     )
@@ -763,5 +763,18 @@ async fn upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_project
     let counts: (i64,i64,i64,i64) = sqlx::query_as("SELECT (SELECT count(*) FROM kshift.workflow_s3_policy),(SELECT count(*) FROM kshift.workflow_s3_credential),(SELECT count(*) FROM kshift.workflow_s3_challenge),(SELECT count(*) FROM kshift.workflow_s3_ticket_key WHERE octet_length(key_bytes)=32)")
         .fetch_one(&db.pool).await.unwrap();
     assert_eq!(counts, (0, 0, 0, 1));
+    assert!(sqlx::query_scalar::<_, bool>(
+        "SELECT to_regclass('kshift.workflow_automation_policy') IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM kshift.workflow_automation_policy",)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap(),
+        0
+    );
     db.cleanup().await;
 }

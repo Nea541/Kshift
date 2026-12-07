@@ -347,7 +347,12 @@ where
 fn unregistered_tool(name: &str) -> McpError {
     if matches!(
         name,
-        "execute_workflow_transition" | "create_workflow" | "record_workflow_evidence"
+        "execute_workflow_transition"
+            | "create_workflow"
+            | "record_workflow_evidence"
+            | "prepare_automated_workflow_transition"
+            | "execute_automated_workflow_transition"
+            | "recover_automated_workflow_transition"
     ) {
         return McpError::ReadOnly("workflow writes are not available over MCP".to_owned());
     }

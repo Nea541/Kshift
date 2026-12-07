@@ -720,6 +720,8 @@ async fn start_network_server(
             idle_in_transaction_timeout: Duration::from_secs(30),
         },
         auth_file: PathBuf::from("/unused"),
+        workflow_automation_enabled: false,
+        workflow_automation_auth_file: None,
         tls: None,
         allow_insecure: true,
         limits,
@@ -740,6 +742,7 @@ async fn start_network_server(
         config,
         pool,
         authenticator,
+        None,
         NotificationHub::new(256),
         shutdown.clone(),
     ));

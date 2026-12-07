@@ -844,7 +844,7 @@
     {
       "capability": "workflow.transition.automation.execute",
       "state": "active",
-      "next_step": "#312 implements the default-off automation policy, workload authentication and transactional execute path.",
+      "next_step": "Runtime is implemented; validate real PostgreSQL interleavings, revoke/suspend races and bot-attributed outbox before project opt-in.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
@@ -856,7 +856,7 @@
     {
       "capability": "workflow.transition.automation.prepare",
       "state": "active",
-      "next_step": "#312 implements intent persistence, observe mode and exact command binding.",
+      "next_step": "Runtime is implemented; validate deployment-specific workload auth, policy history, limits and TLS before project opt-in.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
@@ -868,7 +868,7 @@
     {
       "capability": "workflow.transition.automation.recover",
       "state": "active",
-      "next_step": "#312 persists a trusted recovery observation on first Recover, derives TTL from server first-seen, and creates one terminal tombstone only after expiry; repeated Recover returns the same observation or tombstone and late Prepare/Execute fail closed.",
+      "next_step": "Runtime is implemented; validate ACK loss, observation/TTL expiry, duplicate Recover and late Prepare/Execute against real PostgreSQL.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [
