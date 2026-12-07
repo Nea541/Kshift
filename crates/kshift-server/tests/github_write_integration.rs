@@ -159,13 +159,20 @@ fn create_issue(body: &str) -> GitHubMutation {
 }
 
 fn confirmed(id: &str, number: Option<u64>) -> GitHubWriteOutcome {
+    confirmed_by(id, number, "kshift-automation-bot")
+}
+
+fn confirmed_by(id: &str, number: Option<u64>, author_login: &str) -> GitHubWriteOutcome {
     let digest: [u8; 32] = Sha256::digest(id.as_bytes()).into();
     GitHubWriteOutcome::Confirmed(GitHubOperationResult {
         external_object_id: id.to_owned(),
         external_number: number,
         source_url: format!("https://github.com/wyz541/Kshift/issues/{id}"),
         source_version: format!("{id}-v1"),
-        summary: serde_json::json!({"title": "Write through Kshift"}),
+        summary: serde_json::json!({
+            "title": "Write through Kshift",
+            "author_login": author_login
+        }),
         response_sha256: digest,
     })
 }
@@ -372,6 +379,7 @@ async fn submit_issue(
             expected_source_version: None,
             target_object_id: None,
             retention_days: 7,
+            automation: None,
         },
     )
     .await
@@ -772,6 +780,7 @@ async fn discussion_writeback_replays_same_operation_after_provider_version_adva
         expected_source_version: Some("v1".to_owned()),
         target_object_id: Some(id),
         retention_days: 7,
+        automation: None,
     };
     let first = write_repository::submit_operation(&db.pool, submit())
         .await

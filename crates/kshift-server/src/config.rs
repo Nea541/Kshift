@@ -83,6 +83,7 @@ pub struct ServerConfig {
     pub auth_file: PathBuf,
     pub workflow_automation_enabled: bool,
     pub workflow_automation_auth_file: Option<PathBuf>,
+    pub workflow_automation_bot_write_enabled: bool,
     pub tls: Option<TlsConfig>,
     pub allow_insecure: bool,
     pub limits: ApiLimits,
@@ -110,6 +111,10 @@ impl fmt::Debug for ServerConfig {
             .field(
                 "workflow_automation_auth_file",
                 &self.workflow_automation_auth_file,
+            )
+            .field(
+                "workflow_automation_bot_write_enabled",
+                &self.workflow_automation_bot_write_enabled,
             )
             .field(
                 "tls",
@@ -160,6 +165,10 @@ impl ServerConfig {
             workflow_automation_enabled: env_bool("KSHIFT_WORKFLOW_AUTOMATION_ENABLED", false)?,
             workflow_automation_auth_file: env::var_os("KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE")
                 .map(PathBuf::from),
+            workflow_automation_bot_write_enabled: env_bool(
+                "KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED",
+                false,
+            )?,
             tls,
             allow_insecure: env_bool("KSHIFT_ALLOW_INSECURE", false)?,
             limits: ApiLimits::from_env()?,
@@ -192,6 +201,14 @@ impl ServerConfig {
                 bail!(
                     "KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE is required when automation is enabled"
                 );
+            }
+        }
+        if self.workflow_automation_bot_write_enabled {
+            if !self.workflow_automation_enabled {
+                bail!("Workflow Automation bot writeback requires automation enabled");
+            }
+            if !self.github.enabled || !self.github.writes_enabled {
+                bail!("Workflow Automation bot writeback requires GitHub writes enabled");
             }
         }
         if self.heartbeat_interval.is_zero() {

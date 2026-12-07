@@ -115,6 +115,7 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
             auth_file: PathBuf::from("/unused"),
             workflow_automation_enabled: false,
             workflow_automation_auth_file: None,
+            workflow_automation_bot_write_enabled: false,
             github: Default::default(),
             tls: Some(TlsConfig {
                 certificate_path: root.join("fixtures/tls/server.pem"),

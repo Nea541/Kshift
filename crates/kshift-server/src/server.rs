@@ -100,8 +100,8 @@ pub async fn serve(
     let github_api = GitHubApi::new(
         pool.clone(),
         auth.clone(),
-        github_source,
-        github_secrets,
+        github_source.clone(),
+        github_secrets.clone(),
         std::sync::Arc::new(github::AppInstallationTokenSource),
         config.github.clone(),
         shutdown.clone(),
@@ -142,6 +142,23 @@ pub async fn serve(
             pool.clone(),
             github_api.clone(),
             config.github.freshness_budget,
+            shutdown.clone(),
+        )
+    });
+    let automation_handoff_worker = config.workflow_automation_bot_write_enabled.then(|| {
+        crate::workflow::writeback::spawn_bot(
+            pool.clone(),
+            config.github.freshness_budget,
+            shutdown.clone(),
+        )
+    });
+    let automation_write_worker = config.workflow_automation_bot_write_enabled.then(|| {
+        crate::github::write_worker::spawn_automation(
+            pool.clone(),
+            github_source.clone(),
+            github_source,
+            github_secrets,
+            config.github.clone(),
             shutdown.clone(),
         )
     });
@@ -201,6 +218,12 @@ pub async fn serve(
     shutdown.cancel();
     let _ = probe_task.await;
     if let Some(worker) = workflow_worker {
+        let _ = worker.await;
+    }
+    if let Some(worker) = automation_handoff_worker {
+        let _ = worker.await;
+    }
+    if let Some(worker) = automation_write_worker {
         let _ = worker.await;
     }
     Ok(())

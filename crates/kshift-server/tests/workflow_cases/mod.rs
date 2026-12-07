@@ -5,7 +5,7 @@ use std::time::Duration;
 use contract::v1::{workflow_service_server::WorkflowService, *};
 use kshift_server::{
     auth::TokenAuthenticator,
-    github::GitHubApi,
+    github::{secret::InMemorySecretResolver, GitHubApi},
     workflow::{writeback::dispatch_once, WorkflowApi},
 };
 use prost::Message;
@@ -14,8 +14,9 @@ use tonic::Code;
 use uuid::Uuid;
 
 use super::{
-    confirmed, request, setup, unknown, write_repository, Arc, ChronoDuration, FixtureSource,
-    FixtureTokenSource, GitHubIntegrationConfig, GitHubWriteWorker, Ordering, TestDatabase,
+    confirmed, confirmed_by, request, setup, unknown, write_repository, Arc, ChronoDuration,
+    FixtureSource, FixtureTokenSource, GitHubIntegrationConfig, GitHubWriteWorker, Ordering,
+    TestDatabase,
 };
 use domain::{github_write::GitHubOperationErrorClass, integration::GitHubEffectiveAccess};
 
@@ -30,6 +31,7 @@ struct Harness {
     app: GitHubApi,
     worker: GitHubWriteWorker,
     source: Arc<FixtureSource>,
+    secrets: Arc<InMemorySecretResolver>,
     owner: Uuid,
     binding: Uuid,
     discussion_id: Uuid,
@@ -74,7 +76,7 @@ impl Harness {
             db.pool.clone(),
             auth,
             source.clone(),
-            secrets,
+            secrets.clone(),
             Arc::new(FixtureTokenSource),
             GitHubIntegrationConfig {
                 enabled: true,
@@ -113,6 +115,7 @@ impl Harness {
             app,
             worker,
             source,
+            secrets,
             owner,
             binding,
             discussion_id,

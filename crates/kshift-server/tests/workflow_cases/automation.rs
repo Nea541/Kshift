@@ -1,12 +1,29 @@
-use std::time::Duration;
+use std::{
+    sync::{atomic::Ordering, Arc},
+    time::Duration,
+};
 
+use chrono::Duration as ChronoDuration;
 use contract::v1::{workflow_service_server::WorkflowService, *};
-use kshift_server::{auth::AutomationAuthenticator, workflow::WorkflowAutomationApi};
+use kshift_server::{
+    auth::AutomationAuthenticator,
+    github::{
+        model::{GitHubFetchError, GitHubRemoteConfig},
+        secret::{SecretResolver, SecretValue},
+        sync_worker::InstallationTokenSource,
+        write_repository,
+        write_worker::GitHubWriteWorker,
+    },
+    workflow::WorkflowAutomationApi,
+};
 use tokio_util::sync::CancellationToken;
 use tonic::Code;
 use uuid::Uuid;
 
-use super::{request, Harness, TestDatabase, OWNER};
+use super::{
+    confirmed_by, request, FixtureTokenSource, GitHubIntegrationConfig, Harness, TestDatabase,
+    OWNER,
+};
 
 const TOKEN: &str = "workflow-automation-token";
 const FRESHNESS: Duration = Duration::from_secs(600);
@@ -38,17 +55,38 @@ struct AutomationHarness {
 
 impl AutomationHarness {
     async fn new(db: &TestDatabase, h: &Harness, mode: &str, max_pending: i32) -> Self {
+        Self::new_with_installation_ref(db, h, mode, max_pending, None).await
+    }
+
+    async fn new_with_installation_ref(
+        db: &TestDatabase,
+        h: &Harness,
+        mode: &str,
+        max_pending: i32,
+        app_installation_ref: Option<String>,
+    ) -> Self {
         let principal = Uuid::new_v4();
         let identity = Uuid::new_v4();
         let policy = Uuid::new_v4();
         let service_actor = Uuid::new_v4();
         let project = h.selector.project_id.parse::<Uuid>().unwrap();
+        db.seed_user(service_actor, "Workflow automation service", false)
+            .await;
         sqlx::query("INSERT INTO kshift.audit_log(id,project_id,actor_id,client_id,command_id,command_name,entity_type,entity_id,occurred_at) VALUES($1,$2,$3,$4,$5,'import_github_repository','github_binding',$6,now())")
             .bind(Uuid::new_v4()).bind(project).bind(h.owner).bind(Uuid::new_v4()).bind(Uuid::new_v4()).bind(h.binding).execute(&db.pool).await.unwrap();
         sqlx::query("INSERT INTO kshift.workflow_automation_principal(id,project_id,service_actor_id,workflow_role,credential_ref,credential_version,active) VALUES($1,$2,$3,2,'test',1,true)")
             .bind(principal).bind(project).bind(service_actor).execute(&db.pool).await.unwrap();
-        sqlx::query("INSERT INTO kshift.workflow_automation_github_identity(id,project_id,principal_id,github_identity,app_installation_ref) VALUES($1,$2,$3,'kshift-automation-bot','fixture')")
-            .bind(identity).bind(project).bind(principal).execute(&db.pool).await.unwrap();
+        let installation_id: i64 = sqlx::query_scalar(
+            "SELECT installation_id FROM kshift.github_connection WHERE id=(SELECT connection_id FROM kshift.github_project_binding WHERE id=$1)",
+        )
+        .bind(h.binding)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        let app_installation_ref =
+            app_installation_ref.unwrap_or_else(|| format!("installation:{installation_id}"));
+        sqlx::query("INSERT INTO kshift.workflow_automation_github_identity(id,project_id,principal_id,github_identity,app_installation_ref) VALUES($1,$2,$3,'kshift-automation-bot',$4)")
+            .bind(identity).bind(project).bind(principal).bind(app_installation_ref).execute(&db.pool).await.unwrap();
         sqlx::query("INSERT INTO kshift.workflow_automation_binding_grant(principal_id,binding_id,project_id) VALUES($1,$2,$3)")
             .bind(principal).bind(h.binding).bind(project).execute(&db.pool).await.unwrap();
         let pin = contract::workflow::delivery_template_pin();
@@ -79,6 +117,48 @@ impl AutomationHarness {
             identity,
             command,
         }
+    }
+}
+
+struct FailingTokenSource;
+
+#[async_trait::async_trait]
+impl InstallationTokenSource for FailingTokenSource {
+    async fn installation_token(
+        &self,
+        _config: &GitHubRemoteConfig,
+        _secrets: Arc<dyn SecretResolver>,
+    ) -> Result<SecretValue, GitHubFetchError> {
+        Err(GitHubFetchError {
+            class: domain::integration::GitHubSyncErrorClass::Unauthorized,
+            status: None,
+            retry_after_seconds: None,
+            rate_limit_reset_at: None,
+            rate_limit_remaining: None,
+            request_id: None,
+            message: "fixture installation credential revoked".into(),
+        })
+    }
+}
+
+struct TransientTokenSource;
+
+#[async_trait::async_trait]
+impl InstallationTokenSource for TransientTokenSource {
+    async fn installation_token(
+        &self,
+        _config: &GitHubRemoteConfig,
+        _secrets: Arc<dyn SecretResolver>,
+    ) -> Result<SecretValue, GitHubFetchError> {
+        Err(GitHubFetchError {
+            class: domain::integration::GitHubSyncErrorClass::Transient,
+            status: Some(503),
+            retry_after_seconds: Some(1),
+            rate_limit_reset_at: None,
+            rate_limit_remaining: None,
+            request_id: None,
+            message: "fixture installation token exchange temporarily unavailable".into(),
+        })
     }
 }
 
@@ -1244,6 +1324,719 @@ async fn binding_mismatch_and_audit_projection_fail_closed() {
     db.cleanup().await;
 }
 
+#[tokio::test]
+async fn bot_worker_handoff_isolated_and_unknown_reconcile_is_read_only() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+
+    let config = GitHubIntegrationConfig {
+        enabled: true,
+        writes_enabled: true,
+        ..Default::default()
+    };
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        config,
+        CancellationToken::new(),
+    );
+    // Human worker never claims the bot-attributed operation.
+    assert!(!h.worker.run_once().await.unwrap());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM kshift.github_outbound_operation WHERE requester_kind='automation_principal'"
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap(),
+        0
+    );
+    sqlx::query(
+        "UPDATE kshift.workflow_writeback SET lease_owner=$1,lease_expires_at=now()+interval '1 minute' WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .bind(Uuid::new_v4())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(
+        !kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    sqlx::query(
+        "UPDATE kshift.workflow_writeback SET lease_expires_at=now()-interval '1 second' WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    assert!(
+        !kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let operation_kind: String = sqlx::query_scalar(
+        "SELECT requester_kind FROM kshift.github_outbound_operation WHERE id=$1",
+    )
+    .bind(operation_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(operation_kind, "automation_principal");
+    let queued_audit: (String, Option<Uuid>, Option<String>) = sqlx::query_as(
+        "SELECT outcome,operation_id,github_bot_identity FROM kshift.workflow_automation_audit WHERE operation='bot_delivery' AND outcome='bot_operation_queued' ORDER BY occurred_at DESC LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(queued_audit.0, "bot_operation_queued");
+    assert_eq!(queued_audit.1, Some(operation_id));
+    assert_eq!(queued_audit.2.as_deref(), Some("kshift-automation-bot"));
+    assert!(!h.worker.run_once().await.unwrap());
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 1);
+
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET source_version='source-v2',freshness='stale',last_synced_at=now()-interval '1 hour' WHERE binding_id=$1",
+    )
+    .bind(h.binding)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_project_binding SET freshness='stale',last_success_at=now()-interval '1 hour' WHERE id=$1",
+    )
+    .bind(h.binding)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_outbound_operation SET state='unknown',reconcile_requested=true,lease_owner=NULL,lease_expires_at=NULL WHERE id=$1",
+    )
+    .bind(operation_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let crash_claim = write_repository::claim_due_operation_for_kind(
+        &db.pool,
+        Uuid::new_v4(),
+        ChronoDuration::minutes(1),
+        "automation_principal",
+    )
+    .await
+    .unwrap();
+    assert!(crash_claim.is_some());
+    let still_requested: bool = sqlx::query_scalar(
+        "SELECT reconcile_requested FROM kshift.github_outbound_operation WHERE id=$1",
+    )
+    .bind(operation_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(still_requested);
+    sqlx::query(
+        "UPDATE kshift.github_outbound_operation SET lease_expires_at=now()-interval '1 second' WHERE id=$1",
+    )
+    .bind(operation_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 1);
+    assert_eq!(h.source.reconcile_count.load(Ordering::SeqCst), 1);
+    let repeat_requested: bool = sqlx::query_scalar(
+        "SELECT reconcile_requested FROM kshift.github_outbound_operation WHERE id=$1",
+    )
+    .bind(operation_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(repeat_requested);
+    sqlx::query(
+        "UPDATE kshift.github_outbound_operation SET lease_expires_at=now()-interval '1 second' WHERE id=$1",
+    )
+    .bind(operation_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 1);
+    assert_eq!(h.source.reconcile_count.load(Ordering::SeqCst), 2);
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn bot_handoff_fails_closed_on_policy_principal_identity_and_installation_revocation() {
+    for case in ["policy", "principal", "identity", "installation", "source"] {
+        let Some(db) = TestDatabase::create().await else {
+            return;
+        };
+        let h = Harness::new(&db).await;
+        let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+        let prepared = automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone()),
+                },
+            )
+            .await
+            .unwrap();
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone()),
+                    impact_sha256: prepared.impact_sha256,
+                },
+            )
+            .await
+            .unwrap();
+        match case {
+            "policy" => {
+                sqlx::query(
+                    "UPDATE kshift.workflow_automation_policy SET mode='suspended' WHERE id=$1",
+                )
+                .bind(automation.policy)
+                .execute(&db.pool)
+                .await
+                .unwrap();
+            }
+            "principal" => {
+                sqlx::query("UPDATE kshift.workflow_automation_principal SET active=false,revoked_at=now() WHERE id=$1")
+                    .bind(automation.principal)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            "identity" => {
+                sqlx::query("UPDATE kshift.workflow_automation_github_identity SET active=false,revoked_at=now() WHERE id=$1")
+                    .bind(automation.identity)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            "installation" => {
+                sqlx::query("UPDATE kshift.github_connection SET state='disabled' WHERE id=(SELECT connection_id FROM kshift.github_project_binding WHERE id=$1)")
+                    .bind(h.binding)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            "source" => {
+                sqlx::query("UPDATE kshift.github_external_object SET freshness='stale' WHERE binding_id=$1")
+                    .bind(h.binding)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            _ => unreachable!(),
+        }
+        assert!(
+            kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+                .await
+                .unwrap()
+        );
+        assert_eq!(
+            sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM kshift.github_outbound_operation WHERE requester_kind='automation_principal'"
+            )
+            .fetch_one(&db.pool)
+            .await
+            .unwrap(),
+            0,
+            "case {case} must fail closed before queuing"
+        );
+        db.cleanup().await;
+    }
+}
+
+#[tokio::test]
+async fn bot_worker_fails_closed_when_bot_policy_or_allowlist_revoked() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE kshift.github_repository SET allowlisted=false WHERE id=(SELECT repository_uuid FROM kshift.github_project_binding WHERE id=$1)")
+        .bind(h.binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let config = GitHubIntegrationConfig {
+        enabled: true,
+        writes_enabled: true,
+        ..Default::default()
+    };
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        config,
+        CancellationToken::new(),
+    );
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM kshift.github_outbound_operation WHERE id=$1")
+            .bind(operation_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(state, "failed");
+    let rejected: (String, String) = sqlx::query_as(
+        "SELECT outcome,error_code FROM kshift.workflow_automation_audit WHERE operation='bot_delivery' AND outcome='bot_operation_failed' ORDER BY occurred_at DESC LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(rejected.0, "bot_operation_failed");
+    assert_eq!(rejected.1, "permission_denied");
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn bot_worker_fails_closed_when_installation_credential_is_unavailable() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(FailingTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            writes_enabled: true,
+            ..Default::default()
+        },
+        CancellationToken::new(),
+    );
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM kshift.github_outbound_operation WHERE id=$1")
+            .bind(operation_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(state, "failed");
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn bot_worker_rejects_installation_ref_mismatch() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new_with_installation_ref(
+        &db,
+        &h,
+        "enforce",
+        4,
+        Some("installation:999999".into()),
+    )
+    .await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            writes_enabled: true,
+            ..Default::default()
+        },
+        CancellationToken::new(),
+    );
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM kshift.github_outbound_operation WHERE id=$1")
+            .bind(operation_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(state, "failed");
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn bot_worker_rejects_provider_author_identity_mismatch() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    h.source
+        .execute_outcomes
+        .lock()
+        .unwrap()
+        .push_back(confirmed_by(
+            "comment-from-human-oauth",
+            Some(1),
+            "human-oauth-user",
+        ));
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            writes_enabled: true,
+            ..Default::default()
+        },
+        CancellationToken::new(),
+    );
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 1);
+    let state: (String, Option<String>) = sqlx::query_as(
+        "SELECT state,error_class FROM kshift.github_outbound_operation WHERE id=$1",
+    )
+    .bind(operation_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(state.0, "failed");
+    assert_eq!(state.1.as_deref(), Some("authorization_required"));
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn bot_worker_classifies_transient_installation_exchange_as_retryable() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: prepared.impact_sha256,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(
+        kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+            .await
+            .unwrap()
+    );
+    let operation_id: Uuid = sqlx::query_scalar(
+        "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let bot_worker = GitHubWriteWorker::new_automation(
+        db.pool.clone(),
+        h.source.clone(),
+        h.source.clone(),
+        h.secrets.clone(),
+        Arc::new(TransientTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            writes_enabled: true,
+            ..Default::default()
+        },
+        CancellationToken::new(),
+    );
+    assert!(bot_worker.run_once().await.unwrap());
+    assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+    let state: (String, bool, Option<String>) = sqlx::query_as(
+        "SELECT state,retryable,error_class FROM kshift.github_outbound_operation WHERE id=$1",
+    )
+    .bind(operation_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(state.0, "pending");
+    assert!(state.1);
+    assert_eq!(state.2.as_deref(), Some("transient"));
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn queued_bot_operation_rechecks_policy_principal_and_bot_revocation() {
+    for case in ["policy", "principal", "identity"] {
+        let Some(db) = TestDatabase::create().await else {
+            return;
+        };
+        let h = Harness::new(&db).await;
+        let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+        let prepared = automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone()),
+                },
+            )
+            .await
+            .unwrap();
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone()),
+                    impact_sha256: prepared.impact_sha256,
+                },
+            )
+            .await
+            .unwrap();
+        assert!(
+            kshift_server::workflow::writeback::dispatch_bot_once(&db.pool, FRESHNESS)
+                .await
+                .unwrap()
+        );
+        let operation_id: Uuid = sqlx::query_scalar(
+            "SELECT operation_id FROM kshift.workflow_writeback WHERE github_bot_identity_id IS NOT NULL",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        match case {
+            "policy" => {
+                sqlx::query(
+                    "UPDATE kshift.workflow_automation_policy SET mode='suspended' WHERE id=$1",
+                )
+                .bind(automation.policy)
+                .execute(&db.pool)
+                .await
+                .unwrap();
+            }
+            "principal" => {
+                sqlx::query("UPDATE kshift.workflow_automation_principal SET active=false,revoked_at=now() WHERE id=$1")
+                    .bind(automation.principal)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            "identity" => {
+                sqlx::query("UPDATE kshift.workflow_automation_github_identity SET active=false,revoked_at=now() WHERE id=$1")
+                    .bind(automation.identity)
+                    .execute(&db.pool)
+                    .await
+                    .unwrap();
+            }
+            _ => unreachable!(),
+        }
+        let bot_worker = GitHubWriteWorker::new_automation(
+            db.pool.clone(),
+            h.source.clone(),
+            h.source.clone(),
+            h.secrets.clone(),
+            Arc::new(FixtureTokenSource),
+            GitHubIntegrationConfig {
+                enabled: true,
+                writes_enabled: true,
+                ..Default::default()
+            },
+            CancellationToken::new(),
+        );
+        assert!(bot_worker.run_once().await.unwrap());
+        assert_eq!(h.source.execute_count.load(Ordering::SeqCst), 0);
+        let state: String =
+            sqlx::query_scalar("SELECT state FROM kshift.github_outbound_operation WHERE id=$1")
+                .bind(operation_id)
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        assert_eq!(state, "failed", "case {case}");
+        db.cleanup().await;
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn tls_grpc_automation_service_authenticates_workload_bearer() {
     use kshift_server::{
@@ -1280,6 +2073,7 @@ async fn tls_grpc_automation_service_authenticates_workload_bearer() {
         auth_file: PathBuf::from("/unused"),
         workflow_automation_enabled: true,
         workflow_automation_auth_file: None,
+        workflow_automation_bot_write_enabled: false,
         tls: Some(TlsConfig {
             certificate_path: fixture_root.join("server.pem"),
             private_key_path: fixture_root.join("server-key.pem"),
