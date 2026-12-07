@@ -29,7 +29,7 @@ description: File, ACL, descriptor, environment and privilege-drop evidence for 
 | Check | Result |
 | --- | --- |
 | `python3 -m unittest deploy.tests.test_workflow_automation_launcher -v` | 14 passed, 1 skipped, 0 failed |
-| `./scripts/test-deploy-readiness.sh` | 32 passed, 1 skipped, 0 failed |
+| `./scripts/test-deploy-readiness.sh` | 31 passed, 1 skipped, 0 failed |
 | `./scripts/rust-toolchain.sh run cargo test --locked -p kshift-workflow-automation` | 6 passed, 0 failed |
 | `./scripts/rust-toolchain.sh run cargo clippy --locked -p kshift-workflow-automation --all-targets -- -D warnings` | PASS |
 | `./scripts/rust-toolchain.sh run cargo fmt --all -- --check` | PASS |
