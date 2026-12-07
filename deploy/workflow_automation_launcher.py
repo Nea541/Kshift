@@ -137,7 +137,7 @@ def _open_canonical_directory(
                     raise LauncherError("directory_not_directory")
                 if metadata.st_uid not in {0, expected_uid}:
                     raise LauncherError("path_owner_invalid")
-                if metadata.st_mode & 0o022:
+                if metadata.st_mode & 0o022 and not metadata.st_mode & stat.S_ISVTX:
                     raise LauncherError("path_group_or_other_writable")
                 if _has_extended_acl(next_fd):
                     raise LauncherError("path_has_acl")
