@@ -26,13 +26,16 @@ if [[ "$channel" != 'stable' && "$channel" != 'preview' ]]; then
 fi
 
 cd "$root"
-./scripts/rust-toolchain.sh run cargo build --locked --release --target "$target" -p kshift-server
+./scripts/rust-toolchain.sh run cargo build --locked --release --target "$target" -p kshift-server -p kshift-workflow-automation
 mkdir -p "$output_dir"
 staging="$(mktemp -d "$TMPDIR/kshift-server-bundle.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
-install -d "$staging/bin" "$staging/sql" "$staging/launchd" "$staging/newsyslog" "$staging/deploy" "$staging/migrations"
+install -d "$staging/bin" "$staging/libexec" "$staging/sql" "$staging/launchd" "$staging/newsyslog" "$staging/deploy" "$staging/migrations"
 install -m 0755 "$root/target/$target/release/kshift-server" "$staging/bin/kshift-server"
 install -m 0755 "$root/ops/bin/kshift-ops" "$staging/bin/kshift-ops"
+install -m 0755 "$root/target/$target/release/kshift-workflow-automation" "$staging/libexec/kshift-workflow-automation"
+install -m 0755 "$root/deploy/workflow_automation_launcher.py" "$staging/libexec/workflow-automation-launcher"
+install -m 0644 "$root/deploy/acl.py" "$staging/libexec/acl.py"
 cat > "$staging/bin/kshift-server-run" <<'RUNNER'
 #!/bin/zsh
 set -euo pipefail

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.wyz541.kshift.workflow-automation</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>/Library/Application Support/Kshift-trusted/workflow-automation-launcher</string>
+    <string>--credential-root</string>
+    <string>/Library/Application Support/Kshift-secrets</string>
+    <string>--credential-file</string>
+    <string>/Library/Application Support/Kshift-secrets/workflow-automation.token</string>
+    <string>--service-user</string>
+    <string>__KSHIFT_SERVICE_USER__</string>
+    <string>--service-group</string>
+    <string>__KSHIFT_SERVICE_GROUP__</string>
+    <string>--executable</string>
+    <string>/Library/Application Support/Kshift-trusted/kshift-workflow-automation</string>
+    <string>--</string>
+    <string>prepare</string>
+    <string>--journal</string>
+    <string>__KSHIFT_AUTOMATION_JOURNAL__</string>
+    <string>--command</string>
+    <string>__KSHIFT_AUTOMATION_COMMAND__</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>KSHIFT_AUTOMATION_ENDPOINT</key>
+    <string>__KSHIFT_AUTOMATION_ENDPOINT__</string>
+    <key>KSHIFT_AUTOMATION_CA_PATH</key>
+    <string>/Library/Application Support/Kshift/etc/kshift-ca.pem</string>
+    <key>KSHIFT_AUTOMATION_TLS_DOMAIN</key>
+    <string>__KSHIFT_AUTOMATION_TLS_DOMAIN__</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>Umask</key>
+  <integer>63</integer>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Library/Logs/Kshift/workflow-automation.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Library/Logs/Kshift/workflow-automation.error.log</string>
+</dict>
+</plist>

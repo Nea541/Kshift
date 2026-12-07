@@ -19,6 +19,7 @@ use uuid::Uuid;
 use std::os::fd::{FromRawFd, RawFd};
 
 const JOURNAL_SCHEMA: u32 = 1;
+const MAX_TOKEN_BYTES: usize = 8_192;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -52,24 +53,157 @@ fn token_fd(value: Option<&str>) -> anyhow::Result<i32> {
     Ok(fd)
 }
 
-#[cfg(unix)]
-fn read_token_fd(fd: RawFd) -> anyhow::Result<String> {
-    // The trusted launcher owns opening and permission checks. The executor only
-    // consumes the already-open descriptor and never reopens a path.
-    let mut file = unsafe { fs::File::from_raw_fd(fd) };
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)
-        .context("failed to read inherited automation token descriptor")?;
-    let value = String::from_utf8(bytes).context("automation token descriptor is not UTF-8")?;
-    if value.trim().is_empty() || value.trim().len() > 8192 {
+fn decode_token(bytes: &[u8]) -> anyhow::Result<String> {
+    if bytes.len() > MAX_TOKEN_BYTES {
+        bail!("automation token must be non-empty and at most 8192 bytes");
+    }
+    let value =
+        String::from_utf8(bytes.to_vec()).context("automation token descriptor is not UTF-8")?;
+    if value.trim().is_empty() {
         bail!("automation token must be non-empty and at most 8192 bytes");
     }
     Ok(value.trim().to_owned())
 }
 
+fn read_token_limited(reader: impl Read) -> anyhow::Result<String> {
+    let mut bytes = Vec::with_capacity(MAX_TOKEN_BYTES + 1);
+    reader
+        .take((MAX_TOKEN_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)
+        .context("failed to read inherited automation token descriptor")?;
+    if bytes.len() > MAX_TOKEN_BYTES {
+        bail!("automation token must be non-empty and at most 8192 bytes");
+    }
+    decode_token(&bytes)
+}
+
+#[cfg(unix)]
+fn read_token_fd(fd: RawFd) -> anyhow::Result<String> {
+    // The trusted launcher owns opening and permission checks. The executor only
+    // consumes the already-open descriptor and never reopens a path.
+    let file = unsafe { fs::File::from_raw_fd(fd) };
+    read_token_limited(file)
+}
+
 #[cfg(not(unix))]
 fn read_token_fd(_fd: i32) -> anyhow::Result<String> {
     bail!("inherited automation token descriptor requires a Unix executor host")
+}
+
+#[cfg(unix)]
+fn reject_setid_mode(mode: u32) -> anyhow::Result<()> {
+    if mode & 0o6000 != 0 {
+        bail!("executor must not have SUID or SGID bits");
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn has_file_capabilities(path: &Path) -> anyhow::Result<bool> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+
+    let path = CString::new(path.as_os_str().as_bytes()).context("executor path contains NUL")?;
+    let name = b"security.capability\0";
+    let result =
+        unsafe { libc::getxattr(path.as_ptr(), name.as_ptr().cast(), std::ptr::null_mut(), 0) };
+    if result >= 0 {
+        return Ok(result > 0);
+    }
+    let error = std::io::Error::last_os_error();
+    match error.raw_os_error() {
+        Some(code)
+            if code == libc::ENODATA || code == libc::EOPNOTSUPP || code == libc::ENOTSUP =>
+        {
+            Ok(false)
+        }
+        _ => Err(error).context("failed to inspect Linux file capabilities"),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn no_new_privileges_status_enabled(status: &str) -> bool {
+    status.lines().any(|line| {
+        let mut fields = line.split_whitespace();
+        matches!(fields.next(), Some("NoNewPrivs:")) && matches!(fields.next(), Some("1"))
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn no_new_privileges_enabled() -> anyhow::Result<bool> {
+    let status = fs::read_to_string("/proc/self/status")
+        .context("failed to read Linux process privilege status")?;
+    Ok(no_new_privileges_status_enabled(&status))
+}
+
+#[cfg(unix)]
+fn validate_runtime_identity() -> anyhow::Result<()> {
+    let uid = unsafe { libc::getuid() };
+    let euid = unsafe { libc::geteuid() };
+    let gid = unsafe { libc::getgid() };
+    let egid = unsafe { libc::getegid() };
+    if uid == 0 || euid == 0 || gid == 0 || egid == 0 {
+        bail!("executor must run as a non-root service identity");
+    }
+    if uid != euid || gid != egid {
+        bail!("executor real/effective identities must match");
+    }
+    let group_count = unsafe { libc::getgroups(0, std::ptr::null_mut()) };
+    if group_count < 0 {
+        return Err(std::io::Error::last_os_error())
+            .context("failed to inspect supplementary groups");
+    }
+    if group_count != 0 {
+        bail!("executor must have no supplementary groups");
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut real_uid = 0;
+        let mut effective_uid = 0;
+        let mut saved_uid = 0;
+        let mut real_gid = 0;
+        let mut effective_gid = 0;
+        let mut saved_gid = 0;
+        if unsafe { libc::getresuid(&mut real_uid, &mut effective_uid, &mut saved_uid) } != 0 {
+            return Err(std::io::Error::last_os_error()).context("failed to inspect saved UID");
+        }
+        if unsafe { libc::getresgid(&mut real_gid, &mut effective_gid, &mut saved_gid) } != 0 {
+            return Err(std::io::Error::last_os_error()).context("failed to inspect saved GID");
+        }
+        if real_uid != uid
+            || effective_uid != uid
+            || saved_uid != uid
+            || real_gid != gid
+            || effective_gid != gid
+            || saved_gid != gid
+        {
+            bail!("executor saved identity does not match its service identity");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn validate_executor_posture() -> anyhow::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+
+    let executable = env::current_exe().context("cannot locate executor executable")?;
+    let metadata = fs::metadata(&executable).context("cannot inspect executor executable")?;
+    reject_setid_mode(metadata.mode())?;
+    #[cfg(target_os = "linux")]
+    {
+        if has_file_capabilities(&executable)? {
+            bail!("executor must not carry Linux file capabilities");
+        }
+        if !no_new_privileges_enabled()? {
+            bail!("executor requires NoNewPrivileges=1");
+        }
+    }
+    validate_runtime_identity()
+}
+
+#[cfg(not(unix))]
+fn validate_executor_posture() -> anyhow::Result<()> {
+    Ok(())
 }
 
 fn read_command(path: &Path) -> anyhow::Result<WorkflowAutomationCommand> {
@@ -311,6 +445,10 @@ async fn run() -> anyhow::Result<()> {
 
 #[tokio::main]
 async fn main() {
+    if let Err(error) = validate_executor_posture() {
+        eprintln!("{error:#}");
+        std::process::exit(1);
+    }
     if let Err(error) = run().await {
         eprintln!("{error:#}");
         std::process::exit(1);
@@ -518,6 +656,40 @@ mod tests {
         record_execute_outcome(&mut journal, &successful);
         assert_eq!(journal.state, "committed");
         assert_eq!(journal.impact_sha256, Some(vec![2; 32]));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_setid_executor_modes() {
+        assert!(reject_setid_mode(0o4755).is_err());
+        assert!(reject_setid_mode(0o2755).is_err());
+        assert!(reject_setid_mode(0o755).is_ok());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn recognizes_executor_no_new_privileges_status() {
+        assert!(no_new_privileges_status_enabled(
+            "Name:\tkshift\nNoNewPrivs:\t1\n"
+        ));
+        assert!(!no_new_privileges_status_enabled(
+            "Name:\tkshift\nNoNewPrivs:\t0\n"
+        ));
+        assert!(!no_new_privileges_status_enabled("Name:\tkshift\n"));
+    }
+
+    #[test]
+    fn token_reader_is_bounded_to_the_contract_limit() {
+        let exact = vec![b'a'; MAX_TOKEN_BYTES];
+        assert_eq!(
+            read_token_limited(std::io::Cursor::new(exact))
+                .unwrap()
+                .len(),
+            MAX_TOKEN_BYTES
+        );
+        let oversized = vec![b'a'; MAX_TOKEN_BYTES + 1];
+        assert!(read_token_limited(std::io::Cursor::new(oversized)).is_err());
+        assert!(read_token_limited(std::io::Cursor::new(b"  token\n".to_vec())).is_ok());
     }
 
     #[test]
