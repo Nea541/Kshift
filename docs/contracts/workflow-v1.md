@@ -139,9 +139,11 @@ Prepare 在事务内重新认证 principal、验证项目/policy、模板 pin、
 
 Execute 重复原始 command 并携带 Prepare 返回的 `impact_sha256`；Core 在同一事务中重新认证、匹配原 intent/policy epoch/principal、重新计算 guard/impact 和 source/binding/freshness，消费 intent，并一次性写入唯一 workflow event、receipt 和 Discussion outbox。成功响应返回 `WorkflowAutomationReceipt`；拒绝不得更新 workflow、消费另一个 intent 或创建 outbox。Exact retry 只能返回原 receipt，不重新应用 mutation。
 
-Recover 是 **write** capability：它不重放 Transition，但可能持久化唯一的 terminal tombstone。它只接受原 command，不生成新 command ID、不重算新 impact。存在已提交 receipt 时返回原 state/record/writeback/receipt。存在未消费且未过期 intent 时返回 `PENDING`，不能证明成功或失败。Intent 或命令确实过期后，Recover 必须与 Prepare/Execute 使用同一 command advisory lock，并在固定锁序内写 append-only `WorkflowAutomationClosedUncommitted` tombstone；重复 Recover 必须返回完全相同的 `terminal_id` 和响应，不得新建第二个 tombstone。Prepare/Execute 必须拒绝已封存 key，错误为 `automation_command_closed_uncommitted`；迟到 Prepare 不能复活或覆盖 tombstone。所有 recovery 路径不得以 timeout、撤权或缺行本身证明未提交。
+Recover 是 **write** capability：它不重放 Transition，但会持久化 recovery observation，并可能在可信 TTL 到期后持久化唯一的 terminal tombstone。它只接受原 command，不生成新 command ID、不重算新 impact。存在已提交 receipt 时返回原 state/record/writeback/receipt。存在未消费且未过期 intent，或存在 PENDING observation 时返回 `PENDING`，不能证明成功或失败。
 
-Prepare 未到 Core 时，首次 Recover 只能在 command TTL 到期后、持有同一 command advisory lock 且仍未找到 intent/receipt 时原子建立 terminal tombstone。若 Prepare 的 transaction 先取得该锁并提交 intent，Recover 返回 `PENDING`；若 Recover 先封存，随后 Prepare/Execute 必须拒绝。TTL 内无记录返回 `PENDING`/`automation_recovery_pending` 而不是 tombstone，也不得把缺行当成 definite failure。
+Prepare 未到 Core 时，首次 Recover 在持有同一 command advisory lock 后、若未找到 intent/receipt/tombstone，必须原子创建 `WorkflowAutomationRecoveryObservation`；它记录服务端 `first_seen_at_unix_seconds`、由该时间和有界 command TTL 得出的 `expires_at_unix_seconds`、principal/policy/command digest 与 attribution，但不写 workflow、event、receipt 或 outbox，并返回 `PENDING`。同一 command 的后续 Recover 返回完全相同的 observation，不得刷新 `first_seen` 或延长 TTL。
+
+只有当 observation 的 server `first_seen + TTL` 已到期后，下一次 Recover 才能在固定锁序内把 observation 标为 CLOSED，并原子写 append-only `WorkflowAutomationClosedUncommitted` tombstone；tombstone 必须引用 `observation_id`。重复 Recover 返回完全相同的 `terminal_id`、observation 和响应，不得新建第二个 tombstone。Prepare/Execute 遇到 PENDING observation 返回 `automation_recovery_observation_pending`，遇到 CLOSED/tombstone 返回 `automation_command_closed_uncommitted`；迟到 Prepare/Execute 不能复活或覆盖 observation/tombstone。所有 recovery 路径不得以 timeout、撤权或缺行本身证明未提交。
 
 Recovery 和 execute 的稳定错误语义如下；拒绝不得改变 workflow/event/outbox。
 
@@ -155,7 +157,8 @@ Recovery 和 execute 的稳定错误语义如下；拒绝不得改变 workflow/e
 | `automation_command_collision` | `ALREADY_EXISTS` | 同一 command key 的规范化内容或 digest 不同 |
 | `automation_intent_expired` | `FAILED_PRECONDITION` | Execute 遇到过期 intent；只能 Recover 封存 |
 | `automation_command_closed_uncommitted` | `FAILED_PRECONDITION` | key 已有 terminal tombstone，Prepare/Execute 永久拒绝 |
-| `automation_recovery_pending` | `FAILED_PRECONDITION` | TTL 内没有足够证据终结，返回 Unknown/Pending |
+| `automation_recovery_pending` / `automation_recovery_not_expired` | `FAILED_PRECONDITION` | 存在 pending intent 或 observation 尚未到期；Recover 返回稳定 PENDING，不创建 tombstone |
+| `automation_recovery_observation_pending` | `FAILED_PRECONDITION` | Prepare/Execute 遇到同一 key 的 PENDING recovery observation，必须拒绝 |
 | `automation_impact_changed` | `ABORTED` | 重算 impact 或 source/binding version 与 Prepare 不同 |
 | `automation_edge_denied` / `automation_binding_stale` | `FAILED_PRECONDITION` | 非唯一 allowlist 或来源不再 visible/fresh/eligible |
 
@@ -167,7 +170,7 @@ Policy 必须设置项目级最大执行次数、频率、并发 pending intent�
 
 #312 必须加入真实 PostgreSQL `pg_stat_activity` interleaving 测试：sync 先锁后 automation、automation 先锁后 sync、binding commit 与 sync 两种顺序、suspend/revoke 与 prepare/execute/recover，以及两个 Recover 并发。任一路径只能得到一个 commit/receipt 或一个 terminal tombstone，且不得死锁或超时后才靠重试掩盖。
 
-自动化 principal 的 workflow role 只是 evaluator overlay，不得写入 `WorkflowDri`、矩阵事项 DRI、人工 attestation 或“真人已确认”字段。本 PR 冻结 `WorkflowAutomationEventProjection`、`WorkflowAutomationAttribution` 及 receipt/tombstone 的 attribution 字段。#312 必须使用新 field number 为 `WorkflowTransitionRecord` 和 `WorkflowHistoryEntry` 新增 `authorization_basis`/automation attribution，使用 migration 持久化同等的 append-only audit 列，并增加有界 `GetWorkflow` recent-history projection。Automation event 的 `actor` 必须 absent，`authorization_basis=AUTOMATION_POLICY` 且 attribution 完整；human 记录不得伪造 attribution。既有 field number 保持不变，UNSPECIFIED role/basis 不得用于 automation 成功、receipt 或 tombstone。
+自动化 principal 的 workflow role 只是 evaluator overlay，不得写入 `WorkflowDri`、矩阵事项 DRI、人工 attestation 或“真人已确认”字段。schema 已冻结 `WorkflowTransitionRecord.authorization_basis = 15`、`automation = 16` 和 `WorkflowHistoryEntry.authorization_basis = 7`、`automation = 8`；legacy/human 行可 absent/UNSPECIFIED，当前 human transition 写 `HUMAN` 且 automation 为空，`GetWorkflow(include_recent_history=true)` 受控复制这些字段。Automation event 的 `actor` 必须 absent，`authorization_basis=AUTOMATION_POLICY` 且 attribution 完整；human 记录不得伪造 attribution。#312 migration 必须持久化同等 append-only audit 列；UNSPECIFIED role/basis 不得用于 automation 成功、receipt、observation 或 tombstone。
 
 审计记录 `authorization_basis=automation_policy`、automation principal、policy id/epoch、workflow role、intent/command/impact digest、revision、binding/source version、rejection class 或 event/receipt/outbox identity，以及 GitHub bot author。不得记录 token、认证文件内容、私钥、签名原文或完整 provider payload。撤权只新增不可变审计和失效状态，不删除已提交 receipt；管理员可暂停 policy、撤销 principal/bot、清空 pending intent 并保留 reconciliation 线索。
 

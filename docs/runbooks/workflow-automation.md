@@ -58,12 +58,12 @@ Command digest is not JSON-derived: `SHA-256("kshift.workflow.automation.command
 ## 5. ACK and provider Unknown recovery
 
 - **Submit ACK lost:** Recover the original command only. Do not create a new command ID, call Execute with a new intent, or infer failure from timeout.
-- **Request never reached Core:** Keep the command pending through its accepted TTL. Before expiry, Recover returns Pending/Unknown. After expiry, Recover verifies the command's original policy epoch was `enforce` from persisted policy history, takes the same command advisory lock used by Prepare/Execute, and atomically persists a closed-uncommitted tombstone. If Prepare acquired the lock first, Recover returns Pending; if Recover acquired it first, the later Prepare and Execute both fail `automation_command_closed_uncommitted`. A tombstone can never be overwritten.
+- **Request never reached Core:** The first Recover verifies the command's original policy epoch was `enforce` from persisted policy history, takes the same command advisory lock used by Prepare/Execute, and atomically persists a `WorkflowAutomationRecoveryObservation` if no intent/receipt/tombstone exists. It returns PENDING and does not write workflow/outbox. The server records `first_seen_at_unix_seconds` and derives `expires_at_unix_seconds` from the bounded command TTL. Repeated Recover returns the same observation without refreshing the TTL. Only a later Recover after the observation expiry may atomically mark it CLOSED and persist the tombstone with `observation_id`. Prepare/Execute fail `automation_recovery_observation_pending` while PENDING and `automation_command_closed_uncommitted` after CLOSED; neither can revive the key.
 - **Intent exists but uncommitted and expired:** Recover seals it under the fixed workflow lock order. Repeating Recover returns the identical `terminal_id` and tombstone response. Do not delete the row or reuse the key.
 - **Provider delivery Unknown:** Keep the committed workflow receipt. Reconcile only the original GitHub operation identity and operation marker. Never resend the Transition or create a second comment.
 - **Principal or bot revoked:** New Prepare/Execute fail closed. Existing committed receipts remain readable according to audit policy; an operator reconciles persisted evidence. Do not reactivate an old token to recover.
 
-Recover is a write capability because it may create that terminal tombstone. It still has the same command idempotency key; same-key different content is `automation_command_collision`, Execute after sealing is `automation_command_closed_uncommitted`, and before TTL expiry a missing receipt/intent is `automation_recovery_pending` rather than a negative outcome.
+Recover is a write capability because the first observation and later terminal tombstone are both persisted. It still has the same command idempotency key; same-key different content is `automation_command_collision`, PENDING observation blocks Prepare/Execute with `automation_recovery_observation_pending`, and Execute after sealing returns `automation_command_closed_uncommitted`. Before observation expiry, Recover returns the same PENDING response; it must not create a tombstone early.
 
 Automation workflow role is an evaluator overlay only. It must never populate `WorkflowDri`, matrix DRI, human attestation or a “human confirmed” field. Event/receipt/tombstone and `GetWorkflow` recent-history projections must carry `authorization_basis=AUTOMATION_POLICY` plus automation principal, policy/epoch, role and GitHub bot identity; `UNSPECIFIED` role/basis is invalid.
 
@@ -88,6 +88,7 @@ Automation workflow role is an evaluator overlay only. It must never populate `W
 - Real PostgreSQL interleavings for sync-versus-automation and policy suspend/revoke-versus-prepare/execute/recover.
 - Append-only policy epoch/mode history proving an intent-less Recover's expected epoch was previously `enforce`.
 - Two concurrent Recover calls return one tombstone with the same terminal identity; late Prepare/Execute are rejected.
+- First/duplicate Recover returns one observation with unchanged first-seen/TTL; after expiry the first terminal Recover creates one tombstone and repeated Recover returns it unchanged.
 - Bot installation removal, repository allowlist removal, credential rotation and revocation produce audit and no second comment. `INT-WRITE-001` user-permission intersection applies only to interactive user writes; policy-authorized bot writeback is the sole exception under `INT-WRITE-010`.
 
 ## 8. Lock order and #312 interleaving gate

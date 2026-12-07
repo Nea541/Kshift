@@ -355,6 +355,9 @@ message WorkflowTransitionRecord {
   google.protobuf.Timestamp occurred_at = 12;
   repeated WorkflowSourceFactRef source_facts = 13;
   repeated WorkflowGateResult gate_results = 14;
+  // Optional for legacy/human rows; automation rows require AUTOMATION_POLICY + attribution.
+  WorkflowAuthorizationBasis authorization_basis = 15;
+  WorkflowAutomationAttribution automation = 16;
 }
 
 // One outbox identity per committed transition, never a matrix item.
@@ -436,6 +439,9 @@ message WorkflowHistoryEntry {
   WorkflowAction action = 4;
   WorkflowAttemptRef destination = 5;
   google.protobuf.Timestamp occurred_at = 6;
+  // Optional for legacy/human rows; automation rows require AUTOMATION_POLICY + attribution.
+  WorkflowAuthorizationBasis authorization_basis = 7;
+  WorkflowAutomationAttribution automation = 8;
 }
 message WorkflowAttemptSources {
   WorkflowAttemptRef attempt = 1;
@@ -695,6 +701,12 @@ enum WorkflowAutomationRecoveryState {
   WORKFLOW_AUTOMATION_RECOVERY_STATE_NOT_COMMITTED_EXPIRED = 3;
 }
 
+enum WorkflowAutomationRecoveryObservationState {
+  WORKFLOW_AUTOMATION_RECOVERY_OBSERVATION_STATE_UNSPECIFIED = 0;
+  WORKFLOW_AUTOMATION_RECOVERY_OBSERVATION_STATE_PENDING = 1;
+  WORKFLOW_AUTOMATION_RECOVERY_OBSERVATION_STATE_CLOSED = 2;
+}
+
 // The caller cannot supply actor, role, DRI, policy mode, confirmation or effect.
 // The server derives the automation principal from authenticated transport context.
 message WorkflowAutomationCommand {
@@ -815,6 +827,7 @@ message WorkflowAutomationClosedUncommitted {
   int64 closed_at_unix_seconds = 9;
   WorkflowAuthorizationBasis authorization_basis = 10;
   WorkflowAutomationAttribution automation = 11;
+  string observation_id = 12;
 }
 
 // The workflow role is an evaluator overlay for this command, never a matrix DRI.
@@ -826,18 +839,23 @@ message WorkflowAutomationAttribution {
   string github_bot_identity = 5;
 }
 
-// Frozen query/audit projection for #312 persistence and recent-history integration.
-// Human DRI authorization and automation-policy authorization are mutually exclusive.
-message WorkflowAutomationEventProjection {
-  string event_id = 1;
-  string workflow_id = 2;
-  uint64 revision = 3;
-  WorkflowAuthorizationBasis authorization_basis = 4;
-  WorkflowAutomationAttribution automation = 5;
-  string intent_id = 6;
-  string receipt_id = 7;
-  bytes command_sha256 = 8;
-  bytes impact_sha256 = 9;
+// Trusted server-side TTL anchor for an intent-less Recover. Repeated Recover reuses it.
+message WorkflowAutomationRecoveryObservation {
+  string observation_id = 1;
+  string intent_id = 2;
+  string project_id = 3;
+  string workflow_id = 4;
+  string automation_principal_id = 5;
+  string policy_id = 6;
+  uint64 policy_epoch = 7;
+  string client_id = 8;
+  string command_id = 9;
+  bytes command_sha256 = 10;
+  int64 first_seen_at_unix_seconds = 11;
+  int64 expires_at_unix_seconds = 12;
+  WorkflowAutomationRecoveryObservationState state = 13;
+  WorkflowAuthorizationBasis authorization_basis = 14;
+  WorkflowAutomationAttribution automation = 15;
 }
 
 message RecoverAutomatedWorkflowTransitionResponse {
@@ -847,4 +865,5 @@ message RecoverAutomatedWorkflowTransitionResponse {
   WorkflowDiscussionWriteback writeback = 4;
   WorkflowAutomationReceipt receipt = 5;
   WorkflowAutomationClosedUncommitted closed_uncommitted = 6;
+  WorkflowAutomationRecoveryObservation observation = 7;
 }

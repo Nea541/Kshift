@@ -84,14 +84,14 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 ## 5. 权限和 secret
 
-- `INT-PERM-001`：GitHub-backed 项目的有效权限等于 Kshift 项目角色、用户 GitHub repository permission 和 App installation 对该 operation 的授权三者交集。任一来源拒绝或缺少 GitHub operation permission 时不得以另一来源授权。
-- `INT-PERM-002`：installation token 是服务端传输凭据，不是用户身份，不得让用户越过其 GitHub repository access。读取前必须验证用户与仓库的访问关系；写入必须使用该用户的授权并即时复核。
+- `INT-PERM-001`：**用户交互路径**访问 GitHub-backed 项目时，有效权限等于 Kshift 项目角色、用户 GitHub repository permission 和 App installation 对该 operation 的授权三者交集。任一来源拒绝或缺少 GitHub operation permission 时不得以另一来源授权。
+- `INT-PERM-002`：**用户交互路径**中，installation token 是服务端传输凭据，不是用户身份，不得让用户越过其 GitHub repository access。读取前必须验证用户与仓库的访问关系；用户写入必须使用该用户的授权并即时复核。
 - `INT-PERM-003`：服务器必须维护 connection 级 repository allowlist。请求、游标、缓存和写入目标都必须绑定 allowlist 中的 repository identity；禁止接受客户端提供的任意 owner/repo 作为凭据使用范围。
 - `INT-PERM-004`：用户 repository access 校验结果最多缓存 5 分钟。收到 401、明确表示权限不足的 403/GraphQL error、installation 变更、绑定变更或授权撤销时立即失效；rate-limit 403 必须按 rate-limit 元数据分类，不得误报为权限撤销。写操作不得复用旧校验结果。
 - `INT-PERM-007`：超过 5 分钟且 GitHub 暂时不可达时，permission decision 为 `permission_unverified`。任何用户都不得继续读取 GitHub-derived 内容；Admin 也只能查看 connection health 和同步错误，不得查看仓库正文。恢复 GitHub 验证后才可重新显示最后成功 projection。
 - `INT-PERM-005`：Kshift 用户必须显式关联 GitHub account 才能对 GitHub-backed 项目执行写入。未关联或 GitHub 权限不足时，UI 必须返回可解释的只读或拒绝状态。
 - `INT-PERM-006`：用户失去仓库访问时必须立即失去该项目 GitHub-derived 数据的读取能力并断开相关订阅。安装级凭据失效时，connection 进入 `unauthorized`，相关 GitHub-derived 数据停止更新；本地任务是否仍可见由 Kshift 项目权限和既有 Spec 决定，但不得把旧 GitHub 投影当作当前事实。
-- `INT-PERM-008`：`automation_workload` 写入不接受用户 repository permission 冒充授权，也不因缺少真人 OAuth 而失败。其有效授权等于 active automation principal、项目 automation policy epoch/mode、App installation operation permission、repository allowlist 和 exact binding/source 的交集；任何一项不匹配即拒绝。每次 Prepare 和发送前都必须重算，禁止复用旧 decision。
+- `INT-PERM-008`：`INT-PERM-008/009` 是唯一 machine-to-machine automation bot 例外，不采用 `INT-PERM-001/002` 的用户权限交集，也不接受用户 repository permission 冒充授权，或因缺少真人 OAuth 而失败。其有效授权等于 active automation principal、项目 automation policy epoch/mode、App installation operation permission、repository allowlist 和 exact binding/source 的交集；任何一项不匹配即拒绝。每次 Prepare 和发送前都必须重算，禁止复用旧 decision。
 - `INT-PERM-009`：Automation bot 的 GitHub 操作只允许将已提交工作流事件映射为一次 Discussion comment；不得创建 Issue/Discussion、修改标签/负责人/里程碑、Merge、发布、归档或写其他 provider 对象。Bot 不能借 installation token 读取或写入 allowlist 之外的 repository。
 
 - `INT-SEC-001`：GitHub App private key、client secret 和 webhook secret 必须存放在服务端 OS secret store，或以运行账户独占的 `0600` 文件挂载；数据库只保存 secret reference、key version 和 fingerprint。

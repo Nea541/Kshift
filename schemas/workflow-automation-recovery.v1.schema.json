@@ -16,7 +16,8 @@
     "record": { "$ref": "#/$defs/transitionRecord" },
     "writeback": { "type": ["object", "null"] },
     "receipt": { "$ref": "#/$defs/receipt" },
-    "closed_uncommitted": { "$ref": "#/$defs/closedUncommitted" }
+    "closed_uncommitted": { "$ref": "#/$defs/closedUncommitted" },
+    "observation": { "$ref": "#/$defs/observation" }
   },
   "allOf": [
     {
@@ -31,7 +32,8 @@
           "record": { "type": "object" },
           "writeback": { "type": "object" },
           "receipt": { "type": "object" },
-          "closed_uncommitted": { "type": "null" }
+          "closed_uncommitted": { "type": "null" },
+          "observation": { "type": "null" }
         }
       }
     },
@@ -41,13 +43,22 @@
         "required": ["recovery_state"]
       },
       "then": {
-        "required": ["closed_uncommitted"],
+        "required": ["closed_uncommitted", "observation"],
         "properties": {
-          "closed_uncommitted": { "type": "object" },
+          "closed_uncommitted": {
+            "type": "object",
+            "required": ["observation_id"],
+            "properties": { "observation_id": { "type": "string", "minLength": 1 } }
+          },
           "receipt": { "type": "null" },
           "state": { "type": "null" },
           "record": { "type": "null" },
-          "writeback": { "type": "null" }
+          "writeback": { "type": "null" },
+          "observation": {
+            "type": "object",
+            "required": ["state"],
+            "properties": { "state": { "const": 2 } }
+          }
         }
       }
     },
@@ -57,9 +68,18 @@
         "required": ["recovery_state"]
       },
       "then": {
+        "required": ["observation"],
         "properties": {
           "receipt": { "type": "null" },
-          "closed_uncommitted": { "type": "null" }
+          "closed_uncommitted": { "type": "null" },
+          "state": { "type": "null" },
+          "record": { "type": "null" },
+          "writeback": { "type": "null" },
+          "observation": {
+            "type": "object",
+            "required": ["state"],
+            "properties": { "state": { "const": 1 } }
+          }
         }
       }
     }
@@ -80,6 +100,7 @@
     "transitionRecord": {
       "type": ["object", "null"],
       "required": ["authorization_basis", "automation"],
+      "not": { "type": "object", "required": ["actor"] },
       "properties": {
         "authorization_basis": { "const": 2 },
         "automation": { "$ref": "#/$defs/automation" }
@@ -131,6 +152,34 @@
         "command_id": { "type": "string", "format": "uuid" },
         "command_sha256": { "$ref": "#/$defs/hash32" },
         "closed_at_unix_seconds": { "type": "integer", "minimum": 0 },
+        "authorization_basis": { "const": 2 },
+        "automation": { "$ref": "#/$defs/automation" },
+        "observation_id": { "type": "string", "format": "uuid" }
+      }
+    },
+    "observation": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "observation_id", "intent_id", "project_id", "workflow_id",
+        "automation_principal_id", "policy_id", "policy_epoch", "client_id",
+        "command_id", "command_sha256", "first_seen_at_unix_seconds",
+        "expires_at_unix_seconds", "state", "authorization_basis", "automation"
+      ],
+      "properties": {
+        "observation_id": { "type": "string", "format": "uuid" },
+        "intent_id": { "type": "string", "format": "uuid" },
+        "project_id": { "type": "string", "format": "uuid" },
+        "workflow_id": { "type": "string", "format": "uuid" },
+        "automation_principal_id": { "type": "string", "minLength": 1 },
+        "policy_id": { "type": "string", "format": "uuid" },
+        "policy_epoch": { "type": "integer", "minimum": 1 },
+        "client_id": { "type": "string", "format": "uuid" },
+        "command_id": { "type": "string", "format": "uuid" },
+        "command_sha256": { "$ref": "#/$defs/hash32" },
+        "first_seen_at_unix_seconds": { "type": "integer", "minimum": 0 },
+        "expires_at_unix_seconds": { "type": "integer", "minimum": 0 },
+        "state": { "type": "integer", "enum": [1, 2] },
         "authorization_basis": { "const": 2 },
         "automation": { "$ref": "#/$defs/automation" }
       }
