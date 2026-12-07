@@ -41,7 +41,7 @@ pub struct AuthenticatedUser {
 
 impl TokenAuthenticator {
     pub fn from_path(path: &Path) -> anyhow::Result<Self> {
-        let bytes = read_secure_auth_file(path, false)?;
+        let bytes = read_secure_auth_file(path)?;
         // A parse error can embed an input value. Never send it to the startup log.
         let file: AuthFile = serde_json::from_slice(&bytes)
             .map_err(|_| anyhow::anyhow!("failed to parse auth file {}", path.display()))?;
@@ -135,7 +135,7 @@ struct AutomationAuthFileEntry {
 
 impl AutomationAuthenticator {
     pub fn from_path(path: &Path) -> anyhow::Result<Self> {
-        let bytes = read_secure_auth_file(path, true)?;
+        let bytes = read_secure_auth_file(path)?;
         let file: AutomationAuthFile = serde_json::from_slice(&bytes).map_err(|_| {
             anyhow::anyhow!("failed to parse automation auth file {}", path.display())
         })?;
@@ -259,7 +259,7 @@ fn bearer_token(metadata: &MetadataMap) -> Result<&str, ApiError> {
 }
 
 #[cfg(unix)]
-pub(crate) fn read_secure_auth_file(path: &Path, require_root: bool) -> anyhow::Result<Vec<u8>> {
+pub(crate) fn read_secure_auth_file(path: &Path) -> anyhow::Result<Vec<u8>> {
     use std::{fs::File, io::Read, os::unix::fs::MetadataExt, path::Component};
 
     use rustix::{
@@ -308,17 +308,7 @@ pub(crate) fn read_secure_auth_file(path: &Path, require_root: bool) -> anyhow::
         .context("failed to open auth file")?,
     );
     let stat = file.metadata().context("failed to inspect auth file")?;
-    if !stat.is_file() || stat.mode() & 0o7777 != 0o600 {
-        if require_root {
-            bail!("automation auth file must be a root-owned regular file with mode 0600");
-        }
-        bail!("auth file must be a regular file owned by the service user with mode 0600");
-    }
-    if require_root {
-        if stat.uid() != 0 {
-            bail!("automation auth file must be a root-owned regular file with mode 0600");
-        }
-    } else if stat.uid() != owner {
+    if !stat.is_file() || stat.mode() & 0o7777 != 0o600 || stat.uid() != owner {
         bail!("auth file must be a regular file owned by the service user with mode 0600");
     }
     let mut bytes = Vec::new();
@@ -328,7 +318,7 @@ pub(crate) fn read_secure_auth_file(path: &Path, require_root: bool) -> anyhow::
 }
 
 #[cfg(not(unix))]
-pub(crate) fn read_secure_auth_file(_path: &Path, _require_root: bool) -> anyhow::Result<Vec<u8>> {
+pub(crate) fn read_secure_auth_file(_path: &Path) -> anyhow::Result<Vec<u8>> {
     bail!("auth file ownership and permissions require a Unix server")
 }
 
@@ -347,6 +337,30 @@ mod tests {
             auth.authenticate("wrong-token"),
             Err(ApiError::Unauthenticated)
         ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn auth_file_requires_exact_0600_and_service_user_owner() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+
+        let target = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .canonicalize()
+            .unwrap();
+        let directory = target.join(format!("kshift-auth-{}", Uuid::new_v4()));
+        fs::create_dir(&directory).unwrap();
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).unwrap();
+        let path = directory.join("auth.json");
+        fs::write(&path, b"{}").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let error = read_secure_auth_file(&path)
+            .expect_err("0644 auth file must be rejected")
+            .to_string();
+        assert!(error.contains("mode 0600"), "{error}");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(read_secure_auth_file(&path).unwrap(), b"{}");
+        fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]

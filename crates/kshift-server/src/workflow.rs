@@ -381,6 +381,14 @@ impl WorkflowApi {
             return Err(bad("invalid transition reason"));
         }
         let (mut tx, project_role) = self.begin(key, actor, execute).await?;
+        let automation_policy_present = if execute {
+            automation::WorkflowAutomationApi::policy_exists(&mut tx, key.project).await?
+        } else {
+            false
+        };
+        if execute && automation_policy_present && s3::protected_request(&request) {
+            return Err(precondition("automation_policy_requires_workload"));
+        }
         let policy = if execute {
             s3::policy(&mut tx, key.project).await?
         } else {

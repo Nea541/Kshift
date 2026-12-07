@@ -18,11 +18,13 @@ description: Provision, observe, enforce, suspend and recover the default-off po
 
 The production automation path is not human confirmation and not an MCP write tool. It is a non-interactive `kshift-workflow-automation` workload executor authenticated as an independent principal and authorized by a server-side project policy. The only allowlisted edge is revision `0`, RequirementsIntake, `NotStarted → InProgress`, `Start`, same attempt, no guard/rollback/unlock successor, no chained Transition, and one Discussion writeback. Every other action remains denied.
 
+The actual GitHub bot delivery worker, installation credential rotation, provider `Unknown` reconciliation and live Discussion delivery are owned by #315. #312 only persists the isolated bot-attributed outbox and keeps it out of the human writeback worker; it does not claim delivery completion.
+
 ## 1. Prerequisites
 
 - TLS gRPC and a server clock used for all TTL/epoch checks.
-- Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` and `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_EXECUTOR_AUTH_FILE`, and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
-- A root-owned absolute executor auth file with regular-file type and exact `0600`, plus verified parent-directory and ACL controls. This file contains the executor bearer itself; a trusted startup launcher/system service manager reads and validates it before privilege drop. The server auth file stores only the SHA-256 of that bearer mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
+- Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` and `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_TOKEN_FD` (>=3), and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
+- The trusted launcher/system service manager reads the executor bearer from an absolute physical credential file, verifies the service-user owner, exact `0600`, parent directory and extra ACLs, then drops privileges and passes the already-open descriptor as `KSHIFT_AUTOMATION_TOKEN_FD` (>=3). The executor never reopens a path and rejects missing/stdio/invalid FDs. The server automation mapping file is service-user-owned with exact `0600` and stores only the bearer SHA-256 mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
 - A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist.
 - A project policy managed only by deployment/IaC or the independent control plane. MCP and the executor cannot mutate policy.
@@ -95,12 +97,12 @@ Automation workflow role is an evaluator overlay only. It must never populate `W
 - Request-not-reached-Core and committed-but-ACK-lost recovery.
 - Provider `Unknown` with no Transition resend and no second comment.
 - Binding/source freshness, allowlist mismatch, blast-radius limits and bot permission denial.
-- TLS workload authentication, token-file owner/mode/ACL checks and credential rotation.
+- TLS workload authentication, token-FD inheritance, missing/invalid FD rejection, server mapping owner/mode/ACL checks and credential rotation. A trusted launcher implementation is not included in this PR.
 - Real PostgreSQL interleavings for sync-versus-automation and policy suspend/revoke-versus-prepare/execute/recover.
 - Append-only policy epoch/mode history proving an intent-less Recover's expected epoch was previously `enforce`.
 - Two concurrent Recover calls return one tombstone with the same terminal identity; late Prepare/Execute are rejected.
 - First/duplicate Recover returns one observation with unchanged first-seen/TTL; after expiry the first terminal Recover creates one tombstone and repeated Recover returns it unchanged.
-- Bot installation removal, repository allowlist removal, credential rotation and revocation produce audit and no second comment. `INT-WRITE-001` user-permission intersection applies only to interactive user writes; policy-authorized bot writeback is the sole exception under `INT-WRITE-010`.
+- Bot installation removal, repository allowlist removal, credential rotation and revocation produce audit and no second comment. `INT-WRITE-001` user-permission intersection applies only to interactive user writes; policy-authorized bot writeback is the sole exception under `INT-WRITE-010`. The dedicated bot delivery worker and live delivery evidence are owned by #315; this runtime only persists and isolates the bot-attributed outbox row.
 
 ## 8. Lock order and #312 interleaving gate
 

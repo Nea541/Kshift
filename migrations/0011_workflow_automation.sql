@@ -68,8 +68,7 @@ CREATE TABLE kshift.workflow_automation_binding_grant (
     project_id uuid NOT NULL REFERENCES kshift.project(id),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     revoked_at timestamptz,
-    PRIMARY KEY (principal_id, binding_id),
-    CHECK ((revoked_at IS NULL) OR (revoked_at IS NOT NULL))
+    PRIMARY KEY (principal_id, binding_id)
 );
 CREATE FUNCTION kshift.workflow_automation_binding_grant_check() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -276,14 +275,25 @@ CREATE TABLE kshift.workflow_automation_closed_uncommitted (
 
 CREATE TABLE kshift.workflow_automation_audit (
     id uuid PRIMARY KEY,
-    project_id uuid NOT NULL REFERENCES kshift.project(id),
-    workflow_id uuid NOT NULL REFERENCES kshift.workflow_instance(id),
-    principal_id uuid NOT NULL REFERENCES kshift.workflow_automation_principal(id),
-    policy_id uuid NOT NULL REFERENCES kshift.workflow_automation_policy(id),
-    policy_epoch bigint NOT NULL,
+    project_id uuid,
+    workflow_id uuid,
+    principal_id uuid,
+    policy_id uuid,
+    policy_epoch bigint,
     client_id uuid NOT NULL,
     command_id uuid NOT NULL,
     command_sha256 bytea NOT NULL CHECK (octet_length(command_sha256) = 32),
+    intent_id uuid,
+    binding_id uuid,
+    source_version text,
+    impact_sha256 bytea CHECK (impact_sha256 IS NULL OR octet_length(impact_sha256) = 32),
+    github_bot_identity text,
+    event_id uuid,
+    receipt_id uuid,
+    outbox_event_id uuid,
+    observation_id uuid,
+    terminal_id uuid,
+    operation text NOT NULL,
     outcome text NOT NULL,
     error_code text,
     occurred_at timestamptz NOT NULL DEFAULT clock_timestamp()

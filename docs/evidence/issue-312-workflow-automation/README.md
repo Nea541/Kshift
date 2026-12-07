@@ -34,6 +34,7 @@ Observed:
 
 - `migration_count`: `11`
 - `schema_version`: `3`
+- `migration_digest`: `1383fb8b24da53047d9807036cc33d5c2cc7f9224f09ed604f8be28e33471a44`
 - PostgreSQL: `18.6`
 - `kshift.workflow_automation_policy` exists with zero rows immediately after migration.
 - `upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects`: PASS, including `0011` and zero automation policies.
@@ -42,15 +43,17 @@ Observed:
 
 `cargo test --locked --workspace` with a real isolated PostgreSQL test database: PASS.
 
-The automation test suite has 10 passing tests covering:
+The automation test suite has 16 passing tests covering:
 
 - enforce Prepare/Execute success with one event, receipt and bot-attributed outbox intent;
-- exact Execute replay and concurrent Prepare/Execute idempotency;
-- observation-first Recover, stable first-seen/TTL, repeated observation, expired terminal tombstone, repeated tombstone, late Prepare/Execute rejection;
+- legacy Execute and S3 protected-edge rejection whenever an automation policy row exists, including Observe/Enforce/Suspended and service-disabled routing;
+- exact replay/command collision checks for intent/receipt/observation/tombstone and changed impact;
+- observation-first Recover, intent TTL authority, stable first-seen/TTL, repeated observation, expired terminal tombstone, repeated tombstone, late Prepare/Execute rejection, and concurrent Recover;
 - observe/suspend/revoke and wrong-principal denial;
 - wrong revision/edge/source, stale Discussion and limits;
-- principal, GitHub bot identity and binding-grant revocation;
-- sync-state lock interleaving before workflow state;
+- principal, GitHub bot identity, binding-grant and binding-ID mismatch revocation/denial;
+- sync-state lock interleaving in both directions;
+- append-only audit attribution and rejection/result rows;
 - a real TLS gRPC `WorkflowAutomationService` call with the dedicated workload bearer.
 
 The existing interactive SwiftUI/TLS fixture remains intentionally ignored by its pre-existing marker; this evidence does not claim human or managed-device acceptance.
@@ -59,7 +62,7 @@ The existing interactive SwiftUI/TLS fixture remains intentionally ignored by it
 
 The runtime writes automation outbox rows with `automation_principal_id`, `policy_id`, `policy_epoch` and `github_bot_identity_id`. The existing human-user writeback worker explicitly excludes rows with a bot identity. A test confirms those rows are not dispatched by the human worker.
 
-Not yet implemented: a dedicated GitHub App/bot worker that sends the queued Discussion comment, provider `Unknown` reconciliation for that worker, real installation credential rotation, and live GitHub sandbox delivery. These remain explicit follow-up work and are not claimed as complete.
+Bot delivery is intentionally owned by #315. This PR does not implement the dedicated GitHub App/bot worker, provider `Unknown` reconciliation, real installation credential rotation, or live GitHub sandbox delivery. It only preserves the isolated identity/policy/outbox boundary and does not claim delivery completion.
 
 ## Other checks
 
@@ -72,6 +75,6 @@ Not yet implemented: a dedicated GitHub App/bot worker that sends the queued Dis
 
 ## Still not covered
 
-- Live GitHub App/bot installation, real Discussion comment delivery, and provider Unknown reconciliation.
+- Live GitHub App/bot installation, real Discussion comment delivery, and provider Unknown reconciliation; these are tracked by #315.
 - Production policy enrollment or any project opt-in.
 - Managed/signed deployment credentials and human acceptance. The runtime is exercised with test-only auth mappings and fixture TLS.

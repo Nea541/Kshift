@@ -11,6 +11,14 @@ use super::{request, Harness, TestDatabase, OWNER};
 const TOKEN: &str = "workflow-automation-token";
 const FRESHNESS: Duration = Duration::from_secs(600);
 const SOURCE_VERSION: &str = "source-v1";
+type AuditRow = (
+    String,
+    String,
+    Option<Uuid>,
+    Option<Uuid>,
+    Option<Uuid>,
+    Option<Uuid>,
+);
 
 struct AutomationHarness {
     automation: WorkflowAutomationApi,
@@ -138,7 +146,25 @@ async fn enforce_prepare_execute_and_bot_attribution_are_atomic() {
         history[0].authorization_basis,
         WorkflowAuthorizationBasis::AutomationPolicy as i32
     );
-    assert!(history[0].automation.is_some());
+    let audits: Vec<AuditRow> =
+        sqlx::query_as("SELECT operation,outcome,intent_id,event_id,receipt_id,outbox_event_id FROM kshift.workflow_automation_audit WHERE operation IN ('prepare','execute') ORDER BY occurred_at")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(audits.len(), 3);
+    assert_eq!(audits[0].0, "prepare");
+    assert_eq!(audits[0].1, "prepared");
+    assert_eq!(
+        audits[0].2,
+        Some(Uuid::parse_str(&automation.command.intent_id).unwrap())
+    );
+    assert_eq!(audits[1].0, "execute");
+    assert_eq!(audits[1].1, "committed");
+    assert!(audits[1].3.is_some());
+    assert!(audits[1].4.is_some());
+    assert!(audits[1].5.is_some());
+    assert_eq!(audits[2].0, "execute");
+    assert_eq!(audits[2].1, "receipt_replay");
     assert!(
         !kshift_server::workflow::writeback::dispatch_once(&db.pool, &h.app, FRESHNESS)
             .await
@@ -199,6 +225,39 @@ async fn observe_suspend_revoke_and_wrong_principal_fail_closed() {
         .await
         .unwrap();
     automation.command.expected_policy_epoch = 3;
+    let mut mismatch = automation.command.clone();
+    mismatch.binding_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(mismatch.clone()),
+                    impact_sha256: vec![0; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_binding_mismatch"
+    );
+    assert_eq!(
+        automation
+            .automation
+            .recover(
+                automation.principal,
+                RecoverAutomatedWorkflowTransitionRequest {
+                    command: Some(mismatch)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_binding_mismatch"
+    );
     let other = Uuid::new_v4();
     assert_eq!(
         automation
@@ -497,6 +556,48 @@ async fn sync_state_lock_serializes_before_automation_state() {
 }
 
 #[tokio::test]
+async fn automation_policy_lock_blocks_sync_state_in_reverse_direction() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let project = Uuid::parse_str(&h.selector.project_id).unwrap();
+
+    // Hold the automation policy prefix and its sync-state row lock first, then
+    // prove the sync projection barrier waits. The existing test above covers the
+    // opposite interleaving where sync-state is held first.
+    let mut automation_tx = db.pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('workflow-automation-policy:' || $1::uuid::text, 0))")
+        .bind(project)
+        .execute(&mut *automation_tx)
+        .await
+        .unwrap();
+    sqlx::query("SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR UPDATE")
+        .bind(h.binding)
+        .execute(&mut *automation_tx)
+        .await
+        .unwrap();
+    let pool = db.pool.clone();
+    let binding = h.binding;
+    let sync_task = tokio::spawn(async move {
+        let mut tx = pool.begin().await.unwrap();
+        sqlx::query(
+            "SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR UPDATE",
+        )
+        .bind(binding)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+    });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!sync_task.is_finished());
+    automation_tx.commit().await.unwrap();
+    sync_task.await.unwrap();
+    db.cleanup().await;
+}
+
+#[tokio::test]
 async fn revoked_bot_identity_fails_closed() {
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -519,6 +620,373 @@ async fn revoked_bot_identity_fails_closed() {
             .code(),
         Code::FailedPrecondition
     );
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn legacy_execute_and_s3_cannot_bypass_any_automation_policy_row() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let mut h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "observe", 4).await;
+    h.api = h.api.clone().with_s3_tls();
+
+    for mode in ["observe", "enforce", "suspended"] {
+        sqlx::query("UPDATE kshift.workflow_automation_policy SET mode=$2 WHERE id=$1")
+            .bind(automation.policy)
+            .bind(mode)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        let start = h.command(WorkflowAction::Start);
+        let legacy = h
+            .api
+            .execute_workflow_transition(request(start.clone(), OWNER))
+            .await
+            .unwrap_err();
+        assert_eq!(legacy.message(), "automation_policy_requires_workload");
+
+        let preview = PreviewS3WorkflowTransitionRequest {
+            selector: start.selector.clone(),
+            transition: start.transition.clone(),
+            session: Some(WorkflowS3Session {
+                credential_id: Uuid::new_v4().to_string(),
+                session_id: Uuid::new_v4().to_string(),
+            }),
+        };
+        let commit = CommitS3WorkflowTransitionRequest {
+            preview: Some(preview),
+            challenge_id: Uuid::new_v4().to_string(),
+            signature_der: vec![0; 8],
+            recover_only: false,
+            confirmation_ticket: Vec::new(),
+            impact_sha256: vec![0; 32],
+        };
+        let s3 = h
+            .api
+            .commit_s3_workflow_transition(request(commit, OWNER))
+            .await
+            .unwrap_err();
+        assert_eq!(s3.message(), "automation_policy_requires_workload");
+    }
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn exact_replay_rejects_changed_command_and_impact() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let prepared = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(changed)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    let impact = prepared.impact_sha256.clone();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: impact,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone()),
+                    impact_sha256: vec![9; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(changed),
+                    impact_sha256: vec![0; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn recovery_uses_intent_ttl_and_rejects_changed_observation_or_tombstone() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    let intent_times: (chrono::DateTime<chrono::Utc>, chrono::DateTime<chrono::Utc>) =
+        sqlx::query_as("SELECT prepared_at,expires_at FROM kshift.workflow_automation_intent WHERE intent_id=$1")
+            .bind(Uuid::parse_str(&automation.command.intent_id).unwrap())
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    let pending = automation
+        .automation
+        .recover(
+            automation.principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        pending.recovery_state,
+        WorkflowAutomationRecoveryState::Pending as i32
+    );
+    let observation = pending.observation.unwrap();
+    assert_eq!(
+        observation.first_seen_at_unix_seconds,
+        intent_times.0.timestamp()
+    );
+    assert_eq!(
+        observation.expires_at_unix_seconds,
+        intent_times.1.timestamp()
+    );
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .recover(
+                automation.principal,
+                RecoverAutomatedWorkflowTransitionRequest {
+                    command: Some(changed)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    sqlx::query("UPDATE kshift.workflow_automation_intent SET prepared_at=clock_timestamp()-interval '1 hour',expires_at=clock_timestamp()-interval '1 minute' WHERE intent_id=$1")
+        .bind(Uuid::parse_str(&automation.command.intent_id).unwrap())
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let closed = automation
+        .automation
+        .recover(
+            automation.principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        closed.recovery_state,
+        WorkflowAutomationRecoveryState::NotCommittedExpired as i32
+    );
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .recover(
+                automation.principal,
+                RecoverAutomatedWorkflowTransitionRequest {
+                    command: Some(changed)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone())
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_closed_uncommitted"
+    );
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command),
+                    impact_sha256: vec![0; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_closed_uncommitted"
+    );
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn concurrent_recover_returns_one_observation() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let api1 = automation.automation.clone();
+    let api2 = automation.automation.clone();
+    let principal = automation.principal;
+    let command1 = automation.command.clone();
+    let command2 = automation.command.clone();
+    let (one, two) = tokio::join!(
+        api1.recover(
+            principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(command1)
+            }
+        ),
+        api2.recover(
+            principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(command2)
+            }
+        ),
+    );
+    assert_eq!(one.unwrap(), two.unwrap());
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM kshift.workflow_automation_recovery_observation"
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap(),
+        1
+    );
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn binding_mismatch_and_audit_projection_fail_closed() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let mut mismatch = automation.command.clone();
+    mismatch.binding_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(mismatch)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_binding_mismatch"
+    );
+    let other = Uuid::new_v4();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                other,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(automation.command.clone())
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .code(),
+        Code::PermissionDenied
+    );
+    let audit: (String, String, Option<Uuid>, Option<Vec<u8>>) = sqlx::query_as(
+        "SELECT operation,outcome,intent_id,impact_sha256 FROM kshift.workflow_automation_audit ORDER BY occurred_at DESC LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(audit.0, "prepare");
+    assert_eq!(audit.1, "rejected");
+    assert_eq!(
+        audit.2,
+        Some(Uuid::parse_str(&automation.command.intent_id).unwrap())
+    );
+    assert!(audit.3.is_none());
+    assert!(sqlx::query(
+        "UPDATE kshift.workflow_automation_audit SET outcome='rewritten' WHERE operation='prepare'"
+    )
+    .execute(&db.pool)
+    .await
+    .is_err());
     db.cleanup().await;
 }
 
