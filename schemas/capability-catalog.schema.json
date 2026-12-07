@@ -211,7 +211,8 @@
             "authenticated",
             "project_viewer",
             "project_editor",
-            "project_admin"
+            "project_admin",
+            "automation_workload"
           ]
         },
         "input_schema": {
@@ -304,7 +305,11 @@
             },
             "ui": {
               "type": "string",
-              "enum": ["required"]
+              "enum": ["required", "not_applicable"]
+            },
+            "automation": {
+              "type": "string",
+              "enum": ["policy_required", "not_applicable"]
             }
           }
         },

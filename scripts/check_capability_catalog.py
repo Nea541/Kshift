@@ -249,6 +249,17 @@ def validate_catalog(
         _require(status in {"active", "deprecated", "known_gap"}, f"{cap_id}: invalid status")
         effect = capability.get("effect")
         _require(effect in {"read", "write", "destructive"}, f"{cap_id}: invalid effect")
+        auth = capability.get("auth")
+        _require(
+            auth in {
+                "authenticated",
+                "project_viewer",
+                "project_editor",
+                "project_admin",
+                "automation_workload",
+            },
+            f"{cap_id}: invalid auth",
+        )
         _require(isinstance(capability.get("errors"), list), f"{cap_id}: errors must be an array")
         _validate_schema_type(capability.get("input_schema"), f"{cap_id}.input_schema")
         _validate_schema_type(capability.get("output_schema"), f"{cap_id}.output_schema")
@@ -322,6 +333,24 @@ def validate_catalog(
             _require(
                 exposure["mcp"] != "active",
                 f"{cap_id}: MCP must remain read-only for write capabilities",
+            )
+        confirmation = capability.get("confirmation")
+        if confirmation is not None:
+            _require(isinstance(confirmation, dict), f"{cap_id}: confirmation must be an object")
+        confirmation = confirmation or {}
+        if auth == "automation_workload":
+            _require(
+                confirmation.get("automation") == "policy_required",
+                f"{cap_id}: automation workload needs policy confirmation metadata",
+            )
+            _require(
+                confirmation.get("cli") == "not_applicable"
+                and confirmation.get("ui") == "not_applicable",
+                f"{cap_id}: automation workload cannot require interactive confirmation",
+            )
+            _require(
+                exposure["mcp"] == "forbidden",
+                f"{cap_id}: automation workload must not be exposed through MCP",
             )
 
         grpc_binding = bindings.get("grpc")

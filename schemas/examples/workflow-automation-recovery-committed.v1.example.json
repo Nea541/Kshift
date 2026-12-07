@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "recovery_state": 2,
+  "state": { "workflow_id": "22222222-2222-4222-8222-222222222222", "revision": 1 },
+  "record": {
+    "event_id": "99999999-9999-4999-8999-999999999999",
+    "authorization_basis": 2,
+    "automation": {
+      "principal_id": "kshift-workflow-automation",
+      "policy_id": "77777777-7777-4777-8777-777777777777",
+      "policy_epoch": 4,
+      "workflow_role": 2,
+      "github_bot_identity": "kshift-workflow-bot"
+    }
+  },
+  "writeback": { "idempotency_key": "wf-discussion-v1:stable" },
+  "receipt": {
+    "receipt_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "intent_id": "44444444-4444-4444-8444-444444444444",
+    "project_id": "11111111-1111-4111-8111-111111111111",
+    "workflow_id": "22222222-2222-4222-8222-222222222222",
+    "automation_principal_id": "kshift-workflow-automation",
+    "policy_id": "77777777-7777-4777-8777-777777777777",
+    "policy_epoch": 4,
+    "client_id": "55555555-5555-4555-8555-555555555555",
+    "command_id": "66666666-6666-4666-8666-666666666666",
+    "command_sha256": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    "impact_sha256": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    "revision": 1,
+    "event_id": "99999999-9999-4999-8999-999999999999",
+    "committed_at_unix_seconds": 1790000000,
+    "authorization_basis": 2,
+    "automation": {
+      "principal_id": "kshift-workflow-automation",
+      "policy_id": "77777777-7777-4777-8777-777777777777",
+      "policy_epoch": 4,
+      "workflow_role": 2,
+      "github_bot_identity": "kshift-workflow-bot"
+    }
+  },
+  "closed_uncommitted": null
+}

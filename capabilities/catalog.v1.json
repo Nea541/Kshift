@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-07",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -9178,6 +9178,1405 @@
         },
         "mcp_tool": "get_workflow_template",
         "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workflow.transition.automation.execute",
+      "since": 1,
+      "summary": "Execute one policy-authorized low-risk workflow transition without human confirmation",
+      "status": "active",
+      "effect": "write",
+      "auth": "automation_workload",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command",
+          "impact_sha256"
+        ],
+        "properties": {
+          "command": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project_id",
+              "workflow_id",
+              "binding_id",
+              "intent_id",
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action",
+              "expected_source_version",
+              "expected_policy_id",
+              "expected_policy_epoch",
+              "intent_ttl_seconds"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "intent_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "const": "0"
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "const": 1
+                  },
+                  "attempt": {
+                    "const": "1"
+                  }
+                }
+              },
+              "action": {
+                "const": 1
+              },
+              "expected_source_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "expected_policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "intent_ttl_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            }
+          },
+          "impact_sha256": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 32,
+            "maxItems": 32
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "object"
+          },
+          "state": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "record": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "not": {
+              "type": "object",
+              "required": [
+                "actor"
+              ]
+            }
+          },
+          "writeback": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "receipt_id",
+                  "intent_id",
+                  "project_id",
+                  "workflow_id",
+                  "automation_principal_id",
+                  "policy_id",
+                  "policy_epoch",
+                  "client_id",
+                  "command_id",
+                  "command_sha256",
+                  "impact_sha256",
+                  "revision",
+                  "event_id",
+                  "committed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation"
+                ],
+                "properties": {
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "intent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "automation_principal_id": {
+                    "type": "string"
+                  },
+                  "policy_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "policy_epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "impact_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "committed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "aborted",
+        "already_exists",
+        "deadline_exceeded",
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "revoke_automation_workload_or_fix_policy",
+        "revision_conflict": "prepare_again_with_current_revision",
+        "unavailable": "recover_same_command_only"
+      },
+      "exposure": {
+        "grpc": "planned",
+        "core": "planned",
+        "client": "planned",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteAutomatedWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "execute_automated_workflow_transition"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "not_applicable",
+        "automation": "policy_required"
+      },
+      "idempotency": {
+        "key": "project_workflow_client_command_id",
+        "replay_guard": "same_automation_principal_exact_command_and_impact"
+      }
+    },
+    {
+      "id": "workflow.transition.automation.prepare",
+      "since": 1,
+      "summary": "Prepare and persist a policy-authorized low-risk automation intent or an observe-only plan",
+      "status": "active",
+      "effect": "write",
+      "auth": "automation_workload",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project_id",
+              "workflow_id",
+              "binding_id",
+              "intent_id",
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action",
+              "expected_source_version",
+              "expected_policy_id",
+              "expected_policy_epoch",
+              "intent_ttl_seconds"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "intent_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "const": "0"
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "const": 1
+                  },
+                  "attempt": {
+                    "const": "1"
+                  }
+                }
+              },
+              "action": {
+                "const": 1
+              },
+              "expected_source_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "expected_policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "intent_ttl_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "impact",
+          "impact_sha256"
+        ],
+        "properties": {
+          "impact": {
+            "type": "object",
+            "required": [
+              "decision",
+              "automation_principal_id",
+              "workflow_role",
+              "policy_id",
+              "policy_epoch",
+              "policy_mode",
+              "discussion",
+              "discussion_source_version",
+              "binding_version",
+              "budget",
+              "authorization_basis"
+            ],
+            "properties": {
+              "decision": {
+                "type": "object"
+              },
+              "automation_principal_id": {
+                "type": "string"
+              },
+              "workflow_role": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              },
+              "policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "policy_mode": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "discussion": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "discussion_source_version": {
+                "type": "string"
+              },
+              "binding_version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "budget": {
+                "type": "object"
+              },
+              "authorization_basis": {
+                "const": 2
+              }
+            },
+            "additionalProperties": false
+          },
+          "impact_sha256": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 32,
+            "maxItems": 32
+          },
+          "intent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "intent_id",
+              "project_id",
+              "workflow_id",
+              "automation_principal_id",
+              "policy_id",
+              "policy_epoch",
+              "command_sha256",
+              "prepared_at_unix_seconds",
+              "expires_at_unix_seconds",
+              "state",
+              "workflow_role",
+              "authorization_basis"
+            ],
+            "properties": {
+              "intent_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "automation_principal_id": {
+                "type": "string"
+              },
+              "policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "command_sha256": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                },
+                "minItems": 32,
+                "maxItems": 32
+              },
+              "prepared_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expires_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "workflow_role": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              },
+              "authorization_basis": {
+                "const": 2
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "aborted",
+        "already_exists",
+        "deadline_exceeded",
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "revoke_automation_workload_or_fix_policy",
+        "revision_conflict": "prepare_again_with_current_revision",
+        "unavailable": "recover_same_command_only"
+      },
+      "exposure": {
+        "grpc": "planned",
+        "core": "planned",
+        "client": "planned",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "PrepareAutomatedWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "prepare_automated_workflow_transition"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "not_applicable",
+        "automation": "policy_required"
+      },
+      "idempotency": {
+        "key": "project_workflow_client_command_id",
+        "replay_guard": "same_automation_principal_exact_command_and_policy_epoch"
+      }
+    },
+    {
+      "id": "workflow.transition.automation.recover",
+      "since": 1,
+      "summary": "Recover the exact automation receipt, persist a trusted recovery observation, or seal one expired uncommitted command",
+      "status": "active",
+      "effect": "write",
+      "auth": "automation_workload",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project_id",
+              "workflow_id",
+              "binding_id",
+              "intent_id",
+              "client_id",
+              "command_id",
+              "expected_revision",
+              "source",
+              "action",
+              "expected_source_version",
+              "expected_policy_id",
+              "expected_policy_epoch",
+              "intent_ttl_seconds"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "binding_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "intent_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_revision": {
+                "const": "0"
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stage",
+                  "attempt"
+                ],
+                "properties": {
+                  "stage": {
+                    "const": 1
+                  },
+                  "attempt": {
+                    "const": "1"
+                  }
+                }
+              },
+              "action": {
+                "const": 1
+              },
+              "expected_source_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "expected_policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "intent_ttl_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "recovery_state"
+        ],
+        "properties": {
+          "recovery_state": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "state": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "record": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "not": {
+              "type": "object",
+              "required": [
+                "actor"
+              ]
+            }
+          },
+          "writeback": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "receipt_id",
+                  "intent_id",
+                  "project_id",
+                  "workflow_id",
+                  "automation_principal_id",
+                  "policy_id",
+                  "policy_epoch",
+                  "client_id",
+                  "command_id",
+                  "command_sha256",
+                  "impact_sha256",
+                  "revision",
+                  "event_id",
+                  "committed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation"
+                ],
+                "properties": {
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "intent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "automation_principal_id": {
+                    "type": "string"
+                  },
+                  "policy_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "policy_epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "impact_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "committed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_uncommitted": {
+            "anyOf": [
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "terminal_id",
+                  "intent_id",
+                  "project_id",
+                  "workflow_id",
+                  "automation_principal_id",
+                  "client_id",
+                  "command_id",
+                  "command_sha256",
+                  "closed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation",
+                  "observation_id"
+                ],
+                "properties": {
+                  "terminal_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "intent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "automation_principal_id": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "closed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "observation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "observation_id",
+              "intent_id",
+              "project_id",
+              "workflow_id",
+              "automation_principal_id",
+              "policy_id",
+              "policy_epoch",
+              "client_id",
+              "command_id",
+              "command_sha256",
+              "first_seen_at_unix_seconds",
+              "expires_at_unix_seconds",
+              "state",
+              "authorization_basis",
+              "automation"
+            ],
+            "properties": {
+              "observation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "intent_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "workflow_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "automation_principal_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "policy_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "policy_epoch": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_sha256": {
+                "type": "array",
+                "minItems": 32,
+                "maxItems": 32,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "first_seen_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expires_at_unix_seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "authorization_basis": {
+                "const": 2
+              },
+              "automation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "principal_id",
+                  "policy_id",
+                  "policy_epoch",
+                  "workflow_role",
+                  "github_bot_identity"
+                ],
+                "properties": {
+                  "principal_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "policy_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "policy_epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "workflow_role": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7
+                    ]
+                  },
+                  "github_bot_identity": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "required": [
+                "observation"
+              ],
+              "properties": {
+                "observation": {
+                  "type": "object",
+                  "required": [
+                    "state"
+                  ],
+                  "properties": {
+                    "state": {
+                      "const": 1
+                    }
+                  }
+                },
+                "receipt": {
+                  "type": "null"
+                },
+                "closed_uncommitted": {
+                  "type": "null"
+                },
+                "state": {
+                  "type": "null"
+                },
+                "record": {
+                  "type": "null"
+                },
+                "writeback": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 2
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "required": [
+                "state",
+                "record",
+                "writeback",
+                "receipt"
+              ],
+              "properties": {
+                "state": {
+                  "type": "object"
+                },
+                "record": {
+                  "type": "object"
+                },
+                "writeback": {
+                  "type": "object"
+                },
+                "receipt": {
+                  "type": "object"
+                },
+                "closed_uncommitted": {
+                  "type": "null"
+                },
+                "observation": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 3
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "required": [
+                "closed_uncommitted",
+                "observation"
+              ],
+              "properties": {
+                "closed_uncommitted": {
+                  "type": "object"
+                },
+                "observation": {
+                  "type": "object",
+                  "required": [
+                    "state"
+                  ],
+                  "properties": {
+                    "state": {
+                      "const": 2
+                    }
+                  }
+                },
+                "receipt": {
+                  "type": "null"
+                },
+                "state": {
+                  "type": "null"
+                },
+                "record": {
+                  "type": "null"
+                },
+                "writeback": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "errors": [
+        "aborted",
+        "already_exists",
+        "deadline_exceeded",
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "permission_denied": "revoke_automation_workload_or_fix_policy",
+        "revision_conflict": "prepare_again_with_current_revision",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "planned",
+        "core": "planned",
+        "client": "planned",
+        "ffi": "not_applicable",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "RecoverAutomatedWorkflowTransition"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "recover_automated_workflow_transition"
+        },
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "not_applicable",
+        "automation": "policy_required"
+      },
+      "idempotency": {
+        "key": "project_workflow_client_command_id",
+        "replay_guard": "same_automation_principal_exact_command_and_recovery_observation_or_terminal_outcome"
       }
     },
     {

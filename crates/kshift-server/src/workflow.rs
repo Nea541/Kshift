@@ -207,6 +207,8 @@ impl WorkflowApi {
                         action: request.action,
                         destination: record.destination,
                         occurred_at: record.occurred_at,
+                        authorization_basis: record.authorization_basis,
+                        automation: record.automation,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?
@@ -516,6 +518,8 @@ impl WorkflowApi {
                     .flat_map(|a| a.input.source_facts.clone())
                     .collect(),
                 gate_results: gates.clone(),
+                authorization_basis: WorkflowAuthorizationBasis::Human as i32,
+                automation: None,
             };
             let writeback = discussion_writeback(&next, &record).map_err(|_| ApiError::Internal)?;
             let body = format!(

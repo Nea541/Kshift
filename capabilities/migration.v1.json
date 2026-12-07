@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-07",
   "owner": "@wyz541",
   "items": [
     {
@@ -839,6 +839,42 @@
         "ffi:kshift_client_get_workflow_template",
         "grpc:GetWorkflowTemplate",
         "mcp:get_workflow_template"
+      ]
+    },
+    {
+      "capability": "workflow.transition.automation.execute",
+      "state": "active",
+      "next_step": "#312 implements the default-off automation policy, workload authentication and transactional execute path.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_automated_workflow_transition",
+        "core:automation_execute",
+        "grpc:ExecuteAutomatedWorkflowTransition"
+      ]
+    },
+    {
+      "capability": "workflow.transition.automation.prepare",
+      "state": "active",
+      "next_step": "#312 implements intent persistence, observe mode and exact command binding.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:prepare_automated_workflow_transition",
+        "core:automation_prepare",
+        "grpc:PrepareAutomatedWorkflowTransition"
+      ]
+    },
+    {
+      "capability": "workflow.transition.automation.recover",
+      "state": "active",
+      "next_step": "#312 persists a trusted recovery observation on first Recover, derives TTL from server first-seen, and creates one terminal tombstone only after expiry; repeated Recover returns the same observation or tombstone and late Prepare/Execute fail closed.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:recover_automated_workflow_transition",
+        "core:automation_recover",
+        "grpc:RecoverAutomatedWorkflowTransition"
       ]
     },
     {

@@ -17,6 +17,8 @@ description: 说明 Kshift MCP Server 的只读 stdio 入口、配置环境变�
 
 > 结论：`kshift-mcp` 是只读 stdio MCP adapter。它通过共享 `kshift-client` 读取 Kshift server，不直接访问 PostgreSQL，也不复制 Core API 业务规则。工具名称和输入 Schema 从 canonical capability catalog 派生；overview、task 和 mind-map 输出复用 `kshift-core` 的共享投影。
 
+`PrepareAutomatedWorkflowTransition`、`ExecuteAutomatedWorkflowTransition` 和 `RecoverAutomatedWorkflowTransition` 属于独立 `automation_workload` principal/policy，不是 MCP tool。MCP 只能继续产出无授权 draft/read 结果；不得读取 workload credential、执行 automation RPC 或把 draft 当作 policy 授权。
+
 ## 启动
 
 ```sh

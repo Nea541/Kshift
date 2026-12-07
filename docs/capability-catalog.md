@@ -3,7 +3,7 @@ slug: /capability-catalog
 title: Kshift capability catalog
 type: reference
 status: active
-updated: "2026-12-05"
+updated: "2026-12-07"
 keywords:
   - capability
   - CLI
@@ -18,6 +18,8 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 > 结论：`capabilities/catalog.v1.json` 是跨适配器能力语义的 canonical manifest，也是版本化机器可读 snapshot。`kshift.v1` protobuf 继续是 wire schema authority。
 
 [#294 S3 合同](contracts/workflow-v1.md#6-s3-transition-handoff-contract-294) 登记独立的 `workflow.transition.draft` 只读 MCP binding。`workflow.transition.execute`、`workflow.transition.s3.challenge`、`workflow.transition.s3.commit` 的 MCP exposure 为 `forbidden`；新 macOS UI binding 不会为未启用项目授权。
+
+[#311 Automation Authorization](contracts/workflow-v1.md#8-workflow-automation-authorization-311) 预登记 `workflow.transition.automation.prepare`、`.execute` 和 `.recover`。三者使用 `auth=automation_workload`、`confirmation.automation=policy_required`，MCP 全部 `forbidden`；`.recover` 是 write，首次无 intent Recover 持久化带 server first-seen/TTL 的 observation，之后才可能持久化唯一 terminal tombstone，并使用同一 command 幂等键。在 #312 实现完成前，gRPC/Core/client exposure 只标记为 `planned`，不得登记为可用或生产启用。
 
 ## 文件
 
@@ -74,6 +76,7 @@ python3 scripts/test_check_pr_capability_evidence.py
 - UI mapping 与 catalog 必须双向一致：每个 mapping 只能引用已登记的 UI-active capability，每个 UI-active capability 也必须有 mapping。
 - mapping 的 platform、source 和 marker 必须存在；source 不得越出声明平台 root。
 - 写能力的 mapping 必须通过 `adapter_evidence` 固定实际 Swift Core 调用点和类别对应的 FFI adapter：任务命令用 `command.rs`，GitHub 写操作用 `github.rs`。实时 workflow 写入用 `workflow.rs`，额外固定 macOS host、Swift FFI 符号和 `confirmation.ui=required`；不把 Debug fixture 计为能力。Rust `kshift-client` crate 不是 Swift UI 的直接依赖。
+- `automation_workload` capability 必须使用项目 policy confirmation，`ui`/`cli` 为 `not_applicable`，MCP 为 `forbidden`；不得借用普通 bearer、GUI 会话、普通 CLI 或 S3 challenge。
 - `shared-swiftui` 和 `windows-gpui` 固定存在；每个平台必须声明 Swift import、Swift source pattern、Rust module、Rust source pattern 和 Cargo dependency 禁止策略，且不能删除 `URLSession` / `URLRequest` / `import KshiftClient`、`kshift_client` / `tonic` / `sqlx`、HTTP/DB 等核心 token。
 - 五个禁止策略数组必须与 canonical token 集完全相等；Cargo 依赖通过 `tomllib` 解析，并同时检查 dependency key、`value.package` alias、workspace 和 target dependencies。
 - Windows mapping 必须指向 `crates/kshift-windows-gpui/**` 的真实 gpui call site，不得指向共享 helper。

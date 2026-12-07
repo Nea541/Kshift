@@ -3,8 +3,8 @@ slug: /contracts/github-integration-v1
 title: Kshift GitHub Integration Contract v1
 type: reference
 status: active
-version: "1.2"
-updated: "2026-12-02"
+version: "1.3"
+updated: "2026-12-07"
 keywords:
   - GitHub
   - 合同
@@ -22,12 +22,12 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 
 | 项目 | 值 |
 | --- | --- |
-| 版本 | `1.2` |
+| 版本 | `1.3` |
 | 状态 | `active` |
 | 当前 Active Spec | [KS-INT](../specs/integration.md) |
 | 首个交付范围 | GitHub.com 只读闭环；不含 GitHub Projects/Project fields |
 | GHES | 接口兼容；首版不作为发布门禁 |
-| Wire protocol | 继续使用 `kshift.v1`；#228 新增只读同步， #230 以兼容方式新增受控写入 operation RPC |
+| Wire protocol | 继续使用 `kshift.v1`；#228 新增只读同步， #230 以兼容方式新增受控写入 operation RPC；#311 只新增 additive workflow automation wire contract |
 | 决策 Issue | [#225](https://github.com/wyz541/Kshift/issues/225) |
 
 本合同不替代 [Protocol Contract](protocol-v0.1.md)。未来实现新增 RPC、消息、错误码或 FFI 类型时，必须同时更新 Protocol Contract，并保持 `kshift.v1` 兼容或升级 package major version。
@@ -67,8 +67,9 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 | sync cursor | binding id、stream kind、cursor/etag/since、checkpoint、attempt、last success/error、rate-limit state | 每个 `(binding, stream)` 唯一；单 writer |
 | delivery receipt | host、delivery id、event、received at、verified、consumed at | `(host, delivery_id)` 唯一；只用于去重 |
 | user GitHub identity | Kshift user id、host、GitHub user id、login、state、authorization ref/KEK version、access/refresh expiry、refresh generation、access checked at、granted permissions | `(Kshift user, host)` 与 `(host, GitHub user)` 均唯一；state 为 `active` / `reauth_required` / `revoked`；refresh rotation 原子 |
-| write request | command id、binding、object identity、operation、expected source version、provider conditional support、conflict check mode、actor、payload digest、state、GitHub response identity、timestamps | `command id` 幂等；payload digest 绑定 |
-| write audit | write request id、Kshift actor、GitHub actor/app identity、before/after digest、result、error class、timestamps | append-only；不含原始 secret |
+| automation GitHub principal | id、project id、service actor、workflow role、GitHub bot/app identity、credential ref/version、state、policy id/epoch、timestamps | 与人类 Workflow Owner/DRI 分离；binding allowlist 与 bot identity 独立可撤销 |
+| write request | command id、binding、object identity、operation、expected source version、provider conditional support、conflict check mode、requester kind、Kshift actor 或 automation principal、policy id/epoch、payload digest、state、GitHub response identity、timestamps | `command id` 幂等；payload digest 绑定；automation 还绑定 intent/receipt |
+| write audit | write request id、requester principal、policy/epoch、GitHub actor/app/bot identity、before/after digest、result、error class、timestamps | append-only；不含原始 secret；requester 与 bot author 分列 |
 
 - `bounded payload` 必须记录 encoding、byte length、digest 和 `truncated`；具体 v1 数值上限见 [KS-INT `INT-DATA-001`](../specs/integration.md#9-保存和清理)。被截断的值不得被任何读取路径标成完整原文。
 - `source version` 优先使用 GitHub 提供的稳定 revision/更新时间组合；没有单值时使用规范化 payload digest 作为变更检测版本。
@@ -87,7 +88,7 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 
 ## 5. 权限判定合同
 
-服务端授权输入必须同时包含：
+用户触发的写入，服务端授权输入必须同时包含：
 
 1. authenticated Kshift subject；
 2. Kshift project role；
@@ -110,6 +111,8 @@ description: 定义 Kshift GitHub 集成的稳定身份、权限判定、同步�
 - 映射、缓存 key 和审计不得只使用 login、email 或 repo 名称。每个 Kshift 用户在每个 host 只能有一个 active GitHub identity，反向映射也必须唯一。
 - 读权限缓存语义由 `INT-PERM-004` / `INT-PERM-007` 约束；写权限每次重新判定。
 - 服务端内部 App installation token 的成功调用不能把 `decision` 改成 allow。
+
+`INT-WRITE-010` 的 automation writeback 不使用 `user GitHub repository permission`，也不接受真人 OAuth。其输入固定为 authenticated automation principal、policy id/epoch/mode、App installation operation permission、repository allowlist、binding identity、Discussion source version 和当前 comment operation。授权输出必须包含 `requester_kind=automation_principal`、policy/epoch、bot identity 和 `authorization_basis=automation_policy`；其中任一项缺失、撤销或过期都为 deny。Bot 只能 comment allowlist 内的 Discussion，不能扩大为 Issue/Discussion create、label、assignee、milestone、PR、Merge、release 或 archive。
 
 ## 6. 同步和 freshness 合同
 
@@ -230,8 +233,10 @@ pending -> confirmed
 - `failed` 必须是可证明未生效或明确拒绝。`conflict_check=best_effort` 表示 provider 不支持原子前置条件，不得在 UI 或审计中声称写入已防止并发覆盖。
 - `unknown` 表示可能生效但无法确认；在 resolution 前不得发出第二次非幂等写入。普通 `RetryGitHubOperation` 不允许从 `unknown` 转换；只能请求只读 reconcile 或显式 abandon。
 - 每个 request 必须有 `(client_id, command_id)` 幂等键、request digest、expected source version、Kshift actor、GitHub actor identity、operation payload digest 和 audit link。
+- Policy-authorized automation request 用 `automation_principal` 替代 Kshift actor，并额外绑定 policy id/epoch、workflow intent/receipt、GitHub bot/app identity 和 `authorization_basis=automation_policy`。Requester 与 provider bot author 必须分别记录；不得把 bot 显示成真人。
 - v1 mutation allowlist 固定为 create Issue、create Discussion、comment、replace labels、replace assignees、set milestone、close/reopen Issue 和 create PR。PR 只接收既有 `head_ref`/`base_ref`，不提供 branch create、rewrite、merge 或 delete API。
 - 写操作由 `KSHIFT_GITHUB_WRITE_ENABLED=true` 独立启用；默认关闭。服务端在提交和 worker 发送前分别计算 Kshift project role、用户 GitHub repository permission 与 App installation permission 的交集。
+- Automation writeback 是上述用户权限交集的唯一例外：由独立 `KSHIFT_WORKFLOW_AUTOMATION_ENABLED`/项目 policy 双重 gate，默认关闭。服务端在 Prepare、Execute 和 worker 发送前分别重算 principal/policy/epoch、App installation、repository allowlist、binding/source version 和 freshness；任何变化 fail closed。该例外只允许 Discussion comment，不能扩大到其他 mutation。
 - audit 只保存 request digest、bounded summary、body SHA-256、GitHub actor、result identity、稳定 error class 和 response digest，不保存 token、完整 body 或 raw webhook。
 - 429/secondary rate limit 是 definite retryable failure，`next_attempt_at` 同时考虑指数 backoff、`Retry-After` 和 rate-limit reset；403 是 definite permission failure；5xx、响应损坏和 timeout 在可能已发送后进入 `unknown`。
 
@@ -293,6 +298,7 @@ secret reference 至少包含 provider、path/key、version 和 fingerprint。�
 - PR facts include `head_sha`, `merged`, `merged_at`, and `merge_commit_sha` (no test-merge SHA for an unmerged PR). Reviews retain the PR number and review commit; Check Runs retain the commit ref. PR `check_run_ids` points to its current head's observations. `reviews_complete` and `checks_complete` describe read coverage, not workflow gates.
 - `GetGitHubSourceDocument` adds optional `GitHubSourceComment.source_url` and `comments_are_truncated`. Page tokens are opaque; positions are sequence-wide, including visible replies. A bounded reply preview can be incomplete; use the provider deep link for remaining replies. A transport outage may return a stale cached body without comments; a denied read never returns the cache. Ambiguous provider `404`/`410` returns a source error, not a confirmed deletion. Confirmed tombstones return identity without raw body/comments.
 - `DiscussionWritebackEvent` turns an explicit workflow completion into a stable `SubmitGitHubMutation` comment candidate. A stale/missing target or changed expected source version does not produce a write. Submission keeps the existing actor, confirmation, permissions, queue and unknown-result reconciliation; exact command replays reuse the operation even after the target version advances. No workflow transition, automatic merge, or automatic provider submission is implied by reading these facts.
+- `#311` adds no GitHub RPC. It freezes the policy-authorized bot path used by future `workflow.transition.automation.*`: only a committed automation receipt may enqueue one Discussion comment under the separate bot identity. The workflow commit ACK and provider delivery ACK remain separate; neither may trigger a second Transition or a second comment.
 
 ## 11. 迁移计划
 
@@ -333,6 +339,7 @@ Migration 实施必须验证：
 - stale、unauthorized、deleted、unknown 和 truncated 不被 UI 显示成 fresh/complete/success；
 - Source Reader 原文与 Kshift 派生视图分区；
 - 写操作可归因、幂等、可审计且无未知结果自动重试；`#230` 以 fake adapter、HTTP fixture 和 PostgreSQL integration 证明该边界。
+- `#312` 的 automation bot 只可 comment allowlist 内 Discussion；普通 bearer/真人 OAuth 不能冒领 bot 身份，policy/principal/installation/allowlist 任一撤销都拒绝新写，provider `Unknown` 不产生第二条评论。
 
 ## 13. 关联
 
