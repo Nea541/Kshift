@@ -9493,9 +9493,9 @@
         "unavailable": "recover_same_command_only"
       },
       "exposure": {
-        "grpc": "planned",
-        "core": "planned",
-        "client": "planned",
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
         "ffi": "not_applicable",
         "cli": "not_applicable",
         "mcp": "forbidden",
@@ -9506,7 +9506,9 @@
           "rpc": "ExecuteAutomatedWorkflowTransition"
         },
         "command_variant": null,
-        "core_api": null,
+        "core_api": {
+          "method": "execute"
+        },
         "client": {
           "method": "execute_automated_workflow_transition"
         },
@@ -9827,9 +9829,9 @@
         "unavailable": "recover_same_command_only"
       },
       "exposure": {
-        "grpc": "planned",
-        "core": "planned",
-        "client": "planned",
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
         "ffi": "not_applicable",
         "cli": "not_applicable",
         "mcp": "forbidden",
@@ -9840,7 +9842,9 @@
           "rpc": "PrepareAutomatedWorkflowTransition"
         },
         "command_variant": null,
-        "core_api": null,
+        "core_api": {
+          "method": "prepare"
+        },
         "client": {
           "method": "prepare_automated_workflow_transition"
         },
@@ -10548,9 +10552,9 @@
         "unavailable": "retry"
       },
       "exposure": {
-        "grpc": "planned",
-        "core": "planned",
-        "client": "planned",
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
         "ffi": "not_applicable",
         "cli": "not_applicable",
         "mcp": "forbidden",
@@ -10561,7 +10565,9 @@
           "rpc": "RecoverAutomatedWorkflowTransition"
         },
         "command_variant": null,
-        "core_api": null,
+        "core_api": {
+          "method": "recover"
+        },
         "client": {
           "method": "recover_automated_workflow_transition"
         },

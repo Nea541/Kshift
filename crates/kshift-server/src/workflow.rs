@@ -18,9 +18,12 @@ use crate::{
     core_workflow_api::{self as core, Attestation, Principal, Roster},
 };
 
+mod automation;
 mod evidence;
 mod repo_binding;
 mod s3;
+
+pub use automation::WorkflowAutomationApi;
 
 pub mod writeback;
 

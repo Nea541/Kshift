@@ -184,4 +184,4 @@ Policy 必须设置项目级最大执行次数、频率、并发 pending intent�
 
 ### 8.6 Activation boundary
 
-本合同的合并不等于实现或生产启用。Catalog 对三个 automation capability 只登记 wire/RPC contract，`grpc/core/client=planned`、`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。
+本合同的合并不等于生产启用。#312 已实现并注册 automation runtime；Catalog 对三个 automation capability 激活 `grpc/core/client`，`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。

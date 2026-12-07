@@ -10,6 +10,7 @@ members = [
     "crates/kshift-plan-store",
     "crates/kshift-mcp",
     "crates/kshift-cli",
+    "crates/kshift-workflow-automation",
     "crates/kshift-windows",
 ]
 

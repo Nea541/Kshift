@@ -27,6 +27,7 @@ CORE_API_PATHS = (
     ROOT / "crates" / "kshift-server" / "src" / "workflow.rs",
     ROOT / "crates" / "kshift-server" / "src" / "workflow" / "repo_binding.rs",
     ROOT / "crates" / "kshift-server" / "src" / "workflow" / "s3.rs",
+    ROOT / "crates" / "kshift-server" / "src" / "workflow" / "automation.rs",
 )
 FFI_ROOT = ROOT / "crates" / "kshift-ffi" / "src"
 FFI_HEADER = ROOT / "include" / "kshift_ffi.h"

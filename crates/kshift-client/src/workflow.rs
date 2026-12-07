@@ -110,6 +110,45 @@ impl KshiftClient {
         })
         .await
     }
+
+    /// Prepare an automation intent or observe-only impact.
+    pub async fn prepare_automated_workflow_transition(
+        &self,
+        input: v1::PrepareAutomatedWorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::PrepareAutomatedWorkflowTransitionResponse, ClientError> {
+        let mut client = self.automation_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.prepare_automated_workflow_transition(request).await
+        })
+        .await
+    }
+
+    /// Execute or exactly replay an automation intent.
+    pub async fn execute_automated_workflow_transition(
+        &self,
+        input: v1::ExecuteAutomatedWorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::ExecuteAutomatedWorkflowTransitionResponse, ClientError> {
+        let mut client = self.automation_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.execute_automated_workflow_transition(request).await
+        })
+        .await
+    }
+
+    /// Recover the exact automation outcome, Pending observation, or terminal tombstone.
+    pub async fn recover_automated_workflow_transition(
+        &self,
+        input: v1::RecoverAutomatedWorkflowTransitionRequest,
+        deadline: Option<Duration>,
+    ) -> Result<v1::RecoverAutomatedWorkflowTransitionResponse, ClientError> {
+        let mut client = self.automation_service.clone();
+        self.workflow_unary(input, deadline, |request| async move {
+            client.recover_automated_workflow_transition(request).await
+        })
+        .await
+    }
     async fn workflow_binding_unary<I, O, F: Future<Output = Result<Response<O>, Status>>>(
         &self,
         input: I,

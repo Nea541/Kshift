@@ -554,6 +554,9 @@ async fn stdio_workflow_reads_and_preview_use_typed_tls_without_any_writes() {
     // cannot execute. Direct tool name guessing cannot access the write RPCs.
     for (tool, input) in [
         ("execute_workflow_transition", valid.clone()),
+        ("prepare_automated_workflow_transition", valid.clone()),
+        ("execute_automated_workflow_transition", valid.clone()),
+        ("recover_automated_workflow_transition", valid.clone()),
         ("execute_workflow_transition", supplied_approval),
         ("create_workflow", json!({"selector":selector()})),
         ("record_workflow_evidence", json!({"selector":selector()})),

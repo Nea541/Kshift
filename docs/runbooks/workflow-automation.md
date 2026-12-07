@@ -14,13 +14,14 @@ description: Provision, observe, enforce, suspend and recover the default-off po
 
 # Workflow Automation Authorization operations
 
-> **Contract-only until #312.** [#311](https://github.com/wyz541/Kshift/issues/311) freezes the rules and wire contract. This runbook does not claim that runtime, policy tables, workload authentication or bot writeback are implemented. No production project may be enabled until #312 and its activation evidence are merged and reviewed.
+> **#312 runtime is implemented, but production remains default-off.** [#311](https://github.com/wyz541/Kshift/issues/311) froze the rules and wire contract; #312 adds the default-off policy tables, workload authentication and gRPC service. No project is opted in, and no production policy may be enabled before deployment-specific evidence and review.
 
 The production automation path is not human confirmation and not an MCP write tool. It is a non-interactive `kshift-workflow-automation` workload executor authenticated as an independent principal and authorized by a server-side project policy. The only allowlisted edge is revision `0`, RequirementsIntake, `NotStarted → InProgress`, `Start`, same attempt, no guard/rollback/unlock successor, no chained Transition, and one Discussion writeback. Every other action remains denied.
 
 ## 1. Prerequisites
 
 - TLS gRPC and a server clock used for all TTL/epoch checks.
+- Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` and `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_EXECUTOR_AUTH_FILE`, and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
 - A root-owned absolute executor auth file with regular-file type and exact `0600`, plus verified parent-directory and ACL controls. This file contains the executor bearer itself; a trusted startup launcher/system service manager reads and validates it before privilege drop. The server auth file stores only the SHA-256 of that bearer mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
 - A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist.
@@ -46,6 +47,16 @@ Creating a policy row makes routing sticky. A suspended or expired policy never 
 4. Run Prepare against one sandbox Discussion. Confirm Core resolved the actual template edge, no guard/rollback/unlock/chained effect, visible/untruncated/fresh source, exact binding/source versions and one outbox intent. Observe must persist no intent and write no event/outbox.
 5. Move to `enforce` only after a new epoch and review. Exercise exact retry, same-key-different-content collision, revision/source change, binding scope mismatch, policy expiry, rate/concurrency limit and revoked principal.
 6. Enable the GitHub bot only for the same binding allowlist. Verify the bot can create the one intended Discussion comment and cannot create/modify other objects or repositories.
+
+The dedicated executor is not the general `kshift-cli`:
+
+```bash
+kshift-workflow-automation prepare --journal /secure/journal/issue.json --command /secure/commands/issue.json
+kshift-workflow-automation execute --journal /secure/journal/issue.json
+kshift-workflow-automation recover --journal /secure/journal/issue.json
+```
+
+The executor atomically persists the original command before the Prepare RPC, reuses the same journal for Execute/Recover, and never changes policy or generates a replacement command ID after an uncertain result.
 
 ## 4. Execute and receipt
 

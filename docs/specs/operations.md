@@ -70,6 +70,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-018`：轮换时为同一用户签发新 token 并删除其原摘要，不保留重叠凭据；撤销时删除对应摘要，账号离职时同时停用该用户及其项目访问。泄漏时优先撤销，不等正常轮换。认证文件只在启动时读取；先停服并确认旧进程退出、旧订阅终止，再原子替换文件并启动。验证旧 token 的新请求和重连均被拒绝；不得在回滚中重新启用已泄漏或撤销的 token。参见[本地凭据运行手册](../runbooks/local-bearer-tokens.md)。
 - `SEC-019`：GitHub API 出站只能由服务端 adapter 向显式 allowlist 的 HTTPS origin 发起，并校验证书、API version 和 repository scope。出站能力不得要求、暗示或授权任何公网入站监听。
 - `SEC-020`：Workflow Automation workload executor 必须使用与人类用户不同的 executor auth file、server auth 记录、principal 和 service actor。Executor auth file 必须 root-owned、原子创建为普通文件并精确 `0600`，内容是可撤销的高熵 executor bearer 本身；只允许受信启动器/系统服务管理器在完成绝对物理路径、owner、mode、父目录和额外 ACL 校验后读取，并在暴露给 executor 前完成权限降级。服务端 auth file 只保存该 bearer 的 SHA-256 到 automation principal 映射，不保存明文；数据库、日志、审计和 MCP 均不得保存 bearer。轮换/撤销必须先停止旧 executor、确认旧连接消失、原子替换 executor 文件和服务端摘要并重启。普通用户 bearer、MCP、GUI 会话和 CLI 不得读取 executor auth file 或复用其 bearer。
+- `SEC-021`：Workflow Automation gRPC service 只有在 TLS 已配置、`KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` 且 `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE` 通过 root-owned/`0600` 校验时才注册。没有项目 policy 时仍默认关闭；服务不得通过公网入站、MCP、GUI 或普通 CLI 暴露。
 
 ## 5. 并发与容量
 

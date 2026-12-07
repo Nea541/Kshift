@@ -1,3 +1,4 @@
+mod automation;
 mod s3;
 use std::time::Duration;
 

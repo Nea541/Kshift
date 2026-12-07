@@ -41,7 +41,7 @@ pub struct AuthenticatedUser {
 
 impl TokenAuthenticator {
     pub fn from_path(path: &Path) -> anyhow::Result<Self> {
-        let bytes = read_auth_file(path)?;
+        let bytes = read_secure_auth_file(path, false)?;
         // A parse error can embed an input value. Never send it to the startup log.
         let file: AuthFile = serde_json::from_slice(&bytes)
             .map_err(|_| anyhow::anyhow!("failed to parse auth file {}", path.display()))?;
@@ -111,6 +111,101 @@ impl TokenAuthenticator {
     }
 }
 
+#[derive(Clone)]
+pub struct AutomationAuthenticator {
+    entries: Vec<AutomationEntry>,
+}
+
+#[derive(Clone)]
+struct AutomationEntry {
+    digest: [u8; 32],
+    principal_id: Uuid,
+}
+
+#[derive(Deserialize)]
+struct AutomationAuthFile {
+    principals: Vec<AutomationAuthFileEntry>,
+}
+
+#[derive(Deserialize)]
+struct AutomationAuthFileEntry {
+    sha256: String,
+    principal_id: Uuid,
+}
+
+impl AutomationAuthenticator {
+    pub fn from_path(path: &Path) -> anyhow::Result<Self> {
+        let bytes = read_secure_auth_file(path, true)?;
+        let file: AutomationAuthFile = serde_json::from_slice(&bytes).map_err(|_| {
+            anyhow::anyhow!("failed to parse automation auth file {}", path.display())
+        })?;
+        let mut entries = Vec::with_capacity(file.principals.len());
+        let mut seen = HashSet::new();
+        let mut principals = HashSet::new();
+        for entry in file.principals {
+            let digest_bytes =
+                hex::decode(&entry.sha256).context("automation auth sha256 must be hexadecimal")?;
+            let digest: [u8; 32] = digest_bytes
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("automation auth sha256 must be 32 bytes"))?;
+            if !seen.insert(digest) || !principals.insert(entry.principal_id) {
+                bail!("automation auth file contains duplicate digest or principal");
+            }
+            entries.push(AutomationEntry {
+                digest,
+                principal_id: entry.principal_id,
+            });
+        }
+        if entries.is_empty() {
+            bail!("automation auth file must contain at least one principal");
+        }
+        Ok(Self { entries })
+    }
+
+    pub fn from_entries(entries: impl IntoIterator<Item = (String, Uuid)>) -> anyhow::Result<Self> {
+        let mut seen = HashSet::new();
+        let mut principals = HashSet::new();
+        let mut parsed = Vec::new();
+        for (raw_token, principal_id) in entries {
+            let digest = hash_token(&raw_token);
+            if !seen.insert(digest) || !principals.insert(principal_id) {
+                bail!("duplicate automation token or principal");
+            }
+            parsed.push(AutomationEntry {
+                digest,
+                principal_id,
+            });
+        }
+        if parsed.is_empty() {
+            bail!("at least one automation token is required");
+        }
+        Ok(Self { entries: parsed })
+    }
+
+    pub fn authenticate_metadata(&self, metadata: &MetadataMap) -> Result<Uuid, ApiError> {
+        let raw_token = bearer_token(metadata)?;
+        self.authenticate(raw_token)
+    }
+
+    pub fn authenticate(&self, raw_token: &str) -> Result<Uuid, ApiError> {
+        if raw_token.is_empty() || raw_token.len() > MAX_TOKEN_BYTES {
+            return Err(ApiError::Unauthenticated);
+        }
+        let digest = hash_token(raw_token);
+        let mut matched = None;
+        for entry in &self.entries {
+            let mut difference = 0_u8;
+            for (left, right) in digest.iter().zip(entry.digest.iter()) {
+                difference |= left ^ right;
+            }
+            if difference == 0 {
+                matched = Some(entry.principal_id);
+            }
+        }
+        matched.ok_or(ApiError::Unauthenticated)
+    }
+}
+
 pub async fn load_user(pool: &PgPool, user_id: Uuid) -> Result<AuthenticatedUser, ApiError> {
     let row = sqlx::query_as::<_, UserRow>(
         r#"
@@ -164,7 +259,7 @@ fn bearer_token(metadata: &MetadataMap) -> Result<&str, ApiError> {
 }
 
 #[cfg(unix)]
-fn read_auth_file(path: &Path) -> anyhow::Result<Vec<u8>> {
+pub(crate) fn read_secure_auth_file(path: &Path, require_root: bool) -> anyhow::Result<Vec<u8>> {
     use std::{fs::File, io::Read, os::unix::fs::MetadataExt, path::Component};
 
     use rustix::{
@@ -213,7 +308,17 @@ fn read_auth_file(path: &Path) -> anyhow::Result<Vec<u8>> {
         .context("failed to open auth file")?,
     );
     let stat = file.metadata().context("failed to inspect auth file")?;
-    if !stat.is_file() || stat.uid() != owner || stat.mode() & 0o7777 != 0o600 {
+    if !stat.is_file() || stat.mode() & 0o7777 != 0o600 {
+        if require_root {
+            bail!("automation auth file must be a root-owned regular file with mode 0600");
+        }
+        bail!("auth file must be a regular file owned by the service user with mode 0600");
+    }
+    if require_root {
+        if stat.uid() != 0 {
+            bail!("automation auth file must be a root-owned regular file with mode 0600");
+        }
+    } else if stat.uid() != owner {
         bail!("auth file must be a regular file owned by the service user with mode 0600");
     }
     let mut bytes = Vec::new();
@@ -223,7 +328,7 @@ fn read_auth_file(path: &Path) -> anyhow::Result<Vec<u8>> {
 }
 
 #[cfg(not(unix))]
-fn read_auth_file(_path: &Path) -> anyhow::Result<Vec<u8>> {
+pub(crate) fn read_secure_auth_file(_path: &Path, _require_root: bool) -> anyhow::Result<Vec<u8>> {
     bail!("auth file ownership and permissions require a Unix server")
 }
 

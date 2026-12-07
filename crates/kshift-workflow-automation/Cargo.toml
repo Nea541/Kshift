@@ -1,0 +1,21 @@
+[package]
+name = "kshift-workflow-automation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Non-interactive Workflow Automation workload executor"
+
+[[bin]]
+name = "kshift-workflow-automation"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+contract.workspace = true
+kshift-client = { path = "../kshift-client" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+uuid.workspace = true

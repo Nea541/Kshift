@@ -19,7 +19,7 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 
 [#294 S3 合同](contracts/workflow-v1.md#6-s3-transition-handoff-contract-294) 登记独立的 `workflow.transition.draft` 只读 MCP binding。`workflow.transition.execute`、`workflow.transition.s3.challenge`、`workflow.transition.s3.commit` 的 MCP exposure 为 `forbidden`；新 macOS UI binding 不会为未启用项目授权。
 
-[#311 Automation Authorization](contracts/workflow-v1.md#8-workflow-automation-authorization-311) 预登记 `workflow.transition.automation.prepare`、`.execute` 和 `.recover`。三者使用 `auth=automation_workload`、`confirmation.automation=policy_required`，MCP 全部 `forbidden`；`.recover` 是 write，首次无 intent Recover 持久化带 server first-seen/TTL 的 observation，之后才可能持久化唯一 terminal tombstone，并使用同一 command 幂等键。在 #312 实现完成前，gRPC/Core/client exposure 只标记为 `planned`，不得登记为可用或生产启用。
+[#311 Automation Authorization](contracts/workflow-v1.md#8-workflow-automation-authorization-311) 预登记 `workflow.transition.automation.prepare`、`.execute` 和 `.recover`。三者使用 `auth=automation_workload`、`confirmation.automation=policy_required`，MCP 全部 `forbidden`；`.recover` 是 write，首次无 intent Recover 持久化带 server first-seen/TTL 的 observation，之后才可能持久化唯一 terminal tombstone，并使用同一 command 幂等键。gRPC/Core/client exposure 已由 #312 激活；项目仍默认未启用，policy 必须显式创建，MCP 仍为 `forbidden`。
 
 ## 文件
 
