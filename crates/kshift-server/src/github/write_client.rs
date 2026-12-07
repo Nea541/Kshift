@@ -92,7 +92,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                     self.graphql_mutation(
                         config,
                         token.as_str(),
-                        r#"mutation($input:AddDiscussionCommentInput!){addDiscussionComment(input:$input){comment{id url body createdAt updatedAt}}}"#,
+                        r#"mutation($input:AddDiscussionCommentInput!){addDiscussionComment(input:$input){comment{id url body createdAt updatedAt author{login}}}}"#,
                         json!({
                             "input": {
                                 "discussionId": target.unwrap().external_object_id,
@@ -253,7 +253,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                         .graphql_mutation(
                             config,
                             token.as_str(),
-                            r#"query($id:ID!){node(id:$id){... on Discussion {comments(first:100){nodes{id url body createdAt updatedAt}}}}}"#,
+                            r#"query($id:ID!){node(id:$id){... on Discussion {comments(first:100){nodes{id url body createdAt updatedAt author{login}}}}}}"#,
                             json!({"id": target.external_object_id}),
                         )
                         .await;
@@ -568,6 +568,10 @@ fn confirmed_from_value(request: &GitHubWriteRequest, value: Value) -> GitHubWri
             "mutation": request.mutation.kind().as_str(),
             "number": number,
             "title": value.get("title"),
+            "author_login": value
+                .pointer("/author/login")
+                .or_else(|| value.pointer("/user/login"))
+                .and_then(Value::as_str),
         }),
         response_sha256: digest(&bytes),
     })

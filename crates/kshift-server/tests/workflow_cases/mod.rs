@@ -14,8 +14,9 @@ use tonic::Code;
 use uuid::Uuid;
 
 use super::{
-    confirmed, request, setup, unknown, write_repository, Arc, ChronoDuration, FixtureSource,
-    FixtureTokenSource, GitHubIntegrationConfig, GitHubWriteWorker, Ordering, TestDatabase,
+    confirmed, confirmed_by, request, setup, unknown, write_repository, Arc, ChronoDuration,
+    FixtureSource, FixtureTokenSource, GitHubIntegrationConfig, GitHubWriteWorker, Ordering,
+    TestDatabase,
 };
 use domain::{github_write::GitHubOperationErrorClass, integration::GitHubEffectiveAccess};
 

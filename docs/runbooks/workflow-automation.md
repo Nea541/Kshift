@@ -18,7 +18,7 @@ description: Provision, observe, enforce, suspend and recover the default-off po
 
 The production automation path is not human confirmation and not an MCP write tool. It is a non-interactive `kshift-workflow-automation` workload executor authenticated as an independent principal and authorized by a server-side project policy. The only allowlisted edge is revision `0`, RequirementsIntake, `NotStarted → InProgress`, `Start`, same attempt, no guard/rollback/unlock successor, no chained Transition, and one Discussion writeback. Every other action remains denied.
 
-The bot delivery worker is default-off behind `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true`, requires both automation and GitHub writes to be enabled, and is separate from the human outbox/worker. It consumes only bot-attributed outbox rows, creates a bot-attributed operation queue entry, revalidates policy/principal/bot/installation/allowlist/source immediately before sending, and uses only a Discussion-comment mutation. Provider `Unknown` is reconciled through the original operation marker and is never retried as a new comment.
+The bot delivery worker is default-off behind `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true`, requires both automation and GitHub writes to be enabled, and is separate from the human outbox/worker. It consumes only bot-attributed outbox rows, creates a bot-attributed operation queue entry, revalidates policy/principal/bot/installation/allowlist/source immediately before sending, and uses only a Discussion-comment mutation. Provider `Unknown` is reconciled through the original operation marker and is never retried as a new comment. Reconciliation deliberately ignores the current source version and freshness: the source may have advanced or expired after the original send. It still requires the original target, active policy/principal/bot/grant, matching installation and repository allowlist, and verifies the provider comment author against the bound bot login.
 
 ## 1. Prerequisites
 
@@ -26,7 +26,7 @@ The bot delivery worker is default-off behind `KSHIFT_WORKFLOW_AUTOMATION_BOT_WR
 - Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true`, `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`, and optional bot worker `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_TOKEN_FD` (>=3), and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
 - The trusted launcher/system service manager reads the executor bearer from an absolute physical credential file, verifies the service-user owner, exact `0600`, parent directory and extra ACLs, then drops privileges and passes the already-open descriptor as `KSHIFT_AUTOMATION_TOKEN_FD` (>=3). The executor never reopens a path and rejects missing/stdio/invalid FDs. The server automation mapping file is service-user-owned with exact `0600` and stores only the bearer SHA-256 mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
-- A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist. The binding's GitHub App installation must be active and allowlisted; the bot worker resolves a fresh installation token rather than a human OAuth token.
+- A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist. `workflow_automation_github_identity.app_installation_ref` must be `installation:<positive-integer>` and must equal the binding connection's real GitHub App installation ID. The binding's installation must be active and allowlisted; the bot worker resolves a fresh installation token rather than a human OAuth token. There is no fallback to a connection/user OAuth token. A provider comment/reconciliation result is accepted only when its author login equals the configured bot identity; missing or mismatched attribution fails closed.
 - A project policy managed only by deployment/IaC or the independent control plane. MCP and the executor cannot mutate policy.
 - Per-project limits for total executions, rate, concurrent pending intents, allowed binding scope and expiry.
 
@@ -88,7 +88,7 @@ Automation workflow role is an evaluator overlay only. It must never populate `W
 4. The frozen request is checked against the current computed request. A mismatch fails closed; it is never silently rebased or converted into a new operation.
 5. On provider Unknown, claim the same operation in reconciliation mode and query its operation marker. Do not execute the mutation again and do not create a second comment.
 6. Worker leases cover both outbox handoff and provider operation claims. An expired lease permits recovery of the same frozen request/operation; a live lease prevents concurrent sends.
-7. Revoke the policy, principal, bot identity or installation before rollback. Preserve outbox, operation, attempt and audit rows.
+8. Revoke the policy, principal, bot identity or installation before rollback. Preserve outbox, operation, attempt and audit rows.
 
 ## 6. Suspend, revoke and rollback
 
@@ -105,7 +105,9 @@ Automation workflow role is an evaluator overlay only. It must never populate `W
 - Same-key exact replay, changed-content collision and concurrent execute.
 - Policy suspend/epoch change versus execute, plus principal/bot revocation races.
 - Request-not-reached-Core and committed-but-ACK-lost recovery.
-- Provider `Unknown` with no Transition resend and no second comment.
+- Provider `Unknown` with no Transition resend and no second comment, including after the Discussion source version advances and freshness expires.
+- Installation mismatch, provider author mismatch and missing installation credentials fail closed; transient installation-token exchange stays retryable.
+- A crashed reconcile claim and repeated `Unknown` result are reclaimable while preserving the same operation identity.
 - Binding/source freshness, allowlist mismatch, blast-radius limits and bot permission denial.
 - TLS workload authentication, token-FD inheritance, missing/invalid FD rejection, server mapping owner/mode/ACL checks and credential rotation. A trusted launcher implementation is not included in this PR.
 - Real PostgreSQL interleavings for sync-versus-automation and policy suspend/revoke-versus-prepare/execute/recover.

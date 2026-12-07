@@ -368,7 +368,7 @@ impl GitHubWriteWorker {
                         &work,
                         class,
                         "GitHub write authorization could not be verified",
-                        false,
+                        class.retryable(),
                     )
                     .await;
             }
@@ -685,6 +685,7 @@ impl GitHubWriteWorker {
         .map_err(|_| GitHubOperationErrorClass::Transient)?
         .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?;
         let now = Utc::now();
+        let reconciling = work.operation.state == GitHubOperationState::Unknown;
         if !row.principal_active
             || row.principal_revoked.is_some()
             || !row.bot_active
@@ -695,32 +696,38 @@ impl GitHubWriteWorker {
             || row.binding_id != work.operation.binding_id
             || row.github_identity_id != attribution.bot_identity_id
             || row.binding_state != "enabled"
-            || row.binding_freshness != "fresh"
             || !row.allowlisted
             || row.archived
             || row.connection_state != "active"
             || row.installation_id != work.connection.installation_id
-            || row.source_version
-                != work
-                    .operation
-                    .expected_source_version
-                    .clone()
-                    .unwrap_or_default()
-            || row.visibility != "visible"
-            || row.source_freshness != "fresh"
-            || row.is_truncated
             || row.expires_at.is_some_and(|expires| expires <= now)
-            || row.last_success_at.is_none_or(|last| {
-                last < now
-                    - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)
-            })
-            || row.last_synced_at
-                < now - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)
+            || (!reconciling
+                && (row.binding_freshness != "fresh"
+                    || row.source_version
+                        != work
+                            .operation
+                            .expected_source_version
+                            .clone()
+                            .unwrap_or_default()
+                    || row.source_freshness != "fresh"))
+            // Unknown reconciliation is marker-based and intentionally ignores
+            // current source freshness/version. It still requires a visible target.
+            || row.visibility != "visible"
+            || row.is_truncated
+            || (!reconciling
+                && (row.last_success_at.is_none_or(|last| {
+                    last < now
+                        - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)
+                }) || row.last_synced_at
+                    < now
+                        - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)))
         {
             return Err(GitHubOperationErrorClass::PermissionDenied);
         }
-        if row.app_installation_ref.trim().is_empty() {
-            return Err(GitHubOperationErrorClass::AuthorizationRequired);
+        let expected_installation = parse_installation_ref(&row.app_installation_ref)
+            .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?;
+        if expected_installation != row.installation_id {
+            return Err(GitHubOperationErrorClass::PermissionDenied);
         }
         let remote = remote_config(&work.connection, &self.config);
         let credentials = GitHubCredentials {
@@ -728,7 +735,13 @@ impl GitHubWriteWorker {
                 .token_source
                 .installation_token(&remote, self.secrets.clone())
                 .await
-                .map_err(|_| GitHubOperationErrorClass::AuthorizationRequired)?,
+                .map_err(|error| {
+                    if error.retryable() {
+                        GitHubOperationErrorClass::Transient
+                    } else {
+                        GitHubOperationErrorClass::AuthorizationRequired
+                    }
+                })?,
             user_token: None,
             github_login: Some(row.github_identity.clone()),
         };
@@ -810,6 +823,36 @@ impl GitHubWriteWorker {
         outcome: GitHubWriteOutcome,
     ) -> Result<(), contract::ApiError> {
         let operation = &work.operation;
+        if self.kind == WorkerKind::Automation {
+            if let GitHubWriteOutcome::Confirmed(result) = &outcome {
+                let bot_identity_id = work
+                    .automation
+                    .as_ref()
+                    .map(|value| value.bot_identity_id)
+                    .ok_or(contract::ApiError::Internal)?;
+                let expected: Option<String> = sqlx::query_scalar(
+                    "SELECT github_identity FROM kshift.workflow_automation_github_identity WHERE id=$1 AND active AND revoked_at IS NULL",
+                )
+                .bind(bot_identity_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|_| contract::ApiError::Internal)?;
+                let actual = result
+                    .summary
+                    .get("author_login")
+                    .and_then(serde_json::Value::as_str);
+                if expected.as_deref() != actual {
+                    return self
+                        .fail(
+                            work,
+                            GitHubOperationErrorClass::AuthorizationRequired,
+                            "provider bot author does not match the bound bot identity",
+                            false,
+                        )
+                        .await;
+                }
+            }
+        }
         let (audit_outcome, error_code) = match &outcome {
             GitHubWriteOutcome::Confirmed(_) => ("bot_operation_confirmed", None),
             GitHubWriteOutcome::Rejected(failure) => {
@@ -974,6 +1017,13 @@ fn validate_target_version(
         });
     }
     Ok(())
+}
+
+fn parse_installation_ref(value: &str) -> Option<i64> {
+    value
+        .strip_prefix("installation:")
+        .and_then(|id| id.parse::<i64>().ok())
+        .filter(|id| *id > 0)
 }
 
 fn remote_config(

@@ -310,14 +310,18 @@ pub async fn claim_due_operation_for_kind(
     .execute(&mut *tx)
     .await
     .map_err(|error| database_error(error, "claim GitHub operation lease"))?;
-    if row.state == "unknown" {
+    // Human reconciliation is explicitly operator-requested and keeps its
+    // historical one-shot claim semantics. Automation reconciliation remains
+    // requested until it reaches a terminal result so a crash or another
+    // Unknown result can be reclaimed by a later worker lease.
+    if row.state == "unknown" && row.requester_kind != "automation_principal" {
         sqlx::query(
             "UPDATE kshift.github_outbound_operation SET reconcile_requested = false WHERE id = $1",
         )
         .bind(row.id)
         .execute(&mut *tx)
         .await
-        .map_err(|error| database_error(error, "consume GitHub reconcile request"))?;
+        .map_err(|error| database_error(error, "consume human GitHub reconcile request"))?;
     }
     let (binding, connection) =
         load_operation_context(&mut tx, row.project_id, row.binding_id).await?;
@@ -747,7 +751,8 @@ async fn transition_operation(
             lease_expires_at = NULL,
             completed_at = $13,
             updated_at = $14,
-            version = version + 1
+            version = version + 1,
+            reconcile_requested = $17
         WHERE id = $1 AND lease_owner = $15 AND state = $16
         "#,
     )
@@ -772,6 +777,9 @@ async fn transition_operation(
     .bind(now)
     .bind(lease_owner)
     .bind(current.as_str())
+    .bind(
+        next_state == GitHubOperationState::Unknown && row.requester_kind == "automation_principal",
+    )
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "transition GitHub operation"))?
