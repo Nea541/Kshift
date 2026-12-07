@@ -24,7 +24,7 @@ The actual GitHub bot delivery worker, installation credential rotation, provide
 
 - TLS gRPC and a server clock used for all TTL/epoch checks.
 - Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` and `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_TOKEN_FD` (>=3), and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
-- The trusted launcher/system service manager reads the executor bearer from an absolute physical credential file, verifies the service-user owner, exact `0600`, parent directory and extra ACLs, then drops privileges and passes the already-open descriptor as `KSHIFT_AUTOMATION_TOKEN_FD` (>=3). The executor never reopens a path and rejects missing/stdio/invalid FDs. The server automation mapping file is service-user-owned with exact `0600` and stores only the bearer SHA-256 mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
+- The trusted launcher/system service manager reads the executor bearer from an absolute physical credential file. The directory must be root-owned, exact `0700`, have no extended ACL, and be the file's direct parent. The regular file must be root-owned, exact `0600`, single-link and no larger than 8192 bytes. The launcher opens it without following symlinks, then drops privileges and passes the already-open descriptor as `KSHIFT_AUTOMATION_TOKEN_FD` (>=3). It clears unrelated file descriptors and environment variables before `exec`. The executor never reopens a path and rejects missing/stdio/invalid FDs. The server automation mapping file remains service-user-owned with exact `0600` and stores only the bearer SHA-256 mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
 - A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist.
 - A project policy managed only by deployment/IaC or the independent control plane. MCP and the executor cannot mutate policy.
@@ -41,9 +41,51 @@ The actual GitHub bot delivery worker, installation credential rotation, provide
 
 Creating a policy row makes routing sticky. A suspended or expired policy never falls back to legacy `ExecuteWorkflowTransition` or legacy S3 manual commit for the protected edge. Enforce-to-observe/suspend/expiry closes new prepare/execute but not exact receipt recovery or expired tombstone sealing. The implementation must retain append-only policy epoch/mode history; a first Recover with no intent may create a tombstone only when the command's expected epoch is proven to have been `enforce`. Re-enable increments the policy epoch; old intents, previews and principals cannot become valid again.
 
+## 2.1 Trusted launcher deployment
+
+The launcher is a root-run system service wrapper, not a CLI that an interactive user invokes. It accepts only `prepare`, `execute` or `recover` after the `--` separator and never accepts a bearer value as an argument. The bearer is opened before identity drop and passed only as an inherited descriptor. A failure prints a stable diagnostic code without arguments, paths, environment values or exception text.
+
+macOS layout:
+
+| Item | Required owner/mode |
+| --- | --- |
+| `/Library/Application Support/Kshift-trusted/` | `root:wheel`, `0755`, no ACL |
+| `workflow-automation-launcher` | `root:wheel`, `0755`, no ACL |
+| `kshift-workflow-automation` | `root:wheel`, `0755`, no ACL |
+| `/Library/Application Support/Kshift-secrets/` | `root:wheel`, `0700`, no ACL |
+| `workflow-automation.token` | `root:wheel`, `0600`, one link, no ACL |
+
+Use [the launchd example](../../ops/launchd/com.wyz541.kshift.workflow-automation.plist.example) as a fixed-command template. Replace the service, endpoint, journal and command placeholders, keep `UserName` absent so launchd starts the launcher as root, and let the launcher drop to `__KSHIFT_SERVICE_USER__`/`__KSHIFT_SERVICE_GROUP__`. `RunAtLoad` is intentionally false; an operator or a separately governed scheduler uses `launchctl kickstart -k system/com.wyz541.kshift.workflow-automation` for one exact command. Do not put `KSHIFT_AUTOMATION_TOKEN_FD` or a bearer in the plist, environment file, shell history or command line.
+
+```bash
+sudo plutil -lint /secure/rendered/com.wyz541.kshift.workflow-automation.plist
+sudo install -o root -g wheel -m 0644 /secure/rendered/com.wyz541.kshift.workflow-automation.plist \
+  /Library/LaunchDaemons/com.wyz541.kshift.workflow-automation.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.wyz541.kshift.workflow-automation.plist
+sudo launchctl kickstart -k system/com.wyz541.kshift.workflow-automation
+```
+
+After the one-shot exits, verify the audit journal and executor output. A `root_required` or any file/owner/mode/ACL/FD/drop diagnostic means no executor request was sent.
+
+Linux equivalent: install the same two executables under `/usr/libexec/kshift/`, the token under `/etc/kshift/automation-secrets/workflow-automation.token` (`root:root`, directory `0700`, file `0600`), and adapt [the systemd example](../../ops/systemd/com.wyz541.kshift.workflow-automation.service.example). `EnvironmentFile` may contain only the allowlisted endpoint, CA path and optional TLS domain. The launcher constructs the child environment itself; arbitrary environment names are discarded. The systemd unit is a one-shot invocation and must not be enabled as a long-running daemon without a separately reviewed scheduler policy.
+
+```bash
+sudo install -d -o root -g root -m 0700 /etc/kshift/automation-secrets
+sudo install -o root -g root -m 0600 /secure/source/workflow-automation.token \
+  /etc/kshift/automation-secrets/workflow-automation.token
+sudo install -o root -g root -m 0644 /secure/rendered/kshift-workflow-automation.service \
+  /etc/systemd/system/kshift-workflow-automation.service
+sudo systemctl daemon-reload
+sudo systemctl start kshift-workflow-automation.service
+```
+
+The unit is one-shot and `Restart=no`; failure is surfaced through `systemctl status` and the executor journal, not by retrying a potentially uncertain command.
+
+Before enabling a project policy, run the launcher as root in an isolated host and verify the resulting process UID, primary GID, empty supplementary groups and inherited descriptor. The `#316` automated suite covers validation and argument/environment/FD behavior without root; actual privileged drop and root-owned credential unreadability are skipped unless the runner is root. Managed-host signing, credential rotation, real launchd/systemd startup and cancellation remain deployment evidence, not claims made by unit tests.
+
 ## 3. Enrollment and activation
 
-1. The trusted launcher from #316 deploys and validates the executor credential file, then passes an inherited FD to the executor. #312 does not implement that launcher; do not enroll from the service's runtime bearer or a client-supplied actor field.
+1. Install `deploy/workflow_automation_launcher.py` and the built `kshift-workflow-automation` executor as root-owned, non-service-writable files. Provision the executor credential in a root-owned `0700` directory as a root-owned `0600` regular file. The launcher validates it and passes an inherited FD to the executor; do not enroll from the service's runtime bearer or a client-supplied actor field.
 2. Register the automation principal with project, service actor, workflow role and bot identity. Record the independent administrator, deployment commit and credential version.
 3. Create the policy in `observe` with the single allowlist, binding scope, epoch and all limits. Keep global automation off until observe evidence is reviewed.
 4. Run Prepare against one sandbox Discussion. Confirm Core resolved the actual template edge, no guard/rollback/unlock/chained effect, visible/untruncated/fresh source, exact binding/source versions and one outbox intent. Observe must persist no intent and write no event/outbox.
@@ -97,7 +139,7 @@ Automation workflow role is an evaluator overlay only. It must never populate `W
 - Request-not-reached-Core and committed-but-ACK-lost recovery.
 - Provider `Unknown` with no Transition resend and no second comment.
 - Binding/source freshness, allowlist mismatch, blast-radius limits and bot permission denial.
-- TLS workload authentication, token-FD inheritance, missing/invalid FD rejection, server mapping owner/mode/ACL checks and credential rotation. A trusted launcher implementation is not included in this PR.
+- TLS workload authentication, token-FD inheritance, missing/invalid FD rejection, server mapping owner/mode/ACL checks and credential rotation. The trusted launcher implementation, path/owner/mode/ACL rejection tests and privilege-drop evidence are in #316; production managed-host execution remains an environment gate until run there.
 - Real PostgreSQL interleavings for sync-versus-automation and policy suspend/revoke-versus-prepare/execute/recover.
 - Append-only policy epoch/mode history proving an intent-less Recover's expected epoch was previously `enforce`.
 - Two concurrent Recover calls return one tombstone with the same terminal identity; late Prepare/Execute are rejected.

@@ -13,10 +13,31 @@
 | 备份目录 | `/Library/Application Support/Kshift/backups` |
 | 日志目录 | `/Library/Logs/Kshift` |
 | LaunchDaemon | `/Library/LaunchDaemons/com.wyz541.kshift.*.plist` |
+| Trusted automation binaries | `/Library/Application Support/Kshift-trusted` |
+| Root-only automation credential directory | `/Library/Application Support/Kshift-secrets` |
 
-认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。
+普通认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。Workflow Automation 的 executor bearer 是唯一例外：它由 root 持有，放在 root-owned `0700` 目录中并保持 `0600`；只有受信 launcher 在权限降级前打开它，再通过继承 FD 交给 executor。
 
 日志目录由 root 持有、专用服务组可遍历，文件由服务用户持有并固定为 `0640`；安装器用目录 fd、`O_NOFOLLOW`、`fstat`、`fchmod`、`fchown` 创建日志，并通过 `acl_set_fd` 清除目录和已有文件 ACL 后再验证，服务用户不能通过替换路径制造 symlink race。
+
+## Workflow Automation trusted launcher
+
+Release bundle 的 `libexec/` 包含 `kshift-workflow-automation`、`workflow-automation-launcher` 和 ACL helper。启用 automation 前，由部署管理员把这些文件安装到 `/Library/Application Support/Kshift-trusted`，全部 root-owned 且不能由服务账户改写：
+
+```bash
+sudo install -d -o root -g wheel -m 0755 '/Library/Application Support/Kshift-trusted'
+sudo install -o root -g wheel -m 0755 libexec/kshift-workflow-automation \
+  '/Library/Application Support/Kshift-trusted/kshift-workflow-automation'
+sudo install -o root -g wheel -m 0755 libexec/workflow-automation-launcher \
+  '/Library/Application Support/Kshift-trusted/workflow-automation-launcher'
+sudo install -o root -g wheel -m 0644 libexec/acl.py \
+  '/Library/Application Support/Kshift-trusted/acl.py'
+sudo install -d -o root -g wheel -m 0700 '/Library/Application Support/Kshift-secrets'
+sudo install -o root -g wheel -m 0600 /secure/source/workflow-automation.token \
+  '/Library/Application Support/Kshift-secrets/workflow-automation.token'
+```
+
+`deploy/install.sh` 不会创建或轮换 executor bearer，也不会自动安装 workflow automation LaunchDaemon。固定命令、允许的 endpoint 和运行参数必须由独立部署/IaC 流程渲染 [launchd 模板](../ops/launchd/com.wyz541.kshift.workflow-automation.plist.example)，并在 policy 观察通过后才启用。不要把 bearer 写入 launchd plist、环境文件、shell 参数或日志。
 
 ## 安装前检查
 
