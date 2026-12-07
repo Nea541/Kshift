@@ -47,6 +47,7 @@ async fn grpc_health_and_graceful_shutdown_work() {
         auth_file: PathBuf::from("/unused"),
         workflow_automation_enabled: false,
         workflow_automation_auth_file: None,
+        workflow_automation_bot_write_enabled: false,
         tls: None,
         allow_insecure: true,
         limits: ApiLimits {

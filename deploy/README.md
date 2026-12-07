@@ -38,6 +38,8 @@ KSHIFT_TLS_KEY_PATH='/secure/path/server.key'
 # Optional and default-off; automate only after policy/IaC enrollment.
 KSHIFT_WORKFLOW_AUTOMATION_ENABLED='false'
 KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE='/secure/path/kshift-automation-auth.json'
+# Default-off; requires automation and GitHub writes to be enabled.
+KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED='false'
 # The trusted launcher passes the executor bearer as an inherited FD >=3.
 # KSHIFT_AUTOMATION_TOKEN_FD=3
 PATH='/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin'

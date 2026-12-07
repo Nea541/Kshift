@@ -178,10 +178,10 @@ Policy 必须设置项目级最大执行次数、频率、并发 pending intent�
 
 自动化 Discussion 写回不复用真人 OAuth。专用 GitHub App/bot 只申请 Discussion comment 所需最小权限和 repository allowlist，发送前重验 App installation、repository binding、policy/principal、bot identity、Discussion visibility/source version/freshness 和 outbox identity。每次成功 Transition 仍只有一个稳定 outbox key；bot author、automation requester 和 event/receipt 分开审计。
 
-#312 必须覆盖 bot installation 缺失/撤销、repository allowlist 移除、bot credential 轮换、policy/principal 撤销和 outbox `Unknown`；每次拒绝都必须写入 requester/bot/policy 分类审计，且不能产生第二条评论。`INT-WRITE-001` 的用户权限交集仅对交互式用户写生效；policy-authorized automation 只能按 `INT-WRITE-010` 的 bot 路径执行，这是唯一例外。
+#315 已实现 bot-only outbox handoff 和独立 operation worker；该 worker 默认关闭，仅由 `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true` 且 GitHub writes enabled 时启动。它只消费 `github_bot_identity_id` 非空的行，human worker 只消费 bot identity 为空的行。每次 handoff 和发送前都必须重算 policy id/epoch/mode、principal、bot identity、binding grant、repository allowlist、installation、Discussion visible/untruncated/freshness 和 source version；拒绝写入 append-only automation audit，且不能产生第二条评论。`INT-WRITE-001` 的用户权限交集仅对交互式用户写生效；policy-authorized automation 只能按 `INT-WRITE-010` 的 bot 路径执行，这是唯一例外。
 
 提交 ACK `Unknown` 与 provider delivery `Unknown` 是两个状态。前者只能通过 Recover 原 workflow command 查询或封存；后者只能通过原 GitHub operation identity 只读 reconcile，不得重发 Transition、创建新 bot operation 或换上新的 command ID。Provider `Unknown` 不能显示为 workflow 失败或成功；在解决前保留 receipt、outbox、operation 和 last observed digest。
 
 ### 8.6 Activation boundary
 
-本合同的合并不等于生产启用。#312 已实现并注册 automation runtime；Catalog 对三个 automation capability 激活 `grpc/core/client`，`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。
+本合同的合并不等于生产启用。#312 已实现并注册 automation runtime；#315 已实现 bot-only handoff/operation worker，但默认关闭。Catalog 对三个 automation capability 激活 `grpc/core/client`，`mcp=forbidden`、`ui/cli/ffi=not_applicable`。实现 Task 必须证明真实 TLS workload 身份、独立认证文件、policy observe/enforce/suspend、epoch 不可复用、blast-radius 限制、并发锁序、撤权、ACK 丢失、请求未到 Core、迟到 execute、provider `Unknown`、bot 撤销和 repository allowlist；在此之前所有项目保持未启用。模拟器、fixture 和自动化 log 只能作为自动验收，不得写成真人确认通过，因为本路径明确不声称存在运行时真人确认。运维序列见 [Workflow Automation Authorization operations](../runbooks/workflow-automation.md)。

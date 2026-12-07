@@ -12,6 +12,16 @@ use super::repository::{BindingRecord, ConnectionRecord, ObjectRecord};
 
 const MAX_WRITE_ATTEMPTS: u32 = 6;
 
+/// Bot-attributed provenance attached to one automation operation.
+#[derive(Clone, Debug)]
+pub struct AutomationOperationAttribution {
+    pub principal_id: Uuid,
+    pub policy_id: Uuid,
+    pub policy_epoch: i64,
+    pub bot_identity_id: Uuid,
+    pub outbox_event_id: Uuid,
+}
+
 /// Submission data accepted into the durable operation queue.
 pub struct SubmitOperation<'a> {
     pub client_id: Uuid,
@@ -26,6 +36,7 @@ pub struct SubmitOperation<'a> {
     pub expected_source_version: Option<String>,
     pub target_object_id: Option<Uuid>,
     pub retention_days: i32,
+    pub automation: Option<&'a AutomationOperationAttribution>,
 }
 
 /// Operation plus runtime context claimed by the write worker.
@@ -37,6 +48,7 @@ pub struct OperationWork {
     pub connection: ConnectionRecord,
     pub target: Option<ObjectRecord>,
     pub recovered_in_flight: bool,
+    pub automation: Option<AutomationOperationAttribution>,
 }
 
 /// Submit or replay one idempotent operation.
@@ -67,6 +79,17 @@ pub async fn submit_operation(
             || existing.project_id != input.project_id
             || existing.binding_id != input.binding_id
             || existing.request_digest.as_slice() != expected_digest.as_slice()
+            || existing.requester_kind
+                != if input.automation.is_some() {
+                    "automation_principal"
+                } else {
+                    "human"
+                }
+            || existing.automation_principal_id != input.automation.map(|a| a.principal_id)
+            || existing.automation_policy_id != input.automation.map(|a| a.policy_id)
+            || existing.automation_policy_epoch != input.automation.map(|a| a.policy_epoch)
+            || existing.github_bot_identity_id != input.automation.map(|a| a.bot_identity_id)
+            || existing.outbox_event_id != input.automation.map(|a| a.outbox_event_id)
         {
             return Err(ApiError::AlreadyExists(
                 "GitHub command_id was already used with a different request".to_owned(),
@@ -138,12 +161,14 @@ pub async fn submit_operation(
         r#"
         INSERT INTO kshift.github_outbound_operation (
             id, client_id, command_id, project_id, binding_id, actor_id,
+            requester_kind, automation_principal_id, automation_policy_id,
+            automation_policy_epoch, github_bot_identity_id, outbox_event_id,
             mutation_kind, target_object_id, expected_projection_revision,
             expected_source_version, request_digest, request_payload,
             request_summary, payload_expires_at, state, attempt_count,
             next_attempt_at, version, created_at, updated_at
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending',0,$15,1,$15,$15)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,'pending',0,$21,1,$21,$21)
         "#,
     )
     .bind(operation_id)
@@ -152,6 +177,12 @@ pub async fn submit_operation(
     .bind(input.project_id)
     .bind(input.binding_id)
     .bind(input.actor_id)
+    .bind(if input.automation.is_some() { "automation_principal" } else { "human" })
+    .bind(input.automation.map(|value| value.principal_id))
+    .bind(input.automation.map(|value| value.policy_id))
+    .bind(input.automation.map(|value| value.policy_epoch))
+    .bind(input.automation.map(|value| value.bot_identity_id))
+    .bind(input.automation.map(|value| value.outbox_event_id))
     .bind(input.mutation.kind().as_str())
     .bind(input.target_object_id)
     .bind(input.expected_projection_revision.map(to_i64).transpose()?)
@@ -160,6 +191,7 @@ pub async fn submit_operation(
     .bind(input.request_payload)
     .bind(&input.request_summary)
     .bind(now + Duration::days(i64::from(input.retention_days)))
+    .bind(now)
     .bind(now)
     .execute(&mut *tx)
     .await
@@ -236,16 +268,28 @@ pub async fn claim_due_operation(
     lease_owner: Uuid,
     lease_duration: Duration,
 ) -> Result<Option<OperationWork>, ApiError> {
+    claim_due_operation_for_kind(pool, lease_owner, lease_duration, "human").await
+}
+
+/// Claim one operation for the requested requester class. Human and bot
+/// workers cannot steal each other's queued work.
+pub async fn claim_due_operation_for_kind(
+    pool: &PgPool,
+    lease_owner: Uuid,
+    lease_duration: Duration,
+    requester_kind: &str,
+) -> Result<Option<OperationWork>, ApiError> {
     let mut tx = pool
         .begin()
         .await
         .map_err(|error| database_error(error, "begin GitHub operation claim"))?;
     let row = sqlx::query_as::<_, OperationDbRow>(
         &format!(
-            "{} WHERE ((state = 'pending' AND COALESCE(next_attempt_at, created_at) <= now()) OR (state = 'unknown' AND reconcile_requested = true)) AND (lease_expires_at IS NULL OR lease_expires_at < now()) ORDER BY COALESCE(next_attempt_at, created_at), created_at FOR UPDATE SKIP LOCKED LIMIT 1",
+            "{} WHERE requester_kind = $1 AND ((state = 'pending' AND COALESCE(next_attempt_at, created_at) <= now()) OR (state = 'unknown' AND reconcile_requested = true)) AND (lease_expires_at IS NULL OR lease_expires_at < now()) ORDER BY COALESCE(next_attempt_at, created_at), created_at FOR UPDATE SKIP LOCKED LIMIT 1",
             OPERATION_SELECT
         ),
     )
+    .bind(requester_kind)
     .fetch_optional(&mut *tx)
     .await
     .map_err(|error| database_error(error, "select due GitHub operation"))?;
@@ -266,14 +310,18 @@ pub async fn claim_due_operation(
     .execute(&mut *tx)
     .await
     .map_err(|error| database_error(error, "claim GitHub operation lease"))?;
-    if row.state == "unknown" {
+    // Human reconciliation is explicitly operator-requested and keeps its
+    // historical one-shot claim semantics. Automation reconciliation remains
+    // requested until it reaches a terminal result so a crash or another
+    // Unknown result can be reclaimed by a later worker lease.
+    if row.state == "unknown" && row.requester_kind != "automation_principal" {
         sqlx::query(
             "UPDATE kshift.github_outbound_operation SET reconcile_requested = false WHERE id = $1",
         )
         .bind(row.id)
         .execute(&mut *tx)
         .await
-        .map_err(|error| database_error(error, "consume GitHub reconcile request"))?;
+        .map_err(|error| database_error(error, "consume human GitHub reconcile request"))?;
     }
     let (binding, connection) =
         load_operation_context(&mut tx, row.project_id, row.binding_id).await?;
@@ -287,6 +335,17 @@ pub async fn claim_due_operation(
         "SELECT EXISTS(SELECT FROM kshift.github_outbound_attempt WHERE operation_id=$1 AND attempt_no=$2 AND outcome='in_flight')",
     ).bind(row.id).bind(row.attempt_count).fetch_one(&mut *tx).await
         .map_err(|error| database_error(error, "inspect expired GitHub operation attempt"))?;
+    let automation = if row.requester_kind == "automation_principal" {
+        Some(AutomationOperationAttribution {
+            principal_id: row.automation_principal_id.ok_or(ApiError::Internal)?,
+            policy_id: row.automation_policy_id.ok_or(ApiError::Internal)?,
+            policy_epoch: row.automation_policy_epoch.ok_or(ApiError::Internal)?,
+            bot_identity_id: row.github_bot_identity_id.ok_or(ApiError::Internal)?,
+            outbox_event_id: row.outbox_event_id.ok_or(ApiError::Internal)?,
+        })
+    } else {
+        None
+    };
     let operation: GitHubOperation = row.clone().try_into()?;
     tx.commit()
         .await
@@ -298,6 +357,7 @@ pub async fn claim_due_operation(
         connection,
         target,
         recovered_in_flight,
+        automation,
     }))
 }
 
@@ -691,7 +751,8 @@ async fn transition_operation(
             lease_expires_at = NULL,
             completed_at = $13,
             updated_at = $14,
-            version = version + 1
+            version = version + 1,
+            reconcile_requested = $17
         WHERE id = $1 AND lease_owner = $15 AND state = $16
         "#,
     )
@@ -716,6 +777,9 @@ async fn transition_operation(
     .bind(now)
     .bind(lease_owner)
     .bind(current.as_str())
+    .bind(
+        next_state == GitHubOperationState::Unknown && row.requester_kind == "automation_principal",
+    )
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "transition GitHub operation"))?
@@ -1094,6 +1158,8 @@ fn command_database_error(error: sqlx::Error, operation: &'static str) -> ApiErr
 
 const OPERATION_SELECT: &str = r#"
 SELECT id, client_id, command_id, project_id, binding_id, actor_id,
+       requester_kind, automation_principal_id, automation_policy_id,
+       automation_policy_epoch, github_bot_identity_id, outbox_event_id,
        github_actor_id, github_actor_login,
        mutation_kind, target_object_id, expected_projection_revision,
        expected_source_version, request_digest, request_payload,
@@ -1113,6 +1179,12 @@ struct OperationDbRow {
     project_id: Uuid,
     binding_id: Uuid,
     actor_id: Uuid,
+    requester_kind: String,
+    automation_principal_id: Option<Uuid>,
+    automation_policy_id: Option<Uuid>,
+    automation_policy_epoch: Option<i64>,
+    github_bot_identity_id: Option<Uuid>,
+    outbox_event_id: Option<Uuid>,
     github_actor_id: Option<i64>,
     github_actor_login: Option<String>,
     mutation_kind: String,
