@@ -121,13 +121,18 @@ fn has_file_capabilities(path: &Path) -> anyhow::Result<bool> {
 }
 
 #[cfg(target_os = "linux")]
+fn no_new_privileges_status_enabled(status: &str) -> bool {
+    status.lines().any(|line| {
+        let mut fields = line.split_whitespace();
+        matches!(fields.next(), Some("NoNewPrivs:")) && matches!(fields.next(), Some("1"))
+    })
+}
+
+#[cfg(target_os = "linux")]
 fn no_new_privileges_enabled() -> anyhow::Result<bool> {
     let status = fs::read_to_string("/proc/self/status")
         .context("failed to read Linux process privilege status")?;
-    Ok(status.lines().any(|line| {
-        let mut fields = line.split_whitespace();
-        matches!(fields.next(), Some("NoNewPrivs:")) && matches!(fields.next(), Some("1"))
-    }))
+    Ok(no_new_privileges_status_enabled(&status))
 }
 
 #[cfg(unix)]
