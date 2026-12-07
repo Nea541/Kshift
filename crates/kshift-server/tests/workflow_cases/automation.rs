@@ -801,6 +801,85 @@ async fn exact_replay_rejects_changed_command_and_impact() {
 }
 
 #[tokio::test]
+async fn prepare_intent_replay_survives_revision_and_source_change() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    let first = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    let first_impact = first.impact_sha256.clone();
+    let first_intent = first.intent.clone().unwrap();
+    automation
+        .automation
+        .execute(
+            automation.principal,
+            ExecuteAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+                impact_sha256: first_impact.clone(),
+            },
+        )
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET source_version='source-v2' WHERE binding_id=$1",
+    )
+    .bind(h.binding)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let replay = automation
+        .automation
+        .prepare(
+            automation.principal,
+            PrepareAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(replay.impact_sha256, first_impact);
+    let replay_intent = replay.intent.unwrap();
+    assert_eq!(replay_intent.intent_id, first_intent.intent_id);
+    assert_eq!(
+        replay_intent.prepared_at_unix_seconds,
+        first_intent.prepared_at_unix_seconds
+    );
+    assert_eq!(
+        replay_intent.expires_at_unix_seconds,
+        first_intent.expires_at_unix_seconds
+    );
+    assert_eq!(replay_intent.command_sha256, first_intent.command_sha256);
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(changed)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    db.cleanup().await;
+}
+
+#[tokio::test]
 async fn recovery_uses_intent_ttl_and_rejects_changed_observation_or_tombstone() {
     let Some(db) = TestDatabase::create().await else {
         return;

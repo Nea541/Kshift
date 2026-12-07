@@ -137,7 +137,17 @@ struct AuditDetails {
     terminal_id: Option<Uuid>,
 }
 
-type ExistingIntentRow = (Uuid, Vec<u8>, Vec<u8>, Vec<u8>, String);
+#[derive(FromRow)]
+struct ExistingIntentRow {
+    intent_id: Uuid,
+    principal_id: Uuid,
+    policy_id: Uuid,
+    policy_epoch: i64,
+    command_sha256: Vec<u8>,
+    impact: Vec<u8>,
+    impact_sha256: Vec<u8>,
+    state: String,
+}
 type ExecuteReceiptRow = (Uuid, Vec<u8>, Vec<u8>, Vec<u8>);
 type ObservationReplayRow = (Uuid, Vec<u8>, i32);
 type PendingIntentRow = (Uuid, Vec<u8>, Vec<u8>, DateTime<Utc>, i32);
@@ -678,6 +688,60 @@ impl WorkflowAutomationApi {
         if context.policy.binding_id != command.key.binding {
             return Err(precondition("automation_binding_mismatch"));
         }
+        let binding = Self::load_binding(&mut tx, command.key).await?;
+        let existing: Option<ExistingIntentRow> = sqlx::query_as(
+            "SELECT intent_id,principal_id,policy_id,policy_epoch,command_sha256,impact,impact_sha256,state::text AS state FROM kshift.workflow_automation_intent WHERE project_id=$1 AND workflow_id=$2 AND client_id=$3 AND command_id=$4",
+        )
+        .bind(command.key.project)
+        .bind(command.key.workflow)
+        .bind(command.client_id)
+        .bind(command.command_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?;
+        if let Some(row) = existing {
+            if row.intent_id != command.intent_id
+                || row.command_sha256 != command.sha256
+                || row.principal_id != context.principal.id
+                || row.policy_id != context.policy.id
+                || row.policy_id != command.policy_id
+                || row.policy_epoch as u64 != command.policy_epoch
+                || row.policy_epoch as u64 != context.policy.epoch as u64
+            {
+                return Err(ApiError::AlreadyExists(
+                    "automation_command_collision".into(),
+                ));
+            }
+            if row.state == "3" {
+                return Err(precondition("automation_command_closed_uncommitted"));
+            }
+            let response: IntentResponseRow = sqlx::query_as(
+                "SELECT intent_id,project_id,workflow_id,principal_id,policy_id,policy_epoch,command_sha256,prepared_at,expires_at,state,workflow_role FROM kshift.workflow_automation_intent WHERE intent_id=$1",
+            )
+            .bind(row.intent_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+            let impact_sha256 = row.impact_sha256.clone();
+            Self::audit(
+                &mut tx,
+                &command,
+                &context,
+                AuditDetails {
+                    operation: "prepare",
+                    outcome: "intent_replay",
+                    impact_sha256: Some(impact_sha256.clone()),
+                    ..Default::default()
+                },
+            )
+            .await?;
+            tx.commit().await.map_err(db)?;
+            return Ok(PrepareAutomatedWorkflowTransitionResponse {
+                impact: Some(decode(row.impact)?),
+                impact_sha256,
+                intent: Some(Self::intent(&response)),
+            });
+        }
         if context.policy.id != command.policy_id
             || context.policy.epoch as u64 != command.policy_epoch
         {
@@ -689,7 +753,6 @@ impl WorkflowAutomationApi {
         {
             return Err(precondition("automation_template_pin_changed"));
         }
-        let binding = Self::load_binding(&mut tx, command.key).await?;
         let (preview_state, _previous) = Self::state_without_lock(
             &mut tx,
             key_from_workflow(
@@ -788,71 +851,6 @@ impl WorkflowAutomationApi {
         );
         let impact_sha256 = digest(IMPACT_DOMAIN, &impact.encode_to_vec());
         let impact_sha256_vec = impact_sha256.to_vec();
-        let existing: Option<ExistingIntentRow> = sqlx::query_as(
-            "SELECT intent_id,command_sha256,impact,impact_sha256,state::text FROM kshift.workflow_automation_intent WHERE project_id=$1 AND workflow_id=$2 AND client_id=$3 AND command_id=$4",
-        )
-        .bind(command.key.project)
-        .bind(command.key.workflow)
-        .bind(command.client_id)
-        .bind(command.command_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db)?;
-        if let Some((
-            intent_id,
-            stored_command,
-            stored_impact,
-            stored_impact_sha256,
-            intent_state,
-        )) = existing
-        {
-            if intent_id != command.intent_id || stored_command != command.sha256 {
-                return Err(ApiError::AlreadyExists(
-                    "automation_command_collision".into(),
-                ));
-            }
-            if intent_state == "3" {
-                return Err(precondition("automation_command_closed_uncommitted"));
-            }
-            let replay_budget = Self::budget(&mut tx, &context, Some(intent_id)).await?;
-            let replay_impact = self.impact(
-                &context,
-                &state,
-                &evaluated,
-                source_version.clone(),
-                binding.version,
-                &replay_budget,
-            );
-            if digest(IMPACT_DOMAIN, &replay_impact.encode_to_vec()).as_slice()
-                != stored_impact_sha256.as_slice()
-            {
-                return Err(ApiError::AlreadyExists(
-                    "automation_command_collision".into(),
-                ));
-            }
-            let response: IntentResponseRow = sqlx::query_as(
-                "SELECT intent_id,project_id,workflow_id,principal_id,policy_id,policy_epoch,command_sha256,prepared_at,expires_at,state,workflow_role FROM kshift.workflow_automation_intent WHERE intent_id=$1",
-            ).bind(intent_id).fetch_one(&mut *tx).await.map_err(db)?;
-            Self::audit(
-                &mut tx,
-                &command,
-                &context,
-                AuditDetails {
-                    operation: "prepare",
-                    outcome: "intent_replay",
-                    source_version: Some(source_version),
-                    impact_sha256: Some(stored_impact_sha256.clone()),
-                    ..Default::default()
-                },
-            )
-            .await?;
-            tx.commit().await.map_err(db)?;
-            return Ok(PrepareAutomatedWorkflowTransitionResponse {
-                impact: Some(decode(stored_impact)?),
-                impact_sha256: stored_impact_sha256,
-                intent: Some(Self::intent(&response)),
-            });
-        }
         let observation: Option<ObservationReplayRow> = sqlx::query_as(
             "SELECT intent_id,command_sha256,state FROM kshift.workflow_automation_recovery_observation WHERE project_id=$1 AND workflow_id=$2 AND client_id=$3 AND command_id=$4",
         )

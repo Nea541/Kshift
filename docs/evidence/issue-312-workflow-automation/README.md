@@ -43,11 +43,11 @@ Observed:
 
 `cargo test --locked --workspace` with a real isolated PostgreSQL test database: PASS.
 
-The automation test suite has 17 passing tests covering:
+The automation test suite has 18 passing tests covering:
 
 - enforce Prepare/Execute success with one event, receipt and bot-attributed outbox intent;
 - legacy Execute and S3 protected-edge rejection whenever an automation policy row exists, including Observe/Enforce/Suspended and service-disabled routing;
-- exact replay/command collision checks for intent/receipt/observation/tombstone and changed impact;
+- exact replay/command collision checks for intent/receipt/observation/tombstone, changed impact, and Prepare replay after revision/source advancement;
 - observation-first Recover, intent TTL authority, stable first-seen/TTL, repeated observation, expired terminal tombstone, repeated tombstone, late Prepare/Execute rejection, and concurrent Recover;
 - observe/suspend/revoke and wrong-principal denial;
 - wrong revision/edge/source, stale Discussion and limits;
