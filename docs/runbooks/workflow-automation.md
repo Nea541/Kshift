@@ -43,7 +43,7 @@ Creating a policy row makes routing sticky. A suspended or expired policy never 
 
 ## 3. Enrollment and activation
 
-1. Deploy the executor credential file and verify owner, mode, absolute path, parent permissions and ACL. Do not enroll from the service's runtime bearer or a client-supplied actor field.
+1. The trusted launcher from #316 deploys and validates the executor credential file, then passes an inherited FD to the executor. #312 does not implement that launcher; do not enroll from the service's runtime bearer or a client-supplied actor field.
 2. Register the automation principal with project, service actor, workflow role and bot identity. Record the independent administrator, deployment commit and credential version.
 3. Create the policy in `observe` with the single allowlist, binding scope, epoch and all limits. Keep global automation off until observe evidence is reviewed.
 4. Run Prepare against one sandbox Discussion. Confirm Core resolved the actual template edge, no guard/rollback/unlock/chained effect, visible/untruncated/fresh source, exact binding/source versions and one outbox intent. Observe must persist no intent and write no event/outbox.
@@ -110,4 +110,4 @@ The actual lock order shared with #304 repository binding and GitHub sync is:
 
 `command advisory lock → policy → principal → operator/session → GitHub sync-state → connection → repository → project binding → Discussion/source → workflow_instance → intent/receipt/outbox`
 
-The rationale is the current implementation: `locked_imported_binding` acquires `github_sync_state` first and then connection/repository/binding, while `apply_page` also starts with the sync-state projection barrier. Automation must not acquire `workflow_instance` before the sync-state/connection/repository/binding/Discussion prefix. #312 must use `pg_stat_activity` to prove both interleavings: sync-first then automation, and automation-first then sync, plus suspend/revoke and concurrent Recover. A retry after timeout is not proof of correctness.
+The rationale is the current implementation: `locked_imported_binding` acquires `github_sync_state` first and then connection/repository/binding, while `apply_page` also starts with the sync-state projection barrier. Automation must not acquire `workflow_instance` before the sync-state/connection/repository/binding/Discussion prefix. #312's tests use `pg_stat_activity` to observe the sync-first and automation-prefix/sync-state reverse waits, plus suspend/revoke and concurrent Recover. These are lock-prefix regressions, not a full live sync-worker integration claim. A retry after timeout is not proof of correctness.

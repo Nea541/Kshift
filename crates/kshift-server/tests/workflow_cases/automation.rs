@@ -19,6 +19,14 @@ type AuditRow = (
     Option<Uuid>,
     Option<Uuid>,
 );
+type MalformedAuditRow = (
+    Uuid,
+    Option<Uuid>,
+    Option<Uuid>,
+    Option<Uuid>,
+    Option<Vec<u8>>,
+    String,
+);
 
 struct AutomationHarness {
     automation: WorkflowAutomationApi,
@@ -547,7 +555,23 @@ async fn sync_state_lock_serializes_before_automation_state() {
         )
         .await
     });
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query ILIKE '%github_sync_state%')",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        if waiting {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "Prepare should be observed waiting on the sync-state lock"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     assert!(!task.is_finished());
     tx.commit().await.unwrap();
     let response = task.await.unwrap().unwrap();
@@ -581,6 +605,10 @@ async fn automation_policy_lock_blocks_sync_state_in_reverse_direction() {
     let binding = h.binding;
     let sync_task = tokio::spawn(async move {
         let mut tx = pool.begin().await.unwrap();
+        sqlx::query("SET LOCAL application_name = 'kshift-reverse-lock-test'")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
         sqlx::query(
             "SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR UPDATE",
         )
@@ -590,7 +618,23 @@ async fn automation_policy_lock_blocks_sync_state_in_reverse_direction() {
         .unwrap();
         tx.commit().await.unwrap();
     });
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE application_name='kshift-reverse-lock-test' AND wait_event_type='Lock')",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        if waiting {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "sync projection should be observed waiting behind the automation lock prefix"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     assert!(!sync_task.is_finished());
     automation_tx.commit().await.unwrap();
     sync_task.await.unwrap();
@@ -890,6 +934,105 @@ async fn recovery_uses_intent_ttl_and_rejects_changed_observation_or_tombstone()
 }
 
 #[tokio::test]
+async fn prepare_and_execute_collide_before_pending_or_closed_observation() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let h = Harness::new(&db).await;
+    let automation = AutomationHarness::new(&db, &h, "enforce", 4).await;
+    automation
+        .automation
+        .recover(
+            automation.principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    let mut changed = automation.command.clone();
+    changed.intent_id = Uuid::new_v4().to_string();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(changed.clone())
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(changed.clone()),
+                    impact_sha256: vec![0; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    sqlx::query("UPDATE kshift.workflow_automation_recovery_observation SET first_seen_at=clock_timestamp()-interval '1 hour',expires_at=clock_timestamp()-interval '1 minute' WHERE principal_id=$1")
+        .bind(automation.principal)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    automation
+        .automation
+        .recover(
+            automation.principal,
+            RecoverAutomatedWorkflowTransitionRequest {
+                command: Some(automation.command.clone()),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(changed.clone())
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    assert_eq!(
+        automation
+            .automation
+            .execute(
+                automation.principal,
+                ExecuteAutomatedWorkflowTransitionRequest {
+                    command: Some(changed),
+                    impact_sha256: vec![0; 32]
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .message(),
+        "automation_command_collision"
+    );
+    db.cleanup().await;
+}
+
+#[tokio::test]
 async fn concurrent_recover_returns_one_observation() {
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -987,6 +1130,38 @@ async fn binding_mismatch_and_audit_projection_fail_closed() {
     .execute(&db.pool)
     .await
     .is_err());
+    let mut malformed = automation.command.clone();
+    malformed.client_id = "not-a-uuid".into();
+    assert_eq!(
+        automation
+            .automation
+            .prepare(
+                automation.principal,
+                PrepareAutomatedWorkflowTransitionRequest {
+                    command: Some(malformed)
+                }
+            )
+            .await
+            .unwrap_err()
+            .to_status()
+            .code(),
+        Code::InvalidArgument
+    );
+    let malformed_audit: MalformedAuditRow = sqlx::query_as(
+        "SELECT principal_id,project_id,workflow_id,client_id,command_sha256,error_code FROM kshift.workflow_automation_audit WHERE operation='prepare' AND outcome='rejected' ORDER BY occurred_at DESC LIMIT 1",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(malformed_audit.0, automation.principal);
+    assert!(malformed_audit.1.is_some());
+    assert!(malformed_audit.2.is_some());
+    assert!(malformed_audit.3.is_none());
+    assert!(malformed_audit
+        .4
+        .as_ref()
+        .is_some_and(|value| value.len() == 32));
+    assert_eq!(malformed_audit.5, "invalid_argument");
     db.cleanup().await;
 }
 

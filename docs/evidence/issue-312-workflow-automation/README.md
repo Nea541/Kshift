@@ -34,7 +34,7 @@ Observed:
 
 - `migration_count`: `11`
 - `schema_version`: `3`
-- `migration_digest`: `1383fb8b24da53047d9807036cc33d5c2cc7f9224f09ed604f8be28e33471a44`
+- `migration_digest`: `c0b68122a9bd5c7182089717337e08426214176171520de580a2d3e4db602c1e`
 - PostgreSQL: `18.6`
 - `kshift.workflow_automation_policy` exists with zero rows immediately after migration.
 - `upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects`: PASS, including `0011` and zero automation policies.
@@ -43,7 +43,7 @@ Observed:
 
 `cargo test --locked --workspace` with a real isolated PostgreSQL test database: PASS.
 
-The automation test suite has 16 passing tests covering:
+The automation test suite has 17 passing tests covering:
 
 - enforce Prepare/Execute success with one event, receipt and bot-attributed outbox intent;
 - legacy Execute and S3 protected-edge rejection whenever an automation policy row exists, including Observe/Enforce/Suspended and service-disabled routing;
@@ -52,11 +52,11 @@ The automation test suite has 16 passing tests covering:
 - observe/suspend/revoke and wrong-principal denial;
 - wrong revision/edge/source, stale Discussion and limits;
 - principal, GitHub bot identity, binding-grant and binding-ID mismatch revocation/denial;
-- sync-state lock interleaving in both directions;
+- `pg_stat_activity`-observed lock-prefix interleavings in both directions; this is not a full live sync-worker integration claim;
 - append-only audit attribution and rejection/result rows;
 - a real TLS gRPC `WorkflowAutomationService` call with the dedicated workload bearer.
 
-The existing interactive SwiftUI/TLS fixture remains intentionally ignored by its pre-existing marker; this evidence does not claim human or managed-device acceptance.
+The executor has 6 passing tests covering command collision, prepare outcome classification, execute gating, inherited token FD, journal mode and no-network identity reuse. The existing interactive SwiftUI/TLS fixture remains intentionally ignored by its pre-existing marker; this evidence does not claim human or managed-device acceptance.
 
 ## Bot writeback boundary
 

@@ -151,6 +151,42 @@ async fn client() -> anyhow::Result<KshiftClient> {
     Ok(client)
 }
 
+fn record_prepare_outcome(
+    journal: &mut Journal,
+    response: &PrepareAutomatedWorkflowTransitionResponse,
+) {
+    if response.intent.is_some() {
+        journal.state = "prepared".into();
+        return;
+    }
+    let allowed_observe = response.impact.as_ref().is_some_and(|impact| {
+        impact.policy_mode == WorkflowAutomationPolicyMode::Observe as i32
+            && impact
+                .decision
+                .as_ref()
+                .is_some_and(|decision| decision.allowed)
+    });
+    journal.state = if allowed_observe {
+        "observed"
+    } else {
+        "denied"
+    }
+    .into();
+}
+
+fn execute_impact(journal: &Journal) -> anyhow::Result<Vec<u8>> {
+    if journal.state != "prepared" {
+        bail!(
+            "execute requires a journal in prepared state, current state is {}",
+            journal.state
+        );
+    }
+    journal
+        .impact_sha256
+        .clone()
+        .context("journal has no prepared impact")
+}
+
 fn record_execute_outcome(
     journal: &mut Journal,
     response: &ExecuteAutomatedWorkflowTransitionResponse,
@@ -213,12 +249,7 @@ async fn run() -> anyhow::Result<()> {
                 .map_err(|error| anyhow::anyhow!(error))?;
             let current = journal.as_mut().unwrap();
             current.impact_sha256 = Some(response.impact_sha256.clone());
-            current.state = if response.intent.is_some() {
-                "prepared"
-            } else {
-                "observed"
-            }
-            .into();
+            record_prepare_outcome(current, &response);
             write_journal(&journal_path, current)?;
             println!("{}", serde_json::to_string(&response)?);
         }
@@ -226,10 +257,7 @@ async fn run() -> anyhow::Result<()> {
             let current = journal
                 .as_mut()
                 .context("journal is required for execute")?;
-            let impact = current
-                .impact_sha256
-                .clone()
-                .context("journal has no prepared impact")?;
+            let impact = execute_impact(current)?;
             let response = client
                 .execute_automated_workflow_transition(
                     ExecuteAutomatedWorkflowTransitionRequest {
@@ -351,6 +379,90 @@ mod tests {
         let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn prepare_journal_distinguishes_observe_from_enforce_denial() {
+        let command = WorkflowAutomationCommand {
+            project_id: Uuid::new_v4().to_string(),
+            workflow_id: Uuid::new_v4().to_string(),
+            binding_id: Uuid::new_v4().to_string(),
+            intent_id: Uuid::new_v4().to_string(),
+            client_id: Uuid::new_v4().to_string(),
+            command_id: Uuid::new_v4().to_string(),
+            expected_revision: 0,
+            source: Some(WorkflowAttemptRef {
+                stage: WorkflowStage::RequirementsIntake.into(),
+                attempt: 1,
+            }),
+            action: WorkflowAction::Start.into(),
+            expected_source_version: "source-v1".into(),
+            expected_policy_id: Uuid::new_v4().to_string(),
+            expected_policy_epoch: 1,
+            intent_ttl_seconds: 120,
+        };
+        let mut journal = Journal {
+            schema_version: JOURNAL_SCHEMA,
+            command,
+            impact_sha256: Some(vec![1; 32]),
+            state: "pending_prepare".into(),
+        };
+        let observe_allowed = PrepareAutomatedWorkflowTransitionResponse {
+            impact: Some(WorkflowAutomationImpact {
+                decision: Some(WorkflowTransitionDecision {
+                    allowed: true,
+                    ..Default::default()
+                }),
+                policy_mode: WorkflowAutomationPolicyMode::Observe as i32,
+                ..Default::default()
+            }),
+            impact_sha256: vec![1; 32],
+            intent: None,
+        };
+        record_prepare_outcome(&mut journal, &observe_allowed);
+        assert_eq!(journal.state, "observed");
+        assert!(execute_impact(&journal).is_err());
+
+        let enforce_denied = PrepareAutomatedWorkflowTransitionResponse {
+            impact: Some(WorkflowAutomationImpact {
+                decision: Some(WorkflowTransitionDecision {
+                    allowed: false,
+                    ..Default::default()
+                }),
+                policy_mode: WorkflowAutomationPolicyMode::Enforce as i32,
+                ..Default::default()
+            }),
+            impact_sha256: vec![2; 32],
+            intent: None,
+        };
+        record_prepare_outcome(&mut journal, &enforce_denied);
+        assert_eq!(journal.state, "denied");
+        assert!(execute_impact(&journal).is_err());
+
+        let enforce_allowed_without_intent = PrepareAutomatedWorkflowTransitionResponse {
+            impact: Some(WorkflowAutomationImpact {
+                decision: Some(WorkflowTransitionDecision {
+                    allowed: true,
+                    ..Default::default()
+                }),
+                policy_mode: WorkflowAutomationPolicyMode::Enforce as i32,
+                ..Default::default()
+            }),
+            impact_sha256: vec![3; 32],
+            intent: None,
+        };
+        record_prepare_outcome(&mut journal, &enforce_allowed_without_intent);
+        assert_eq!(journal.state, "denied");
+        assert!(execute_impact(&journal).is_err());
+
+        let prepared = PrepareAutomatedWorkflowTransitionResponse {
+            intent: Some(WorkflowAutomationIntent::default()),
+            impact_sha256: vec![4; 32],
+            ..Default::default()
+        };
+        record_prepare_outcome(&mut journal, &prepared);
+        assert_eq!(journal.state, "prepared");
+        assert_eq!(execute_impact(&journal).unwrap(), vec![1; 32]);
     }
 
     #[test]
