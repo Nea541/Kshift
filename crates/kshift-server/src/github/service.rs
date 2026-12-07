@@ -1947,6 +1947,7 @@ impl GitHubApi {
                 expected_source_version,
                 target_object_id: mutation.target_object_id(),
                 retention_days: self.retention_days(),
+                automation: None,
             },
         )
         .await

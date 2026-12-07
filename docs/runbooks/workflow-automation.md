@@ -18,15 +18,15 @@ description: Provision, observe, enforce, suspend and recover the default-off po
 
 The production automation path is not human confirmation and not an MCP write tool. It is a non-interactive `kshift-workflow-automation` workload executor authenticated as an independent principal and authorized by a server-side project policy. The only allowlisted edge is revision `0`, RequirementsIntake, `NotStarted → InProgress`, `Start`, same attempt, no guard/rollback/unlock successor, no chained Transition, and one Discussion writeback. Every other action remains denied.
 
-The actual GitHub bot delivery worker, installation credential rotation, provider `Unknown` reconciliation and live Discussion delivery are owned by #315. #312 only persists the isolated bot-attributed outbox and keeps it out of the human writeback worker; it does not claim delivery completion.
+The bot delivery worker is default-off behind `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true`, requires both automation and GitHub writes to be enabled, and is separate from the human outbox/worker. It consumes only bot-attributed outbox rows, creates a bot-attributed operation queue entry, revalidates policy/principal/bot/installation/allowlist/source immediately before sending, and uses only a Discussion-comment mutation. Provider `Unknown` is reconciled through the original operation marker and is never retried as a new comment.
 
 ## 1. Prerequisites
 
 - TLS gRPC and a server clock used for all TTL/epoch checks.
-- Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true` and `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_TOKEN_FD` (>=3), and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
+- Server config: `KSHIFT_WORKFLOW_AUTOMATION_ENABLED=true`, `KSHIFT_WORKFLOW_AUTOMATION_AUTH_FILE`, and optional bot worker `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=true`; executor config: `KSHIFT_AUTOMATION_ENDPOINT`, `KSHIFT_AUTOMATION_CA_PATH`, `KSHIFT_AUTOMATION_TOKEN_FD` (>=3), and optional `KSHIFT_AUTOMATION_TLS_DOMAIN`.
 - The trusted launcher/system service manager reads the executor bearer from an absolute physical credential file, verifies the service-user owner, exact `0600`, parent directory and extra ACLs, then drops privileges and passes the already-open descriptor as `KSHIFT_AUTOMATION_TOKEN_FD` (>=3). The executor never reopens a path and rejects missing/stdio/invalid FDs. The server automation mapping file is service-user-owned with exact `0600` and stores only the bearer SHA-256 mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
-- A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist.
+- A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist. The binding's GitHub App installation must be active and allowlisted; the bot worker resolves a fresh installation token rather than a human OAuth token.
 - A project policy managed only by deployment/IaC or the independent control plane. MCP and the executor cannot mutate policy.
 - Per-project limits for total executions, rate, concurrent pending intents, allowed binding scope and expiry.
 
@@ -79,6 +79,16 @@ Command digest is not JSON-derived: `SHA-256("kshift.workflow.automation.command
 Recover is a write capability because the first observation and later terminal tombstone are both persisted. It still has the same command idempotency key; same-key different content is `automation_command_collision`, PENDING observation blocks Prepare/Execute with `automation_recovery_observation_pending`, and Execute after sealing returns `automation_command_closed_uncommitted`. Before observation expiry, Recover returns the same PENDING response; it must not create a tombstone early.
 
 Automation workflow role is an evaluator overlay only. It must never populate `WorkflowDri`, matrix DRI, human attestation or a “human confirmed” field. Event/receipt/tombstone and `GetWorkflow` recent-history projections must carry `authorization_basis=AUTOMATION_POLICY` plus automation principal, policy/epoch, role and GitHub bot identity; `UNSPECIFIED` role/basis is invalid.
+
+## 5.1 Bot outbox delivery
+
+1. Keep `KSHIFT_WORKFLOW_AUTOMATION_BOT_WRITE_ENABLED=false` until the human/observe evidence and policy review are complete.
+2. The bot handoff claims only `workflow_writeback` rows with `github_bot_identity_id`; the human handoff excludes those rows. The bot operation worker claims only `github_outbound_operation.requester_kind='automation_principal'`.
+3. Before queueing and again before provider send, Core revalidates policy id/epoch/mode, principal, bot identity, binding grant, repository allowlist, installation, Discussion visibility/untruncated/freshness and expected source version.
+4. The frozen request is checked against the current computed request. A mismatch fails closed; it is never silently rebased or converted into a new operation.
+5. On provider Unknown, claim the same operation in reconciliation mode and query its operation marker. Do not execute the mutation again and do not create a second comment.
+6. Worker leases cover both outbox handoff and provider operation claims. An expired lease permits recovery of the same frozen request/operation; a live lease prevents concurrent sends.
+7. Revoke the policy, principal, bot identity or installation before rollback. Preserve outbox, operation, attempt and audit rows.
 
 ## 6. Suspend, revoke and rollback
 

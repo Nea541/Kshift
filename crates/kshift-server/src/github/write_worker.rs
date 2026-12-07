@@ -25,10 +25,45 @@ use super::{
 };
 
 /// Outbound GitHub write dispatcher and reconciliation worker.
+#[derive(sqlx::FromRow)]
+struct BotCredentialRow {
+    principal_active: bool,
+    principal_revoked: Option<chrono::DateTime<Utc>>,
+    mode: String,
+    epoch: i64,
+    binding_id: Uuid,
+    github_identity_id: Uuid,
+    expires_at: Option<chrono::DateTime<Utc>>,
+    bot_active: bool,
+    bot_revoked: Option<chrono::DateTime<Utc>>,
+    github_identity: String,
+    app_installation_ref: String,
+    grant_revoked: Option<chrono::DateTime<Utc>>,
+    binding_state: String,
+    binding_freshness: String,
+    last_success_at: Option<chrono::DateTime<Utc>>,
+    allowlisted: bool,
+    archived: bool,
+    connection_state: String,
+    app_id: i64,
+    installation_id: i64,
+    source_version: String,
+    visibility: String,
+    source_freshness: String,
+    is_truncated: bool,
+    last_synced_at: chrono::DateTime<Utc>,
+}
+
 struct VerifiedWriteCredentials {
     credentials: GitHubCredentials,
     github_actor_id: i64,
     github_actor_login: String,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum WorkerKind {
+    Human,
+    Automation,
 }
 
 pub struct GitHubWriteWorker {
@@ -40,6 +75,7 @@ pub struct GitHubWriteWorker {
     config: GitHubIntegrationConfig,
     shutdown: CancellationToken,
     lease_owner: Uuid,
+    kind: WorkerKind,
 }
 
 /// Spawn the GitHub write and reconciliation worker.
@@ -63,6 +99,28 @@ pub fn spawn(
     tokio::spawn(worker.run_forever())
 }
 
+/// Spawn the bot-only operation worker. It consumes only requester_kind
+/// `automation_principal`; the human worker cannot claim those operations.
+pub fn spawn_automation(
+    pool: sqlx::PgPool,
+    write_source: Arc<dyn GitHubWriteSource>,
+    read_source: Arc<dyn GitHubSource>,
+    secrets: Arc<dyn SecretResolver>,
+    config: GitHubIntegrationConfig,
+    shutdown: CancellationToken,
+) -> tokio::task::JoinHandle<()> {
+    let worker = GitHubWriteWorker::new_automation(
+        pool,
+        write_source,
+        read_source,
+        secrets,
+        Arc::new(AppInstallationTokenSource),
+        config,
+        shutdown,
+    );
+    tokio::spawn(worker.run_forever())
+}
+
 impl GitHubWriteWorker {
     pub fn new(
         pool: sqlx::PgPool,
@@ -73,6 +131,50 @@ impl GitHubWriteWorker {
         config: GitHubIntegrationConfig,
         shutdown: CancellationToken,
     ) -> Self {
+        Self::new_with_kind(
+            pool,
+            write_source,
+            read_source,
+            secrets,
+            token_source,
+            config,
+            shutdown,
+            WorkerKind::Human,
+        )
+    }
+
+    pub fn new_automation(
+        pool: sqlx::PgPool,
+        write_source: Arc<dyn GitHubWriteSource>,
+        read_source: Arc<dyn GitHubSource>,
+        secrets: Arc<dyn SecretResolver>,
+        token_source: Arc<dyn InstallationTokenSource>,
+        config: GitHubIntegrationConfig,
+        shutdown: CancellationToken,
+    ) -> Self {
+        Self::new_with_kind(
+            pool,
+            write_source,
+            read_source,
+            secrets,
+            token_source,
+            config,
+            shutdown,
+            WorkerKind::Automation,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn new_with_kind(
+        pool: sqlx::PgPool,
+        write_source: Arc<dyn GitHubWriteSource>,
+        read_source: Arc<dyn GitHubSource>,
+        secrets: Arc<dyn SecretResolver>,
+        token_source: Arc<dyn InstallationTokenSource>,
+        config: GitHubIntegrationConfig,
+        shutdown: CancellationToken,
+        kind: WorkerKind,
+    ) -> Self {
         Self {
             pool,
             write_source,
@@ -82,6 +184,7 @@ impl GitHubWriteWorker {
             config,
             shutdown,
             lease_owner: Uuid::new_v4(),
+            kind,
         }
     }
 
@@ -104,8 +207,17 @@ impl GitHubWriteWorker {
             self.config.request_timeout + std::time::Duration::from_secs(60),
         )
         .unwrap_or_else(|_| chrono::Duration::minutes(5));
-        let Some(work) =
-            write_repository::claim_due_operation(&self.pool, self.lease_owner, lease).await?
+        let requester_kind = match self.kind {
+            WorkerKind::Human => "human",
+            WorkerKind::Automation => "automation_principal",
+        };
+        let Some(work) = write_repository::claim_due_operation_for_kind(
+            &self.pool,
+            self.lease_owner,
+            lease,
+            requester_kind,
+        )
+        .await?
         else {
             return Ok(false);
         };
@@ -127,6 +239,12 @@ impl GitHubWriteWorker {
                 None,
                 self.lease_owner,
                 self.retention_days(),
+            )
+            .await?;
+            self.audit_automation_operation(
+                &work,
+                "bot_operation_unknown",
+                Some(GitHubOperationErrorClass::Ambiguous.as_str()),
             )
             .await?;
             return Ok(());
@@ -151,6 +269,42 @@ impl GitHubWriteWorker {
                     &work,
                     GitHubOperationErrorClass::Validation,
                     &message,
+                    false,
+                )
+                .await;
+        }
+        if self.kind == WorkerKind::Human && work.automation.is_some() {
+            return self
+                .fail(
+                    &work,
+                    GitHubOperationErrorClass::AuthorizationRequired,
+                    "human worker cannot dispatch an automation operation",
+                    false,
+                )
+                .await;
+        }
+        if self.kind == WorkerKind::Automation && work.automation.is_none() {
+            return self
+                .fail(
+                    &work,
+                    GitHubOperationErrorClass::AuthorizationRequired,
+                    "automation worker requires automation attribution",
+                    false,
+                )
+                .await;
+        }
+        if self.kind == WorkerKind::Automation
+            && (!matches!(mutation, GitHubMutation::AddComment { .. })
+                || work
+                    .target
+                    .as_ref()
+                    .is_none_or(|target| target.kind != "discussion"))
+        {
+            return self
+                .fail(
+                    &work,
+                    GitHubOperationErrorClass::Validation,
+                    "automation worker only permits Discussion comments",
                     false,
                 )
                 .await;
@@ -206,7 +360,7 @@ impl GitHubWriteWorker {
                 }
             }
         }
-        let credentials = match self.write_credentials(&work).await {
+        let credentials = match self.credentials(&work).await {
             Ok(credentials) => credentials,
             Err(class) => {
                 return self
@@ -318,11 +472,20 @@ impl GitHubWriteWorker {
                 .execute_write(&remote, &credentials.credentials, request)
                 .await
         };
-        self.apply_outcome(&work.operation, attempt_no, outcome)
-            .await
+        self.apply_outcome(&work, attempt_no, outcome).await
     }
 
-    async fn write_credentials(
+    async fn credentials(
+        &self,
+        work: &OperationWork,
+    ) -> Result<VerifiedWriteCredentials, GitHubOperationErrorClass> {
+        match self.kind {
+            WorkerKind::Human => self.human_credentials(work).await,
+            WorkerKind::Automation => self.automation_credentials(work).await,
+        }
+    }
+
+    async fn human_credentials(
         &self,
         work: &OperationWork,
     ) -> Result<VerifiedWriteCredentials, GitHubOperationErrorClass> {
@@ -451,12 +614,211 @@ impl GitHubWriteWorker {
         }
     }
 
+    async fn automation_credentials(
+        &self,
+        work: &OperationWork,
+    ) -> Result<VerifiedWriteCredentials, GitHubOperationErrorClass> {
+        let attribution = work
+            .automation
+            .as_ref()
+            .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?;
+        let row = sqlx::query_as::<_, BotCredentialRow>(
+            r#"
+            SELECT p.active AS principal_active, p.revoked_at AS principal_revoked,
+                   pol.mode, pol.epoch, pol.binding_id, pol.github_identity_id, pol.expires_at,
+                   g.active AS bot_active, g.revoked_at AS bot_revoked,
+                   g.github_identity, g.app_installation_ref,
+                   grant_row.revoked_at AS grant_revoked,
+                   b.state AS binding_state, b.freshness AS binding_freshness,
+                   b.last_success_at, r.allowlisted, r.archived,
+                   c.state AS connection_state, c.app_id, c.installation_id,
+                   o.source_version, o.visibility, o.freshness AS source_freshness,
+                   o.is_truncated, o.last_synced_at
+            FROM kshift.workflow_writeback w
+            JOIN kshift.workflow_event e ON e.event_id=w.event_id
+            JOIN kshift.workflow_automation_policy pol ON pol.id=w.automation_policy_id
+            JOIN kshift.workflow_automation_principal p ON p.id=w.automation_principal_id
+            JOIN kshift.workflow_automation_github_identity g ON g.id=w.github_bot_identity_id
+            JOIN kshift.workflow_automation_binding_grant grant_row
+              ON grant_row.principal_id=p.id AND grant_row.binding_id=pol.binding_id
+            JOIN kshift.github_project_binding b ON b.id=pol.binding_id
+            JOIN kshift.github_repository r ON r.id=b.repository_uuid
+            JOIN kshift.github_connection c ON c.id=b.connection_id
+            JOIN kshift.github_external_object o
+              ON o.binding_id=b.id AND o.kind='discussion'
+             AND o.external_object_id=$5 AND o.id=$6
+            WHERE w.event_id=$1 AND w.operation_id=$2
+              AND w.automation_principal_id=$3 AND w.automation_policy_id=$4
+              AND pol.id=w.automation_policy_id
+              AND p.id=w.automation_principal_id
+              AND g.id=w.github_bot_identity_id
+              AND w.automation_policy_epoch=$7 AND w.github_bot_identity_id=$8
+              AND pol.principal_id=$3 AND pol.github_identity_id=$8
+              AND pol.binding_id=$9 AND g.principal_id=$3
+              AND grant_row.project_id=b.project_id
+              AND b.project_id=$10
+        "#,
+        )
+        .bind(attribution.outbox_event_id)
+        .bind(work.operation.id)
+        .bind(attribution.principal_id)
+        .bind(attribution.policy_id)
+        .bind(
+            &work
+                .target
+                .as_ref()
+                .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?
+                .external_object_id,
+        )
+        .bind(
+            work.target
+                .as_ref()
+                .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?
+                .id,
+        )
+        .bind(attribution.policy_epoch)
+        .bind(attribution.bot_identity_id)
+        .bind(work.operation.binding_id)
+        .bind(work.operation.project_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|_| GitHubOperationErrorClass::Transient)?
+        .ok_or(GitHubOperationErrorClass::AuthorizationRequired)?;
+        let now = Utc::now();
+        if !row.principal_active
+            || row.principal_revoked.is_some()
+            || !row.bot_active
+            || row.bot_revoked.is_some()
+            || row.grant_revoked.is_some()
+            || row.mode != "enforce"
+            || row.epoch != attribution.policy_epoch
+            || row.binding_id != work.operation.binding_id
+            || row.github_identity_id != attribution.bot_identity_id
+            || row.binding_state != "enabled"
+            || row.binding_freshness != "fresh"
+            || !row.allowlisted
+            || row.archived
+            || row.connection_state != "active"
+            || row.installation_id != work.connection.installation_id
+            || row.source_version
+                != work
+                    .operation
+                    .expected_source_version
+                    .clone()
+                    .unwrap_or_default()
+            || row.visibility != "visible"
+            || row.source_freshness != "fresh"
+            || row.is_truncated
+            || row.expires_at.is_some_and(|expires| expires <= now)
+            || row.last_success_at.is_none_or(|last| {
+                last < now
+                    - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)
+            })
+            || row.last_synced_at
+                < now - chrono::Duration::seconds(self.config.freshness_budget.as_secs() as i64)
+        {
+            return Err(GitHubOperationErrorClass::PermissionDenied);
+        }
+        if row.app_installation_ref.trim().is_empty() {
+            return Err(GitHubOperationErrorClass::AuthorizationRequired);
+        }
+        let remote = remote_config(&work.connection, &self.config);
+        let credentials = GitHubCredentials {
+            installation_token: self
+                .token_source
+                .installation_token(&remote, self.secrets.clone())
+                .await
+                .map_err(|_| GitHubOperationErrorClass::AuthorizationRequired)?,
+            user_token: None,
+            github_login: Some(row.github_identity.clone()),
+        };
+        match self
+            .read_source
+            .fetch(
+                &remote,
+                &credentials,
+                GitHubFetchRequest::Repository {
+                    full_name: work.binding.full_name.clone(),
+                },
+            )
+            .await
+        {
+            Ok(GitHubFetchResponse::Repository(repository))
+                if repository.repository_id == work.binding.repository_id
+                    && !repository.archived => {}
+            Ok(_) => return Err(GitHubOperationErrorClass::PermissionDenied),
+            Err(error) if error.retryable() => return Err(GitHubOperationErrorClass::Transient),
+            Err(_) => return Err(GitHubOperationErrorClass::PermissionDenied),
+        }
+        Ok(VerifiedWriteCredentials {
+            credentials,
+            github_actor_id: row.app_id,
+            github_actor_login: row.github_identity,
+        })
+    }
+
+    async fn audit_automation_operation(
+        &self,
+        work: &OperationWork,
+        outcome: &str,
+        error_code: Option<&str>,
+    ) -> Result<(), contract::ApiError> {
+        let Some(attribution) = work.automation.as_ref() else {
+            return Ok(());
+        };
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.workflow_automation_audit (
+                id,project_id,workflow_id,principal_id,policy_id,policy_epoch,
+                client_id,command_id,command_sha256,intent_id,binding_id,
+                github_bot_identity,event_id,outbox_event_id,operation,outcome,
+                error_code,operation_id
+            )
+            SELECT $1,i.project_id,e.workflow_id,$2,$3,$4,e.client_id,e.command_id,
+                   ai.command_sha256,ai.intent_id,$5,g.github_identity,$6,$6,
+                   'bot_delivery',$7,$8,$9
+            FROM kshift.workflow_event e
+            JOIN kshift.workflow_instance i ON i.id=e.workflow_id
+            JOIN kshift.workflow_automation_intent ai ON ai.event_id=e.event_id
+            JOIN kshift.workflow_automation_github_identity g ON g.id=$10
+            WHERE e.event_id=$6
+            "#,
+        )
+        .bind(Uuid::new_v4())
+        .bind(attribution.principal_id)
+        .bind(attribution.policy_id)
+        .bind(attribution.policy_epoch)
+        .bind(work.operation.binding_id)
+        .bind(attribution.outbox_event_id)
+        .bind(outcome)
+        .bind(error_code)
+        .bind(work.operation.id)
+        .bind(attribution.bot_identity_id)
+        .execute(&self.pool)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, operation = %work.operation.id, "failed to audit bot operation");
+            contract::ApiError::Internal
+        })?;
+        Ok(())
+    }
+
     async fn apply_outcome(
         &self,
-        operation: &GitHubOperation,
+        work: &OperationWork,
         attempt_no: u32,
         outcome: GitHubWriteOutcome,
     ) -> Result<(), contract::ApiError> {
+        let operation = &work.operation;
+        let (audit_outcome, error_code) = match &outcome {
+            GitHubWriteOutcome::Confirmed(_) => ("bot_operation_confirmed", None),
+            GitHubWriteOutcome::Rejected(failure) => {
+                ("bot_operation_failed", Some(failure.class.as_str()))
+            }
+            GitHubWriteOutcome::Unknown(failure) => {
+                ("bot_operation_unknown", Some(failure.class.as_str()))
+            }
+        };
         match outcome {
             GitHubWriteOutcome::Confirmed(result) => {
                 write_repository::confirm_operation(
@@ -492,6 +854,8 @@ impl GitHubWriteWorker {
                 .await?;
             }
         }
+        self.audit_automation_operation(work, audit_outcome, error_code)
+            .await?;
         Ok(())
     }
 
@@ -576,6 +940,8 @@ impl GitHubWriteWorker {
             )
             .await?;
         }
+        self.audit_automation_operation(work, "bot_operation_failed", Some(class.as_str()))
+            .await?;
         Ok(())
     }
 

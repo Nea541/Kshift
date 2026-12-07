@@ -372,6 +372,7 @@ async fn submit_issue(
             expected_source_version: None,
             target_object_id: None,
             retention_days: 7,
+            automation: None,
         },
     )
     .await
@@ -772,6 +773,7 @@ async fn discussion_writeback_replays_same_operation_after_provider_version_adva
         expected_source_version: Some("v1".to_owned()),
         target_object_id: Some(id),
         retention_days: 7,
+        automation: None,
     };
     let first = write_repository::submit_operation(&db.pool, submit())
         .await

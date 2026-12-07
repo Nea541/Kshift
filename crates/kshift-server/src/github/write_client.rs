@@ -25,14 +25,10 @@ impl GitHubWriteSource for ReqwestGitHubSource {
         credentials: &GitHubCredentials,
         request: GitHubWriteRequest,
     ) -> GitHubWriteOutcome {
-        let Some(user_token) = credentials.user_token.as_ref() else {
-            return rejected(
-                GitHubOperationErrorClass::AuthorizationRequired,
-                None,
-                "user GitHub authorization is required for writes".to_owned(),
-                false,
-            );
-        };
+        let token = credentials
+            .user_token
+            .as_ref()
+            .unwrap_or(&credentials.installation_token);
         let marker = request.operation_marker.clone();
         let result = match &request.mutation {
             GitHubMutation::CreateIssue {
@@ -50,7 +46,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                         config.rest_base.trim_end_matches('/'),
                         request.full_name
                     ),
-                    user_token.as_str(),
+                    token.as_str(),
                     Some(json!({
                         "title": title,
                         "body": body,
@@ -69,7 +65,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 let body = append_marker(body_markdown, &marker);
                 self.graphql_mutation(
                     config,
-                    user_token.as_str(),
+                    token.as_str(),
                     r#"mutation($input:CreateDiscussionInput!){createDiscussion(input:$input){discussion{id number url title body updatedAt}}}"#,
                     json!({
                         "input": {
@@ -95,7 +91,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 if target.is_some_and(|target| target.kind == GitHubObjectKind::Discussion) {
                     self.graphql_mutation(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         r#"mutation($input:AddDiscussionCommentInput!){addDiscussionComment(input:$input){comment{id url body createdAt updatedAt}}}"#,
                         json!({
                             "input": {
@@ -124,7 +120,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                             config.rest_base.trim_end_matches('/'),
                             request.full_name
                         ),
-                        user_token.as_str(),
+                        token.as_str(),
                         Some(json!({"body": body})),
                     )
                     .await
@@ -134,7 +130,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 return self
                     .patch_issue_and_read_back(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         &request,
                         json!({"labels": labels}),
                     )
@@ -146,7 +142,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 return self
                     .patch_issue_and_read_back(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         &request,
                         json!({"assignees": assignee_logins}),
                     )
@@ -158,7 +154,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 return self
                     .patch_issue_and_read_back(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         &request,
                         json!({"milestone": milestone_number}),
                     )
@@ -168,7 +164,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 return self
                     .patch_issue_and_read_back(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         &request,
                         json!({"state": state.as_str()}),
                     )
@@ -189,7 +185,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                         config.rest_base.trim_end_matches('/'),
                         request.full_name
                     ),
-                    user_token.as_str(),
+                    token.as_str(),
                     Some(json!({
                         "title": title,
                         "body": body,
@@ -213,14 +209,10 @@ impl GitHubWriteSource for ReqwestGitHubSource {
         credentials: &GitHubCredentials,
         request: GitHubWriteRequest,
     ) -> GitHubWriteOutcome {
-        let Some(user_token) = credentials.user_token.as_ref() else {
-            return rejected(
-                GitHubOperationErrorClass::AuthorizationRequired,
-                None,
-                "user GitHub authorization is required for reconciliation".to_owned(),
-                false,
-            );
-        };
+        let token = credentials
+            .user_token
+            .as_ref()
+            .unwrap_or(&credentials.installation_token);
         match &request.mutation {
             GitHubMutation::CreateIssue { .. } => {
                 let response = self
@@ -231,7 +223,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                             config.rest_base.trim_end_matches('/'),
                             request.full_name
                         ),
-                        user_token.as_str(),
+                        token.as_str(),
                         None,
                     )
                     .await;
@@ -246,7 +238,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                             config.rest_base.trim_end_matches('/'),
                             request.full_name
                         ),
-                        user_token.as_str(),
+                        token.as_str(),
                         None,
                     )
                     .await;
@@ -260,7 +252,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                     let response = self
                         .graphql_mutation(
                             config,
-                            user_token.as_str(),
+                            token.as_str(),
                             r#"query($id:ID!){node(id:$id){... on Discussion {comments(first:100){nodes{id url body createdAt updatedAt}}}}}"#,
                             json!({"id": target.external_object_id}),
                         )
@@ -300,7 +292,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                             config.rest_base.trim_end_matches('/'),
                             request.full_name
                         ),
-                        user_token.as_str(),
+                        token.as_str(),
                         None,
                     )
                     .await;
@@ -310,7 +302,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                 let response = self
                     .graphql_mutation(
                         config,
-                        user_token.as_str(),
+                        token.as_str(),
                         r#"query($owner:String!,$name:String!){repository(owner:$owner,name:$name){discussions(first:100,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{id number url title body updatedAt}}}}"#,
                         json!({
                             "owner": request.full_name.split_once('/').map(|v| v.0).unwrap_or_default(),
@@ -355,7 +347,7 @@ impl GitHubWriteSource for ReqwestGitHubSource {
                             config.rest_base.trim_end_matches('/'),
                             request.full_name
                         ),
-                        user_token.as_str(),
+                        token.as_str(),
                         None,
                     )
                     .await;
@@ -612,24 +604,6 @@ fn outcome_from_failure(failure: GitHubWriteFailure) -> GitHubWriteOutcome {
     } else {
         GitHubWriteOutcome::Rejected(failure)
     }
-}
-
-fn rejected(
-    class: GitHubOperationErrorClass,
-    status: Option<u16>,
-    message: String,
-    retryable: bool,
-) -> GitHubWriteOutcome {
-    GitHubWriteOutcome::Rejected(GitHubWriteFailure {
-        class,
-        http_status: status,
-        github_request_id: None,
-        retry_after_seconds: None,
-        rate_limit_reset_at: None,
-        message,
-        retryable,
-        response_sha256: None,
-    })
 }
 
 fn unknown(message: String) -> GitHubWriteOutcome {

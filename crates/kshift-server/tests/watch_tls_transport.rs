@@ -58,6 +58,7 @@ async fn tls_grpc_event_watch_emits_change_and_reset_from_core_port() {
         auth_file: PathBuf::from("/unused"),
         workflow_automation_enabled: false,
         workflow_automation_auth_file: None,
+        workflow_automation_bot_write_enabled: false,
         tls: Some(TlsConfig {
             certificate_path: fixture_root.join("server.pem"),
             private_key_path: fixture_root.join("server-key.pem"),
