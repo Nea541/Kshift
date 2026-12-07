@@ -111,8 +111,11 @@ fn has_file_capabilities(path: &Path) -> anyhow::Result<bool> {
     }
     let error = std::io::Error::last_os_error();
     match error.raw_os_error() {
-        Some(libc::ENODATA | libc::EOPNOTSUPP) => Ok(false),
-        Some(libc::ENOTSUP) => Ok(false),
+        Some(code)
+            if code == libc::ENODATA || code == libc::EOPNOTSUPP || code == libc::ENOTSUP =>
+        {
+            Ok(false)
+        }
         _ => Err(error).context("failed to inspect Linux file capabilities"),
     }
 }
