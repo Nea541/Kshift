@@ -236,7 +236,7 @@ pending -> confirmed
 - Policy-authorized automation request 用 `automation_principal` 替代 Kshift actor，并额外绑定 policy id/epoch、workflow intent/receipt、GitHub bot/app identity 和 `authorization_basis=automation_policy`。Requester 与 provider bot author 必须分别记录；不得把 bot 显示成真人。
 - v1 mutation allowlist 固定为 create Issue、create Discussion、comment、replace labels、replace assignees、set milestone、close/reopen Issue 和 create PR。PR 只接收既有 `head_ref`/`base_ref`，不提供 branch create、rewrite、merge 或 delete API。
 - 写操作由 `KSHIFT_GITHUB_WRITE_ENABLED=true` 独立启用；默认关闭。服务端在提交和 worker 发送前分别计算 Kshift project role、用户 GitHub repository permission 与 App installation permission 的交集。
-- Automation writeback 由独立 `KSHIFT_WORKFLOW_AUTOMATION_ENABLED`/项目 policy 双重 gate，默认关闭。服务端在 Prepare、Execute 和 worker 发送前分别重算 principal/policy/epoch、App installation、repository allowlist、binding/source version 和 freshness；任何变化 fail closed。
+- Automation writeback 是上述用户权限交集的唯一例外：由独立 `KSHIFT_WORKFLOW_AUTOMATION_ENABLED`/项目 policy 双重 gate，默认关闭。服务端在 Prepare、Execute 和 worker 发送前分别重算 principal/policy/epoch、App installation、repository allowlist、binding/source version 和 freshness；任何变化 fail closed。该例外只允许 Discussion comment，不能扩大到其他 mutation。
 - audit 只保存 request digest、bounded summary、body SHA-256、GitHub actor、result identity、稳定 error class 和 response digest，不保存 token、完整 body 或 raw webhook。
 - 429/secondary rate limit 是 definite retryable failure，`next_attempt_at` 同时考虑指数 backoff、`Retry-After` 和 rate-limit reset；403 是 definite permission failure；5xx、响应损坏和 timeout 在可能已发送后进入 `unknown`。
 

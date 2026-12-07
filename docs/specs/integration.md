@@ -133,7 +133,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 ## 8. 写入范围
 
-- `INT-WRITE-001`：GitHub 写入必须位于独立的受控开关之后并默认关闭。启用前必须具备已交付的读取闭环、用户/App 权限交集、同步状态和审计；禁止用 installation token 跳过用户权限。
+- `INT-WRITE-001`：GitHub 写入必须位于独立的受控开关之后并默认关闭。交互式用户写入启用前必须具备已交付的读取闭环、用户/App 权限交集、同步状态和审计，禁止用 installation token 跳过用户权限。唯一例外是 `INT-WRITE-010` 的 policy-authorized automation：它不使用用户 OAuth，而必须同时通过 automation principal/policy、App installation、repository allowlist、binding/source freshness 和 bot identity；该例外不能扩展到任何其他 mutation。
 - `INT-WRITE-002`：v1 受控写入只允许 create Issue/Discussion、comment、label、assignee、milestone 和 close/reopen Issue。PR 创建只接受已有 `head_ref`/`base_ref`；Merge、删除对象、删除仓库、branch create/rewrite、force push、权限和 App 设置写入必须保持拒绝。
 - `INT-WRITE-003`：用户触发的写入必须使用用户 GitHub 授权、即时复核 Kshift/GitHub 权限交集、记录 Kshift actor 与 GitHub actor、携带 idempotency key 和预期 source version，并生成不可变审计。`INT-WRITE-010` 的 policy-authorized automation 是唯一例外：它使用专用 automation principal 与 bot identity，但仍须记录 requester、bot author、policy/epoch 和同一组幂等/来源版本证据。
 - `INT-WRITE-004`：写入结果必须区分 `pending`、`confirmed`、`failed` 和 `unknown`。收到超时或连接中断时不得假定失败；必须先查询 GitHub 目标状态或幂等结果，再决定重试或标记 unknown。
@@ -143,7 +143,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-WRITE-008`：write audit 只允许保存 digest、bounded metadata、Kshift/GitHub actor、结果 identity 和稳定错误分类；禁止 token、完整 body、raw webhook、request payload 或附件字节进入 audit。
 
 - `INT-WRITE-009`：已提交的工作流完成事件可生成绑定到 Discussion 和预期 source version 的幂等评论计划；无授权、目标未知或版本冲突时不得发送。计划不能从轮询事实推断工作流完成；普通用户路径仍按 `INT-WRITE-006` 确认，只有匹配 `INT-WRITE-010` 的 automation policy 才可由 bot 发送。
-- `INT-WRITE-010`：Workflow Automation 的 Discussion writeback 由 automation policy、automation principal 和专用 GitHub bot 三者共同授权。发送前必须重验 policy id/epoch/mode、principal、binding allowlist、App installation、Discussion visible/untruncated/fresh、source version 和同一 command/outbox identity；只允许 comment，不产生第二条评论。Bot author、automation requester、policy、event/receipt、operation identity 和结果分类写入不可变审计。提交 ACK `Unknown` 与 provider delivery `Unknown` 分开处理：前者只 Recover 原 workflow command，后者只 reconcile 原 GitHub operation，均不得触发 Transition 重发。
+- `INT-WRITE-010`：Workflow Automation 的 Discussion writeback 是 `INT-WRITE-001` 的唯一非交互策略例外，由 automation policy、automation principal 和专用 GitHub bot 三者共同授权。发送前必须重验 policy id/epoch/mode、principal、binding allowlist、App installation、Discussion visible/untruncated/fresh、source version 和同一 command/outbox identity；只允许 comment，不产生第二条评论。Bot author、automation requester、policy、event/receipt、operation identity 和结果分类写入不可变审计。实现验收必须覆盖 bot 缺失/撤销、installation 缺失/撤销、allowlist 移除、credential 轮换、policy/principal 撤销和 provider `Unknown`，每项均需审计且不得重发 Transition。提交 ACK `Unknown` 与 provider delivery `Unknown` 分开处理：前者只 Recover 原 workflow command，后者只 reconcile 原 GitHub operation。
 
 ## 9. 保存和清理
 

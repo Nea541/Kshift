@@ -9337,7 +9337,9 @@
                   "impact_sha256",
                   "revision",
                   "event_id",
-                  "committed_at_unix_seconds"
+                  "committed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation"
                 ],
                 "properties": {
                   "receipt_id": {
@@ -9406,6 +9408,50 @@
                   "committed_at_unix_seconds": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -9419,15 +9465,17 @@
         "additionalProperties": false
       },
       "errors": [
-        "invalid_argument",
-        "unauthenticated",
-        "permission_denied",
-        "not_found",
+        "aborted",
         "already_exists",
-        "failed_precondition",
-        "unavailable",
         "deadline_exceeded",
-        "internal"
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
       ],
       "revision": {
         "project": "none",
@@ -9590,7 +9638,8 @@
               "discussion",
               "discussion_source_version",
               "binding_version",
-              "budget"
+              "budget",
+              "authorization_basis"
             ],
             "properties": {
               "decision": {
@@ -9601,7 +9650,15 @@
               },
               "workflow_role": {
                 "type": "integer",
-                "minimum": 0
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
               },
               "policy_id": {
                 "type": "string",
@@ -9634,6 +9691,9 @@
               },
               "budget": {
                 "type": "object"
+              },
+              "authorization_basis": {
+                "const": 2
               }
             },
             "additionalProperties": false
@@ -9663,7 +9723,9 @@
               "command_sha256",
               "prepared_at_unix_seconds",
               "expires_at_unix_seconds",
-              "state"
+              "state",
+              "workflow_role",
+              "authorization_basis"
             ],
             "properties": {
               "intent_id": {
@@ -9714,6 +9776,21 @@
                   2,
                   3
                 ]
+              },
+              "workflow_role": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              },
+              "authorization_basis": {
+                "const": 2
               }
             },
             "additionalProperties": false
@@ -9722,15 +9799,17 @@
         "additionalProperties": false
       },
       "errors": [
-        "invalid_argument",
-        "unauthenticated",
-        "permission_denied",
-        "not_found",
+        "aborted",
         "already_exists",
-        "failed_precondition",
-        "unavailable",
         "deadline_exceeded",
-        "internal"
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
       ],
       "revision": {
         "project": "none",
@@ -9776,9 +9855,9 @@
     {
       "id": "workflow.transition.automation.recover",
       "since": 1,
-      "summary": "Recover the exact automation receipt or seal an expired uncommitted command",
+      "summary": "Recover the exact automation receipt or atomically seal an expired uncommitted command",
       "status": "active",
-      "effect": "read",
+      "effect": "write",
       "auth": "automation_workload",
       "input_schema": {
         "type": "object",
@@ -9924,7 +10003,9 @@
                   "impact_sha256",
                   "revision",
                   "event_id",
-                  "committed_at_unix_seconds"
+                  "committed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation"
                 ],
                 "properties": {
                   "receipt_id": {
@@ -9993,6 +10074,50 @@
                   "committed_at_unix_seconds": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -10003,79 +10128,229 @@
             ]
           },
           "closed_uncommitted": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "required": [
-              "terminal_id",
-              "intent_id",
-              "project_id",
-              "workflow_id",
-              "automation_principal_id",
-              "client_id",
-              "command_id",
-              "command_sha256",
-              "closed_at_unix_seconds"
-            ],
-            "properties": {
-              "terminal_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "intent_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "project_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "workflow_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "automation_principal_id": {
-                "type": "string"
-              },
-              "client_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "command_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "command_sha256": {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 255
+            "anyOf": [
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "terminal_id",
+                  "intent_id",
+                  "project_id",
+                  "workflow_id",
+                  "automation_principal_id",
+                  "client_id",
+                  "command_id",
+                  "command_sha256",
+                  "closed_at_unix_seconds",
+                  "authorization_basis",
+                  "automation"
+                ],
+                "properties": {
+                  "terminal_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "intent_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "automation_principal_id": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "command_sha256": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "minItems": 32,
+                    "maxItems": 32
+                  },
+                  "closed_at_unix_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "authorization_basis": {
+                    "const": 2
+                  },
+                  "automation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "principal_id",
+                      "policy_id",
+                      "policy_epoch",
+                      "workflow_role",
+                      "github_bot_identity"
+                    ],
+                    "properties": {
+                      "principal_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "policy_epoch": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "workflow_role": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          5,
+                          6,
+                          7
+                        ]
+                      },
+                      "github_bot_identity": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
                 },
-                "minItems": 32,
-                "maxItems": 32
+                "additionalProperties": false
               },
-              "closed_at_unix_seconds": {
-                "type": "integer",
-                "minimum": 0
+              {
+                "type": "null"
               }
-            },
-            "additionalProperties": false
+            ]
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 2
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "required": [
+                "state",
+                "record",
+                "writeback",
+                "receipt"
+              ],
+              "properties": {
+                "receipt": {
+                  "type": "object"
+                },
+                "closed_uncommitted": {
+                  "type": "null"
+                },
+                "state": {
+                  "type": "object"
+                },
+                "record": {
+                  "type": "object"
+                },
+                "writeback": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 3
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "required": [
+                "closed_uncommitted"
+              ],
+              "properties": {
+                "closed_uncommitted": {
+                  "type": "object"
+                },
+                "receipt": {
+                  "type": "null"
+                },
+                "state": {
+                  "type": "null"
+                },
+                "record": {
+                  "type": "null"
+                },
+                "writeback": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "recovery_state": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "recovery_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "receipt": {
+                  "type": "null"
+                },
+                "closed_uncommitted": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
       },
       "errors": [
-        "invalid_argument",
-        "unauthenticated",
-        "permission_denied",
-        "not_found",
+        "aborted",
         "already_exists",
-        "failed_precondition",
-        "unavailable",
         "deadline_exceeded",
-        "internal"
+        "failed_precondition",
+        "internal",
+        "invalid_argument",
+        "not_found",
+        "permission_denied",
+        "resource_exhausted",
+        "unauthenticated",
+        "unavailable"
       ],
       "revision": {
         "project": "none",
@@ -10112,6 +10387,10 @@
         "cli": "not_applicable",
         "ui": "not_applicable",
         "automation": "policy_required"
+      },
+      "idempotency": {
+        "key": "project_workflow_client_command_id",
+        "replay_guard": "same_automation_principal_exact_command_and_terminal_tombstone"
       }
     },
     {

@@ -868,7 +868,7 @@
     {
       "capability": "workflow.transition.automation.recover",
       "state": "active",
-      "next_step": "#312 implements exact receipt recovery and expired-uncommitted sealing without a new write.",
+      "next_step": "#312 implements exact receipt recovery and one terminal tombstone under the shared command lock; repeated Recover returns the same terminal identity and late Prepare/Execute fail closed.",
       "owner": "@wyz541",
       "review_by": "2027-03-01",
       "sources": [

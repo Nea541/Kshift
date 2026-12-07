@@ -21,7 +21,7 @@ The production automation path is not human confirmation and not an MCP write to
 ## 1. Prerequisites
 
 - TLS gRPC and a server clock used for all TTL/epoch checks.
-- A root-owned absolute token file with regular-file type and exact `0600`, plus verified parent-directory and ACL controls. A trusted startup launcher/system service manager reads and validates it before privilege drop; the executor does not read the raw file. Plaintext never enters SQL, logs, chat, issue comments, shell arguments or MCP.
+- A root-owned absolute executor auth file with regular-file type and exact `0600`, plus verified parent-directory and ACL controls. This file contains the executor bearer itself; a trusted startup launcher/system service manager reads and validates it before privilege drop. The server auth file stores only the SHA-256 of that bearer mapped to the automation principal. The raw bearer never enters SQL, server auth state, logs, chat, issue comments, shell arguments or MCP.
 - A dedicated project-scoped non-human service actor and `workflow_automation_principal`; it must not reuse a human Workflow Owner, DRI, GUI session, ordinary user bearer or S3 credential.
 - A dedicated GitHub App/bot identity with only Discussion comment permission and an explicit repository allowlist.
 - A project policy managed only by deployment/IaC or the independent control plane. MCP and the executor cannot mutate policy.
@@ -32,11 +32,11 @@ The production automation path is not human confirmation and not an MCP write to
 | Mode | Result |
 | --- | --- |
 | no policy | Existing v1 routing remains, but automation is denied; do not create the row merely to test a project. |
-| `observe` | Prepare returns a Core-recomputed plan and no persisted intent or business write; Execute is denied. |
-| `enforce` | Prepare may persist one intent; Execute accepts only the exact allowlisted command and valid policy epoch. |
-| `suspended` | Prepare/Execute are denied; pending intents and old epochs are invalid; Recover may return an existing receipt or seal an expired uncommitted command. |
+| `observe` | Prepare returns a Core-recomputed plan and no persisted intent or business write; Execute is denied; Recover remains available only to the original principal/command for a receipt or expired-uncommitted seal. |
+| `enforce` | Prepare may persist one intent; Execute accepts only the exact allowlisted command and valid policy epoch; Recover returns the same receipt/Pending/tombstone result. |
+| `suspended` / expired | Prepare/Execute are denied; pending intents and old epochs are invalid; Recover may return an existing receipt or seal an expired uncommitted command. |
 
-Creating a policy row makes routing sticky. A suspended or expired policy never falls back to legacy `ExecuteWorkflowTransition` or legacy S3 manual commit for the protected edge. Re-enable increments the policy epoch; old intents, previews and principals cannot become valid again.
+Creating a policy row makes routing sticky. A suspended or expired policy never falls back to legacy `ExecuteWorkflowTransition` or legacy S3 manual commit for the protected edge. Enforce-to-observe/suspend/expiry closes new prepare/execute but not exact receipt recovery or expired tombstone sealing. The implementation must retain append-only policy epoch/mode history; a first Recover with no intent may create a tombstone only when the command's expected epoch is proven to have been `enforce`. Re-enable increments the policy epoch; old intents, previews and principals cannot become valid again.
 
 ## 3. Enrollment and activation
 
@@ -53,20 +53,26 @@ The executor repeats the same `WorkflowAutomationCommand` for Prepare, Execute a
 
 Execute requires the exact intent, policy id/epoch, principal, normalized command digest, impact digest, binding/source version and current freshness. Core must consume the intent and commit one event, receipt and outbox intent atomically. A successful exact retry returns the original receipt; a collision or changed impact is denied without mutation.
 
+Command digest is not JSON-derived: `SHA-256("kshift.workflow.automation.command.v1\0" || WorkflowAutomationCommand.encode_to_vec())`. Impact uses a separate `kshift.workflow.automation.impact.v1\0` domain. The fixed protobuf message version and field numbers are part of the contract; never substitute a client's JSON digest.
+
 ## 5. ACK and provider Unknown recovery
 
 - **Submit ACK lost:** Recover the original command only. Do not create a new command ID, call Execute with a new intent, or infer failure from timeout.
-- **Request never reached Core:** Keep the command pending through its accepted TTL. Before expiry, Recover returns Pending/Unknown. After expiry, Recover must take the same command lock used by Prepare/Execute and persist a closed-uncommitted tombstone before allowing the original command to be retired. A late Execute with that key must fail.
-- **Intent exists but uncommitted and expired:** Recover seals it under the workflow lock. Do not delete the row or reuse the key.
+- **Request never reached Core:** Keep the command pending through its accepted TTL. Before expiry, Recover returns Pending/Unknown. After expiry, Recover verifies the command's original policy epoch was `enforce` from persisted policy history, takes the same command advisory lock used by Prepare/Execute, and atomically persists a closed-uncommitted tombstone. If Prepare acquired the lock first, Recover returns Pending; if Recover acquired it first, the later Prepare and Execute both fail `automation_command_closed_uncommitted`. A tombstone can never be overwritten.
+- **Intent exists but uncommitted and expired:** Recover seals it under the fixed workflow lock order. Repeating Recover returns the identical `terminal_id` and tombstone response. Do not delete the row or reuse the key.
 - **Provider delivery Unknown:** Keep the committed workflow receipt. Reconcile only the original GitHub operation identity and operation marker. Never resend the Transition or create a second comment.
 - **Principal or bot revoked:** New Prepare/Execute fail closed. Existing committed receipts remain readable according to audit policy; an operator reconciles persisted evidence. Do not reactivate an old token to recover.
+
+Recover is a write capability because it may create that terminal tombstone. It still has the same command idempotency key; same-key different content is `automation_command_collision`, Execute after sealing is `automation_command_closed_uncommitted`, and before TTL expiry a missing receipt/intent is `automation_recovery_pending` rather than a negative outcome.
+
+Automation workflow role is an evaluator overlay only. It must never populate `WorkflowDri`, matrix DRI, human attestation or a “human confirmed” field. Event/receipt/tombstone and `GetWorkflow` recent-history projections must carry `authorization_basis=AUTOMATION_POLICY` plus automation principal, policy/epoch, role and GitHub bot identity; `UNSPECIFIED` role/basis is invalid.
 
 ## 6. Suspend, revoke and rollback
 
 1. Suspend the policy or disable the global automation switch first; PostgreSQL must increment the epoch.
 2. Revoke the automation principal and bot identity independently. Preserve event, receipt, outbox, operation and immutable audit rows.
 3. Drain or seal pending intents by exact command identity. Never broaden the bot or restore a legacy/S3 path to unblock a stuck command.
-4. Confirm policy, principal, credential, App installation and repository allowlist all deny. A recovery of an already committed receipt is read-only and must not create a new mutation.
+4. Confirm policy, principal, credential, App installation and repository allowlist all deny. Returning an already committed receipt performs no additional mutation; Recover is still a write capability because an expired command without a receipt may create one terminal tombstone.
 5. Roll back application binaries only after the switch is off. Schema/receipt history is forward-only; do not drop audit or re-enable a revoked credential.
 
 ## 7. Required evidence
@@ -79,3 +85,15 @@ Execute requires the exact intent, policy id/epoch, principal, normalized comman
 - Provider `Unknown` with no Transition resend and no second comment.
 - Binding/source freshness, allowlist mismatch, blast-radius limits and bot permission denial.
 - TLS workload authentication, token-file owner/mode/ACL checks and credential rotation.
+- Real PostgreSQL interleavings for sync-versus-automation and policy suspend/revoke-versus-prepare/execute/recover.
+- Append-only policy epoch/mode history proving an intent-less Recover's expected epoch was previously `enforce`.
+- Two concurrent Recover calls return one tombstone with the same terminal identity; late Prepare/Execute are rejected.
+- Bot installation removal, repository allowlist removal, credential rotation and revocation produce audit and no second comment. `INT-WRITE-001` user-permission intersection applies only to interactive user writes; policy-authorized bot writeback is the sole exception under `INT-WRITE-010`.
+
+## 8. Lock order and #312 interleaving gate
+
+The actual lock order shared with #304 repository binding and GitHub sync is:
+
+`command advisory lock → policy → principal → operator/session → GitHub sync-state → connection → repository → project binding → Discussion/source → workflow_instance → intent/receipt/outbox`
+
+The rationale is the current implementation: `locked_imported_binding` acquires `github_sync_state` first and then connection/repository/binding, while `apply_page` also starts with the sync-state projection barrier. Automation must not acquire `workflow_instance` before the sync-state/connection/repository/binding/Discussion prefix. #312 must use `pg_stat_activity` to prove both interleavings: sync-first then automation, and automation-first then sync, plus suspend/revoke and concurrent Recover. A retry after timeout is not proof of correctness.

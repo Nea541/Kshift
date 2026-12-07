@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2019-09/schema",
   "$id": "https://kshift.dev/schemas/workflow-automation-command.v1.schema.json",
   "title": "Kshift Workflow Automation workload command v1",
-  "description": "Canonical non-interactive workload command envelope. Authorization comes only from authenticated automation transport context and a matching server-side policy; this document cannot self-authorize.",
+  "description": "Canonical non-interactive workload command envelope. Authorization comes only from authenticated automation transport context and a matching server-side policy; this document cannot self-authorize. Server command/impact digests use fixed protobuf message versions, not this JSON encoding.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "command"],

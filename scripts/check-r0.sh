@@ -29,6 +29,7 @@ python3 scripts/test_check_capability_catalog.py
 python3 scripts/check_capability_catalog.py
 python3 scripts/test_workflow_transition_draft_schema.py
 python3 scripts/test_workflow_automation_command_schema.py
+python3 scripts/test_workflow_automation_recovery_schema.py
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
   ajv validate --spec=draft2019 --strict=false -c ajv-formats \

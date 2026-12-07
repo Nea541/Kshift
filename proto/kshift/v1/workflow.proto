@@ -673,6 +673,12 @@ enum WorkflowAutomationPolicyMode {
   WORKFLOW_AUTOMATION_POLICY_MODE_SUSPENDED = 3;
 }
 
+enum WorkflowAuthorizationBasis {
+  WORKFLOW_AUTHORIZATION_BASIS_UNSPECIFIED = 0;
+  WORKFLOW_AUTHORIZATION_BASIS_HUMAN = 1;
+  WORKFLOW_AUTHORIZATION_BASIS_AUTOMATION_POLICY = 2;
+}
+
 enum WorkflowAutomationIntentState {
   WORKFLOW_AUTOMATION_INTENT_STATE_UNSPECIFIED = 0;
   WORKFLOW_AUTOMATION_INTENT_STATE_PREPARED = 1;
@@ -729,6 +735,7 @@ message WorkflowAutomationImpact {
   string discussion_source_version = 8;
   uint64 binding_version = 9;
   WorkflowAutomationBudget budget = 10;
+  WorkflowAuthorizationBasis authorization_basis = 11;
 }
 
 message WorkflowAutomationIntent {
@@ -742,6 +749,8 @@ message WorkflowAutomationIntent {
   int64 prepared_at_unix_seconds = 8;
   int64 expires_at_unix_seconds = 9;
   WorkflowAutomationIntentState state = 10;
+  WorkflowRole workflow_role = 11;
+  WorkflowAuthorizationBasis authorization_basis = 12;
 }
 
 message PrepareAutomatedWorkflowTransitionRequest {
@@ -776,6 +785,8 @@ message WorkflowAutomationReceipt {
   uint64 revision = 12;
   string event_id = 13;
   int64 committed_at_unix_seconds = 14;
+  WorkflowAuthorizationBasis authorization_basis = 15;
+  WorkflowAutomationAttribution automation = 16;
 }
 
 message ExecuteAutomatedWorkflowTransitionResponse {
@@ -802,6 +813,31 @@ message WorkflowAutomationClosedUncommitted {
   string command_id = 7;
   bytes command_sha256 = 8;
   int64 closed_at_unix_seconds = 9;
+  WorkflowAuthorizationBasis authorization_basis = 10;
+  WorkflowAutomationAttribution automation = 11;
+}
+
+// The workflow role is an evaluator overlay for this command, never a matrix DRI.
+message WorkflowAutomationAttribution {
+  string principal_id = 1;
+  string policy_id = 2;
+  uint64 policy_epoch = 3;
+  WorkflowRole workflow_role = 4;
+  string github_bot_identity = 5;
+}
+
+// Frozen query/audit projection for #312 persistence and recent-history integration.
+// Human DRI authorization and automation-policy authorization are mutually exclusive.
+message WorkflowAutomationEventProjection {
+  string event_id = 1;
+  string workflow_id = 2;
+  uint64 revision = 3;
+  WorkflowAuthorizationBasis authorization_basis = 4;
+  WorkflowAutomationAttribution automation = 5;
+  string intent_id = 6;
+  string receipt_id = 7;
+  bytes command_sha256 = 8;
+  bytes impact_sha256 = 9;
 }
 
 message RecoverAutomatedWorkflowTransitionResponse {
