@@ -7,6 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/python3</string>
+    <string>-I</string>
     <string>/Library/Application Support/Kshift-trusted/workflow-automation-launcher</string>
     <string>--credential-root</string>
     <string>/Library/Application Support/Kshift-secrets</string>

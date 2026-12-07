@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y zsh
-          for script in deploy/*.sh release/platform/*.sh scripts/test-server-launchd-restart.sh scripts/run-macos-gatekeeper-acceptance.sh scripts/test-macos-gatekeeper-acceptance.sh scripts/macos-gatekeeper-acceptance-lib.sh; do zsh -n "$script"; done
+          for script in deploy/*.sh release/platform/*.sh scripts/smoke-workflow-automation-bundle.sh scripts/test-server-launchd-restart.sh scripts/run-macos-gatekeeper-acceptance.sh scripts/test-macos-gatekeeper-acceptance.sh scripts/macos-gatekeeper-acceptance-lib.sh; do zsh -n "$script"; done
           ./scripts/test-deploy-readiness.sh
           ./scripts/test-macos-gatekeeper-acceptance.sh
           python3 deploy/render_config.py plists \

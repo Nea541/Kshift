@@ -15,6 +15,7 @@
 | LaunchDaemon | `/Library/LaunchDaemons/com.wyz541.kshift.*.plist` |
 | Trusted automation binaries | `/Library/Application Support/Kshift-trusted` |
 | Root-only automation credential directory | `/Library/Application Support/Kshift-secrets` |
+| Workflow Automation environment file (Linux) | `/etc/kshift/workflow-automation.env` |
 
 普通认证文件必须使用绝对物理路径，由运行服务的账户持有并设置为 `0600`。发放、受控重启、轮换和撤销见[本地 bearer token 运行手册](../docs/runbooks/local-bearer-tokens.md)。Workflow Automation 的 executor bearer 是唯一例外：它由 root 持有，放在 root-owned `0700` 目录中并保持 `0600`；只有受信 launcher 在权限降级前打开它，再通过继承 FD 交给 executor。
 
@@ -22,7 +23,7 @@
 
 ## Workflow Automation trusted launcher
 
-Release bundle 的 `libexec/` 包含 `kshift-workflow-automation`、`workflow-automation-launcher` 和 ACL helper。启用 automation 前，由部署管理员把这些文件安装到 `/Library/Application Support/Kshift-trusted`，全部 root-owned 且不能由服务账户改写：
+Release bundle 的 `libexec/` 包含 `kshift-workflow-automation`、`workflow-automation-launcher` 和 ACL helper。启用 automation 前，由部署管理员把这些文件安装到 `/Library/Application Support/Kshift-trusted`，全部 root-owned 且不能由服务账户改写；不得设置 SUID/SGID 或 Linux file capabilities。launcher 必须以 `/usr/bin/python3 -I` 启动，并自行校验可信目录、launcher 和 `acl.py` 的 owner/mode/ACL。Linux systemd 模板传入的 `--environment-file` 必须是 root-owned `0600` 普通文件、无 symlink/ACL；不要使用 systemd `EnvironmentFile=` 预先注入该文件，且只包含 HTTPS endpoint、绝对 CA 路径和可选 TLS domain；CA 文件为 root-owned `0644`。
 
 ```bash
 sudo install -d -o root -g wheel -m 0755 '/Library/Application Support/Kshift-trusted'

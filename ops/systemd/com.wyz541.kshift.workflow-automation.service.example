@@ -6,8 +6,8 @@ After=network-online.target
 [Service]
 Type=oneshot
 Restart=no
-EnvironmentFile=/etc/kshift/workflow-automation.env
-ExecStart=/usr/libexec/kshift/workflow-automation-launcher --credential-root /etc/kshift/automation-secrets --credential-file /etc/kshift/automation-secrets/workflow-automation.token --service-user __KSHIFT_SERVICE_USER__ --service-group __KSHIFT_SERVICE_GROUP__ --executable /usr/libexec/kshift/workflow-automation -- prepare --journal __KSHIFT_AUTOMATION_JOURNAL__ --command __KSHIFT_AUTOMATION_COMMAND__
+# Do not use EnvironmentFile=: the launcher validates and loads this file after isolated Python starts.
+ExecStart=/usr/bin/python3 -I /usr/libexec/kshift/workflow-automation-launcher --credential-root /etc/kshift/automation-secrets --credential-file /etc/kshift/automation-secrets/workflow-automation.token --service-user __KSHIFT_SERVICE_USER__ --service-group __KSHIFT_SERVICE_GROUP__ --executable /usr/libexec/kshift/workflow-automation --environment-file /etc/kshift/workflow-automation.env -- prepare --journal __KSHIFT_AUTOMATION_JOURNAL__ --command __KSHIFT_AUTOMATION_COMMAND__
 UMask=0077
 NoNewPrivileges=yes
 PrivateTmp=yes

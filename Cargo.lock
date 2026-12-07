@@ -1239,6 +1239,7 @@ dependencies = [
  "anyhow",
  "kshift-client",
  "kshift-contract",
+ "libc",
  "serde",
  "serde_json",
  "tokio",

@@ -1,32 +1,33 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -I
 """Trusted launcher for the Workflow Automation workload executor.
 
-The launcher is the only component allowed to open the executor bearer.  It
+The launcher is the only component allowed to open the executor bearer. It
 opens and validates the credential while still privileged, removes unrelated
 environment and file descriptors, drops the process identity to the configured
-service account, and then execs the executor with the bearer on an inherited
-descriptor.  The bearer is never read into user-space or passed through argv or
-the environment.
+service account, enables Linux no-new-privileges, and then execs the executor
+with the bearer on an inherited descriptor. The bearer is never read into
+user-space or passed through argv or the environment.
 """
 
 from __future__ import annotations
 
 import argparse
+import ctypes
 import errno
 import fcntl
 import grp
+import importlib.util
 import os
 import pwd
 import resource
+import shlex
 import stat
 import sys
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
 
 TOKEN_ENVIRONMENT = "KSHIFT_AUTOMATION_TOKEN_FD"
 TOKEN_ENV_ALLOWLIST = (
@@ -36,8 +37,18 @@ TOKEN_ENV_ALLOWLIST = (
 )
 SAFE_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 MAX_TOKEN_BYTES = 8192
+MAX_ENVIRONMENT_FILE_BYTES = 16 * 1024
 CREDENTIAL_DIRECTORY_MODE = 0o700
 CREDENTIAL_FILE_MODE = 0o600
+TRUSTED_DIRECTORY_MODE = 0o755
+LAUNCHER_FILE_MODE = 0o755
+ACL_HELPER_FILE_MODE = 0o644
+ENVIRONMENT_FILE_MODE = 0o600
+CA_FILE_MODE = 0o644
+ACL_HELPER_NAME = "acl.py"
+LAUNCHER_NAME = "workflow-automation-launcher"
+
+_ACL_MODULE: object | None = None
 
 
 class LauncherError(RuntimeError):
@@ -56,6 +67,7 @@ class LaunchConfig:
     service_group: str
     executable: Path
     executor_args: tuple[str, ...]
+    environment_file: Path | None = None
 
 
 @dataclass
@@ -85,28 +97,81 @@ def _absolute_path(value: str | Path) -> Path:
     return path
 
 
+def _bootstrap_macos_has_acl(fd: int) -> bool:
+    libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+    libc.acl_get_fd.argtypes = [ctypes.c_int]
+    libc.acl_get_fd.restype = ctypes.c_void_p
+    libc.acl_get_entry.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    libc.acl_get_entry.restype = ctypes.c_int
+    libc.acl_free.argtypes = [ctypes.c_void_p]
+    libc.acl_free.restype = ctypes.c_int
+    acl = libc.acl_get_fd(fd)
+    if not acl:
+        error = ctypes.get_errno()
+        if error in {errno.ENOENT, errno.EOPNOTSUPP}:
+            return False
+        raise LauncherError("acl_check_failed")
+    try:
+        entry = ctypes.c_void_p()
+        ctypes.set_errno(0)
+        if libc.acl_get_entry(acl, 0, ctypes.byref(entry)) == 0:
+            return True
+        error = ctypes.get_errno()
+        if error in {0, errno.EINVAL}:
+            return False
+        raise LauncherError("acl_check_failed")
+    finally:
+        libc.acl_free(acl)
+
+
+def _linux_has_acl(fd: int) -> bool:
+    unsupported = {
+        errno.ENODATA,
+        errno.EOPNOTSUPP,
+        getattr(errno, "ENOTSUP", errno.EOPNOTSUPP),
+    }
+    for attribute in ("system.posix_acl_access", "system.posix_acl_default"):
+        try:
+            os.getxattr(fd, attribute)
+        except OSError as error:
+            if error.errno in unsupported:
+                continue
+            raise LauncherError("acl_check_failed") from error
+        return True
+    return False
+
+
 def _has_extended_acl(fd: int) -> bool:
     if sys.platform == "darwin":
-        try:
-            from acl import AclError, has_acl_fd
-        except ImportError as error:
-            raise LauncherError("acl_helper_unavailable") from error
-        try:
-            return has_acl_fd(fd)
-        except AclError as error:
-            raise LauncherError("acl_check_failed") from error
-    if sys.platform.startswith("linux"):
-        unsupported = {errno.ENODATA, errno.EOPNOTSUPP, getattr(errno, "ENOTSUP", errno.EOPNOTSUPP)}
-        for attribute in ("system.posix_acl_access", "system.posix_acl_default"):
+        if _ACL_MODULE is not None:
             try:
-                os.getxattr(fd, attribute)
-            except OSError as error:
-                if error.errno in unsupported:
-                    continue
+                return bool(_ACL_MODULE.has_acl_fd(fd))  # type: ignore[attr-defined]
+            except Exception as error:
                 raise LauncherError("acl_check_failed") from error
-            return True
-        return False
+        return _bootstrap_macos_has_acl(fd)
+    if sys.platform.startswith("linux"):
+        return _linux_has_acl(fd)
     raise LauncherError("acl_check_unsupported")
+
+
+def _has_linux_file_capabilities(fd: int) -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        os.getxattr(fd, "security.capability")
+    except OSError as error:
+        if error.errno in {
+            errno.ENODATA,
+            errno.EOPNOTSUPP,
+            getattr(errno, "ENOTSUP", errno.EOPNOTSUPP),
+        }:
+            return False
+        raise LauncherError("file_capability_check_failed") from error
+    return True
 
 
 def _open_canonical_directory(
@@ -114,9 +179,10 @@ def _open_canonical_directory(
 ) -> tuple[int, os.stat_result]:
     """Open every path component without following a symlink.
 
-    All components must be root/service-owner safe: group/other writable
-    directories and directories carrying extended ACLs are rejected.  The
-    returned descriptor refers to the final directory component.
+    Every component must be owned by root or the expected test/service owner.
+    Group/other-writable directories are rejected unless they are sticky, and
+    extended ACLs are rejected. The returned descriptor refers to the final
+    directory component.
     """
 
     path = _absolute_path(path)
@@ -152,6 +218,143 @@ def _open_canonical_directory(
         raise
 
 
+def _validate_descriptor(
+    fd: int,
+    *,
+    expected_uid: int,
+    expected_gid: int,
+    exact_mode: int | None,
+    reject_setid: bool,
+    reject_file_capabilities: bool,
+) -> os.stat_result:
+    metadata = os.fstat(fd)
+    if not stat.S_ISREG(metadata.st_mode):
+        raise LauncherError("file_not_regular")
+    if metadata.st_uid != expected_uid or metadata.st_gid != expected_gid:
+        raise LauncherError("file_owner_invalid")
+    if metadata.st_nlink != 1:
+        raise LauncherError("file_hardlink_invalid")
+    if reject_setid and metadata.st_mode & 0o6000:
+        raise LauncherError("file_setid_forbidden")
+    if exact_mode is not None:
+        if stat.S_IMODE(metadata.st_mode) != exact_mode:
+            raise LauncherError("file_mode_invalid")
+    elif metadata.st_mode & 0o022:
+        raise LauncherError("file_group_or_other_writable")
+    if reject_file_capabilities and _has_linux_file_capabilities(fd):
+        raise LauncherError("file_capabilities_forbidden")
+    if _has_extended_acl(fd):
+        raise LauncherError("file_has_acl")
+    return metadata
+
+
+def _open_validated_file(
+    path: Path,
+    *,
+    expected_uid: int,
+    expected_gid: int,
+    exact_mode: int | None,
+    parent_exact_mode: int | None = None,
+    reject_setid: bool = True,
+    reject_file_capabilities: bool = True,
+) -> tuple[int, os.stat_result]:
+    path = _absolute_path(path)
+    parent_fd, parent_metadata = _open_canonical_directory(
+        path.parent, expected_uid=expected_uid
+    )
+    file_fd = -1
+    try:
+        if parent_metadata.st_uid != expected_uid or parent_metadata.st_gid != expected_gid:
+            raise LauncherError("parent_owner_invalid")
+        if parent_exact_mode is not None and stat.S_IMODE(parent_metadata.st_mode) != parent_exact_mode:
+            raise LauncherError("parent_mode_invalid")
+        try:
+            file_fd = os.open(
+                path.name,
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                dir_fd=parent_fd,
+            )
+        except OSError as error:
+            raise LauncherError("file_open_failed") from error
+        metadata = _validate_descriptor(
+            file_fd,
+            expected_uid=expected_uid,
+            expected_gid=expected_gid,
+            exact_mode=exact_mode,
+            reject_setid=reject_setid,
+            reject_file_capabilities=reject_file_capabilities,
+        )
+        return file_fd, metadata
+    except Exception:
+        if file_fd >= 0:
+            os.close(file_fd)
+        raise
+    finally:
+        os.close(parent_fd)
+
+
+def _load_acl_helper(path: Path) -> object:
+    try:
+        spec = importlib.util.spec_from_file_location("kshift_trusted_acl", path)
+        if spec is None or spec.loader is None:
+            raise LauncherError("acl_helper_load_failed")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if not callable(getattr(module, "has_acl_fd", None)):
+            raise LauncherError("acl_helper_invalid")
+        return module
+    except LauncherError:
+        raise
+    except Exception as error:
+        raise LauncherError("acl_helper_load_failed") from error
+
+
+def validate_python_isolation() -> None:
+    if not getattr(sys.flags, "isolated", 0):
+        raise LauncherError("isolated_python_required")
+
+
+def validate_trusted_bundle(
+    launcher_path: Path,
+    *,
+    expected_uid: int = 0,
+    expected_gid: int = 0,
+    expected_launcher_name: str = LAUNCHER_NAME,
+) -> object:
+    launcher_path = _absolute_path(launcher_path)
+    if launcher_path.name != expected_launcher_name:
+        raise LauncherError("launcher_filename_invalid")
+    trusted_dir = launcher_path.parent
+    directory_fd, directory_metadata = _open_canonical_directory(
+        trusted_dir, expected_uid=expected_uid
+    )
+    try:
+        if directory_metadata.st_uid != expected_uid or directory_metadata.st_gid != expected_gid:
+            raise LauncherError("trusted_directory_owner_invalid")
+        if stat.S_IMODE(directory_metadata.st_mode) != TRUSTED_DIRECTORY_MODE:
+            raise LauncherError("trusted_directory_mode_invalid")
+    finally:
+        os.close(directory_fd)
+
+    launcher_fd, _ = _open_validated_file(
+        launcher_path,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=LAUNCHER_FILE_MODE,
+    )
+    os.close(launcher_fd)
+
+    acl_path = trusted_dir / ACL_HELPER_NAME
+    acl_fd, _ = _open_validated_file(
+        acl_path,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=ACL_HELPER_FILE_MODE,
+    )
+    os.close(acl_fd)
+    return _load_acl_helper(acl_path)
+
+
 def _dup_to_nonstdio(fd: int) -> int:
     if fd >= 3:
         return fd
@@ -177,34 +380,16 @@ def _open_credential(
     if not file_path.name or file_path.name in {".", ".."}:
         raise LauncherError("credential_filename_invalid")
 
-    root_fd, root_metadata = _open_canonical_directory(root, expected_uid=expected_uid)
-    file_fd = -1
+    file_fd, metadata = _open_validated_file(
+        file_path,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=CREDENTIAL_FILE_MODE,
+        parent_exact_mode=CREDENTIAL_DIRECTORY_MODE,
+    )
     try:
-        if root_metadata.st_uid != expected_uid or root_metadata.st_gid != expected_gid:
-            raise LauncherError("credential_parent_owner_invalid")
-        if stat.S_IMODE(root_metadata.st_mode) != CREDENTIAL_DIRECTORY_MODE:
-            raise LauncherError("credential_parent_mode_invalid")
-        try:
-            file_fd = os.open(
-                file_path.name,
-                os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
-                dir_fd=root_fd,
-            )
-        except OSError as error:
-            raise LauncherError("credential_open_failed") from error
-        metadata = os.fstat(file_fd)
-        if not stat.S_ISREG(metadata.st_mode):
-            raise LauncherError("credential_not_regular_file")
-        if metadata.st_uid != expected_uid or metadata.st_gid != expected_gid:
-            raise LauncherError("credential_owner_invalid")
-        if stat.S_IMODE(metadata.st_mode) != CREDENTIAL_FILE_MODE:
-            raise LauncherError("credential_mode_invalid")
-        if metadata.st_nlink != 1:
-            raise LauncherError("credential_hardlink_invalid")
         if not 1 <= metadata.st_size <= MAX_TOKEN_BYTES:
             raise LauncherError("credential_size_invalid")
-        if _has_extended_acl(file_fd):
-            raise LauncherError("credential_has_acl")
         file_fd = _dup_to_nonstdio(file_fd)
         os.set_inheritable(file_fd, True)
         return file_fd
@@ -212,8 +397,6 @@ def _open_credential(
         if file_fd >= 0:
             os.close(file_fd)
         raise
-    finally:
-        os.close(root_fd)
 
 
 def _validate_executable(
@@ -222,36 +405,17 @@ def _validate_executable(
     expected_uid: int = 0,
     expected_gid: int = 0,
 ) -> None:
-    executable = _absolute_path(executable)
-    parent = _absolute_path(executable.parent)
-    parent_fd, parent_metadata = _open_canonical_directory(parent, expected_uid=expected_uid)
-    executable_fd = -1
+    executable_fd, metadata = _open_validated_file(
+        executable,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=None,
+    )
     try:
-        if parent_metadata.st_uid != expected_uid or parent_metadata.st_gid != expected_gid:
-            raise LauncherError("executable_parent_owner_invalid")
-        try:
-            executable_fd = os.open(
-                executable.name,
-                os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
-                dir_fd=parent_fd,
-            )
-        except OSError as error:
-            raise LauncherError("executable_open_failed") from error
-        metadata = os.fstat(executable_fd)
-        if not stat.S_ISREG(metadata.st_mode):
-            raise LauncherError("executable_not_regular_file")
-        if metadata.st_uid != expected_uid or metadata.st_gid != expected_gid:
-            raise LauncherError("executable_owner_invalid")
-        if metadata.st_mode & 0o022:
-            raise LauncherError("executable_group_or_other_writable")
         if metadata.st_mode & 0o100 == 0:
             raise LauncherError("executable_not_executable")
-        if _has_extended_acl(executable_fd):
-            raise LauncherError("executable_has_acl")
     finally:
-        if executable_fd >= 0:
-            os.close(executable_fd)
-        os.close(parent_fd)
+        os.close(executable_fd)
 
 
 def _resolve_identity(service_user: str, service_group: str) -> tuple[int, int]:
@@ -270,16 +434,133 @@ def _resolve_identity(service_user: str, service_group: str) -> tuple[int, int]:
     return user.pw_uid, group.gr_gid
 
 
-def _clean_environment(source: Mapping[str, str], token_fd: int) -> dict[str, str]:
+def _validate_endpoint(value: str) -> None:
+    if not value or value != value.strip() or any(character.isspace() for character in value):
+        raise LauncherError("automation_endpoint_invalid")
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        port = parsed.port
+    except ValueError as error:
+        raise LauncherError("automation_endpoint_invalid") from error
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or parsed.path not in {"", "/"}
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise LauncherError("automation_endpoint_invalid")
+
+
+def _validate_tls_domain(value: str) -> None:
+    if not value or len(value) > 253:
+        raise LauncherError("automation_tls_domain_invalid")
+    if value.startswith(".") or value.endswith(".") or ".." in value:
+        raise LauncherError("automation_tls_domain_invalid")
+    if any(not (character.isascii() and (character.isalnum() or character in ".-")) for character in value):
+        raise LauncherError("automation_tls_domain_invalid")
+    if any(label.startswith("-") or label.endswith("-") for label in value.split(".")):
+        raise LauncherError("automation_tls_domain_invalid")
+
+
+def _validate_ca_file(
+    path: Path,
+    *,
+    expected_uid: int,
+    expected_gid: int,
+) -> None:
+    ca_fd, metadata = _open_validated_file(
+        path,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=CA_FILE_MODE,
+        reject_setid=False,
+        reject_file_capabilities=False,
+    )
+    try:
+        if metadata.st_mode & 0o004 == 0:
+            raise LauncherError("automation_ca_not_readable")
+    finally:
+        os.close(ca_fd)
+
+
+def _read_environment_file(
+    path: Path,
+    *,
+    expected_uid: int,
+    expected_gid: int,
+) -> dict[str, str]:
+    environment_fd, metadata = _open_validated_file(
+        path,
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+        exact_mode=ENVIRONMENT_FILE_MODE,
+    )
+    try:
+        if metadata.st_size > MAX_ENVIRONMENT_FILE_BYTES:
+            raise LauncherError("automation_environment_file_too_large")
+        with os.fdopen(environment_fd, "rb", closefd=True) as handle:
+            environment_fd = -1
+            raw = handle.read(MAX_ENVIRONMENT_FILE_BYTES + 1)
+    finally:
+        if environment_fd >= 0:
+            os.close(environment_fd)
+    if len(raw) > MAX_ENVIRONMENT_FILE_BYTES:
+        raise LauncherError("automation_environment_file_too_large")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeError as error:
+        raise LauncherError("automation_environment_file_invalid") from error
+
+    values: dict[str, str] = {}
+    for line_number, raw_line in enumerate(text.splitlines(), 1):
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        try:
+            tokens = shlex.split(raw_line, comments=True, posix=True)
+        except ValueError as error:
+            raise LauncherError("automation_environment_file_invalid") from error
+        if len(tokens) != 1 or "=" not in tokens[0]:
+            raise LauncherError("automation_environment_file_invalid")
+        key, value = tokens[0].split("=", 1)
+        if key not in TOKEN_ENV_ALLOWLIST or key in values:
+            raise LauncherError("automation_environment_key_invalid")
+        if not value or any(character == "\0" for character in value):
+            raise LauncherError("automation_environment_value_invalid")
+        values[key] = value
+    return values
+
+
+def _clean_environment(
+    source: Mapping[str, str],
+    token_fd: int,
+    *,
+    expected_uid: int,
+    expected_gid: int,
+) -> dict[str, str]:
     environment = {"PATH": SAFE_PATH}
     for name in TOKEN_ENV_ALLOWLIST:
         value = source.get(name)
         if value:
             environment[name] = value
-    if not environment.get("KSHIFT_AUTOMATION_ENDPOINT"):
+    endpoint = environment.get("KSHIFT_AUTOMATION_ENDPOINT")
+    if not endpoint:
         raise LauncherError("automation_endpoint_missing")
-    if not environment.get("KSHIFT_AUTOMATION_CA_PATH"):
+    ca_path = environment.get("KSHIFT_AUTOMATION_CA_PATH")
+    if not ca_path:
         raise LauncherError("automation_ca_path_missing")
+    _validate_endpoint(endpoint)
+    _validate_ca_file(
+        Path(ca_path),
+        expected_uid=expected_uid,
+        expected_gid=expected_gid,
+    )
+    domain = environment.get("KSHIFT_AUTOMATION_TLS_DOMAIN")
+    if domain:
+        _validate_tls_domain(domain)
     environment[TOKEN_ENVIRONMENT] = str(token_fd)
     return environment
 
@@ -306,7 +587,20 @@ def prepare_launch(
         expected_gid=expected_gid,
     )
     try:
-        environment = _clean_environment(source_environment, token_fd)
+        if config.environment_file is not None:
+            selected_environment = _read_environment_file(
+                config.environment_file,
+                expected_uid=expected_uid,
+                expected_gid=expected_gid,
+            )
+        else:
+            selected_environment = source_environment
+        environment = _clean_environment(
+            selected_environment,
+            token_fd,
+            expected_uid=expected_uid,
+            expected_gid=expected_gid,
+        )
         arguments = _executor_arguments(config.executor_args)
         return LaunchPlan(
             token_fd=token_fd,
@@ -355,18 +649,64 @@ def _close_unrelated_fds(token_fd: int) -> None:
     os.set_inheritable(token_fd, True)
 
 
+def _linux_libc() -> ctypes.CDLL:
+    return ctypes.CDLL(None, use_errno=True)
+
+
+def _set_no_new_privileges() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    libc = _linux_libc()
+    if libc.prctl(38, 1, 0, 0, 0) != 0:
+        raise LauncherError("no_new_privileges_failed")
+    if libc.prctl(39, 0, 0, 0, 0) != 1:
+        raise LauncherError("no_new_privileges_failed")
+
+
+def _linux_saved_ids_match(uid: int, gid: int) -> bool:
+    libc = _linux_libc()
+    real_uid = ctypes.c_uint32()
+    effective_uid = ctypes.c_uint32()
+    saved_uid = ctypes.c_uint32()
+    real_gid = ctypes.c_uint32()
+    effective_gid = ctypes.c_uint32()
+    saved_gid = ctypes.c_uint32()
+    if libc.getresuid(ctypes.byref(real_uid), ctypes.byref(effective_uid), ctypes.byref(saved_uid)) != 0:
+        return False
+    if libc.getresgid(ctypes.byref(real_gid), ctypes.byref(effective_gid), ctypes.byref(saved_gid)) != 0:
+        return False
+    return (
+        real_uid.value == uid
+        and effective_uid.value == uid
+        and saved_uid.value == uid
+        and real_gid.value == gid
+        and effective_gid.value == gid
+        and saved_gid.value == gid
+    )
+
+
 def drop_privileges(target_uid: int, target_gid: int) -> None:
     try:
         os.setgroups([])
-        os.setgid(target_gid)
-        os.setuid(target_uid)
+        if hasattr(os, "setresgid") and hasattr(os, "setresuid"):
+            os.setresgid(target_gid, target_gid, target_gid)
+            os.setresuid(target_uid, target_uid, target_uid)
+        else:
+            os.setgid(target_gid)
+            os.setuid(target_uid)
         os.umask(0o077)
+        saved_ids_match = (
+            _linux_saved_ids_match(target_uid, target_gid)
+            if sys.platform.startswith("linux")
+            else True
+        )
         if (
             os.getuid() != target_uid
             or os.geteuid() != target_uid
             or os.getgid() != target_gid
             or os.getegid() != target_gid
             or os.getgroups() != []
+            or not saved_ids_match
         ):
             raise LauncherError("privilege_drop_verification_failed")
     except LauncherError:
@@ -379,12 +719,14 @@ def execute_plan(
     plan: LaunchPlan,
     *,
     drop_privileges_fn: Callable[[int, int], None] = drop_privileges,
+    set_no_new_privileges_fn: Callable[[], None] = _set_no_new_privileges,
     execve_fn: Callable[[str, list[str], Mapping[str, str]], object] = os.execve,
 ) -> None:
     try:
         _close_unrelated_fds(plan.token_fd)
         os.chdir("/")
         drop_privileges_fn(plan.target_uid, plan.target_gid)
+        set_no_new_privileges_fn()
         execve_fn(plan.executable, list(plan.argv), plan.environment)
     except LauncherError:
         raise
@@ -412,6 +754,7 @@ def parse_args(argv: Sequence[str]) -> LaunchConfig:
     parser.add_argument("--service-user", required=True)
     parser.add_argument("--service-group", required=True)
     parser.add_argument("--executable", required=True)
+    parser.add_argument("--environment-file")
     parsed = parser.parse_args(launcher_arguments)
     return LaunchConfig(
         credential_root=Path(parsed.credential_root),
@@ -420,6 +763,7 @@ def parse_args(argv: Sequence[str]) -> LaunchConfig:
         service_group=parsed.service_group,
         executable=Path(parsed.executable),
         executor_args=_executor_arguments(executor_arguments),
+        environment_file=Path(parsed.environment_file) if parsed.environment_file else None,
     )
 
 
@@ -427,6 +771,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if os.geteuid() != 0:
             raise LauncherError("root_required")
+        validate_python_isolation()
+        launcher_path = Path(os.path.abspath(__file__))
+        global _ACL_MODULE
+        _ACL_MODULE = validate_trusted_bundle(launcher_path)
         config = parse_args(tuple(sys.argv[1:] if argv is None else argv))
         plan = prepare_launch(config, os.environ)
         execute_plan(plan)
