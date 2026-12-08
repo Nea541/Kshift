@@ -38,8 +38,13 @@
         let fixtureProvider = DeliveryPipelineFileFixtureProvider(
           environment: ProcessInfo.processInfo.environment
         )
-        pipelineFixtureProvider = fixtureProvider
-        pipelineFixtureSnapshot = fixtureProvider.snapshot
+        if fixtureProvider.snapshot != nil {
+          pipelineFixtureProvider = fixtureProvider
+          pipelineFixtureSnapshot = fixtureProvider.snapshot
+        } else {
+          pipelineFixtureProvider = nil
+          pipelineFixtureSnapshot = nil
+        }
       #else
         pipelineFixtureProvider = nil
         pipelineFixtureSnapshot = nil
