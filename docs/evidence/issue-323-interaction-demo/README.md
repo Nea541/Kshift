@@ -15,7 +15,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 # 全局交互 Demo 验收证据
 
-结论：静态 Demo 已在 macOS Chrome 完成正交导航、折叠兜底、团队成员联动、需求/排期双向同步、HTML/JavaScript 检查和跨平台布局截图。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
+结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、外部事实裁决、HTML/JavaScript 检查和跨平台布局截图。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
 
 ## 证据对象
 
@@ -31,7 +31,9 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 | 场景 | 证据 |
 | --- | --- |
-| macOS 工作列表，亮色 | [`macos-work-list-light.png`](macos-work-list-light.png) |
+| macOS Launch Room 需求工单，亮色 | [`macos-work-list-light.png`](macos-work-list-light.png) |
+| macOS Customer Follow-up 项目切换 | [`macos-customer-follow-up.png`](macos-customer-follow-up.png) |
+| macOS GitHub 项目中枢切换 | [`macos-github-project-hub.png`](macos-github-project-hub.png) |
 | macOS 人员排期负荷矩阵，深色 | [`macos-people-dark.png`](macos-people-dark.png) |
 | macOS 人员排期时间轴 | [`macos-people-timeline-light.png`](macos-people-timeline-light.png) |
 | macOS 侧边栏折叠 + 顶部对象兜底 | [`macos-sidebar-collapsed-board.png`](macos-sidebar-collapsed-board.png) |
@@ -39,6 +41,8 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 | Windows 需求工单看板，大字号 | [`windows-board-large.png`](windows-board-large.png) |
 | 工作流 Preview，深色 | [`workflow-preview-dark.png`](workflow-preview-dark.png) |
 | 验收清单 | [`acceptance-drawer-light.png`](acceptance-drawer-light.png) |
+| 外部事实裁决工作台 | [`adjudication-workbench-light.png`](adjudication-workbench-light.png) |
+| iPhone 外部事实裁决，XXXL + 深色 | [`iphone-adjudication-xxxl-dark.png`](iphone-adjudication-xxxl-dark.png) |
 
 本 Task 新增持久化 Demo。Before 状态为仓库中没有统一的交互验收参照物；After 状态为上表截图。
 
@@ -67,7 +71,7 @@ curl -sSIL https://wyz541.github.io/Kshift/kshift-interaction-demo.html
 HTTP/2 200
 ```
 
-浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、空结果恢复、Source Reader、工作流未知结果恢复和离线写保护均通过；iPhone 预览可见控件没有小于 `44×44` 的触控目标。
+浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、外部事实裁决、规则版本/豁免、Developer/MCP 同绑定、Source Reader、工作流未知结果恢复和离线写保护均通过；iPhone 主界面与裁决工作台可见控件没有小于 `44×44` 的触控目标。
 
 ## 未运行
 

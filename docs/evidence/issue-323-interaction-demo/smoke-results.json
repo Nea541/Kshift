@@ -1,15 +1,19 @@
 {
-  "generated_at": "2026-12-08T08:14:42Z",
+  "generated_at": "2026-12-08T08:37:27Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "174dddacc173199da3b76a04ffeb632df2b44231740a4a42b7483f1a65d9357f",
+  "artifact_sha256": "70207796ccaf28f35ff1ce2d1348ac233783b52c950c86352b24ad60be05bb28",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
-    "http": "python3 -m http.server 8771 --bind 127.0.0.1",
+    "http": "python3 -m http.server 8773 --bind 127.0.0.1",
     "tool": "Chrome DevTools Protocol + Paseo browser automation"
   },
   "checks": [
-    { "id": "object-layer-default", "result": "PASS", "detail": "默认业务对象为需求工单，Sidebar 只显示业务对象和上下文，不显示展示形态" },
+    { "id": "project-launch-room", "result": "PASS", "detail": "Launch Room：12 项、Revision 8、首行 LR-211" },
+    { "id": "project-customer-follow-up", "result": "PASS", "detail": "Customer Follow-up：5 项、Revision 5、首行 CF-012、窗口标题与上下文同步" },
+    { "id": "project-github-hub", "result": "PASS", "detail": "GitHub 项目中枢：6 项、Revision 12、首行 GH-211、窗口标题与上下文同步" },
+    { "id": "project-state-persistence", "result": "PASS", "detail": "Customer Follow-up 的拖拽结果在切换 GitHub 项目再返回后保留" },
+    { "id": "object-layer-default", "result": "PASS", "detail": "默认业务对象为需求工单，Sidebar 只显示业务对象和上下文" },
     { "id": "mode-layer-issues", "result": "PASS", "detail": "需求工单顶部动态提供列表/看板/日历/表格" },
     { "id": "mode-layer-people", "result": "PASS", "detail": "人员排期顶部动态提供负荷矩阵/时间轴" },
     { "id": "people-timeline", "result": "PASS", "detail": "人员排期时间轴 panel 可打开" },
@@ -21,25 +25,31 @@
     { "id": "empty-state-recovery", "result": "PASS", "detail": "无匹配搜索显示空状态，清除条件后恢复" },
     { "id": "source-reader", "result": "PASS", "detail": "Source Reader 打开、来源过期 warning、刷新和关闭均生效" },
     { "id": "workflow-unknown-recovery", "result": "PASS", "detail": "Preview、确认、未知结果、查询原回执和成功恢复均生效" },
+    { "id": "adjudication-three-planes", "result": "PASS", "detail": "GitHub Fact / Kshift Adjudication / Developer+MCP Projection 三层同屏" },
+    { "id": "surface-vs-effective-stage", "result": "PASS", "detail": "GitHub surface 可变为 Issue CLOSED，但 Kshift effective stage 保持 Requirements Review" },
+    { "id": "observed-fact-only", "result": "PASS", "detail": "补充评论/修改 Issue/关联 PR 均只增加 facts revision 和结果版本" },
+    { "id": "text-contract-pass", "result": "PASS", "detail": "Agent 补充 Evidence 评论后 TEXT-001 从 blocker 变为 pass" },
+    { "id": "unknown-stale-not-compliant", "result": "PASS", "detail": "CI UNKNOWN + stale 事实保持 BLOCKED，不显示 Compliant" },
+    { "id": "ruleset-pending", "result": "PASS", "detail": "切换到 rules-v2.0 后存量结果保持锁定，只显示显式重裁决 banner" },
+    { "id": "ruleset-apply", "result": "PASS", "detail": "显式应用后生成 facts-r5 / rules-v2.0 结果并出现 FIELD-002" },
+    { "id": "waiver", "result": "PASS", "detail": "TEXT-001 advisory waiver 被记录到 MCP JSON，Blocker/Warning 结果可筛选" },
+    { "id": "projection-binding", "result": "PASS", "detail": "Developer UI 与 MCP JSON 同绑定 facts-r5 / rules-v2.0" },
+    { "id": "relation-isolation", "result": "PASS", "detail": "主锚点、孤儿、多主冲突和循环引用均显示明确隔离状态" },
+    { "id": "acceptance-record", "result": "PASS", "detail": "验收清单 20 项，记录 1/20 和备注成功" },
     { "id": "offline-write-block", "result": "PASS", "detail": "离线 banner 可见、新建主按钮 disabled、新建动作被阻止" },
-    { "id": "acceptance-record", "result": "PASS", "detail": "验收清单 15 项，记录 1/15 和备注成功" },
-    { "id": "acceptance-persistence", "result": "PASS", "detail": "1/15 的选择和备注在 reload 后保留" },
     { "id": "accessible-names", "result": "PASS", "detail": "未命名按钮 0、未命名输入 0" },
     { "id": "duplicate-ids", "result": "PASS", "detail": "重复 ID 0" },
-    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 预览可见控件未发现小于 44×44 的目标" },
+    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与裁决工作台可见控件均未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
-    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" },
-    { "id": "pages-workflow", "result": "PASS", "detail": "GitHub Actions run 48017006072 完成 Pages 部署" },
-    { "id": "pages-index", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200" },
-    { "id": "pages-demo", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html 返回 HTTP/2 200" }
+    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
   ],
   "not_run": [
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },
     { "check": "Windows 真机 1280×800 / 150%", "reason": "当前主机为 macOS；仅完成静态预览和布局检查" },
     { "check": "iPhone 真机 / VoiceOver", "reason": "当前无真机执行环境；静态 Demo 只提供布局和语义检查" },
     { "check": "Increase Contrast / Reduce Transparency 系统设置", "reason": "静态 Demo 只覆盖亮色、深色、减少动态和大字号；系统级设置需要真机证据" },
-    { "check": "需求与排期同事务持久化", "reason": "静态 Demo 共享内存 fixture；真实事务和 revision 冲突需 Local App/Core 证据" }
+    { "check": "真实外部事实裁决与平台写回", "reason": "静态 Demo 只模拟 observed facts、规则版本和投影；真实 provider/read-write/权限语义由生产实现验收" }
   ],
-  "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, or production service evidence."
+  "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, GitHub provider, or production service evidence."
 }

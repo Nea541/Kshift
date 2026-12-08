@@ -74,7 +74,7 @@ URL 参数用于把验收现场直接恢复到指定状态。
 | `text` | `large`、`xxxl` | 模拟大字号和超大字号 |
 | `motion` | `reduce` | 模拟减少动态 |
 | `offline` | `1` | 模拟离线快照 |
-| `overlay` | `source`、`workflow`、`preview`、`conflict`、`new-task` | 直接打开关键浮层 |
+| `overlay` | `source`、`workflow`、`preview`、`conflict`、`new-task`、`adjudication` | 直接打开关键浮层 |
 | `acceptance` | `open` | 打开验收清单 |
 
 示例：
@@ -84,6 +84,7 @@ URL 参数用于把验收现场直接恢复到指定状态。
 ?platform=windows&object=issues&mode=board&text=large
 ?object=people&mode=peopleTimeline&sidebar=collapsed
 ?overlay=workflow&theme=dark
+?overlay=adjudication
 ?overlay=conflict&acceptance=open
 ```
 
@@ -114,7 +115,24 @@ Demo 采用两层正交导航：
 | 任务编辑 | 新建、编辑、保存、取消、模拟冲突 | 草稿保护、冲突恢复、离线禁用 |
 | Source Reader | 查看 GitHub 原文、Kshift 上下文、模拟过期和刷新 | 来源分区、新鲜度、只读边界 |
 | 统一交付工作流 | Preview、确认、未知结果、查询原回执 | 单一命令身份、不重复写回、恢复路径 |
+| 外部事实裁决 | GitHub 自由操作、规则版本、豁免、Blocker/Warning、Developer/MCP 投影 | 事实与有效阶段分离、unknown/stale 不 Compliant、规则不静默改写存量、投影同绑定 |
 | 验收清单 | 标记通过/问题/阻塞、填写备注、导出 | 本地持久化、证据边界、可复核输出 |
+
+## 4.1 外部事实裁决工作台
+
+`?overlay=adjudication` 打开三层裁决场景：
+
+1. **GitHub Fact Plane**：只展示 provider 可观察事实；Agent 修改 Issue、补充评论、关联 PR 只增加 observed fact。
+2. **Kshift Adjudication Plane**：分开显示 GitHub surface、推断节点、有效阶段、Compliance、Blocker、Warning 和 Next conditions。
+3. **Developer / MCP Projection Plane**：Developer UI 与 MCP JSON 绑定同一 facts revision 和 ruleset version。
+
+该场景额外演示：
+
+- 字段契约、文本契约、跨实体契约、时序契约和 freshness 失败。
+- unknown/stale 事实不允许显示 Compliant。
+- Blocker/Warning 筛选、规则版本切换、显式重裁决和 advisory waiver。
+- 规则版本更新不会静默改写存量裁决。
+- 主工单锚点、孤儿实体、多主冲突和循环引用的隔离状态。
 
 ## 5. 建议验收流程
 
