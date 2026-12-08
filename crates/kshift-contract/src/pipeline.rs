@@ -228,6 +228,10 @@ pub fn validate_delivery_pipeline_snapshot(
     }
 
     for node in &snapshot.nodes {
+        let has_waiting_rule = node
+            .rules
+            .iter()
+            .any(|rule| rule.result() == PipelineRuleResult::Waiting);
         let has_blocking_gap = node.rules.iter().any(|rule| {
             rule.waiver.is_none()
                 && rule.severity() == PipelineRuleSeverity::Blocker
@@ -238,6 +242,15 @@ pub fn validate_delivery_pipeline_snapshot(
                         | PipelineRuleResult::Stale
                 )
         });
+        if (node.ordinal > effective_node.ordinal
+            && node
+                .rules
+                .iter()
+                .any(|rule| rule.result() != PipelineRuleResult::Waiting))
+            || (node.ordinal <= effective_node.ordinal && has_waiting_rule)
+        {
+            return Err(Error::Structure);
+        }
         let expected_state = if node.ordinal < effective_node.ordinal {
             if has_blocking_gap {
                 return Err(Error::Structure);
@@ -1218,6 +1231,12 @@ mod tests {
             } else {
                 PipelineNodeState::Waiting as i32
             };
+            if node.ordinal > effective_ordinal {
+                for rule in &mut node.rules {
+                    rule.result = PipelineRuleResult::Waiting as i32;
+                    rule.evidence.clear();
+                }
+            }
         }
         let stage_states = stage_states(snapshot)
             .into_iter()
@@ -1672,5 +1691,17 @@ mod tests {
                     .iter()
                     .all(|rule| rule_codes.contains(rule.as_str()))
         }));
+    }
+
+    #[test]
+    fn future_rules_cannot_contaminate_the_current_verdict() {
+        let mut snapshot = valid_snapshot();
+        set_effective_node(&mut snapshot, "requirements_intake");
+        snapshot.nodes[1].rules[0].result = PipelineRuleResult::Fail as i32;
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Structure)
+        );
     }
 }
