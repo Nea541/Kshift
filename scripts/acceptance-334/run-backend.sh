@@ -348,6 +348,15 @@ finally:
 PY
 }
 
+allocate_port() {
+  python3 - <<'PY'
+import socket
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    print(sock.getsockname()[1])
+PY
+}
+
 wait_tcp() {
   local port="$1"
   for _ in {1..120}; do
@@ -538,35 +547,42 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
 # The bridge only accepts a delivery that exactly matches an armed expectation.
 CONNECTION_ID=$(psql "$DATABASE_URL" -Atc 'select id from kshift.github_connection limit 1')
 mkdir -p "$SCRATCH/webhook-events"
-python3 scripts/acceptance-334/webhook_bridge.py \
-  --listen "127.0.0.1:$BRIDGE_PORT" \
-  --target-url "https://localhost:$WEBHOOK_PORT" \
-  --ca-file "$ROOT/fixtures/tls/ca.pem" \
-  --forward-secret-file "$SCRATCH/forward.secret" \
-  --kshift-secret-file "$SCRATCH/kshift-webhook.secret" \
-  --installation-id "$INSTALLATION_ID" \
-  --installation-source local-verified-app-config \
-  --repository-id 1487824413 \
-  --connection-id "$CONNECTION_ID" \
-  --run-id "$RUN_ID" \
-  --audit-file "$SCRATCH/webhook-bridge-audit.jsonl" \
-  --events-dir "$SCRATCH/webhook-events" \
-  >"$SCRATCH/webhook-bridge.log" 2>&1 &
-BRIDGE_PID=$!
 BRIDGE_READY=0
-for _ in {1..60}; do
-  if curl -fsS "http://127.0.0.1:$BRIDGE_PORT/health" >"$SCRATCH/webhook-bridge-health.json" 2>/dev/null; then
-    if python3 - "$SCRATCH/webhook-bridge-health.json" "$RUN_ID" <<'PY'
+for attempt in 1 2 3; do
+  python3 scripts/acceptance-334/webhook_bridge.py \
+    --listen "127.0.0.1:$BRIDGE_PORT" \
+    --target-url "https://localhost:$WEBHOOK_PORT" \
+    --ca-file "$ROOT/fixtures/tls/ca.pem" \
+    --forward-secret-file "$SCRATCH/forward.secret" \
+    --kshift-secret-file "$SCRATCH/kshift-webhook.secret" \
+    --installation-id "$INSTALLATION_ID" \
+    --installation-source local-verified-app-config \
+    --repository-id 1487824413 \
+    --connection-id "$CONNECTION_ID" \
+    --run-id "$RUN_ID" \
+    --audit-file "$SCRATCH/webhook-bridge-audit.jsonl" \
+    --events-dir "$SCRATCH/webhook-events" \
+    >"$SCRATCH/webhook-bridge.log" 2>&1 &
+  BRIDGE_PID=$!
+  for _ in {1..60}; do
+    if curl -fsS "http://127.0.0.1:$BRIDGE_PORT/health" >"$SCRATCH/webhook-bridge-health.json" 2>/dev/null; then
+      if python3 - "$SCRATCH/webhook-bridge-health.json" "$RUN_ID" <<'PY'
 import json,sys
 value=json.load(open(sys.argv[1]))
 raise SystemExit(0 if value.get('run_id') == sys.argv[2] and value.get('installation_identity_source') == 'local-verified-app-config' else 1)
 PY
-    then
-      BRIDGE_READY=1
-      break
+      then
+        BRIDGE_READY=1
+        break
+      fi
     fi
-  fi
-  sleep 0.2
+    sleep 0.2
+  done
+  [[ "$BRIDGE_READY" == 1 ]] && break
+  stop_process "$BRIDGE_PID"
+  BRIDGE_PID=""
+  [[ "$attempt" == 3 ]] && break
+  BRIDGE_PORT=$(allocate_port)
 done
 if [[ "$BRIDGE_READY" != 1 ]]; then
   cat "$SCRATCH/webhook-bridge.log" >&2
@@ -622,10 +638,15 @@ PY
 wait_delivery() {
   local delivery="$1" want_run="$2"
   for _ in {1..120}; do
-    if [[ -f "$SCRATCH/webhook-events/$delivery.json" ]] && python3 - "$SCRATCH/webhook-events/$delivery.json" "$delivery" "$want_run" <<'PY'
+    if [[ -f "$SCRATCH/webhook-events/$delivery.json" ]] && python3 - "$SCRATCH/webhook-events/$delivery.json" "$SCRATCH/webhook-bridge-audit.jsonl" "$delivery" "$want_run" <<'PY'
 import json,sys
 record=json.load(open(sys.argv[1]))
-raise SystemExit(0 if record.get('delivery_id') == sys.argv[2] and record.get('run_id') == sys.argv[3] else 1)
+try:
+    audit=[json.loads(line) for line in open(sys.argv[2]) if line.strip()]
+except OSError:
+    audit=[]
+bridged=any(row.get('delivery_id') == sys.argv[3] and row.get('run_id') == sys.argv[4] for row in audit)
+raise SystemExit(0 if record.get('delivery_id') == sys.argv[3] and record.get('run_id') == sys.argv[4] and bridged else 1)
 PY
     then
       return 0

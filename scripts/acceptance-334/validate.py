@@ -931,7 +931,11 @@ def validate_webhook(
         "applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected",
         "forwarder_hmac_valid", "reconcile_caught_up",
     ))
-    delivery_ok = bool(required_names.issubset(expected_names) and all(delivery_checks.values()))
+    delivery_ok = bool(
+        expected_names == required_names | {"check_run"}
+        and required_names.issubset(expected_names)
+        and all(delivery_checks.values())
+    )
     events_ok = expected_events == event_types
     detail = {
         "scope": scope,

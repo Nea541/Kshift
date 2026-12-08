@@ -58,6 +58,12 @@ def main() -> int:
         raise SystemExit("fixture run_id does not match cleanup run_id")
     if fixture.get("repository", {}).get("full_name") != REPO:
         raise SystemExit("fixture repository is not the fixed sandbox")
+    repo_info = gh_json("api", f"repos/{REPO}")
+    viewer = gh_json("api", "user")
+    if repo_info.get("private") is not True or (repo_info.get("permissions") or {}).get("admin") is not True:
+        raise SystemExit("cleanup requires the fixed private sandbox and current admin identity")
+    if not viewer.get("login"):
+        raise SystemExit("cleanup cannot resolve the current GitHub login")
 
     pr_number = fixture["pull_request"]["number"]
     main_number = fixture["main_issue"]["number"]
