@@ -199,6 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                     "event": lower.get("x-github-event"),
                     "headers": lower,
                     "body": parsed,
+                    "body_base64": __import__("base64").b64encode(body).decode(),
                     "captured_at": utc_now(),
                 },
                 indent=2,
