@@ -17,7 +17,7 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 ## 基线
 
 - Issue：`#333`
-- Stacked base：`origin/issue/330-pipeline-contract @ ca34289fd517faff223ff3f636bfdb661a6ef256`
+- Base：`origin/main @ 47f3d133e27cb28d87ba2100bf315aa79ac1086a`；#330 合同已由 PR #335 squash merge 进入 main
 - Worktree：`/Users/wyz/repo/_worktrees/Kshift/issue-333-webhook-facts`
 - Branch：`issue/333-webhook-facts`
 - 产品边界：Kshift 只接收并裁决 GitHub 事实，不新增 GitHub 写权限、Merge、发布或自动修复。#333 不构造或改写 pipeline snapshot；truncation、quarantine、evidence authority 和 blocked transition 由 #331 按冻结合同计算。
@@ -62,4 +62,4 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 
 本次未启用生产 Webhook，也未连接真实公网回调 endpoint。测试使用受控 GitHub payload、真实 TLS、真实 PostgreSQL 和现有 sync worker fixture。真实 GitHub App 的重投、公网 TLS 终结、代理行为和部署 secret 轮换仍属于部署环境验收，不在本次 fixture 中冒充为已完成。
 
-PR 当前只触发五项 GitHub Actions workflow；Windows workflow 仅在 PR retarget `main` 后补跑，因此本证据不声称 Windows CI 已通过。
+PR 已 retarget 到 `main`，Windows workflow 随 `pull_request` 触发；最终结果按 rebase 后固定 head SHA 的完整 CI run 记录，未完成前不写成通过。
