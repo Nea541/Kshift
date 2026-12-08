@@ -1,6 +1,6 @@
 ---
 slug: /evidence/issue-319-live-github-app
-title: Issue #319 live GitHub App acceptance evidence
+title: Issue #319 live GitHub App acceptance
 type: evidence
 status: active
 updated: "2026-12-08"
