@@ -501,6 +501,7 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
             let mut comments_are_truncated = false;
             let mut body_is_truncated = false;
             let mut body_bytes = 0_usize;
+            let mut comment_external_ids = Vec::new();
             loop {
                 let source = client
                     .get_github_source_document(
@@ -515,6 +516,12 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                     .await?;
                 page_count += 1;
                 comment_count += source.comments.len();
+                comment_external_ids.extend(
+                    source
+                        .comments
+                        .iter()
+                        .map(|comment| comment.external_comment_id.clone()),
+                );
                 comments_are_truncated |= source.comments_are_truncated;
                 body_is_truncated |= source.body_is_truncated;
                 body_bytes = body_bytes.max(source.body_markdown.len());
@@ -532,6 +539,7 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                 "body_is_truncated": body_is_truncated,
                 "comments_are_truncated": comments_are_truncated,
                 "comment_count": comment_count,
+                "comment_external_ids": comment_external_ids,
                 "page_count": page_count,
             }));
         }

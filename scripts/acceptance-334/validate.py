@@ -349,6 +349,7 @@ def validate_source_comments(
     source_docs: dict[str, Any] | None,
     bootstrap: dict[str, Any] | None,
     source_docs_webhook: dict[str, Any] | None = None,
+    webhook_comment: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not provider or not database:
@@ -416,6 +417,7 @@ def validate_source_comments(
         and webhook_source_row.get("comment_count", 0) >= 2
         and webhook_source_row.get("comments_are_truncated") is False
         and webhook_source_row.get("page_count", 0) >= 2
+        and str((webhook_comment or {}).get("id")) in {str(value) for value in webhook_source_row.get("comment_external_ids") or []}
     )
     text_030 = rule_values(final, "TEXT-030")
     text_031 = rule_values(final, "TEXT-031")
@@ -818,7 +820,7 @@ def validate_final_consistency(
     }]
 
 
-def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str, Any] | None, acceptance_screenshots: dict[str, Any] | None, evidence: Path | None = None, run_id: str = "") -> list[dict[str, Any]]:
+def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str, Any] | None, acceptance_screenshots: dict[str, Any] | None, evidence: Path | None = None, run_id: str = "", final: dict[str, Any] | None = None, mcp: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     if not default:
         return [{
             "key": "default_app_ux", "item": "default Debug App remains acceptance-hook-free", "status": STATUS_NOT_RUN,
@@ -844,9 +846,15 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
             and not str(value).startswith(("result ", "ruleset ", "template "))
         })
     acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
+    default_identity = ax.get("identity") or {}
+    final_template = ((final or {}).get("template") or {}).get("pin") or {}
+    final_ruleset = (final or {}).get("ruleset") or {}
     checks = {
         "run_id": bool(run_id) and default.get("run_id") == run_id,
         "same_launch_pid": bool(screenshot.get("pid")) and screenshot.get("pid") == ax.get("pid"),
+        "result_matches_final": default_identity.get("result_version") == (final or {}).get("result_version"),
+        "ruleset_matches_final": default_identity.get("ruleset_key") == final_ruleset.get("key") and default_identity.get("ruleset_version") == final_ruleset.get("version") and default_identity.get("ruleset_hash") == short_hash(final_ruleset.get("content_sha256")),
+        "template_matches_final": default_identity.get("template_key") == final_template.get("key") and default_identity.get("template_version") == final_template.get("version") and default_identity.get("template_hash") == short_hash(final_template.get("content_sha256")),
         "acceptance_mode_unset": default.get("acceptance_mode_unset") is True,
         "default_mode": ax.get("mode") == "default",
         "demo_mode_zero": default.get("demo_mode") == 0,
@@ -1226,6 +1234,7 @@ def main() -> int:
     parser.add_argument("--bootstrap", type=Path)
     parser.add_argument("--source-docs", type=Path)
     parser.add_argument("--source-docs-webhook", type=Path)
+    parser.add_argument("--webhook-comment", type=Path)
     parser.add_argument("--final", type=Path)
     parser.add_argument("--fail", dest="fail_snapshot", type=Path)
     parser.add_argument("--stale", type=Path)
@@ -1274,12 +1283,12 @@ def main() -> int:
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
     matrix.extend(validate_provider(provider, bootstrap, database))
     matrix.extend(validate_provider_readback(provider, provider_readback, args.run_id))
-    matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap, load(args.source_docs_webhook)))
+    matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap, load(args.source_docs_webhook), load(args.webhook_comment)))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
     matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
     matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected))
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
-    matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id))
+    matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id, final, mcp))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
     matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
@@ -1431,9 +1440,9 @@ def self_test() -> int:
     malformed_result = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-001", "result": True}]}]}
     assert snapshot_compliance_is_safe(malformed_result) is False
     final = {"nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}]}
-    source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2}]}
+    source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "4"]}]}
     database["main_issue_object_id"] = "main"
-    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs))
+    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs, {"id": "1"}))
     assert all(row["status"] == STATUS_PASS for row in validate_no_write(database, {"rejected": True, "code": "failed_precondition"}))
     preflight = {
         "run_id": "run-1",

@@ -1223,6 +1223,7 @@ VALIDATION_ARGS=(
   --bootstrap "$SCRATCH/bootstrap.json"
   --source-docs "$SCRATCH/source-docs-after-tombstone.json"
   --source-docs-webhook "$SCRATCH/source-docs-after-webhook.json"
+  --webhook-comment "$SCRATCH/webhook-issue-comment.json"
   --final "$SCRATCH/snapshot-final-backend.json"
   --fail "$SCRATCH/snapshot-fail.json"
   --stale "$SCRATCH/snapshot-stale.json"
