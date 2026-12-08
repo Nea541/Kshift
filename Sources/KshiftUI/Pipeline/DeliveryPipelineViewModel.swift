@@ -68,6 +68,14 @@ final class DeliveryPipelineViewModel: ObservableObject {
                 phase = .empty
                 return
             }
+            guard next.template?.pin != nil,
+                  next.ruleset != nil,
+                  !next.factsSources.isEmpty,
+                  !next.resultVersion.isEmpty,
+                  next.graph.anchorObjectID == next.anchorObjectID
+            else {
+                throw DeliveryPipelineError.invalidResponse("冻结模板、规则集、事实来源或结果 identity 不完整。")
+            }
             snapshot = next
             lastLoadedAt = Date()
             phase = .loaded
@@ -77,10 +85,11 @@ final class DeliveryPipelineViewModel: ObservableObject {
         } catch {
             guard generation == requestGeneration else { return }
             let normalized = Self.normalize(error)
-            if normalized.isPermissionDenied || {
-                if case .invalidAnchor = normalized { return true }
-                return false
-            }() {
+            if normalized == .cancelled {
+                phase = snapshot == nil ? .idle : .loaded
+                return
+            }
+            if normalized.invalidatesSnapshot {
                 snapshot = nil
                 lastLoadedAt = nil
             }

@@ -35,6 +35,12 @@ public enum DeliveryPipelineError: LocalizedError, Equatable, Sendable {
         default: false
         }
     }
+
+    public var invalidatesSnapshot: Bool {
+        if isPermissionDenied { return true }
+        if case .invalidAnchor = self { return true }
+        return false
+    }
 }
 
 public protocol DeliveryPipelineWireEnum: Codable, CaseIterable, Sendable, RawRepresentable where RawValue == Int {
