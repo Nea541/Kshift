@@ -5,8 +5,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 umask 077
 
-EXPECTED_MAIN="8eca97258513672a7db1857b946dc3ac9f9558c5"
-EXPECTED_EFFECT_DIGEST="2928d0a1b40207b7b7e3f650c4dadc824200f96115f42a55142778c950015ce5"
+EXPECTED_MAIN="3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
+EXPECTED_EFFECT_DIGEST="5079c85b042bd241f31fea5ced508a923ffde16a73ba54a5309f3728ae9fada7"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 RUN_ID="${KSHIFT_ACCEPTANCE_334_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 if [[ ! "$RUN_ID" =~ ^[A-Za-z0-9._-]{1,128}$ || "$RUN_ID" == "." || "$RUN_ID" == ".." || "$RUN_ID" == *..* || "$RUN_ID" == *. ]]; then
@@ -128,6 +128,7 @@ prerequisites = {
     337: 337,
     338: 338,
     339: 340,
+    342: 343,
 }
 expected_prerequisites = {str(number) for number in expected.get("delivery_prerequisites", [])}
 prerequisite_checks = {}

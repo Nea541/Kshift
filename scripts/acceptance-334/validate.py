@@ -26,7 +26,7 @@ UNSAFE_COMPLIANCE = {"UNKNOWN", "STALE", "UNSPECIFIED"}
 FRESHNESS_FRESH = 2
 VISIBILITY_VISIBLE = 1
 FRESHNESS_BUDGET_SECONDS = 900
-FINAL_MAIN = "8eca97258513672a7db1857b946dc3ac9f9558c5"
+FINAL_MAIN = "3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
 
 
 def load(path: Path | None) -> Any | None:
@@ -1514,9 +1514,9 @@ def self_test() -> int:
         "branch_diff_is_harness_only": True,
         "protected_files_match": True,
         "semantic_locks": {"acceptance_mode": True},
-        "delivery_prerequisites": {str(number): {"ancestor": True} for number in (336, 337, 338, 339)},
+        "delivery_prerequisites": {str(number): {"ancestor": True} for number in (336, 337, 338, 339, 342)},
     }
-    assert validate_preflight(preflight, FINAL_MAIN, {"delivery_prerequisites": [336, 337, 338, 339]}, "run-1")[0]["status"] == STATUS_PASS
+    assert validate_preflight(preflight, FINAL_MAIN, {"delivery_prerequisites": [336, 337, 338, 339, 342]}, "run-1")[0]["status"] == STATUS_PASS
     consistency = {
         "binding_id": "binding",
         "discussion_external_id": "D1",
@@ -1545,7 +1545,7 @@ def self_test() -> int:
         }],
     }
     final_consistency_expected = {
-        "delivery_prerequisites": [336, 337, 338, 339],
+        "delivery_prerequisites": [336, 337, 338, 339, 342],
         "product_invariants": {
             "template": {"key": "t"},
             "ruleset": {"key": "r"},
@@ -1587,7 +1587,7 @@ def self_test() -> int:
             ],
         },
     }
-    consistency_preflight = {"delivery_prerequisites": {str(number): {"ancestor": True, "merge_commit": "m"} for number in (336, 337, 338, 339)}}
+    consistency_preflight = {"delivery_prerequisites": {str(number): {"ancestor": True, "merge_commit": "m"} for number in (336, 337, 338, 339, 342)}}
     assert validate_final_consistency(final_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_PASS
     unsafe_consistency_snapshot = copy.deepcopy(final_consistency_snapshot)
     unsafe_consistency_snapshot["nodes"][0]["rules"][0]["result"] = 0
