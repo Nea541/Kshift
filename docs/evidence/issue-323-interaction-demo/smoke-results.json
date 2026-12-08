@@ -1,27 +1,32 @@
 {
-  "generated_at": "2026-12-08T07:04:52Z",
+  "generated_at": "2026-12-08T07:48:12Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "05fda027fe75e52785c39ee8aa6877da9b274578147ed4aa7f592f0595e52f6e",
+  "artifact_sha256": "174dddacc173199da3b76a04ffeb632df2b44231740a4a42b7483f1a65d9357f",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
-    "http": "python3 -m http.server 8770 --bind 127.0.0.1",
-    "tool": "Paseo browser automation"
+    "http": "python3 -m http.server 8771 --bind 127.0.0.1",
+    "tool": "Chrome DevTools Protocol + Paseo browser automation"
   },
   "checks": [
-    { "id": "view-people", "result": "PASS", "detail": "人员排期标题和 panel 可见" },
-    { "id": "view-board", "result": "PASS", "detail": "看板至少 10 张任务卡" },
-    { "id": "view-calendar", "result": "PASS", "detail": "日历渲染 14 个日期单元" },
-    { "id": "view-table", "result": "PASS", "detail": "表格渲染至少 10 行" },
-    { "id": "task-save", "result": "PASS", "detail": "新建任务保存后关闭 modal 并出现在列表" },
+    { "id": "object-layer-default", "result": "PASS", "detail": "默认业务对象为需求工单，Sidebar 只显示业务对象和上下文，不显示展示形态" },
+    { "id": "mode-layer-issues", "result": "PASS", "detail": "需求工单顶部动态提供列表/看板/日历/表格" },
+    { "id": "mode-layer-people", "result": "PASS", "detail": "人员排期顶部动态提供负荷矩阵/时间轴" },
+    { "id": "people-timeline", "result": "PASS", "detail": "人员排期时间轴 panel 可打开" },
+    { "id": "team-canvas-filter", "result": "PASS", "detail": "点击成员后显示可清除过滤 chip，成员按钮 aria-pressed=true" },
+    { "id": "collapsed-fallback", "result": "PASS", "detail": "Sidebar 收起后顶部对象下拉可见，并可切换对象及其形态" },
+    { "id": "new-menu", "result": "PASS", "detail": "全局新建菜单打开并显示需求工单/排期任务两个入口" },
+    { "id": "schedule-create", "result": "PASS", "detail": "新增排期任务保存后关闭 modal，并出现在人员排期 fixture" },
+    { "id": "schedule-to-demand", "result": "PASS", "detail": "待排池事项拖到 Mia Chen / 2026-12-10 后，需求工单列表同步显示 12-10" },
     { "id": "empty-state-recovery", "result": "PASS", "detail": "无匹配搜索显示空状态，清除条件后恢复" },
     { "id": "source-reader", "result": "PASS", "detail": "Source Reader 打开、来源过期 warning、刷新和关闭均生效" },
     { "id": "workflow-unknown-recovery", "result": "PASS", "detail": "Preview、确认、未知结果、查询原回执和成功恢复均生效" },
-    { "id": "offline-write-block", "result": "PASS", "detail": "离线 banner、写操作 disabled、新建任务被阻止" },
-    { "id": "acceptance-persistence", "result": "PASS", "detail": "记录 1/10 和备注在 reload 后保留" },
+    { "id": "offline-write-block", "result": "PASS", "detail": "离线 banner 可见、新建主按钮 disabled、新建动作被阻止" },
+    { "id": "acceptance-record", "result": "PASS", "detail": "验收清单 15 项，记录 1/15 和备注成功" },
+    { "id": "acceptance-persistence", "result": "PASS", "detail": "1/15 的选择和备注在 reload 后保留" },
     { "id": "accessible-names", "result": "PASS", "detail": "未命名按钮 0、未命名输入 0" },
     { "id": "duplicate-ids", "result": "PASS", "detail": "重复 ID 0" },
-    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 预览可达控件未发现小于 44×44 的目标" },
+    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 预览可见控件未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
     { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
@@ -30,7 +35,8 @@
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },
     { "check": "Windows 真机 1280×800 / 150%", "reason": "当前主机为 macOS；仅完成静态预览和布局检查" },
     { "check": "iPhone 真机 / VoiceOver", "reason": "当前无真机执行环境；静态 Demo 只提供布局和语义检查" },
-    { "check": "Increase Contrast / Reduce Transparency 系统设置", "reason": "静态 Demo 只覆盖亮色、深色、减少动态和大字号；系统级设置需要真机证据" }
+    { "check": "Increase Contrast / Reduce Transparency 系统设置", "reason": "静态 Demo 只覆盖亮色、深色、减少动态和大字号；系统级设置需要真机证据" },
+    { "check": "需求与排期同事务持久化", "reason": "静态 Demo 共享内存 fixture；真实事务和 revision 冲突需 Local App/Core 证据" }
   ],
   "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, or production service evidence."
 }
