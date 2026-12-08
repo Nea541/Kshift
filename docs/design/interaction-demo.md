@@ -118,21 +118,18 @@ Demo 采用两层正交导航：
 | 外部事实裁决 | GitHub 自由操作、规则版本、豁免、Blocker/Warning、Developer/MCP 投影 | 事实与有效阶段分离、unknown/stale 不 Compliant、规则不静默改写存量、投影同绑定 |
 | 验收清单 | 标记通过/问题/阻塞、填写备注、导出 | 本地持久化、证据边界、可复核输出 |
 
-## 4.1 外部事实裁决工作台
+## 4.1 固定工作流节点属性核验
 
-`?overlay=adjudication` 打开三层裁决场景：
+`?overlay=adjudication` 打开固定工作流属性表单：
 
-1. **GitHub Fact Plane**：只展示 provider 可观察事实；Agent 修改 Issue、补充评论、关联 PR 只增加 observed fact。
-2. **Kshift Adjudication Plane**：分开显示 GitHub surface、推断节点、有效阶段、Compliance、Blocker、Warning 和 Next conditions。
-3. **Developer / MCP Projection Plane**：Developer UI 与 MCP JSON 绑定同一 facts revision 和 ruleset version。
-
-该场景额外演示：
-
-- 字段契约、文本契约、跨实体契约、时序契约和 freshness 失败。
-- unknown/stale 事实不允许显示 Compliant。
-- Blocker/Warning 筛选、规则版本切换、显式重裁决和 advisory waiver。
-- 规则版本更新不会静默改写存量裁决。
-- 主工单锚点、孤儿实体、多主冲突和循环引用的隔离状态。
+- 工作流固定为 9 个节点：需求补充、需求评审、方案确认、Issue 工单、PR 验收、Merge、构建、构建产物验收、交付。
+- 每个节点维护一组固定属性；每个属性声明判断标准、数据来源和提取规则。
+- 表单逐行展示属性、标准、数据源、Observed value、自动结果和证据/下一步。
+- 结果只能是 `PASS`、`FAIL`、`UNKNOWN` 或 `STALE`，不提供手工改“通过”按钮。
+- 节点结果由属性结果汇总：任一 FAIL 为 FAIL；否则有 STALE/UNKNOWN 为 STALE/UNKNOWN；全部 PASS 才是 PASS。
+- 可切换“现状 / 补齐后 / 过期”数据源快照，验证自动比对会随源数据变化。
+- 可切换 criteria-v1.0 / v2.0；v2 增加更严格属性，只影响当前检测表单，不改写存量工单。
+- 表单底部显示 workflow definition、facts revision、criteria version、节点结果、检测时间和工作流结论绑定。
 
 ## 5. 建议验收流程
 

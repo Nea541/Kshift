@@ -2038,6 +2038,194 @@
       overflow-wrap: anywhere;
     }
 
+    .workflow-node-rail {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(112px, 1fr);
+      gap: 6px;
+      overflow-x: auto;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--app-border);
+      background: var(--app-surface);
+    }
+
+    .workflow-node-button {
+      min-height: 66px;
+      padding: 7px 8px;
+      border: 1px solid var(--app-border);
+      border-radius: 9px;
+      background: var(--app-bg);
+      color: var(--app-text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .workflow-node-button[aria-selected="true"] {
+      border: 2px solid var(--app-accent);
+      background: var(--app-accent-soft);
+    }
+
+    .workflow-node-button strong {
+      display: block;
+      margin: 3px 0;
+      font-size: var(--app-font-xs);
+    }
+
+    .workflow-node-button small {
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+
+    .node-check-summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      background: var(--app-surface);
+    }
+
+    .node-check-summary > div:first-child {
+      min-width: 0;
+      margin-right: auto;
+    }
+
+    .node-check-summary h3 {
+      margin: 2px 0;
+      font-size: var(--app-font-lg);
+    }
+
+    .node-check-summary p {
+      margin: 0;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+
+    .node-summary-stats {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .result-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 7px;
+      border: 1px solid var(--app-border);
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .result-chip.pass { color: var(--app-green); background: var(--app-green-soft); border-color: color-mix(in srgb, var(--app-green) 35%, var(--app-border)); }
+    .result-chip.fail { color: var(--app-red); background: var(--app-red-soft); border-color: color-mix(in srgb, var(--app-red) 35%, var(--app-border)); }
+    .result-chip.unknown { color: var(--app-purple); background: var(--app-purple-soft); border-color: color-mix(in srgb, var(--app-purple) 35%, var(--app-border)); }
+    .result-chip.stale { color: var(--app-orange); background: var(--app-orange-soft); border-color: color-mix(in srgb, var(--app-orange) 35%, var(--app-border)); }
+
+    .attribute-form-panel {
+      margin-top: 10px;
+      overflow: hidden;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      background: var(--app-surface);
+    }
+
+    .attribute-form-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--app-border);
+      background: var(--app-surface-2);
+    }
+
+    .attribute-form-head h3 {
+      margin: 0;
+      font-size: var(--app-font-md);
+    }
+
+    .attribute-form-head p {
+      margin: 2px 0 0;
+      color: var(--app-muted);
+      font-size: 10px;
+    }
+
+    .result-legend {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .attribute-table-wrap { overflow-x: auto; }
+    .attribute-form {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    .attribute-form th,
+    .attribute-form td {
+      padding: 9px;
+      border-bottom: 1px solid var(--app-border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .attribute-form th {
+      color: var(--app-muted);
+      background: color-mix(in srgb, var(--app-surface-2) 70%, var(--app-surface));
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+
+    .attribute-form tr:last-child td { border-bottom: 0; }
+    .attribute-name { font-weight: 700; }
+    .attribute-source { color: var(--app-muted); font-family: var(--font-mono); font-size: 9px; }
+    .observed-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .evidence-cell { color: var(--app-muted); }
+
+    .workflow-binding-panel {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      background: var(--app-bg);
+    }
+
+    .workflow-binding-panel > div {
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+    }
+
+    .workflow-binding-panel span {
+      display: block;
+      color: var(--app-muted);
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .workflow-binding-panel strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: var(--app-font-xs);
+    }
+
     .relationship-section {
       margin-top: 10px;
       padding: 10px;
@@ -2087,6 +2275,11 @@
     [data-platform="iphone"] .adjudication-planes { grid-template-columns: 1fr; }
     [data-platform="iphone"] .adjudication-plane { min-height: auto; }
     [data-platform="iphone"] .graph-grid { grid-template-columns: 1fr 1fr; }
+    [data-platform="iphone"] .node-check-summary { align-items: flex-start; flex-direction: column; }
+    [data-platform="iphone"] .node-summary-stats { justify-content: flex-start; }
+    [data-platform="iphone"] .workflow-binding-panel { grid-template-columns: 1fr; }
+    [data-platform="iphone"] .attribute-form-head { flex-direction: column; }
+    [data-platform="iphone"] .result-legend { margin-left: 0; }
     [data-platform="iphone"] .adjudication-scroll { padding: 8px; }
     [data-platform="iphone"] .adjudication-toolbar select,
     [data-platform="iphone"] .adjudication-toolbar .button,
@@ -2744,7 +2937,7 @@
       <button class="scenario-button" type="button" data-scenario="source" aria-pressed="false">Source Reader</button>
       <button class="scenario-button" type="button" data-scenario="workflow" aria-pressed="false">统一交付工作流</button>
       <button class="scenario-button" type="button" data-scenario="conflict" aria-pressed="false">冲突与恢复</button>
-      <button class="scenario-button" type="button" data-scenario="adjudication" aria-pressed="false">外部事实裁决</button>
+      <button class="scenario-button" type="button" data-scenario="adjudication" aria-pressed="false">工作流属性核验</button>
     </nav>
 
     <main class="lab-stage">
@@ -2834,7 +3027,7 @@
                   <span class="sidebar-glyph" aria-hidden="true">◷</span> 项目审计
                 </button>
                 <button class="sidebar-button" type="button" data-action="open-adjudication">
-                  <span class="sidebar-glyph" aria-hidden="true">⚖</span> 外部事实裁决
+                  <span class="sidebar-glyph" aria-hidden="true">⚖</span> 工作流属性核验
                 </button>
               </div>
             </div>
@@ -3170,126 +3363,80 @@
           <section class="adjudication-window" role="dialog" aria-modal="true" aria-labelledby="adjudication-title" tabindex="-1">
             <div class="modal-head">
               <div>
-                <div class="eyebrow">Discussion #321 · 静态离线 fixture</div>
-                <h2 class="modal-title" id="adjudication-title">外部事实裁决工作台</h2>
-                <p class="modal-subtitle">GitHub 事实、Kshift 版本化裁决与 Developer/MCP 投影同屏对照。</p>
+                <div class="eyebrow">固定工作流 · 静态数据源 fixture</div>
+                <h2 class="modal-title" id="adjudication-title">工作流节点属性核验</h2>
+                <p class="modal-subtitle">节点 → 属性 → 判断标准 → 数据来源 → 自动比对结果。</p>
               </div>
-              <button class="icon-button modal-close" type="button" data-action="close-adjudication" aria-label="关闭外部事实裁决工作台">×</button>
+              <button class="icon-button modal-close" type="button" data-action="close-adjudication" aria-label="关闭工作流节点属性核验">×</button>
             </div>
 
             <div class="adjudication-toolbar">
-              <label>规则版本
-                <select data-ruleset-select aria-label="选择规则版本">
-                  <option value="v1.0">rules-v1.0</option>
-                  <option value="v2.0">rules-v2.0 · 候选</option>
+              <label>数据源快照
+                <select data-fact-snapshot-select aria-label="选择数据源快照">
+                  <option value="baseline">现状快照 · 含缺失</option>
+                  <option value="remediated">补齐后快照</option>
+                  <option value="stale">证据过期快照</option>
                 </select>
               </label>
-              <button class="button primary" type="button" data-action="apply-reevaluation" disabled>应用重裁决</button>
-              <button class="button" type="button" data-action="toggle-text-waiver" aria-pressed="false">豁免文本契约</button>
-              <div class="spacer"></div>
-              <div class="filter-options" role="group" aria-label="结果筛选">
-                <button class="chip-button" type="button" data-adj-filter="all" aria-pressed="true">全部结果</button>
-                <button class="chip-button" type="button" data-adj-filter="blocker" aria-pressed="false">仅 Blocker</button>
-                <button class="chip-button" type="button" data-adj-filter="warning" aria-pressed="false">仅 Warning</button>
-              </div>
+              <label>判断标准
+                <select data-ruleset-select aria-label="选择判断标准版本">
+                  <option value="v1.0">criteria-v1.0</option>
+                  <option value="v2.0">criteria-v2.0 · 更严格</option>
+                </select>
+              </label>
+              <button class="button primary" type="button" data-action="refresh-attribute-check">重新检测</button>
               <span class="badge soft" data-facts-revision>facts-r3</span>
-              <button class="button ghost" type="button" data-action="reset-adjudication">重置场景</button>
+              <span class="badge soft" data-workflow-version>workflow-v1 / criteria-v1.0</span>
+              <div class="spacer"></div>
+              <button class="button ghost" type="button" data-action="reset-adjudication">重置表单</button>
             </div>
 
-            <div class="reevaluation-banner" data-reevaluation-banner hidden>
-              <strong>规则版本已切换：</strong>存量有效裁决保持不变。显式点击“应用重裁决”后，才会生成绑定新 ruleset version 的结果。
-            </div>
+            <div class="workflow-node-rail" data-workflow-node-rail role="tablist" aria-label="固定工作流节点"></div>
 
             <div class="adjudication-scroll">
-              <div class="adjudication-planes">
-                <article class="adjudication-plane" aria-labelledby="fact-plane-title">
-                  <div class="plane-head">
-                    <h3 id="fact-plane-title">1 · GitHub Fact Plane</h3>
-                    <p>只记录 provider 可观察事实；Agent 操作不会直接推进 Kshift 有效阶段。</p>
-                  </div>
-                  <div class="plane-body">
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">当前表面事实</h4>
-                      <div class="adjudication-summary-grid">
-                        <div class="adjudication-summary-item"><span>Discussion</span><strong data-fact-discussion>#288 · OPEN</strong></div>
-                        <div class="adjudication-summary-item"><span>Main Issue</span><strong data-fact-issue>#289 · OPEN</strong></div>
-                        <div class="adjudication-summary-item"><span>Sub Issue</span><strong data-fact-subissue>#290 · OPEN</strong></div>
-                        <div class="adjudication-summary-item"><span>PR / CI</span><strong data-fact-pr>#325 · DRAFT</strong></div>
-                      </div>
-                    </section>
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">Observed facts</h4>
-                      <div class="fact-list" data-fact-list></div>
-                    </section>
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">Agent 自由执行 GitHub 操作</h4>
-                      <div class="agent-actions">
-                        <button class="button" type="button" data-agent-action="close-issue">修改 Issue 状态</button>
-                        <button class="button" type="button" data-agent-action="add-comment">补充评论</button>
-                        <button class="button" type="button" data-agent-action="link-pr">关联 PR</button>
-                      </div>
-                    </section>
-                  </div>
-                </article>
-
-                <article class="adjudication-plane" aria-labelledby="adjudication-plane-title">
-                  <div class="plane-head">
-                    <h3 id="adjudication-plane-title">2 · Kshift Adjudication Plane</h3>
-                    <p>版本化规则对 facts 做裁决；surface、推断节点、有效阶段和 compliance 分开表达。</p>
-                  </div>
-                  <div class="plane-body">
-                    <section class="plane-section">
-                      <div class="adjudication-summary-grid">
-                        <div class="adjudication-summary-item"><span>GitHub surface</span><strong data-surface-status>PR MERGED</strong></div>
-                        <div class="adjudication-summary-item"><span>Inferred node</span><strong data-inferred-node>Implementation</strong></div>
-                        <div class="adjudication-summary-item"><span>Effective stage</span><strong data-effective-stage>Requirements Review</strong></div>
-                        <div class="adjudication-summary-item"><span>Compliance</span><strong data-compliance>BLOCKED</strong></div>
-                      </div>
-                    </section>
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">Rule results · <span data-result-binding>facts-r3 / rules-v1.0</span></h4>
-                      <div class="rule-list" data-rule-results></div>
-                    </section>
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">Blocker / Warning / Next conditions</h4>
-                      <div class="adjudication-summary-grid" style="margin-bottom:7px">
-                        <div class="adjudication-summary-item"><span>Blockers</span><strong data-blocker-count>0</strong></div>
-                        <div class="adjudication-summary-item"><span>Warnings</span><strong data-warning-count>0</strong></div>
-                      </div>
-                      <ul class="next-conditions" data-next-conditions></ul>
-                    </section>
-                  </div>
-                </article>
-
-                <article class="adjudication-plane" aria-labelledby="projection-plane-title">
-                  <div class="plane-head">
-                    <h3 id="projection-plane-title">3 · Developer / MCP Projection Plane</h3>
-                    <p>同一裁决结果的两个投影，必须绑定同一 facts revision 与 ruleset version。</p>
-                  </div>
-                  <div class="plane-body">
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">Developer UI projection</h4>
-                      <div class="projection-list" data-developer-projection></div>
-                    </section>
-                    <section class="plane-section">
-                      <h4 class="plane-section-title">MCP JSON response</h4>
-                      <pre class="mcp-json" data-mcp-json></pre>
-                    </section>
-                  </div>
-                </article>
-              </div>
-
-              <section class="relationship-section">
-                <div class="relationship-head">
-                  <h3>Graph relation isolation</h3>
-                  <span class="badge soft">主工单锚点 / 孤儿 / 多主冲突 / 循环引用</span>
+              <section class="node-check-summary" aria-live="polite">
+                <div>
+                  <div class="eyebrow" data-node-index>节点 01 / 09</div>
+                  <h3 data-node-title>需求补充</h3>
+                  <p data-node-description>检查 Discussion 是否具备可评审的目标、范围、非目标和 Owner。</p>
                 </div>
-                <div class="graph-grid">
-                  <div class="graph-node anchor"><strong>Main anchor · #289</strong><span class="graph-link">#290 → #289（valid parent）</span></div>
-                  <div class="graph-node isolated"><strong>Orphan · #312</strong><span class="graph-link">无有效父锚点 · isolated</span></div>
-                  <div class="graph-node conflict"><strong>Multiple main · #313 / #314</strong><span class="graph-link">双主冲突 · quarantined</span></div>
-                  <div class="graph-node conflict"><strong>Cycle · #315 ↔ #316</strong><span class="graph-link">循环引用 · quarantined</span></div>
+                <div class="node-summary-stats">
+                  <span class="result-chip pass"><strong data-node-pass-count>0</strong> PASS</span>
+                  <span class="result-chip fail"><strong data-node-fail-count>0</strong> FAIL</span>
+                  <span class="result-chip unknown"><strong data-node-unknown-count>0</strong> UNKNOWN</span>
+                  <span class="result-chip stale"><strong data-node-stale-count>0</strong> STALE</span>
+                  <span class="badge" data-node-overall>FAIL</span>
                 </div>
+              </section>
+
+              <section class="attribute-form-panel" aria-labelledby="attribute-form-title">
+                <div class="attribute-form-head">
+                  <div>
+                    <h3 id="attribute-form-title">节点属性核验表</h3>
+                    <p>每一行由一个判断标准和数据来源自动比对生成，表单只呈现结果，不提供手工改“通过”。</p>
+                  </div>
+                  <div class="result-legend" aria-label="结果图例">
+                    <span class="result-chip pass">PASS</span>
+                    <span class="result-chip fail">FAIL</span>
+                    <span class="result-chip unknown">UNKNOWN</span>
+                    <span class="result-chip stale">STALE</span>
+                  </div>
+                </div>
+                <div class="attribute-table-wrap">
+                  <table class="attribute-form">
+                    <thead><tr><th>属性</th><th>判断标准</th><th>数据来源</th><th>Observed value</th><th>结果</th><th>证据 / 下一步</th></tr></thead>
+                    <tbody data-attribute-form-body></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="workflow-binding-panel">
+                <div><span>Workflow definition</span><strong data-binding-workflow>workflow-v1</strong></div>
+                <div><span>Facts revision</span><strong data-binding-facts>facts-r3</strong></div>
+                <div><span>Criteria version</span><strong data-binding-ruleset>criteria-v1.0</strong></div>
+                <div><span>Node result</span><strong data-binding-node>FAIL</strong></div>
+                <div><span>Checked at</span><strong data-binding-checked>2026-12-08T08:00:00Z</strong></div>
+                <div><span>Workflow conclusion</span><strong data-binding-workflow-conclusion>BLOCKED</strong></div>
               </section>
             </div>
           </section>
@@ -3586,11 +3733,11 @@
         { id: "workflow-identity", group: "来源与工作流", label: "Preview、确认与未知结果恢复复用同一命令身份，不重复写回。" },
         { id: "platform-parity", group: "跨平台与无障碍", label: "macOS、iPhone 和 Windows 的关键操作可达，差异只在允许范围。" },
         { id: "accessibility", group: "跨平台与无障碍", label: "键盘、焦点、触控目标、大字号、对比度和减少动态没有关键阻断。" },
-        { id: "fact-plane", group: "外部事实裁决", label: "GitHub 自由操作只增加 observed fact，不直接推进 Kshift 有效阶段。" },
-        { id: "compliance-unknown", group: "外部事实裁决", label: "缺失、未知或 stale 事实不得显示 Compliant。" },
-        { id: "ruleset-version", group: "外部事实裁决", label: "规则版本更新需要显式重裁决，不能静默改写存量结果。" },
-        { id: "projection-binding", group: "外部事实裁决", label: "Developer UI 和 MCP JSON 绑定同一 facts revision 与 ruleset version。" },
-        { id: "relation-isolation", group: "外部事实裁决", label: "主锚点、孤儿、多主冲突和循环引用有明确的隔离状态。" },
+        { id: "fixed-workflow-nodes", group: "工作流属性核验", label: "固定工作流每个节点都展示属性、判断标准、数据来源和自动结果。" },
+        { id: "attribute-auto-result", group: "工作流属性核验", label: "属性结果由数据源与判断标准自动生成，不提供手工改通过。" },
+        { id: "snapshot-comparison", group: "工作流属性核验", label: "切换数据源快照会重新检测并改变 PASS / FAIL / UNKNOWN / STALE。" },
+        { id: "criteria-version", group: "工作流属性核验", label: "判断标准版本变化只影响当前检测，不改写存量工单。" },
+        { id: "workflow-binding", group: "工作流属性核验", label: "检测表显示 workflow、facts、criteria、节点结果和检测时间绑定。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
 
@@ -3651,186 +3798,307 @@
         }
       }
 
+      const WORKFLOW_DEFINITION = [
+        {
+          id: "requirementsIntake",
+          title: "需求补充",
+          description: "检查 Discussion 是否具备可评审的目标、范围、非目标和 Owner。",
+          attributes: [
+            { id: "discussion.sections", name: "Discussion 段落完整", criterion: "必须同时包含 goal、scope、non_goals", source: "github.discussion.body", evaluate: (f) => {
+              const required = ["goal", "scope", "non_goals"];
+              const missing = required.filter((section) => !f.discussion.sections.includes(section));
+              return missing.length === 0
+                ? passResult(f.discussion.sections.join(", "), "段落齐全")
+                : failResult(`missing: ${missing.join(", ")}`, "补齐非目标/范围段落");
+            }},
+            { id: "discussion.owner", name: "Discussion Owner", criterion: "必须存在且唯一", source: "github.discussion.assignee", evaluate: (f) => f.discussion.owner
+              ? passResult(f.discussion.owner, "Owner 已设置")
+              : failResult("null", "指定 Discussion Owner") },
+            { id: "discussion.state", name: "Discussion 状态", criterion: "必须为 OPEN", source: "github.discussion.state", evaluate: (f) => f.discussion.state === "OPEN"
+              ? passResult(f.discussion.state, "状态有效")
+              : failResult(f.discussion.state, "重新打开 Discussion") }
+          ]
+        },
+        {
+          id: "requirementsReview",
+          title: "需求评审",
+          description: "检查主 Issue 的字段、正文、Owner、来源链接和 v2 基线字段。",
+          attributes: [
+            { id: "issue.exists", name: "主 Issue 存在", criterion: "必须存在唯一主 Issue", source: "github.issue", evaluate: (f) => f.issue.exists
+              ? passResult(f.issue.id, "主 Issue 已建立")
+              : failResult("missing", "创建主 Issue") },
+            { id: "issue.sections", name: "Issue 必需段落", criterion: "必须包含 goal、scope、acceptance", source: "github.issue.body", evaluate: (f) => {
+              const required = ["goal", "scope", "acceptance"];
+              const missing = required.filter((section) => !f.issue.sections.includes(section));
+              return missing.length === 0
+                ? passResult(f.issue.sections.join(", "), "段落齐全")
+                : failResult(`missing: ${missing.join(", ")}`, "补齐 Acceptance 段落");
+            }},
+            { id: "issue.owner", name: "Issue Owner", criterion: "字段必须非空", source: "github.issue.assignee", evaluate: (f) => f.issue.owner
+              ? passResult(f.issue.owner, "Owner 已设置")
+              : failResult("null", "设置 Issue Owner") },
+            { id: "issue.discussionLink", name: "来源 Discussion 关联", criterion: "必须关联 Discussion #288", source: "github.issue.timeline", evaluate: (f) => f.issue.discussionLink === "#288"
+              ? passResult(f.issue.discussionLink, "关联正确")
+              : failResult(f.issue.discussionLink || "missing", "关联回 Discussion #288") },
+            { id: "issue.baseline", name: "Expected Effect Baseline", criterion: "criteria-v2.0 要求字段非空", rules: ["v2.0"], source: "kshift.issue.fields", evaluate: (f) => f.issue.baseline
+              ? passResult(f.issue.baseline, "Baseline 已记录")
+              : failResult("null", "补充 Expected Effect Baseline") }
+          ]
+        },
+        {
+          id: "solutionConfirmation",
+          title: "方案确认",
+          description: "检查方案决策、批准数量和评审记录是否满足节点门禁。",
+          attributes: [
+            { id: "solution.decision", name: "方案决策", criterion: "必须为 approved", source: "github.issue.comments", evaluate: (f) => f.solution.decision === "approved"
+              ? passResult(f.solution.decision, "方案已批准")
+              : failResult(f.solution.decision, "记录方案批准结论") },
+            { id: "solution.approvals", name: "批准数量", criterion: "至少 2 个批准", source: "github.reviews", evaluate: (f) => f.solution.approvals >= 2
+              ? passResult(String(f.solution.approvals), "批准数量满足")
+              : failResult(String(f.solution.approvals), "补齐至少 2 个批准") }
+          ]
+        },
+        {
+          id: "issueReady",
+          title: "Issue 工单",
+          description: "检查子 Issue 的主关系、类型/领域标签和依赖闭环。",
+          attributes: [
+            { id: "subIssue.exists", name: "子 Issue 存在", criterion: "必须存在交付子 Issue", source: "github.issue", evaluate: (f) => f.subIssue.exists
+              ? passResult(f.subIssue.id, "子 Issue 已建立")
+              : failResult("missing", "创建交付子 Issue") },
+            { id: "subIssue.parent", name: "主工单锚点", criterion: "父 Issue 必须为 #289", source: "github.sub_issues", evaluate: (f) => f.subIssue.parent === "#289"
+              ? passResult(f.subIssue.parent, "父关系正确")
+              : failResult(f.subIssue.parent || "missing", "修正父 Issue 关系") },
+            { id: "subIssue.labels", name: "类型与领域标签", criterion: "至少 1 个 type: 与 1 个 area: 标签", source: "github.labels", evaluate: (f) => {
+              const valid = f.subIssue.labels.some((label) => label.startsWith("type:"))
+                && f.subIssue.labels.some((label) => label.startsWith("area:"));
+              return valid ? passResult(f.subIssue.labels.join(", "), "标签完整") : failResult(f.subIssue.labels.join(", ") || "none", "补齐 type/area 标签");
+            }},
+            { id: "subIssue.dependencies", name: "未完成依赖", criterion: "必须为 0", source: "github.dependencies", evaluate: (f) => f.subIssue.openDependencies === 0
+              ? passResult("0", "依赖闭环")
+              : failResult(String(f.subIssue.openDependencies), "完成或移除未完成依赖") }
+          ]
+        },
+        {
+          id: "prReview",
+          title: "PR 验收",
+          description: "检查 PR 关联、正文、CI 和 Review 证据是否全部匹配。",
+          attributes: [
+            { id: "pr.exists", name: "PR 存在", criterion: "必须存在 PR", source: "github.pull_request", evaluate: (f) => f.pr.exists
+              ? passResult(f.pr.id, "PR 已建立")
+              : failResult("missing", "创建 PR") },
+            { id: "pr.linkedIssue", name: "PR 关联子 Issue", criterion: "必须关联 #290", source: "github.pr.timeline", evaluate: (f) => f.pr.linkedIssue === "#290"
+              ? passResult(f.pr.linkedIssue, "关联正确")
+              : failResult(f.pr.linkedIssue || "missing", "修正 PR 关联到 #290") },
+            { id: "pr.sections", name: "PR 必需段落", criterion: "必须包含 summary、changes、verification、risk", source: "github.pr.body", evaluate: (f) => {
+              const required = ["summary", "changes", "verification", "risk"];
+              const missing = required.filter((section) => !f.pr.sections.includes(section));
+              return missing.length === 0
+                ? passResult(f.pr.sections.join(", "), "PR 模板段落齐全")
+                : failResult(`missing: ${missing.join(", ")}`, "补齐 Verification/Risk 段落");
+            }},
+            { id: "pr.ci", name: "CI 状态", criterion: "所有必需检查必须为 SUCCESS", source: "github.check_runs", evaluate: (f) => f.pr.ci === "SUCCESS"
+              ? passResult(f.pr.ci, "CI 通过")
+              : unknownResult(f.pr.ci || "UNKNOWN", "取得 fresh CI 结果") },
+            { id: "pr.approvals", name: "Review 批准", criterion: "至少 1 个有效批准", source: "github.reviews", evaluate: (f) => f.pr.approvals >= 1
+              ? passResult(String(f.pr.approvals), "Review 通过")
+              : failResult(String(f.pr.approvals), "补充有效 Review") }
+          ]
+        },
+        {
+          id: "merge",
+          title: "Merge",
+          description: "检查 PR 合并、提交绑定和目标分支。",
+          attributes: [
+            { id: "merge.merged", name: "PR 已合并", criterion: "merged=true", source: "github.pr", evaluate: (f) => f.merge.merged
+              ? passResult("true", "已合并")
+              : failResult("false", "完成 PR Merge") },
+            { id: "merge.commit", name: "Merge commit 绑定", criterion: "commit SHA 必须匹配 PR head", source: "git.commit", evaluate: (f) => f.merge.commitMatches
+              ? passResult(f.merge.commit, "commit 匹配")
+              : failResult(f.merge.commit || "missing", "重新绑定正确 commit") },
+            { id: "merge.base", name: "目标分支", criterion: "必须为 main", source: "github.pr.base", evaluate: (f) => f.merge.base === "main"
+              ? passResult(f.merge.base, "目标分支正确")
+              : failResult(f.merge.base || "missing", "改用 main 分支") }
+          ]
+        },
+        {
+          id: "build",
+          title: "构建",
+          description: "检查 CD Build、产物 digest 和 provenance。",
+          attributes: [
+            { id: "build.status", name: "CD Build", criterion: "必须为 SUCCESS", source: "ci.build", evaluate: (f) => f.build.status === "SUCCESS"
+              ? passResult(f.build.status, "构建通过")
+              : unknownResult(f.build.status || "UNKNOWN", "重新执行并取得构建结果") },
+            { id: "build.digest", name: "产物 digest", criterion: "必须存在完整 digest", source: "release.artifact", evaluate: (f) => Boolean(f.build.digest)
+              ? passResult(f.build.digest.slice(0, 18) + "…", "digest 已记录")
+              : failResult("missing", "上传并记录产物 digest") },
+            { id: "build.provenance", name: "Provenance", criterion: "必须存在 provenance", source: "release.provenance", evaluate: (f) => f.build.provenance
+              ? passResult("present", "Provenance 已生成")
+              : failResult("missing", "生成 provenance") }
+          ]
+        },
+        {
+          id: "acceptance",
+          title: "构建产物验收",
+          description: "检查验收矩阵、UX 证据和阻断项。",
+          attributes: [
+            { id: "acceptance.signed", name: "Acceptance 签收", criterion: "必须为通过", source: "kshift.acceptance", evaluate: (f) => f.acceptance.signed
+              ? passResult("PASS", "验收已签收")
+              : failResult("PENDING", "完成 Acceptance") },
+            { id: "acceptance.matrix", name: "验收矩阵", criterion: "全部行必须有实际结果", source: "kshift.acceptance.matrix", evaluate: (f) => f.acceptance.matrixComplete
+              ? passResult("complete", "矩阵完整")
+              : failResult("incomplete", "补齐验收矩阵") },
+            { id: "acceptance.ux", name: "UX 证据", criterion: "必须存在 Before/After", source: "kshift.evidence", evaluate: (f) => f.acceptance.uxEvidence
+              ? passResult("present", "UX 证据完整")
+              : failResult("missing", "补充 Before/After") }
+          ]
+        },
+        {
+          id: "release",
+          title: "交付",
+          description: "检查 Release manifest、签名和产物一致性。",
+          attributes: [
+            { id: "release.manifest", name: "Release manifest", criterion: "必须存在", source: "release.manifest", evaluate: (f) => f.release.manifest
+              ? passResult("present", "Manifest 已生成")
+              : failResult("missing", "生成 Release manifest") },
+            { id: "release.signature", name: "签名验证", criterion: "必须 verified", source: "release.signature", evaluate: (f) => f.release.signature === "verified"
+              ? passResult(f.release.signature, "签名有效")
+              : unknownResult(f.release.signature || "UNKNOWN", "重新验证签名") },
+            { id: "release.digest", name: "产物一致性", criterion: "manifest 与产物 digest 必须一致", source: "release.manifest + artifact", evaluate: (f) => f.release.digestMatches
+              ? passResult("match", "digest 一致")
+              : failResult("mismatch", "重新生成并校验产物") }
+          ]
+        }
+      ];
+
+      function passResult(observed, evidence) { return { status: "PASS", observed: String(observed), evidence }; }
+      function failResult(observed, evidence) { return { status: "FAIL", observed: String(observed), evidence }; }
+      function unknownResult(observed, evidence) { return { status: "UNKNOWN", observed: String(observed), evidence }; }
+
       function initialAdjudicationState() {
         return {
+          snapshot: "baseline",
+          rulesVersion: "v1.0",
+          selectedNode: "requirementsReview",
           factsRevision: 3,
-          facts: [
-            { revision: 1, kind: "discussion", title: "Discussion #288 opened", detail: "Requirements intake visible", freshness: "fresh" },
-            { revision: 2, kind: "issue", title: "Main Issue #289 opened", detail: "Required owner still missing", freshness: "fresh" },
-            { revision: 3, kind: "ci", title: "CI evidence observed as UNKNOWN", detail: "Provider evidence is not fresh enough to adjudicate success", freshness: "stale" }
-          ],
-          surface: {
-            discussion: "OPEN",
-            issue: "OPEN",
-            subissue: "OPEN",
-            pr: "DRAFT",
-            ci: "UNKNOWN"
-          },
-          commentAdded: false,
-          prLinked: true,
-          selectedRuleset: "v1.0",
-          lockedRuleset: "v1.0",
-          waiver: false,
-          resultVersion: 1,
-          filter: "all"
+          checkedAt: "2026-12-08T08:00:00Z"
         };
       }
 
-      function adjudicationResult(config = state.adjudication) {
-        const rules = [];
-        rules.push({
-          code: "FIELD-001",
-          kind: "blocker",
-          title: "必填字段缺失",
-          message: "主 Issue 缺少 Owner 字段；表面状态不能替代字段契约。"
-        });
-        if (config.waiver) {
-          rules.push({
-            code: "TEXT-001",
-            kind: "warning",
-            title: "文本契约已显式豁免",
-            message: "缺少“Evidence”段落，但存在 advisory waiver；仍需复核。"
-          });
-        } else if (config.commentAdded) {
-          rules.push({
-            code: "TEXT-001",
-            kind: "pass",
-            title: "文本契约通过",
-            message: "Agent 评论补充了 Evidence 段落，observed fact 已更新。"
-          });
-        } else {
-          rules.push({
-            code: "TEXT-001",
-            kind: "blocker",
-            title: "文本契约缺失",
-            message: "主 Issue 缺少指定的 Evidence 段落/关键字。"
-          });
-        }
-        rules.push({
-          code: "CROSS-001",
-          kind: "blocker",
-          title: "跨实体关联不一致",
-          message: config.prLinked
-            ? "PR #325 关联到 #310，而不是当前子 Issue #290；关系被隔离。"
-            : "PR #325 未与当前子 Issue #290 建立可核实关联。"
-        });
-        rules.push({
-          code: "TIME-001",
-          kind: "blocker",
-          title: "时序越界",
-          message: "GitHub 推断节点已到 Implementation，但有效阶段仍为 Requirements Review。"
-        });
-        rules.push({
-          code: "FRESH-001",
-          kind: "blocker",
-          title: "证据未知或 stale",
-          message: `CI evidence=${config.surface.ci}，freshness=stale；不得显示 Compliant。`
-        });
-        if (config.lockedRuleset === "v2.0") {
-          rules.push({
-            code: "FIELD-002",
-            kind: "blocker",
-            title: "v2 基线字段缺失",
-            message: "Expected Effect Baseline 字段缺失；v2 规则只在显式重裁决后生效。"
-          });
-        }
-        rules.push({
-          code: "GRAPH-001",
-          kind: "warning",
-          title: "关系异常已隔离",
-          message: "孤儿 #312、多主 #313/#314、循环 #315↔#316 均不参与当前主链裁决。"
-        });
-        const blockers = rules.filter((rule) => rule.kind === "blocker");
-        const warnings = rules.filter((rule) => rule.kind === "warning");
-        return {
-          factsRevision: `facts-r${config.factsRevision}`,
-          rulesetVersion: `rules-${config.lockedRuleset}`,
-          resultVersion: config.resultVersion,
-          inferredNode: "Implementation",
-          effectiveStage: "Requirements Review",
-          surfaceStatus: `Issue ${config.surface.issue} · PR ${config.surface.pr} · CI ${config.surface.ci}`,
-          compliance: blockers.length ? "BLOCKED" : warnings.length ? "REVIEW_REQUIRED" : "COMPLIANT",
-          blockers,
-          warnings,
-          rules,
-          nextConditions: [
-            "补齐主 Issue 的 Owner 与 Expected Effect Baseline。",
-            "将 PR #325 关联到正确子 Issue #290。",
-            "重新获取 fresh CI evidence。",
-            "显式重裁决，确认有效阶段与推断节点一致。"
-          ]
+      function adjudicationFacts(snapshot) {
+        const baseline = {
+          freshness: "fresh",
+          discussion: { state: "OPEN", sections: ["goal", "scope"], owner: null },
+          issue: { exists: true, id: "#289", sections: ["goal", "scope"], owner: null, discussionLink: "#288", baseline: null },
+          solution: { decision: "pending", approvals: 1 },
+          subIssue: { exists: true, id: "#290", parent: "#289", labels: ["type:task", "area:ui"], openDependencies: 1 },
+          pr: { exists: true, id: "#325", linkedIssue: "#310", sections: ["summary", "changes"], ci: "QUEUED", approvals: 0 },
+          merge: { merged: false, commitMatches: false, commit: null, base: "main" },
+          build: { status: "UNKNOWN", digest: null, provenance: false },
+          acceptance: { signed: false, matrixComplete: false, uxEvidence: false },
+          release: { manifest: false, signature: "UNKNOWN", digestMatches: false }
         };
+        const remediated = {
+          freshness: "fresh",
+          discussion: { state: "OPEN", sections: ["goal", "scope", "non_goals"], owner: "Mia Chen" },
+          issue: { exists: true, id: "#289", sections: ["goal", "scope", "acceptance"], owner: "Mia Chen", discussionLink: "#288", baseline: "Expected Effect Baseline v1" },
+          solution: { decision: "approved", approvals: 2 },
+          subIssue: { exists: true, id: "#290", parent: "#289", labels: ["type:task", "area:ui"], openDependencies: 0 },
+          pr: { exists: true, id: "#325", linkedIssue: "#290", sections: ["summary", "changes", "verification", "risk"], ci: "SUCCESS", approvals: 1 },
+          merge: { merged: true, commitMatches: true, commit: "5afaafe5a127c43a", base: "main" },
+          build: { status: "SUCCESS", digest: "sha256:70207796ccaf28f35ff1ce2d1348ac233783b52c950c86352b24ad60be05bb28", provenance: true },
+          acceptance: { signed: true, matrixComplete: true, uxEvidence: true },
+          release: { manifest: true, signature: "verified", digestMatches: true }
+        };
+        if (snapshot === "remediated") return remediated;
+        if (snapshot === "stale") return { ...remediated, freshness: "stale" };
+        return baseline;
+      }
+
+      function evaluateAttribute(attribute, facts, rulesVersion) {
+        const result = attribute.evaluate(facts);
+        if (result.status === "PASS" && facts.freshness === "stale") {
+          return { status: "STALE", observed: result.observed, evidence: "数据源已过期；重新拉取后复检" };
+        }
+        return result;
+      }
+
+      function evaluateWorkflow(facts, rulesVersion) {
+        return WORKFLOW_DEFINITION.map((node) => {
+          const attributes = node.attributes
+            .filter((attribute) => !attribute.rules || attribute.rules.includes(rulesVersion))
+            .map((attribute) => ({
+              ...attribute,
+              result: evaluateAttribute(attribute, facts, rulesVersion)
+            }));
+          const counts = { PASS: 0, FAIL: 0, UNKNOWN: 0, STALE: 0 };
+          for (const attribute of attributes) counts[attribute.result.status] += 1;
+          const overall = counts.FAIL > 0 ? "FAIL" : counts.STALE > 0 ? "STALE" : counts.UNKNOWN > 0 ? "UNKNOWN" : "PASS";
+          return { ...node, attributes, counts, overall };
+        });
+      }
+
+      function resultChip(status) {
+        return `<span class="result-chip ${status.toLowerCase()}">${escapeHTML(status)}</span>`;
       }
 
       function renderAdjudication() {
         const config = state.adjudication;
-        const result = adjudicationResult(config);
-        document.querySelector("[data-facts-revision]").textContent = result.factsRevision;
-        document.querySelector("[data-fact-discussion]").textContent = `#288 · ${config.surface.discussion}`;
-        document.querySelector("[data-fact-issue]").textContent = `#289 · ${config.surface.issue}`;
-        document.querySelector("[data-fact-subissue]").textContent = `#290 · ${config.surface.subissue}`;
-        document.querySelector("[data-fact-pr]").textContent = `#325 · ${config.surface.pr} · CI ${config.surface.ci}`;
-        document.querySelector("[data-surface-status]").textContent = result.surfaceStatus;
-        document.querySelector("[data-inferred-node]").textContent = result.inferredNode;
-        document.querySelector("[data-effective-stage]").textContent = result.effectiveStage;
-        const compliance = document.querySelector("[data-compliance]");
-        compliance.textContent = result.compliance;
-        compliance.className = result.compliance === "BLOCKED" ? "compliance-blocked" : result.compliance === "REVIEW_REQUIRED" ? "compliance-review" : "compliance-pass";
-        document.querySelector("[data-result-binding]").textContent = `${result.factsRevision} / ${result.rulesetVersion} / result-v${result.resultVersion}`;
-        document.querySelector("[data-blocker-count]").textContent = String(result.blockers.length);
-        document.querySelector("[data-warning-count]").textContent = String(result.warnings.length);
+        const facts = adjudicationFacts(config.snapshot);
+        const nodes = evaluateWorkflow(facts, config.rulesVersion);
+        if (!nodes.some((node) => node.id === config.selectedNode)) config.selectedNode = nodes[0].id;
+        const selectedIndex = nodes.findIndex((node) => node.id === config.selectedNode);
+        const selected = nodes[selectedIndex];
+        const factsRevision = `facts-r${config.factsRevision}`;
+        const ruleVersion = `criteria-${config.rulesVersion}`;
+        const workflowConclusion = nodes.some((node) => node.overall === "FAIL")
+          ? "BLOCKED"
+          : nodes.some((node) => node.overall === "STALE" || node.overall === "UNKNOWN")
+            ? "UNKNOWN"
+            : "PASS";
 
-        document.querySelector("[data-fact-list]").innerHTML = config.facts.map((fact) => `
-          <div class="fact-row ${fact.freshness === "fresh" ? "" : "stale"}">
-            <span class="fact-kind">r${fact.revision} · ${escapeHTML(fact.kind)}</span>
-            <span class="fact-detail"><strong>${escapeHTML(fact.title)}</strong>${escapeHTML(fact.detail)}</span>
-            <span class="badge ${fact.freshness === "fresh" ? "done" : "blocked"}">${escapeHTML(fact.freshness)}</span>
-          </div>
+        document.querySelector("[data-facts-revision]").textContent = factsRevision;
+        document.querySelector("[data-workflow-version]").textContent = `workflow-v1 / ${ruleVersion}`;
+        document.querySelector("[data-workflow-node-rail]").innerHTML = nodes.map((node, index) => `
+          <button class="workflow-node-button" type="button" role="tab" data-workflow-node="${node.id}" aria-selected="${node.id === selected.id}">
+            <span class="badge soft">${String(index + 1).padStart(2, "0")}</span>
+            <strong>${escapeHTML(node.title)}</strong>
+            <small>${resultChip(node.overall)} · ${node.attributes.length} attributes</small>
+          </button>
         `).join("");
 
-        const visibleRules = result.rules.filter((rule) => config.filter === "all" || rule.kind === config.filter);
-        document.querySelector("[data-rule-results]").innerHTML = visibleRules.map((rule) => `
-          <div class="rule-row ${escapeHTML(rule.kind)}">
-            <div class="rule-title"><span class="rule-code">${escapeHTML(rule.code)}</span>${escapeHTML(rule.title)}<span class="badge ${rule.kind === "blocker" ? "urgent" : rule.kind === "warning" ? "high" : "done"}">${escapeHTML(rule.kind)}</span></div>
-            ${escapeHTML(rule.message)}
-          </div>
-        `).join("") || `<div class="empty-state" style="min-height:100px"><p>当前筛选下没有规则结果。</p></div>`;
-        document.querySelector("[data-next-conditions]").innerHTML = result.nextConditions.map((condition) => `<li>${escapeHTML(condition)}</li>`).join("");
+        document.querySelector("[data-node-index]").textContent = `节点 ${String(selectedIndex + 1).padStart(2, "0")} / 09`;
+        document.querySelector("[data-node-title]").textContent = selected.title;
+        document.querySelector("[data-node-description]").textContent = selected.description;
+        document.querySelector("[data-node-pass-count]").textContent = String(selected.counts.PASS);
+        document.querySelector("[data-node-fail-count]").textContent = String(selected.counts.FAIL);
+        document.querySelector("[data-node-unknown-count]").textContent = String(selected.counts.UNKNOWN);
+        document.querySelector("[data-node-stale-count]").textContent = String(selected.counts.STALE);
+        const overallBadge = document.querySelector("[data-node-overall]");
+        overallBadge.textContent = selected.overall;
+        overallBadge.className = `badge ${selected.overall === "PASS" ? "done" : selected.overall === "FAIL" ? "urgent" : selected.overall === "STALE" ? "high" : "review"}`;
 
-        document.querySelector("[data-developer-projection]").innerHTML = `
-          <div class="projection-row"><strong>Facts revision</strong><br>${escapeHTML(result.factsRevision)}</div>
-          <div class="projection-row"><strong>Ruleset</strong><br>${escapeHTML(result.rulesetVersion)}</div>
-          <div class="projection-row"><strong>Compliance</strong><br><span class="${result.compliance === "BLOCKED" ? "compliance-blocked" : result.compliance === "REVIEW_REQUIRED" ? "compliance-review" : "compliance-pass"}">${escapeHTML(result.compliance)}</span></div>
-          <div class="projection-row"><strong>Effective stage</strong><br>${escapeHTML(result.effectiveStage)}</div>
-          <div class="projection-row"><strong>Next action</strong><br>${escapeHTML(result.nextConditions[0])}</div>
-        `;
-        const mcp = {
-          facts_revision: result.factsRevision,
-          ruleset_version: result.rulesetVersion,
-          adjudication_result_version: `result-v${result.resultVersion}`,
-          inferred_node: result.inferredNode,
-          effective_stage: result.effectiveStage,
-          github_surface_status: result.surfaceStatus,
-          compliance: result.compliance,
-          waiver: config.waiver ? { applied: true, rule: "TEXT-001" } : null,
-          blockers: result.blockers.map((rule) => ({ code: rule.code, message: rule.message })),
-          warnings: result.warnings.map((rule) => ({ code: rule.code, message: rule.message })),
-          next_conditions: result.nextConditions
-        };
-        document.querySelector("[data-mcp-json]").textContent = JSON.stringify(mcp, null, 2);
-        document.querySelector("[data-ruleset-select]").value = config.selectedRuleset;
-        document.querySelector('[data-action="apply-reevaluation"]').disabled = config.selectedRuleset === config.lockedRuleset;
-        document.querySelector("[data-reevaluation-banner]").hidden = config.selectedRuleset === config.lockedRuleset;
-        document.querySelector('[data-action="toggle-text-waiver"]').setAttribute("aria-pressed", String(config.waiver));
-        for (const button of document.querySelectorAll("[data-adj-filter]")) {
-          button.setAttribute("aria-pressed", String(button.dataset.adjFilter === config.filter));
-        }
-      }
+        document.querySelector("[data-attribute-form-body]").innerHTML = selected.attributes.map((attribute) => `
+          <tr>
+            <td><span class="attribute-name">${escapeHTML(attribute.name)}</span><br><span class="attribute-source">${escapeHTML(attribute.id)}</span></td>
+            <td>${escapeHTML(attribute.criterion)}</td>
+            <td><span class="attribute-source">${escapeHTML(attribute.source)}</span></td>
+            <td class="observed-value">${escapeHTML(attribute.result.observed)}</td>
+            <td>${resultChip(attribute.result.status)}</td>
+            <td class="evidence-cell">${escapeHTML(attribute.result.evidence)}</td>
+          </tr>
+        `).join("");
 
-      function recordObservedFact(config, kind, title, detail, freshness = "fresh") {
-        config.factsRevision += 1;
-        config.facts.unshift({ revision: config.factsRevision, kind, title, detail, freshness });
-        config.resultVersion += 1;
+        document.querySelector("[data-binding-workflow]").textContent = "workflow-v1";
+        document.querySelector("[data-binding-facts]").textContent = factsRevision;
+        document.querySelector("[data-binding-ruleset]").textContent = ruleVersion;
+        document.querySelector("[data-binding-node]").textContent = `${selected.title} · ${selected.overall}`;
+        document.querySelector("[data-binding-checked]").textContent = config.checkedAt;
+        const conclusion = document.querySelector("[data-binding-workflow-conclusion]");
+        conclusion.textContent = workflowConclusion;
+        conclusion.className = workflowConclusion === "PASS" ? "compliance-pass" : workflowConclusion === "BLOCKED" ? "compliance-blocked" : "compliance-review";
+        document.querySelector("[data-fact-snapshot-select]").value = config.snapshot;
+        document.querySelector("[data-ruleset-select]").value = config.rulesVersion;
       }
 
       function openAdjudication() {
@@ -3850,7 +4118,7 @@
       function resetAdjudication() {
         state.adjudication = initialAdjudicationState();
         renderAdjudication();
-        toast("外部事实裁决 fixture 已重置。", "success");
+        toast("工作流节点属性表单已重置。", "success");
       }
 
       function escapeHTML(value) {
@@ -4626,8 +4894,16 @@
         if (event.target.matches("[data-object-select]")) {
           setBusinessObject(event.target.value);
         }
+        if (event.target.matches("[data-fact-snapshot-select]")) {
+          state.adjudication.snapshot = event.target.value;
+          state.adjudication.factsRevision += 1;
+          state.adjudication.checkedAt = new Date().toISOString();
+          renderAdjudication();
+        }
         if (event.target.matches("[data-ruleset-select]")) {
-          state.adjudication.selectedRuleset = event.target.value;
+          state.adjudication.rulesVersion = event.target.value;
+          state.adjudication.factsRevision += 1;
+          state.adjudication.checkedAt = new Date().toISOString();
           renderAdjudication();
         }
       });
@@ -4785,31 +5061,9 @@
           return;
         }
 
-        const agentAction = event.target.closest("[data-agent-action]");
-        if (agentAction) {
-          const action = agentAction.dataset.agentAction;
-          const config = state.adjudication;
-          if (action === "close-issue") {
-            config.surface.issue = "CLOSED";
-            recordObservedFact(config, "issue", "Agent changed Issue #289 · OPEN → CLOSED", "Surface state changed on GitHub; Kshift effective stage was not advanced.", "fresh");
-            toast("已增加 observed fact；Kshift 有效阶段未变化。", "success");
-          } else if (action === "add-comment") {
-            config.commentAdded = true;
-            recordObservedFact(config, "comment", "Agent added Evidence comment", "Text contract may pass, but other blockers remain.", "fresh");
-            toast("已补充评论事实，并重新裁决当前 facts。", "success");
-          } else if (action === "link-pr") {
-            config.prLinked = true;
-            config.surface.pr = "LINKED #310";
-            recordObservedFact(config, "relation", "Agent linked PR #325 to Issue #310", "Cross-entity relation is observable but targets the wrong main Issue.", "fresh");
-            toast("已增加 PR 关联事实；跨实体 blocker 仍保持。", "success");
-          }
-          renderAdjudication();
-          return;
-        }
-
-        const adjudicationFilter = event.target.closest("[data-adj-filter]");
-        if (adjudicationFilter) {
-          state.adjudication.filter = adjudicationFilter.dataset.adjFilter;
+        const workflowNode = event.target.closest("[data-workflow-node]");
+        if (workflowNode) {
+          state.adjudication.selectedNode = workflowNode.dataset.workflowNode;
           renderAdjudication();
           return;
         }
@@ -4889,16 +5143,11 @@
         else if (action === "close-workflow") closeWorkflow();
         else if (action === "open-adjudication") openAdjudication();
         else if (action === "close-adjudication") closeAdjudication();
-        else if (action === "apply-reevaluation") {
-          state.adjudication.lockedRuleset = state.adjudication.selectedRuleset;
-          state.adjudication.resultVersion += 1;
+        else if (action === "refresh-attribute-check") {
+          state.adjudication.factsRevision += 1;
+          state.adjudication.checkedAt = new Date().toISOString();
           renderAdjudication();
-          toast("已生成显式重裁决结果；存量结果仍可从历史追溯。", "success");
-        } else if (action === "toggle-text-waiver") {
-          state.adjudication.waiver = !state.adjudication.waiver;
-          state.adjudication.resultVersion += 1;
-          renderAdjudication();
-          toast(state.adjudication.waiver ? "已记录 TEXT-001 advisory waiver。" : "已撤销 TEXT-001 waiver。", "success");
+          toast("已重新拉取数据源并执行节点属性检测。", "success");
         } else if (action === "reset-adjudication") resetAdjudication();
         else if (action === "workflow-preview") openWorkflowPreview();
         else if (action === "close-preview") document.querySelector("[data-preview-overlay]").hidden = true;
