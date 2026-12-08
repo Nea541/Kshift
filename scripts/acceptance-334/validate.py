@@ -1100,7 +1100,7 @@ def validate_webhook(
         and int(summary.get("projection_after_reconcile", -1)) > int(summary.get("projection_before_reconcile", -1))
         and int(summary.get("scan_generation_before", -1)) >= 0
         and int(summary.get("scan_generation_after", -1)) > int(summary.get("scan_generation_before", -1))
-        and int((summary.get("reconcile_response") or {}).get("scan_generation", 0)) > int(summary.get("scan_generation_before", -1))
+        and int((summary.get("reconcile_response") or {}).get("scan_generation", -1)) == int(summary.get("scan_generation_before", -1))
     )
     scope = expected_scope.get("repository_webhook_bridge") or {}
     scope_coverage = set(scope.get("coverage") or [])
@@ -1736,7 +1736,7 @@ def self_test() -> int:
         "projection_after_reconcile": 5,
         "scan_generation_before": 2,
         "scan_generation_after": 3,
-        "reconcile_response": {"binding_id": "binding", "scan_generation": 3},
+        "reconcile_response": {"binding_id": "binding", "scan_generation": 2},
         "observed_reconcile_required_delivery_ids": ["c"],
         "bootstrap_installation_id": 1,
         "bootstrap_app_id": 9,

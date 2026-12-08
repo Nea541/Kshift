@@ -307,7 +307,7 @@ trap cleanup EXIT INT TERM
 copy_common_evidence() {
   cp "$SCRATCH/preflight.json" "$SCRATCH/github-fixture.json" "$SCRATCH/provider-readback.json" \
     "$SCRATCH/github-fixture.stdout" "$SCRATCH/github-fixture.stderr" \
-    "$SCRATCH/provider-readback.stdout" "$SCRATCH/provider-readback.stderr" "$SCRATCH/bootstrap.json" \
+    "$SCRATCH/provider-readback.stdout" "$SCRATCH/provider-readback.stderr" "$SCRATCH/bootstrap.json" "$SCRATCH/seed-local.json" \
     "$SCRATCH/source-docs.json" "$SCRATCH/source-docs-after-tombstone.json" "$SCRATCH/source-docs-after-webhook.json" \
     "$SCRATCH/source-docs-fail.json" "$SCRATCH/source-docs-restored.json" \
     "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" \
@@ -948,7 +948,7 @@ reconcile_ok = (
     and int(after_rev) > int(before_rev)
     and reconcile_response.get('binding_id') == (bootstrap.get('binding') or {}).get('binding_id')
     and int(after_scan) > int(before_scan)
-    and int(reconcile_response.get('scan_generation', 0)) > int(before_scan)
+    and int(reconcile_response.get('scan_generation', -1)) == int(before_scan)
 )
 required_events = sorted({item['event'] for name,item in expectations['deliveries'].items() if item.get('required', True) and name != 'invalid_hmac'})
 summary = {
