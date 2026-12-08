@@ -9165,7 +9165,8 @@
               "blockers",
               "warnings",
               "next_conditions",
-              "evaluated_at"
+              "evaluated_at",
+              "blocked_transition_id"
             ]
           }
         },

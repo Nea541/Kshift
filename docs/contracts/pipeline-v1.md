@@ -78,6 +78,7 @@ message GetDeliveryPipelineRequest {
 - `result_version`：确定性内容身份，格式为 `sha256:<64 lowercase hex>`。
 - `result_sha256`：清除 `result_sha256`、`result_version` 和 `evaluated_at` 后对完整 Proto snapshot 计算的 SHA-256。
 - `evaluated_at`：本次只读裁决时间。
+- `blocked_transition_id`：当 surface-inferred 进度领先于 effective prefix 时，指向 effective 节点发出的第一条被阻断的 Forward/Close Transition；其余情况为空。
 - `blockers` / `warnings`：服务端已应用 severity 与 waiver 后的稳定 rule refs，客户端不得再次推导。
 - `next_conditions`：按 condition kind、node、rule 和 action 返回的结构化下一步。
 
@@ -115,6 +116,8 @@ Stage 边界语义：
 
 Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客户端不得自行增加、删除或按 ordinal 推导转换。事实推断节点只能沿 Template 中的合法路径得出有效节点；非法跳阶必须产生 `FLOW_VIOLATION` 或对应 `UNKNOWN/FAIL` 结果，而不是静默推进。
 
+`inferred_node_id` 是外部事实推断位置，`effective_node_id` 是应用门禁后的当前有效位置。两者不同时，有效节点必须存在 blocker/gap，并通过 `blocked_transition_id` 明确指出第一条被阻断的 Forward/Close 边；这不是历史 Rollback。Rollback 边用于外部事实确实回退时的合法后移，不得把“被门禁挡住的前向进度”伪装成 Rollback。
+
 ## 5. Criteria v1
 
 ### 5.1 Rule kinds
@@ -130,7 +133,7 @@ Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客�
 
 规则代码、节点、要求、来源和 next action 由 `crates/kshift-contract/src/pipeline.rs` 冻结。规则数量不得由客户端配置覆盖。
 
-`GITHUB_FACT` / `KSHIFT_FACT` 的 `PASS` 必须携带可解释的 evidence identity、source version、freshness、visibility 和 observed time。`EXTERNAL_CAPABILITY_GAP` 只能产生 `UNKNOWN`（或尚未到达时的 `WAITING`），不得产生 `PASS/FAIL/STALE`。
+`GITHUB_FACT` / `KSHIFT_FACT` 的 `PASS` 必须携带可解释的 evidence identity、authority、source version、freshness、visibility 和 observed time。GitHub evidence 必须解析到同一 facts source 与图中对象；Kshift evidence 使用本地 evidence identity。PASS evidence 必须为 `FRESH + VISIBLE` 且 `observed_at <= evaluated_at`。`EXTERNAL_CAPABILITY_GAP` 只能产生 `UNKNOWN`（或尚未到达时的 `WAITING`），不得产生 `PASS/FAIL/STALE`。
 
 每条规则和结果必须声明 `source_authority`：
 

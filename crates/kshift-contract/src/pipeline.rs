@@ -199,24 +199,49 @@ pub fn validate_delivery_pipeline_snapshot(
             {
                 return Err(Error::Structure);
             }
-            if rule.source_authority() != PipelineSourceAuthority::ExternalCapabilityGap
-                && rule.result() == PipelineRuleResult::Pass
-                && rule.evidence.is_empty()
-            {
-                return Err(Error::Structure);
-            }
-            if rule.evidence.iter().any(|evidence| {
+            let evidence_is_valid = |evidence: &crate::v1::PipelineEvidenceRef| {
+                let observed_at = evidence.observed_at.as_ref();
+                let evaluated_at = snapshot.evaluated_at.as_ref();
                 evidence.object_id.trim().is_empty()
                     || evidence.binding_id.trim().is_empty()
                     || evidence.external_object_id.trim().is_empty()
                     || evidence.source_version.trim().is_empty()
+                    || evidence.source_authority() == PipelineSourceAuthority::Unspecified
+                    || evidence.source_authority() != rule.source_authority()
                     || evidence.freshness() == crate::v1::GitHubFreshness::Unspecified
                     || evidence.visibility() == crate::v1::GitHubObjectVisibility::Unspecified
-                    || evidence
-                        .observed_at
-                        .as_ref()
-                        .is_none_or(|value| !(0..1_000_000_000).contains(&value.nanos))
-            }) {
+                    || observed_at.is_none_or(|value| {
+                        !(0..1_000_000_000).contains(&value.nanos)
+                            || evaluated_at.is_none_or(|evaluated| {
+                                timestamp_key(value) > timestamp_key(evaluated)
+                            })
+                    })
+                    || !snapshot
+                        .facts_sources
+                        .iter()
+                        .any(|source| source.binding_id == evidence.binding_id)
+                    || (evidence.source_authority() == PipelineSourceAuthority::GithubFact
+                        && (evidence.kind() == crate::v1::GitHubObjectKind::Unspecified
+                            || snapshot.graph.as_ref().is_none_or(|graph| {
+                                !graph.objects.iter().any(|object| {
+                                    object.object_id == evidence.object_id
+                                        && object.binding_id == evidence.binding_id
+                                        && object.kind == evidence.kind
+                                        && object.external_object_id == evidence.external_object_id
+                                        && object.source_version == evidence.source_version
+                                })
+                            })))
+            };
+            if rule.evidence.iter().any(evidence_is_valid) {
+                return Err(Error::Structure);
+            }
+            if rule.result() == PipelineRuleResult::Pass
+                && (rule.evidence.is_empty()
+                    || rule.evidence.iter().any(|evidence| {
+                        evidence.freshness() != crate::v1::GitHubFreshness::Fresh
+                            || evidence.visibility() != crate::v1::GitHubObjectVisibility::Visible
+                    }))
+            {
                 return Err(Error::Structure);
             }
         }
@@ -237,9 +262,21 @@ pub fn validate_delivery_pipeline_snapshot(
     let effective_node_snapshot = actual_by_id
         .get(snapshot.effective_node_id.as_str())
         .ok_or(Error::Reference)?;
-    if inferred_node.ordinal > effective_node.ordinal
-        && !node_has_blocking_gap(effective_node_snapshot)
-    {
+    if inferred_node.ordinal > effective_node.ordinal {
+        if !node_has_blocking_gap(effective_node_snapshot)
+            || !forward_transition_path_exists_between(
+                &snapshot.effective_node_id,
+                &snapshot.inferred_node_id,
+            )
+        {
+            return Err(Error::Reference);
+        }
+        let blocked_transition_id = first_forward_transition(&snapshot.effective_node_id)
+            .map(|transition| transition.transition_id.as_str());
+        if blocked_transition_id != Some(snapshot.blocked_transition_id.as_str()) {
+            return Err(Error::Reference);
+        }
+    } else if !snapshot.blocked_transition_id.is_empty() {
         return Err(Error::Reference);
     }
 
@@ -327,6 +364,15 @@ pub fn validate_delivery_pipeline_snapshot(
                     && (rule.waiver.is_some() || rule.result() == PipelineRuleResult::Pass)
             })
         };
+        if !definition.invariant_rule_codes.iter().all(|rule_code| {
+            stage_rules.iter().any(|rule| {
+                rule.rule_code == *rule_code
+                    && rule.severity() == PipelineRuleSeverity::Warning
+                    && rule.result() != PipelineRuleResult::Unspecified
+            })
+        }) {
+            return Err(Error::Structure);
+        }
         match stage.state() {
             PipelineStageState::Completed => {
                 if !definition
@@ -636,11 +682,15 @@ fn stage_states(snapshot: &DeliveryPipelineSnapshot) -> BTreeMap<&str, PipelineS
 }
 
 fn forward_transition_path_exists(target_node_id: &str) -> bool {
-    let template = delivery_pipeline_template();
-    let Some(start) = template.nodes.first() else {
+    let Some(start) = delivery_pipeline_template().nodes.first() else {
         return false;
     };
-    let mut pending = vec![start.node_id.as_str()];
+    forward_transition_path_exists_between(&start.node_id, target_node_id)
+}
+
+fn forward_transition_path_exists_between(start_node_id: &str, target_node_id: &str) -> bool {
+    let template = delivery_pipeline_template();
+    let mut pending = vec![start_node_id];
     let mut visited = std::collections::BTreeSet::new();
     while let Some(node_id) = pending.pop() {
         if node_id == target_node_id {
@@ -659,6 +709,19 @@ fn forward_transition_path_exists(target_node_id: &str) -> bool {
         }));
     }
     false
+}
+
+fn first_forward_transition(from_node_id: &str) -> Option<&'static PipelineTransitionDefinition> {
+    delivery_pipeline_template()
+        .transitions
+        .iter()
+        .find(|transition| {
+            transition.from_node_id == from_node_id
+                && matches!(
+                    transition.kind(),
+                    PipelineTransitionKind::Forward | PipelineTransitionKind::Close
+                )
+        })
 }
 
 fn node_has_blocking_gap(node: &crate::v1::PipelineNodeSnapshot) -> bool {
@@ -1333,7 +1396,7 @@ mod tests {
         }
     }
 
-    fn test_evidence() -> PipelineEvidenceRef {
+    fn test_github_evidence() -> PipelineEvidenceRef {
         PipelineEvidenceRef {
             object_id: "object-1".into(),
             binding_id: "binding-1".into(),
@@ -1344,6 +1407,22 @@ mod tests {
             freshness: GitHubFreshness::Fresh as i32,
             visibility: GitHubObjectVisibility::Visible as i32,
             observed_at: Some(evaluated_at()),
+            source_authority: PipelineSourceAuthority::GithubFact as i32,
+        }
+    }
+
+    fn test_kshift_evidence() -> PipelineEvidenceRef {
+        PipelineEvidenceRef {
+            object_id: "workflow-evidence-1".into(),
+            binding_id: "binding-1".into(),
+            kind: GitHubObjectKind::Unspecified as i32,
+            external_object_id: "workflow-1".into(),
+            source_version: "r7".into(),
+            web_url: String::new(),
+            freshness: GitHubFreshness::Fresh as i32,
+            visibility: GitHubObjectVisibility::Visible as i32,
+            observed_at: Some(evaluated_at()),
+            source_authority: PipelineSourceAuthority::KshiftFact as i32,
         }
     }
 
@@ -1383,6 +1462,21 @@ mod tests {
             .collect();
     }
 
+    fn first_pass_rule_mut(
+        snapshot: &mut DeliveryPipelineSnapshot,
+        source_authority: PipelineSourceAuthority,
+    ) -> &mut PipelineRuleResultRecord {
+        snapshot
+            .nodes
+            .iter_mut()
+            .flat_map(|node| &mut node.rules)
+            .find(|rule| {
+                rule.source_authority() == source_authority
+                    && rule.result() == PipelineRuleResult::Pass
+            })
+            .expect("template contains an evidenced rule")
+    }
+
     fn set_effective_node(snapshot: &mut DeliveryPipelineSnapshot, node_id: &str) {
         let effective_ordinal = delivery_pipeline_template()
             .nodes
@@ -1417,6 +1511,7 @@ mod tests {
         }
         snapshot.inferred_node_id = node_id.to_owned();
         snapshot.effective_node_id = node_id.to_owned();
+        snapshot.blocked_transition_id.clear();
         snapshot.effective_stage_id = delivery_pipeline_template()
             .nodes
             .iter()
@@ -1449,6 +1544,7 @@ mod tests {
             warnings: vec![],
             next_conditions: vec![],
             evaluated_at: None,
+            blocked_transition_id: String::new(),
         }
     }
 
@@ -1490,7 +1586,13 @@ mod tests {
                         {
                             vec![]
                         } else {
-                            vec![test_evidence()]
+                            vec![
+                                if rule.source_authority() == PipelineSourceAuthority::GithubFact {
+                                    test_github_evidence()
+                                } else {
+                                    test_kshift_evidence()
+                                },
+                            ]
                         },
                         next_action: rule.next_action.clone(),
                         waiver: (rule.source_authority()
@@ -1577,6 +1679,7 @@ mod tests {
             warnings: vec![],
             next_conditions: vec![],
             evaluated_at: Some(evaluated_at()),
+            blocked_transition_id: String::new(),
         };
         refresh_projection(&mut snapshot);
         finalize_delivery_pipeline_snapshot(snapshot, evaluated_at())
@@ -1663,6 +1766,19 @@ mod tests {
         );
         assert_eq!(later.result_version, snapshot.result_version);
         assert_eq!(later.result_sha256, snapshot.result_sha256);
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&later),
+            Err(DeliveryPipelineContractError::Waiver)
+        );
+        let mut different_time = snapshot.clone();
+        different_time.evaluated_at = Some(prost_types::Timestamp {
+            seconds: EVALUATED_AT_SECONDS + 60,
+            nanos: 0,
+        });
+        assert_eq!(
+            delivery_pipeline_result_sha256(&snapshot),
+            delivery_pipeline_result_sha256(&different_time)
+        );
         let json = serde_json::to_vec(&snapshot).expect("serialize pipeline snapshot");
         let decoded: DeliveryPipelineSnapshot =
             serde_json::from_slice(&json).expect("deserialize pipeline snapshot");
@@ -1768,16 +1884,9 @@ mod tests {
     #[test]
     fn pass_requires_evidence_identity() {
         let mut snapshot = valid_snapshot();
-        let rule = snapshot
-            .nodes
-            .iter_mut()
-            .flat_map(|node| &mut node.rules)
-            .find(|rule| {
-                rule.source_authority() != PipelineSourceAuthority::ExternalCapabilityGap
-                    && rule.result() == PipelineRuleResult::Pass
-            })
-            .expect("template contains an evidenced rule");
-        rule.evidence.clear();
+        first_pass_rule_mut(&mut snapshot, PipelineSourceAuthority::GithubFact)
+            .evidence
+            .clear();
         snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),
@@ -1786,10 +1895,86 @@ mod tests {
     }
 
     #[test]
+    fn pass_evidence_must_be_fresh_visible_and_traceable() {
+        let base = valid_snapshot();
+        let mut cases = Vec::new();
+
+        let mut stale = base.clone();
+        first_pass_rule_mut(&mut stale, PipelineSourceAuthority::GithubFact).evidence[0]
+            .freshness = GitHubFreshness::Stale as i32;
+        cases.push(stale);
+
+        let mut inaccessible = base.clone();
+        first_pass_rule_mut(&mut inaccessible, PipelineSourceAuthority::GithubFact).evidence[0]
+            .visibility = GitHubObjectVisibility::Inaccessible as i32;
+        cases.push(inaccessible);
+
+        let mut unknown_kind = base.clone();
+        first_pass_rule_mut(&mut unknown_kind, PipelineSourceAuthority::GithubFact).evidence[0]
+            .kind = GitHubObjectKind::Unspecified as i32;
+        cases.push(unknown_kind);
+
+        let mut wrong_binding = base.clone();
+        first_pass_rule_mut(&mut wrong_binding, PipelineSourceAuthority::GithubFact).evidence[0]
+            .binding_id = "missing-binding".into();
+        cases.push(wrong_binding);
+
+        let mut missing_object = base.clone();
+        first_pass_rule_mut(&mut missing_object, PipelineSourceAuthority::GithubFact).evidence[0]
+            .object_id = "missing-object".into();
+        cases.push(missing_object);
+
+        let mut future = base.clone();
+        first_pass_rule_mut(&mut future, PipelineSourceAuthority::GithubFact).evidence[0]
+            .observed_at = Some(prost_types::Timestamp {
+            seconds: EVALUATED_AT_SECONDS + 1,
+            nanos: 0,
+        });
+        cases.push(future);
+
+        let mut wrong_authority = base.clone();
+        first_pass_rule_mut(&mut wrong_authority, PipelineSourceAuthority::GithubFact).evidence
+            [0]
+        .source_authority = PipelineSourceAuthority::KshiftFact as i32;
+        cases.push(wrong_authority);
+
+        for mut snapshot in cases {
+            refresh_projection(&mut snapshot);
+            snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+            assert_eq!(
+                validate_delivery_pipeline_snapshot(&snapshot),
+                Err(DeliveryPipelineContractError::Structure)
+            );
+        }
+    }
+
+    #[test]
     fn effective_node_cannot_lag_without_a_blocking_gap() {
         let mut snapshot = valid_snapshot();
         set_effective_node(&mut snapshot, "requirements_intake");
         snapshot.inferred_node_id = "close".into();
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Reference)
+        );
+    }
+
+    #[test]
+    fn lagging_effective_node_identifies_the_blocked_transition() {
+        let mut snapshot = valid_snapshot();
+        snapshot.nodes[0].rules[0].result = PipelineRuleResult::Unknown as i32;
+        set_effective_node(&mut snapshot, "requirements_intake");
+        snapshot.nodes[0].state = PipelineNodeState::Blocked as i32;
+        snapshot.stages[0].state = PipelineStageState::Blocked as i32;
+        snapshot.inferred_node_id = "close".into();
+        snapshot.blocked_transition_id = "T-requirements_intake-TO-auto_group".to_owned();
+        snapshot.compliance = PipelineCompliance::Unknown as i32;
+        refresh_projection(&mut snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(validate_delivery_pipeline_snapshot(&snapshot), Ok(()));
+
+        snapshot.blocked_transition_id = "not-a-transition".into();
         snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),

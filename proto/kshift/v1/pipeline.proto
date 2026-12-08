@@ -214,6 +214,7 @@ message PipelineEvidenceRef {
   GitHubFreshness freshness = 7;
   GitHubObjectVisibility visibility = 8;
   google.protobuf.Timestamp observed_at = 9;
+  PipelineSourceAuthority source_authority = 10;
 }
 
 message PipelineRuleResultRecord {
@@ -308,6 +309,9 @@ message DeliveryPipelineSnapshot {
   repeated PipelineRuleRef warnings = 18;
   repeated PipelineNextCondition next_conditions = 19;
   google.protobuf.Timestamp evaluated_at = 20;
+  // Set only when surface-inferred progress is ahead of the effective prefix.
+  // Identifies the first blocked Forward/Close edge out of effective_node_id.
+  string blocked_transition_id = 21;
 }
 
 // Read-only pipeline adjudication. This service never writes GitHub, workflow
