@@ -160,6 +160,80 @@ async fn user_token_refresh_rotates_expiring_tokens() {
     assert!(request.contains("refresh_token=old-refresh"));
 }
 
+const TEST_APP_PRIVATE_KEY: &str = include_str!("../../../fixtures/tls/server-key.pem");
+
+#[tokio::test]
+async fn installation_token_exchange_returns_token_on_success() {
+    let (base, request) = serve_once(
+        "201 Created",
+        &[("Content-Type", "application/json")],
+        r#"{"token":"installation-token","expires_at":"2026-12-09T00:00:00Z"}"#,
+    )
+    .await;
+    let token = kshift_server::github::client::installation_access_token(
+        &config(base),
+        TEST_APP_PRIVATE_KEY,
+        Duration::from_secs(5),
+        "Kshift-Test/1.0",
+    )
+    .await
+    .expect("valid installation token response");
+    assert_eq!(token.as_str(), "installation-token");
+    let request = request.await.unwrap();
+    assert!(request.starts_with("POST /app/installations/2/access_tokens HTTP/1.1"));
+    assert!(request
+        .to_ascii_lowercase()
+        .contains("authorization: bearer"));
+}
+
+#[tokio::test]
+async fn installation_token_exchange_classifies_provider_failures() {
+    for (status, headers, body, expected) in [
+        (
+            "401 Unauthorized",
+            vec![("X-GitHub-Request-Id", "token-401")],
+            r#"{"message":"bad credentials"}"#,
+            GitHubSyncErrorClass::Unauthorized,
+        ),
+        (
+            "429 Too Many Requests",
+            vec![("Retry-After", "9"), ("X-GitHub-Request-Id", "token-429")],
+            r#"{"message":"rate limited"}"#,
+            GitHubSyncErrorClass::RateLimited,
+        ),
+        (
+            "503 Service Unavailable",
+            vec![("X-GitHub-Request-Id", "token-503")],
+            r#"{"message":"temporarily unavailable"}"#,
+            GitHubSyncErrorClass::Transient,
+        ),
+        (
+            "201 Created",
+            vec![("Content-Type", "application/json")],
+            "not-json",
+            GitHubSyncErrorClass::InvalidResponse,
+        ),
+    ] {
+        let (base, request) = serve_once(status, &headers, body).await;
+        let error = match kshift_server::github::client::installation_access_token(
+            &config(base),
+            TEST_APP_PRIVATE_KEY,
+            Duration::from_secs(5),
+            "Kshift-Test/1.0",
+        )
+        .await
+        {
+            Ok(_) => panic!("expected installation token failure"),
+            Err(error) => error,
+        };
+        assert_eq!(error.class, expected, "status {status}");
+        if expected == GitHubSyncErrorClass::RateLimited {
+            assert_eq!(error.retry_after_seconds, Some(9));
+        }
+        let _ = request.await.unwrap();
+    }
+}
+
 fn write_request(mutation: GitHubMutation) -> GitHubWriteRequest {
     let operation_id = uuid::Uuid::new_v4();
     GitHubWriteRequest {

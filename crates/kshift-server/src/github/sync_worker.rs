@@ -58,15 +58,6 @@ impl InstallationTokenSource for AppInstallationTokenSource {
             &config.user_agent,
         )
         .await
-        .map_err(|error| GitHubFetchError {
-            class: GitHubSyncErrorClass::Unauthorized,
-            status: None,
-            retry_after_seconds: None,
-            rate_limit_reset_at: None,
-            rate_limit_remaining: None,
-            request_id: None,
-            message: error.to_string(),
-        })
     }
 }
 

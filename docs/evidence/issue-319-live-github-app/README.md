@@ -64,11 +64,20 @@ Target: Discussion #1 in `wyz541/Kshift-288-sandbox`.
 
 Submitting the exact same `command_id` and payload again returned the same operation and source URL. GitHub Discussion #1 changed from 1 comment to 2 comments; replay did not create a third comment.
 
+## Transient token failure regression
+
+The first full live run later exposed a transient installation-token request failure at `2026-12-08T14:34:06+08:00`. The provider was reachable and a direct App JWT exchange succeeded, but the server classified the failed exchange as `unauthorized` and moved the connection into fail-closed state.
+
+Root cause: `AppInstallationTokenSource` replaced every token-exchange error with `GitHubSyncErrorClass::Unauthorized`. The fix makes `installation_access_token` return the normal `GitHubFetchError` and uses the existing request/HTTP classifiers, so timeouts and 5xx responses remain `transient`, 429 remains `rate_limited`, 401 remains `unauthorized`, and malformed success bodies become `invalid_response`.
+
+After reconfigure and reconcile, the connection returned to `active`, freshness returned to `fresh`, and the Work List again showed all 18 objects. `github_http_transport` now has success plus 401/429/503/malformed-response regression coverage.
+
 ## Commands and results
 
 | Check | Result |
 | --- | --- |
 | `KSHIFT_CARGO_OFFLINE=1 make mac-build` | PASS, `BUILD SUCCEEDED` |
+| `cargo test -p kshift-server --test github_http_transport` | PASS, 11 tests including installation-token classification regressions |
 | `KSHIFT_FFI_PATH=.build/ffi/macos/libkshift_ffi.a swift test` | PASS |
 | `swift test --filter WorkspaceModelTests` | PASS, 12 tests |
 | `./scripts/check-r0.sh` | PASS, including catalog/UI/platform/reverse checks |
@@ -83,6 +92,8 @@ Submitting the exact same `command_id` and payload again returned the same opera
 - `writeback-submit.json`, `writeback-terminal.json`, `writeback-replay.json`: sanitized operation results.
 - `discussion-comments.json`: provider readback proving exactly two comments after replay.
 - `provider-counts.json`: exact provider-to-Kshift count comparison.
+- `connection-recovery.json`: transient token failure classification and recovery record.
+- `real-work-list-18-recovered.jpg`: post-recovery Work List with all 18 provider objects.
 
 ## Boundaries and not run
 

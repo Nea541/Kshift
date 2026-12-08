@@ -1,0 +1,15 @@
+{
+  "observed_at": "2026-12-08T14:34:06+08:00",
+  "observed_connection_state": "unauthorized",
+  "observed_binding_freshness": "unauthorized",
+  "observed_error_class": "unauthorized",
+  "observed_error_summary": "GitHub installation token request failed",
+  "cause": "The installation-token exchange classified every request/build/decode failure as Unauthorized instead of preserving transient, rate-limited, and invalid-response classes.",
+  "regression_fix": "installation_access_token now returns GitHubFetchError and uses the existing reqwest/HTTP failure classifiers.",
+  "recovery_validation": {
+    "app_jwt_exchange": "PASS",
+    "connection_state_after_reconfigure": "active",
+    "binding_freshness_after_reconcile": "fresh",
+    "work_list_count": 18
+  }
+}
