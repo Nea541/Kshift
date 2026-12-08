@@ -8,7 +8,9 @@ ALTER TABLE kshift.github_source_document
     ADD COLUMN comments_pages_fetched integer NOT NULL DEFAULT 0
         CHECK (comments_pages_fetched >= 0),
     ADD COLUMN comments_page_size integer NOT NULL DEFAULT 0
-        CHECK (comments_page_size >= 0);
+        CHECK (comments_page_size >= 0),
+    ADD COLUMN comments_provider_count bigint
+        CHECK (comments_provider_count IS NULL OR comments_provider_count >= 0);
 
 ALTER TABLE kshift.github_source_comment
     ADD COLUMN source_url text,
@@ -31,7 +33,7 @@ DO $$ BEGIN
                    comments_are_truncated, comments_complete, comments_sync_id,
                    comments_snapshot_version, comments_next_cursor,
                    comments_last_cursor, comments_pages_fetched,
-                   comments_page_size)
+                   comments_page_size, comments_provider_count)
             ON kshift.github_source_document TO kshift_app;
     END IF;
 END $$;

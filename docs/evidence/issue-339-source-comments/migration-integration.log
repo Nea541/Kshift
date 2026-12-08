@@ -5,5 +5,5 @@ running 2 tests
 test migration_digest_mismatch_blocks_startup ... ok
 test source_reader_0014_grants_support_kshift_app_upsert ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
 

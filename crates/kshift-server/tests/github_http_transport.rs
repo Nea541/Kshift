@@ -620,7 +620,7 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
     };
     let (base, _) = serve_once("200 OK", &[("Content-Type", "application/json")], r##"{"data":{"node":{
       "id":"D_1","number":1,"title":"Design discussion","url":"https://github.com/o/r/discussions/1","closed":false,"updatedAt":"2026-12-01T00:00:00Z","body":"**raw**","repository":{"nameWithOwner":"o/r"},
-      "comments":{"pageInfo":{"hasNextPage":true,"endCursor":"provider-cursor"},"nodes":[{"id":"z","body":"first","author":{"login":"mia"},"url":"https://github.com/o/r/discussions/1#discussioncomment-7","createdAt":"2026-12-01T00:00:00Z","replies":{"pageInfo":{"hasNextPage":true},"nodes":[{"id":"a","body":"reply"}]}}]}
+      "comments":{"totalCount":2,"pageInfo":{"hasNextPage":true,"endCursor":"provider-cursor"},"nodes":[{"id":"z","body":"first","author":{"login":"mia"},"url":"https://github.com/o/r/discussions/1#discussioncomment-7","createdAt":"2026-12-01T00:00:00Z","replies":{"pageInfo":{"hasNextPage":true},"nodes":[{"id":"a","body":"reply"}]}}]}
     }}}"##).await;
     let GitHubFetchResponse::SourceDocument(first) = source
         .fetch(&config(base), &credentials(), fetch(None))
@@ -632,6 +632,7 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
     assert_eq!(first.body_markdown, "**raw**");
     assert_eq!(first.object.workflow_state.as_deref(), Some("open"));
     assert!(first.comments_are_truncated);
+    assert_eq!(first.provider_comment_count, Some(2));
     assert_eq!(first.comments[0].external_comment_id, "z");
     assert_eq!(first.comments[0].author_login.as_deref(), Some("mia"));
     assert!(first.comments[0].source_created_at.is_some());
@@ -648,7 +649,7 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
 
     let (base, _) = serve_once("200 OK", &[("Content-Type", "application/json")], r#"{"data":{"node":{
       "id":"D_1","number":1,"url":"https://github.com/o/r/discussions/1","updatedAt":"2026-12-01T00:00:00Z","repository":{"nameWithOwner":"o/r"},
-      "comments":{"pageInfo":{"hasNextPage":false},"nodes":[{"id":"b","body":"second"}]}
+      "comments":{"totalCount":2,"pageInfo":{"hasNextPage":false},"nodes":[{"id":"b","body":"second"}]}
     }}}"#).await;
     let GitHubFetchResponse::SourceDocument(second) = source
         .fetch(&config(base), &credentials(), fetch(first.next_cursor))
@@ -659,6 +660,7 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
     };
     assert_eq!(second.comments[0].external_comment_id, "b");
     assert_eq!(second.comments[0].provider_position, 2);
+    assert_eq!(second.provider_comment_count, Some(2));
     assert!(second.exhausted);
 }
 
@@ -666,7 +668,7 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
 async fn issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_page() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
-    let issue_body = r#"{"id":7,"number":7,"title":"Issue","state":"open","body":"body","html_url":"https://github.com/o/r/issues/7","updated_at":"2026-12-08T00:00:00Z"}"#;
+    let issue_body = r#"{"id":7,"number":7,"title":"Issue","state":"open","body":"body","comments":2,"html_url":"https://github.com/o/r/issues/7","updated_at":"2026-12-08T00:00:00Z"}"#;
     let page_one_body = r#"[{"id":10,"body":"first","user":{"login":"octocat"},"created_at":"2026-12-08T00:00:00Z","updated_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/o/r/issues/7#issuecomment-10"}]"#;
     let page_two_body = r#"[{"id":11,"body":"second","user":{"login":"reviewer"},"created_at":"2026-12-08T00:01:00Z","updated_at":"2026-12-08T00:01:00Z","html_url":"https://github.com/o/r/issues/7#issuecomment-11"}]"#;
     let responses = vec![
@@ -727,6 +729,7 @@ async fn issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_pa
         panic!("expected first source page")
     };
     assert_eq!(first.comments[0].external_comment_id, "10");
+    assert_eq!(first.provider_comment_count, Some(2));
     assert_eq!(first.next_cursor.as_deref(), Some("2"));
     assert!(!first.exhausted);
     let second_result = source
@@ -741,6 +744,7 @@ async fn issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_pa
         panic!("expected second source page")
     };
     assert_eq!(second.comments[0].external_comment_id, "11");
+    assert_eq!(second.provider_comment_count, Some(2));
     assert_eq!(second.comments[0].provider_position, 1);
     assert!(second.exhausted);
     assert!(second.next_cursor.is_none());

@@ -65,6 +65,7 @@ struct FixtureState {
     comments_exhausted: bool,
     next_comment_cursor: Option<String>,
     comment_page_chain: Option<Vec<FixtureCommentPage>>,
+    provider_comment_count: u64,
 }
 
 #[async_trait::async_trait]
@@ -235,6 +236,15 @@ impl GitHubSource for FixtureSource {
                         .map_or(state.comments_are_truncated, |page| {
                             page.comments_are_truncated
                         }),
+                    provider_comment_count: Some(if kind == GitHubObjectKind::Discussion {
+                        state
+                            .comments
+                            .iter()
+                            .filter(|comment| comment.parent_external_comment_id.is_none())
+                            .count() as u64
+                    } else {
+                        state.provider_comment_count
+                    }),
                     comments: page
                         .as_ref()
                         .map_or_else(|| state.comments.clone(), |page| page.comments.clone()),
@@ -501,6 +511,7 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
             comments_exhausted: true,
             next_comment_cursor: None,
             comment_page_chain: None,
+            provider_comment_count: 2,
         }),
     })
 }
@@ -883,6 +894,7 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
         state.comments_are_truncated = false;
         state.comments_exhausted = true;
         state.next_comment_cursor = None;
+        state.provider_comment_count = 0;
     }
     let empty_snapshot = github
         .get_git_hub_source_document(request(
@@ -917,6 +929,7 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
         state.comments_are_truncated = false;
         state.comments_exhausted = true;
         state.next_comment_cursor = None;
+        state.provider_comment_count = 2;
     }
     github
         .get_git_hub_source_document(request(
@@ -1307,6 +1320,7 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
 
     {
         let mut state = source.state.lock().unwrap();
+        state.provider_comment_count = 1;
         state.comment_page_chain = Some(vec![
             FixtureCommentPage {
                 cursor: None,
@@ -1450,21 +1464,48 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         .unwrap_err();
     assert_eq!(discontinuity.code(), tonic::Code::FailedPrecondition);
 
-    let final_page = client
-        .get_git_hub_source_document(request(
+    let revision_before_final: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let final_request = || {
+        request(
             v1::GetGitHubSourceDocumentRequest {
                 project_id: project_id.to_string(),
                 object_id: object_id.to_string(),
                 comment_page_size: 1,
-                comment_page_token: Some(next_page),
+                comment_page_token: Some(next_page.clone()),
             },
             "source-reader-token",
-        ))
-        .await
-        .expect("contiguous final page should complete the comment snapshot")
+        )
+    };
+    let mut final_client_a = client.clone();
+    let mut final_client_b = client.clone();
+    let (final_a, final_b) = tokio::join!(
+        final_client_a.get_git_hub_source_document(final_request()),
+        final_client_b.get_git_hub_source_document(final_request())
+    );
+    let final_page = final_a
+        .expect("first concurrent continuation should complete")
         .into_inner();
+    final_b.expect("exact continuation retry should be idempotent");
     assert_eq!(final_page.comments.len(), 1);
     assert!(final_page.next_comment_page_token.is_none());
+    let final_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_projection_event WHERE binding_id=$1 AND revision>$2 AND event_kind='source_document_refreshed'",
+    )
+    .bind(binding_id)
+    .bind(revision_before_final)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        final_events, 1,
+        "concurrent continuation must commit one page-chain transition"
+    );
     let final_comment_state: Vec<(String, bool)> = sqlx::query_as(
         "SELECT external_comment_id,deleted_at IS NULL FROM kshift.github_source_comment WHERE object_id=$1 ORDER BY external_comment_id",
     )

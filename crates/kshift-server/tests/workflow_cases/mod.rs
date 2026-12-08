@@ -1085,6 +1085,7 @@ async fn macos_cockpit_tls_fixture() {
         body_markdown: "This Discussion body came from the local WorkflowService fixture.".into(),
         body_is_truncated: false,
         comments_are_truncated: false,
+        provider_comment_count: Some(1),
         comments: vec![GitHubSourceCommentData {
             external_comment_id: "fixture-comment".into(),
             parent_external_comment_id: None,

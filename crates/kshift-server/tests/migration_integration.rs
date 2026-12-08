@@ -156,9 +156,9 @@ async fn source_reader_0014_grants_support_kshift_app_upsert() {
                 object_id,body_markdown,body_sha256,is_truncated,fetched_at,
                 comments_are_truncated,comments_complete,comments_sync_id,
                 comments_snapshot_version,comments_next_cursor,comments_last_cursor,
-                comments_pages_fetched,comments_page_size
+                comments_pages_fetched,comments_page_size,comments_provider_count
             ) VALUES($1,$2,decode(repeat('11',32),'hex'),false,now(),false,true,$3,
-                     'v1',NULL,NULL,1,1)
+                     'v1',NULL,NULL,1,1,2)
             ON CONFLICT(object_id) DO UPDATE SET
                 body_markdown=EXCLUDED.body_markdown,
                 body_sha256=EXCLUDED.body_sha256,
@@ -171,7 +171,8 @@ async fn source_reader_0014_grants_support_kshift_app_upsert() {
                 comments_next_cursor=EXCLUDED.comments_next_cursor,
                 comments_last_cursor=EXCLUDED.comments_last_cursor,
                 comments_pages_fetched=EXCLUDED.comments_pages_fetched,
-                comments_page_size=EXCLUDED.comments_page_size
+                comments_page_size=EXCLUDED.comments_page_size,
+                comments_provider_count=EXCLUDED.comments_provider_count
             "#,
         )
         .bind(object)

@@ -764,6 +764,7 @@ impl CoreGitHubApi for GitHubApi {
 #[allow(clippy::too_many_arguments)]
 async fn verify_source_comment_snapshot(
     source: &dyn GitHubSource,
+    shutdown: &CancellationToken,
     remote: &GitHubRemoteConfig,
     credentials: &GitHubCredentials,
     full_name: &str,
@@ -772,7 +773,7 @@ async fn verify_source_comment_snapshot(
     object_number: Option<u64>,
     page_size: u32,
     expected_source_version: &str,
-    expected_ids: &HashSet<String>,
+    expected_comments: &[repository::CommentRecord],
 ) -> Result<super::model::GitHubSourceDocumentData, ApiError> {
     let mut cursor = None;
     let mut seen_ids = HashSet::new();
@@ -780,9 +781,26 @@ async fn verify_source_comment_snapshot(
     let mut expected_object = None;
     let mut expected_body = None;
     let mut body_is_truncated = false;
+    let mut provider_comment_count = None;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
     for _ in 0..MAX_SOURCE_COMMENT_PAGES {
-        let response = source
-            .fetch(
+        if shutdown.is_cancelled() {
+            return Err(ApiError::Cancelled);
+        }
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return Err(ApiError::FailedPrecondition(
+                "GitHub comment snapshot verification deadline exceeded".to_owned(),
+            ));
+        }
+        let response = tokio::select! {
+            _ = shutdown.cancelled() => return Err(ApiError::Cancelled),
+            _ = tokio::time::sleep(remaining) => {
+                return Err(ApiError::FailedPrecondition(
+                    "GitHub comment snapshot verification deadline exceeded".to_owned(),
+                ));
+            }
+            response = source.fetch(
                 remote,
                 credentials,
                 GitHubFetchRequest::SourceDocument {
@@ -793,9 +811,8 @@ async fn verify_source_comment_snapshot(
                     cursor,
                     limit: page_size,
                 },
-            )
-            .await
-            .map_err(fetch_error_to_api)?;
+            ) => response.map_err(fetch_error_to_api)?,
+        };
         let GitHubFetchResponse::SourceDocument(document) = response else {
             return Err(ApiError::Internal);
         };
@@ -803,6 +820,9 @@ async fn verify_source_comment_snapshot(
             || document.object.external_object_id != external_object_id
             || document.object.source_version != expected_source_version
             || document.comments_are_truncated
+            || document.provider_comment_count.is_none()
+            || provider_comment_count
+                .is_some_and(|count| document.provider_comment_count != Some(count))
         {
             return Err(ApiError::FailedPrecondition(
                 "GitHub comment snapshot changed during final verification".to_owned(),
@@ -818,6 +838,7 @@ async fn verify_source_comment_snapshot(
         }
         expected_body.get_or_insert_with(|| document.body_markdown.clone());
         body_is_truncated |= document.body_is_truncated;
+        provider_comment_count = document.provider_comment_count;
         expected_object.get_or_insert_with(|| document.object.clone());
         for comment in document.comments {
             if !seen_ids.insert(comment.external_comment_id.clone()) {
@@ -828,9 +849,38 @@ async fn verify_source_comment_snapshot(
             comments.push(comment);
         }
         if document.exhausted {
-            if seen_ids != *expected_ids {
+            let provider_count = provider_comment_count.expect("provider count checked above");
+            let observed_provider_count = if kind == GitHubObjectKind::Discussion {
+                comments
+                    .iter()
+                    .filter(|comment| comment.parent_external_comment_id.is_none())
+                    .count() as u64
+            } else {
+                comments.len() as u64
+            };
+            if observed_provider_count != provider_count {
                 return Err(ApiError::FailedPrecondition(
-                    "GitHub comment identity set changed during final verification".to_owned(),
+                    "GitHub provider comment count does not match the observed snapshot".to_owned(),
+                ));
+            }
+            let mut observed = comments.clone();
+            observed.sort_by(|left, right| {
+                (left.provider_position, left.external_comment_id.as_str())
+                    .cmp(&(right.provider_position, right.external_comment_id.as_str()))
+            });
+            let mut expected = expected_comments.to_vec();
+            expected.sort_by(|left, right| {
+                (left.provider_position, left.external_comment_id.as_str())
+                    .cmp(&(right.provider_position, right.external_comment_id.as_str()))
+            });
+            if observed.len() != expected.len()
+                || observed
+                    .iter()
+                    .zip(&expected)
+                    .any(|(observed, expected)| !source_comment_matches(expected, observed))
+            {
+                return Err(ApiError::FailedPrecondition(
+                    "GitHub comment content changed during final verification".to_owned(),
                 ));
             }
             return Ok(super::model::GitHubSourceDocumentData {
@@ -838,6 +888,7 @@ async fn verify_source_comment_snapshot(
                 body_markdown: expected_body.expect("first verified source body exists"),
                 body_is_truncated,
                 comments_are_truncated: false,
+                provider_comment_count: Some(provider_count),
                 comments,
                 next_cursor: None,
                 exhausted: true,
@@ -1663,19 +1714,31 @@ impl GitHubService for GitHubApi {
                 let source_page_final = document.exhausted && !document.comments_are_truncated;
                 let provider_next_cursor = document.next_cursor.clone();
                 let stored_document = if source_page_final {
-                    let mut expected_ids =
-                        repository::load_comment_sync_ids(&self.pool, object.id, comment_sync_id)
-                            .await
-                            .map_err(|e| e.to_status())?;
-                    expected_ids.extend(
-                        document
-                            .comments
-                            .iter()
-                            .map(|comment| comment.external_comment_id.clone()),
-                    );
-                    let expected_ids = expected_ids.into_iter().collect::<HashSet<_>>();
+                    let mut expected_comments = repository::load_comment_sync_snapshot(
+                        &self.pool,
+                        object.id,
+                        comment_sync_id,
+                    )
+                    .await
+                    .map_err(|e| e.to_status())?;
+                    for comment in &document.comments {
+                        if let Some(existing) = expected_comments.iter().find(|existing| {
+                            existing.external_comment_id == comment.external_comment_id
+                        }) {
+                            if !source_comment_matches(existing, comment) {
+                                return Err(ApiError::FailedPrecondition(
+                                    "GitHub comment changed within the current page chain"
+                                        .to_owned(),
+                                )
+                                .to_status());
+                            }
+                        } else {
+                            expected_comments.push(source_comment_record(object.id, comment));
+                        }
+                    }
                     match verify_source_comment_snapshot(
                         self.source.as_ref(),
+                        &self.shutdown,
                         &remote,
                         &credentials,
                         &binding.full_name,
@@ -1684,7 +1747,7 @@ impl GitHubService for GitHubApi {
                         object_number,
                         effective_page_size,
                         &document.object.source_version,
-                        &expected_ids,
+                        &expected_comments,
                     )
                     .await
                     {
@@ -1715,6 +1778,7 @@ impl GitHubService for GitHubApi {
                     comment_sync_id,
                     &stored_document.object.source_version,
                     effective_page_size,
+                    stored_document.provider_comment_count,
                     requested_page
                         .as_ref()
                         .map(|page| page.provider_cursor.as_str()),
@@ -2920,6 +2984,49 @@ fn permission_to_proto(permission: &GitHubPermissionDecision) -> v1::GitHubPermi
     }
 }
 
+fn source_comment_record(
+    object_id: Uuid,
+    comment: &super::model::GitHubSourceCommentData,
+) -> repository::CommentRecord {
+    repository::CommentRecord {
+        id: Uuid::new_v5(&object_id, comment.external_comment_id.as_bytes()),
+        external_comment_id: comment.external_comment_id.clone(),
+        parent_external_comment_id: comment.parent_external_comment_id.clone(),
+        author_login: comment.author_login.clone(),
+        body_markdown: comment.body_markdown.clone(),
+        is_truncated: comment.is_truncated,
+        source_created_at: comment.source_created_at,
+        source_updated_at: comment.source_updated_at,
+        provider_position: comment.provider_position,
+        source_url: comment.source_url.clone(),
+    }
+}
+
+fn source_comment_matches(
+    expected: &repository::CommentRecord,
+    observed: &super::model::GitHubSourceCommentData,
+) -> bool {
+    expected.external_comment_id == observed.external_comment_id
+        && expected.parent_external_comment_id == observed.parent_external_comment_id
+        && expected.author_login == observed.author_login
+        && expected.body_markdown == observed.body_markdown
+        && expected.is_truncated == observed.is_truncated
+        && expected
+            .source_created_at
+            .map(|value| value.timestamp_micros())
+            == observed
+                .source_created_at
+                .map(|value| value.timestamp_micros())
+        && expected
+            .source_updated_at
+            .map(|value| value.timestamp_micros())
+            == observed
+                .source_updated_at
+                .map(|value| value.timestamp_micros())
+        && expected.provider_position == observed.provider_position
+        && expected.source_url == observed.source_url
+}
+
 #[cfg(test)]
 mod source_comment_verification_tests {
     use super::*;
@@ -2931,6 +3038,8 @@ mod source_comment_verification_tests {
 
     struct SnapshotSource {
         second_version: &'static str,
+        second_body: &'static str,
+        provider_count: u64,
     }
 
     #[async_trait::async_trait]
@@ -2967,11 +3076,16 @@ mod source_comment_verification_tests {
                     body_markdown: "body".into(),
                     body_is_truncated: false,
                     comments_are_truncated: false,
+                    provider_comment_count: Some(self.provider_count),
                     comments: vec![GitHubSourceCommentData {
                         external_comment_id: id.into(),
                         parent_external_comment_id: None,
                         author_login: Some("octocat".into()),
-                        body_markdown: id.into(),
+                        body_markdown: if id == "11" {
+                            self.second_body.into()
+                        } else {
+                            id.into()
+                        },
                         is_truncated: false,
                         source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
                         source_updated_at: None,
@@ -3008,13 +3122,28 @@ mod source_comment_verification_tests {
         }
     }
 
-    #[tokio::test]
-    async fn final_verification_rejects_changed_identity_set_and_page_version() {
-        let expected = HashSet::from(["10".to_owned(), "12".to_owned()]);
-        let error = verify_source_comment_snapshot(
-            &SnapshotSource {
-                second_version: "v1",
-            },
+    fn expected_comment(id: &str, body: &str, position: i64) -> repository::CommentRecord {
+        repository::CommentRecord {
+            id: Uuid::new_v4(),
+            external_comment_id: id.into(),
+            parent_external_comment_id: None,
+            author_login: Some("octocat".into()),
+            body_markdown: body.into(),
+            is_truncated: false,
+            source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+            source_updated_at: None,
+            provider_position: position,
+            source_url: None,
+        }
+    }
+
+    async fn verify(
+        source: SnapshotSource,
+        expected_comments: Vec<repository::CommentRecord>,
+    ) -> Result<super::super::model::GitHubSourceDocumentData, ApiError> {
+        verify_source_comment_snapshot(
+            &source,
+            &CancellationToken::new(),
             &config(),
             &credentials(),
             "o/r",
@@ -3023,26 +3152,63 @@ mod source_comment_verification_tests {
             Some(1),
             1,
             "v1",
-            &expected,
+            &expected_comments,
         )
         .await
-        .expect_err("changed identity set must fail verification");
-        assert!(error.to_string().contains("identity set"));
+    }
 
-        let expected = HashSet::from(["10".to_owned(), "11".to_owned()]);
-        let error = verify_source_comment_snapshot(
-            &SnapshotSource {
-                second_version: "v2",
+    #[tokio::test]
+    async fn final_verification_rejects_same_version_content_count_and_size_changes() {
+        let expected = vec![
+            expected_comment("10", "10", 0),
+            expected_comment("11", "11", 1),
+        ];
+        let error = verify(
+            SnapshotSource {
+                second_version: "v1",
+                second_body: "changed",
+                provider_count: 2,
             },
-            &config(),
-            &credentials(),
-            "o/r",
-            GitHubObjectKind::Issue,
-            "1",
-            Some(1),
-            1,
-            "v1",
-            &expected,
+            expected.clone(),
+        )
+        .await
+        .expect_err("same-version body change must fail verification");
+        assert!(error.to_string().contains("content changed"));
+
+        let error = verify(
+            SnapshotSource {
+                second_version: "v1",
+                second_body: "11",
+                provider_count: 3,
+            },
+            expected.clone(),
+        )
+        .await
+        .expect_err("provider count mismatch must fail verification");
+        assert!(error.to_string().contains("provider comment count"));
+
+        let error = verify(
+            SnapshotSource {
+                second_version: "v1",
+                second_body: "11",
+                provider_count: 2,
+            },
+            vec![
+                expected_comment("10", "10", 0),
+                expected_comment("12", "12", 1),
+            ],
+        )
+        .await
+        .expect_err("skipped identity must fail verification");
+        assert!(error.to_string().contains("content changed"));
+
+        let error = verify(
+            SnapshotSource {
+                second_version: "v2",
+                second_body: "11",
+                provider_count: 2,
+            },
+            expected,
         )
         .await
         .expect_err("changed page version must fail verification");

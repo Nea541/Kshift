@@ -52,11 +52,14 @@ Source failure record: <https://github.com/wyz541/Kshift/issues/339>
   provider source version, and the first effective page size; skipped, stale,
   cross-size, or foreign page tokens fail closed.
 - A final page triggers an authoritative full first-to-last re-read with the
-  same page size. Every page must carry the same source version, the observed
-  comment identity/count set must exactly match the current chain, and the body
-  must remain unchanged. Only then can the chain mark `comments_complete=true`
-  and soft-tombstone active comments whose comment sync id was not observed.
-  A comment that reappears clears its tombstone.
+  same page size. Every page must carry the same source version and provider
+  reported comment count; observed count must equal that count. The re-read and
+  the persisted current-chain snapshot are compared as an ordered full comment
+  snapshot covering body, author, parent, position, source timestamps, URL and
+  truncation. Only exact equality can mark `comments_complete=true` and
+  soft-tombstone active comments whose comment sync id was not observed.
+  A comment that reappears clears its tombstone. Verification has a 15-second
+  overall deadline, cancellation checks, and a 100-page hard limit.
 - Pipeline comment rules fail closed: an incomplete or truncated thread remains
   `UNKNOWN` even when cached comments contain matching keywords. Only a complete
   snapshot can produce `PASS` or `FAIL`.
@@ -77,7 +80,8 @@ rules resolve to `PASS`.
 The exact idempotency regression is asserted with comment identities
 `comment-1` and `comment-2`: each must occur once, and a second identical Source
 Reader page must not add any projection event for the same binding/object or
-advance revision.
+advance revision. The TLS test also issues two concurrent final continuations;
+only one page-chain transition is committed.
 
 A PostgreSQL/TLS end-to-end regression starts from a complete keyword-bearing
 thread, opens a new multi-page sync with a non-final page containing no comments,
@@ -91,10 +95,13 @@ runs `0014`, and executes both source-document and source-comment upserts under
 
 Provider-shape coverage also includes a real two-page REST JSON issue fixture
 through the production polling parser and the existing two-page Discussion
-GraphQL fixture. The PostgreSQL/TLS E2E verifies fixed first-page size, rejects
-size changes/missing token fields/tampered cursors and source-version changes,
-keeps cached keyword comments at `UNKNOWN` on a non-final page, and only then
-allows a verified final chain to tombstone old comments and produce `FAIL`.
+GraphQL fixture, including provider-reported comment counts. The PostgreSQL/TLS
+E2E verifies fixed first-page size, rejects size changes/missing token
+fields/tampered cursors and source-version changes, keeps cached keyword
+comments at `UNKNOWN` on a non-final page, and only then allows a verified final
+chain to tombstone old comments and produce `FAIL`. Unit regressions reject
+same-version body changes, skipped identities, provider count mismatches and
+cross-page version changes without exposing a completion candidate.
 
 The regression is asserted in:
 
