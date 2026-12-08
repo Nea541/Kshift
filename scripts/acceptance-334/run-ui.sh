@@ -228,8 +228,22 @@ if [[ ! -f "$DONE" ]]; then
   exit 1
 fi
 CHILD_SWIFT_PID="$SWIFT_PID"
-stop_process "$SWIFT_PID"
+for _ in {1..300}; do
+  kill -0 "$SWIFT_PID" 2>/dev/null || break
+  sleep 0.2
+done
+if kill -0 "$SWIFT_PID" 2>/dev/null; then
+  cat "$SCRATCH/swift-live.log" >&2 || true
+  stop_process "$SWIFT_PID"
+  SWIFT_PID=""
+  exit 1
+fi
+set +e
+wait "$SWIFT_PID"
+SWIFT_RC=$?
+set -e
 SWIFT_PID=""
+[[ "$SWIFT_RC" == 0 ]] || exit "$SWIFT_RC"
 [[ -f "$DONE" && -s "$SCRATCH/pipeline-permission-denied-live.png" ]]
 
 cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \

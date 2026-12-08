@@ -1095,8 +1095,14 @@ def validate_webhook(
         and expected_installations == {summary.get("bootstrap_installation_id")}
         and expected_repositories == {summary.get("bootstrap_repository_id")}
     )
+    expected_reconcile_ids = set(expectations.get("expected_reconcile_required_delivery_ids") or [])
+    observed_reconcile_ids = set(summary.get("observed_reconcile_required_delivery_ids") or [])
     issue_comment_id = (expected_deliveries.get("issue_comment") or {}).get("delivery_id")
-    reconcile_required_ok = bool(issue_comment_id and issue_comment_id in (summary.get("reconcile_required_delivery_ids") or []))
+    reconcile_required_ok = bool(
+        issue_comment_id
+        and expected_reconcile_ids == observed_reconcile_ids
+        and issue_comment_id in expected_reconcile_ids
+    )
     checks_ok = set(checks) >= {
         "applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected",
         "forwarder_hmac_valid", "reconcile_caught_up",
@@ -1658,6 +1664,7 @@ def self_test() -> int:
             "check_run": expectation("k", "check_run", 21, "completed", "v1", "limited_out_of_scope", None, present=False, required=False),
         },
         "reconcile": {"delivery_id": "x", "source_version_before": "v1", "source_version_after": "v2"},
+        "expected_reconcile_required_delivery_ids": ["c"],
     }
     def actual(expected):
         row = {
@@ -1682,7 +1689,7 @@ def self_test() -> int:
         "actual_source_version_after": "v2",
         "projection_before_reconcile": 4,
         "projection_after_reconcile": 5,
-        "reconcile_required_delivery_ids": ["c"],
+        "observed_reconcile_required_delivery_ids": ["c"],
         "bootstrap_installation_id": 1,
         "bootstrap_app_id": 9,
         "bootstrap_connection_id": "connection",

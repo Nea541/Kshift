@@ -684,7 +684,7 @@ PY
 }
 arm_bridge() {
   local scenario="$1" delivery="$2" event="$3" issue_number="$4" action="$5" drop="$6" hold="${7:-0}"
-  python3 - "$scenario" "$delivery" "$event" "$issue_number" "$action" "$drop" "$hold" >"$SCRATCH/bridge-arm.json" <<'PY'
+  python3 - "$scenario" "$delivery" "$event" "$issue_number" "$action" "$drop" "$hold" "$RUN_ID" >"$SCRATCH/bridge-arm.json" <<'PY'
 import json,sys
 print(json.dumps({'arm': {
     'scenario': sys.argv[1],
@@ -694,6 +694,7 @@ print(json.dumps({'arm': {
     'action': sys.argv[5],
     'drop': sys.argv[6] == '1',
     'hold': sys.argv[7] == '1',
+    'marker': sys.argv[8],
 }}))
 PY
   curl -fsS --connect-timeout 5 --max-time 10 -X POST "http://127.0.0.1:$BRIDGE_PORT/control" -H 'Content-Type: application/json' --data-binary "@$SCRATCH/bridge-arm.json" >/dev/null
@@ -759,12 +760,12 @@ fi
 
 # Create source A, then source B. Replaying A after B exercises the exact stale path.
 arm_bridge source_a "$SOURCE_A_DELIVERY_ID" issues "$MAIN_ISSUE_NUMBER" edited 0 1
-edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=A'
+edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=A-'"$RUN_ID"
 wait_delivery "$SOURCE_A_DELIVERY_ID" "$RUN_ID" held_for_ordering_test
 SOURCE_VERSION_A=$(gh api "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --jq .updated_at)
 
 arm_bridge applied "$APPLIED_DELIVERY_ID" issues "$MAIN_ISSUE_NUMBER" edited 0
-edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=B'
+edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=B-'"$RUN_ID"
 wait_delivery "$APPLIED_DELIVERY_ID" "$RUN_ID" accepted_by_kshift
 SOURCE_VERSION_B=$(gh api "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --jq .updated_at)
 
@@ -835,7 +836,7 @@ payload = {
     'run_id': run_id,
     'installation_identity_source': 'local-verified-app-config',
     'deliveries': deliveries,
-    'reconcile_required_delivery_ids': sorted(str(row.get('delivery_id')) for row in deliveries if row.get('disposition') == 'reconcile_required'),
+    'expected_reconcile_required_delivery_ids': sorted(str(item.get('delivery_id')) for item in deliveries.values() if item.get('expected_kshift_disposition') == 'reconcile_required'),
     'reconcile': {'delivery_id': dropped_id, 'source_version_before': source_before, 'source_version_after': dropped_version},
 }
 with open(out, 'w') as handle:
@@ -959,6 +960,7 @@ summary = {
     'actual_source_version_before': before_ver,
     'actual_source_version_after': after_ver,
     'deliveries': deliveries,
+    'observed_reconcile_required_delivery_ids': sorted(str(row.get('delivery_id')) for row in deliveries if row.get('disposition') == 'reconcile_required'),
     'reconcile_response': reconcile_response,
     'bootstrap_installation_id': (bootstrap.get('connection') or {}).get('installation_id'),
     'bootstrap_app_id': (bootstrap.get('connection') or {}).get('app_id'),
@@ -1067,9 +1069,12 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/isolation-wrong-project.json" 2>"$SCRATCH/isolation-wrong-project.stderr"
 WRONG_RC=$?
 set -e
-python3 - "$OUTSIDER_RC" "$WRONG_RC" <<'PY' >"$SCRATCH/isolation.json"
+python3 - "$OUTSIDER_RC" "$WRONG_RC" "$SCRATCH/isolation-outsider.stderr" "$SCRATCH/isolation-wrong-project.stderr" <<'PY' >"$SCRATCH/isolation.json"
 import json,sys
-print(json.dumps({'permission_denied':int(sys.argv[1])!=0,'permission_exit':int(sys.argv[1]),'wrong_project_not_found':int(sys.argv[2])!=0,'wrong_project_exit':int(sys.argv[2])},indent=2))
+outsider=open(sys.argv[3]).read().lower(); wrong=open(sys.argv[4]).read().lower()
+permission='permission denied' in outsider or 'permission_denied' in outsider
+not_found='not found' in wrong or 'not_found' in wrong
+print(json.dumps({'permission_denied':int(sys.argv[1])!=0 and permission,'permission_exit':int(sys.argv[1]),'permission_error_observed':permission,'wrong_project_not_found':int(sys.argv[2])!=0 and not_found,'wrong_project_exit':int(sys.argv[2]),'not_found_error_observed':not_found},indent=2))
 PY
 
 # MCP reads the same selected anchor.

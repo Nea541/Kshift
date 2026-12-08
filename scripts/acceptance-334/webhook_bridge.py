@@ -235,6 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                 and (candidate.get("issue_number") is None or str(candidate.get("issue_number")) == str(event_issue_number))
                 and (candidate.get("action") is None or candidate.get("action") == parsed.get("action"))
                 and (candidate.get("source_version") is None or candidate.get("source_version") == source_version)
+                and (candidate.get("marker") is None or str(candidate.get("marker")).encode() in body)
             )
             if matches:
                 armed = candidate
