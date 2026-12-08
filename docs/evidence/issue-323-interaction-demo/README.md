@@ -20,6 +20,9 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 ## 证据对象
 
 - Demo：[`docs/design/kshift-interaction-demo.html`](../../design/kshift-interaction-demo.html)
+- GitHub Pages 验收入口：<https://wyz541.github.io/Kshift/>
+- GitHub Pages Demo 直达：<https://wyz541.github.io/Kshift/kshift-interaction-demo.html>
+- Pages workflow：`.github/workflows/interaction-demo-pages.yml`
 - 使用说明：[`docs/design/interaction-demo.md`](../../design/interaction-demo.md)
 - SHA-256 清单：[`SHA256SUMS`](SHA256SUMS)
 - 浏览器 smoke：[`smoke-results.json`](smoke-results.json)
@@ -53,6 +56,15 @@ PASS — javascript_syntax=PASS
 
 python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
 PASS — 3 subjects, 0 errors, 0 warnings
+
+gh run watch 48017006072 --repo wyz541/Kshift --exit-status
+PASS — Interaction demo Pages 部署成功
+
+curl -sSIL https://wyz541.github.io/Kshift/
+HTTP/2 200
+
+curl -sSIL https://wyz541.github.io/Kshift/kshift-interaction-demo.html
+HTTP/2 200
 ```
 
 浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、空结果恢复、Source Reader、工作流未知结果恢复和离线写保护均通过；iPhone 预览可见控件没有小于 `44×44` 的触控目标。
