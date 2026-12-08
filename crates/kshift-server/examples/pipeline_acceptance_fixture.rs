@@ -761,6 +761,11 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
                 }),
                 evidence: vec![
                     v1::WorkflowEvidenceRef {
+                        evidence_id: "ux:acceptance-334".to_owned(),
+                        kind: v1::WorkflowEvidenceKind::Artifact as i32,
+                        source_version: Some("v1".to_owned()),
+                    },
+                    v1::WorkflowEvidenceRef {
                         evidence_id: "baseline:acceptance-334".to_owned(),
                         kind: v1::WorkflowEvidenceKind::Artifact as i32,
                         source_version: Some("v1".to_owned()),
