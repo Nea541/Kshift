@@ -297,6 +297,91 @@ async fn send(
         .unwrap()
 }
 
+async fn send_repository_webhook(
+    client: &Client,
+    base: &str,
+    connection_id: Uuid,
+    delivery_id: &str,
+    event_name: &str,
+    body: &[u8],
+    secret: &str,
+) -> reqwest::Response {
+    client
+        .post(format!("{base}/webhooks/github/{connection_id}"))
+        .header("content-type", "application/json")
+        .header("x-github-delivery", delivery_id)
+        .header("x-github-event", event_name)
+        .header("x-hub-signature-256", signature(secret, body))
+        .header("x-github-hook-installation-target-type", "repository")
+        .header(
+            "x-github-hook-installation-target-id",
+            REPOSITORY_ID.to_string(),
+        )
+        .body(body.to_vec())
+        .send()
+        .await
+        .unwrap()
+}
+
+fn discussion_webhook_fixture() -> serde_json::Value {
+    let mut payload: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../fixtures/github/discussion-edited-repository-webhook.json"
+    ))
+    .unwrap();
+    payload["installation"] = serde_json::json!({"id": INSTALLATION_ID});
+    payload["repository"]["id"] = serde_json::json!(REPOSITORY_ID);
+    payload["repository"]["full_name"] = serde_json::json!("wyz541/Kshift");
+    payload
+}
+
+fn canonical_discussion_data(payload: &serde_json::Value) -> GitHubObjectData {
+    let discussion = payload.get("discussion").unwrap();
+    let updated_at = discussion
+        .get("updated_at")
+        .and_then(|value| value.as_str())
+        .unwrap();
+    GitHubObjectData {
+        kind: GitHubObjectKind::Discussion,
+        external_object_id: "D_kwDOWK5mHc4Ar5RW".to_owned(),
+        parent_external_object_id: None,
+        source_version: updated_at.to_owned(),
+        title: discussion
+            .get("title")
+            .and_then(|value| value.as_str())
+            .map(str::to_owned),
+        workflow_state: discussion
+            .get("state")
+            .and_then(|value| value.as_str())
+            .map(str::to_owned),
+        author_login: discussion
+            .pointer("/user/login")
+            .and_then(|value| value.as_str())
+            .map(str::to_owned),
+        source_url: discussion
+            .get("html_url")
+            .and_then(|value| value.as_str())
+            .unwrap()
+            .to_owned(),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339(updated_at)
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
+        metadata: serde_json::json!({
+            "number": discussion.get("number").and_then(|value| value.as_u64()),
+            "body": discussion.get("body").and_then(|value| value.as_str()).unwrap_or_default(),
+            "body_is_truncated": false,
+            "category": discussion.pointer("/category/name").and_then(|value| value.as_str()),
+            "created_at": discussion.get("created_at"),
+            "closed_at": serde_json::Value::Null,
+            "is_answered": false,
+            "answer_chosen_at": discussion.get("answer_chosen_at"),
+            "answer_url": discussion.get("answer_html_url"),
+        }),
+        is_truncated: false,
+    }
+}
+
 struct RunningWebhook {
     base: String,
     handle: axum_server::Handle<std::net::SocketAddr>,
@@ -313,7 +398,7 @@ impl RunningWebhook {
 async fn start_webhook(pool: PgPool, secrets: Arc<InMemorySecretResolver>) -> RunningWebhook {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let secrets: Arc<dyn SecretResolver> = secrets;
-    let app = webhook::router(pool, secrets, 1024);
+    let app = webhook::router(pool, secrets, 1024 * 1024);
     let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
     let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(
         tls.join("server.pem"),
@@ -532,6 +617,120 @@ async fn revision(pool: &PgPool, binding_id: Uuid) -> i64 {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+#[tokio::test]
+async fn discussion_repository_webhook_projects_node_identity_without_poll_churn() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Discussion webhook administrator", true)
+        .await;
+    let (_, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let running = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+    let payload = discussion_webhook_fixture();
+    let body = serde_json::to_vec(&payload).unwrap();
+    let canonical = canonical_discussion_data(&payload);
+    let expected_digest = object_digest(&canonical);
+    let revision_before = revision(&db.pool, binding_id).await;
+
+    let response = send_repository_webhook(
+        &client,
+        &running.base,
+        connection_id,
+        "delivery-discussion-node-identity",
+        "discussion",
+        &body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::ACCEPTED);
+    let result: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(result["disposition"], "applied");
+    assert_eq!(result["reconcile_requested"], false);
+    let revision_after_webhook = revision(&db.pool, binding_id).await;
+    assert_eq!(revision_after_webhook, revision_before + 1);
+    assert_eq!(result["projection_revision"], revision_after_webhook);
+
+    let stored: (String, String, Vec<u8>, String) = sqlx::query_as(
+        "SELECT external_object_id, source_url, payload_digest, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='discussion'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(stored.0, "D_kwDOWK5mHc4Ar5RW");
+    assert_eq!(
+        stored.1,
+        "https://github.com/wyz541/Kshift-288-sandbox/discussions/30"
+    );
+    assert_eq!(stored.2, expected_digest);
+    assert_eq!(stored.3, "webhook");
+    let object_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_external_object WHERE binding_id=$1 AND kind='discussion'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(object_count, 1);
+
+    let scan_generation: i64 = sqlx::query_scalar(
+        "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id: Uuid::new_v4(),
+            stream_kind: GitHubObjectKind::Discussion,
+            scope_key: "discussion-node-identity",
+            query_fingerprint: "discussions:node-identity",
+            scan_generation: u64::try_from(scan_generation).unwrap(),
+            page: &GitHubObjectPage {
+                objects: vec![canonical],
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            },
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(revision(&db.pool, binding_id).await, revision_after_webhook);
+    let after_poll: (String, Vec<u8>, String) = sqlx::query_as(
+        "SELECT external_object_id, payload_digest, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='discussion'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_poll.0, "D_kwDOWK5mHc4Ar5RW");
+    assert_eq!(after_poll.1, expected_digest);
+    assert_eq!(after_poll.2, "webhook");
+    let object_count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_external_object WHERE binding_id=$1 AND kind='discussion'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(object_count, 1);
+
+    running.stop().await;
+    db.cleanup().await;
 }
 
 #[tokio::test]

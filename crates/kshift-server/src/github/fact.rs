@@ -60,7 +60,7 @@ pub(crate) fn issue_fact(value: &Value) -> FactResult<GitHubObjectData> {
 }
 
 pub(crate) fn discussion_fact(value: &Value) -> FactResult<GitHubObjectData> {
-    let id = required_string(value, "id")?;
+    let id = discussion_identity(value)?;
     let (source_version, updated_at) = required_timestamp(value, &["updatedAt", "updated_at"])?;
     let body = bounded_text(
         value
@@ -98,12 +98,7 @@ pub(crate) fn discussion_fact(value: &Value) -> FactResult<GitHubObjectData> {
             .or_else(|| value.pointer("/user/login"))
             .and_then(Value::as_str)
             .map(str::to_owned),
-        source_url: value
-            .get("url")
-            .or_else(|| value.get("html_url"))
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or(FactError("discussion source URL is missing"))?,
+        source_url: discussion_source_url(value)?,
         external_updated_at: Some(updated_at),
         metadata: json!({
             "number": value.get("number").and_then(Value::as_u64),
@@ -121,6 +116,36 @@ pub(crate) fn discussion_fact(value: &Value) -> FactResult<GitHubObjectData> {
         }),
         is_truncated: body.1,
     })
+}
+
+fn discussion_identity(value: &Value) -> FactResult<String> {
+    for field in ["id", "node_id"] {
+        if let Some(identity) = value
+            .get(field)
+            .and_then(Value::as_str)
+            .filter(|identity| !identity.trim().is_empty())
+        {
+            return Ok(identity.to_owned());
+        }
+    }
+    value
+        .get("id")
+        .and_then(Value::as_u64)
+        .map(|identity| identity.to_string())
+        .ok_or(FactError("required provider identity is missing"))
+}
+
+fn discussion_source_url(value: &Value) -> FactResult<String> {
+    ["url", "html_url"]
+        .iter()
+        .find_map(|field| {
+            value
+                .get(*field)
+                .and_then(Value::as_str)
+                .filter(|url| !url.trim().is_empty())
+        })
+        .map(str::to_owned)
+        .ok_or(FactError("discussion source URL is missing"))
 }
 
 pub(crate) fn pull_request_fact(value: &Value) -> FactResult<GitHubObjectData> {
