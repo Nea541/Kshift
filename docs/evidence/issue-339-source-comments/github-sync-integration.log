@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
      Running tests/github_sync_integration.rs (target/debug/deps/github_sync_integration-959e40e2d886490b)
 
 running 7 tests
@@ -7,8 +7,8 @@ test failure_classes_preserve_stale_projection_or_revoke_connection ... ok
 test permission_intersection_hides_github_content ... ok
 test core_github_authority_covers_all_github_capabilities_and_stream_reset ... ok
 test import_repository_reuses_binding_and_reports_backfill_checkpoint ... ok
-test backfill_reconcile_permissions_and_source_reader_work ... ok
 test source_reader_comment_persistence_over_tls_postgres ... ok
+test backfill_reconcile_permissions_and_source_reader_work ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
 

@@ -1,2 +1,3 @@
-    Checking kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-339-source-comments/crates/kshift-server)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Checking kshift-plan-store v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-339-source-comments/crates/kshift-plan-store)
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-339-source-comments/crates/kshift-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.52s

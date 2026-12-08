@@ -661,3 +661,89 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
     assert_eq!(second.comments[0].provider_position, 2);
     assert!(second.exhausted);
 }
+
+#[tokio::test]
+async fn issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_page() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let issue_body = r#"{"id":7,"number":7,"title":"Issue","state":"open","body":"body","html_url":"https://github.com/o/r/issues/7","updated_at":"2026-12-08T00:00:00Z"}"#;
+    let page_one_body = r#"[{"id":10,"body":"first","user":{"login":"octocat"},"created_at":"2026-12-08T00:00:00Z","updated_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/o/r/issues/7#issuecomment-10"}]"#;
+    let page_two_body = r#"[{"id":11,"body":"second","user":{"login":"reviewer"},"created_at":"2026-12-08T00:01:00Z","updated_at":"2026-12-08T00:01:00Z","html_url":"https://github.com/o/r/issues/7#issuecomment-11"}]"#;
+    let responses = vec![
+        (
+            "200 OK".to_owned(),
+            String::new(),
+            issue_body.to_owned(),
+        ),
+        (
+            "200 OK".to_owned(),
+            format!(
+                "Link: <http://{address}/repos/o/r/issues/7/comments?per_page=1&page=2>; rel=\"next\"\r\n"
+            ),
+            page_one_body.to_owned(),
+        ),
+        (
+            "200 OK".to_owned(),
+            String::new(),
+            issue_body.to_owned(),
+        ),
+        ("200 OK".to_owned(), String::new(), page_two_body.to_owned()),
+    ];
+    let task = tokio::spawn(async move {
+        let mut requests = Vec::new();
+        for (status, extra_headers, body) in responses {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = vec![0_u8; 8192];
+            let count = socket.read(&mut request).await.unwrap();
+            requests.push(String::from_utf8_lossy(&request[..count]).to_string());
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\n{extra_headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+            socket.shutdown().await.unwrap();
+        }
+        requests
+    });
+    let source =
+        kshift_server::github::ReqwestGitHubSource::new(Duration::from_secs(5), 1, "test").unwrap();
+    let request = |cursor| GitHubFetchRequest::SourceDocument {
+        full_name: "o/r".to_owned(),
+        kind: GitHubObjectKind::Issue,
+        external_object_id: "7".to_owned(),
+        object_number: Some(7),
+        cursor,
+        limit: 1,
+    };
+    let GitHubFetchResponse::SourceDocument(first) = source
+        .fetch(
+            &config(format!("http://{address}")),
+            &credentials(),
+            request(None),
+        )
+        .await
+        .unwrap()
+    else {
+        panic!("expected first source page")
+    };
+    assert_eq!(first.comments[0].external_comment_id, "10");
+    assert_eq!(first.next_cursor.as_deref(), Some("2"));
+    assert!(!first.exhausted);
+    let second_result = source
+        .fetch(
+            &config(format!("http://{address}")),
+            &credentials(),
+            request(first.next_cursor),
+        )
+        .await;
+    let requests = task.await.unwrap();
+    let GitHubFetchResponse::SourceDocument(second) = second_result.unwrap() else {
+        panic!("expected second source page")
+    };
+    assert_eq!(second.comments[0].external_comment_id, "11");
+    assert_eq!(second.comments[0].provider_position, 1);
+    assert!(second.exhausted);
+    assert!(second.next_cursor.is_none());
+    assert!(requests[1].contains("page=1") && requests[1].contains("per_page=1"));
+    assert!(requests[3].contains("page=2") && requests[3].contains("per_page=1"));
+}

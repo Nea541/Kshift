@@ -1,4 +1,9 @@
-use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    pin::Pin,
+    sync::Arc,
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -48,6 +53,7 @@ use super::{
 
 const PERMISSION_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
 const MAX_PAGE_SIZE: u32 = 100;
+const MAX_SOURCE_COMMENT_PAGES: usize = 100;
 type RefreshLockMap = HashMap<(Uuid, String), Arc<tokio::sync::Mutex<()>>>;
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -55,6 +61,7 @@ struct SourceCommentPageToken {
     sync_id: Uuid,
     provider_cursor: String,
     source_version: String,
+    page_size: u32,
 }
 
 /// Read-only GitHub integration service.
@@ -752,6 +759,100 @@ impl CoreGitHubApi for GitHubApi {
         }
         self.watch_projection_core(context, request).await
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn verify_source_comment_snapshot(
+    source: &dyn GitHubSource,
+    remote: &GitHubRemoteConfig,
+    credentials: &GitHubCredentials,
+    full_name: &str,
+    kind: GitHubObjectKind,
+    external_object_id: &str,
+    object_number: Option<u64>,
+    page_size: u32,
+    expected_source_version: &str,
+    expected_ids: &HashSet<String>,
+) -> Result<super::model::GitHubSourceDocumentData, ApiError> {
+    let mut cursor = None;
+    let mut seen_ids = HashSet::new();
+    let mut comments = Vec::new();
+    let mut expected_object = None;
+    let mut expected_body = None;
+    let mut body_is_truncated = false;
+    for _ in 0..MAX_SOURCE_COMMENT_PAGES {
+        let response = source
+            .fetch(
+                remote,
+                credentials,
+                GitHubFetchRequest::SourceDocument {
+                    full_name: full_name.to_owned(),
+                    kind,
+                    external_object_id: external_object_id.to_owned(),
+                    object_number,
+                    cursor,
+                    limit: page_size,
+                },
+            )
+            .await
+            .map_err(fetch_error_to_api)?;
+        let GitHubFetchResponse::SourceDocument(document) = response else {
+            return Err(ApiError::Internal);
+        };
+        if document.object.kind != kind
+            || document.object.external_object_id != external_object_id
+            || document.object.source_version != expected_source_version
+            || document.comments_are_truncated
+        {
+            return Err(ApiError::FailedPrecondition(
+                "GitHub comment snapshot changed during final verification".to_owned(),
+            ));
+        }
+        if expected_body
+            .as_ref()
+            .is_some_and(|body| body != &document.body_markdown)
+        {
+            return Err(ApiError::FailedPrecondition(
+                "GitHub source body changed during final verification".to_owned(),
+            ));
+        }
+        expected_body.get_or_insert_with(|| document.body_markdown.clone());
+        body_is_truncated |= document.body_is_truncated;
+        expected_object.get_or_insert_with(|| document.object.clone());
+        for comment in document.comments {
+            if !seen_ids.insert(comment.external_comment_id.clone()) {
+                return Err(ApiError::FailedPrecondition(
+                    "GitHub comment pagination returned a duplicate identity".to_owned(),
+                ));
+            }
+            comments.push(comment);
+        }
+        if document.exhausted {
+            if seen_ids != *expected_ids {
+                return Err(ApiError::FailedPrecondition(
+                    "GitHub comment identity set changed during final verification".to_owned(),
+                ));
+            }
+            return Ok(super::model::GitHubSourceDocumentData {
+                object: expected_object.expect("first verified source page exists"),
+                body_markdown: expected_body.expect("first verified source body exists"),
+                body_is_truncated,
+                comments_are_truncated: false,
+                comments,
+                next_cursor: None,
+                exhausted: true,
+            });
+        }
+        cursor = document.next_cursor;
+        if cursor.is_none() {
+            return Err(ApiError::FailedPrecondition(
+                "GitHub comment pagination ended without an exhaustion signal".to_owned(),
+            ));
+        }
+    }
+    Err(ApiError::FailedPrecondition(
+        "GitHub comment pagination exceeded verification limit".to_owned(),
+    ))
 }
 
 #[tonic::async_trait]
@@ -1490,6 +1591,20 @@ impl GitHubService for GitHubApi {
         let comment_sync_id = requested_page
             .as_ref()
             .map_or_else(Uuid::new_v4, |page| page.sync_id);
+        let requested_page_size = page_size(input.comment_page_size);
+        let effective_page_size = requested_page
+            .as_ref()
+            .map_or(requested_page_size, |page| page.page_size);
+        if effective_page_size == 0
+            || requested_page.as_ref().is_some_and(|page| {
+                input.comment_page_size != 0 && page.page_size != requested_page_size
+            })
+        {
+            return Err(ApiError::FailedPrecondition(
+                "Source Reader continuation must use the original comment page size".to_owned(),
+            )
+            .to_status());
+        }
         let fetch = self
             .source
             .fetch(
@@ -1503,7 +1618,7 @@ impl GitHubService for GitHubApi {
                     cursor: requested_page
                         .as_ref()
                         .map(|page| page.provider_cursor.clone()),
-                    limit: page_size(input.comment_page_size),
+                    limit: effective_page_size,
                 },
             )
             .await;
@@ -1542,26 +1657,70 @@ impl GitHubService for GitHubApi {
                     )
                     .to_status());
                 }
-                // Persist one contiguous page in the same transaction as the body.
-                // Only the final untruncated page in a first-to-last chain can mark
-                // the thread complete and retire comments not seen in this sync.
-                let comments_final = document.exhausted && !document.comments_are_truncated;
+                // A final page is not complete merely because provider timestamps
+                // look stable. Re-read the full first-to-last chain and require the
+                // exact same identity set before completing or tombstoning anything.
+                let source_page_final = document.exhausted && !document.comments_are_truncated;
+                let provider_next_cursor = document.next_cursor.clone();
+                let stored_document = if source_page_final {
+                    let mut expected_ids =
+                        repository::load_comment_sync_ids(&self.pool, object.id, comment_sync_id)
+                            .await
+                            .map_err(|e| e.to_status())?;
+                    expected_ids.extend(
+                        document
+                            .comments
+                            .iter()
+                            .map(|comment| comment.external_comment_id.clone()),
+                    );
+                    let expected_ids = expected_ids.into_iter().collect::<HashSet<_>>();
+                    match verify_source_comment_snapshot(
+                        self.source.as_ref(),
+                        &remote,
+                        &credentials,
+                        &binding.full_name,
+                        kind,
+                        &object.external_object_id,
+                        object_number,
+                        effective_page_size,
+                        &document.object.source_version,
+                        &expected_ids,
+                    )
+                    .await
+                    {
+                        Ok(verified) => verified,
+                        Err(error) => {
+                            repository::mark_source_document_stale(
+                                &self.pool,
+                                object.id,
+                                expected_source_generation,
+                            )
+                            .await
+                            .map_err(|e| e.to_status())?;
+                            return Err(error.to_status());
+                        }
+                    }
+                } else {
+                    document
+                };
+                let comments_final = source_page_final;
                 let source_fresh = match repository::store_source_document(
                     &self.pool,
                     project_id,
                     &object,
-                    &document.body_markdown,
-                    document.body_is_truncated,
-                    document.comments_are_truncated,
+                    &stored_document.body_markdown,
+                    stored_document.body_is_truncated,
+                    stored_document.comments_are_truncated,
                     comments_final,
                     comment_sync_id,
-                    &document.object.source_version,
+                    &stored_document.object.source_version,
+                    effective_page_size,
                     requested_page
                         .as_ref()
                         .map(|page| page.provider_cursor.as_str()),
-                    document.next_cursor.as_deref(),
+                    provider_next_cursor.as_deref(),
                     expected_source_generation,
-                    &document.comments,
+                    &stored_document.comments,
                     self.retention_days(),
                 )
                 .await
@@ -1578,12 +1737,12 @@ impl GitHubService for GitHubApi {
                         return Err(error.to_status());
                     }
                 };
-                if object.source_version != document.object.source_version {
+                if object.source_version != stored_document.object.source_version {
                     repository::queue_reconcile(&self.pool, object.binding_id)
                         .await
                         .map_err(|e| e.to_status())?;
                 }
-                (document, source_fresh)
+                (stored_document, source_fresh)
             }
             Ok(_) => {
                 repository::mark_source_document_stale(
@@ -1700,6 +1859,7 @@ impl GitHubService for GitHubApi {
                         sync_id: comment_sync_id,
                         provider_cursor: provider_cursor.clone(),
                         source_version: document.object.source_version.clone(),
+                        page_size: effective_page_size,
                     })
                     .expect("Source Reader page token serialization cannot fail")
                 })
@@ -2757,5 +2917,135 @@ fn permission_to_proto(permission: &GitHubPermissionDecision) -> v1::GitHubPermi
         checked_at: Some(timestamp(permission.checked_at)),
         source_version: permission.source_version.clone(),
         github_user_id: permission.github_user_id,
+    }
+}
+
+#[cfg(test)]
+mod source_comment_verification_tests {
+    use super::*;
+    use crate::github::model::{
+        GitHubCredentials, GitHubFetchRequest, GitHubFetchResponse, GitHubObjectData,
+        GitHubSourceCommentData, GitHubSourceDocumentData,
+    };
+    use chrono::TimeZone;
+
+    struct SnapshotSource {
+        second_version: &'static str,
+    }
+
+    #[async_trait::async_trait]
+    impl GitHubSource for SnapshotSource {
+        async fn fetch(
+            &self,
+            _config: &GitHubRemoteConfig,
+            _credentials: &GitHubCredentials,
+            request: GitHubFetchRequest,
+        ) -> Result<GitHubFetchResponse, GitHubFetchError> {
+            let GitHubFetchRequest::SourceDocument { cursor, .. } = request else {
+                panic!("only source document requests are expected")
+            };
+            let (version, id, exhausted) = match cursor.as_deref() {
+                None => ("v1", "10", false),
+                Some("2") => (self.second_version, "11", true),
+                _ => panic!("unexpected cursor"),
+            };
+            Ok(GitHubFetchResponse::SourceDocument(
+                GitHubSourceDocumentData {
+                    object: GitHubObjectData {
+                        kind: GitHubObjectKind::Issue,
+                        external_object_id: "1".into(),
+                        parent_external_object_id: None,
+                        source_version: version.into(),
+                        title: Some("Issue".into()),
+                        workflow_state: Some("open".into()),
+                        author_login: Some("octocat".into()),
+                        source_url: "https://github.com/o/r/issues/1".into(),
+                        external_updated_at: None,
+                        metadata: serde_json::json!({"number": 1}),
+                        is_truncated: false,
+                    },
+                    body_markdown: "body".into(),
+                    body_is_truncated: false,
+                    comments_are_truncated: false,
+                    comments: vec![GitHubSourceCommentData {
+                        external_comment_id: id.into(),
+                        parent_external_comment_id: None,
+                        author_login: Some("octocat".into()),
+                        body_markdown: id.into(),
+                        is_truncated: false,
+                        source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+                        source_updated_at: None,
+                        provider_position: i64::from(exhausted),
+                        source_url: None,
+                    }],
+                    next_cursor: (!exhausted).then(|| "2".into()),
+                    exhausted,
+                },
+            ))
+        }
+    }
+
+    fn config() -> GitHubRemoteConfig {
+        GitHubRemoteConfig {
+            host: "github.com".into(),
+            web_base: "https://github.com".into(),
+            rest_base: "https://api.github.com".into(),
+            graphql_url: "https://api.github.com/graphql".into(),
+            app_id: 1,
+            client_id: "client".into(),
+            installation_id: 2,
+            app_private_key_ref: "unused".into(),
+            user_agent: "test".into(),
+            capability_profile: "github.com-v1".into(),
+        }
+    }
+
+    fn credentials() -> GitHubCredentials {
+        GitHubCredentials {
+            installation_token: zeroize::Zeroizing::new("token".into()),
+            user_token: None,
+            github_login: Some("octocat".into()),
+        }
+    }
+
+    #[tokio::test]
+    async fn final_verification_rejects_changed_identity_set_and_page_version() {
+        let expected = HashSet::from(["10".to_owned(), "12".to_owned()]);
+        let error = verify_source_comment_snapshot(
+            &SnapshotSource {
+                second_version: "v1",
+            },
+            &config(),
+            &credentials(),
+            "o/r",
+            GitHubObjectKind::Issue,
+            "1",
+            Some(1),
+            1,
+            "v1",
+            &expected,
+        )
+        .await
+        .expect_err("changed identity set must fail verification");
+        assert!(error.to_string().contains("identity set"));
+
+        let expected = HashSet::from(["10".to_owned(), "11".to_owned()]);
+        let error = verify_source_comment_snapshot(
+            &SnapshotSource {
+                second_version: "v2",
+            },
+            &config(),
+            &credentials(),
+            "o/r",
+            GitHubObjectKind::Issue,
+            "1",
+            Some(1),
+            1,
+            "v1",
+            &expected,
+        )
+        .await
+        .expect_err("changed page version must fail verification");
+        assert!(error.to_string().contains("snapshot changed"));
     }
 }

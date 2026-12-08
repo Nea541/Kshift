@@ -48,12 +48,15 @@ Source failure record: <https://github.com/wyz541/Kshift/issues/339>
   nanosecond source timestamp cannot create a false second write; `fetched_at`
   is deliberately excluded from change detection.
 - A non-final page is additive and cannot tombstone comments on unseen pages.
-  Its opaque continuation token binds the page chain to one sync id and one
-  provider source version; skipped, stale, or foreign page tokens fail closed.
-- Only a contiguous first-to-last chain ending in an untruncated final page can
-  mark `comments_complete=true`. That final page soft-tombstones active comments
-  whose comment sync id was not observed in the current chain. A comment that
-  reappears clears its tombstone.
+  Its opaque continuation token binds the page chain to one sync id, one
+  provider source version, and the first effective page size; skipped, stale,
+  cross-size, or foreign page tokens fail closed.
+- A final page triggers an authoritative full first-to-last re-read with the
+  same page size. Every page must carry the same source version, the observed
+  comment identity/count set must exactly match the current chain, and the body
+  must remain unchanged. Only then can the chain mark `comments_complete=true`
+  and soft-tombstone active comments whose comment sync id was not observed.
+  A comment that reappears clears its tombstone.
 - Pipeline comment rules fail closed: an incomplete or truncated thread remains
   `UNKNOWN` even when cached comments contain matching keywords. Only a complete
   snapshot can produce `PASS` or `FAIL`.
@@ -86,6 +89,13 @@ A separate migration/runtime-role smoke creates `kshift_app` before migration,
 runs `0014`, and executes both source-document and source-comment upserts under
 `SET LOCAL ROLE kshift_app`, covering the new column grants.
 
+Provider-shape coverage also includes a real two-page REST JSON issue fixture
+through the production polling parser and the existing two-page Discussion
+GraphQL fixture. The PostgreSQL/TLS E2E verifies fixed first-page size, rejects
+size changes/missing token fields/tampered cursors and source-version changes,
+keeps cached keyword comments at `UNKNOWN` on a non-final page, and only then
+allows a verified final chain to tombstone old comments and produce `FAIL`.
+
 The regression is asserted in:
 
 - `crates/kshift-server/tests/github_sync_integration.rs`
@@ -99,11 +109,12 @@ The regression is asserted in:
 | Check | Actual result | Log |
 | --- | --- | --- |
 | GitHub Source Reader/PostgreSQL/TLS + Pipeline TEXT E2E | 7 passed, 0 failed | [github-sync-integration.log](github-sync-integration.log) |
+| REST two-page parser / Discussion GraphQL pagination | 13 passed, 0 failed | [github-http-transport.log](github-http-transport.log) |
 | Source Reader canonical-page idempotency | 10 repeated runs passed | [source-reader-idempotency-10x.log](source-reader-idempotency-10x.log) |
 | Pipeline PostgreSQL/TLS/FFI/MCP integration | 1 passed, 0 failed | [pipeline-core-integration.log](pipeline-core-integration.log) |
 | Webhook/PostgreSQL/TLS regression | 7 passed, 0 failed | [github-webhook-integration.log](github-webhook-integration.log) |
 | Migration + `kshift_app` ACL/upsert smoke | 2 passed, 0 failed | [migration-integration.log](migration-integration.log) |
-| Full workspace/all targets | 348 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
+| Full workspace/all targets | 350 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
 | Strict Clippy | PASS with `-D warnings` | [cargo-clippy.log](cargo-clippy.log) |
 | Rust formatting | PASS | [cargo-fmt-check.log](cargo-fmt-check.log) |
 | R0 | PASS | [r0.log](r0.log) |

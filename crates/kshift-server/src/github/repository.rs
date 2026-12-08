@@ -2210,6 +2210,22 @@ pub async fn load_comments(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// Load the identities observed by one contiguous comment synchronization chain.
+pub async fn load_comment_sync_ids(
+    pool: &PgPool,
+    object_id: Uuid,
+    sync_id: Uuid,
+) -> Result<Vec<String>, ApiError> {
+    sqlx::query_scalar(
+        "SELECT external_comment_id FROM kshift.github_source_comment WHERE object_id=$1 AND comments_sync_id=$2 AND deleted_at IS NULL ORDER BY external_comment_id",
+    )
+    .bind(object_id)
+    .bind(sync_id)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| database_error(error, "load GitHub source comment sync identities"))
+}
+
 /// Read the generation used to reject a Source Reader response that raced with invalidation.
 pub async fn source_document_generation(pool: &PgPool, object_id: Uuid) -> Result<u64, ApiError> {
     let generation = sqlx::query_scalar::<_, i64>(
@@ -2235,6 +2251,7 @@ pub async fn store_source_document(
     comments_final: bool,
     comment_sync_id: Uuid,
     source_version: &str,
+    comment_page_size: u32,
     incoming_cursor: Option<&str>,
     next_cursor: Option<&str>,
     expected_source_generation: u64,
@@ -2299,7 +2316,7 @@ pub async fn store_source_document(
         r#"
         SELECT body_sha256, is_truncated, comments_are_truncated, comments_complete,
                comments_sync_id, comments_snapshot_version, comments_next_cursor,
-               comments_last_cursor, comments_pages_fetched
+               comments_last_cursor, comments_pages_fetched, comments_page_size
         FROM kshift.github_source_document
         WHERE object_id = $1
         "#,
@@ -2331,6 +2348,8 @@ pub async fn store_source_document(
         existing_document.as_ref().is_some_and(|document| {
             document.comments_sync_id == Some(comment_sync_id)
                 && document.comments_snapshot_version.as_deref() == Some(source_version)
+                && document.comments_page_size
+                    == i32::try_from(comment_page_size).unwrap_or(i32::MAX)
                 && (document.comments_next_cursor.as_deref() == Some(cursor)
                     || document.comments_last_cursor.as_deref() == Some(cursor))
         })
@@ -2394,9 +2413,9 @@ pub async fn store_source_document(
             object_id, body_markdown, body_sha256, is_truncated, fetched_at,
             comments_are_truncated, comments_complete, comments_sync_id,
             comments_snapshot_version, comments_next_cursor, comments_last_cursor,
-            comments_pages_fetched
+            comments_pages_fetched, comments_page_size
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
         ON CONFLICT (object_id) DO UPDATE SET
             body_markdown = EXCLUDED.body_markdown,
             body_sha256 = EXCLUDED.body_sha256,
@@ -2408,7 +2427,8 @@ pub async fn store_source_document(
             comments_snapshot_version = EXCLUDED.comments_snapshot_version,
             comments_next_cursor = EXCLUDED.comments_next_cursor,
             comments_last_cursor = EXCLUDED.comments_last_cursor,
-            comments_pages_fetched = EXCLUDED.comments_pages_fetched
+            comments_pages_fetched = EXCLUDED.comments_pages_fetched,
+            comments_page_size = EXCLUDED.comments_page_size
         "#,
     )
     .bind(object.id)
@@ -2423,6 +2443,7 @@ pub async fn store_source_document(
     .bind(&stored_next_cursor)
     .bind(incoming_cursor)
     .bind(comments_pages_fetched)
+    .bind(i32::try_from(comment_page_size).unwrap_or(i32::MAX))
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "store GitHub source document"))?;
@@ -3322,6 +3343,7 @@ struct StoredSourceDocumentState {
     comments_next_cursor: Option<String>,
     comments_last_cursor: Option<String>,
     comments_pages_fetched: i32,
+    comments_page_size: i32,
 }
 
 #[derive(sqlx::FromRow)]

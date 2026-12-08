@@ -46,6 +46,15 @@ struct FixtureSource {
     state: Mutex<FixtureState>,
 }
 
+#[derive(Clone, Debug)]
+struct FixtureCommentPage {
+    cursor: Option<String>,
+    comments: Vec<GitHubSourceCommentData>,
+    comments_are_truncated: bool,
+    next_cursor: Option<String>,
+    exhausted: bool,
+}
+
 struct FixtureState {
     issues: Vec<GitHubObjectData>,
     sub_issue: Option<GitHubObjectData>,
@@ -55,6 +64,7 @@ struct FixtureState {
     comments_are_truncated: bool,
     comments_exhausted: bool,
     next_comment_cursor: Option<String>,
+    comment_page_chain: Option<Vec<FixtureCommentPage>>,
 }
 
 #[async_trait::async_trait]
@@ -189,6 +199,7 @@ impl GitHubSource for FixtureSource {
                 kind,
                 external_object_id,
                 object_number,
+                cursor,
                 ..
             } => {
                 if let Some(class) = state.source_error {
@@ -202,6 +213,10 @@ impl GitHubSource for FixtureSource {
                         message: "fixture response".to_owned(),
                     });
                 }
+                let page = state
+                    .comment_page_chain
+                    .as_ref()
+                    .and_then(|pages| pages.iter().find(|page| page.cursor == cursor).cloned());
                 GitHubFetchResponse::SourceDocument(GitHubSourceDocumentData {
                     object: object(
                         kind,
@@ -215,10 +230,21 @@ impl GitHubSource for FixtureSource {
                         "# GitHub original\n\n目标 Goal: deliver the pipeline.\n非目标 Non-goal: no external writes.\n验收 Acceptance: Given When Then.".to_owned()
                     },
                     body_is_truncated: false,
-                    comments_are_truncated: state.comments_are_truncated,
-                    comments: state.comments.clone(),
-                    next_cursor: state.next_comment_cursor.clone(),
-                    exhausted: state.comments_exhausted,
+                    comments_are_truncated: page
+                        .as_ref()
+                        .map_or(state.comments_are_truncated, |page| {
+                            page.comments_are_truncated
+                        }),
+                    comments: page
+                        .as_ref()
+                        .map_or_else(|| state.comments.clone(), |page| page.comments.clone()),
+                    next_cursor: page.as_ref().map_or_else(
+                        || state.next_comment_cursor.clone(),
+                        |page| page.next_cursor.clone(),
+                    ),
+                    exhausted: page
+                        .as_ref()
+                        .map_or(state.comments_exhausted, |page| page.exhausted),
                 })
             }
             GitHubFetchRequest::RepositoryPermission {
@@ -474,6 +500,7 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
             comments_are_truncated: false,
             comments_exhausted: true,
             next_comment_cursor: None,
+            comment_page_chain: None,
         }),
     })
 }
@@ -1280,10 +1307,34 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
 
     {
         let mut state = source.state.lock().unwrap();
-        state.comments.clear();
-        state.comments_are_truncated = false;
-        state.comments_exhausted = false;
-        state.next_comment_cursor = Some("comments-page-2".to_owned());
+        state.comment_page_chain = Some(vec![
+            FixtureCommentPage {
+                cursor: None,
+                comments: Vec::new(),
+                comments_are_truncated: false,
+                next_cursor: Some("comments-page-2".to_owned()),
+                exhausted: false,
+            },
+            FixtureCommentPage {
+                cursor: Some("comments-page-2".to_owned()),
+                comments: vec![GitHubSourceCommentData {
+                    external_comment_id: "comment-3".to_owned(),
+                    parent_external_comment_id: None,
+                    author_login: Some("reviewer".to_owned()),
+                    body_markdown: "仅记录后续补充。".to_owned(),
+                    is_truncated: false,
+                    source_created_at: Some(Utc::now()),
+                    source_updated_at: None,
+                    provider_position: 1,
+                    source_url: Some(
+                        "https://github.com/wyz541/Kshift/issues/1#issuecomment-3".to_owned(),
+                    ),
+                }],
+                comments_are_truncated: false,
+                next_cursor: None,
+                exhausted: true,
+            },
+        ]);
     }
     let partial_page = client
         .get_git_hub_source_document(request(
@@ -1334,6 +1385,39 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         "cached keyword comments must not PASS before the multi-page snapshot is complete"
     );
 
+    let page_size_changed = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: Some(next_page.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(page_size_changed.code(), tonic::Code::FailedPrecondition);
+
+    let mut missing_page_size: serde_json::Value = serde_json::from_str(&next_page).unwrap();
+    missing_page_size
+        .as_object_mut()
+        .unwrap()
+        .remove("page_size");
+    let missing_page_size = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(missing_page_size.to_string()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(missing_page_size.code(), tonic::Code::InvalidArgument);
+
     let mut version_changed_token: serde_json::Value = serde_json::from_str(&next_page).unwrap();
     version_changed_token["source_version"] = serde_json::Value::String("other-version".to_owned());
     let version_changed = client
@@ -1366,23 +1450,6 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         .unwrap_err();
     assert_eq!(discontinuity.code(), tonic::Code::FailedPrecondition);
 
-    {
-        let mut state = source.state.lock().unwrap();
-        state.comments = vec![GitHubSourceCommentData {
-            external_comment_id: "comment-3".to_owned(),
-            parent_external_comment_id: None,
-            author_login: Some("reviewer".to_owned()),
-            body_markdown: "仅记录后续补充。".to_owned(),
-            is_truncated: false,
-            source_created_at: Some(Utc::now()),
-            source_updated_at: None,
-            provider_position: 1,
-            source_url: Some("https://github.com/wyz541/Kshift/issues/1#issuecomment-3".to_owned()),
-        }];
-        state.comments_are_truncated = false;
-        state.comments_exhausted = true;
-        state.next_comment_cursor = None;
-    }
     let final_page = client
         .get_git_hub_source_document(request(
             v1::GetGitHubSourceDocumentRequest {
