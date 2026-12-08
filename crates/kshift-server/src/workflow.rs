@@ -20,6 +20,7 @@ use crate::{
 
 mod automation;
 mod evidence;
+pub mod pipeline;
 mod repo_binding;
 mod s3;
 

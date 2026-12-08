@@ -114,6 +114,8 @@ pub struct KshiftClient {
     pub(crate) config: Arc<ClientConfig>,
     service: contract::KshiftServiceClient<Channel>,
     pub(crate) workflow_service: v1::workflow_service_client::WorkflowServiceClient<Channel>,
+    pub(crate) pipeline_service:
+        v1::delivery_pipeline_service_client::DeliveryPipelineServiceClient<Channel>,
     pub(crate) automation_service:
         v1::workflow_automation_service_client::WorkflowAutomationServiceClient<Channel>,
     pub(crate) github_service: contract::GitHubServiceClient<Channel>,
@@ -148,12 +150,19 @@ impl KshiftClient {
             v1::workflow_service_client::WorkflowServiceClient::new(channel.clone())
                 .max_decoding_message_size(config.max_response_bytes())
                 .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
+        let pipeline_service =
+            v1::delivery_pipeline_service_client::DeliveryPipelineServiceClient::new(
+                channel.clone(),
+            )
+            .max_decoding_message_size(config.max_response_bytes())
+            .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         let automation_service =
             v1::workflow_automation_service_client::WorkflowAutomationServiceClient::new(channel)
                 .max_decoding_message_size(config.max_response_bytes())
                 .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         Ok(Self {
             workflow_service,
+            pipeline_service,
             automation_service,
             config: Arc::new(config),
             service,

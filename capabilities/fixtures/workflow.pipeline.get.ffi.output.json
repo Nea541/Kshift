@@ -1,0 +1,44 @@
+{
+  "snapshot": {
+    "project_id": "11111111-1111-4111-8111-111111111111",
+    "anchor_object_id": "22222222-2222-4222-8222-222222222222",
+    "template": {
+      "pin": {
+        "key": "delivery_pipeline",
+        "version": 1,
+        "content_sha256": []
+      },
+      "nodes": [],
+      "stages": [],
+      "transitions": []
+    },
+    "ruleset": {
+      "key": "delivery_pipeline_criteria",
+      "version": 1,
+      "content_sha256": []
+    },
+    "facts_revision": 1,
+    "facts_sources": [],
+    "result_version": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "result_sha256": [],
+    "surface_state": "Discussion open",
+    "inferred_node_id": "requirements_intake",
+    "effective_node_id": "requirements_intake",
+    "effective_stage_id": "requirements_intake",
+    "compliance": 3,
+    "stages": [],
+    "nodes": [],
+    "graph": {
+      "anchor_object_id": "22222222-2222-4222-8222-222222222222",
+      "objects": [],
+      "edges": [],
+      "quarantined": [],
+      "truncated": false
+    },
+    "blockers": [],
+    "warnings": [],
+    "next_conditions": [],
+    "evaluated_at": null,
+    "blocked_transition_id": ""
+  }
+}

@@ -3,6 +3,7 @@ pub mod config;
 pub mod core_api;
 pub mod core_attachment_api;
 pub mod core_github_api;
+pub mod core_pipeline_api;
 pub mod core_watch_api;
 mod core_workflow_api;
 pub mod db;

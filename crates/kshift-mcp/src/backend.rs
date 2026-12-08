@@ -112,6 +112,16 @@ pub trait McpBackend: Send + Sync {
     /// Read one authorized project snapshot.
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError>;
 
+    /// Read the unified delivery-pipeline verdict over authorized GitHub facts.
+    async fn get_delivery_pipeline(
+        &self,
+        _: v1::GetDeliveryPipelineRequest,
+    ) -> Result<v1::GetDeliveryPipelineResponse, McpError> {
+        Err(McpError::FailedPrecondition(
+            "delivery pipeline is unavailable for this backend".into(),
+        ))
+    }
+
     /// Read the published WorkflowService template and pin.
     async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError>;
 
@@ -150,6 +160,14 @@ pub struct KshiftBackend {
 }
 
 impl KshiftBackend {
+    /// Build a read-only MCP backend around an existing shared client.
+    pub fn new(client: KshiftClient) -> Self {
+        Self {
+            client,
+            cancellation: CancellationToken::new(),
+        }
+    }
+
     /// Build a backend from the standard Kshift MCP environment variables.
     ///
     /// Required: `KSHIFT_ENDPOINT`, `KSHIFT_CA_PATH`, `KSHIFT_TOKEN`.
@@ -213,6 +231,14 @@ impl McpBackend for KshiftBackend {
             .get_snapshot(project_id, None, &self.cancellation)
             .await
             .map_err(McpError::from)
+    }
+
+    async fn get_delivery_pipeline(
+        &self,
+        request: v1::GetDeliveryPipelineRequest,
+    ) -> Result<v1::GetDeliveryPipelineResponse, McpError> {
+        self.workflow_read(self.client.get_delivery_pipeline(request, None))
+            .await
     }
 
     async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError> {

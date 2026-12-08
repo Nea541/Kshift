@@ -231,6 +231,9 @@ KshiftStatus kshift_client_create_workflow(
 KshiftStatus kshift_client_get_workflow(
     KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_delivery_pipeline(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
 KshiftStatus kshift_client_record_workflow_evidence(
     KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);

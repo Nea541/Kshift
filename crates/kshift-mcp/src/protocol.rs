@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use uuid::Uuid;
 
-use crate::{workflow, McpBackend, McpError};
+use crate::{pipeline, workflow, McpBackend, McpError};
 
 const PROTOCOL_VERSION: &str = "2025-06-18";
 const MAX_LIST_PROJECTS: usize = 100;
@@ -185,6 +185,9 @@ where
             .cloned()
             .unwrap_or_else(|| json!({}));
         match name {
+            "get_delivery_pipeline" => Ok(workflow_result(
+                pipeline::get_delivery_pipeline(&self.backend, arguments).await,
+            )),
             "get_workflow_template" => Ok(workflow_result(
                 workflow::get_template(&self.backend, arguments).await,
             )),

@@ -3,7 +3,7 @@ slug: /mcp
 title: Kshift MCP Server
 type: reference
 status: active
-updated: "2026-12-05"
+updated: "2026-12-08"
 keywords:
   - MCP
   - Agent
@@ -46,6 +46,17 @@ cargo run -p kshift-mcp
 - `get_mind_map`
 
 `get_mind_map` 使用任务父子关系和依赖关系生成只读导图投影。写入工具不注册；调用 `create_task`、`update_task` 等名称会返回 `read_only` 错误。CLI 与 MCP 的只读语义由 [`scripts/test-cli-contract.sh`](../scripts/test-cli-contract.sh) 对照验收。
+
+### 统一交付流水线（#331）
+
+`get_delivery_pipeline` 通过共享 `kshift-client` 调用独立只读 `DeliveryPipelineService`，返回与 gRPC、Core 和 FFI 相同的 `DeliveryPipelineSnapshot`。输入为 `project_id`、`anchor_object_id` 和可选 `ruleset_version`；不接受 GitHub、workflow、规则、豁免或项目写操作。
+
+- `snapshot.template.stages` 和 `snapshot.template.transitions` 原样携带合同冻结的 11 个 Stage 与 Forward/Rollback/Close 边。
+- `surface_state` 只描述 GitHub 表面事实；`inferred_node_id` 与 `effective_node_id` 分离，inferred 领先时 `blocked_transition_id` 指向被阻断的模板 Transition。
+- GitHub/Kshift PASS evidence 分别携带 `GITHUB_FACT` / `KSHIFT_FACT` source authority 和完整 evidence identity。
+- 未到达节点全部返回 `WAITING`，不污染 `compliance`、`blockers` 或 `next_conditions`。
+- `provider.group`、`release.*` 等无生产来源规则返回 `UNKNOWN`；unknown/stale/missing 不会成为 `COMPLIANT`。
+- 当前没有持久 waiver provider，因此 runtime 不返回 waiver，也不伪造审批。
 
 ### 工作流工具（#294）
 
