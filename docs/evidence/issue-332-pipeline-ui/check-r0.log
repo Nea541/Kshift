@@ -22,12 +22,12 @@ Ran 9 tests in 0.003s
 OK
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.001s
+Ran 10 tests in 0.000s
 
 OK
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 2.937s
+Ran 4 tests in 2.854s
 
 OK
 ...........
@@ -42,7 +42,7 @@ Unique rule texts: 545
 Historical ADRs: 10 superseded
 ...................
 ----------------------------------------------------------------------
-Ran 19 tests in 1.681s
+Ran 19 tests in 0.967s
 
 OK
 Rust toolchain selectors follow QA-RUST-001
@@ -51,23 +51,23 @@ npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s 
 capabilities/catalog.v1.json valid
 ..............................
 ----------------------------------------------------------------------
-Ran 30 tests in 0.236s
+Ran 30 tests in 0.234s
 
 OK
 Capability catalog check passed: 69 capabilities, 47 RPCs.
 .
 ----------------------------------------------------------------------
-Ran 1 test in 2.585s
+Ran 1 test in 2.581s
 
 OK
 .
 ----------------------------------------------------------------------
-Ran 1 test in 2.648s
+Ran 1 test in 2.269s
 
 OK
 ...
 ----------------------------------------------------------------------
-Ran 3 tests in 2.860s
+Ran 3 tests in 2.273s
 
 OK
 npm notice run npx
@@ -78,7 +78,7 @@ npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s 
 capabilities/ui-exceptions.v1.json valid
 ..........................
 ----------------------------------------------------------------------
-Ran 26 tests in 0.171s
+Ran 26 tests in 0.180s
 
 OK
 UI capability boundary check passed: 2 platforms, 62 mappings, 15 exceptions.
@@ -104,19 +104,19 @@ test_required_item_missing_fails (__main__.PlatformCapabilityTests) ... ok
 test_ui_exception_with_business_marker_fails (__main__.PlatformCapabilityTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 0.187s
+Ran 11 tests in 0.199s
 
 OK
 Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.314s
+Ran 10 tests in 0.408s
 
 OK
 Reverse coverage check passed: 69 capabilities, 47 RPCs, 15 command variants, 46 client methods, 57 FFI symbols, 20 utilities.
 ....................
 ----------------------------------------------------------------------
-Ran 20 tests in 0.035s
+Ran 20 tests in 0.039s
 
 OK
 npm notice run npx

@@ -17,7 +17,7 @@ description: 记录统一交付工单流水线 macOS 只读投影、Before/After
 
 ## 边界
 
-- 基线合同：`ca34289`（`issue/330-pipeline-contract`）；stacked runtime：`a461dd3`（`issue/331-pipeline-core` / PR #337）。
+- 基线合同：`ca34289`（`issue/330-pipeline-contract`）；stacked runtime：`dbd5123`（`issue/331-pipeline-core` / PR #337）。
 - UI 只消费 `DeliveryPipelineSnapshot`；不计算 `PASS`、`Compliance`、有效阶段、阻断转换、evidence 有效性或豁免聚合。
 - Discussion 默认定位 `requirements_intake`，Issue 默认定位 `issue_ticket`，PR 默认定位 `pr_review`；不沿用 blocked snapshot 的 effective node。
 - `blocked_transition_id`、evidence `source_authority`、facts freshness/truncation、graph quarantine/truncation 都直接显示 Core 字段。
