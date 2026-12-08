@@ -56,6 +56,7 @@ class BridgeState:
         self.installation_id = args.installation_id
         self.repository_id = args.repository_id
         self.connection_id = args.connection_id
+        self.run_id = args.run_id
         self.target = urlparse(args.target_url)
         self.ca_file = args.ca_file
         self.audit_file = args.audit_file
@@ -138,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._json(200, {"ok": True, "time": utc_now()})
+            self._json(200, {"ok": True, "run_id": self.server.state.run_id, "time": utc_now()})
             return
         self._json(404, {"error": "not found"})
 
@@ -191,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
             self.server.state.drop_next = False
             self.server.state.held_next = False
 
+        event_object = parsed.get("issue") or parsed.get("pull_request") or parsed.get("discussion") or {}
+        source_version = event_object.get("updated_at") or event_object.get("updatedAt")
+
         captured = self.server.state.events_dir / f"{delivery}.json"
         captured.write_text(
             json.dumps(
@@ -208,6 +212,7 @@ class Handler(BaseHTTPRequestHandler):
             encoding="utf-8",
         )
         row: dict[str, Any] = {
+            "run_id": self.server.state.run_id,
             "at": utc_now(),
             "delivery_id": delivery,
             "event": lower.get("x-github-event"),
@@ -215,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
             "received_sha256": hashlib.sha256(body).hexdigest(),
             "forwarder_signature_valid": True,
             "repository_id": parsed.get("repository", {}).get("id"),
+            "installation_id": (parsed.get("installation") or {}).get("id"),
+            "source_version": source_version,
             "injected_installation": "installation" not in parsed,
             "disposition": "forwarded",
         }
@@ -261,6 +268,7 @@ def main() -> int:
     parser.add_argument("--installation-id", type=int, required=True)
     parser.add_argument("--repository-id", type=int, required=True)
     parser.add_argument("--connection-id", required=True)
+    parser.add_argument("--run-id", required=True)
     parser.add_argument("--audit-file", type=Path, required=True)
     parser.add_argument("--events-dir", type=Path, required=True)
     args = parser.parse_args()

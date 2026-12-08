@@ -22,6 +22,17 @@
     "mode": "macos-local-debug-live-github",
     "repository_webhook_bridge": {
       "classification": "required_limited",
+      "coverage": [
+        "issues",
+        "issue_comment",
+        "discussion",
+        "pull_request",
+        "pull_request_review"
+      ],
+      "check_run_delivery": {
+        "classification": "limited_out_of_scope",
+        "reason": "The local repository webhook bridge does not claim check_run delivery coverage; check facts are verified through the App polling/import path."
+      },
       "reason": "Real GitHub repository webhook events are forwarded through a local HMAC bridge. The bridge injects the already verified App installation identity before re-signing the provider-neutral payload.",
       "approved_by": "@wyz541",
       "approved_at": "2026-12-09"

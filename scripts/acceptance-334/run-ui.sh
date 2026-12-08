@@ -53,6 +53,8 @@ nc -z 127.0.0.1 "$GRPC_PORT" >/dev/null
 psql "$KSHIFT_DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES('$KSHIFT_ACCEPTANCE_PROJECT_ID','$VIEWER_ID','viewer',now(),now()) ON CONFLICT DO NOTHING"
 
 ./scripts/build-ffi.sh macos >"$SCRATCH/build-ffi-ui.log" 2>&1
+swift test --filter DeliveryPipelineTests.testAcceptanceIdentityAccessibilityIsOptInOnly \
+  >"$SCRATCH/swift-identity-mode.log" 2>&1
 xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
   -destination "platform=macOS" -derivedDataPath "$ROOT/build/DerivedData" build \
   >"$SCRATCH/macos-build-ui.log" 2>&1
@@ -67,6 +69,7 @@ env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
   KSHIFT_ACTOR_ID="$OWNER_ID" \
   KSHIFT_DEMO_MODE=0 \
   KSHIFT_USE_FFI=1 \
+  KSHIFT_ACCEPTANCE_MODE=1 \
   KSHIFT_INITIAL_VIEW_MODE=work_list \
   KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
   KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.acceptance334.$(date +%s)" \
@@ -89,10 +92,20 @@ swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pi
   >"$SCRATCH/pipeline-ax-live.log" 2>&1
 swiftc "$ROOT/scripts/acceptance-334/capture-macos-window.swift" -o "$SCRATCH/capture-window"
 "$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-regular.png" 1280 800 >"$SCRATCH/capture-regular.json"
-"$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-narrow.png" 940 620 >"$SCRATCH/capture-narrow.json"
-python3 - "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" "$SCRATCH/screenshots.json" <<'PY'
+"$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-narrow.png" 860 580 >"$SCRATCH/capture-narrow.json"
+python3 - "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" "$SCRATCH/screenshots.json" "$KSHIFT_ACCEPTANCE_334_RUN_ID" <<'PY'
 import json,sys
-print(json.dumps({'regular':json.load(open(sys.argv[1])),'narrow':json.load(open(sys.argv[2]))},indent=2))
+print(json.dumps({
+  'run_id':sys.argv[4],
+  'regular':json.load(open(sys.argv[1])),
+  'narrow':json.load(open(sys.argv[2])),
+  'targets': {
+    'regular_outer_window': {'width':1280,'height':800},
+    'narrow_outer_window': {'width':940,'height':620},
+    'narrow_pipeline_sheet_min': {'width':860,'height':580},
+    'narrow_reason':'The App root enforces a 940x620 minimum; the production pipeline sheet enforces 860x580.'
+  }
+},indent=2))
 PY
 printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
   env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
@@ -149,6 +162,6 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" \
   "$SCRATCH/screenshots.json" "$SCRATCH/ui-snapshot.json" "$SCRATCH/mcp-response.json" \
   "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/pipeline-permission-denied-live.png" \
-  "$SCRATCH/macos-app.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" \
+  "$SCRATCH/macos-app.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
 printf 'acceptance_334_ui=PASS\n'

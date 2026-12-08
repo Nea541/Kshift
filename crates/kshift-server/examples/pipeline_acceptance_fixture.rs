@@ -470,6 +470,11 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
     let project_id = required("KSHIFT_ACCEPTANCE_PROJECT_ID")?;
     let binding_id = required("KSHIFT_ACCEPTANCE_BINDING_ID")?;
     let objects = fetch_all_objects(&client, &project_id, &binding_id).await?;
+    let comment_page_size = env::var("KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE")
+        .ok()
+        .and_then(|value| value.parse::<u32>().ok())
+        .unwrap_or(100)
+        .clamp(1, 100);
     let mut sources = Vec::new();
     for object in &objects {
         if matches!(
@@ -478,25 +483,44 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                 | v1::GitHubObjectKind::Issue
                 | v1::GitHubObjectKind::PullRequest
         ) {
-            let source = client
-                .get_github_source_document(
-                    v1::GetGitHubSourceDocumentRequest {
-                        project_id: project_id.clone(),
-                        object_id: object.object_id.clone(),
-                        comment_page_size: 100,
-                        comment_page_token: None,
-                    },
-                    None,
-                )
-                .await?;
+            let mut page_token = None;
+            let mut page_count = 0_u32;
+            let mut comment_count = 0_usize;
+            let mut comments_are_truncated = false;
+            let mut body_is_truncated = false;
+            let mut body_bytes = 0_usize;
+            loop {
+                let source = client
+                    .get_github_source_document(
+                        v1::GetGitHubSourceDocumentRequest {
+                            project_id: project_id.clone(),
+                            object_id: object.object_id.clone(),
+                            comment_page_size,
+                            comment_page_token: page_token.clone(),
+                        },
+                        None,
+                    )
+                    .await?;
+                page_count += 1;
+                comment_count += source.comments.len();
+                comments_are_truncated |= source.comments_are_truncated;
+                body_is_truncated |= source.body_is_truncated;
+                body_bytes = body_bytes.max(source.body_markdown.len());
+                let next = source.next_comment_page_token;
+                if next.is_none() || page_count >= 100 {
+                    break;
+                }
+                page_token = next;
+            }
             sources.push(json!({
                 "object_id": object.object_id,
                 "kind": object.kind,
                 "external_object_id": object.external_object_id,
-                "body_bytes": source.body_markdown.len(),
-                "body_is_truncated": source.body_is_truncated,
-                "comments_are_truncated": source.comments_are_truncated,
-                "comment_count": source.comments.len()
+                "body_bytes": body_bytes,
+                "body_is_truncated": body_is_truncated,
+                "comments_are_truncated": comments_are_truncated,
+                "comment_count": comment_count,
+                "page_count": page_count,
             }));
         }
     }

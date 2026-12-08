@@ -35,7 +35,11 @@ diff does not match.
 
 The local bridge is a real GitHub repository-webhook path, but it is not the
 original GitHub App webhook delivery path. That distinction is recorded in
-`expected-effect.json`. iOS physical devices, human VoiceOver, Developer ID,
+`expected-effect.json`. The required bridge coverage is issues, issue comments,
+discussion, pull request, and pull request review. Check-run delivery is
+attempted as a sandbox probe; if the token cannot create it, the expected scope
+marks check-run webhook coverage as limited and check facts remain covered by
+the App polling/import path. iOS physical devices, human VoiceOver, Developer ID,
 production Keychain, root privilege dropping, launchd/systemd, the persistent
 waiver provider, and disconnected live orphan loading are explicitly out of
 scope and are not counted as passed.
@@ -60,3 +64,20 @@ removes temporary processes and databases on exit. It never writes the stable
 - final backend snapshot and final matrix;
 - actual-App AX report, regular/narrow captures, OCR text, and hashes;
 - `README.md`, `expected-effect.json`, and `SHA256SUMS`.
+
+The default generated evidence directory is `build/acceptance-334/<run-id>/evidence/`.
+Set `KSHIFT_ACCEPTANCE_334_EVIDENCE` to an explicit empty directory when a
+stable evidence target is required. The harness does not reuse a non-empty
+scratch or evidence directory and does not leave generated files in the
+tracked tree by default.
+
+## Acceptance-only AX exposure
+
+The normal App keeps the original `delivery-pipeline-identity` accessibility
+behavior and does not expose project UUIDs or rule identity strings in the
+default VoiceOver label. When the harness launches the App with
+`KSHIFT_ACCEPTANCE_MODE=1`, the HostView exposes a separate
+`delivery-pipeline-acceptance-identity` label containing project, anchor,
+facts, result, ruleset, and template identity for evidence collection. This is
+an acceptance-only accessibility surface and does not change the default App
+UI or VoiceOver behavior.
