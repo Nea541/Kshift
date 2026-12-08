@@ -99,7 +99,7 @@ def main() -> int:
     gh("api", "--method", "DELETE", f"repos/{REPO}/git/refs/heads/{branch}")
     try:
         graphql(
-            "mutation($id:ID!){deleteDiscussion(input:{discussionId:$id}){discussion{id}}}",
+            "mutation($id:ID!){deleteDiscussion(input:{id:$id}){discussion{id}}}",
             {"id": discussion_id},
         )
     except Exception as error:  # noqa: BLE001 - readback determines cleanliness
