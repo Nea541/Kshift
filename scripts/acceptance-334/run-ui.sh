@@ -39,9 +39,12 @@ debug_app_pid_matches() {
 }
 debug_app_pids() {
   local pid command
-  pgrep -x Kshift-macOS 2>/dev/null | while read -r pid; do
-    debug_app_pid_matches "$pid" && printf '%s\n' "$pid"
-  done
+  while read -r pid; do
+    if debug_app_pid_matches "$pid"; then
+      printf '%s\n' "$pid"
+    fi
+  done < <(pgrep -x Kshift-macOS 2>/dev/null || true)
+  return 0
 }
 terminate_existing_debug_apps() {
   local pids pid remaining terminated=""
