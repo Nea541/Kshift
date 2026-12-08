@@ -16,6 +16,7 @@ use kshift_server::{
     server,
 };
 use prost::Message;
+use prost_types::Timestamp;
 use serde_json::{json, Value};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
@@ -32,52 +33,128 @@ use common::TestDatabase;
 const OWNER_TOKEN: &str = "pipeline-owner";
 const VIEWER_TOKEN: &str = "pipeline-viewer";
 const OUTSIDER_TOKEN: &str = "pipeline-outsider";
+const NORMALIZED_EVALUATED_AT_SECONDS: i64 = 1_800_000_000;
+
+fn fixed(value: u128) -> Uuid {
+    Uuid::from_u128(value)
+}
+
+fn assert_same_json_bytes(actual: &[u8], expected: &[u8]) {
+    if actual == expected {
+        return;
+    }
+    let first_byte = actual
+        .iter()
+        .zip(expected)
+        .position(|(left, right)| left != right)
+        .unwrap_or(actual.len().min(expected.len()));
+    let actual_json: Value = serde_json::from_slice(actual).unwrap();
+    let expected_json: Value = serde_json::from_slice(expected).unwrap();
+    let mut path = "$".to_owned();
+    let difference = first_json_difference(&actual_json, &expected_json, &mut path)
+        .unwrap_or_else(|| "byte encoding differs without a JSON value difference".into());
+    panic!(
+        "pipeline fixture mismatch: actual_bytes={}, expected_bytes={}, first_byte={}, path={}",
+        actual.len(),
+        expected.len(),
+        first_byte,
+        difference
+    );
+}
+
+fn first_json_difference(actual: &Value, expected: &Value, path: &mut String) -> Option<String> {
+    if std::mem::discriminant(actual) != std::mem::discriminant(expected) {
+        return Some(path.clone());
+    }
+    match (actual, expected) {
+        (Value::Object(actual), Value::Object(expected)) => {
+            let keys = actual
+                .keys()
+                .chain(expected.keys())
+                .collect::<std::collections::BTreeSet<_>>();
+            for key in keys {
+                let saved = path.len();
+                path.push('.');
+                path.push_str(key);
+                match (actual.get(key), expected.get(key)) {
+                    (Some(left), Some(right)) => {
+                        if let Some(difference) = first_json_difference(left, right, path) {
+                            return Some(difference);
+                        }
+                    }
+                    _ => return Some(path.clone()),
+                }
+                path.truncate(saved);
+            }
+            None
+        }
+        (Value::Array(actual), Value::Array(expected)) => {
+            let length = actual.len().max(expected.len());
+            for index in 0..length {
+                let saved = path.len();
+                path.push_str(&format!("[{index}]"));
+                match (actual.get(index), expected.get(index)) {
+                    (Some(left), Some(right)) => {
+                        if let Some(difference) = first_json_difference(left, right, path) {
+                            return Some(difference);
+                        }
+                    }
+                    _ => return Some(path.clone()),
+                }
+                path.truncate(saved);
+            }
+            None
+        }
+        (left, right) if left == right => None,
+        _ => Some(path.clone()),
+    }
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls() {
     let Some(db) = TestDatabase::create().await else {
         return;
     };
-    let owner = Uuid::new_v4();
-    let viewer = Uuid::new_v4();
-    let outsider = Uuid::new_v4();
+    let owner = fixed(1);
+    let viewer = fixed(2);
+    let outsider = fixed(3);
     db.seed_user(owner, "Pipeline Owner", false).await;
     db.seed_user(viewer, "Pipeline Viewer", false).await;
     db.seed_user(outsider, "Pipeline Outsider", false).await;
-    let project = Uuid::new_v4();
-    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Pipeline','UTC',1,$2,now(),now())")
+    let project = fixed(10);
+    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Pipeline','UTC',1,$2,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(project).bind(owner).execute(&db.pool).await.unwrap();
     for (actor, role) in [(owner, "admin"), (viewer, "viewer")] {
-        sqlx::query("INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES($1,$2,$3,now(),now())")
+        sqlx::query("INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES($1,$2,$3,to_timestamp(1767225600),to_timestamp(1767225600))")
             .bind(project).bind(actor).bind(role).execute(&db.pool).await.unwrap();
     }
 
-    let connection = Uuid::new_v4();
-    let repository = Uuid::new_v4();
-    let binding = Uuid::new_v4();
+    let connection = fixed(11);
+    let repository = fixed(12);
+    let binding = fixed(13);
     let discussion = Uuid::parse_str("ffffffff-ffff-4fff-8fff-ffffffffffff").unwrap();
-    let main_issue = Uuid::new_v4();
-    let child_issue = Uuid::new_v4();
-    let pull_request = Uuid::new_v4();
-    let review = Uuid::new_v4();
-    let check = Uuid::new_v4();
-    let cross_probe = Uuid::new_v4();
-    let second_project = Uuid::new_v4();
-    let second_repository = Uuid::new_v4();
-    let second_binding = Uuid::new_v4();
-    let foreign_secret = Uuid::new_v4();
-    let unsupported_repository = Uuid::new_v4();
-    let unsupported_commit = Uuid::new_v4();
-    let hidden_discussion = Uuid::new_v4();
-    let workflow_id = Uuid::new_v4();
+    let main_issue = fixed(20);
+    let child_issue = fixed(21);
+    let pull_request = fixed(22);
+    let review = fixed(23);
+    let check = fixed(24);
+    let cross_probe = fixed(25);
+    let second_project = fixed(30);
+    let second_repository = fixed(31);
+    let second_binding = fixed(32);
+    let foreign_secret = fixed(33);
+    let unsupported_repository = fixed(34);
+    let unsupported_commit = fixed(35);
+    let hidden_discussion = fixed(36);
+    let workflow_id = fixed(40);
 
-    sqlx::query("INSERT INTO kshift.github_connection(id,host,web_base,rest_base,graphql_url,provider_version,capability_profile,app_id,client_id,installation_id,app_private_key_ref,client_secret_ref,state,created_by,created_at,updated_at) VALUES($1,'github.com','https://github.com','https://api.github.com','https://api.github.com/graphql','v1','test',1,'client',1,'ref','ref','active',$2,now(),now())")
+    sqlx::query("INSERT INTO kshift.github_connection(id,host,web_base,rest_base,graphql_url,provider_version,capability_profile,app_id,client_id,installation_id,app_private_key_ref,client_secret_ref,state,created_by,created_at,updated_at) VALUES($1,'github.com','https://github.com','https://api.github.com','https://api.github.com/graphql','v1','test',1,'client',1,'ref','ref','active',$2,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(connection).bind(owner).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_repository(id,connection_id,repository_id,full_name,visibility,default_branch,archived,allowlisted,source_url,last_synced_at,created_at,updated_at) VALUES($1,$2,42,'wyz541/Kshift','private','main',false,true,'https://github.com/wyz541/Kshift',now(),now(),now())")
+    sqlx::query("INSERT INTO kshift.github_repository(id,connection_id,repository_id,full_name,visibility,default_branch,archived,allowlisted,source_url,last_synced_at,created_at,updated_at) VALUES($1,$2,42,'wyz541/Kshift','private','main',false,true,'https://github.com/wyz541/Kshift',to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(repository).bind(connection).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_project_binding(id,project_id,connection_id,repository_uuid,role,is_primary,state,freshness,projection_revision,last_success_at,version,created_by,created_at,updated_at) VALUES($1,$2,$3,$4,'read',true,'enabled','fresh',7,now(),1,$5,now(),now())")
+    sqlx::query("INSERT INTO kshift.github_project_binding(id,project_id,connection_id,repository_uuid,role,is_primary,state,freshness,projection_revision,last_success_at,version,created_by,created_at,updated_at) VALUES($1,$2,$3,$4,'read',true,'enabled','fresh',7,to_timestamp(1767225600),1,$5,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(binding).bind(project).bind(connection).bind(repository).bind(owner).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_sync_state(binding_id,backfill_complete,last_full_scan_at,last_success_at,last_attempt_at,updated_at) VALUES($1,true,now(),now(),now(),now())")
+    sqlx::query("INSERT INTO kshift.github_sync_state(binding_id,backfill_complete,last_full_scan_at,last_success_at,last_attempt_at,updated_at) VALUES($1,true,to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(binding).execute(&db.pool).await.unwrap();
 
     seed_object(
@@ -181,17 +258,17 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     // into the pipeline projection.
     for index in 0_u128..300 {
         let id = Uuid::from_u128(0x1000 + index);
-        sqlx::query("INSERT INTO kshift.github_external_object(id,binding_id,kind,external_object_id,source_version,payload_digest,title,workflow_state,source_url,last_synced_at,freshness,metadata,is_truncated,visibility,created_at,updated_at) VALUES($1,$2,'issue',$3,'v1',decode(repeat('00',32),'hex'),$3,'open','https://github.com/wyz541/Kshift/issues/0',now(),'fresh','{}',false,'visible',now(),now())")
+        sqlx::query("INSERT INTO kshift.github_external_object(id,binding_id,kind,external_object_id,source_version,payload_digest,title,workflow_state,source_url,last_synced_at,freshness,metadata,is_truncated,visibility,created_at,updated_at) VALUES($1,$2,'issue',$3,'v1',decode(repeat('00',32),'hex'),$3,'open','https://github.com/wyz541/Kshift/issues/0',to_timestamp(1767225600),'fresh','{}',false,'visible',to_timestamp(1767225600),to_timestamp(1767225600))")
             .bind(id).bind(binding).bind(format!("bulk-{index}")).execute(&db.pool).await.unwrap();
     }
 
-    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Foreign project','UTC',0,$2,now(),now())")
+    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Foreign project','UTC',0,$2,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(second_project).bind(owner).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_repository(id,connection_id,repository_id,full_name,visibility,default_branch,archived,allowlisted,source_url,last_synced_at,created_at,updated_at) VALUES($1,$2,43,'wyz541/Foreign-Secret','private','main',false,true,'https://github.com/wyz541/Foreign-Secret',now(),now(),now())")
+    sqlx::query("INSERT INTO kshift.github_repository(id,connection_id,repository_id,full_name,visibility,default_branch,archived,allowlisted,source_url,last_synced_at,created_at,updated_at) VALUES($1,$2,43,'wyz541/Foreign-Secret','private','main',false,true,'https://github.com/wyz541/Foreign-Secret',to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(second_repository).bind(connection).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_project_binding(id,project_id,connection_id,repository_uuid,role,is_primary,state,freshness,projection_revision,last_success_at,version,created_by,created_at,updated_at) VALUES($1,$2,$3,$4,'read',true,'enabled','fresh',2,now(),1,$5,now(),now())")
+    sqlx::query("INSERT INTO kshift.github_project_binding(id,project_id,connection_id,repository_uuid,role,is_primary,state,freshness,projection_revision,last_success_at,version,created_by,created_at,updated_at) VALUES($1,$2,$3,$4,'read',true,'enabled','fresh',2,to_timestamp(1767225600),1,$5,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(second_binding).bind(second_project).bind(connection).bind(second_repository).bind(owner).execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_sync_state(binding_id,backfill_complete,last_full_scan_at,last_success_at,last_attempt_at,updated_at) VALUES($1,true,now(),now(),now(),now())")
+    sqlx::query("INSERT INTO kshift.github_sync_state(binding_id,backfill_complete,last_full_scan_at,last_success_at,last_attempt_at,updated_at) VALUES($1,true,to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(second_binding).execute(&db.pool).await.unwrap();
     seed_object(
         &db,
@@ -212,20 +289,31 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     .await
     .unwrap();
 
-    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('11',32),'hex'),false,now())")
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('11',32),'hex'),false,to_timestamp(1767225600))")
         .bind(main_issue).bind("目标 Goal\n非目标 non-goal\n验收 acceptance Given When Then\n权限 permission 最小权限").execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_source_comment(id,binding_id,object_id,external_comment_id,author_login,body_markdown,body_sha256,is_truncated,provider_position,fetched_at) VALUES($1,$2,$3,'C1','Fixture author','技术方案 design；风险 risk；监控 monitor；回滚 rollback',decode(repeat('22',32),'hex'),false,0,now())")
-        .bind(Uuid::new_v4()).bind(binding).bind(main_issue).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('12',32),'hex'),false,to_timestamp(1767225600))")
+        .bind(discussion)
+        .bind("现象 触发条件 影响范围 环境 复现步骤")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO kshift.github_source_comment(id,binding_id,object_id,external_comment_id,author_login,body_markdown,body_sha256,is_truncated,provider_position,fetched_at) VALUES($1,$2,$3,'C1','Fixture author','技术方案 design；风险 risk；监控 monitor；回滚 rollback',decode(repeat('22',32),'hex'),false,0,to_timestamp(1767225600))")
+        .bind(fixed(0x5000)).bind(binding).bind(main_issue).execute(&db.pool).await.unwrap();
 
-    for (source, target, kind) in [
+    for (index, (source, target, kind)) in [
         (discussion, main_issue, "linked_issue"),
         (main_issue, child_issue, "parent_of"),
         (pull_request, child_issue, "linked_issue"),
-        (discussion, cross_probe, "linked_issue"),
+        (pull_request, review, "reviewed_by"),
+        (pull_request, check, "check_run"),
+        (main_issue, cross_probe, "parent_of"),
         (cross_probe, foreign_secret, "linked_issue"),
-    ] {
-        sqlx::query("INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,$4,$5,$6,'kshift_local',now())")
-            .bind(Uuid::new_v4()).bind(binding).bind(source).bind(object_number(&db, target).await).bind(target).bind(kind).execute(&db.pool).await.unwrap();
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        sqlx::query("INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,$4,$5,$6,'kshift_local',to_timestamp(1767225600))")
+            .bind(fixed(0x4000 + index as u128)).bind(binding).bind(source).bind(object_number(&db, target).await).bind(target).bind(kind).execute(&db.pool).await.unwrap();
     }
 
     for (role, actor) in [
@@ -326,7 +414,10 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         event_channel_capacity: 8,
         notification_channel_capacity: 64,
         retention_days: 7,
-        github: Default::default(),
+        github: kshift_server::config::GitHubIntegrationConfig {
+            freshness_budget: Duration::from_secs(10 * 365 * 24 * 60 * 60),
+            ..Default::default()
+        },
         log_filter: "kshift_server=warn".into(),
     };
     let authenticator = TokenAuthenticator::from_entries([
@@ -373,6 +464,26 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     let mut normalized_first = snapshot.clone();
     normalized_first.evaluated_at = None;
     validate_delivery_pipeline_snapshot(&snapshot).unwrap();
+    let mut fixture_snapshot = snapshot.clone();
+    fixture_snapshot.evaluated_at = Some(Timestamp {
+        seconds: NORMALIZED_EVALUATED_AT_SECONDS,
+        nanos: 0,
+    });
+    let runtime_fixture = GetDeliveryPipelineResponse {
+        snapshot: Some(fixture_snapshot),
+    };
+    let runtime_fixture_bytes = serde_json::to_vec(&runtime_fixture).unwrap();
+    if let Ok(path) = std::env::var("KSHIFT_PIPELINE_FIXTURE_OUT") {
+        std::fs::write(path, &runtime_fixture_bytes).unwrap();
+    }
+    assert_same_json_bytes(
+        runtime_fixture_bytes.as_slice(),
+        include_bytes!("../../../capabilities/fixtures/workflow.pipeline.get.mcp.output.json"),
+    );
+    assert_same_json_bytes(
+        runtime_fixture_bytes.as_slice(),
+        include_bytes!("../../../capabilities/fixtures/workflow.pipeline.get.ffi.output.json"),
+    );
     assert_eq!(snapshot.inferred_node_id, "pr_review");
     assert_eq!(snapshot.effective_node_id, "permission_plan");
     assert_eq!(
@@ -467,6 +578,27 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         .unwrap_err();
     assert_eq!(status.code(), tonic::Code::FailedPrecondition);
 
+    for unsupported_anchor in [
+        unsupported_repository,
+        unsupported_commit,
+        hidden_discussion,
+    ] {
+        let mut unsupported_anchor_request = Request::new(GetDeliveryPipelineRequest {
+            project_id: project.to_string(),
+            anchor_object_id: unsupported_anchor.to_string(),
+            ruleset_version: Some("1".into()),
+        });
+        unsupported_anchor_request.metadata_mut().insert(
+            "authorization",
+            format!("Bearer {VIEWER_TOKEN}").parse().unwrap(),
+        );
+        let status = grpc
+            .get_delivery_pipeline(unsupported_anchor_request)
+            .await
+            .unwrap_err();
+        assert_eq!(status.code(), tonic::Code::NotFound);
+    }
+
     let client = tls_client(&address, &fixture_root).await;
     client
         .set_token(AuthToken::new(VIEWER_TOKEN).unwrap())
@@ -532,9 +664,75 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     mcp_response.snapshot.as_mut().unwrap().evaluated_at = None;
     assert_eq!(mcp_response.snapshot.unwrap(), normalized_first);
 
-    sqlx::query("UPDATE kshift.github_project_binding SET freshness='stale',last_success_at=now()-interval '2 hours' WHERE id=$1")
+    sqlx::query(
+        "UPDATE kshift.github_source_document SET fetched_at=to_timestamp(946684800) WHERE object_id=$1",
+    )
+    .bind(discussion)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let stale_document = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&stale_document).unwrap();
+    assert_eq!(stale_document.compliance(), PipelineCompliance::Stale);
+    assert_ne!(stale_document.compliance(), PipelineCompliance::Compliant);
+    let stale_document_rule = stale_document
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .find(|rule| rule.rule_code == "FIELD-001")
+        .unwrap();
+    assert_eq!(stale_document_rule.result(), PipelineRuleResult::Stale);
+    assert!(!stale_document_rule.evidence.is_empty());
+    assert!(stale_document_rule
+        .evidence
+        .iter()
+        .all(|evidence| evidence.freshness() == GitHubFreshness::Stale));
+    sqlx::query("UPDATE kshift.github_source_document SET fetched_at=to_timestamp(1767225600) WHERE object_id=$1")
+        .bind(discussion)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    sqlx::query(
+        "UPDATE kshift.github_source_comment SET fetched_at=to_timestamp(946684800) WHERE object_id=$1",
+    )
+    .bind(main_issue)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let stale_comments = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&stale_comments).unwrap();
+    assert_eq!(stale_comments.compliance(), PipelineCompliance::Stale);
+    assert_ne!(stale_comments.compliance(), PipelineCompliance::Compliant);
+    let stale_comment_rule = stale_comments
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .find(|rule| rule.rule_code == "FIELD-020")
+        .unwrap();
+    assert_eq!(stale_comment_rule.result(), PipelineRuleResult::Stale);
+    assert!(!stale_comment_rule.evidence.is_empty());
+    sqlx::query("UPDATE kshift.github_source_comment SET fetched_at=to_timestamp(1767225600) WHERE object_id=$1")
+        .bind(main_issue)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    sqlx::query("UPDATE kshift.github_project_binding SET freshness='stale',last_success_at=to_timestamp(946684800) WHERE id=$1")
         .bind(binding).execute(&db.pool).await.unwrap();
-    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=now()-interval '2 hours' WHERE binding_id=$1")
+    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=to_timestamp(946684800) WHERE binding_id=$1")
         .bind(binding).execute(&db.pool).await.unwrap();
     let stale = grpc
         .get_delivery_pipeline(request())
@@ -547,13 +745,78 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     assert_eq!(stale.compliance(), PipelineCompliance::Stale);
     assert_ne!(stale.compliance(), PipelineCompliance::Compliant);
 
-    sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh',last_success_at=now() WHERE id=$1")
+    sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh',last_success_at=to_timestamp(1767225600) WHERE id=$1")
         .bind(binding)
         .execute(&db.pool)
         .await
         .unwrap();
-    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=now() WHERE binding_id=$1")
+    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=to_timestamp(1767225600) WHERE binding_id=$1")
         .bind(binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    sqlx::query("UPDATE kshift.github_external_object SET title=repeat('t',5000),source_url='https://github.com/wyz541/Kshift/discussion/'||repeat('u',9000),metadata=jsonb_build_object('body','现象 触发 影响 环境 复现步骤','blob',repeat('z',70000)) WHERE id=$1")
+        .bind(discussion)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let field_budget = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&field_budget).unwrap();
+    assert!(field_budget.facts_sources[0].truncated);
+    assert_ne!(field_budget.compliance(), PipelineCompliance::Compliant);
+    assert!(field_budget
+        .nodes
+        .iter()
+        .filter(|node| {
+            matches!(
+                node.state(),
+                PipelineNodeState::Completed
+                    | PipelineNodeState::Current
+                    | PipelineNodeState::Blocked
+            )
+        })
+        .flat_map(|node| &node.rules)
+        .all(|rule| rule.result() != PipelineRuleResult::Pass));
+    sqlx::query("UPDATE kshift.github_external_object SET title='D_1',source_url='https://github.com/wyz541/Kshift/discussion/D_1',metadata=jsonb_build_object('body','现象 触发条件 影响范围 环境 复现步骤') WHERE id=$1")
+        .bind(discussion)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    sqlx::query("UPDATE kshift.workflow_instance SET snapshot=decode(repeat('00',2097153),'hex') WHERE id=$1")
+        .bind(workflow_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let workflow_budget = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&workflow_budget).unwrap();
+    assert_eq!(
+        workflow_budget
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FIELD-040")
+            .unwrap()
+            .result(),
+        PipelineRuleResult::Unknown
+    );
+    assert!(serde_json::to_vec(&workflow_budget).unwrap().len() < MAX_UNARY_RESPONSE_BYTES);
+    sqlx::query("UPDATE kshift.workflow_instance SET snapshot=$2 WHERE id=$1")
+        .bind(workflow_id)
+        .bind(workflow_state.encode_to_vec())
         .execute(&db.pool)
         .await
         .unwrap();
@@ -566,8 +829,8 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     .await
     .unwrap();
     for index in 0..100_i64 {
-        sqlx::query("INSERT INTO kshift.github_source_comment(id,binding_id,object_id,external_comment_id,author_login,body_markdown,body_sha256,is_truncated,provider_position,fetched_at) VALUES($1,$2,$3,$4,'Bulk author',repeat('y',$5),decode(repeat('33',32),'hex'),false,$6,now())")
-            .bind(Uuid::new_v4())
+        sqlx::query("INSERT INTO kshift.github_source_comment(id,binding_id,object_id,external_comment_id,author_login,body_markdown,body_sha256,is_truncated,provider_position,fetched_at) VALUES($1,$2,$3,$4,'Bulk author',repeat('y',$5),decode(repeat('33',32),'hex'),false,$6,to_timestamp(1767225600))")
+            .bind(fixed(0x6000 + index as u128))
             .bind(binding)
             .bind(main_issue)
             .bind(format!("bulk-comment-{index}"))
@@ -605,6 +868,92 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     assert_eq!(mcp_bounded["result"]["isError"], false);
     assert!(serde_json::to_vec(&mcp_bounded).unwrap().len() < MAX_UNARY_RESPONSE_BYTES);
 
+    let mut previous = cross_probe;
+    for index in 0..20_u128 {
+        let id = Uuid::from_u128(0x2000 + index);
+        seed_object(
+            &db,
+            id,
+            binding,
+            "issue",
+            &format!("depth-{index}"),
+            Some("Depth fixture"),
+            "open",
+            json!({"body":"目标 验收"}),
+        )
+        .await;
+        sqlx::query("INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,$4,$5,'parent_of','kshift_local',to_timestamp(1767225600))")
+            .bind(fixed(0x7000 + index))
+            .bind(binding)
+            .bind(previous)
+            .bind(format!("depth-{index}"))
+            .bind(id)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+        previous = id;
+    }
+    let depth = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&depth).unwrap();
+    assert!(depth.graph.as_ref().unwrap().truncated);
+    assert!(depth
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .filter(|rule| matches!(
+            rule.kind(),
+            PipelineRuleKind::Graph | PipelineRuleKind::CrossEntity
+        ))
+        .all(|rule| rule.result() != PipelineRuleResult::Pass));
+
+    for index in 0..250_u128 {
+        let id = Uuid::from_u128(0x3000 + index);
+        seed_object(
+            &db,
+            id,
+            binding,
+            "issue",
+            &format!("fanout-{index}"),
+            Some("Node limit fixture"),
+            "open",
+            json!({"body":"目标 验收"}),
+        )
+        .await;
+        sqlx::query("INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,$4,$5,'parent_of','kshift_local',to_timestamp(1767225600))")
+            .bind(Uuid::new_v4())
+            .bind(binding)
+            .bind(cross_probe)
+            .bind(format!("fanout-{index}"))
+            .bind(id)
+            .execute(&db.pool)
+            .await
+            .unwrap();
+    }
+    let node_limited = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&node_limited).unwrap();
+    assert!(node_limited.graph.as_ref().unwrap().truncated);
+    assert!(node_limited
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .filter(|rule| matches!(
+            rule.kind(),
+            PipelineRuleKind::Graph | PipelineRuleKind::CrossEntity
+        ))
+        .all(|rule| rule.result() != PipelineRuleResult::Pass));
+
     shutdown.cancel();
     tokio::time::timeout(Duration::from_secs(10), task)
         .await
@@ -625,7 +974,7 @@ async fn seed_object(
     state: &str,
     metadata: Value,
 ) {
-    sqlx::query("INSERT INTO kshift.github_external_object(id,binding_id,kind,external_object_id,source_version,payload_digest,title,workflow_state,author_login,source_url,last_synced_at,freshness,metadata,is_truncated,visibility,created_at,updated_at) VALUES($1,$2,$3,$4,'v1',decode(repeat('00',32),'hex'),$4,$5,$6,$7,now(),'fresh',$8,false,'visible',now(),now())")
+    sqlx::query("INSERT INTO kshift.github_external_object(id,binding_id,kind,external_object_id,source_version,payload_digest,title,workflow_state,author_login,source_url,last_synced_at,freshness,metadata,is_truncated,visibility,created_at,updated_at) VALUES($1,$2,$3,$4,'v1',decode(repeat('00',32),'hex'),$4,$5,$6,$7,to_timestamp(1767225600),'fresh',$8,false,'visible',to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(id).bind(binding).bind(kind).bind(external).bind(state).bind(author).bind(format!("https://github.com/wyz541/Kshift/{kind}/{external}")).bind(metadata).execute(&db.pool).await.unwrap();
 }
 

@@ -27,7 +27,7 @@ use contract::{
 use prost::Message;
 use prost_types::Timestamp;
 use sha2::{Digest, Sha256};
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgConnection, PgPool};
 use thiserror::Error;
 use tonic::{Request, Response, Status};
 use uuid::Uuid;
@@ -46,6 +46,13 @@ const MAX_PIPELINE_DOCUMENT_BYTES: usize = 256 * 1024;
 const MAX_PIPELINE_COMMENTS_PER_OBJECT: usize = 64;
 const MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT: usize = 512 * 1024;
 const MAX_PIPELINE_SOURCE_BYTES_TOTAL: usize = 2 * 1024 * 1024;
+const MAX_PIPELINE_TITLE_BYTES: usize = 4 * 1024;
+const MAX_PIPELINE_URL_BYTES: usize = 8 * 1024;
+const MAX_PIPELINE_METADATA_BYTES: usize = 64 * 1024;
+const MAX_PIPELINE_WORKFLOW_SNAPSHOT_BYTES: usize = 2 * 1024 * 1024;
+const MAX_PIPELINE_WORKFLOW_TEXT_BYTES: usize = 64 * 1024;
+const MAX_PIPELINE_WORKFLOW_EVIDENCE: usize = 128;
+const MAX_PIPELINE_SNAPSHOT_JSON_BYTES: usize = 12 * 1024 * 1024;
 
 /// One already-authorized GitHub projection object supplied to adjudication.
 #[derive(Clone, Debug)]
@@ -66,6 +73,8 @@ pub struct PipelineFactObject {
     pub is_truncated: bool,
     pub metadata: serde_json::Value,
     pub observed_at: Option<Timestamp>,
+    pub external_updated_at: Option<Timestamp>,
+    pub source_fetched_at: Option<Timestamp>,
     pub tombstoned_at: Option<Timestamp>,
 }
 
@@ -108,6 +117,7 @@ pub struct PipelineFactBundle {
     pub edges: Vec<PipelineFactEdge>,
     pub facts_sources: Vec<PipelineFactsSource>,
     pub workflows: Vec<PipelineWorkflowFact>,
+    pub component_truncated: bool,
 }
 
 /// Invalid facts or an implementation defect prevented a trustworthy snapshot.
@@ -398,7 +408,7 @@ pub fn normalize_pipeline_graph(
     let mut quarantined: BTreeMap<String, PipelineQuarantinedObject> = BTreeMap::new();
     let mut accepted_edges: BTreeMap<String, PipelineFactEdge> = BTreeMap::new();
     let mut adjacency: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut truncated = false;
+    let mut truncated = facts.component_truncated;
 
     let mut sorted_edges = facts.edges.clone();
     sorted_edges.sort_by(|left, right| {
@@ -549,6 +559,15 @@ pub fn normalize_pipeline_graph(
         }
     }
 
+    truncated |= detect_anchor_ambiguities(
+        &facts.anchor_object_id,
+        anchor.kind(),
+        &accepted_edges,
+        &by_id,
+        &reachable,
+        &mut quarantined,
+    );
+
     for object in by_id.values() {
         if object.binding_id != anchor_binding {
             continue;
@@ -563,6 +582,7 @@ pub fn normalize_pipeline_graph(
                 PipelineGraphIsolationReason::Orphan,
                 "object is not connected to the anchor component",
             );
+            truncated = true;
         }
     }
 
@@ -646,6 +666,131 @@ pub fn normalize_pipeline_graph(
         accepted_objects,
         accepted_edges,
     })
+}
+
+fn detect_anchor_ambiguities(
+    anchor_id: &str,
+    anchor_kind: GitHubObjectKind,
+    edges: &BTreeMap<String, PipelineFactEdge>,
+    objects: &BTreeMap<String, PipelineFactObject>,
+    reachable: &BTreeSet<String>,
+    quarantined: &mut BTreeMap<String, PipelineQuarantinedObject>,
+) -> bool {
+    let mut truncated = false;
+    let child_ids = edges
+        .values()
+        .filter(|edge| edge.relation_kind == "parent_of")
+        .filter_map(|edge| edge.target_object_id.as_deref())
+        .collect::<BTreeSet<_>>();
+
+    if anchor_kind == GitHubObjectKind::Discussion {
+        let mut primary_issues = edges
+            .values()
+            .filter(|edge| edge.source_object_id == anchor_id)
+            .filter_map(|edge| edge.target_object_id.as_deref())
+            .filter(|target| reachable.contains(*target) && !child_ids.contains(*target))
+            .filter_map(|target| objects.get(target))
+            .filter(|object| object.kind() == GitHubObjectKind::Issue)
+            .cloned()
+            .collect::<Vec<_>>();
+        primary_issues.sort_by_key(|object| object.object_id.clone());
+        primary_issues.dedup_by(|left, right| left.object_id == right.object_id);
+        if primary_issues.len() > 1 {
+            truncated = true;
+            for object in primary_issues {
+                quarantine(
+                    quarantined,
+                    &object,
+                    PipelineGraphIsolationReason::MultipleAnchors,
+                    "multiple primary issues are connected to the anchor discussion",
+                );
+            }
+        }
+    } else if anchor_kind == GitHubObjectKind::Issue {
+        let mut discussions = objects
+            .values()
+            .filter(|object| object.kind() == GitHubObjectKind::Discussion)
+            .filter(|object| {
+                edges.values().any(|edge| {
+                    (edge.source_object_id == object.object_id
+                        && edge.target_object_id.as_deref() == Some(anchor_id))
+                        || (edge.source_object_id == anchor_id
+                            && edge.target_object_id.as_deref() == Some(object.object_id.as_str()))
+                })
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        discussions.sort_by_key(|object| object.object_id.clone());
+        if discussions.len() > 1 {
+            truncated = true;
+            for object in discussions {
+                quarantine(
+                    quarantined,
+                    &object,
+                    PipelineGraphIsolationReason::MultipleAnchors,
+                    "multiple discussions are linked to the anchor issue",
+                );
+            }
+        }
+    }
+
+    let mut current_prs_by_issue = BTreeMap::<String, Vec<PipelineFactObject>>::new();
+    for edge in edges.values() {
+        let Some(source) = objects.get(&edge.source_object_id) else {
+            continue;
+        };
+        let Some(target) = edge
+            .target_object_id
+            .as_ref()
+            .and_then(|target| objects.get(target))
+        else {
+            continue;
+        };
+        let (pr, issue) = if source.kind() == GitHubObjectKind::PullRequest
+            && target.kind() == GitHubObjectKind::Issue
+        {
+            (source, target)
+        } else if target.kind() == GitHubObjectKind::PullRequest
+            && source.kind() == GitHubObjectKind::Issue
+        {
+            (target, source)
+        } else {
+            continue;
+        };
+        if is_current_object(pr) {
+            current_prs_by_issue
+                .entry(issue.object_id.clone())
+                .or_default()
+                .push(pr.clone());
+        }
+    }
+    for prs in current_prs_by_issue.values_mut() {
+        prs.sort_by_key(|object| object.object_id.clone());
+        prs.dedup_by(|left, right| left.object_id == right.object_id);
+        if prs.len() > 1 {
+            truncated = true;
+            for object in prs {
+                quarantine(
+                    quarantined,
+                    object,
+                    PipelineGraphIsolationReason::MultipleAnchors,
+                    "multiple current pull requests are linked to one issue",
+                );
+            }
+        }
+    }
+    truncated
+}
+
+fn is_current_object(object: &PipelineFactObject) -> bool {
+    matches!(
+        object.workflow_state.as_deref(),
+        Some("open" | "OPEN" | "draft" | "DRAFT" | "in_progress" | "IN_PROGRESS")
+    ) && !object
+        .metadata
+        .get("merged")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false)
 }
 
 fn detect_cycles(
@@ -924,10 +1069,24 @@ impl<'a> FactIndex<'a> {
     }
 
     fn discussion(&self) -> Option<&PipelineFactObject> {
-        self.first_of_kind(GitHubObjectKind::Discussion)
+        let anchor = self
+            .graph
+            .accepted_objects
+            .get(&self.facts.anchor_object_id)?;
+        if anchor.kind() == GitHubObjectKind::Discussion {
+            return Some(anchor);
+        }
+        unique_current_object(self.of_kind(GitHubObjectKind::Discussion))
     }
 
     fn main_issue(&self) -> Option<&PipelineFactObject> {
+        let anchor = self
+            .graph
+            .accepted_objects
+            .get(&self.facts.anchor_object_id);
+        if anchor.is_some_and(|object| object.kind() == GitHubObjectKind::Issue) {
+            return anchor;
+        }
         let issues = self.of_kind(GitHubObjectKind::Issue);
         if issues.is_empty() {
             return None;
@@ -939,50 +1098,65 @@ impl<'a> FactIndex<'a> {
             .filter(|edge| edge.relation_kind == "parent_of")
             .filter_map(|edge| edge.target_object_id.as_deref())
             .collect::<BTreeSet<_>>();
-        issues
+        let roots = issues
             .iter()
-            .find(|object| !child_ids.contains(object.object_id.as_str()))
             .copied()
-            .or_else(|| {
-                self.parent_issue_for(self.pr_linked_issue().map(|issue| issue.object_id.as_str()))
-                    .or_else(|| {
-                        child_ids.iter().find_map(|child_id| {
-                            self.graph
-                                .accepted_objects
-                                .get(*child_id)
-                                .and_then(|child| {
-                                    self.parent_issue_for(Some(child.object_id.as_str()))
-                                })
-                        })
-                    })
-            })
+            .filter(|object| !child_ids.contains(object.object_id.as_str()))
+            .collect::<Vec<_>>();
+        if roots.len() == 1 {
+            return roots.first().copied();
+        }
+        self.parent_issue_for(self.pr_linked_issue().map(|issue| issue.object_id.as_str()))
+            .or_else(|| unique_current_object(roots))
     }
 
     fn child_issue(&self) -> Option<&PipelineFactObject> {
-        self.graph
+        if let Some(linked) = self.pr_linked_issue() {
+            if self.is_child_issue(linked) {
+                return Some(linked);
+            }
+        }
+        let children = self
+            .graph
             .accepted_edges
             .iter()
             .filter(|edge| edge.relation_kind == "parent_of")
             .filter_map(|edge| edge.target_object_id.as_deref())
             .filter_map(|id| self.graph.accepted_objects.get(id))
-            .find(|object| object.kind() == GitHubObjectKind::Issue)
+            .filter(|object| object.kind() == GitHubObjectKind::Issue)
+            .collect::<Vec<_>>();
+        unique_current_object(children)
+    }
+
+    fn is_child_issue(&self, issue: &PipelineFactObject) -> bool {
+        self.graph.accepted_edges.iter().any(|edge| {
+            edge.relation_kind == "parent_of"
+                && edge.target_object_id.as_deref() == Some(issue.object_id.as_str())
+        })
     }
 
     fn pr_linked_issue(&self) -> Option<&PipelineFactObject> {
         let pull_request = self.pull_request()?;
-        for edge in self.graph.accepted_edges.iter().filter(|edge| {
-            edge.source_object_id == pull_request.object_id
-                || edge.target_object_id.as_deref() == Some(pull_request.object_id.as_str())
-        }) {
-            let other = if edge.source_object_id == pull_request.object_id {
-                edge.target_object_id.as_deref()
-            } else {
-                Some(edge.source_object_id.as_str())
-            }
-            .and_then(|id| self.graph.accepted_objects.get(id));
-            if other.is_some_and(|object| object.kind() == GitHubObjectKind::Issue) {
-                return other;
-            }
+        let linked = self
+            .graph
+            .accepted_edges
+            .iter()
+            .filter(|edge| {
+                edge.source_object_id == pull_request.object_id
+                    || edge.target_object_id.as_deref() == Some(pull_request.object_id.as_str())
+            })
+            .filter_map(|edge| {
+                let other = if edge.source_object_id == pull_request.object_id {
+                    edge.target_object_id.as_deref()
+                } else {
+                    Some(edge.source_object_id.as_str())
+                }?;
+                self.graph.accepted_objects.get(other)
+            })
+            .filter(|object| object.kind() == GitHubObjectKind::Issue)
+            .collect::<Vec<_>>();
+        if let Some(issue) = unique_object(linked) {
+            return Some(issue);
         }
         let text = format!("{}\n{}", pull_request.body, pull_request.title);
         let head_ref = pull_request
@@ -990,29 +1164,35 @@ impl<'a> FactIndex<'a> {
             .get("head_ref")
             .and_then(serde_json::Value::as_str)
             .unwrap_or_default();
-        self.of_kind(GitHubObjectKind::Issue)
-            .into_iter()
-            .find(|issue| {
-                text_mentions_issue(&text, &issue.external_object_id)
-                    || head_ref_mentions_issue(head_ref, &issue.external_object_id)
-            })
+        unique_object(
+            self.of_kind(GitHubObjectKind::Issue)
+                .into_iter()
+                .filter(|issue| {
+                    text_mentions_issue(&text, &issue.external_object_id)
+                        || head_ref_mentions_issue(head_ref, &issue.external_object_id)
+                })
+                .collect(),
+        )
     }
 
     fn parent_issue_for(&self, child_id: Option<&str>) -> Option<&PipelineFactObject> {
         let child_id = child_id?;
-        self.graph
-            .accepted_edges
-            .iter()
-            .filter(|edge| {
-                edge.relation_kind == "parent_of"
-                    && edge.target_object_id.as_deref() == Some(child_id)
-            })
-            .filter_map(|edge| self.graph.accepted_objects.get(&edge.source_object_id))
-            .find(|object| object.kind() == GitHubObjectKind::Issue)
+        unique_object(
+            self.graph
+                .accepted_edges
+                .iter()
+                .filter(|edge| {
+                    edge.relation_kind == "parent_of"
+                        && edge.target_object_id.as_deref() == Some(child_id)
+                })
+                .filter_map(|edge| self.graph.accepted_objects.get(&edge.source_object_id))
+                .filter(|object| object.kind() == GitHubObjectKind::Issue)
+                .collect(),
+        )
     }
 
     fn pull_request(&self) -> Option<&PipelineFactObject> {
-        self.first_of_kind(GitHubObjectKind::PullRequest)
+        unique_current_object(self.of_kind(GitHubObjectKind::PullRequest))
     }
 
     fn reviews(&self) -> Vec<&PipelineFactObject> {
@@ -1052,10 +1232,6 @@ impl<'a> FactIndex<'a> {
                         && object.parent_external_object_id() == Some(head_sha))
             })
             .collect()
-    }
-
-    fn first_of_kind(&self, kind: GitHubObjectKind) -> Option<&PipelineFactObject> {
-        self.of_kind(kind).into_iter().next()
     }
 
     fn of_kind(&self, kind: GitHubObjectKind) -> Vec<&PipelineFactObject> {
@@ -1278,13 +1454,7 @@ impl<'a> FactIndex<'a> {
 
     fn graph_rule(&self) -> Observation {
         let graph = &self.graph.snapshot;
-        let evidence = graph
-            .objects
-            .iter()
-            .take(8)
-            .filter_map(|object| self.graph.accepted_objects.get(&object.object_id))
-            .map(evidence)
-            .collect::<Vec<_>>();
+        let evidence = self.kshift_graph_evidence();
         if graph.truncated || !graph.quarantined.is_empty() {
             Observation::fail(
                 format!(
@@ -1365,7 +1535,7 @@ impl<'a> FactIndex<'a> {
         let mut evidence_list = Vec::new();
         let mut stale = false;
         for check in checks {
-            evidence_list.push(evidence(check));
+            evidence_list.push(self.kshift_evidence_for_object("pipeline-test-evidence", check));
             match self.quality(check) {
                 FactQuality::Stale => stale = true,
                 FactQuality::Missing => {
@@ -1536,7 +1706,7 @@ impl<'a> FactIndex<'a> {
                     Some("APPROVED" | "approved" | "Approved")
                 )
             })
-            .filter_map(|review| review.observed_at.as_ref().map(timestamp_seconds))
+            .filter_map(|review| self.review_timestamp(review))
             .max();
         match approved_at {
             Some(approved_at) if merged_at >= approved_at => {
@@ -1600,6 +1770,71 @@ impl<'a> FactIndex<'a> {
 
     fn workflow_evidence(&self, workflow: &PipelineWorkflowFact) -> Vec<PipelineEvidenceRef> {
         workflow.evidence.clone()
+    }
+
+    fn kshift_graph_evidence(&self) -> Vec<PipelineEvidenceRef> {
+        let Some(anchor) = self
+            .graph
+            .accepted_objects
+            .get(&self.facts.anchor_object_id)
+        else {
+            return vec![];
+        };
+        let Some(source) = self
+            .facts
+            .facts_sources
+            .iter()
+            .find(|source| source.binding_id == anchor.binding_id)
+        else {
+            return vec![self.kshift_evidence_for_object("pipeline-graph", anchor)];
+        };
+        let digest = sha256_json(&self.graph.snapshot);
+        vec![PipelineEvidenceRef {
+            object_id: format!("kshift:pipeline-graph:{digest}"),
+            binding_id: source.binding_id.clone(),
+            kind: anchor.kind,
+            external_object_id: format!("graph:{digest}"),
+            source_version: format!("projection-revision:{}", source.projection_revision),
+            web_url: String::new(),
+            freshness: source.freshness,
+            visibility: GitHubObjectVisibility::Visible as i32,
+            observed_at: source
+                .last_success_at
+                .or(anchor.source_fetched_at)
+                .or(anchor.observed_at),
+            source_authority: PipelineSourceAuthority::KshiftFact as i32,
+        }]
+    }
+
+    fn kshift_evidence_for_object(
+        &self,
+        purpose: &str,
+        object: &PipelineFactObject,
+    ) -> PipelineEvidenceRef {
+        PipelineEvidenceRef {
+            object_id: format!("kshift:{purpose}:{}", object.object_id),
+            binding_id: object.binding_id.clone(),
+            kind: object.kind,
+            external_object_id: object.external_object_id.clone(),
+            source_version: object.source_version.clone(),
+            web_url: object.web_url.clone(),
+            freshness: object.freshness,
+            visibility: object.visibility,
+            observed_at: object
+                .external_updated_at
+                .or(object.source_fetched_at)
+                .or(object.observed_at),
+            source_authority: PipelineSourceAuthority::KshiftFact as i32,
+        }
+    }
+
+    fn review_timestamp(&self, review: &PipelineFactObject) -> Option<i64> {
+        review
+            .metadata
+            .get("submitted_at")
+            .and_then(serde_json::Value::as_str)
+            .and_then(parse_rfc3339_seconds)
+            .or_else(|| review.external_updated_at.as_ref().map(timestamp_seconds))
     }
 
     fn accepted_edges_for(&self, object: &PipelineFactObject) -> Vec<&PipelineFactEdge> {
@@ -1675,6 +1910,7 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
     let mut digest = Sha256::new();
     hash_field(&mut digest, &facts.project_id);
     hash_field(&mut digest, &facts.anchor_object_id);
+    hash_field(&mut digest, &facts.component_truncated.to_string());
     for object in &facts.objects {
         hash_field(&mut digest, &object.object_id);
         hash_field(&mut digest, &object.binding_id);
@@ -1698,6 +1934,14 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
         digest.update(metadata);
         digest.update([0]);
         if let Some(timestamp) = &object.observed_at {
+            hash_field(&mut digest, &timestamp.seconds.to_string());
+            hash_field(&mut digest, &timestamp.nanos.to_string());
+        }
+        if let Some(timestamp) = &object.external_updated_at {
+            hash_field(&mut digest, &timestamp.seconds.to_string());
+            hash_field(&mut digest, &timestamp.nanos.to_string());
+        }
+        if let Some(timestamp) = &object.source_fetched_at {
             hash_field(&mut digest, &timestamp.seconds.to_string());
             hash_field(&mut digest, &timestamp.nanos.to_string());
         }
@@ -1902,6 +2146,32 @@ fn condition_kind(kind: PipelineRuleKind) -> PipelineConditionKind {
     }
 }
 
+fn unique_current_object(mut objects: Vec<&PipelineFactObject>) -> Option<&PipelineFactObject> {
+    let current = objects
+        .iter()
+        .copied()
+        .filter(|object| is_current_object(object))
+        .collect::<Vec<_>>();
+    match current.len() {
+        1 => current.first().copied(),
+        0 if objects.len() == 1 => objects.pop(),
+        0 => unique_object(objects),
+        _ => None,
+    }
+}
+
+fn unique_object(objects: Vec<&PipelineFactObject>) -> Option<&PipelineFactObject> {
+    let mut by_id = BTreeMap::new();
+    for object in objects {
+        by_id.insert(object.object_id.as_str(), object);
+    }
+    if by_id.len() == 1 {
+        by_id.into_values().next()
+    } else {
+        None
+    }
+}
+
 fn evidence(object: &PipelineFactObject) -> PipelineEvidenceRef {
     PipelineEvidenceRef {
         object_id: object.object_id.clone(),
@@ -1912,7 +2182,7 @@ fn evidence(object: &PipelineFactObject) -> PipelineEvidenceRef {
         web_url: object.web_url.clone(),
         freshness: object.freshness,
         visibility: object.visibility,
-        observed_at: object.observed_at,
+        observed_at: object.source_fetched_at.or(object.observed_at),
         source_authority: PipelineSourceAuthority::GithubFact as i32,
     }
 }
@@ -2005,6 +2275,8 @@ mod tests {
                 seconds: 1,
                 nanos: 0,
             }),
+            external_updated_at: None,
+            source_fetched_at: None,
             tombstoned_at: None,
         }
     }
@@ -2062,7 +2334,10 @@ mod tests {
         review.metadata = serde_json::json!({"pull_request_number":"10"});
         let mut check = object("check-1", "200", GitHubObjectKind::CheckRun, "");
         check.workflow_state = Some("success".into());
-        check.metadata = serde_json::json!({"git_ref":"sha-1"});
+        check.metadata = serde_json::json!({
+            "git_ref":"sha-1",
+            "parent_external_object_id":"sha-1"
+        });
         PipelineFactBundle {
             project_id: "project-1".into(),
             anchor_object_id: "discussion-1".into(),
@@ -2071,6 +2346,8 @@ mod tests {
                 edge("edge-0", "discussion-1", "issue-1", "linked_issue"),
                 edge("edge-1", "issue-1", "issue-2", "parent_of"),
                 edge("edge-2", "pr-1", "issue-2", "linked_issue"),
+                edge("edge-3", "pr-1", "review-1", "reviewed_by"),
+                edge("edge-4", "pr-1", "check-1", "check_run"),
             ],
             facts_sources: vec![source(GitHubFreshness::Fresh)],
             workflows: vec![PipelineWorkflowFact {
@@ -2101,6 +2378,7 @@ mod tests {
                 approver_actor_id: Some("approver".into()),
                 invalid_snapshot: false,
             }],
+            component_truncated: false,
         }
     }
 
@@ -2125,6 +2403,81 @@ mod tests {
         assert_eq!(first.result_sha256, second.result_sha256);
         assert_eq!(first.result_version, second.result_version);
         assert_ne!(first.evaluated_at, second.evaluated_at);
+    }
+
+    #[test]
+    fn kshift_authority_rules_emit_valid_pass_evidence() {
+        let facts = bundle();
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        let template = delivery_pipeline_template();
+        let evaluated_at = Timestamp {
+            seconds: 10,
+            nanos: 0,
+        };
+        for code in ["GRAPH-064", "FRESH-072"] {
+            let rule = template
+                .nodes
+                .iter()
+                .flat_map(|node| &node.rules)
+                .find(|rule| rule.rule_code == code)
+                .unwrap();
+            let observation = index.sanitize_evidence(rule, index.evaluate(rule), &evaluated_at);
+            assert_eq!(observation.result, PipelineRuleResult::Pass, "{code}");
+            assert!(!observation.evidence.is_empty(), "{code}");
+            assert!(observation.evidence.iter().all(|evidence| {
+                evidence.source_authority() == PipelineSourceAuthority::KshiftFact
+            }));
+        }
+    }
+
+    #[test]
+    fn merge_order_uses_review_submission_time() {
+        let mut facts = bundle();
+        let pr = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pr.metadata = serde_json::json!({
+            "head_ref":"issue/2-pipeline",
+            "head_sha":"sha-1",
+            "base_ref":"main",
+            "merged":true,
+            "merge_commit_sha":"merge-sha",
+            "merged_at":"1970-01-01T00:00:03Z"
+        });
+        let review = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::Review)
+            .unwrap();
+        review.external_updated_at = Some(Timestamp {
+            seconds: 5,
+            nanos: 0,
+        });
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        let rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "TEMPORAL-092")
+            .unwrap()
+            .clone();
+        assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Fail);
+        facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::Review)
+            .unwrap()
+            .external_updated_at = Some(Timestamp {
+            seconds: 2,
+            nanos: 0,
+        });
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Pass);
     }
 
     #[test]
@@ -2176,11 +2529,179 @@ mod tests {
     }
 
     #[test]
+    fn current_open_pr_is_selected_over_old_merged_pr() {
+        let mut facts = bundle();
+        let mut old = object(
+            "pr-old",
+            "9",
+            GitHubObjectKind::PullRequest,
+            "Summary 摘要 Changes 变更 Verification 验证 Risk 风险 Part of #2",
+        );
+        old.workflow_state = Some("closed".into());
+        old.metadata = serde_json::json!({
+            "merged": true,
+            "merge_commit_sha": "old-merge",
+            "merged_at": "2026-01-01T00:00:00Z",
+            "head_ref": "issue/2-old",
+            "head_sha": "old-sha",
+            "base_ref": "main"
+        });
+        facts.objects.push(old);
+        facts
+            .edges
+            .push(edge("edge-old-pr", "pr-old", "issue-2", "linked_issue"));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(
+            index
+                .pull_request()
+                .map(|pr| pr.external_object_id.as_str()),
+            Some("10")
+        );
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 10,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(snapshot.inferred_node_id, "pr_review");
+    }
+
+    #[test]
+    fn multiple_primary_issues_are_quarantined_instead_of_first_wins() {
+        let mut facts = bundle();
+        facts.objects.push(object(
+            "issue-3",
+            "3",
+            GitHubObjectKind::Issue,
+            "目标 Goal 验收 acceptance 权限 permission",
+        ));
+        facts.edges.push(edge(
+            "edge-primary-2",
+            "discussion-1",
+            "issue-3",
+            "linked_issue",
+        ));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let quarantined = normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .map(|item| item.object_id.as_str())
+            .collect::<BTreeSet<_>>();
+        assert!(quarantined.contains("issue-1"));
+        assert!(quarantined.contains("issue-3"));
+        assert!(normalized.snapshot.truncated);
+    }
+
+    #[test]
+    fn multiple_linked_discussions_are_quarantined_instead_of_first_wins() {
+        let mut facts = bundle();
+        facts.anchor_object_id = "issue-1".into();
+        facts.objects.push(object(
+            "discussion-2",
+            "D_2",
+            GitHubObjectKind::Discussion,
+            "现象 触发 复现 步骤 影响 环境",
+        ));
+        facts.edges.push(edge(
+            "edge-discussion-2",
+            "discussion-2",
+            "issue-1",
+            "linked_issue",
+        ));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let quarantined = normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .map(|item| item.object_id.as_str())
+            .collect::<BTreeSet<_>>();
+        assert!(quarantined.contains("discussion-1"));
+        assert!(quarantined.contains("discussion-2"));
+        assert!(normalized.snapshot.truncated);
+    }
+
+    #[test]
+    fn component_truncation_prevents_cross_entity_and_graph_pass() {
+        let mut facts = bundle();
+        facts.component_truncated = true;
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 10,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        assert!(snapshot.graph.as_ref().unwrap().truncated);
+        assert!(snapshot
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .filter(|rule| matches!(
+                rule.kind(),
+                PipelineRuleKind::Graph | PipelineRuleKind::CrossEntity
+            ))
+            .all(|rule| rule.result() != PipelineRuleResult::Pass));
+    }
+
+    #[test]
+    fn graph_node_limit_is_quarantined_and_never_truncated_to_pass() {
+        let mut facts = bundle();
+        facts.objects = vec![object(
+            "node-0",
+            "0",
+            GitHubObjectKind::Discussion,
+            "现象 触发 复现 步骤 影响 环境",
+        )];
+        facts.edges.clear();
+        for index in 1..=MAX_PIPELINE_GRAPH_NODES + 4 {
+            facts.objects.push(object(
+                &format!("node-{index}"),
+                &format!("{index}"),
+                GitHubObjectKind::Issue,
+                "目标 验收",
+            ));
+            facts.edges.push(edge(
+                &format!("edge-{index}"),
+                if index == 1 {
+                    "node-0"
+                } else {
+                    // The previous ID is materialized below after allocation.
+                    // This branch is replaced by the explicit edge below.
+                    "node-0"
+                },
+                &format!("node-{index}"),
+                if index == 1 {
+                    "linked_issue"
+                } else {
+                    "parent_of"
+                },
+            ));
+            if index > 1 {
+                let last = facts.edges.last_mut().unwrap();
+                last.source_object_id = format!("node-{}", index - 1);
+            }
+        }
+        facts.anchor_object_id = "node-0".into();
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        assert!(normalized.snapshot.truncated);
+        assert!(normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.reason_kind() == PipelineGraphIsolationReason::DepthOrNodeLimit));
+    }
+
+    #[test]
     fn graph_cycle_and_orphan_are_isolated() {
         let mut facts = bundle();
         facts
             .edges
-            .push(edge("edge-3", "issue-2", "issue-1", "parent_of"));
+            .push(edge("edge-cycle", "issue-2", "issue-1", "parent_of"));
         let orphan = object("orphan-1", "99", GitHubObjectKind::Issue, "orphan");
         let orphan_target = object("orphan-2", "98", GitHubObjectKind::Issue, "orphan target");
         facts.objects.push(orphan);
@@ -2315,10 +2836,15 @@ impl PipelineApi {
                 )));
             }
         }
+        let mut tx = self.pool.begin().await.map_err(db_core)?;
+        sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            .execute(&mut *tx)
+            .await
+            .map_err(db_core)?;
         let project_exists: bool =
             sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM kshift.project WHERE id=$1)")
                 .bind(request.project_id)
-                .fetch_one(&self.pool)
+                .fetch_one(&mut *tx)
                 .await
                 .map_err(db_core)?;
         if !project_exists {
@@ -2329,7 +2855,7 @@ impl PipelineApi {
         )
         .bind(request.project_id)
         .bind(actor_id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(db_core)?;
         if !role.is_some_and(|role| matches!(role.as_str(), "viewer" | "editor" | "admin")) {
@@ -2352,7 +2878,7 @@ impl PipelineApi {
         )
         .bind(request.project_id)
         .bind(request.anchor_object_id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(db_core)?
         .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
@@ -2378,7 +2904,7 @@ impl PipelineApi {
         };
 
         let (mut objects, edges, component_truncated) = load_pipeline_component(
-            &self.pool,
+            &mut tx,
             anchor.binding_id,
             request.anchor_object_id,
             now,
@@ -2386,8 +2912,9 @@ impl PipelineApi {
         )
         .await?;
         let content_truncated =
-            load_source_content(&self.pool, anchor.binding_id, &mut objects, now, budget).await?;
-        let workflows = load_workflows(&self.pool, request.project_id, anchor.binding_id).await?;
+            load_source_content(&mut tx, anchor.binding_id, &mut objects, now, budget).await?;
+        let workflows = load_workflows(&mut tx, request.project_id, anchor.binding_id).await?;
+        tx.commit().await.map_err(db_core)?;
         let mut facts_source = facts_source;
         facts_source.truncated |= component_truncated || content_truncated;
         let facts = PipelineFactBundle {
@@ -2408,11 +2935,22 @@ impl PipelineApi {
                 .collect(),
             facts_sources: vec![facts_source],
             workflows,
+            component_truncated,
         };
-        build_delivery_pipeline_snapshot(&facts, timestamp(now)).map_err(|error| {
-            tracing::error!(%error, "delivery pipeline adjudication failed");
-            CoreError::Internal
-        })
+        let snapshot =
+            build_delivery_pipeline_snapshot(&facts, timestamp(now)).map_err(|error| {
+                tracing::error!(%error, "delivery pipeline adjudication failed");
+                CoreError::Internal
+            })?;
+        let encoded_len = serde_json::to_vec(&snapshot)
+            .map_err(|_| CoreError::Internal)?
+            .len();
+        if encoded_len > MAX_PIPELINE_SNAPSHOT_JSON_BYTES {
+            return Err(CoreError::ResourceExhausted(
+                "delivery pipeline snapshot exceeds serialization budget".into(),
+            ));
+        }
+        Ok(snapshot)
     }
 }
 
@@ -2482,12 +3020,16 @@ struct ObjectPipelineRow {
     parent_external_object_id: Option<String>,
     source_version: String,
     title: Option<String>,
+    title_truncated: bool,
     workflow_state: Option<String>,
     author_login: Option<String>,
     source_url: String,
+    url_truncated: bool,
+    external_updated_at: Option<DateTime<Utc>>,
     last_synced_at: DateTime<Utc>,
     freshness: String,
     metadata: serde_json::Value,
+    metadata_truncated: bool,
     is_truncated: bool,
     visibility: String,
     tombstoned_at: Option<DateTime<Utc>>,
@@ -2505,7 +3047,7 @@ struct RelationPipelineRow {
 }
 
 async fn load_pipeline_component(
-    pool: &PgPool,
+    pool: &mut PgConnection,
     binding_id: Uuid,
     anchor_object_id: Uuid,
     now: DateTime<Utc>,
@@ -2513,8 +3055,18 @@ async fn load_pipeline_component(
 ) -> Result<(Vec<PipelineFactObject>, Vec<RelationPipelineRow>, bool), CoreError> {
     let anchor_row = sqlx::query_as::<_, ObjectPipelineRow>(
         r#"
-        SELECT id,binding_id,kind,external_object_id,parent_external_object_id,source_version,title,
-               workflow_state,author_login,source_url,last_synced_at,freshness,metadata - 'body' AS metadata,is_truncated,
+        SELECT id,binding_id,kind,external_object_id,parent_external_object_id,source_version,
+               left(COALESCE(title,''),$3::int) AS title,
+               COALESCE(octet_length(title)>$3::int,false) AS title_truncated,
+               workflow_state,author_login,
+               left(source_url,$4::int) AS source_url,
+               octet_length(source_url)>$4::int AS url_truncated,
+               external_updated_at,last_synced_at,freshness,
+               CASE WHEN octet_length((metadata-'body')::text) <= $5::int
+                    THEN metadata-'body'
+                    ELSE '{"is_truncated":true}'::jsonb END AS metadata,
+               octet_length((metadata-'body')::text)>$5::int AS metadata_truncated,
+               is_truncated,
                visibility,tombstoned_at
         FROM kshift.github_external_object
         WHERE id=$1 AND binding_id=$2
@@ -2522,18 +3074,23 @@ async fn load_pipeline_component(
     )
     .bind(anchor_object_id)
     .bind(binding_id)
-    .fetch_optional(pool)
+    .bind(i64::try_from(MAX_PIPELINE_TITLE_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_URL_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_METADATA_BYTES).unwrap_or(i64::MAX))
+    .fetch_optional(&mut *pool)
     .await
     .map_err(db_core)?
     .ok_or_else(|| CoreError::NotFound("pipeline anchor not found in binding".into()))?;
 
+    let mut truncated = false;
     let mut objects = BTreeMap::<Uuid, PipelineFactObject>::new();
-    objects.insert(anchor_object_id, object_from_row(anchor_row, now, budget));
+    let anchor_object = object_from_row(anchor_row, now, budget);
+    truncated |= anchor_object.is_truncated;
+    objects.insert(anchor_object_id, anchor_object);
     let mut edges = BTreeMap::<Uuid, RelationPipelineRow>::new();
     let mut frontier = BTreeSet::from([anchor_object_id]);
-    let mut truncated = false;
 
-    for _ in 0..MAX_PIPELINE_GRAPH_DEPTH {
+    for _depth in 0..MAX_PIPELINE_GRAPH_DEPTH {
         if frontier.is_empty() {
             break;
         }
@@ -2551,7 +3108,7 @@ async fn load_pipeline_component(
         )
         .bind(binding_id)
         .bind(&frontier_ids)
-        .fetch_all(pool)
+        .fetch_all(&mut *pool)
         .await
         .map_err(db_core)?;
         if rows.len() > 1024 {
@@ -2583,8 +3140,18 @@ async fn load_pipeline_component(
         }
         let mut loaded = sqlx::query_as::<_, ObjectPipelineRow>(
             r#"
-            SELECT id,binding_id,kind,external_object_id,parent_external_object_id,source_version,title,
-                   workflow_state,author_login,source_url,last_synced_at,freshness,metadata - 'body' AS metadata,is_truncated,
+            SELECT id,binding_id,kind,external_object_id,parent_external_object_id,source_version,
+                   left(COALESCE(title,''),$4::int) AS title,
+                   COALESCE(octet_length(title)>$4::int,false) AS title_truncated,
+                   workflow_state,author_login,
+                   left(source_url,$5::int) AS source_url,
+                   octet_length(source_url)>$5::int AS url_truncated,
+                   external_updated_at,last_synced_at,freshness,
+                   CASE WHEN octet_length((metadata-'body')::text) <= $6::int
+                        THEN metadata-'body'
+                        ELSE '{"is_truncated":true}'::jsonb END AS metadata,
+                   octet_length((metadata-'body')::text)>$6::int AS metadata_truncated,
+                   is_truncated,
                    visibility,tombstoned_at
             FROM kshift.github_external_object
             WHERE binding_id=$1 AND id=ANY($2)
@@ -2595,7 +3162,10 @@ async fn load_pipeline_component(
         .bind(binding_id)
         .bind(&missing)
         .bind(i64::try_from(remaining + 1).unwrap_or(i64::MAX))
-        .fetch_all(pool)
+        .bind(i64::try_from(MAX_PIPELINE_TITLE_BYTES).unwrap_or(i64::MAX))
+        .bind(i64::try_from(MAX_PIPELINE_URL_BYTES).unwrap_or(i64::MAX))
+        .bind(i64::try_from(MAX_PIPELINE_METADATA_BYTES).unwrap_or(i64::MAX))
+        .fetch_all(&mut *pool)
         .await
         .map_err(db_core)?;
         if loaded.len() > remaining {
@@ -2605,13 +3175,44 @@ async fn load_pipeline_component(
         let mut next_frontier = BTreeSet::new();
         for row in loaded {
             let id = row.id;
-            objects.insert(id, object_from_row(row, now, budget));
+            let object = object_from_row(row, now, budget);
+            truncated |= object.is_truncated;
+            objects.insert(id, object);
             next_frontier.insert(id);
         }
         if next_frontier.is_empty() {
+            frontier.clear();
             break;
         }
         frontier = next_frontier;
+    }
+
+    if !frontier.is_empty() {
+        let frontier_ids = frontier.iter().copied().collect::<Vec<_>>();
+        let object_ids = objects.keys().copied().collect::<Vec<_>>();
+        let has_unexpanded_neighbor: bool = sqlx::query_scalar(
+            r#"
+            SELECT EXISTS(
+                SELECT 1
+                FROM kshift.github_object_relation
+                WHERE binding_id=$1
+                  AND (source_object_id=ANY($2) OR target_object_id=ANY($2))
+                  AND (
+                    (source_object_id=ANY($2)
+                     AND (target_object_id IS NULL OR NOT (target_object_id=ANY($3))))
+                    OR
+                    (target_object_id=ANY($2) AND NOT (source_object_id=ANY($3)))
+                  )
+            )
+            "#,
+        )
+        .bind(binding_id)
+        .bind(&frontier_ids)
+        .bind(&object_ids)
+        .fetch_one(&mut *pool)
+        .await
+        .map_err(db_core)?;
+        truncated |= has_unexpanded_neighbor;
     }
 
     let mut objects = objects.into_values().collect::<Vec<_>>();
@@ -2661,15 +3262,20 @@ fn object_from_row(
         web_url: row.source_url,
         freshness: freshness_to_proto(freshness) as i32,
         visibility: visibility_to_proto(visibility) as i32,
-        is_truncated: row.is_truncated,
+        is_truncated: row.is_truncated
+            || row.title_truncated
+            || row.url_truncated
+            || row.metadata_truncated,
         metadata,
         observed_at: Some(timestamp(row.last_synced_at)),
+        external_updated_at: row.external_updated_at.map(timestamp),
+        source_fetched_at: None,
         tombstoned_at: row.tombstoned_at.map(timestamp),
     }
 }
 
 async fn load_source_content(
-    pool: &PgPool,
+    pool: &mut PgConnection,
     binding_id: Uuid,
     objects: &mut [PipelineFactObject],
     now: DateTime<Utc>,
@@ -2689,28 +3295,38 @@ async fn load_source_content(
             continue;
         };
         let document_limit = remaining_total.min(MAX_PIPELINE_DOCUMENT_BYTES);
-        let document: Option<(String, bool)> = sqlx::query_as(
-            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
+        let document: Option<(String, bool, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int,fetched_at FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
         )
         .bind(id)
         .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
-        .fetch_optional(pool)
+        .fetch_optional(&mut *pool)
         .await
         .map_err(db_core)?;
-        if let Some((body, source_truncated)) = document {
+        let mut effective_freshness = freshness_from_proto(object.freshness);
+        if let Some((body, source_truncated, fetched_at)) = document {
             let body = truncate_utf8_bytes(body, document_limit);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.body = body;
             object.is_truncated |= source_truncated;
             truncated |= source_truncated;
+            object.source_fetched_at =
+                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+            let document_freshness = domain::integration::compute_freshness(
+                domain::integration::GitHubFreshness::Fresh,
+                Some(fetched_at),
+                now,
+                budget,
+            );
+            effective_freshness = combine_freshness(effective_freshness, document_freshness);
         } else {
             let metadata_body: Option<(Option<String>, bool)> = sqlx::query_as(
-                "SELECT left(metadata->>'body',$2::int),COALESCE((metadata->>'body_is_truncated')::boolean,false) OR octet_length(metadata->>'body')>$2::int FROM kshift.github_external_object WHERE id=$1 AND binding_id=$3 LIMIT 1",
+                "SELECT left(metadata->>'body',$2::int),COALESCE((metadata->>'body_is_truncated')::boolean,false) OR COALESCE(octet_length(metadata->>'body')>$2::int,false) FROM kshift.github_external_object WHERE id=$1 AND binding_id=$3 LIMIT 1",
             )
             .bind(id)
             .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
             .bind(binding_id)
-            .fetch_optional(pool)
+            .fetch_optional(&mut *pool)
             .await
             .map_err(db_core)?;
             if let Some((Some(body), source_truncated)) = metadata_body {
@@ -2719,6 +3335,8 @@ async fn load_source_content(
                 object.body = body;
                 object.is_truncated |= source_truncated;
                 truncated |= source_truncated;
+                object.source_fetched_at =
+                    merge_observed_at(object.source_fetched_at, object.observed_at);
             }
         }
 
@@ -2728,10 +3346,10 @@ async fn load_source_content(
             continue;
         }
         let comment_limit = remaining_total.min(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
-        let comments: Vec<(String, bool)> = sqlx::query_as(
+        let comments: Vec<(String, bool, DateTime<Utc>)> = sqlx::query_as(
             r#"
             WITH ordered AS (
-                SELECT body_markdown,is_truncated,
+                SELECT body_markdown,is_truncated,fetched_at,
                        ROW_NUMBER() OVER (ORDER BY provider_position,external_comment_id) AS idx,
                        COALESCE(SUM(octet_length(body_markdown)) OVER (
                            ORDER BY provider_position,external_comment_id
@@ -2744,7 +3362,8 @@ async fn load_source_content(
             )
             SELECT left(body_markdown,GREATEST(LEAST($3::bigint-prior_bytes,$3::bigint),0)::int),
                    is_truncated OR idx>$4 OR total_count>$4 OR total_bytes>$3::bigint
-                       OR prior_bytes+octet_length(body_markdown)>$3::bigint
+                       OR prior_bytes+octet_length(body_markdown)>$3::bigint,
+                   fetched_at
             FROM ordered
             WHERE idx<=$4 AND prior_bytes<$3::bigint
             ORDER BY idx
@@ -2754,32 +3373,46 @@ async fn load_source_content(
         .bind(binding_id)
         .bind(i64::try_from(comment_limit).unwrap_or(i64::MAX))
         .bind(i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX))
-        .fetch_all(pool)
+        .fetch_all(&mut *pool)
         .await
         .map_err(db_core)?;
-        for (body, comment_truncated) in comments {
+        for (body, comment_truncated, fetched_at) in comments {
             let body = truncate_utf8_bytes(body, remaining_total);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.comments.push(body);
             object.is_truncated |= comment_truncated;
             truncated |= comment_truncated;
+            object.source_fetched_at =
+                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+            let comment_freshness = domain::integration::compute_freshness(
+                domain::integration::GitHubFreshness::Fresh,
+                Some(fetched_at),
+                now,
+                budget,
+            );
+            effective_freshness = combine_freshness(effective_freshness, comment_freshness);
             if remaining_total == 0 {
                 truncated = true;
                 break;
             }
         }
-        let source_freshness = freshness_from_proto(object.freshness);
-        let effective = domain::integration::compute_freshness(
-            source_freshness,
-            object.observed_at.map(|timestamp| {
-                DateTime::from_timestamp(timestamp.seconds, timestamp.nanos as u32).unwrap_or(now)
-            }),
-            now,
-            budget,
-        );
-        object.freshness = freshness_to_proto(effective) as i32;
+        object.freshness = freshness_to_proto(effective_freshness) as i32;
     }
     Ok(truncated)
+}
+
+fn combine_freshness(
+    left: domain::integration::GitHubFreshness,
+    right: domain::integration::GitHubFreshness,
+) -> domain::integration::GitHubFreshness {
+    use domain::integration::GitHubFreshness::*;
+    match (left, right) {
+        (Stale, _) | (_, Stale) => Stale,
+        (Fresh, Fresh) => Fresh,
+        (Fresh, other) => other,
+        (other, Fresh) => other,
+        (other, _) => other,
+    }
 }
 
 fn truncate_utf8_bytes(mut value: String, max_bytes: usize) -> String {
@@ -2796,10 +3429,34 @@ fn truncate_utf8_bytes(mut value: String, max_bytes: usize) -> String {
     value
 }
 
-type WorkflowPipelineRow = (Uuid, String, i64, Vec<u8>, DateTime<Utc>);
+fn bounded_text(value: &str, max_bytes: usize) -> (String, bool) {
+    let truncated = value.len() > max_bytes;
+    (truncate_utf8_bytes(value.to_owned(), max_bytes), truncated)
+}
+
+fn merge_observed_at(left: Option<Timestamp>, right: Option<Timestamp>) -> Option<Timestamp> {
+    match (left, right) {
+        (Some(left), Some(right)) => {
+            if timestamp_seconds(&left) <= timestamp_seconds(&right) {
+                Some(left)
+            } else {
+                Some(right)
+            }
+        }
+        (Some(value), None) | (None, Some(value)) => Some(value),
+        (None, None) => None,
+    }
+}
+
+fn sha256_json(value: &impl serde::Serialize) -> String {
+    let bytes = serde_json::to_vec(value).unwrap_or_default();
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+type WorkflowPipelineRow = (Uuid, String, i64, Option<Vec<u8>>, bool, DateTime<Utc>);
 
 async fn load_workflows(
-    pool: &PgPool,
+    pool: &mut PgConnection,
     project_id: Uuid,
     binding_id: Uuid,
 ) -> Result<Vec<PipelineWorkflowFact>, CoreError> {
@@ -2807,7 +3464,7 @@ async fn load_workflows(
         "SELECT role,actor_id,human FROM kshift.workflow_principal WHERE project_id=$1 AND role IN (1,6) ORDER BY role",
     )
     .bind(project_id)
-    .fetch_all(pool)
+    .fetch_all(&mut *pool)
     .await
     .map_err(db_core)?;
     let owner = principals
@@ -2819,17 +3476,39 @@ async fn load_workflows(
         .find(|row| row.0 == 6 && row.2)
         .map(|row| row.1.to_string());
     let rows: Vec<WorkflowPipelineRow> = sqlx::query_as(
-        "SELECT w.id,w.discussion_external_id,w.revision,w.snapshot,COALESCE((SELECT max(a.recorded_at) FROM kshift.workflow_attestation a WHERE a.workflow_id=w.id),to_timestamp(0)) FROM kshift.workflow_instance w WHERE w.project_id=$1 AND w.binding_id=$2 ORDER BY w.id LIMIT 8",
+        r#"
+        SELECT w.id,w.discussion_external_id,w.revision,
+               CASE WHEN octet_length(w.snapshot) <= $3::int
+                    THEN w.snapshot ELSE NULL END,
+               octet_length(w.snapshot)>$3::int,
+               COALESCE((SELECT max(a.recorded_at)
+                         FROM kshift.workflow_attestation a
+                         WHERE a.workflow_id=w.id),to_timestamp(0))
+        FROM kshift.workflow_instance w
+        WHERE w.project_id=$1 AND w.binding_id=$2
+        ORDER BY w.id
+        LIMIT 8
+        "#,
     )
     .bind(project_id)
     .bind(binding_id)
-    .fetch_all(pool)
+    .bind(i64::try_from(MAX_PIPELINE_WORKFLOW_SNAPSHOT_BYTES).unwrap_or(i64::MAX))
+    .fetch_all(&mut *pool)
     .await
     .map_err(db_core)?;
     Ok(rows
         .into_iter()
         .map(
-            |(id, discussion_external_id, revision, snapshot, evidence_observed_at)| {
+            |(
+                id,
+                discussion_external_id,
+                revision,
+                snapshot,
+                snapshot_too_large,
+                evidence_observed_at,
+            )| {
+                let (discussion_external_id, discussion_truncated) =
+                    bounded_text(&discussion_external_id, MAX_PIPELINE_WORKFLOW_TEXT_BYTES);
                 let mut fact = PipelineWorkflowFact {
                     workflow_id: id.to_string(),
                     binding_id: binding_id.to_string(),
@@ -2842,56 +3521,90 @@ async fn load_workflows(
                     evidence: Vec::new(),
                     owner_actor_id: owner.clone(),
                     approver_actor_id: approver.clone(),
-                    invalid_snapshot: true,
+                    invalid_snapshot: snapshot_too_large
+                        || snapshot.is_none()
+                        || discussion_truncated,
                 };
-                if let Ok(state) = contract::v1::WorkflowState::decode(snapshot.as_slice()) {
-                    let baseline = state.baseline.as_ref();
-                    fact.baseline_status = baseline.map(|value| value.status).unwrap_or_default();
-                    if let Some(content) = baseline
-                        .and_then(|value| value.locked_versions.last())
-                        .and_then(|version| version.content.as_ref())
-                    {
-                        fact.baseline_target_metrics = content.target_metrics.clone();
-                        fact.baseline_experience_boundaries = content.experience_boundaries.clone();
-                        fact.baseline_acceptance_criteria = content.acceptance_criteria.clone();
+                if let Some(snapshot) = snapshot {
+                    if let Ok(state) = contract::v1::WorkflowState::decode(snapshot.as_slice()) {
+                        let baseline = state.baseline.as_ref();
+                        fact.baseline_status =
+                            baseline.map(|value| value.status).unwrap_or_default();
+                        if let Some(content) = baseline
+                            .and_then(|value| value.locked_versions.last())
+                            .and_then(|version| version.content.as_ref())
+                        {
+                            let (target_metrics, target_truncated) = bounded_text(
+                                &content.target_metrics,
+                                MAX_PIPELINE_WORKFLOW_TEXT_BYTES,
+                            );
+                            let (experience_boundaries, experience_truncated) = bounded_text(
+                                &content.experience_boundaries,
+                                MAX_PIPELINE_WORKFLOW_TEXT_BYTES,
+                            );
+                            let (acceptance_criteria, acceptance_truncated) = bounded_text(
+                                &content.acceptance_criteria,
+                                MAX_PIPELINE_WORKFLOW_TEXT_BYTES,
+                            );
+                            fact.baseline_target_metrics = target_metrics;
+                            fact.baseline_experience_boundaries = experience_boundaries;
+                            fact.baseline_acceptance_criteria = acceptance_criteria;
+                            fact.invalid_snapshot |=
+                                target_truncated || experience_truncated || acceptance_truncated;
+                        }
+                        let evidence: Vec<&contract::v1::WorkflowEvidenceRef> = state
+                            .active_attempts
+                            .iter()
+                            .flat_map(|attempt| attempt.matrix_items.iter())
+                            .flat_map(|item| item.evidence.iter())
+                            .chain(
+                                baseline
+                                    .into_iter()
+                                    .flat_map(|value| value.locked_versions.iter())
+                                    .flat_map(|version| version.evidence.iter()),
+                            )
+                            .collect();
+                        fact.invalid_snapshot |= evidence.len() > MAX_PIPELINE_WORKFLOW_EVIDENCE;
+                        fact.evidence = evidence
+                            .into_iter()
+                            .take(MAX_PIPELINE_WORKFLOW_EVIDENCE)
+                            .map(|reference: &contract::v1::WorkflowEvidenceRef| {
+                                let (evidence_id, id_truncated) = bounded_text(
+                                    &reference.evidence_id,
+                                    MAX_PIPELINE_WORKFLOW_TEXT_BYTES,
+                                );
+                                let source_version = reference
+                                    .source_version
+                                    .clone()
+                                    .filter(|value| !value.is_empty())
+                                    .unwrap_or_else(|| format!("workflow-revision:{revision}"));
+                                let (source_version, version_truncated) =
+                                    bounded_text(&source_version, MAX_PIPELINE_WORKFLOW_TEXT_BYTES);
+                                fact.invalid_snapshot |=
+                                    id_truncated || version_truncated || evidence_id.is_empty();
+                                PipelineEvidenceRef {
+                                    object_id: format!("{}:{}", id, evidence_id),
+                                    binding_id: binding_id.to_string(),
+                                    kind: GitHubObjectKind::Discussion as i32,
+                                    external_object_id: evidence_id,
+                                    source_version,
+                                    web_url: String::new(),
+                                    freshness: GitHubFreshness::Fresh as i32,
+                                    visibility: GitHubObjectVisibility::Visible as i32,
+                                    observed_at: Some(timestamp(evidence_observed_at)),
+                                    source_authority: PipelineSourceAuthority::KshiftFact as i32,
+                                }
+                            })
+                            .collect();
+                        fact.evidence.sort_by(|left, right| {
+                            (&left.object_id, &left.source_version)
+                                .cmp(&(&right.object_id, &right.source_version))
+                        });
+                        fact.evidence.dedup_by(|left, right| {
+                            left.object_id == right.object_id
+                                && left.source_version == right.source_version
+                        });
                     }
-                    fact.evidence = state
-                        .active_attempts
-                        .iter()
-                        .flat_map(|attempt| attempt.matrix_items.iter())
-                        .flat_map(|item| item.evidence.iter())
-                        .chain(
-                            baseline
-                                .into_iter()
-                                .flat_map(|value| value.locked_versions.iter())
-                                .flat_map(|version| version.evidence.iter()),
-                        )
-                        .map(|reference| PipelineEvidenceRef {
-                            object_id: format!("{}:{}", id, reference.evidence_id),
-                            binding_id: binding_id.to_string(),
-                            kind: GitHubObjectKind::Discussion as i32,
-                            external_object_id: reference.evidence_id.clone(),
-                            source_version: reference
-                                .source_version
-                                .clone()
-                                .filter(|value| !value.is_empty())
-                                .unwrap_or_else(|| format!("workflow-revision:{revision}")),
-                            web_url: String::new(),
-                            freshness: GitHubFreshness::Fresh as i32,
-                            visibility: GitHubObjectVisibility::Visible as i32,
-                            observed_at: Some(timestamp(evidence_observed_at)),
-                            source_authority: PipelineSourceAuthority::KshiftFact as i32,
-                        })
-                        .collect();
-                    fact.evidence.sort_by(|left, right| {
-                        (&left.object_id, &left.source_version)
-                            .cmp(&(&right.object_id, &right.source_version))
-                    });
-                    fact.evidence.dedup_by(|left, right| {
-                        left.object_id == right.object_id
-                            && left.source_version == right.source_version
-                    });
-                    fact.invalid_snapshot = false;
                 }
                 fact
             },
