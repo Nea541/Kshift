@@ -1026,15 +1026,19 @@ async fn apply_fact_tx(
             visibility = EXCLUDED.visibility,
             tombstoned_at = EXCLUDED.tombstoned_at,
             updated_at = EXCLUDED.updated_at
-        WHERE
-            COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz)
-                > COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz)
-            OR (
-                EXCLUDED.visibility = 'deleted'
-                AND kshift.github_external_object.visibility <> 'deleted'
-                AND COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz)
-                    >= COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz)
-            )
+        WHERE (
+            COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+            EXCLUDED.source_version,
+            CASE WHEN EXCLUDED.visibility = 'deleted' THEN 1 ELSE 0 END,
+            EXCLUDED.payload_digest,
+            2
+        ) > (
+            COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+            kshift.github_external_object.source_version,
+            CASE WHEN kshift.github_external_object.visibility = 'deleted' THEN 1 ELSE 0 END,
+            kshift.github_external_object.payload_digest,
+            CASE WHEN kshift.github_external_object.fact_source = 'webhook' THEN 2 ELSE 1 END
+        )
         RETURNING id
         "#,
     )

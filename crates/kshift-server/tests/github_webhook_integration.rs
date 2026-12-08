@@ -21,7 +21,7 @@ use kshift_server::{
     },
 };
 use reqwest::{Client, StatusCode};
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -273,6 +273,144 @@ async fn send(
         .send()
         .await
         .unwrap()
+}
+
+struct RunningWebhook {
+    base: String,
+    handle: axum_server::Handle<std::net::SocketAddr>,
+    task: tokio::task::JoinHandle<Result<(), std::io::Error>>,
+}
+
+impl RunningWebhook {
+    async fn stop(self) {
+        self.handle.shutdown();
+        self.task.await.unwrap().unwrap();
+    }
+}
+
+async fn start_webhook(pool: PgPool, secrets: Arc<InMemorySecretResolver>) -> RunningWebhook {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let secrets: Arc<dyn SecretResolver> = secrets;
+    let app = webhook::router(pool, secrets, 1024);
+    let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
+    let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(
+        tls.join("server.pem"),
+        tls.join("server-key.pem"),
+    )
+    .await
+    .unwrap();
+    let handle: axum_server::Handle<std::net::SocketAddr> = axum_server::Handle::new();
+    let task = tokio::spawn(
+        axum_server::bind_rustls("127.0.0.1:0".parse().unwrap(), rustls)
+            .handle(handle.clone())
+            .serve(app.into_make_service()),
+    );
+    let address = handle.listening().await.unwrap();
+    RunningWebhook {
+        base: format!("https://{address}"),
+        handle,
+        task,
+    }
+}
+
+fn test_client() -> Client {
+    Client::builder()
+        .danger_accept_invalid_certs(true)
+        .no_proxy()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap()
+}
+
+fn canonical_issue_data(title: &str, updated_at: &str) -> GitHubObjectData {
+    GitHubObjectData {
+        kind: GitHubObjectKind::Issue,
+        external_object_id: "7".to_owned(),
+        parent_external_object_id: None,
+        source_version: updated_at.to_owned(),
+        title: Some(title.to_owned()),
+        workflow_state: Some("open".to_owned()),
+        author_login: Some("octocat".to_owned()),
+        source_url: "https://github.com/wyz541/Kshift/issues/7".to_owned(),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339(updated_at)
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
+        metadata: serde_json::json!({
+            "number": 7,
+            "body": "issue body",
+            "body_is_truncated": false,
+            "labels": ["type:task"],
+            "assignees": [],
+            "milestone": null,
+            "comments": 0,
+            "issue_type": null,
+            "state_reason": null,
+            "created_at": "2026-12-08T08:00:00Z",
+            "closed_at": null,
+            "sub_issue_count": null,
+            "blocked_by_count": null,
+        }),
+        is_truncated: false,
+    }
+}
+
+fn object_digest(object: &GitHubObjectData) -> Vec<u8> {
+    Sha256::digest(serde_json::to_vec(object).unwrap()).to_vec()
+}
+
+async fn apply_poll_issue(db: &TestDatabase, binding_id: Uuid, object: GitHubObjectData) {
+    let scan_generation: i64 = sqlx::query_scalar(
+        "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id: Uuid::new_v4(),
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "same-second-poll",
+            query_fingerprint: "issues:same-second-poll",
+            scan_generation: u64::try_from(scan_generation).unwrap(),
+            page: &GitHubObjectPage {
+                objects: vec![object],
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            },
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+}
+
+fn check_run_payload(
+    status: &str,
+    started_at: Option<&str>,
+    completed_at: Option<&str>,
+) -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({
+        "action": if completed_at.is_some() { "completed" } else if started_at.is_some() { "in_progress" } else { "created" },
+        "installation": {"id": INSTALLATION_ID},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "check_run": {
+            "id": 99,
+            "name": "ci",
+            "status": status,
+            "conclusion": if completed_at.is_some() { Some("success") } else { None },
+            "started_at": started_at,
+            "completed_at": completed_at,
+            "head_sha": "abc",
+            "html_url": "https://github.com/wyz541/Kshift/runs/99"
+        }
+    }))
+    .unwrap()
 }
 
 async fn revision(pool: &PgPool, binding_id: Uuid) -> i64 {
@@ -1055,5 +1193,325 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
     .unwrap();
     assert_eq!(freshness, "fresh");
     assert!(!dirty);
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn same_second_provider_timestamps_use_deterministic_digest_order() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Same second administrator", true)
+        .await;
+    let (_project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let server = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+    let timestamp = "2026-12-08T09:10:00Z";
+
+    let seed_body = issue_payload(timestamp, "seed");
+    let seeded = send(
+        &client,
+        &server.base,
+        connection_id,
+        "same-second-seed",
+        "issues",
+        &seed_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(seeded.status(), StatusCode::ACCEPTED);
+    let seeded_digest: Vec<u8> = sqlx::query_scalar(
+        "SELECT payload_digest FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        seeded_digest,
+        object_digest(&canonical_issue_data("seed", timestamp))
+    );
+
+    let lower_poll = (0..10_000)
+        .find_map(|index| {
+            let object = canonical_issue_data(&format!("lower-poll-{index}"), timestamp);
+            (object_digest(&object) < seeded_digest).then_some(object)
+        })
+        .expect("a lower-digest poll candidate exists");
+    let before_lower = revision(&db.pool, binding_id).await;
+    apply_poll_issue(&db, binding_id, lower_poll).await;
+    assert_eq!(revision(&db.pool, binding_id).await, before_lower);
+    let title: String = sqlx::query_scalar(
+        "SELECT title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "seed");
+
+    let higher_poll = (0..10_000)
+        .find_map(|index| {
+            let object = canonical_issue_data(&format!("higher-poll-{index}"), timestamp);
+            (object_digest(&object) > seeded_digest).then_some(object)
+        })
+        .expect("a higher-digest poll candidate exists");
+    let higher_poll_digest = object_digest(&higher_poll);
+    let before_poll_win = revision(&db.pool, binding_id).await;
+    apply_poll_issue(&db, binding_id, higher_poll.clone()).await;
+    assert!(revision(&db.pool, binding_id).await > before_poll_win);
+
+    let higher_webhook_title = (0..10_000)
+        .find_map(|index| {
+            let title = format!("higher-webhook-{index}");
+            (object_digest(&canonical_issue_data(&title, timestamp)) > higher_poll_digest)
+                .then_some(title)
+        })
+        .expect("a higher-digest webhook candidate exists");
+    let webhook_response = send(
+        &client,
+        &server.base,
+        connection_id,
+        "same-second-higher-webhook",
+        "issues",
+        &issue_payload(timestamp, &higher_webhook_title),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        webhook_response.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "applied"
+    );
+    let webhook_digest: Vec<u8> = sqlx::query_scalar(
+        "SELECT payload_digest FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(webhook_digest > higher_poll_digest);
+
+    let lower_after_webhook = (0..10_000)
+        .find_map(|index| {
+            let object = canonical_issue_data(&format!("lower-after-webhook-{index}"), timestamp);
+            (object_digest(&object) < webhook_digest).then_some(object)
+        })
+        .expect("a lower-digest poll candidate exists after webhook");
+    let before_final_lower = revision(&db.pool, binding_id).await;
+    apply_poll_issue(&db, binding_id, lower_after_webhook).await;
+    assert_eq!(revision(&db.pool, binding_id).await, before_final_lower);
+
+    server.stop().await;
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn check_run_queued_in_progress_completed_is_monotonic() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Check run administrator", true)
+        .await;
+    let (_project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let server = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+
+    let queued = send(
+        &client,
+        &server.base,
+        connection_id,
+        "check-run-queued",
+        "check_run",
+        &check_run_payload("queued", None, None),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(queued.status(), StatusCode::ACCEPTED);
+    let in_progress = send(
+        &client,
+        &server.base,
+        connection_id,
+        "check-run-in-progress",
+        "check_run",
+        &check_run_payload("in_progress", Some("2026-12-08T09:20:00Z"), None),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        in_progress.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "applied"
+    );
+    let completed = send(
+        &client,
+        &server.base,
+        connection_id,
+        "check-run-completed",
+        "check_run",
+        &check_run_payload(
+            "completed",
+            Some("2026-12-08T09:20:00Z"),
+            Some("2026-12-08T09:20:00Z"),
+        ),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        completed.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "applied"
+    );
+    let (source_version, workflow_state): (String, String) = sqlx::query_as(
+        "SELECT source_version, workflow_state FROM kshift.github_external_object WHERE binding_id=$1 AND kind='check_run' AND external_object_id='99'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(source_version, "2:completed:2026-12-08T09:20:00Z");
+    assert_eq!(workflow_state, "success");
+
+    let before_replay = revision(&db.pool, binding_id).await;
+    let mut stale_queued_payload: serde_json::Value =
+        serde_json::from_slice(&check_run_payload("queued", None, None)).unwrap();
+    stale_queued_payload["check_run"]["name"] = serde_json::json!("ci-late-queued");
+    let stale_queued = send(
+        &client,
+        &server.base,
+        connection_id,
+        "check-run-queued-late",
+        "check_run",
+        &serde_json::to_vec(&stale_queued_payload).unwrap(),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        stale_queued.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "stale"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, before_replay);
+    let state: String = sqlx::query_scalar(
+        "SELECT workflow_state FROM kshift.github_external_object WHERE binding_id=$1 AND kind='check_run' AND external_object_id='99'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(state, "success");
+
+    server.stop().await;
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn webhook_and_sync_finalize_serialize_on_the_same_projection_locks() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Projection lock administrator", true)
+        .await;
+    let (_project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let server = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+
+    let run_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.github_sync_run(id,binding_id,trigger,mode,state,scan_generation,started_at) VALUES($1,$2,'poll','incremental','running',1,now()-interval '1 second')",
+    )
+    .bind(run_id)
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    // Hold the canonical sync_state -> binding lock order in a first transaction.
+    let mut blocker = db.pool.begin().await.unwrap();
+    sqlx::query_scalar::<_, Uuid>(
+        "SELECT binding_id FROM kshift.github_sync_state WHERE binding_id=$1 FOR UPDATE",
+    )
+    .bind(binding_id)
+    .fetch_one(&mut *blocker)
+    .await
+    .unwrap();
+    sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM kshift.github_project_binding WHERE id=$1 FOR NO KEY UPDATE",
+    )
+    .bind(binding_id)
+    .fetch_one(&mut *blocker)
+    .await
+    .unwrap();
+
+    let finalize_pool = db.pool.clone();
+    let finalize = tokio::spawn(async move {
+        repository::finalize_stream_run(
+            &finalize_pool,
+            binding_id,
+            run_id,
+            1,
+            "incremental",
+            &[],
+            7,
+            None,
+            300,
+        )
+        .await
+    });
+    let webhook_client = client.clone();
+    let webhook_base = server.base.clone();
+    let webhook_payload = early_comment_payload();
+    let webhook = tokio::spawn(async move {
+        send(
+            &webhook_client,
+            &webhook_base,
+            connection_id,
+            "delivery-lock-barrier-comment",
+            "issue_comment",
+            &webhook_payload,
+            WEBHOOK_SECRET,
+        )
+        .await
+    });
+
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert!(!finalize.is_finished());
+    assert!(!webhook.is_finished());
+
+    blocker.commit().await.unwrap();
+    tokio::time::timeout(Duration::from_secs(10), finalize)
+        .await
+        .expect("finalize must not deadlock")
+        .unwrap()
+        .unwrap();
+    let webhook_result = tokio::time::timeout(Duration::from_secs(10), webhook)
+        .await
+        .expect("webhook must not deadlock")
+        .unwrap();
+    assert_eq!(webhook_result.status(), StatusCode::ACCEPTED);
+    let requested: bool = sqlx::query_scalar(
+        "SELECT reconcile_requested FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(requested);
+
+    server.stop().await;
     db.cleanup().await;
 }

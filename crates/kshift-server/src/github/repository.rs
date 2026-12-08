@@ -1413,11 +1413,18 @@ pub async fn apply_page(
                 last_seen_generation = EXCLUDED.last_seen_generation,
                 updated_at = EXCLUDED.updated_at
             WHERE (
-                    kshift.github_external_object.payload_digest IS DISTINCT FROM EXCLUDED.payload_digest
-                 OR kshift.github_external_object.visibility <> 'visible'
+                    COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                    EXCLUDED.source_version,
+                    CASE WHEN EXCLUDED.visibility = 'deleted' THEN 1 ELSE 0 END,
+                    EXCLUDED.payload_digest,
+                    1
+                ) > (
+                    COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                    kshift.github_external_object.source_version,
+                    CASE WHEN kshift.github_external_object.visibility = 'deleted' THEN 1 ELSE 0 END,
+                    kshift.github_external_object.payload_digest,
+                    CASE WHEN kshift.github_external_object.fact_source = 'webhook' THEN 2 ELSE 1 END
                 )
-              AND COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz)
-                  >= COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz)
             RETURNING id
             "#,
         )

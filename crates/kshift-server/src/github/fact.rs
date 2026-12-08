@@ -201,20 +201,23 @@ pub(crate) fn check_run_fact(git_ref: &str, value: &Value) -> FactResult<GitHubO
     let conclusion = value.get("conclusion").and_then(Value::as_str);
     let completed_at = timestamp(value, &["completed_at"]);
     let started_at = timestamp(value, &["started_at"]);
+    let (source_version, occurred_at) = if let Some((raw, parsed)) = completed_at.as_ref() {
+        (format!("2:completed:{raw}"), Some(*parsed))
+    } else if let Some((raw, parsed)) = started_at.as_ref() {
+        (format!("1:in_progress:{raw}"), Some(*parsed))
+    } else {
+        ("0:queued".to_owned(), None)
+    };
     Ok(GitHubObjectData {
         kind: GitHubObjectKind::CheckRun,
         external_object_id: id.to_string(),
         parent_external_object_id: Some(git_ref.to_owned()),
-        source_version: completed_at
-            .as_ref()
-            .or(started_at.as_ref())
-            .map(|(raw, _)| raw.clone())
-            .unwrap_or_else(|| "check_run".to_owned()),
+        source_version,
         title: optional_string(value, "name"),
         workflow_state: Some(conclusion.unwrap_or(status).to_owned()),
         author_login: None,
         source_url: required_string(value, "html_url")?,
-        external_updated_at: completed_at.map(|(_, value)| value),
+        external_updated_at: occurred_at,
         metadata: json!({
             "git_ref": git_ref,
             "status": value.get("status"),

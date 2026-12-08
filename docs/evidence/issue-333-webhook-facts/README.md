@@ -27,10 +27,10 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | Webhook 单元测试 | `cargo test -p kshift-server github::webhook::tests --lib` | PASS；5/5 |
-| Webhook TLS + PostgreSQL | `TEST_DATABASE_URL=postgresql://wyz@localhost/postgres cargo test -p kshift-server --test github_webhook_integration -- --nocapture` | PASS；3/3 |
+| Webhook TLS + PostgreSQL | `TEST_DATABASE_URL=postgresql://wyz@localhost/postgres cargo test -p kshift-server --test github_webhook_integration -- --nocapture` | PASS；6/6 |
 | 现有 GitHub polling/Source Reader 回归 | `TEST_DATABASE_URL=postgresql://wyz@localhost/postgres cargo test -p kshift-server --test github_sync_integration -- --nocapture` | PASS；6/6 |
 | Migration 回归 | `TEST_DATABASE_URL=postgresql://wyz@localhost/postgres cargo test -p kshift-server --test migration_integration -- --nocapture` | PASS；1/1 |
-| Rust workspace | `cargo test --workspace` | PASS；316 passed、0 failed、1 既有交互 fixture ignored |
+| Rust workspace | `cargo test --workspace` | PASS；319 passed、0 failed、1 既有交互 fixture ignored |
 | Clippy | `cargo clippy -p kshift-server --all-targets -- -D warnings` | PASS |
 | Format | `cargo fmt --all -- --check` | PASS |
 | R0 | `./scripts/check-r0.sh` | PASS |
@@ -51,6 +51,9 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 - Webhook 处理中或 claim 后到达的后续 reconcile 请求不会被当前同步 run finalization 清掉；下一轮立即到期，active lease 也不会吞掉显式 reconcile。
 - `github_webhook_audit` 按 connection/provider identity/分钟记录 delivery、applied、duplicate、stale、reconcile-required、failed、最大延迟和事件滞后。
 - Webhook 与 polling 共用 `github/fact.rs` canonical normalization；Issue/Discussion/PR/Review/Check 有同构回归。`fact_source` 允许 polling 对 Webhook 快照做一次富化，但旧 poll 不能覆盖更新的 Webhook fact。
+- 同秒 provider 时间使用 `(external_updated_at, source_version, deletion, payload_digest, fact_source_priority)` 单调 ordering；有同秒 poll/webhook 双向测试。
+- Check Run 使用 `queued`、`in_progress:started_at`、`completed:completed_at` 的单调 source version，并有 queued→in_progress→completed 集成测试。
+- 使用两个真实 PostgreSQL 事务和锁屏障验证 Webhook 与 sync finalize 按同一 `sync_state → binding → object` 顺序串行，不会死锁。
 
 ## 使用范围
 
