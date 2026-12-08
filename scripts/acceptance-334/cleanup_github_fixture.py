@@ -16,7 +16,7 @@ def gh(*args: str, input_value: Any = None, check: bool = False) -> subprocess.C
     command = ["gh", *args]
     return subprocess.run(
         command,
-        input=json.dumps(input_value).encode() if input_value is not None else None,
+        input=json.dumps(input_value) if input_value is not None else None,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -30,7 +30,10 @@ def gh_json(*args: str, input_value: Any = None) -> Any:
 
 
 def graphql(query: str, variables: dict[str, Any]) -> Any:
-    return gh_json("api", "graphql", "--input", "-", input_value={"query": query, "variables": variables})
+    payload = gh_json("api", "graphql", "--input", "-", input_value={"query": query, "variables": variables})
+    if payload.get("errors"):
+        raise RuntimeError(json.dumps(payload["errors"]))
+    return payload.get("data") or {}
 
 
 def state_or_missing(path: str) -> str:
@@ -38,7 +41,7 @@ def state_or_missing(path: str) -> str:
     if result.returncode != 0:
         return "MISSING"
     try:
-        return str(json.loads(result.stdout).get("state") or "UNKNOWN")
+        return str(json.loads(result.stdout).get("state") or "UNKNOWN").upper()
     except json.JSONDecodeError:
         return "UNKNOWN"
 
@@ -139,12 +142,22 @@ def main() -> int:
         f"id={discussion_id}",
     )
     discussion_node = {}
+    discussion_clear = False
     if discussion_result.returncode == 0:
-        discussion_node = (json.loads(discussion_result.stdout).get("data") or {}).get("node") or {}
-    discussion_clear = not discussion_node or discussion_node.get("closed") is True
+        graph_payload = json.loads(discussion_result.stdout)
+        if graph_payload.get("errors"):
+            errors = json.dumps(graph_payload["errors"]).lower()
+            discussion_clear = "not found" in errors or "could not resolve" in errors
+        else:
+            discussion_node = (graph_payload.get("data") or {}).get("node") or {}
+            discussion_clear = not discussion_node or discussion_node.get("closed") is True
+    else:
+        stderr = discussion_result.stderr.lower()
+        discussion_clear = "not found" in stderr or "could not resolve" in stderr
     main_state = state_or_missing(f"repos/{REPO}/issues/{main_number}")
     child_state = state_or_missing(f"repos/{REPO}/issues/{child_number}")
     pr_state = state_or_missing(f"repos/{REPO}/pulls/{pr_number}")
+    branch_deleted = branch_result.returncode != 0 and "not found" in branch_result.stderr.lower()
     payload = {
         "schema": "kshift.acceptance-334.provider-cleanup.v1",
         "run_id": args.run_id,
@@ -152,10 +165,10 @@ def main() -> int:
         "child_issue_state": child_state,
         "pull_request_state": pr_state,
         "discussion_absent_or_closed": discussion_clear,
-        "branch_deleted": branch_result.returncode != 0,
+        "branch_deleted": branch_deleted,
         "open_run_resources": search,
         "actions_permissions_restored": actions_restored,
-        "next_run_unblocked": search == 0 and branch_result.returncode != 0 and discussion_clear,
+        "next_run_unblocked": search == 0 and branch_deleted and discussion_clear,
         "cleanup_errors": cleanup_errors,
         "retained": {
             "closed_issue_and_pr_rows": [main_number, child_number, pr_number],
@@ -169,7 +182,7 @@ def main() -> int:
         and child_state == "CLOSED"
         and pr_state == "CLOSED"
         and discussion_clear
-        and branch_result.returncode != 0
+        and branch_deleted
         and search == 0
         and actions_restored
         and not cleanup_errors

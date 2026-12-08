@@ -86,6 +86,7 @@ def main() -> int:
         "commit": pull["head"]["sha"],
         "check_runs": [
             {
+                "id": row.get("id"),
                 "name": row.get("name"),
                 "status": row.get("status"),
                 "conclusion": row.get("conclusion"),
@@ -95,6 +96,7 @@ def main() -> int:
         ],
         "approved_reviews": [
             {
+                "id": row.get("id"),
                 "state": row.get("state"),
                 "commit_id": row.get("commit_id"),
                 "user": (row.get("user") or {}).get("login"),

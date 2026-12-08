@@ -385,6 +385,7 @@ if defaultMode {
     }
 }
 let payload: [String: Any] = [
+    "pid": pid,
     "mode": defaultMode ? "default" : "acceptance",
     "audit_passed": audit.issues.isEmpty,
     "details": audit.details,

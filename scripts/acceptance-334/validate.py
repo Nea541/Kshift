@@ -290,7 +290,7 @@ def validate_provider(
     return rows
 
 
-def validate_provider_readback(provider: dict[str, Any] | None, readback: dict[str, Any] | None) -> list[dict[str, Any]]:
+def validate_provider_readback(provider: dict[str, Any] | None, readback: dict[str, Any] | None, run_id: str = "") -> list[dict[str, Any]]:
     if not provider or not readback:
         return [{
             "key": "provider_live_readback", "item": "fixture is independently bound to live GitHub readback",
@@ -316,7 +316,7 @@ def validate_provider_readback(provider: dict[str, Any] | None, readback: dict[s
     read_reviews = readback.get("approved_reviews") or []
     fixture_reviews = provider.get("approved_reviews") or []
     checks = {
-        "run_id": bool(provider.get("run_id")) and readback.get("run_id") == provider.get("run_id"),
+        "run_id": bool(run_id) and provider.get("run_id") == run_id and readback.get("run_id") == run_id,
         "provider_fixture_digest": readback.get("provider_fixture_sha256") == provider.get("provider_sha256"),
         "readback_digest": claimed == computed,
         "repository": read_repo.get("full_name") == "wyz541/Kshift-288-sandbox" and read_repo.get("id") == (provider.get("repository") or {}).get("id") and read_repo.get("private") is True,
@@ -327,11 +327,11 @@ def validate_provider_readback(provider: dict[str, Any] | None, readback: dict[s
         "pull_request": read_pull.get("number") == pull.get("number") and read_pull.get("head_sha") == pull.get("head_sha"),
         "commit": readback.get("commit") == provider.get("commit") == pull.get("head_sha"),
         "checks": all(
-            any(all(item.get(field) == fixture.get(field) for field in ("name", "status", "conclusion", "head_sha")) for item in read_checks)
+            any(all(item.get(field) == fixture.get(field) for field in ("id", "name", "status", "conclusion", "head_sha")) for item in read_checks)
             for fixture in fixture_checks
         ),
         "reviews": all(
-            any(all(item.get(field) == fixture.get(field) for field in ("state", "commit_id", "user")) for item in read_reviews)
+            any(all(item.get(field) == fixture.get(field) for field in ("id", "state", "commit_id", "user")) for item in read_reviews)
             for fixture in fixture_reviews
         ),
     }
@@ -818,7 +818,7 @@ def validate_final_consistency(
     }]
 
 
-def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str, Any] | None, acceptance_screenshots: dict[str, Any] | None, evidence: Path | None = None) -> list[dict[str, Any]]:
+def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str, Any] | None, acceptance_screenshots: dict[str, Any] | None, evidence: Path | None = None, run_id: str = "") -> list[dict[str, Any]]:
     if not default:
         return [{
             "key": "default_app_ux", "item": "default Debug App remains acceptance-hook-free", "status": STATUS_NOT_RUN,
@@ -845,6 +845,8 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
         })
     acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
     checks = {
+        "run_id": bool(run_id) and default.get("run_id") == run_id,
+        "same_launch_pid": bool(screenshot.get("pid")) and screenshot.get("pid") == ax.get("pid"),
         "acceptance_mode_unset": default.get("acceptance_mode_unset") is True,
         "default_mode": ax.get("mode") == "default",
         "demo_mode_zero": default.get("demo_mode") == 0,
@@ -1271,13 +1273,13 @@ def main() -> int:
 
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
     matrix.extend(validate_provider(provider, bootstrap, database))
-    matrix.extend(validate_provider_readback(provider, provider_readback))
+    matrix.extend(validate_provider_readback(provider, provider_readback, args.run_id))
     matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap, load(args.source_docs_webhook)))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
     matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
     matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected))
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
-    matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence))
+    matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
     matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
@@ -1346,10 +1348,10 @@ def self_test() -> int:
         "commit": "abc",
         "sub_issue": {"issue": {"number": 19}, "subIssue": {"number": 20}},
         "check_runs": [
-            {"name": "verify", "status": "completed", "conclusion": "success", "head_sha": "abc"},
-            {"name": "approve", "status": "completed", "conclusion": "success", "head_sha": "abc"},
+            {"id": 1, "name": "verify", "status": "completed", "conclusion": "success", "head_sha": "abc"},
+            {"id": 2, "name": "approve", "status": "completed", "conclusion": "success", "head_sha": "abc"},
         ],
-        "approved_reviews": [{"state": "APPROVED", "commit_id": "abc", "user": "github-actions[bot]"}],
+        "approved_reviews": [{"id": 3, "state": "APPROVED", "commit_id": "abc", "user": "github-actions[bot]"}],
         "main_issue_comment": {"id": "1", "url": "u1", "body": "solution", "author": "wyz541"},
         "main_issue_second_comment": {"id": "4", "url": "u4", "body": "second", "author": "wyz541"},
         "main_issue_tombstone_comment": {"id": "5", "url": "u5", "body": "tombstone", "author": "wyz541"},
@@ -1413,10 +1415,10 @@ def self_test() -> int:
         "pull_request": {"number": 21, "head_sha": "abc", "state": "open"},
         "commit": "abc",
         "check_runs": provider["check_runs"],
-        "approved_reviews": [{"state": "APPROVED", "commit_id": "abc", "user": "github-actions[bot]"}],
+        "approved_reviews": [{"id": 3, "state": "APPROVED", "commit_id": "abc", "user": "github-actions[bot]"}],
     }
     readback["readback_sha256"] = hashlib.sha256(json.dumps(readback, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    assert validate_provider_readback(provider, readback)[0]["status"] == STATUS_PASS
+    assert validate_provider_readback(provider, readback, "run-1")[0]["status"] == STATUS_PASS
     compliant_unspecified = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-000", "result": 0}]}]}
     assert snapshot_compliance_is_safe(compliant_unspecified) is False
     compliant_unknown_number = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-999", "result": 99}]}]}
@@ -1519,6 +1521,9 @@ def self_test() -> int:
     missing_activity_edge = copy.deepcopy(final_consistency_snapshot)
     missing_activity_edge["graph"]["edges"] = []
     assert validate_final_consistency(missing_activity_edge, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    actual_effect_mismatch = copy.deepcopy(provider)
+    actual_effect_mismatch["commit"] = "different-head"
+    assert validate_final_consistency(final_consistency_snapshot, consistency, actual_effect_mismatch, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
     identity = {
         "project_id": "p",
         "anchor_object_id": "a",
