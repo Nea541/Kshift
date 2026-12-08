@@ -637,8 +637,8 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
             })
         })
         .collect::<Vec<_>>();
-    let objects: Vec<(Uuid, i32, String)> = sqlx::query_as(
-        "SELECT id,kind,external_object_id FROM kshift.github_external_object WHERE binding_id=$1",
+    let objects: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT id,kind::text,external_object_id FROM kshift.github_external_object WHERE binding_id=$1",
     )
     .bind(binding_id)
     .fetch_all(&pool)
@@ -646,6 +646,16 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
     let objects = objects
         .into_iter()
         .map(|(object_id, kind, external_object_id)| {
+            let kind = match kind.as_str() {
+                "issue" => 2,
+                "discussion" => 3,
+                "pull_request" => 4,
+                "repository" => 1,
+                "commit" => 5,
+                "review" => 6,
+                "check_run" => 7,
+                _ => 0,
+            };
             (
                 format!("{kind}:{external_object_id}"),
                 object_id.to_string(),
