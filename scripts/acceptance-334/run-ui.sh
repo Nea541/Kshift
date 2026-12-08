@@ -227,6 +227,7 @@ if [[ ! -f "$DONE" ]]; then
   SWIFT_PID=""
   exit 1
 fi
+CHILD_SWIFT_PID="$SWIFT_PID"
 stop_process "$SWIFT_PID"
 SWIFT_PID=""
 [[ -f "$DONE" && -s "$SCRATCH/pipeline-permission-denied-live.png" ]]
@@ -242,7 +243,7 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
 CHILD_SERVER_PID="$SERVER_PID"
 CHILD_GUI_PID="$GUI_PID"
-CHILD_SWIFT_PID="$SWIFT_PID"
+CHILD_SWIFT_PID="${CHILD_SWIFT_PID:-}"
 stop_process "$GUI_PID"; GUI_PID=""
 stop_process "$SERVER_PID"; SERVER_PID=""
 python3 - "$SCRATCH/ui-process-cleanup.json" "$CHILD_SERVER_PID" "$CHILD_GUI_PID" "$CHILD_SWIFT_PID" <<'PY'
