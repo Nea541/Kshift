@@ -81,7 +81,7 @@ message GetDeliveryPipelineRequest {
 - `blockers` / `warnings`：服务端已应用 severity 与 waiver 后的稳定 rule refs，客户端不得再次推导。
 - `next_conditions`：按 condition kind、node、rule 和 action 返回的结构化下一步。
 
-相同事实和规则版本必须得到相同节点、规则结果和 digest；`evaluated_at` 不参与 digest，因此 UI/MCP 在不同时间读取同一裁决时仍得到同一 `result_version`。
+相同事实和规则版本必须得到相同节点、规则结果和 digest；`evaluated_at` 不参与 digest，因此 UI/MCP 在不同时间读取同一裁决时仍得到同一 `result_version`。waiver 是否生效必须 materialize 为其输出状态、blockers/warnings 和 compliance，不能用未写入结果的“当前时间”暗中改变同一 digest 的含义。
 
 ## 4. Template v1
 
@@ -130,6 +130,8 @@ Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客�
 
 规则代码、节点、要求、来源和 next action 由 `crates/kshift-contract/src/pipeline.rs` 冻结。规则数量不得由客户端配置覆盖。
 
+`GITHUB_FACT` / `KSHIFT_FACT` 的 `PASS` 必须携带可解释的 evidence identity、source version、freshness、visibility 和 observed time。`EXTERNAL_CAPABILITY_GAP` 只能产生 `UNKNOWN`（或尚未到达时的 `WAITING`），不得产生 `PASS/FAIL/STALE`。
+
 每条规则和结果必须声明 `source_authority`：
 
 - `GITHUB_FACT`：GitHub 原始事实；
@@ -147,6 +149,8 @@ Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客�
 | `WAITING` | 前置条件尚未完成，本规则尚不可执行 |
 
 `WAITING` 是 presentation/evaluation 状态，不加入既有 `WorkflowGateVerdict`。
+
+有效节点之后的全部节点和规则必须为 `WAITING`；有效前缀内不得出现 `WAITING`。未来事实不得提前进入 blockers、warnings 或 next conditions，也不得影响当前 compliance。
 
 ### 5.3 Aggregation
 
@@ -174,7 +178,7 @@ unwaived BLOCKER FAIL > BLOCKER UNKNOWN > BLOCKER STALE > COMPLIANT
 - issued_at / expires_at；
 - ruleset_version。
 
-无审批来源、尚未生效、已过期、规则版本不匹配或缺少有效期的 waiver 无效。验证必须使用快照的 `evaluated_at`：`issued_at <= evaluated_at < expires_at`。豁免只影响对应 rule code，不得扩大为节点级或全局豁免。
+无审批来源、尚未生效、已过期、规则版本不匹配或缺少有效期的 waiver 无效。验证必须使用快照的 `evaluated_at`：`issued_at <= evaluated_at < expires_at`。豁免只影响对应 rule code，不得扩大为节点级或全局豁免；`EXTERNAL_CAPABILITY_GAP` 不能被改写为 `PASS`，只能按规则结果表达并由有效 waiver 决定是否阻断。
 
 ## 6. Graph normalization
 
