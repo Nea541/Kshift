@@ -26,10 +26,11 @@ description: 记录 workflow.pipeline.get 的 Core、gRPC、shared client、FFI 
 - inferred 领先 effective 时，`blocked_transition_id` 精确指向 effective 发出的第一条被阻断 Forward/Close Transition。
 - GitHub evidence 标记 `GITHUB_FACT` 并绑定 graph 中同一对象；`GRAPH-064` 与 `FRESH-072` 等 Kshift 规则生成稳定的本地 `KSHIFT_FACT` evidence identity。PASS evidence 必须 fresh、visible 且不晚于 `evaluated_at`；非 PASS 结果保留 stale/inaccessible evidence 供解释缺口。
 - 正文与评论的 `fetched_at` 参与 freshness 计算，同时进入 evidence observed time；旧正文或旧评论不能满足 PASS。
+- Discussion/Issue/PR 的文本规则只读 body，不读取 title；对象保留 body source presence/kind。body 未拉取为 `UNKNOWN`，已拉取的空正文或不匹配为 `FAIL`。评论同样区分未拉取 `UNKNOWN` 与已拉取空评论 `FAIL`。
 - 未到达节点的所有规则统一投影为 `WAITING`，不进入顶层 `compliance`、`blockers` 或 `next_conditions`。
 - 图中孤立、多主、重复关系、循环、跨 binding、缺失目标和深度/节点上限均有显式隔离结果；到达深度上限后仍会检查 frontier，存在未展开邻居时设置 `truncated/quarantine`，不会静默丢弃第 17 层。
 - 子 Issue anchor 会沿唯一 `parent_of` 链解析根主 Issue；多父、循环或无法唯一解析时 fail closed。
-- 多 Discussion 兄弟、多主 Issue、多个 current/historical PR、PR 关联多个 Issue 均不再 first-wins；无法唯一确定时显式 quarantine/truncate。
+- 多 Discussion 兄弟、多主 Issue、多个 current/historical PR、PR 关联多个 Issue、主 Issue 下并行 child Issue 均不再 first-wins；并行 child 不聚合时显式 quarantine/truncate。
 - graph quarantine/truncation 是 surface fact；若它原本落在 future `WAITING` 区间，推断位置会推进到 `GRAPH-064` 节点，确保完整 snapshot 不因 graph gap 保持 Compliant。
 - `provider.group`、`release.*`、`ci.build`、`kshift.acceptance` 等尚无完整生产来源的规则返回 `UNKNOWN`；不会伪造 PASS。
 - GitHub/Kshift PASS 必须带完整 evidence identity；`EXTERNAL_CAPABILITY_GAP` 只能为 `UNKNOWN` 或 `WAITING`。
@@ -55,7 +56,7 @@ description: 记录 workflow.pipeline.get 的 Core、gRPC、shared client、FFI 
 
 ```text
 cargo test -p kshift-server workflow::pipeline
-PASS — 20/20
+PASS — 23/23
 
 TEST_DATABASE_URL=postgres://... cargo test -p kshift-server --test pipeline_core_integration
 PASS — 1/1
@@ -104,6 +105,9 @@ PASS — no Proto change in #331
 - orphan graph 对象被 quarantine。
 - binding、source document、source comment 和 workflow attestation 变 stale 后 compliance 非 `COMPLIANT`；stale evidence 保留。
 - >8 workflow fixture 只有 anchor workflow 参与裁决，修改无关 workflow 不改变 digest。
+- title 含关键词但 body source 缺失必须 `UNKNOWN`；body 为空或不匹配必须 `FAIL`；真实 body 才可 PASS。
+- 未拉取评论为 `UNKNOWN`，已拉取空评论为空匹配 `FAIL`。
+- 双 child Issue 各自带 current PR/Discussion 时整组 graph isolation，不允许并行链路被静默忽略。
 - child Issue anchor 能读取根主 Issue 的 non-goal/permission 字段。
 - FFI outsider 请求返回 `KSHIFT_STATUS_PERMISSION_DENIED` 与 `permission_denied` payload。
 - MCP stale + graph 投影与 gRPC snapshot 一致，包含 truncated/quarantined graph、blockers，并低于 envelope budget。

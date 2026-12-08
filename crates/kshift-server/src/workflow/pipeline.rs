@@ -76,6 +76,24 @@ pub struct PipelineFactObject {
     pub external_updated_at: Option<Timestamp>,
     pub source_fetched_at: Option<Timestamp>,
     pub tombstoned_at: Option<Timestamp>,
+    pub body_source: PipelineBodySource,
+    pub comment_source: PipelineCommentSource,
+}
+
+/// Provenance of the bounded body used by text and field rules.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PipelineBodySource {
+    Missing,
+    Document,
+    ObjectMetadata,
+}
+
+/// Whether comments were fetched and known empty, contain rows, or are unknown.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PipelineCommentSource {
+    Unknown,
+    Empty,
+    Present,
 }
 
 /// One persisted GitHub relation. A missing target remains explicit so the
@@ -703,6 +721,7 @@ fn detect_anchor_ambiguities(
     let mut discussions_by_issue = BTreeMap::<String, BTreeSet<String>>::new();
     let mut issues_by_pr = BTreeMap::<String, BTreeSet<String>>::new();
     let mut prs_by_issue = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut child_issues_by_parent = BTreeMap::<String, BTreeSet<String>>::new();
 
     for edge in edges.values() {
         let Some(source) = objects.get(&edge.source_object_id) else {
@@ -730,6 +749,15 @@ fn detect_anchor_ambiguities(
             }
             _ => (None, None, None),
         };
+        if edge.relation_kind == "parent_of"
+            && source.kind() == GitHubObjectKind::Issue
+            && target.kind() == GitHubObjectKind::Issue
+        {
+            child_issues_by_parent
+                .entry(source.object_id.clone())
+                .or_default()
+                .insert(target.object_id.clone());
+        }
         if let (Some(discussion), Some(issue), _) = (discussion, issue, pr) {
             discussions_by_issue
                 .entry(issue.object_id.clone())
@@ -745,6 +773,23 @@ fn detect_anchor_ambiguities(
                 .entry(issue.object_id.clone())
                 .or_default()
                 .insert(pr.object_id.clone());
+        }
+    }
+
+    for children in child_issues_by_parent.values() {
+        if children.len() <= 1 {
+            continue;
+        }
+        truncated = true;
+        for child_id in children {
+            if let Some(child) = objects.get(child_id) {
+                quarantine_unless_anchor(
+                    quarantined,
+                    anchor_id,
+                    child,
+                    "parallel child issues are not aggregated into one delivery chain",
+                );
+            }
         }
     }
 
@@ -1453,6 +1498,12 @@ impl<'a> FactIndex<'a> {
         let Some(object) = self.discussion() else {
             return Observation::unknown("discussion fact missing", vec![]);
         };
+        if object.body_source == PipelineBodySource::Missing {
+            return Observation::unknown(
+                "discussion body source has not been fetched",
+                vec![evidence(object)],
+            );
+        }
         match self.quality(object) {
             FactQuality::Stale => {
                 return Observation::stale("discussion fact is stale", vec![evidence(object)])
@@ -1465,7 +1516,7 @@ impl<'a> FactIndex<'a> {
             }
             FactQuality::Available => {}
         }
-        let text = object.searchable_text();
+        let text = object.body.to_lowercase();
         let first = required_groups.iter().any(|term| contains(&text, term));
         let second =
             second_group.is_empty() || second_group.iter().any(|term| contains(&text, term));
@@ -1488,6 +1539,12 @@ impl<'a> FactIndex<'a> {
         let Some(issue) = issue else {
             return Observation::unknown("issue fact missing", vec![]);
         };
+        if issue.body_source == PipelineBodySource::Missing {
+            return Observation::unknown(
+                "issue body source has not been fetched",
+                vec![evidence(issue)],
+            );
+        }
         match self.quality(issue) {
             FactQuality::Stale => {
                 return Observation::stale("issue fact is stale", vec![evidence(issue)])
@@ -1497,7 +1554,7 @@ impl<'a> FactIndex<'a> {
             }
             FactQuality::Available => {}
         }
-        let text = issue.searchable_text();
+        let text = issue.body.to_lowercase();
         if terms.iter().any(|term| contains(&text, term)) {
             Observation::pass(value, vec![evidence(issue)])
         } else {
@@ -1514,6 +1571,12 @@ impl<'a> FactIndex<'a> {
         let Some(issue) = issue else {
             return Observation::unknown("issue fact missing", vec![]);
         };
+        if issue.comment_source == PipelineCommentSource::Unknown {
+            return Observation::unknown(
+                "issue comments have not been fetched",
+                vec![evidence(issue)],
+            );
+        }
         match self.quality(issue) {
             FactQuality::Stale => {
                 return Observation::stale("issue comments are stale", vec![evidence(issue)])
@@ -1525,6 +1588,9 @@ impl<'a> FactIndex<'a> {
                 )
             }
             FactQuality::Available => {}
+        }
+        if issue.comment_source == PipelineCommentSource::Empty {
+            return Observation::fail(format!("{value} missing"), vec![evidence(issue)]);
         }
         let text = issue.comments.join("\n");
         if terms.iter().any(|term| contains(&text, term)) {
@@ -1795,6 +1861,9 @@ impl<'a> FactIndex<'a> {
         let Some(pr) = self.pull_request() else {
             return Observation::unknown("pull request missing", vec![]);
         };
+        if pr.body_source == PipelineBodySource::Missing {
+            return Observation::unknown("PR body source has not been fetched", vec![evidence(pr)]);
+        }
         match self.quality(pr) {
             FactQuality::Stale => {
                 return Observation::stale("PR body is stale", vec![evidence(pr)])
@@ -1804,7 +1873,7 @@ impl<'a> FactIndex<'a> {
             }
             FactQuality::Available => {}
         }
-        let text = pr.searchable_text();
+        let text = pr.body.to_lowercase();
         let sections = [
             &["summary", "摘要", "结论"][..],
             &["changes", "变更", "改动"][..],
@@ -2120,10 +2189,6 @@ impl PipelineFactObject {
             .get("parent_external_object_id")
             .and_then(serde_json::Value::as_str)
     }
-
-    fn searchable_text(&self) -> String {
-        format!("{}\n{}", self.title, self.body).to_lowercase()
-    }
 }
 
 fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEvaluationError> {
@@ -2146,6 +2211,8 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
         );
         hash_field(&mut digest, &object.title);
         hash_field(&mut digest, &object.body);
+        hash_field(&mut digest, &format!("{:?}", object.body_source));
+        hash_field(&mut digest, &format!("{:?}", object.comment_source));
         for comment in &object.comments {
             hash_field(&mut digest, comment);
         }
@@ -2521,6 +2588,8 @@ mod tests {
             external_updated_at: None,
             source_fetched_at: None,
             tombstoned_at: None,
+            body_source: PipelineBodySource::Document,
+            comment_source: PipelineCommentSource::Empty,
         }
     }
 
@@ -2551,6 +2620,7 @@ mod tests {
             "目标 Goal 非目标 验收 acceptance 权限 permission",
         );
         issue.comments = vec!["技术方案 design 风险 risk 监控 monitor 回滚 rollback".into()];
+        issue.comment_source = PipelineCommentSource::Present;
         let mut child = object(
             "issue-2",
             "2",
@@ -2558,6 +2628,7 @@ mod tests {
             "目标 验收 acceptance",
         );
         child.comments = issue.comments.clone();
+        child.comment_source = PipelineCommentSource::Present;
         let mut pr = object(
             "pr-1",
             "10",
@@ -2991,6 +3062,231 @@ mod tests {
                 .map(|discussion| discussion.external_object_id.as_str()),
             Some("D_1")
         );
+    }
+
+    #[test]
+    fn body_rules_use_only_body_and_distinguish_missing_from_empty() {
+        let mut facts = bundle();
+        for object in &mut facts.objects {
+            match object.kind() {
+                GitHubObjectKind::Discussion => {
+                    object.title = "现象 触发 复现 步骤 影响 环境".into();
+                    object.body.clear();
+                    object.body_source = PipelineBodySource::Missing;
+                }
+                GitHubObjectKind::Issue if object.object_id == "issue-1" => {
+                    object.title = "目标 Goal 非目标 验收 acceptance 权限 permission".into();
+                    object.body.clear();
+                    object.body_source = PipelineBodySource::Missing;
+                }
+                GitHubObjectKind::PullRequest => {
+                    object.title = "Summary 摘要 Changes 变更 Verification 验证 Risk 风险".into();
+                    object.body.clear();
+                    object.body_source = PipelineBodySource::Missing;
+                }
+                _ => {}
+            }
+        }
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        let discussion_rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FIELD-001")
+            .unwrap()
+            .clone();
+        let issue_rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FIELD-020")
+            .unwrap()
+            .clone();
+        let pr_rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "TEXT-081")
+            .unwrap()
+            .clone();
+        assert_eq!(
+            index.evaluate(&discussion_rule).result,
+            PipelineRuleResult::Unknown
+        );
+        assert_eq!(
+            index.evaluate(&issue_rule).result,
+            PipelineRuleResult::Unknown
+        );
+        assert_eq!(index.evaluate(&pr_rule).result, PipelineRuleResult::Unknown);
+
+        for object in &mut facts.objects {
+            if matches!(
+                object.kind(),
+                GitHubObjectKind::Discussion
+                    | GitHubObjectKind::Issue
+                    | GitHubObjectKind::PullRequest
+            ) {
+                object.body_source = PipelineBodySource::Document;
+            }
+        }
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(
+            index.evaluate(&discussion_rule).result,
+            PipelineRuleResult::Fail
+        );
+        assert_eq!(index.evaluate(&issue_rule).result, PipelineRuleResult::Fail);
+        assert_eq!(index.evaluate(&pr_rule).result, PipelineRuleResult::Fail);
+
+        for object in &mut facts.objects {
+            match object.kind() {
+                GitHubObjectKind::Discussion => {
+                    object.body = "现象 触发 复现 步骤 影响 环境".into();
+                }
+                GitHubObjectKind::Issue if object.object_id == "issue-1" => {
+                    object.body =
+                        "目标 Goal 非目标 non-goal 验收 acceptance 权限 permission".into();
+                }
+                GitHubObjectKind::PullRequest => {
+                    object.body = "Summary 摘要\nChanges 变更\nVerification 验证\nRisk 风险".into();
+                }
+                _ => {}
+            }
+        }
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(
+            index.evaluate(&discussion_rule).result,
+            PipelineRuleResult::Pass
+        );
+        assert_eq!(index.evaluate(&issue_rule).result, PipelineRuleResult::Pass);
+        assert_eq!(index.evaluate(&pr_rule).result, PipelineRuleResult::Pass);
+    }
+
+    #[test]
+    fn comment_rules_distinguish_missing_empty_and_present_comments() {
+        let mut facts = bundle();
+        {
+            let issue = facts
+                .objects
+                .iter_mut()
+                .find(|object| object.object_id == "issue-1")
+                .unwrap();
+            issue.comments.clear();
+            issue.comment_source = PipelineCommentSource::Unknown;
+        }
+        let rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "TEXT-030")
+            .unwrap()
+            .clone();
+        {
+            let normalized = normalize_pipeline_graph(&facts).unwrap();
+            let index = FactIndex::new(&normalized, &facts);
+            assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Unknown);
+        }
+
+        {
+            let issue = facts
+                .objects
+                .iter_mut()
+                .find(|object| object.object_id == "issue-1")
+                .unwrap();
+            issue.comment_source = PipelineCommentSource::Empty;
+        }
+        {
+            let normalized = normalize_pipeline_graph(&facts).unwrap();
+            let index = FactIndex::new(&normalized, &facts);
+            assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Fail);
+        }
+
+        {
+            let issue = facts
+                .objects
+                .iter_mut()
+                .find(|object| object.object_id == "issue-1")
+                .unwrap();
+            issue.comments = vec![String::new()];
+            issue.comment_source = PipelineCommentSource::Present;
+        }
+        {
+            let normalized = normalize_pipeline_graph(&facts).unwrap();
+            let index = FactIndex::new(&normalized, &facts);
+            assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Fail);
+        }
+
+        {
+            let issue = facts
+                .objects
+                .iter_mut()
+                .find(|object| object.object_id == "issue-1")
+                .unwrap();
+            issue.comments = vec!["技术方案 design".into()];
+        }
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Pass);
+    }
+
+    #[test]
+    fn parallel_child_issues_with_current_prs_and_discussions_are_quarantined() {
+        let mut facts = bundle();
+        for (index, external) in [(3_u128, "3"), (4_u128, "4")] {
+            let issue_id = format!("issue-{external}");
+            facts.objects.push(object(
+                &issue_id,
+                external,
+                GitHubObjectKind::Issue,
+                "目标 验收",
+            ));
+            let pr_id = format!("pr-{external}");
+            let mut pr = object(
+                &pr_id,
+                &format!("1{external}"),
+                GitHubObjectKind::PullRequest,
+                "Summary 摘要 Changes 变更 Verification 验证 Risk 风险",
+            );
+            pr.workflow_state = Some("open".into());
+            facts.objects.push(pr);
+            let discussion_id = format!("discussion-{external}");
+            facts.objects.push(object(
+                &discussion_id,
+                &format!("D_{external}"),
+                GitHubObjectKind::Discussion,
+                "现象 触发 复现 步骤 影响 环境",
+            ));
+            facts.edges.push(edge(
+                &format!("child-edge-{index}"),
+                "issue-1",
+                &issue_id,
+                "parent_of",
+            ));
+            facts.edges.push(edge(
+                &format!("pr-edge-{index}"),
+                &pr_id,
+                &issue_id,
+                "linked_issue",
+            ));
+            facts.edges.push(edge(
+                &format!("discussion-edge-{index}"),
+                &discussion_id,
+                &issue_id,
+                "linked_issue",
+            ));
+        }
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let quarantined = normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .map(|item| item.object_id.as_str())
+            .collect::<BTreeSet<_>>();
+        assert!(normalized.snapshot.truncated);
+        assert!(quarantined.contains("issue-3"));
+        assert!(quarantined.contains("issue-4"));
     }
 
     #[test]
@@ -3739,6 +4035,8 @@ fn object_from_row(
         external_updated_at: row.external_updated_at.map(timestamp),
         source_fetched_at: None,
         tombstoned_at: row.tombstoned_at.map(timestamp),
+        body_source: PipelineBodySource::Missing,
+        comment_source: PipelineCommentSource::Unknown,
     }
 }
 
@@ -3771,6 +4069,11 @@ async fn load_source_content(
         .fetch_optional(&mut *pool)
         .await
         .map_err(db_core)?;
+        let document_loaded = document.is_some();
+        let declared_comment_count = object
+            .metadata
+            .get("comments")
+            .and_then(serde_json::Value::as_u64);
         let mut effective_freshness = freshness_from_proto(object.freshness);
         if let Some((body, source_truncated, fetched_at)) = document {
             let body = truncate_utf8_bytes(body, document_limit);
@@ -3787,6 +4090,7 @@ async fn load_source_content(
                 budget,
             );
             effective_freshness = combine_freshness(effective_freshness, document_freshness);
+            object.body_source = PipelineBodySource::Document;
         } else {
             let metadata_body: Option<(Option<String>, bool)> = sqlx::query_as(
                 "SELECT left(metadata->>'body',$2::int),COALESCE((metadata->>'body_is_truncated')::boolean,false) OR COALESCE(octet_length(metadata->>'body')>$2::int,false) FROM kshift.github_external_object WHERE id=$1 AND binding_id=$3 LIMIT 1",
@@ -3805,6 +4109,7 @@ async fn load_source_content(
                 truncated |= source_truncated;
                 object.source_fetched_at =
                     merge_observed_at(object.source_fetched_at, object.observed_at);
+                object.body_source = PipelineBodySource::ObjectMetadata;
             }
         }
 
@@ -3844,6 +4149,17 @@ async fn load_source_content(
         .fetch_all(&mut *pool)
         .await
         .map_err(db_core)?;
+        if comments.is_empty() {
+            object.comment_source = if (document_loaded || declared_comment_count.is_some())
+                && declared_comment_count.unwrap_or(0) == 0
+            {
+                PipelineCommentSource::Empty
+            } else {
+                PipelineCommentSource::Unknown
+            };
+        } else {
+            object.comment_source = PipelineCommentSource::Present;
+        }
         for (body, comment_truncated, fetched_at) in comments {
             let body = truncate_utf8_bytes(body, remaining_total);
             remaining_total = remaining_total.saturating_sub(body.len());
