@@ -202,6 +202,22 @@ pub fn validate_delivery_pipeline_snapshot(
             let evidence_is_valid = |evidence: &crate::v1::PipelineEvidenceRef| {
                 let observed_at = evidence.observed_at.as_ref();
                 let evaluated_at = snapshot.evaluated_at.as_ref();
+                let facts_source = snapshot
+                    .facts_sources
+                    .iter()
+                    .find(|source| source.binding_id == evidence.binding_id);
+                let graph_object = snapshot.graph.as_ref().and_then(|graph| {
+                    graph.objects.iter().find(|object| {
+                        object.object_id == evidence.object_id
+                            && object.binding_id == evidence.binding_id
+                    })
+                });
+                let is_quarantined = snapshot.graph.as_ref().is_some_and(|graph| {
+                    graph.quarantined.iter().any(|item| {
+                        item.object_id == evidence.object_id
+                            || item.external_object_id == evidence.external_object_id
+                    })
+                });
                 evidence.object_id.trim().is_empty()
                     || evidence.binding_id.trim().is_empty()
                     || evidence.external_object_id.trim().is_empty()
@@ -216,20 +232,19 @@ pub fn validate_delivery_pipeline_snapshot(
                                 timestamp_key(value) > timestamp_key(evaluated)
                             })
                     })
-                    || !snapshot
-                        .facts_sources
-                        .iter()
-                        .any(|source| source.binding_id == evidence.binding_id)
+                    || facts_source.is_none()
                     || (evidence.source_authority() == PipelineSourceAuthority::GithubFact
                         && (evidence.kind() == crate::v1::GitHubObjectKind::Unspecified
-                            || snapshot.graph.as_ref().is_none_or(|graph| {
-                                !graph.objects.iter().any(|object| {
-                                    object.object_id == evidence.object_id
-                                        && object.binding_id == evidence.binding_id
-                                        && object.kind == evidence.kind
-                                        && object.external_object_id == evidence.external_object_id
-                                        && object.source_version == evidence.source_version
-                                })
+                            || facts_source.is_some_and(|source| source.truncated)
+                            || is_quarantined
+                            || graph_object.is_none_or(|object| {
+                                object.kind != evidence.kind
+                                    || object.external_object_id != evidence.external_object_id
+                                    || object.source_version != evidence.source_version
+                                    || object.freshness() != crate::v1::GitHubFreshness::Fresh
+                                    || object.visibility()
+                                        != crate::v1::GitHubObjectVisibility::Visible
+                                    || object.is_truncated
                             })))
             };
             if rule.evidence.iter().any(evidence_is_valid) {
@@ -508,8 +523,10 @@ pub fn validate_delivery_pipeline_snapshot(
             .iter()
             .flat_map(|node| &node.rules)
             .any(|rule| {
-                rule.kind() == PipelineRuleKind::Graph
-                    && rule.result() == PipelineRuleResult::Pass
+                matches!(
+                    rule.kind(),
+                    PipelineRuleKind::Graph | PipelineRuleKind::CrossEntity
+                ) && rule.result() == PipelineRuleResult::Pass
                     && rule.waiver.is_none()
             })
     {
@@ -1383,8 +1400,8 @@ mod tests {
         DeliveryPipelineSnapshot, GitHubFreshness, GitHubObjectKind, GitHubObjectVisibility,
         PipelineCompliance, PipelineEvidenceRef, PipelineFactsSource, PipelineGraphEdge,
         PipelineGraphObject, PipelineGraphSnapshot, PipelineNextCondition, PipelineNodeSnapshot,
-        PipelineNodeState, PipelineRuleRef, PipelineRuleResultRecord, PipelineStageSnapshot,
-        PipelineWaiver,
+        PipelineNodeState, PipelineQuarantinedObject, PipelineRuleRef, PipelineRuleResultRecord,
+        PipelineStageSnapshot, PipelineWaiver,
     };
 
     const EVALUATED_AT_SECONDS: i64 = 1_800_000_000;
@@ -1938,6 +1955,37 @@ mod tests {
         .source_authority = PipelineSourceAuthority::KshiftFact as i32;
         cases.push(wrong_authority);
 
+        let mut truncated_source = base.clone();
+        truncated_source.facts_sources[0].truncated = true;
+        cases.push(truncated_source);
+
+        let mut stale_object = base.clone();
+        stale_object.graph.as_mut().unwrap().objects[0].freshness = GitHubFreshness::Stale as i32;
+        cases.push(stale_object);
+
+        let mut inaccessible_object = base.clone();
+        inaccessible_object.graph.as_mut().unwrap().objects[0].visibility =
+            GitHubObjectVisibility::Inaccessible as i32;
+        cases.push(inaccessible_object);
+
+        let mut truncated_object = base.clone();
+        truncated_object.graph.as_mut().unwrap().objects[0].is_truncated = true;
+        cases.push(truncated_object);
+
+        let mut quarantined_object = base.clone();
+        quarantined_object
+            .graph
+            .as_mut()
+            .unwrap()
+            .quarantined
+            .push(PipelineQuarantinedObject {
+                object_id: "object-1".into(),
+                external_object_id: "1".into(),
+                reason: "conflicting graph component".into(),
+                reason_kind: PipelineGraphIsolationReason::MultipleAnchors as i32,
+            });
+        cases.push(quarantined_object);
+
         for mut snapshot in cases {
             refresh_projection(&mut snapshot);
             snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
@@ -1979,6 +2027,32 @@ mod tests {
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),
             Err(DeliveryPipelineContractError::Reference)
+        );
+    }
+
+    #[test]
+    fn truncated_graph_cannot_keep_cross_entity_pass() {
+        let mut snapshot = valid_snapshot();
+        set_effective_node(&mut snapshot, "issue_ticket");
+        for rule in snapshot
+            .nodes
+            .iter_mut()
+            .flat_map(|node| &mut node.rules)
+            .filter(|rule| rule.kind() == PipelineRuleKind::Graph)
+        {
+            rule.result = PipelineRuleResult::Unknown as i32;
+        }
+        snapshot.nodes[6].state = PipelineNodeState::Blocked as i32;
+        snapshot.stages[3].state = PipelineStageState::Blocked as i32;
+        snapshot.inferred_node_id = "close".into();
+        snapshot.blocked_transition_id = "T-issue_ticket-TO-fix_review".into();
+        snapshot.compliance = PipelineCompliance::Unknown as i32;
+        snapshot.graph.as_mut().unwrap().truncated = true;
+        refresh_projection(&mut snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Compliance)
         );
     }
 
