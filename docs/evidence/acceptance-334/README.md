@@ -70,6 +70,8 @@ removes temporary processes and databases on exit. It never writes the stable
 ## Expected artifacts
 
 - `preflight.json` and the raw provider fixture;
+- `provider-readback.json`, an independent GitHub API readback of repository,
+  Discussion, main/child issues, native sub-issue, PR head, checks and review;
 - backend, webhook, PostgreSQL, MCP, and App logs;
 - `webhook-expectations.json` plus per-delivery bridge/DB readback;
 - `workflow-consistency.json` and expected-effect final consistency details;

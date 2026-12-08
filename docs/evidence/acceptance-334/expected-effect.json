@@ -21,7 +21,8 @@
     "final_project_anchor_binding": true,
     "final_source_freshness": true,
     "default_app_ux": true,
-    "provider_cleanup": true
+    "provider_cleanup": true,
+    "provider_live_readback": true
   },
   "acceptance_scope": {
     "mode": "macos-local-debug-live-github",

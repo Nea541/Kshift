@@ -284,6 +284,58 @@ def validate_provider(
     return rows
 
 
+def validate_provider_readback(provider: dict[str, Any] | None, readback: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not provider or not readback:
+        return [{
+            "key": "provider_live_readback", "item": "fixture is independently bound to live GitHub readback",
+            "status": STATUS_NOT_RUN, "evidence": "github-fixture.json or provider-readback.json missing",
+            "detail": None, "required": True,
+        }]
+    claimed = str(readback.get("readback_sha256") or "")
+    for_digest = copy.deepcopy(readback)
+    for_digest.pop("readback_sha256", None)
+    computed = hashlib.sha256(json.dumps(for_digest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    main = provider.get("main_issue") or {}
+    child = provider.get("child_issue") or {}
+    pull = provider.get("pull_request") or {}
+    discussion = provider.get("discussion") or {}
+    sub = provider.get("sub_issue") or {}
+    read_repo = readback.get("repository") or {}
+    read_main = readback.get("main_issue") or {}
+    read_child = readback.get("child_issue") or {}
+    read_pull = readback.get("pull_request") or {}
+    read_sub = readback.get("sub_issue") or {}
+    read_checks = readback.get("check_runs") or []
+    fixture_checks = provider.get("check_runs") or []
+    read_reviews = readback.get("approved_reviews") or []
+    fixture_reviews = provider.get("approved_reviews") or []
+    checks = {
+        "run_id": bool(provider.get("run_id")) and readback.get("run_id") == provider.get("run_id"),
+        "provider_fixture_digest": readback.get("provider_fixture_sha256") == provider.get("provider_sha256"),
+        "readback_digest": claimed == computed,
+        "repository": read_repo.get("full_name") == "wyz541/Kshift-288-sandbox" and read_repo.get("id") == (provider.get("repository") or {}).get("id") and read_repo.get("private") is True,
+        "discussion": bool(discussion.get("id")) and (readback.get("discussion") or {}).get("id") == discussion.get("id") and (readback.get("discussion") or {}).get("number") == discussion.get("number"),
+        "main_issue": bool(main.get("node_id")) and read_main.get("number") == main.get("number") and read_main.get("node_id") == main.get("node_id"),
+        "child_issue": bool(child.get("node_id")) and read_child.get("number") == child.get("number") and read_child.get("node_id") == child.get("node_id"),
+        "sub_issue": bool(main.get("number")) and bool(child.get("number")) and (read_sub.get("issue") or {}).get("number") == main.get("number") and (read_sub.get("subIssue") or {}).get("number") == child.get("number"),
+        "pull_request": read_pull.get("number") == pull.get("number") and read_pull.get("head_sha") == pull.get("head_sha"),
+        "commit": readback.get("commit") == provider.get("commit") == pull.get("head_sha"),
+        "checks": all(
+            any(all(item.get(field) == fixture.get(field) for field in ("name", "status", "conclusion", "head_sha")) for item in read_checks)
+            for fixture in fixture_checks
+        ),
+        "reviews": all(
+            any(all(item.get(field) == fixture.get(field) for field in ("state", "commit_id", "user")) for item in read_reviews)
+            for fixture in fixture_reviews
+        ),
+    }
+    return [{
+        "key": "provider_live_readback", "item": "fixture is independently bound to live GitHub readback",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "provider-readback.json + github-fixture.json", "detail": checks, "required": True,
+    }]
+
+
 def validate_source_comments(
     provider: dict[str, Any] | None,
     database: dict[str, Any] | None,
@@ -984,6 +1036,7 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
     required = {
         "preflight.json",
         "github-fixture.json",
+        "provider-readback.json",
         "source-docs-after-tombstone.json",
         "snapshot-final-backend.json",
         "postgres-summary.json",
@@ -1054,6 +1107,7 @@ def main() -> int:
     parser.add_argument("--expected-digest", required=True)
     parser.add_argument("--preflight", type=Path)
     parser.add_argument("--provider", type=Path)
+    parser.add_argument("--provider-readback", type=Path)
     parser.add_argument("--bootstrap", type=Path)
     parser.add_argument("--source-docs", type=Path)
     parser.add_argument("--final", type=Path)
@@ -1084,6 +1138,7 @@ def main() -> int:
     matrix: list[dict[str, Any]] = []
     preflight = load(args.preflight)
     provider = load(args.provider)
+    provider_readback = load(args.provider_readback)
     bootstrap = load(args.bootstrap)
     final = load(args.final)
     mcp_raw = load(args.mcp)
@@ -1102,6 +1157,7 @@ def main() -> int:
 
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
     matrix.extend(validate_provider(provider, bootstrap, database))
+    matrix.extend(validate_provider_readback(provider, provider_readback))
     matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
     matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
@@ -1165,10 +1221,11 @@ def main() -> int:
 
 def self_test() -> int:
     provider = {
+        "run_id": "run-1",
         "repository": {"full_name": "wyz541/Kshift-288-sandbox", "id": 1487824413},
-        "discussion": {"id": "D1"},
-        "main_issue": {"number": 19},
-        "child_issue": {"number": 20},
+        "discussion": {"id": "D1", "number": 7},
+        "main_issue": {"number": 19, "node_id": "I_main"},
+        "child_issue": {"number": 20, "node_id": "I_child"},
         "pull_request": {"number": 21, "head_sha": "abc"},
         "commit": "abc",
         "sub_issue": {"issue": {"number": 19}, "subIssue": {"number": 20}},
@@ -1229,6 +1286,21 @@ def self_test() -> int:
     bad_sub_issue.pop("provider_sha256", None)
     bad_sub_issue["provider_sha256"] = hashlib.sha256(json.dumps(bad_sub_issue, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     assert any(row["key"] == "native_sub_issue_relation" and row["status"] == STATUS_FAIL for row in validate_provider(bad_sub_issue, bootstrap, database))
+    readback = {
+        "run_id": provider["run_id"] if "run_id" in provider else provider.get("run_id", ""),
+        "provider_fixture_sha256": provider["provider_sha256"],
+        "repository": {"full_name": "wyz541/Kshift-288-sandbox", "id": 1487824413, "private": True},
+        "discussion": {"id": "D1", "number": 7},
+        "main_issue": {"number": 19, "node_id": "I_main", "state": "open"},
+        "child_issue": {"number": 20, "node_id": "I_child", "state": "open"},
+        "sub_issue": {"issue": {"number": 19}, "subIssue": {"number": 20}},
+        "pull_request": {"number": 21, "head_sha": "abc", "state": "open"},
+        "commit": "abc",
+        "check_runs": provider["check_runs"],
+        "approved_reviews": [{"state": "APPROVED", "commit_id": "abc", "user": "github-actions[bot]"}],
+    }
+    readback["readback_sha256"] = hashlib.sha256(json.dumps(readback, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert validate_provider_readback(provider, readback)[0]["status"] == STATUS_PASS
     compliant_unspecified = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-000", "result": 0}]}]}
     assert snapshot_compliance_is_safe(compliant_unspecified) is False
     compliant_unknown_number = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-999", "result": 99}]}]}

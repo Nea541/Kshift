@@ -6,7 +6,7 @@ cd "$ROOT"
 umask 077
 
 EXPECTED_MAIN="8eca97258513672a7db1857b946dc3ac9f9558c5"
-EXPECTED_EFFECT_DIGEST="72c00c76237899bf3a4e4ad10d20bab8846d2e0ce2f7bf5edd44a5f232bbbd31"
+EXPECTED_EFFECT_DIGEST="2928d0a1b40207b7b7e3f650c4dadc824200f96115f42a55142778c950015ce5"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 RUN_ID="${KSHIFT_ACCEPTANCE_334_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 if [[ ! "$RUN_ID" =~ ^[A-Za-z0-9._-]{1,128}$ || "$RUN_ID" == *..* ]]; then
@@ -283,8 +283,9 @@ PY
 trap cleanup EXIT INT TERM
 
 copy_common_evidence() {
-  cp "$SCRATCH/preflight.json" "$SCRATCH/github-fixture.json" "$SCRATCH/github-fixture.stdout" \
-    "$SCRATCH/github-fixture.stderr" "$SCRATCH/bootstrap.json" \
+  cp "$SCRATCH/preflight.json" "$SCRATCH/github-fixture.json" "$SCRATCH/provider-readback.json" \
+    "$SCRATCH/github-fixture.stdout" "$SCRATCH/github-fixture.stderr" \
+    "$SCRATCH/provider-readback.stdout" "$SCRATCH/provider-readback.stderr" "$SCRATCH/bootstrap.json" \
     "$SCRATCH/source-docs.json" "$SCRATCH/source-docs-after-tombstone.json" \
     "$SCRATCH/source-docs-fail.json" "$SCRATCH/source-docs-restored.json" \
     "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" \
@@ -469,6 +470,8 @@ USER_REFRESH="$SECRET_ROOT/user-refresh-token"
 GH_USER_TOKEN=$(gh auth token)
 
 python3 scripts/acceptance-334/github_fixture.py --repo "$SANDBOX_REPO" --run-id "$RUN_ID" --output "$SCRATCH/github-fixture.json" --timeout 900 >"$SCRATCH/github-fixture.stdout" 2>"$SCRATCH/github-fixture.stderr"
+python3 scripts/acceptance-334/provider_readback.py --fixture "$SCRATCH/github-fixture.json" --output "$SCRATCH/provider-readback.json" \
+  >"$SCRATCH/provider-readback.stdout" 2>"$SCRATCH/provider-readback.stderr"
 FIXTURE_MAIN_ISSUE_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue"]["number"])' "$SCRATCH/github-fixture.json")
 FIXTURE_PR_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["pull_request"]["number"])' "$SCRATCH/github-fixture.json")
 FIXTURE_DISCUSSION_ID=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["discussion"]["id"])' "$SCRATCH/github-fixture.json")
@@ -1075,6 +1078,7 @@ VALIDATION_ARGS=(
   --expected-digest "$EXPECTED_EFFECT_DIGEST"
   --preflight "$SCRATCH/preflight.json"
   --provider "$SCRATCH/github-fixture.json"
+  --provider-readback "$SCRATCH/provider-readback.json"
   --bootstrap "$SCRATCH/bootstrap.json"
   --source-docs "$SCRATCH/source-docs-after-tombstone.json"
   --final "$SCRATCH/snapshot-final-backend.json"
