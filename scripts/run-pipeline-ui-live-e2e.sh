@@ -23,11 +23,13 @@ binding_id="66666666-6666-4666-8666-666666666666"
 discussion_id="77777777-7777-4777-8777-777777777777"
 issue_id="88888888-8888-4888-8888-888888888888"
 relation_id="99999999-9999-4999-8999-999999999999"
+identity_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 token="pipeline-ui-live-viewer"
 auth_path="$scratch/auth.json"
 server_log="$scratch/server.log"
 server_pid=""
 swift_pid=""
+gui_pid=""
 database_created=0
 port="${KSHIFT_PIPELINE_LIVE_PORT:-$(python3 - <<'PY'
 import socket
@@ -42,6 +44,10 @@ cert_path="$root/fixtures/tls/server.pem"
 key_path="$root/fixtures/tls/server-key.pem"
 
 cleanup() {
+  if [[ -n "$gui_pid" ]]; then
+    kill "$gui_pid" 2>/dev/null || true
+    wait "$gui_pid" 2>/dev/null || true
+  fi
   if [[ -n "$swift_pid" ]]; then
     kill "$swift_pid" 2>/dev/null || true
     wait "$swift_pid" 2>/dev/null || true
@@ -78,7 +84,7 @@ psql "$admin_url" -Atc 'SELECT 1' >/dev/null
 psql "$admin_url" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$database_name\""
 database_created=1
 
-./scripts/rust-toolchain.sh run cargo build -p kshift-server >/dev/null
+./scripts/rust-toolchain.sh run cargo build -p kshift-server -p kshift-mcp >/dev/null
 export KSHIFT_DATABASE_URL="$database_url"
 "$root/target/debug/kshift-server" migrate >"$scratch/migrate.json"
 printf '{"id":"%s","display_name":"Pipeline Owner","is_admin":false}\n' "$owner_id" |
@@ -91,7 +97,8 @@ printf '{"tokens":[{"sha256":"%s","user_id":"%s"}]}\n' "$token_hash" "$viewer_id
 psql "$database_url" -v ON_ERROR_STOP=1 -q \
   -v owner_id="$owner_id" -v viewer_id="$viewer_id" -v project_id="$project_id" \
   -v connection_id="$connection_id" -v repository_id="$repository_id" -v binding_id="$binding_id" \
-  -v discussion_id="$discussion_id" -v issue_id="$issue_id" -v relation_id="$relation_id" <<'SQL'
+  -v discussion_id="$discussion_id" -v issue_id="$issue_id" -v relation_id="$relation_id" \
+  -v identity_id="$identity_id" <<'SQL'
 INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at)
 VALUES(:'project_id','Pipeline UI Live','UTC',1,:'owner_id',now(),now());
 
@@ -114,6 +121,22 @@ INSERT INTO kshift.github_repository(
 ) VALUES(
   :'repository_id',:'connection_id',42,'wyz541/Kshift','private','main',false,true,
   'https://github.com/wyz541/Kshift',now(),now(),now()
+);
+
+INSERT INTO kshift.github_user_identity(
+  id,user_id,connection_id,host,github_user_id,login,state,access_secret_ref,refresh_secret_ref,
+  access_expires_at,refresh_expires_at,granted_permissions,last_verified_at,created_at,updated_at
+) VALUES(
+  :'identity_id',:'viewer_id',:'connection_id','github.com',9002,'pipeline-viewer','active',
+  'envelope:fixture-access','envelope:fixture-refresh',now() + interval '1 hour',
+  now() + interval '30 days','{"contents":"read","issues":"read","pull_requests":"read"}'::jsonb,
+  now(),now(),now()
+);
+
+INSERT INTO kshift.github_repository_access(
+  user_identity_id,repository_uuid,effective_access,permission_sha256,checked_at
+) VALUES(
+  :'identity_id',:'repository_id','read',NULL,now()
 );
 
 INSERT INTO kshift.github_project_binding(
@@ -174,6 +197,42 @@ for _ in {1..60}; do
 done
 nc -z 127.0.0.1 "$port" >/dev/null
 
+make mac-build >"$scratch/macos-build.log" 2>&1
+macos_app="$root/build/DerivedData/Build/Products/Debug/Kshift-macOS.app"
+open -n \
+  --env KSHIFT_ENDPOINT="$endpoint" \
+  --env KSHIFT_CA_PATH="$ca_path" \
+  --env KSHIFT_TLS_DOMAIN="localhost" \
+  --env KSHIFT_TOKEN="$token" \
+  --env KSHIFT_ACTOR_ID="$viewer_id" \
+  --env KSHIFT_INITIAL_VIEW_MODE="work_list" \
+  --env KSHIFT_RESET_PLANNER_VIEW_STATE="1" \
+  --env KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.pipeline.ax.$database_name" \
+  --env KSHIFT_WORK_LIST_INITIAL_ITEM="$discussion_id" \
+  "$macos_app"
+gui_pid=""
+for _ in {1..100}; do
+  gui_pid="$(pgrep -n -f "$macos_app/Contents/MacOS/Kshift-macOS" || true)"
+  if [[ -n "$gui_pid" ]]; then
+    break
+  fi
+  sleep 0.1
+done
+if [[ -z "$gui_pid" ]]; then
+  echo "Kshift macOS app did not launch for AX audit." >&2
+  exit 1
+fi
+if ! swift "$root/scripts/audit-pipeline-accessibility.swift" \
+  "$gui_pid" \
+  "$root/docs/evidence/issue-332-pipeline-ui/pipeline-ax-live.json" \
+  >"$scratch/pipeline-ax-live.log" 2>&1; then
+  cat "$scratch/pipeline-ax-live.log" >&2
+  exit 1
+fi
+kill "$gui_pid" 2>/dev/null || true
+wait "$gui_pid" 2>/dev/null || true
+gui_pid=""
+
 ./scripts/build-ffi.sh macos >/dev/null
 mkdir -p target/debug
 ln -sf ../../.build/ffi/macos/libkshift_ffi.a target/debug/libkshift_ffi.a
@@ -181,6 +240,9 @@ ready_file="$scratch/live-ready"
 revoke_file="$scratch/live-revoke"
 done_file="$scratch/live-done"
 error_png="$scratch/pipeline-permission-denied-live.png"
+ui_snapshot="$scratch/ui-snapshot.json"
+mcp_response="$scratch/mcp-response.json"
+parity_report="$root/docs/evidence/issue-332-pipeline-ui/pipeline-ui-mcp-parity.json"
 env \
   KSHIFT_ENDPOINT="$endpoint" \
   KSHIFT_CA_PATH="$ca_path" \
@@ -193,6 +255,7 @@ env \
   KSHIFT_PIPELINE_LIVE_REVOKE_FILE="$revoke_file" \
   KSHIFT_PIPELINE_LIVE_DONE_FILE="$done_file" \
   KSHIFT_PIPELINE_LIVE_ERROR_PNG="$error_png" \
+  KSHIFT_PIPELINE_LIVE_SNAPSHOT_JSON="$ui_snapshot" \
   swift test --filter DeliveryPipelineLiveTests >"$scratch/swift-live.log" 2>&1 &
 swift_pid=$!
 
@@ -211,6 +274,11 @@ if [[ ! -f "$ready_file" ]]; then
   echo "Swift live test did not reach the initial successful snapshot." >&2
   exit 1
 fi
+
+printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$project_id\",\"anchor_object_id\":\"$discussion_id\"}}}" \
+  | env KSHIFT_ENDPOINT="$endpoint" KSHIFT_CA_PATH="$ca_path" KSHIFT_TLS_DOMAIN="localhost" KSHIFT_TOKEN="$token" \
+      "$root/target/debug/kshift-mcp" >"$mcp_response"
+python3 "$root/scripts/compare_pipeline_ui_mcp_parity.py" "$ui_snapshot" "$mcp_response" "$parity_report"
 
 psql "$database_url" -v ON_ERROR_STOP=1 -q \
   -v project_id="$project_id" -v viewer_id="$viewer_id" <<'SQL'

@@ -19,6 +19,7 @@ description: 记录统一交付工单流水线 macOS 只读投影、Before/After
 
 - 基线合同：`ca34289`（`issue/330-pipeline-contract`）；stacked runtime：`a461dd3`（`issue/331-pipeline-core` / PR #337）。
 - UI 只消费 `DeliveryPipelineSnapshot`；不计算 `PASS`、`Compliance`、有效阶段、阻断转换、evidence 有效性或豁免聚合。
+- Discussion 默认定位 `requirements_intake`，Issue 默认定位 `issue_ticket`，PR 默认定位 `pr_review`；不沿用 blocked snapshot 的 effective node。
 - `blocked_transition_id`、evidence `source_authority`、facts freshness/truncation、graph quarantine/truncation 都直接显示 Core 字段。
 - 首次成功读取后锁定 `snapshot.ruleset.version`；后续刷新持续请求该版本。服务端切换 ruleset 时 fail closed 并显式提示；同一 ruleset 下 result identity 变化也会显示提示。
 - 不包含 GitHub、Workflow、规则、豁免或节点推进写入口。
@@ -58,8 +59,9 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | `swift test` | PASS；147 XCTest + 6 adapter XCTest，0 failure，7 skipped（含无视觉环境时的 native render test） |
 | `DeliveryPipelineTests` | PASS；15/15 |
 | `DeliveryPipelineLiveTests` | PASS；1/1，先成功读取，再撤销 project member，刷新得到 typed permissionDenied 并清空 snapshot；生产 HostView 错误视图已截图 |
+| UI / MCP parity | PASS；同一 live runtime 下 Swift/FFI snapshot 与 MCP `structuredContent.snapshot` 归一化后完全一致，见 `pipeline-ui-mcp-parity.json` |
 | Scroll-wheel AppKit fixture | **PASS 10/10** 连续重复，垂直 outer origin 与 Shift 横向 inner origin 均实际移动；未放宽为只检查 `true` |
-| Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；1 window，30 actionable controls，0 issue，refresh/close/filter/rail identifiers 完整，44pt 目标通过 |
+| Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；从真实 Work List Peek 打开 HostView，覆盖 opener、refresh/close、11 Stage、15 Node、节点/结果 filter popover 全部选项；所有产品可操作控件有标签、动作和 ≥44pt AXSize，finding=0 |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
 | `./scripts/check-r0.sh` | PASS |
@@ -69,12 +71,13 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、原生视觉测试在无 `KSHIFT_PIPELINE_VISUAL_DIR` 时隔离为 skip（避免破坏 AppKit 后续测试）、稳定重复的 scroll-wheel fixture、数值/字符串 enum 兼容、ruleset 首次锁定与升级 fail-closed、result identity 显式变化、Discussion/Issue/PR 参数化 anchor 路由、跨项目错配、权限/空态、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL 的成功读取与权限撤权。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
+Swift 测试覆盖模型解码、Discussion/Issue/PR 实际 selectedNodeID、生产 sheet 860×580 原生渲染、规则版本首次锁定与升级 fail-closed、result identity 显式变化、参数化 anchor 路由、跨项目错配、权限/空态、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL 的成功读取、撤销权限和 MCP structuredContent 同源对比。动态 AX 由 live script 启动真实 Work List，从生产 Peek 打开 HostView，并展开两个 filter popover；报告见 `pipeline-ax-live.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
 
 ## 未运行 / 集成缺口
 
 - **VoiceOver 实际朗读/人工操作未运行**：动态 AX 树、语义、动作和 44pt 目标已自动验证；未把 AX 树结果等同于真人 VoiceOver 朗读验收。
-- **未运行真实 GitHub**：live fixture 使用隔离 PostgreSQL 和可控 facts；不代表真实 provider 撤权、GitHub lifecycle 或生产授权。
+- **未运行真实 GitHub**：live fixture 使用隔离 PostgreSQL 和可控 facts；不代表真实 GitHub provider lifecycle 或生产授权。
+- 真实 UI/MCP 同源 parity 已在本 PR 覆盖；最终跨平台与真实 GitHub sandbox 仍由 #334 验收。
 - **未运行生产启用**：未启用 S3、未修改生产项目或远端数据。
 
 ## 集成 seam

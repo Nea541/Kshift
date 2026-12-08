@@ -1,7 +1,7 @@
 Building for debugging...
 [Computing dependencies]
 [1 / 1]
-[3 / 9] KshiftCoreTests-product
+[3 / 5] KshiftFFITests-product
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[672](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[673](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[674](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
@@ -23,10 +23,8 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[692](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[693](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[694](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
-[5 / 11] KshiftFFITests-product
-[7 / 12] KshiftFFITests-product
-[7 / 12] KshiftCoreTests-product
-[13 / 17] KshiftCoreTests-product/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[672](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
+[5 / 6] KshiftFFITests-product
+/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[672](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[673](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[674](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[675](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
@@ -47,29 +45,28 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[692](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[693](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a[694](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
-
-[15 / 17] KshiftCoreTests-product
-Build complete! (2.01 sec)
-Test Suite 'Selected tests' started at 2026-12-08 20:12:21.639.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 20:12:21.641.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 20:12:21.641.
+[7 / 9] KshiftCoreTests-product
+Build complete! (1.29 sec)
+Test Suite 'Selected tests' started at 2026-12-08 21:03:28.525.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 21:03:28.526.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 21:03:28.526.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 20:12:21.641.
+Test Suite 'Selected tests' passed at 2026-12-08 21:03:28.526.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-08 20:12:21.739.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 20:12:21.740.
-Test Suite 'DeliveryPipelineLiveTests' started at 2026-12-08 20:12:21.740.
+Test Suite 'Selected tests' started at 2026-12-08 21:03:28.624.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 21:03:28.625.
+Test Suite 'DeliveryPipelineLiveTests' started at 2026-12-08 21:03:28.625.
 Test Case '-[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost]' passed (0.700 seconds).
-Test Suite 'DeliveryPipelineLiveTests' passed at 2026-12-08 20:12:22.440.
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.700 (0.700) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 20:12:22.440.
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.700 (0.700) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 20:12:22.441.
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.700 (0.701) seconds
-Test Suite 'Selected tests' started at 2026-12-08 20:12:22.541.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 20:12:22.542.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 20:12:22.542.
+Test Case '-[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost]' passed (1.096 seconds).
+Test Suite 'DeliveryPipelineLiveTests' passed at 2026-12-08 21:03:29.722.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.096 (1.097) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 21:03:29.722.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.096 (1.097) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 21:03:29.722.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.096 (1.098) seconds
+Test Suite 'Selected tests' started at 2026-12-08 21:03:29.827.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 21:03:29.828.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 21:03:29.828.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 20:12:22.542.
+Test Suite 'Selected tests' passed at 2026-12-08 21:03:29.828.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

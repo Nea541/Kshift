@@ -7,9 +7,9 @@ CARGO_HOME="/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/cargo
    Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-contract)
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-client)
    Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-ffi)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.51s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.38s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/ios-simulator/libkshift_ffi.a
 xcodegen generate
 ⚙️  Generating plists...
@@ -704,7 +704,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-33
    Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-contract)
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-client)
    Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/crates/kshift-ffi)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.44s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.40s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/.build/ffi/macos/libkshift_ffi.a
 
 Ld /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS.debug.dylib normal (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Kshift.xcodeproj')
@@ -723,17 +723,17 @@ Ld /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Bui
 ExtractAppIntentsMetadata (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name Kshift_macOS --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk --xcode-version 27B52 --platform-family macOS --deployment-target 26.0 --bundle-identifier com.wyz541.kshift.mac --output /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-08 20:16:31.422 appintentsmetadataprocessor[61412:42321027] Starting App Intents metadata extraction
-2026-12-08 20:16:31.424 appintentsmetadataprocessor[61412:42321027] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2026-12-08 21:07:27.314 appintentsmetadataprocessor[39496:42637204] Starting App Intents metadata extraction
+2026-12-08 21:07:27.316 appintentsmetadataprocessor[39496:42637204] warning: Metadata extraction skipped, no AppIntents.framework dependency found
 
 CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui
     builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS.debug.dylib --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Frameworks --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/PlugIns --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Library/SystemExtensions --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
 Ignoring --strip-bitcode because --sign was not passed
 
-PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
-
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
 
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-332-pipeline-ui/build/DerivedData/SDKExplicitPrecompiledModules
 

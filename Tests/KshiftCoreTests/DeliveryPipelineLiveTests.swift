@@ -24,6 +24,7 @@ final class DeliveryPipelineLiveTests: XCTestCase {
               let revokePath = environment["KSHIFT_PIPELINE_LIVE_REVOKE_FILE"],
               let donePath = environment["KSHIFT_PIPELINE_LIVE_DONE_FILE"],
               let errorScreenshot = environment["KSHIFT_PIPELINE_LIVE_ERROR_PNG"],
+              let snapshotPath = environment["KSHIFT_PIPELINE_LIVE_SNAPSHOT_JSON"],
               !projectID.isEmpty,
               !anchorObjectID.isEmpty
         else {
@@ -59,6 +60,18 @@ final class DeliveryPipelineLiveTests: XCTestCase {
         XCTAssertEqual(first.resultSHA256.data.count, 32)
         XCTAssertTrue(model.canRefresh)
 
+        var snapshotDocument = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(DeliveryPipelineResponse(snapshot: first)))
+                as? [String: Any]
+        )
+        var normalizedSnapshot = try XCTUnwrap(snapshotDocument["snapshot"] as? [String: Any])
+        normalizedSnapshot.removeValue(forKey: "evaluated_at")
+        snapshotDocument["snapshot"] = normalizedSnapshot
+        let snapshotData = try JSONSerialization.data(
+            withJSONObject: snapshotDocument,
+            options: [.prettyPrinted, .sortedKeys]
+        )
+        try snapshotData.write(to: URL(fileURLWithPath: snapshotPath), options: .atomic)
         try Data("ready\n".utf8).write(to: URL(fileURLWithPath: readyPath), options: .atomic)
         defer { try? Data("done\n".utf8).write(to: URL(fileURLWithPath: donePath), options: .atomic) }
         try await waitForFile(at: revokePath, timeout: .seconds(60))

@@ -255,17 +255,18 @@ final class DeliveryPipelineTests: XCTestCase {
 
     func testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath() async throws {
         let projectID = "00000000-0000-4000-8000-000000000001"
-        let cases: [(WorkItemKind, String)] = [
-            (.discussion, "anchor-discussion"),
-            (.issue, "anchor-issue"),
-            (.pullRequest, "anchor-pr"),
+        let cases: [(WorkItemKind, String, String)] = [
+            (.discussion, "anchor-discussion", "requirements_intake"),
+            (.issue, "anchor-issue", "issue_ticket"),
+            (.pullRequest, "anchor-pr", "pr_review"),
         ]
-        for (kind, anchorID) in cases {
+        for (kind, anchorID, expectedInitialNodeID) in cases {
             let item = workItem(kind: kind, projectID: projectID, sourceObjectID: anchorID)
             let destination = try XCTUnwrap(WorkItemPipelineDestination(item: item))
             XCTAssertEqual(destination.projectID, projectID)
             XCTAssertEqual(destination.anchorObjectID, anchorID)
             XCTAssertEqual(destination.anchorTitle, item.title)
+            XCTAssertEqual(destination.initialNodeID, expectedInitialNodeID)
 
             let projected = try snapshot(
                 try fixture(),
@@ -306,6 +307,15 @@ final class DeliveryPipelineTests: XCTestCase {
             await model.load()
             XCTAssertEqual(model.phase, .loaded)
             #endif
+            let pipelineView = DeliveryPipelineView(
+                snapshot: projected,
+                initialNodeID: destination.initialNodeID
+            )
+            XCTAssertEqual(pipelineView.selectedNodeID, expectedInitialNodeID)
+            XCTAssertEqual(
+                pipelineView.selectedStageID,
+                projected.node(id: expectedInitialNodeID)?.stageID
+            )
             let versions = await provider.requestedRulesetVersions
             let projects = await provider.requestedProjectIDs
             let anchors = await provider.requestedAnchorObjectIDs
@@ -449,6 +459,23 @@ final class DeliveryPipelineTests: XCTestCase {
             size: CGSize(width: 760, height: 1_260),
             name: "pipeline-after-narrow"
         )
+        let sheetModel = DeliveryPipelineViewModel(
+            projectID: snapshot.projectID,
+            anchorObjectID: snapshot.anchorObjectID,
+            anchorTitle: "Production sheet",
+            provider: StaticPipelineProvider(snapshot: snapshot)
+        )
+        await sheetModel.load()
+        let productionSheet = try await capture(
+            DeliveryPipelineHostView(
+                model: sheetModel,
+                initialNodeID: "issue_ticket",
+                loadOnAppear: false
+            )
+            .preferredColorScheme(.light),
+            size: CGSize(width: 860, height: 580),
+            name: "pipeline-production-sheet-860x580"
+        )
         let truncated = try await capture(
             DeliveryPipelineView(snapshot: try snapshotWithTruncatedGraph(snapshot))
                 .preferredColorScheme(.light),
@@ -467,6 +494,7 @@ final class DeliveryPipelineTests: XCTestCase {
         XCTAssertGreaterThan(regular.count, 10_000)
         XCTAssertGreaterThan(narrow.count, 10_000)
         XCTAssertGreaterThan(truncated.count, 10_000)
+        XCTAssertGreaterThan(productionSheet.count, 10_000)
         XCTAssertGreaterThan(permission.count, 2_000)
         XCTAssertNotEqual(regular, narrow)
     }

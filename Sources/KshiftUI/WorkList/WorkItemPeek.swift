@@ -47,6 +47,7 @@ struct WorkItemPeek: View {
                     projectID: pipelineDestination.projectID,
                     anchorObjectID: pipelineDestination.anchorObjectID,
                     anchorTitle: pipelineDestination.anchorTitle,
+                    initialNodeID: pipelineDestination.initialNodeID,
                     provider: pipelineProvider
                 )
                 .frame(minWidth: 860, minHeight: 580)
@@ -185,10 +186,15 @@ struct WorkItemPeek: View {
                     isShowingPipeline = true
                 } label: {
                     Label("查看统一流水线裁决", systemImage: "point.3.connected.trianglepath.dotted")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9)
+                                .strokeBorder(Color.accentColor.opacity(0.4), lineWidth: 1)
+                        }
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.glassProminent)
-                .frame(minHeight: 44)
+                .buttonStyle(.plain)
                 .help("只读展示 11 Stage、15 Node、字段矩阵与 Core 裁决")
                 .accessibilityIdentifier("work-item-open-pipeline")
             }

@@ -9,6 +9,7 @@ public extension EnvironmentValues {
 public struct DeliveryPipelineHostView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: DeliveryPipelineViewModel
+    private let initialNodeID: String?
     private let loadOnAppear: Bool
 
     public init(
@@ -16,6 +17,7 @@ public struct DeliveryPipelineHostView: View {
         anchorObjectID: String,
         anchorTitle: String,
         rulesetVersion: String? = nil,
+        initialNodeID: String? = nil,
         provider: any DeliveryPipelineProviding
     ) {
         _model = StateObject(wrappedValue: DeliveryPipelineViewModel(
@@ -25,11 +27,17 @@ public struct DeliveryPipelineHostView: View {
             rulesetVersion: rulesetVersion,
             provider: provider
         ))
+        self.initialNodeID = initialNodeID
         loadOnAppear = true
     }
 
-    init(model: DeliveryPipelineViewModel, loadOnAppear: Bool = false) {
+    init(
+        model: DeliveryPipelineViewModel,
+        initialNodeID: String? = nil,
+        loadOnAppear: Bool = false
+    ) {
         _model = StateObject(wrappedValue: model)
+        self.initialNodeID = initialNodeID
         self.loadOnAppear = loadOnAppear
     }
 
@@ -97,7 +105,7 @@ public struct DeliveryPipelineHostView: View {
                     if let notice = model.identityNotice {
                         identityChangeBanner(notice)
                     }
-                    DeliveryPipelineView(snapshot: snapshot)
+                    DeliveryPipelineView(snapshot: snapshot, initialNodeID: initialNodeID)
                 }
                 if model.phase == .loading {
                     ProgressView("正在重新读取同一裁决口径…")
@@ -208,9 +216,10 @@ public struct DeliveryPipelineHostView: View {
 @MainActor
 struct DeliveryPipelineView: View {
     let snapshot: DeliveryPipelineSnapshot
+    let initialNodeID: String?
 
-    @State private var selectedStageID: String?
-    @State private var selectedNodeID: String?
+    @State var selectedStageID: String?
+    @State var selectedNodeID: String?
     @State private var resultFilter: DeliveryPipelineRuleResult?
     @State private var showsNodeFilter = false
     @State private var showsResultFilter = false
@@ -218,6 +227,14 @@ struct DeliveryPipelineView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .callout) private var stageWidth = 138.0
     @ScaledMetric(relativeTo: .callout) private var nodeWidth = 164.0
+
+    init(snapshot: DeliveryPipelineSnapshot, initialNodeID: String? = nil) {
+        self.snapshot = snapshot
+        self.initialNodeID = initialNodeID
+        let selection = Self.resolveInitialSelection(snapshot: snapshot, preferredNodeID: initialNodeID)
+        _selectedStageID = State(initialValue: selection.stageID)
+        _selectedNodeID = State(initialValue: selection.nodeID)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -235,11 +252,8 @@ struct DeliveryPipelineView: View {
                 .padding(16)
             }
         }
-        .onChange(of: snapshot.effectiveStageID, initial: true) { _, next in
-            if selectedStageID == nil { selectedStageID = next }
-        }
-        .onChange(of: snapshot.effectiveNodeID, initial: true) { _, next in
-            if selectedNodeID == nil { selectedNodeID = next }
+        .onChange(of: snapshot.resultVersion, initial: true) { _, _ in
+            ensureSelection()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("delivery-pipeline-view")
@@ -384,10 +398,15 @@ struct DeliveryPipelineView: View {
             .accessibilityIdentifier("delivery-pipeline-node-filter")
             .popover(isPresented: $showsNodeFilter, arrowEdge: .bottom) {
                 filterPopover(title: "筛选节点") {
-                    Button("全部节点") { selectedNodeID = nil }
+                    filterOption("全部节点", selected: selectedNodeID == nil) {
+                        selectedNodeID = nil
+                    }
                     Divider()
                     ForEach(snapshot.nodes.sorted(by: ordinalOrder), id: \.id) { node in
-                        Button("\(node.ordinal.formatted()). \(node.title)") {
+                        filterOption(
+                            "\(node.ordinal.formatted()). \(node.title)",
+                            selected: selectedNodeID == node.nodeID
+                        ) {
                             selectedNodeID = node.nodeID
                         }
                     }
@@ -404,10 +423,14 @@ struct DeliveryPipelineView: View {
             .accessibilityIdentifier("delivery-pipeline-result-filter")
             .popover(isPresented: $showsResultFilter, arrowEdge: .bottom) {
                 filterPopover(title: "筛选结果") {
-                    Button("全部结果") { resultFilter = nil }
+                    filterOption("全部结果", selected: resultFilter == nil) {
+                        resultFilter = nil
+                    }
                     Divider()
                     ForEach(DeliveryPipelineRuleResult.allCases.filter { $0 != .unspecified }, id: \.rawValue) { result in
-                        Button(result.title) { resultFilter = result }
+                        filterOption(result.title, selected: resultFilter == result) {
+                            resultFilter = result
+                        }
                     }
                 }
             }
@@ -451,13 +474,38 @@ struct DeliveryPipelineView: View {
             Text(title)
                 .font(.headline)
             Divider()
-            VStack(alignment: .leading, spacing: 2) {
-                content()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    content()
+                }
             }
-            .buttonStyle(.plain)
+            .frame(maxHeight: 420)
         }
         .padding(12)
         .frame(minWidth: 240, alignment: .leading)
+    }
+
+    private func filterOption(
+        _ title: String,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title)
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.semibold))
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(selected ? "已选择" : "")
     }
 
     private var fieldMatrix: some View {
@@ -633,6 +681,28 @@ struct DeliveryPipelineView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("delivery-pipeline-identity")
+    }
+
+    private func ensureSelection() {
+        if let selectedNodeID,
+           let node = snapshot.node(id: selectedNodeID) {
+            selectedStageID = node.stageID
+            return
+        }
+        let selection = Self.resolveInitialSelection(snapshot: snapshot, preferredNodeID: initialNodeID)
+        selectedStageID = selection.stageID
+        selectedNodeID = selection.nodeID
+    }
+
+    private static func resolveInitialSelection(
+        snapshot: DeliveryPipelineSnapshot,
+        preferredNodeID: String?
+    ) -> (stageID: String?, nodeID: String?) {
+        let candidateID = preferredNodeID.flatMap { snapshot.node(id: $0)?.nodeID }
+            ?? snapshot.node(id: snapshot.effectiveNodeID)?.nodeID
+            ?? snapshot.nodes.sorted { $0.ordinal < $1.ordinal }.first?.nodeID
+        let node = candidateID.flatMap { snapshot.node(id: $0) }
+        return (node?.stageID ?? snapshot.effectiveStageID, candidateID)
     }
 
     private var selectedNodeTitle: String {
