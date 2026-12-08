@@ -54,6 +54,7 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 - 同秒 provider 时间使用 `(external_updated_at, source_version, deletion, payload_digest, fact_source_priority)` 单调 ordering；有同秒 poll/webhook 双向测试。
 - Check Run 使用 `queued`、`in_progress:started_at`、`completed:completed_at` 的单调 source version，并有 queued→in_progress→completed 集成测试。
 - 使用两个真实 PostgreSQL 事务和锁屏障验证 Webhook 与 sync finalize 按同一 `sync_state → binding → object` 顺序串行，不会死锁。
+- Webhook 实际写入的 DB `payload_digest` 与独立构造的 REST polling fixture `GitHubObjectData` digest 相等，不只比较两个调用同一 normalizer 的 wrapper。
 
 ## 使用范围
 

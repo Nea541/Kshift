@@ -119,7 +119,9 @@ DO $$ BEGIN
         GRANT UPDATE(source_document_dirty, source_document_generation,
                      fact_source, freshness, updated_at)
             ON kshift.github_external_object TO kshift_app;
-        GRANT SELECT, INSERT, DELETE ON kshift.github_fact_invalidation TO kshift_app;
+        GRANT SELECT, INSERT, DELETE,
+            UPDATE(invalidated_at, delivery_id, reason)
+            ON kshift.github_fact_invalidation TO kshift_app;
         GRANT SELECT, INSERT, UPDATE(last_seen_at, attempts, replay_attempts,
                                      conflict_attempts)
             ON kshift.github_delivery_replay_guard TO kshift_app;
