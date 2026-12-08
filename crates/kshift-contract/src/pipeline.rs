@@ -11,7 +11,8 @@ use crate::v1::{
     DeliveryPipelineTemplatePin, PipelineConditionKind, PipelineGraphIsolationReason,
     PipelineNextCondition, PipelineNodeDefinition, PipelineRuleDefinition, PipelineRuleKind,
     PipelineRuleRef, PipelineRuleResult, PipelineRuleSeverity, PipelineSourceAuthority,
-    PipelineStageState,
+    PipelineStageDefinition, PipelineStageState, PipelineTransitionDefinition,
+    PipelineTransitionKind,
 };
 
 pub const DELIVERY_PIPELINE_TEMPLATE_KEY: &str = "delivery_pipeline";
@@ -22,9 +23,13 @@ pub const DELIVERY_PIPELINE_RESULT_VERSION_PREFIX: &str = "sha256:";
 
 static TEMPLATE: LazyLock<DeliveryPipelineTemplate> = LazyLock::new(|| {
     let nodes = node_definitions();
+    let stages = stage_definitions(&nodes);
+    let transitions = transition_definitions(&nodes);
     let body = DeliveryPipelineTemplate {
         pin: None,
         nodes: nodes.clone(),
+        stages: stages.clone(),
+        transitions: transitions.clone(),
     };
     let pin = DeliveryPipelineTemplatePin {
         key: DELIVERY_PIPELINE_TEMPLATE_KEY.to_owned(),
@@ -34,6 +39,8 @@ static TEMPLATE: LazyLock<DeliveryPipelineTemplate> = LazyLock::new(|| {
     DeliveryPipelineTemplate {
         pin: Some(pin),
         nodes,
+        stages,
+        transitions,
     }
 });
 
@@ -89,10 +96,11 @@ pub fn delivery_pipeline_result_sha256(snapshot: &DeliveryPipelineSnapshot) -> V
 
 pub fn finalize_delivery_pipeline_snapshot(
     mut snapshot: DeliveryPipelineSnapshot,
+    evaluated_at: prost_types::Timestamp,
 ) -> DeliveryPipelineSnapshot {
     snapshot.result_sha256.clear();
     snapshot.result_version.clear();
-    snapshot.evaluated_at = None;
+    snapshot.evaluated_at = Some(evaluated_at);
     let digest = delivery_pipeline_result_sha256(&snapshot);
     snapshot.result_version = format!(
         "{}{}",
@@ -111,6 +119,10 @@ pub fn validate_delivery_pipeline_snapshot(
     if snapshot.project_id.trim().is_empty()
         || snapshot.anchor_object_id.trim().is_empty()
         || snapshot.surface_state.trim().is_empty()
+        || snapshot
+            .evaluated_at
+            .as_ref()
+            .is_none_or(|value| !(0..1_000_000_000).contains(&value.nanos))
         || !snapshot
             .result_version
             .strip_prefix(DELIVERY_PIPELINE_RESULT_VERSION_PREFIX)
@@ -179,35 +191,69 @@ pub fn validate_delivery_pipeline_snapshot(
             return Err(Error::Structure);
         }
     }
-    if !expected_by_id.contains_key(snapshot.inferred_node_id.as_str())
-        || !expected_by_id.contains_key(snapshot.effective_node_id.as_str())
-        || !snapshot
-            .stages
-            .iter()
-            .any(|stage| stage.stage_id == snapshot.effective_stage_id)
+    let inferred_node = expected_by_id
+        .get(snapshot.inferred_node_id.as_str())
+        .ok_or(Error::Reference)?;
+    let effective_node = expected_by_id
+        .get(snapshot.effective_node_id.as_str())
+        .ok_or(Error::Reference)?;
+    if effective_node.stage_id != snapshot.effective_stage_id
+        || effective_node.ordinal > inferred_node.ordinal
     {
         return Err(Error::Reference);
     }
 
+    if snapshot.stages.len() != delivery_pipeline_template().stages.len() {
+        return Err(Error::Structure);
+    }
     for stage in &snapshot.stages {
-        if stage.title.trim().is_empty() || stage.node_ids.is_empty() {
-            return Err(Error::Structure);
-        }
-        if stage
-            .node_ids
+        let Some(definition) = delivery_pipeline_template()
+            .stages
             .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != stage.node_ids.len()
-        {
-            return Err(Error::Structure);
-        }
-        if stage.node_ids.iter().any(|node_id| {
-            actual_by_id
-                .get(node_id.as_str())
-                .is_none_or(|node| node.stage_id != stage.stage_id)
-        }) {
+            .find(|definition| definition.stage_id == stage.stage_id)
+        else {
             return Err(Error::Reference);
+        };
+        if stage.ordinal != definition.ordinal
+            || stage.title != definition.title
+            || stage.node_ids != definition.node_ids
+            || stage.node_ids.iter().any(|node_id| {
+                actual_by_id
+                    .get(node_id.as_str())
+                    .is_none_or(|node| node.stage_id != stage.stage_id)
+            })
+        {
+            return Err(Error::Reference);
+        }
+    }
+
+    for node in &snapshot.nodes {
+        let has_blocking_gap = node.rules.iter().any(|rule| {
+            rule.waiver.is_none()
+                && rule.severity() == PipelineRuleSeverity::Blocker
+                && matches!(
+                    rule.result(),
+                    PipelineRuleResult::Fail
+                        | PipelineRuleResult::Unknown
+                        | PipelineRuleResult::Stale
+                )
+        });
+        let expected_state = if node.ordinal < effective_node.ordinal {
+            if has_blocking_gap {
+                return Err(Error::Structure);
+            }
+            crate::v1::PipelineNodeState::Completed
+        } else if node.ordinal == effective_node.ordinal {
+            if has_blocking_gap {
+                crate::v1::PipelineNodeState::Blocked
+            } else {
+                crate::v1::PipelineNodeState::Current
+            }
+        } else {
+            crate::v1::PipelineNodeState::Waiting
+        };
+        if node.state != expected_state as i32 {
+            return Err(Error::Structure);
         }
     }
 
@@ -224,12 +270,15 @@ pub fn validate_delivery_pipeline_snapshot(
         if let Some(waiver) = &rule.waiver {
             let issued = waiver.issued_at.as_ref();
             let expires = waiver.expires_at.as_ref();
+            let evaluated_at = snapshot.evaluated_at.as_ref().ok_or(Error::Waiver)?;
             if waiver.reason.trim().is_empty()
                 || waiver.approver.trim().is_empty()
                 || waiver.ruleset_version != delivery_pipeline_ruleset_pin().version.to_string()
                 || issued.is_none()
                 || expires.is_none()
                 || timestamp_key(issued.unwrap()) >= timestamp_key(expires.unwrap())
+                || timestamp_key(issued.unwrap()) > timestamp_key(evaluated_at)
+                || timestamp_key(evaluated_at) >= timestamp_key(expires.unwrap())
             {
                 return Err(Error::Waiver);
             }
@@ -240,7 +289,7 @@ pub fn validate_delivery_pipeline_snapshot(
     let mut actual_compliance_unknown = false;
     let mut actual_compliance_stale = false;
     for rule in snapshot.nodes.iter().flat_map(|node| &node.rules) {
-        if rule.waiver.is_some() {
+        if rule.waiver.is_some() || rule.severity() != PipelineRuleSeverity::Blocker {
             continue;
         }
         match rule.result() {
@@ -591,7 +640,7 @@ fn node_definitions() -> Vec<PipelineNodeDefinition> {
                 rule(
                     "FIELD-010",
                     Field,
-                    Blocker,
+                    Warning,
                     "协作群标识必须存在",
                     "provider.group",
                     "完成协作群创建或绑定",
@@ -599,7 +648,7 @@ fn node_definitions() -> Vec<PipelineNodeDefinition> {
                 rule(
                     "FIELD-011",
                     Field,
-                    Blocker,
+                    Warning,
                     "值班成员至少 2 名",
                     "provider.group.members",
                     "补充值班成员",
@@ -1022,15 +1071,174 @@ fn node_definitions() -> Vec<PipelineNodeDefinition> {
     ]
 }
 
+fn stage_definitions(nodes: &[PipelineNodeDefinition]) -> Vec<PipelineStageDefinition> {
+    let stage_specs = [
+        ("requirements_intake", "Requirements intake"),
+        ("requirements_review", "Requirements review"),
+        ("development_plan", "Development plan"),
+        ("issue_work", "Issue work"),
+        ("pr_acceptance", "PR acceptance"),
+        ("merge", "Merge"),
+        ("build", "Build"),
+        ("build_acceptance", "Build acceptance"),
+        ("delivery", "Delivery"),
+        ("consistency_review", "Consistency review"),
+        ("archive", "Archive"),
+    ];
+
+    stage_specs
+        .into_iter()
+        .enumerate()
+        .map(|(index, (stage_id, title))| {
+            let stage_nodes = nodes
+                .iter()
+                .filter(|node| node.stage_id == stage_id)
+                .collect::<Vec<_>>();
+            let first_node = stage_nodes.first().expect("stage contains a node");
+            PipelineStageDefinition {
+                stage_id: stage_id.to_owned(),
+                ordinal: index as u32 + 1,
+                title: title.to_owned(),
+                node_ids: stage_nodes
+                    .iter()
+                    .map(|node| node.node_id.clone())
+                    .collect(),
+                entry_rule_codes: rule_codes(
+                    first_node.rules.iter(),
+                    Some(PipelineRuleSeverity::Blocker),
+                ),
+                exit_rule_codes: rule_codes(
+                    stage_nodes.iter().flat_map(|node| node.rules.iter()),
+                    Some(PipelineRuleSeverity::Blocker),
+                ),
+                invariant_rule_codes: rule_codes(
+                    stage_nodes.iter().flat_map(|node| node.rules.iter()),
+                    Some(PipelineRuleSeverity::Warning),
+                ),
+            }
+        })
+        .collect()
+}
+
+fn transition_definitions(nodes: &[PipelineNodeDefinition]) -> Vec<PipelineTransitionDefinition> {
+    let node_by_id = nodes
+        .iter()
+        .map(|node| (node.node_id.as_str(), node))
+        .collect::<BTreeMap<_, _>>();
+    let mut transitions = Vec::new();
+
+    for pair in nodes.windows(2) {
+        let from = &pair[0];
+        let to = &pair[1];
+        transitions.push(PipelineTransitionDefinition {
+            transition_id: format!("T-{}-TO-{}", from.node_id, to.node_id),
+            from_node_id: from.node_id.clone(),
+            to_node_id: to.node_id.clone(),
+            kind: if to.node_id == "close" {
+                PipelineTransitionKind::Close as i32
+            } else {
+                PipelineTransitionKind::Forward as i32
+            },
+            required_rule_codes: rule_codes(from.rules.iter(), Some(PipelineRuleSeverity::Blocker)),
+        });
+    }
+
+    let rollback_paths = [
+        ("requirements_review", "requirements_intake"),
+        ("solution_confirm", "requirements_review"),
+        ("issue_ticket", "solution_confirm"),
+        ("pr_review", "issue_ticket"),
+        ("merge", "pr_review"),
+        ("build", "pr_review"),
+        ("artifact_acceptance", "build"),
+        ("publish", "artifact_acceptance"),
+        ("consistency_review", "artifact_acceptance"),
+        ("close", "consistency_review"),
+    ];
+    for (from_id, to_id) in rollback_paths {
+        let from = node_by_id
+            .get(from_id)
+            .expect("rollback source is in the frozen template");
+        let to = node_by_id
+            .get(to_id)
+            .expect("rollback target is in the frozen template");
+        transitions.push(PipelineTransitionDefinition {
+            transition_id: format!("R-{}-TO-{}", from.node_id, to.node_id),
+            from_node_id: from.node_id.clone(),
+            to_node_id: to.node_id.clone(),
+            kind: PipelineTransitionKind::Rollback as i32,
+            required_rule_codes: rule_codes(from.rules.iter(), Some(PipelineRuleSeverity::Blocker)),
+        });
+    }
+
+    transitions
+}
+
+fn rule_codes<'a>(
+    rules: impl Iterator<Item = &'a PipelineRuleDefinition>,
+    severity: Option<PipelineRuleSeverity>,
+) -> Vec<String> {
+    rules
+        .filter(|rule| severity.is_none_or(|expected| rule.severity() == expected))
+        .map(|rule| rule.rule_code.clone())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::v1::{
         DeliveryPipelineSnapshot, GitHubFreshness, GitHubObjectKind, GitHubObjectVisibility,
         PipelineCompliance, PipelineFactsSource, PipelineGraphEdge, PipelineGraphObject,
-        PipelineGraphSnapshot, PipelineNextCondition, PipelineNodeSnapshot, PipelineRuleRef,
-        PipelineRuleResultRecord, PipelineStageSnapshot, PipelineWaiver,
+        PipelineGraphSnapshot, PipelineNextCondition, PipelineNodeSnapshot, PipelineNodeState,
+        PipelineRuleRef, PipelineRuleResultRecord, PipelineStageSnapshot, PipelineWaiver,
     };
+
+    const EVALUATED_AT_SECONDS: i64 = 1_800_000_000;
+
+    fn evaluated_at() -> prost_types::Timestamp {
+        prost_types::Timestamp {
+            seconds: EVALUATED_AT_SECONDS,
+            nanos: 0,
+        }
+    }
+
+    fn set_effective_node(snapshot: &mut DeliveryPipelineSnapshot, node_id: &str) {
+        let effective_ordinal = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .find(|node| node.node_id == node_id)
+            .expect("effective node exists")
+            .ordinal;
+        for node in &mut snapshot.nodes {
+            node.state = if node.ordinal < effective_ordinal {
+                PipelineNodeState::Completed as i32
+            } else if node.ordinal == effective_ordinal {
+                PipelineNodeState::Current as i32
+            } else {
+                PipelineNodeState::Waiting as i32
+            };
+        }
+        let stage_states = stage_states(snapshot)
+            .into_iter()
+            .map(|(stage_id, state)| (stage_id.to_owned(), state as i32))
+            .collect::<Vec<_>>();
+        for stage in &mut snapshot.stages {
+            stage.state = stage_states
+                .iter()
+                .find_map(|(stage_id, state)| (stage_id == &stage.stage_id).then_some(*state))
+                .expect("stage state exists");
+        }
+        snapshot.inferred_node_id = node_id.to_owned();
+        snapshot.effective_node_id = node_id.to_owned();
+        snapshot.effective_stage_id = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .find(|node| node.node_id == node_id)
+            .expect("effective node exists")
+            .stage_id
+            .clone();
+    }
 
     fn empty_snapshot() -> DeliveryPipelineSnapshot {
         DeliveryPipelineSnapshot {
@@ -1068,7 +1276,11 @@ mod tests {
                 stage_id: definition.stage_id.clone(),
                 title: definition.title.clone(),
                 description: definition.description.clone(),
-                state: crate::v1::PipelineNodeState::Completed as i32,
+                state: if definition.node_id == "close" {
+                    PipelineNodeState::Current as i32
+                } else {
+                    PipelineNodeState::Completed as i32
+                },
                 rules: definition
                     .rules
                     .iter()
@@ -1089,32 +1301,19 @@ mod tests {
                     .collect(),
             })
             .collect::<Vec<_>>();
-        let stage_order = [
-            ("requirements_intake", "Requirements intake"),
-            ("requirements_review", "Requirements review"),
-            ("development_plan", "Development plan"),
-            ("issue_work", "Issue work"),
-            ("pr_acceptance", "PR acceptance"),
-            ("merge", "Merge"),
-            ("build", "Build"),
-            ("build_acceptance", "Build acceptance"),
-            ("delivery", "Delivery"),
-            ("consistency_review", "Consistency review"),
-            ("archive", "Archive"),
-        ];
-        let stages = stage_order
+        let stages = template
+            .stages
             .iter()
-            .enumerate()
-            .map(|(index, (stage_id, title))| PipelineStageSnapshot {
-                stage_id: (*stage_id).into(),
-                ordinal: index as u32 + 1,
-                title: (*title).into(),
-                state: PipelineStageState::Completed as i32,
-                node_ids: nodes
-                    .iter()
-                    .filter(|node| node.stage_id == *stage_id)
-                    .map(|node| node.node_id.clone())
-                    .collect(),
+            .map(|definition| PipelineStageSnapshot {
+                stage_id: definition.stage_id.clone(),
+                ordinal: definition.ordinal,
+                title: definition.title.clone(),
+                state: if definition.stage_id == "archive" {
+                    PipelineStageState::Current as i32
+                } else {
+                    PipelineStageState::Completed as i32
+                },
+                node_ids: definition.node_ids.clone(),
             })
             .collect::<Vec<_>>();
         let graph = PipelineGraphSnapshot {
@@ -1163,9 +1362,9 @@ mod tests {
             blockers: vec![],
             warnings: vec![],
             next_conditions: vec![],
-            evaluated_at: None,
+            evaluated_at: Some(evaluated_at()),
         };
-        finalize_delivery_pipeline_snapshot(snapshot)
+        finalize_delivery_pipeline_snapshot(snapshot, evaluated_at())
     }
 
     #[test]
@@ -1240,6 +1439,15 @@ mod tests {
     fn valid_snapshot_is_accepted_and_digest_bound() {
         let snapshot = valid_snapshot();
         assert_eq!(validate_delivery_pipeline_snapshot(&snapshot), Ok(()));
+        let later = finalize_delivery_pipeline_snapshot(
+            snapshot.clone(),
+            prost_types::Timestamp {
+                seconds: EVALUATED_AT_SECONDS + 30,
+                nanos: 0,
+            },
+        );
+        assert_eq!(later.result_version, snapshot.result_version);
+        assert_eq!(later.result_sha256, snapshot.result_sha256);
         let json = serde_json::to_vec(&snapshot).expect("serialize pipeline snapshot");
         let decoded: DeliveryPipelineSnapshot =
             serde_json::from_slice(&json).expect("deserialize pipeline snapshot");
@@ -1256,8 +1464,11 @@ mod tests {
     fn unknown_or_stale_cannot_be_compliant() {
         let mut snapshot = valid_snapshot();
         snapshot.nodes[0].rules[0].result = PipelineRuleResult::Unknown as i32;
+        set_effective_node(&mut snapshot, "requirements_intake");
+        snapshot.nodes[0].state = PipelineNodeState::Blocked as i32;
+        snapshot.stages[0].state = PipelineStageState::Blocked as i32;
         snapshot.compliance = PipelineCompliance::Compliant as i32;
-        snapshot = finalize_delivery_pipeline_snapshot(snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),
             Err(DeliveryPipelineContractError::Compliance)
@@ -1297,11 +1508,11 @@ mod tests {
             kind: kind as i32,
             description: next_action,
         }];
-        snapshot = finalize_delivery_pipeline_snapshot(snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(validate_delivery_pipeline_snapshot(&snapshot), Ok(()));
 
         snapshot.warnings.clear();
-        snapshot = finalize_delivery_pipeline_snapshot(snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),
             Err(DeliveryPipelineContractError::Compliance)
@@ -1322,17 +1533,17 @@ mod tests {
             reason: "time-bounded product exception".into(),
             approver: "owner-1".into(),
             issued_at: Some(prost_types::Timestamp {
-                seconds: 1,
+                seconds: EVALUATED_AT_SECONDS - 1,
                 nanos: 0,
             }),
             expires_at: Some(prost_types::Timestamp {
-                seconds: 2,
+                seconds: EVALUATED_AT_SECONDS + 1,
                 nanos: 0,
             }),
             ruleset_version: "1".into(),
         });
         snapshot.compliance = PipelineCompliance::Compliant as i32;
-        snapshot = finalize_delivery_pipeline_snapshot(snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(validate_delivery_pipeline_snapshot(&snapshot), Ok(()));
 
         snapshot.nodes[0].rules[0]
@@ -1341,10 +1552,125 @@ mod tests {
             .unwrap()
             .approver
             .clear();
-        snapshot = finalize_delivery_pipeline_snapshot(snapshot);
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(
             validate_delivery_pipeline_snapshot(&snapshot),
             Err(DeliveryPipelineContractError::Waiver)
         );
+    }
+
+    #[test]
+    fn waiver_must_be_active_at_evaluation_time() {
+        let mut snapshot = valid_snapshot();
+        let rule = snapshot
+            .nodes
+            .iter_mut()
+            .flat_map(|node| &mut node.rules)
+            .find(|rule| rule.severity() == PipelineRuleSeverity::Blocker)
+            .expect("template contains blockers");
+        rule.result = PipelineRuleResult::Fail as i32;
+        rule.waiver = Some(PipelineWaiver {
+            reason: "time-bounded product exception".into(),
+            approver: "owner-1".into(),
+            issued_at: Some(prost_types::Timestamp {
+                seconds: EVALUATED_AT_SECONDS - 10,
+                nanos: 0,
+            }),
+            expires_at: Some(prost_types::Timestamp {
+                seconds: EVALUATED_AT_SECONDS,
+                nanos: 0,
+            }),
+            ruleset_version: "1".into(),
+        });
+        snapshot.compliance = PipelineCompliance::Compliant as i32;
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Waiver)
+        );
+
+        snapshot.nodes[0].rules[0]
+            .waiver
+            .as_mut()
+            .unwrap()
+            .issued_at = Some(prost_types::Timestamp {
+            seconds: EVALUATED_AT_SECONDS + 1,
+            nanos: 0,
+        });
+        snapshot.nodes[0].rules[0]
+            .waiver
+            .as_mut()
+            .unwrap()
+            .expires_at = Some(prost_types::Timestamp {
+            seconds: EVALUATED_AT_SECONDS + 2,
+            nanos: 0,
+        });
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Waiver)
+        );
+    }
+
+    #[test]
+    fn stage_and_transition_contract_is_frozen() {
+        let template = delivery_pipeline_template();
+        assert_eq!(template.stages.len(), 11);
+        assert_eq!(
+            template
+                .transitions
+                .iter()
+                .filter(|transition| transition.kind() == PipelineTransitionKind::Forward)
+                .count(),
+            13
+        );
+        assert_eq!(
+            template
+                .transitions
+                .iter()
+                .filter(|transition| transition.kind() == PipelineTransitionKind::Rollback)
+                .count(),
+            10
+        );
+        assert_eq!(
+            template
+                .transitions
+                .iter()
+                .filter(|transition| transition.kind() == PipelineTransitionKind::Close)
+                .count(),
+            1
+        );
+        let node_ids = template
+            .nodes
+            .iter()
+            .map(|node| node.node_id.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        let rule_codes = template
+            .nodes
+            .iter()
+            .flat_map(|node| node.rules.iter().map(|rule| rule.rule_code.as_str()))
+            .collect::<std::collections::BTreeSet<_>>();
+        assert!(template.stages.iter().all(|stage| {
+            !stage.node_ids.is_empty()
+                && stage
+                    .node_ids
+                    .iter()
+                    .all(|node| node_ids.contains(node.as_str()))
+                && stage
+                    .entry_rule_codes
+                    .iter()
+                    .chain(&stage.exit_rule_codes)
+                    .chain(&stage.invariant_rule_codes)
+                    .all(|rule| rule_codes.contains(rule.as_str()))
+        }));
+        assert!(template.transitions.iter().all(|transition| {
+            node_ids.contains(transition.from_node_id.as_str())
+                && node_ids.contains(transition.to_node_id.as_str())
+                && transition.kind() != PipelineTransitionKind::Unspecified
+                && transition
+                    .required_rule_codes
+                    .iter()
+                    .all(|rule| rule_codes.contains(rule.as_str()))
+        }));
     }
 }

@@ -167,13 +167,13 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 - `WF-PIPE-001`：执行权归属 Agent 与外部工具，事实存储权归属 GitHub，有效阶段裁决权归属 Kshift。Kshift 不得因拥有 GitHub 写能力而将自由外部操作改为必须由自身执行。
 - `WF-PIPE-002`：GitHub surface state 只表示外部事实已发生；有效节点和有效 Stage 必须由 Kshift 基于同一 fact revision、template pin 和 ruleset pin 计算，不得直接把 provider state 映射为完成。
-- `WF-PIPE-003`：统一交付模板 v1 固定 15 个节点，并按现有 11 个宏观 Stage 分组。Stage 是宏观生命周期，Node 是 Stage 内核验项；禁止把 15 个节点升级成破坏既有语义的 15 个 `WorkflowStage`。
+- `WF-PIPE-003`：统一交付模板 v1 固定 15 个节点，并按现有 11 个宏观 Stage 分组。Stage 是宏观生命周期，Node 是 Stage 内核验项；模板必须冻结每个 Stage 的 Entry/Exit/Invariant 规则引用，以及 Forward/Rollback/Close Transition 图。禁止把 15 个节点升级成破坏既有语义的 15 个 `WorkflowStage`，也禁止客户端按 ordinal 自造跳阶路径。
 - `WF-PIPE-004`：裁决输入必须绑定项目、binding、主工单锚点、provider identity、source version、freshness、visibility 和已导入关系。跨项目、跨 binding 或不可见实体不得进入有效图。
 - `WF-PIPE-005`：规则只能属于 `FIELD / TEXT / CROSS_ENTITY / TEMPORAL / FRESHNESS / GRAPH` 六类，结果为 `PASS / FAIL / UNKNOWN / STALE / WAITING`，severity 只能是 `BLOCKER / WARNING`。
-- `WF-PIPE-006`：聚合优先级固定为无有效豁免的 `BLOCKER/FAIL > UNKNOWN > STALE > COMPLIANT`。`WARNING/FAIL` 不阻断 Compliance，但必须显示；`WAITING` 不是 `WorkflowGateVerdict`，不得自行记为通过。
-- `WF-PIPE-007`：任何 unknown、stale、missing、graph truncation 或不可验证事实不得产生 Compliant。没有生产能力来源的规则必须返回 GAP/UNKNOWN，不能伪造 PASS。
-- `WF-PIPE-008`：规则和模板只按 key、version、content SHA-256 固定。修改节点顺序、规则代码、severity 或聚合语义必须提升模板或规则版本；不得静默改写存量裁决。
-- `WF-PIPE-009`：豁免只作用于指定 rule code，必须含 reason、approver、issued_at、expires_at 和 ruleset version。过期、缺审批或版本不匹配的豁免无效，不得扩大为节点或全局豁免。
+- `WF-PIPE-006`：聚合优先级固定为无有效豁免的 `BLOCKER/FAIL > BLOCKER/UNKNOWN > BLOCKER/STALE > COMPLIANT`。`WARNING/FAIL`、`WARNING/UNKNOWN` 和 `WARNING/STALE` 不阻断 Compliance，但必须显示；`WAITING` 不是 `WorkflowGateVerdict`，不得自行记为通过。
+- `WF-PIPE-007`：任何参与有效推进的 Blocker unknown、stale、missing、graph truncation 或不可验证事实不得产生 Compliant。没有生产能力来源的规则必须返回 GAP/UNKNOWN，不能伪造 PASS；Warning 级 GAP 可保留 Compliant 聚合但必须显式投影。
+- `WF-PIPE-008`：规则和模板只按 key、version、content SHA-256 固定。修改节点顺序、Stage 边界、Transition、规则代码、severity 或聚合语义必须提升模板或规则版本；不得静默改写存量裁决。
+- `WF-PIPE-009`：豁免只作用于指定 rule code，必须含 reason、approver、issued_at、expires_at 和 ruleset version。豁免必须满足 `issued_at <= evaluated_at < expires_at`；尚未生效、过期、缺审批或版本不匹配的豁免无效，不得扩大为节点或全局豁免。
 - `WF-PIPE-010`：主锚点、原生关系、Kshift-local 关系和异常图谱必须分型。孤儿、多主冲突、循环引用和截断图必须隔离，不得参与 PASS，也不得导致无界遍历。
 - `WF-PIPE-011`：开发者 UI 与 MCP 必须消费同一 `DeliveryPipelineSnapshot`，绑定同一 facts/template/ruleset/result revision。客户端不得复制求值器、手改 PASS 或建立第二套有效阶段。
 - `WF-PIPE-012`：统一流水线是只读裁决，不授予 GitHub、workflow、规则、豁免、模板或节点推进写权限。Agent 写入后必须回到 GitHub 事实导入，再按新的 fact revision 重算。

@@ -51,7 +51,7 @@ Proto：`proto/kshift/v1/pipeline.proto`。
 
 ```proto
 service DeliveryPipelineService {
-  rpc GetDeliveryPipeline(GetDeliveryPipelineRequest) returns (DeliveryPipelineResponse);
+  rpc GetDeliveryPipeline(GetDeliveryPipelineRequest) returns (GetDeliveryPipelineResponse);
 }
 
 message GetDeliveryPipelineRequest {
@@ -73,7 +73,7 @@ message GetDeliveryPipelineRequest {
 
 - `facts_revision`：已导入 GitHub 事实的稳定 revision。
 - `facts_sources`：参与的 binding、projection revision、freshness、last success 和 truncation，不得只返回一个无法解释来源的数字。
-- `template`：完整模板定义和 pin，包括 11 个宏观 Stage、15 个节点和规则定义。
+- `template`：完整模板定义和 pin，包括 11 个宏观 Stage、15 个节点、43 条规则和显式 Transition 图。
 - `ruleset`：规则 key、version 和 content SHA-256。
 - `result_version`：确定性内容身份，格式为 `sha256:<64 lowercase hex>`。
 - `result_sha256`：清除 `result_sha256`、`result_version` 和 `evaluated_at` 后对完整 Proto snapshot 计算的 SHA-256。
@@ -85,7 +85,7 @@ message GetDeliveryPipelineRequest {
 
 ## 4. Template v1
 
-Stage 是宏观生命周期；Node 是 Stage 内的固定核验节点。15 个节点按以下顺序冻结。
+Stage 是宏观生命周期；Node 是 Stage 内的固定核验节点。15 个节点固定在同一个有向状态机中。每个 Stage 冻结 `entry_rule_codes`、`exit_rule_codes` 和 `invariant_rule_codes`；每条 Transition 冻结来源节点、目标节点、方向（`FORWARD`、`ROLLBACK`、`CLOSE`）和来源节点的必需规则。Template pin 覆盖节点、Stage、规则和 Transition 的完整内容。
 
 | # | Node | Stage | Purpose |
 | ---: | --- | --- | --- |
@@ -105,7 +105,15 @@ Stage 是宏观生命周期；Node 是 Stage 内的固定核验节点。15 个�
 | 14 | `consistency_review` | `consistency_review` | Expected Effect Baseline 偏差与文档沉淀 |
 | 15 | `close` | `archive` | 关联事项、证据归档、关闭顺序 |
 
-`auto_group` 不得阻塞没有生产能力配置的仓库；它必须返回 `UNKNOWN` 并说明缺失能力。
+`auto_group` 是可选协作预检，不得阻塞没有生产能力配置的仓库；它必须返回 `UNKNOWN` 并说明缺失能力，同时作为 Warning 保留在投影中。
+
+Stage 边界语义：
+
+- `ENTRY`：进入该 Stage 前，首个节点的 Blocker 规则必须满足。
+- `EXIT`：离开该 Stage 前，该 Stage 内所有 Blocker 规则必须满足或有效豁免。
+- `INVARIANT`：驻留期间持续展示 Warning 规则，不得由客户端改写。
+
+Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客户端不得自行增加、删除或按 ordinal 推导转换。事实推断节点只能沿 Template 中的合法路径得出有效节点；非法跳阶必须产生 `FLOW_VIOLATION` 或对应 `UNKNOWN/FAIL` 结果，而不是静默推进。
 
 ## 5. Criteria v1
 
@@ -145,14 +153,14 @@ Stage 是宏观生命周期；Node 是 Stage 内的固定核验节点。15 个�
 聚合优先级：
 
 ```text
-unwaived BLOCKER FAIL > UNKNOWN > STALE > COMPLIANT
+unwaived BLOCKER FAIL > BLOCKER UNKNOWN > BLOCKER STALE > COMPLIANT
 ```
 
 - 任一无有效豁免的 `BLOCKER/FAIL`：`BLOCKED`。
-- 否则存在 `UNKNOWN`：`UNKNOWN`。
-- 否则存在 `STALE`：`STALE`。
+- 否则存在无豁免的 `BLOCKER/UNKNOWN`：`UNKNOWN`。
+- 否则存在无豁免的 `BLOCKER/STALE`：`STALE`。
 - 否则：`COMPLIANT`。
-- `WARNING/FAIL` 不改变顶层 compliance，但必须出现在 UI/MCP。
+- `WARNING/FAIL`、`WARNING/UNKNOWN` 和 `WARNING/STALE` 不改变顶层 compliance，但必须出现在 UI/MCP。
 - `WAITING` 不单独使 compliance 失败。
 
 服务端必须把聚合结果显式写入 `blockers`、`warnings` 和带分类的 `next_conditions`；客户端不得重新聚合或手工把规则改成 PASS。
@@ -166,7 +174,7 @@ unwaived BLOCKER FAIL > UNKNOWN > STALE > COMPLIANT
 - issued_at / expires_at；
 - ruleset_version。
 
-无审批来源、已过期、规则版本不匹配或缺少有效期的 waiver 无效。豁免只影响对应 rule code，不得扩大为节点级或全局豁免。
+无审批来源、尚未生效、已过期、规则版本不匹配或缺少有效期的 waiver 无效。验证必须使用快照的 `evaluated_at`：`issued_at <= evaluated_at < expires_at`。豁免只影响对应 rule code，不得扩大为节点级或全局豁免。
 
 ## 6. Graph normalization
 
@@ -184,7 +192,7 @@ unwaived BLOCKER FAIL > UNKNOWN > STALE > COMPLIANT
 - UI/MCP 必须显示同一 `facts_revision`、template pin、ruleset pin 和 result digest。
 - UI 无规则编辑；MCP 无规则、豁免、模板或节点推进工具。
 - MCP output 必须有固定大小上限、分页或节点级读取策略；不得返回无限图。
-- unknown/stale/missing 不得显示为 Compliant。
+- 影响有效推进的 Blocker unknown/stale/missing 不得显示为 Compliant；Warning 级缺口必须显示，但按聚合规则不阻断顶层 compliance。
 
 ## 8. Errors and recovery
 
@@ -210,6 +218,6 @@ unwaived BLOCKER FAIL > UNKNOWN > STALE > COMPLIANT
 
 - `buf lint` 与 `buf breaking`。
 - `cargo test -p kshift-contract pipeline`。
-- 15 节点 template pin、ruleset pin、digest、waiver 和 compliance 负例测试。
+- 15 节点、11 Stage、13 Forward / 10 Rollback / 1 Close Transition、规则引用、template pin、ruleset pin、digest、waiver 生效窗口和 compliance 负例测试。
 - R0、catalog、UI mapping 和 reverse coverage。
 - Core、FFI、MCP 与 macOS 端到端完成后，由 #334 Acceptance 验证真实 GitHub sandbox。

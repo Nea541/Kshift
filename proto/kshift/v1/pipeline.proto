@@ -34,6 +34,14 @@ enum PipelineStageState {
   PIPELINE_STAGE_STATE_BLOCKED = 4;
 }
 
+// Allowed direction of one frozen pipeline transition.
+enum PipelineTransitionKind {
+  PIPELINE_TRANSITION_KIND_UNSPECIFIED = 0;
+  PIPELINE_TRANSITION_KIND_FORWARD = 1;
+  PIPELINE_TRANSITION_KIND_ROLLBACK = 2;
+  PIPELINE_TRANSITION_KIND_CLOSE = 3;
+}
+
 // Method used to evaluate one contract rule.
 enum PipelineRuleKind {
   PIPELINE_RULE_KIND_UNSPECIFIED = 0;
@@ -139,9 +147,32 @@ message PipelineNodeDefinition {
   repeated PipelineRuleDefinition rules = 6;
 }
 
+// Frozen macro-stage boundary. Rule codes refer to criteria in this template.
+message PipelineStageDefinition {
+  string stage_id = 1;
+  uint32 ordinal = 2;
+  string title = 3;
+  repeated string node_ids = 4;
+  repeated string entry_rule_codes = 5;
+  repeated string exit_rule_codes = 6;
+  repeated string invariant_rule_codes = 7;
+}
+
+// One permitted state-machine edge. Required rules are satisfied by the source
+// node before the transition can be effective.
+message PipelineTransitionDefinition {
+  string transition_id = 1;
+  string from_node_id = 2;
+  string to_node_id = 3;
+  PipelineTransitionKind kind = 4;
+  repeated string required_rule_codes = 5;
+}
+
 message DeliveryPipelineTemplate {
   DeliveryPipelineTemplatePin pin = 1;
   repeated PipelineNodeDefinition nodes = 2;
+  repeated PipelineStageDefinition stages = 3;
+  repeated PipelineTransitionDefinition transitions = 4;
 }
 
 message PipelineWaiver {
