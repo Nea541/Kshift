@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T09:57:27Z",
+  "generated_at": "2026-12-08T10:00:14Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
   "artifact_sha256": "8abc180121a08ef2d81fa38565fe7c7d373ff54686c7fd2b56c49c8d065297c9",
   "environment": {
@@ -192,7 +192,7 @@
     {
       "id": "pages-workflow",
       "result": "PASS",
-      "detail": "GitHub Actions run 48031167930 完成统一工单流水线的 Pages 部署"
+      "detail": "GitHub Actions run 48034991955 完成紧凑外围工具栏版本的 Pages 部署"
     },
     {
       "id": "pages-index",
@@ -202,7 +202,7 @@
     {
       "id": "pages-pipeline",
       "result": "PASS",
-      "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html?overlay=pipeline 返回 HTTP/2 200，远端 HTML 含流水线、节点清单和字段矩阵"
+      "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html?overlay=pipeline 返回 HTTP/2 200，远端 HTML 含 46px lab-header、calc(100vh - 100px) device-frame、流水线、节点清单和字段矩阵"
     },
     {
       "id": "compact-header-1280",

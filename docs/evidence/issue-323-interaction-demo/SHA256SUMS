@@ -1,5 +1,5 @@
 8abc180121a08ef2d81fa38565fe7c7d373ff54686c7fd2b56c49c8d065297c9  docs/design/kshift-interaction-demo.html
-1ccb9ef253d1f090b7800fb09f0a7d006f407d11e0e3f5c83682bc076ac175ae  docs/evidence/issue-323-interaction-demo/README.md
+84db656024af178a1015acc13673e4a2a8e7b9a251816a99e6dc7084351c9c6c  docs/evidence/issue-323-interaction-demo/README.md
 c6e246f17dff30c3d99db2e3d0de9df636dbce5b382880346340f71be1546272  docs/evidence/issue-323-interaction-demo/acceptance-drawer-light.png
 8ac4a3e033624a7fdcc064966ff1304a5ff14087e78184550b1b1b9d5c42548e  docs/evidence/issue-323-interaction-demo/header-after-1280x800.png
 c460a7475b64a980579e2dd6ea1b755f9872360e146fde208fa19080e474f061  docs/evidence/issue-323-interaction-demo/header-after-1440x900.png
@@ -20,6 +20,6 @@ d7a596ddd6d28925c0f5de22fd77ce2c0236934691260101407019fb88b0fa88  docs/evidence/
 bc80ee20aa6842341848dc0937db98048b647fcc3ed3fd5eb6f91f6c86cdcfa9  docs/evidence/issue-323-interaction-demo/macos-work-list-light.png
 07273103b2448032c8fdde9b9880590770b01b626f4f879be57fc07b29b1e0d9  docs/evidence/issue-323-interaction-demo/pipeline-editor-light.png
 799987f82b3665ea9b1ed5d57c0296ccd19bb6bb32d97862c7ab68f4ea954f67  docs/evidence/issue-323-interaction-demo/pipeline-management-light.png
-b07f903a7fb2cdc7963925a66ededcd36958533e7b2a943cfba35d31f2d13b16  docs/evidence/issue-323-interaction-demo/smoke-results.json
+6a5f1f3d2d1a7c0e6436ca2c5a6a2f9ca02925c7b18e0d78e33188fba8272115  docs/evidence/issue-323-interaction-demo/smoke-results.json
 45b66348c4109dc69346b38ccddcfa08e8d3bb854a5748a1b12adf2559764797  docs/evidence/issue-323-interaction-demo/windows-board-large.png
 a2a955b1eda099ff54a01444dc326f17b441ba3b79b2df0f8aa86b8ee9dbc722  docs/evidence/issue-323-interaction-demo/workflow-preview-dark.png

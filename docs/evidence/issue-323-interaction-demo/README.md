@@ -75,14 +75,17 @@ PASS — javascript_syntax=PASS
 python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
 PASS — 3 subjects, 0 errors, 0 warnings
 
-gh run watch 48031167930 --repo wyz541/Kshift --exit-status
-PASS — Interaction demo Pages 部署成功
+gh run watch 48034991955 --repo wyz541/Kshift --exit-status
+PASS — 紧凑外围工具栏版本 Interaction demo Pages 部署成功
 
 curl -sSIL https://wyz541.github.io/Kshift/
 HTTP/2 200
 
 curl -sSIL https://wyz541.github.io/Kshift/kshift-interaction-demo.html
 HTTP/2 200
+
+curl -sS https://wyz541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
+PASS — 远端 HTML 包含紧凑工具栏规则
 ```
 
 浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、15 阶段统一工单流水线、Discussion/Issue/PR 节点定位、节点待办清单、字段数据矩阵、阶段状态、整体流水线编排、Source Reader、工作流未知结果恢复和离线写保护均通过。外围工具栏压缩到 83px，场景入口保持单行横向滚动；1280×800、1440×900、900×800、640×800、390×844，以及 900×800 / 640×800 / 1280×800 XXXL 和 390×844 iPhone XXXL 流水线均无文档溢出。iPhone XXXL 深色流水线中 48 个可见控件最小为 `44×44`，没有低于 `44×44` 的目标。
