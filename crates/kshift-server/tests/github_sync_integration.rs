@@ -1,7 +1,14 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use chrono::{Duration as ChronoDuration, Utc};
-use contract::{v1, GitHubService};
+use contract::{
+    v1,
+    v1::git_hub_service_server::{GitHubService, GitHubServiceServer},
+};
 use domain::integration::{
     GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind, GitHubPermissionReason,
 };
@@ -24,6 +31,7 @@ use kshift_server::{
         repository,
         secret::{InMemorySecretResolver, SecretResolver, SecretValue},
         sync_worker::{GitHubSyncWorker, InstallationTokenSource},
+        GitHubApi,
     },
 };
 
@@ -39,6 +47,10 @@ struct FixtureState {
     sub_issue: Option<GitHubObjectData>,
     access: GitHubEffectiveAccess,
     source_error: Option<domain::integration::GitHubSyncErrorClass>,
+    comments: Vec<GitHubSourceCommentData>,
+    comments_are_truncated: bool,
+    comments_exhausted: bool,
+    next_comment_cursor: Option<String>,
 }
 
 #[async_trait::async_trait]
@@ -169,7 +181,12 @@ impl GitHubSource for FixtureSource {
                 exhausted: true,
                 ..GitHubObjectPage::default()
             }),
-            GitHubFetchRequest::SourceDocument { .. } => {
+            GitHubFetchRequest::SourceDocument {
+                kind,
+                external_object_id,
+                object_number,
+                ..
+            } => {
                 if let Some(class) = state.source_error {
                     return Err(GitHubFetchError {
                         class,
@@ -183,27 +200,17 @@ impl GitHubSource for FixtureSource {
                 }
                 GitHubFetchResponse::SourceDocument(GitHubSourceDocumentData {
                     object: object(
-                        GitHubObjectKind::Issue,
-                        "1",
-                        "Parent issue",
-                        serde_json::json!({"number": 1}),
+                        kind,
+                        &external_object_id,
+                        "Source fixture",
+                        serde_json::json!({"number": object_number.unwrap_or(1)}),
                     ),
-                    body_markdown: "# GitHub original\n\nRaw body".to_owned(),
+                    body_markdown: "# GitHub original\n\n目标 Goal: deliver the pipeline.\n非目标 Non-goal: no external writes.\n验收 Acceptance: Given When Then.".to_owned(),
                     body_is_truncated: false,
-                    comments_are_truncated: false,
-                    comments: vec![GitHubSourceCommentData {
-                        external_comment_id: "comment-1".to_owned(),
-                        parent_external_comment_id: None,
-                        author_login: Some("octocat".to_owned()),
-                        body_markdown: "raw comment".to_owned(),
-                        is_truncated: false,
-                        source_created_at: Some(Utc::now()),
-                        source_updated_at: Some(Utc::now()),
-                        provider_position: 0,
-                        source_url: None,
-                    }],
-                    next_cursor: None,
-                    exhausted: true,
+                    comments_are_truncated: state.comments_are_truncated,
+                    comments: state.comments.clone(),
+                    next_cursor: state.next_comment_cursor.clone(),
+                    exhausted: state.comments_exhausted,
                 })
             }
             GitHubFetchRequest::RepositoryPermission {
@@ -217,6 +224,29 @@ impl GitHubSource for FixtureSource {
             }),
         })
     }
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct StoredCommentFixture {
+    binding_id: uuid::Uuid,
+    object_id: uuid::Uuid,
+    body_markdown: String,
+    author_login: Option<String>,
+    provider_position: i64,
+    parent_external_comment_id: Option<String>,
+    source_created_at: Option<chrono::DateTime<Utc>>,
+    source_updated_at: Option<chrono::DateTime<Utc>>,
+    source_url: Option<String>,
+    deleted_at: Option<chrono::DateTime<Utc>>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct StoredReplyFixture {
+    parent_external_comment_id: Option<String>,
+    provider_position: i64,
+    source_updated_at: Option<chrono::DateTime<Utc>>,
+    source_url: Option<String>,
+    deleted_at: Option<chrono::DateTime<Utc>>,
 }
 
 #[derive(Debug)]
@@ -366,6 +396,38 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
             )),
             access,
             source_error: None,
+            comments: vec![
+                GitHubSourceCommentData {
+                    external_comment_id: "comment-1".to_owned(),
+                    parent_external_comment_id: None,
+                    author_login: Some("octocat".to_owned()),
+                    body_markdown: "技术方案 design；风险 risk；监控 monitor；回滚 rollback"
+                        .to_owned(),
+                    is_truncated: false,
+                    source_created_at: Some(Utc::now()),
+                    source_updated_at: Some(Utc::now()),
+                    provider_position: 0,
+                    source_url: Some(
+                        "https://github.com/wyz541/Kshift/issues/1#issuecomment-1".to_owned(),
+                    ),
+                },
+                GitHubSourceCommentData {
+                    external_comment_id: "comment-2".to_owned(),
+                    parent_external_comment_id: Some("comment-1".to_owned()),
+                    author_login: Some("reviewer".to_owned()),
+                    body_markdown: "reply: 监控和回滚已确认".to_owned(),
+                    is_truncated: false,
+                    source_created_at: Some(Utc::now()),
+                    source_updated_at: None,
+                    provider_position: 1,
+                    source_url: Some(
+                        "https://github.com/wyz541/Kshift/issues/1#issuecomment-2".to_owned(),
+                    ),
+                },
+            ],
+            comments_are_truncated: false,
+            comments_exhausted: true,
+            next_comment_cursor: None,
         }),
     })
 }
@@ -541,10 +603,228 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
         .into_inner();
     assert_eq!(
         source_response.body_markdown,
-        "# GitHub original\n\nRaw body"
+        "# GitHub original\n\n目标 Goal: deliver the pipeline.\n非目标 Non-goal: no external writes.\n验收 Acceptance: Given When Then."
     );
-    assert_eq!(source_response.comments.len(), 1);
+    assert_eq!(source_response.comments.len(), 2);
     assert!(!source_response.body_markdown.contains("Kshift"));
+
+    let stored_comment: StoredCommentFixture = sqlx::query_as(
+        "SELECT binding_id,object_id,body_markdown,author_login,provider_position,parent_external_comment_id,source_created_at,source_updated_at,source_url,deleted_at FROM kshift.github_source_comment WHERE object_id=$1 AND external_comment_id='comment-1'",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("Source Reader comments must be persisted");
+    assert_eq!(stored_comment.binding_id, binding_id);
+    assert_eq!(stored_comment.object_id, issue_id);
+    assert_eq!(
+        stored_comment.body_markdown,
+        "技术方案 design；风险 risk；监控 monitor；回滚 rollback"
+    );
+    assert_eq!(stored_comment.author_login.as_deref(), Some("octocat"));
+    assert_eq!(stored_comment.provider_position, 0);
+    assert_eq!(stored_comment.parent_external_comment_id, None);
+    assert!(
+        stored_comment.source_created_at.is_some() && stored_comment.source_updated_at.is_some()
+    );
+    assert!(stored_comment
+        .source_url
+        .as_deref()
+        .is_some_and(|url| url.ends_with("#issuecomment-1")));
+    assert_eq!(stored_comment.deleted_at, None);
+    let stored_reply: StoredReplyFixture = sqlx::query_as(
+        "SELECT parent_external_comment_id,provider_position,source_updated_at,source_url,deleted_at FROM kshift.github_source_comment WHERE object_id=$1 AND external_comment_id='comment-2'",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("reply comments must keep their parent identity");
+    assert_eq!(
+        stored_reply.parent_external_comment_id.as_deref(),
+        Some("comment-1")
+    );
+    assert_eq!(stored_reply.provider_position, 1);
+    assert_eq!(stored_reply.source_updated_at, None);
+    assert!(stored_reply
+        .source_url
+        .as_deref()
+        .is_some_and(|url| url.ends_with("#issuecomment-2")));
+    assert_eq!(stored_reply.deleted_at, None);
+    let (source_comments_truncated, source_comments_complete): (bool, bool) = sqlx::query_as(
+        "SELECT comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!source_comments_truncated && source_comments_complete);
+    let revision_before_repeat: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let repeated = github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .expect("repeated Source Reader read should succeed")
+        .into_inner();
+    assert_eq!(repeated.comments, source_response.comments);
+    let comment_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kshift.github_source_comment WHERE object_id=$1")
+            .bind(issue_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(comment_count, 2);
+    let revision_after_repeat: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(revision_after_repeat, revision_before_repeat);
+    let original_comments = source.state.lock().unwrap().comments.clone();
+
+    // A non-final page is additive: unseen comments must not be treated as deleted.
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments = original_comments[..1].to_vec();
+        state.comments_exhausted = false;
+        state.next_comment_cursor = Some("2".to_owned());
+    }
+    let first_comment_page = github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(first_comment_page.comments.len(), 1);
+    let (page_truncated, page_complete, active_comments): (bool, bool, i64) = sqlx::query_as(
+        r#"
+        SELECT d.comments_are_truncated,d.comments_complete,
+               (SELECT count(*) FROM kshift.github_source_comment c
+                WHERE c.object_id=d.object_id AND c.deleted_at IS NULL)
+        FROM kshift.github_source_document d WHERE d.object_id=$1
+        "#,
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!page_truncated && !page_complete);
+    assert_eq!(active_comments, 2);
+
+    // A provider-truncated reply preview persists the incomplete marker rather
+    // than silently treating the visible comments as the complete thread.
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments = original_comments.clone();
+        state.comments_exhausted = true;
+        state.next_comment_cursor = None;
+        state.comments_are_truncated = true;
+    }
+    github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .unwrap();
+    let (truncated, complete): (bool, bool) = sqlx::query_as(
+        "SELECT comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(truncated && !complete);
+
+    // A complete empty snapshot retires absent comments as tombstones. Reappearing
+    // provider identities clear the tombstone on the next authoritative snapshot.
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments.clear();
+        state.comments_are_truncated = false;
+        state.comments_exhausted = true;
+        state.next_comment_cursor = None;
+    }
+    let empty_snapshot = github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(empty_snapshot.comments.is_empty());
+    let deleted_comments: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_source_comment WHERE object_id=$1 AND deleted_at IS NOT NULL",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(deleted_comments, 2);
+    assert!(repository::load_comments(&db.pool, issue_id, 20, 0)
+        .await
+        .unwrap()
+        .is_empty());
+
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments = original_comments.clone();
+        state.comments_are_truncated = false;
+        state.comments_exhausted = true;
+        state.next_comment_cursor = None;
+    }
+    github
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: issue_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "github-api-token",
+        ))
+        .await
+        .unwrap();
+    let restored = repository::load_comments(&db.pool, issue_id, 20, 0)
+        .await
+        .unwrap();
+    assert_eq!(restored.len(), 2);
+    assert_eq!(
+        restored[1].parent_external_comment_id.as_deref(),
+        Some("comment-1")
+    );
 
     use domain::integration::GitHubSyncErrorClass;
     let source_request = || {
@@ -570,6 +850,15 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     );
     assert_eq!(stale.body_markdown, source_response.body_markdown);
     assert!(stale.comments_are_truncated && stale.comments.is_empty());
+    let (object_freshness, object_dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness,source_document_dirty FROM kshift.github_external_object WHERE id=$1",
+    )
+    .bind(issue_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(object_freshness, "stale");
+    assert!(object_dirty);
 
     source.state.lock().unwrap().source_error = Some(GitHubSyncErrorClass::NotFound);
     let ambiguous = github
@@ -640,6 +929,234 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     );
     assert!(deleted.body_markdown.is_empty() && deleted.comments.is_empty());
 
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn source_reader_comment_persistence_over_tls_postgres() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Source Reader Admin", true).await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    repository::register_user_identity(
+        &db.pool,
+        admin_id,
+        connection_id,
+        9001,
+        "octocat",
+        "envelope:user-token",
+        "envelope:refresh-token",
+        Utc::now() + ChronoDuration::hours(1),
+        Some(Utc::now() + ChronoDuration::days(30)),
+        &serde_json::json!({"contents": "read"}),
+    )
+    .await
+    .unwrap();
+    let object_id = uuid::Uuid::new_v4();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_external_object (
+            id,binding_id,kind,external_object_id,source_version,payload_digest,
+            title,workflow_state,author_login,source_url,last_synced_at,freshness,
+            metadata,is_truncated,visibility,created_at,updated_at
+        )
+        VALUES ($1,$2,'issue','1','issue-v1',decode(repeat('00',32),'hex'),
+                'Parent issue','open','octocat','https://github.com/wyz541/Kshift/issues/1',
+                now(),'fresh',$3,false,'visible',now(),now())
+        "#,
+    )
+    .bind(object_id)
+    .bind(binding_id)
+    .bind(serde_json::json!({"number": 1, "comments": 2}))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let pull_request_id = uuid::Uuid::new_v4();
+    let discussion_id = uuid::Uuid::new_v4();
+    for (id, kind, external_id, number, url) in [
+        (
+            pull_request_id,
+            "pull_request",
+            "2",
+            2,
+            "https://github.com/wyz541/Kshift/pull/2",
+        ),
+        (
+            discussion_id,
+            "discussion",
+            "D_1",
+            1,
+            "https://github.com/wyz541/Kshift/discussions/1",
+        ),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.github_external_object (
+                id,binding_id,kind,external_object_id,source_version,payload_digest,
+                title,workflow_state,author_login,source_url,last_synced_at,freshness,
+                metadata,is_truncated,visibility,created_at,updated_at
+            )
+            VALUES ($1,$2,$3,$4,$5,decode(repeat('00',32),'hex'),
+                    'Source fixture','open','octocat',$6,now(),'fresh',$7,false,'visible',now(),now())
+            "#,
+        )
+        .bind(id)
+        .bind(binding_id)
+        .bind(kind)
+        .bind(external_id)
+        .bind(format!("{external_id}-v1"))
+        .bind(url)
+        .bind(serde_json::json!({"number": number, "comments": 2}))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([
+            (
+                "envelope:user-token".to_owned(),
+                "user-token-value".to_owned(),
+            ),
+            (
+                "envelope:refresh-token".to_owned(),
+                "refresh-token-value".to_owned(),
+            ),
+        ])
+        .await,
+    );
+    let auth =
+        TokenAuthenticator::from_entries([("source-reader-token".to_owned(), admin_id)]).unwrap();
+    let github = GitHubApi::new(
+        db.pool.clone(),
+        auth,
+        source,
+        secrets,
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
+    let cert = std::fs::read(tls.join("server.pem")).unwrap();
+    let key = std::fs::read(tls.join("server-key.pem")).unwrap();
+    let ca = std::fs::read(tls.join("ca.pem")).unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let shutdown = tokio_util::sync::CancellationToken::new();
+    let server = tokio::spawn(
+        tonic::transport::Server::builder()
+            .tls_config(
+                tonic::transport::ServerTlsConfig::new()
+                    .identity(tonic::transport::Identity::from_pem(cert, key)),
+            )
+            .unwrap()
+            .add_service(GitHubServiceServer::new(github))
+            .serve_with_incoming_shutdown(
+                tokio_stream::wrappers::TcpListenerStream::new(listener),
+                shutdown.clone().cancelled_owned(),
+            ),
+    );
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let channel = tonic::transport::Endpoint::from_shared(format!("https://{address}"))
+        .unwrap()
+        .tls_config(
+            tonic::transport::ClientTlsConfig::new()
+                .domain_name("localhost")
+                .ca_certificate(tonic::transport::Certificate::from_pem(ca)),
+        )
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let mut client = v1::git_hub_service_client::GitHubServiceClient::new(channel);
+    let response = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 20,
+                comment_page_token: None,
+            },
+            "source-reader-token",
+        ))
+        .await
+        .expect("TLS Source Reader should return the real fixture comments")
+        .into_inner();
+    assert_eq!(response.comments.len(), 2);
+    let persisted: Vec<(String, Option<String>, i64, bool, bool)> = sqlx::query_as(
+        r#"
+        SELECT external_comment_id,parent_external_comment_id,provider_position,
+               deleted_at IS NULL,source_url IS NOT NULL
+        FROM kshift.github_source_comment
+        WHERE binding_id=$1 AND object_id=$2
+        ORDER BY provider_position
+        "#,
+    )
+    .bind(binding_id)
+    .bind(object_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(persisted.len(), 2);
+    assert_eq!(persisted[0].0, "comment-1");
+    assert_eq!(persisted[0].1, None);
+    assert_eq!(persisted[0].2, 0);
+    assert!(persisted[0].3 && persisted[0].4);
+    assert_eq!(persisted[1].0, "comment-2");
+    assert_eq!(persisted[1].1.as_deref(), Some("comment-1"));
+    assert_eq!(persisted[1].2, 1);
+    assert!(persisted[1].3 && persisted[1].4);
+    let (truncated, complete): (bool, bool) = sqlx::query_as(
+        "SELECT comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!truncated && complete);
+
+    for (id, number) in [(pull_request_id, 2_u64), (discussion_id, 1_u64)] {
+        let response = client
+            .get_git_hub_source_document(request(
+                v1::GetGitHubSourceDocumentRequest {
+                    project_id: project_id.to_string(),
+                    object_id: id.to_string(),
+                    comment_page_size: 20,
+                    comment_page_token: None,
+                },
+                "source-reader-token",
+            ))
+            .await
+            .expect("Issue, PR and Discussion Source Reader share the same persistence path")
+            .into_inner();
+        assert_eq!(response.comments.len(), 2);
+        assert_eq!(
+            response.object.as_ref().unwrap().metadata_json,
+            serde_json::json!({"number": number}).to_string()
+        );
+        let persisted: Vec<(String, Option<String>, i64)> = sqlx::query_as(
+            "SELECT external_comment_id,parent_external_comment_id,provider_position FROM kshift.github_source_comment WHERE binding_id=$1 AND object_id=$2 AND deleted_at IS NULL ORDER BY provider_position",
+        )
+        .bind(binding_id)
+        .bind(id)
+        .fetch_all(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(persisted.len(), 2);
+        assert_eq!(persisted[0].0, "comment-1");
+        assert_eq!(persisted[0].1, None);
+        assert_eq!(persisted[0].2, 0);
+        assert_eq!(persisted[1].0, "comment-2");
+        assert_eq!(persisted[1].1.as_deref(), Some("comment-1"));
+        assert_eq!(persisted[1].2, 1);
+    }
+
+    shutdown.cancel();
+    server.await.unwrap().unwrap();
     db.cleanup().await;
 }
 

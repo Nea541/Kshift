@@ -1,3 +1,5 @@
+use std::collections::{HashMap, HashSet};
+
 use chrono::{DateTime, Duration, Utc};
 use contract::{v1, ApiError};
 use domain::integration::{
@@ -161,6 +163,8 @@ pub struct ObjectRecord {
 pub struct SourceDocumentRecord {
     pub body_markdown: String,
     pub is_truncated: bool,
+    pub comments_are_truncated: bool,
+    pub comments_complete: bool,
     pub fetched_at: DateTime<Utc>,
 }
 
@@ -176,6 +180,7 @@ pub struct CommentRecord {
     pub source_created_at: Option<DateTime<Utc>>,
     pub source_updated_at: Option<DateTime<Utc>>,
     pub provider_position: i64,
+    pub source_url: Option<String>,
 }
 
 /// One stream page application request.
@@ -2161,7 +2166,7 @@ pub async fn load_source_document(
     object_id: Uuid,
 ) -> Result<Option<SourceDocumentRecord>, ApiError> {
     sqlx::query_as::<_, SourceDocumentDbRow>(
-        "SELECT body_markdown, is_truncated, fetched_at FROM kshift.github_source_document WHERE object_id = $1",
+        "SELECT body_markdown, is_truncated, comments_are_truncated, comments_complete, fetched_at FROM kshift.github_source_document WHERE object_id = $1",
     )
     .bind(object_id)
     .fetch_optional(pool)
@@ -2171,6 +2176,8 @@ pub async fn load_source_document(
         row.map(|row| SourceDocumentRecord {
             body_markdown: row.body_markdown,
             is_truncated: row.is_truncated,
+            comments_are_truncated: row.comments_are_truncated,
+            comments_complete: row.comments_complete,
             fetched_at: row.fetched_at,
         })
     })
@@ -2187,9 +2194,9 @@ pub async fn load_comments(
         r#"
         SELECT id, external_comment_id, parent_external_comment_id, author_login,
                body_markdown, is_truncated, source_created_at, source_updated_at,
-               provider_position
+               provider_position, source_url
         FROM kshift.github_source_comment
-        WHERE object_id = $1
+        WHERE object_id = $1 AND deleted_at IS NULL
         ORDER BY provider_position, external_comment_id
         LIMIT $2 OFFSET $3
         "#,
@@ -2224,10 +2231,22 @@ pub async fn store_source_document(
     object: &ObjectRecord,
     body_markdown: &str,
     body_is_truncated: bool,
+    comments_are_truncated: bool,
+    comments_complete: bool,
     expected_source_generation: u64,
     comments: &[super::model::GitHubSourceCommentData],
     retention_days: i32,
 ) -> Result<bool, ApiError> {
+    let mut seen_comment_ids = HashSet::new();
+    if comments
+        .iter()
+        .any(|comment| !seen_comment_ids.insert(comment.external_comment_id.as_str()))
+    {
+        return Err(ApiError::FailedPrecondition(
+            "GitHub source page contains duplicate comment identities".to_owned(),
+        ));
+    }
+
     let mut tx = pool
         .begin()
         .await
@@ -2270,36 +2289,106 @@ pub async fn store_source_document(
             .map_err(|error| database_error(error, "discard stale source document transaction"))?;
         return Ok(false);
     }
+
+    let comments_complete = comments_complete && !comments_are_truncated;
+    let body_sha256 = Sha256::digest(body_markdown.as_bytes()).to_vec();
+    let existing_document = sqlx::query_as::<_, StoredSourceDocumentState>(
+        r#"
+        SELECT body_sha256, is_truncated, comments_are_truncated, comments_complete
+        FROM kshift.github_source_document
+        WHERE object_id = $1
+        "#,
+    )
+    .bind(object.id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub source document state"))?;
+    let existing_comments = sqlx::query_as::<_, StoredSourceCommentState>(
+        r#"
+        SELECT external_comment_id, parent_external_comment_id, author_login,
+               body_markdown, is_truncated, source_created_at, source_updated_at,
+               provider_position, source_url, deleted_at
+        FROM kshift.github_source_comment
+        WHERE binding_id = $1 AND object_id = $2
+        "#,
+    )
+    .bind(object.binding_id)
+    .bind(object.id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub source comment state"))?;
+    let existing_by_id = existing_comments
+        .iter()
+        .map(|comment| (comment.external_comment_id.as_str(), comment))
+        .collect::<HashMap<_, _>>();
+
+    let mut changed = existing_document.as_ref().is_none_or(|document| {
+        document.body_sha256 != body_sha256
+            || document.is_truncated != body_is_truncated
+            || document.comments_are_truncated != comments_are_truncated
+            || document.comments_complete != comments_complete
+    });
+    let mut stored_comment_ids = HashSet::new();
+    for comment in comments {
+        stored_comment_ids.insert(comment.external_comment_id.as_str());
+        changed |= existing_by_id
+            .get(comment.external_comment_id.as_str())
+            .is_none_or(|stored| {
+                stored.deleted_at.is_some()
+                    || stored.parent_external_comment_id != comment.parent_external_comment_id
+                    || stored.author_login != comment.author_login
+                    || stored.body_markdown != comment.body_markdown
+                    || stored.is_truncated != comment.is_truncated
+                    || stored.source_created_at != comment.source_created_at
+                    || stored.source_updated_at != comment.source_updated_at
+                    || stored.provider_position != comment.provider_position
+                    || stored.source_url != comment.source_url
+            });
+    }
+    if comments_complete {
+        changed |= existing_comments.iter().any(|comment| {
+            comment.deleted_at.is_none()
+                && !stored_comment_ids.contains(comment.external_comment_id.as_str())
+        });
+    }
+
     sqlx::query(
         r#"
         INSERT INTO kshift.github_source_document (
-            object_id, body_markdown, body_sha256, is_truncated, fetched_at
+            object_id, body_markdown, body_sha256, is_truncated, fetched_at,
+            comments_are_truncated, comments_complete
         )
-        VALUES ($1,$2,$3,$4,$5)
+        VALUES ($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT (object_id) DO UPDATE SET
             body_markdown = EXCLUDED.body_markdown,
             body_sha256 = EXCLUDED.body_sha256,
             is_truncated = EXCLUDED.is_truncated,
-            fetched_at = EXCLUDED.fetched_at
+            fetched_at = EXCLUDED.fetched_at,
+            comments_are_truncated = EXCLUDED.comments_are_truncated,
+            comments_complete = EXCLUDED.comments_complete
         "#,
     )
     .bind(object.id)
     .bind(body_markdown)
-    .bind(Sha256::digest(body_markdown.as_bytes()).to_vec())
+    .bind(body_sha256)
     .bind(body_is_truncated)
     .bind(now)
+    .bind(comments_are_truncated)
+    .bind(comments_complete)
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "store GitHub source document"))?;
+
     for comment in comments {
         sqlx::query(
             r#"
             INSERT INTO kshift.github_source_comment (
                 id, binding_id, object_id, external_comment_id, parent_external_comment_id,
                 author_login, body_markdown, body_sha256, is_truncated,
-                source_created_at, source_updated_at, provider_position, fetched_at
+                source_created_at, source_updated_at, provider_position, source_url,
+                fetched_at, deleted_at
             )
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NULL)
             ON CONFLICT (binding_id, object_id, external_comment_id) DO UPDATE SET
                 parent_external_comment_id = EXCLUDED.parent_external_comment_id,
                 author_login = EXCLUDED.author_login,
@@ -2309,7 +2398,9 @@ pub async fn store_source_document(
                 source_created_at = EXCLUDED.source_created_at,
                 source_updated_at = EXCLUDED.source_updated_at,
                 provider_position = EXCLUDED.provider_position,
-                fetched_at = EXCLUDED.fetched_at
+                source_url = EXCLUDED.source_url,
+                fetched_at = EXCLUDED.fetched_at,
+                deleted_at = NULL
             "#,
         )
         .bind(uuid::Uuid::new_v5(
@@ -2327,52 +2418,104 @@ pub async fn store_source_document(
         .bind(comment.source_created_at)
         .bind(comment.source_updated_at)
         .bind(comment.provider_position)
+        .bind(&comment.source_url)
         .bind(now)
         .execute(&mut *tx)
         .await
         .map_err(|error| command_database_error(error, "store GitHub source comment"))?;
     }
-    let revision = sqlx::query_scalar::<_, i64>(
-        "UPDATE kshift.github_project_binding SET projection_revision = projection_revision + 1, updated_at = $2 WHERE id = $1 RETURNING projection_revision",
-    )
-    .bind(object.binding_id)
-    .bind(now)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| command_database_error(error, "advance Source Reader revision"))?;
-    let event = v1::GitHubProjectionEvent {
-        binding_id: object.binding_id.to_string(),
-        revision: to_u64(revision)?,
-        changes: vec![v1::GitHubProjectionChange {
-            change: Some(v1::git_hub_projection_change::Change::ObjectId(
-                object.id.to_string(),
-            )),
-        }],
-        occurred_at: Some(prost_types::Timestamp {
-            seconds: now.timestamp(),
-            nanos: now.timestamp_subsec_nanos() as i32,
-        }),
-    };
-    sqlx::query(
-        r#"
-        INSERT INTO kshift.github_projection_event (
-            binding_id, revision, event_kind, payload, created_at, expires_at
+
+    if comments_complete {
+        let retained_ids = comments
+            .iter()
+            .map(|comment| comment.external_comment_id.clone())
+            .collect::<Vec<_>>();
+        sqlx::query(
+            r#"
+            UPDATE kshift.github_source_comment
+            SET deleted_at = $3, fetched_at = $3
+            WHERE binding_id = $1 AND object_id = $2
+              AND deleted_at IS NULL
+              AND NOT (external_comment_id = ANY($4))
+            "#,
         )
-        VALUES ($1,$2,'source_document_refreshed',$3,$4,$4 + make_interval(days => $5))
-        "#,
-    )
-    .bind(object.binding_id)
-    .bind(revision)
-    .bind(event.encode_to_vec())
-    .bind(now)
-    .bind(retention_days)
-    .execute(&mut *tx)
-    .await
-    .map_err(|error| command_database_error(error, "insert Source Reader event"))?;
+        .bind(object.binding_id)
+        .bind(object.id)
+        .bind(now)
+        .bind(retained_ids)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "retire missing GitHub source comments"))?;
+    }
+
+    if changed {
+        let revision = sqlx::query_scalar::<_, i64>(
+            "UPDATE kshift.github_project_binding SET projection_revision = projection_revision + 1, updated_at = $2 WHERE id = $1 RETURNING projection_revision",
+        )
+        .bind(object.binding_id)
+        .bind(now)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "advance Source Reader revision"))?;
+        let event = v1::GitHubProjectionEvent {
+            binding_id: object.binding_id.to_string(),
+            revision: to_u64(revision)?,
+            changes: vec![v1::GitHubProjectionChange {
+                change: Some(v1::git_hub_projection_change::Change::ObjectId(
+                    object.id.to_string(),
+                )),
+            }],
+            occurred_at: Some(prost_types::Timestamp {
+                seconds: now.timestamp(),
+                nanos: now.timestamp_subsec_nanos() as i32,
+            }),
+        };
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.github_projection_event (
+                binding_id, revision, event_kind, payload, created_at, expires_at
+            )
+            VALUES ($1,$2,'source_document_refreshed',$3,$4,$4 + make_interval(days => $5))
+            "#,
+        )
+        .bind(object.binding_id)
+        .bind(revision)
+        .bind(event.encode_to_vec())
+        .bind(now)
+        .bind(retention_days)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "insert Source Reader event"))?;
+    }
     tx.commit()
         .await
         .map_err(|error| database_error(error, "commit source document transaction"))?;
     Ok(source_fresh)
+}
+
+/// Mark an on-demand source read as stale without discarding cached facts.
+pub async fn mark_source_document_stale(
+    pool: &PgPool,
+    object_id: Uuid,
+    expected_source_generation: u64,
+) -> Result<bool, ApiError> {
+    let updated = sqlx::query(
+        r#"
+        UPDATE kshift.github_external_object
+        SET source_document_dirty = true, freshness = 'stale', updated_at = now()
+        WHERE id = $1
+          AND source_document_generation = $2
+          AND source_conflict_pending = false
+        "#,
+    )
+    .bind(object_id)
+    .bind(to_i64(expected_source_generation)?)
+    .execute(pool)
+    .await
+    .map_err(|error| database_error(error, "mark GitHub source document stale"))?
+    .rows_affected()
+        == 1;
+    Ok(updated)
 }
 
 /// Queue or reuse a full reconciliation request.
@@ -3113,9 +3256,33 @@ impl From<ObjectDbRow> for ObjectRecord {
 }
 
 #[derive(sqlx::FromRow)]
+struct StoredSourceDocumentState {
+    body_sha256: Vec<u8>,
+    is_truncated: bool,
+    comments_are_truncated: bool,
+    comments_complete: bool,
+}
+
+#[derive(sqlx::FromRow)]
+struct StoredSourceCommentState {
+    external_comment_id: String,
+    parent_external_comment_id: Option<String>,
+    author_login: Option<String>,
+    body_markdown: String,
+    is_truncated: bool,
+    source_created_at: Option<DateTime<Utc>>,
+    source_updated_at: Option<DateTime<Utc>>,
+    provider_position: i64,
+    source_url: Option<String>,
+    deleted_at: Option<DateTime<Utc>>,
+}
+
+#[derive(sqlx::FromRow)]
 struct SourceDocumentDbRow {
     body_markdown: String,
     is_truncated: bool,
+    comments_are_truncated: bool,
+    comments_complete: bool,
     fetched_at: DateTime<Utc>,
 }
 
@@ -3130,6 +3297,7 @@ struct CommentDbRow {
     source_created_at: Option<DateTime<Utc>>,
     source_updated_at: Option<DateTime<Utc>>,
     provider_position: i64,
+    source_url: Option<String>,
 }
 
 impl From<CommentDbRow> for CommentRecord {
@@ -3144,6 +3312,7 @@ impl From<CommentDbRow> for CommentRecord {
             source_created_at: row.source_created_at,
             source_updated_at: row.source_updated_at,
             provider_position: row.provider_position,
+            source_url: row.source_url,
         }
     }
 }

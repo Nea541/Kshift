@@ -1491,25 +1491,50 @@ impl GitHubService for GitHubApi {
                 if document.object.kind != kind
                     || document.object.external_object_id != object.external_object_id
                 {
+                    repository::mark_source_document_stale(
+                        &self.pool,
+                        object.id,
+                        expected_source_generation,
+                    )
+                    .await
+                    .map_err(|e| e.to_status())?;
                     return Err(ApiError::FailedPrecondition(
                         "GitHub source identity changed".to_owned(),
                     )
                     .to_status());
                 }
-                // Cache only the body: partial pages from different provider snapshots
-                // cannot safely be joined together during an outage.
-                let source_fresh = repository::store_source_document(
+                // Persist every successfully fetched page. A complete first-page
+                // snapshot is authoritative for stale-comment retirement; a partial
+                // page may upsert known comments but may not delete unseen anchors.
+                let comments_complete = input.comment_page_token.is_none()
+                    && document.exhausted
+                    && !document.comments_are_truncated;
+                let source_fresh = match repository::store_source_document(
                     &self.pool,
                     project_id,
                     &object,
                     &document.body_markdown,
                     document.body_is_truncated,
+                    document.comments_are_truncated,
+                    comments_complete,
                     expected_source_generation,
-                    &[],
+                    &document.comments,
                     self.retention_days(),
                 )
                 .await
-                .map_err(|e| e.to_status())?;
+                {
+                    Ok(source_fresh) => source_fresh,
+                    Err(error) => {
+                        repository::mark_source_document_stale(
+                            &self.pool,
+                            object.id,
+                            expected_source_generation,
+                        )
+                        .await
+                        .map_err(|e| e.to_status())?;
+                        return Err(error.to_status());
+                    }
+                };
                 if object.source_version != document.object.source_version {
                     repository::queue_reconcile(&self.pool, object.binding_id)
                         .await
@@ -1517,7 +1542,16 @@ impl GitHubService for GitHubApi {
                 }
                 (document, source_fresh)
             }
-            Ok(_) => return Err(ApiError::Internal.to_status()),
+            Ok(_) => {
+                repository::mark_source_document_stale(
+                    &self.pool,
+                    object.id,
+                    expected_source_generation,
+                )
+                .await
+                .map_err(|e| e.to_status())?;
+                return Err(ApiError::Internal.to_status());
+            }
             Err(error)
                 if matches!(
                     error.class,
@@ -1538,10 +1572,27 @@ impl GitHubService for GitHubApi {
                 return Err(ApiError::PermissionDenied.to_status());
             }
             Err(error) if error.retryable() && input.comment_page_token.is_some() => {
+                repository::mark_source_document_stale(
+                    &self.pool,
+                    object.id,
+                    expected_source_generation,
+                )
+                .await
+                .map_err(|e| e.to_status())?;
                 // Do not consume the continuation token on transient failure.
                 return Err(fetch_error_to_api(error).to_status());
             }
             Err(error) => {
+                // A failed on-demand read cannot prove cached comments are current.
+                // Keep them for audit/display, but force pipeline adjudication to
+                // treat them as stale until a successful refresh clears the marker.
+                repository::mark_source_document_stale(
+                    &self.pool,
+                    object.id,
+                    expected_source_generation,
+                )
+                .await
+                .map_err(|e| e.to_status())?;
                 // An ambiguous 404 (including private or gone installations) is not a
                 // tombstone. Only reconciliation can confirm disappearance here.
                 let stored = if error.retryable() {

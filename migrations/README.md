@@ -81,3 +81,5 @@ configuration, a GUI session credential, or part of an audit response.
 - `0012_workflow_automation_bot_writeback.sql` adds bot outbox leases and requester attribution to the GitHub operation queue. The bot worker remains default-off; no project is opted in.
 
 - `0013_github_webhook_facts.sql` adds signed webhook receipt fields, provider event idempotency, reconcile reason/timestamp and the derived `kshift.github_webhook_audit` view. It reuses `github_external_object` and `github_projection_event`; no raw webhook body or second fact store is added.
+
+- `0014_source_reader_comments.sql` adds Source Reader comment completeness/truncation state, provider source URLs and soft tombstones for comments absent from an authoritative complete thread snapshot. Existing source documents default to incomplete so comments are not mistaken for known-empty until a successful refresh.

@@ -1,0 +1,91 @@
+---
+slug: /evidence/issue-339-source-comments
+title: Issue #339 Source Reader comment persistence evidence
+type: report
+status: active
+updated: "2026-12-08"
+keywords:
+  - Source Reader
+  - comments
+  - PostgreSQL
+  - TLS
+  - Pipeline
+  - Issue 339
+description: 记录 Issue #339 的评论持久化修复、TEXT-030/031 前后状态和 PostgreSQL/TLS 验证。
+---
+
+# Issue #339 Source Reader comment persistence evidence
+
+## Original failure
+
+The real sandbox run for #334 found this sequence:
+
+1. GitHub Issue #19 had one issue comment.
+2. The GitHub App installation token could read that comment.
+3. `GetGitHubSourceDocument` returned the comment.
+4. The service passed `&[]` to `store_source_document`, so
+   `kshift.github_source_comment` stayed empty.
+5. Pipeline `TEXT-030` and `TEXT-031` therefore stayed `UNKNOWN`.
+
+Source failure record: <https://github.com/wyz541/Kshift/issues/339>
+
+## Corrected behavior
+
+- Source Reader now passes the parsed provider comment page into the same
+  transaction that stores the source body.
+- Issue, pull request and Discussion comments persist:
+  - binding and object identity;
+  - external comment identity;
+  - author and provider position;
+  - reply parent;
+  - provider created/updated timestamps;
+  - provider source URL;
+  - body digest and per-comment truncation;
+  - fetched-at freshness.
+- A successful page is idempotent: repeated identical reads do not duplicate
+  rows or advance the projection revision.
+- A non-final page is additive and cannot tombstone comments on unseen pages.
+- A complete, untruncated first-page snapshot soft-tombstones comments absent
+  from that authoritative snapshot. A comment that reappears clears its
+  tombstone.
+- A successful empty thread is a known-empty fact. Missing, truncated,
+  incomplete or failed reads remain `UNKNOWN`/`stale`; they are not converted
+  into a confirmed empty thread.
+- A failed on-demand read marks the cached source stale so pipeline review
+  cannot continue to treat the previous comments as fresh.
+
+## Pipeline before/after
+
+The PostgreSQL/TLS pipeline fixture reproduces the pre-fix state by retaining a
+source body while marking comment state incomplete and excluding the comment
+row. Under that state, both `TEXT-030` and `TEXT-031` remain `UNKNOWN`.
+After restoring the persisted comment row and complete provider snapshot, both
+rules resolve to `PASS`.
+
+The regression is asserted in:
+
+- `crates/kshift-server/tests/github_sync_integration.rs`
+  - `backfill_reconcile_permissions_and_source_reader_work`
+  - `source_reader_comment_persistence_over_tls_postgres`
+- `crates/kshift-server/tests/pipeline_core_integration.rs`
+  - `pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls`
+
+## Verification
+
+| Check | Actual result | Log |
+| --- | --- | --- |
+| GitHub Source Reader/PostgreSQL integration | 7 passed, 0 failed | [github-sync-integration.log](github-sync-integration.log) |
+| Pipeline PostgreSQL/TLS/FFI/MCP integration | 1 passed, 0 failed | [pipeline-core-integration.log](pipeline-core-integration.log) |
+| Webhook/PostgreSQL/TLS regression | 7 passed, 0 failed | [github-webhook-integration.log](github-webhook-integration.log) |
+| Migration integration | 1 passed, 0 failed | [migration-integration.log](migration-integration.log) |
+| Full workspace/all targets | 347 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
+| Strict Clippy | PASS with `-D warnings` | [cargo-clippy.log](cargo-clippy.log) |
+| Rust formatting | PASS | [cargo-fmt-check.log](cargo-fmt-check.log) |
+| R0 | PASS | [r0.log](r0.log) |
+| Issue relation audit #339 | 0 errors, 0 warnings | [issue-relations.log](issue-relations.log) |
+| Worktree audit | #339 active; other pre-existing worktrees require manual review | [worktree-audit.log](worktree-audit.log) |
+| Build governance | Existing three fixed-path failures; not introduced by #339 | [build-governance.log](build-governance.log) |
+
+The local live path uses PostgreSQL 18.6 and the repository TLS fixture. No
+production GitHub write was performed. A fresh #334 sandbox replay is still
+required on the merged candidate before the Acceptance issue is unblocked.
