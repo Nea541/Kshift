@@ -22,12 +22,12 @@ Ran 9 tests in 0.003s
 OK
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.000s
+Ran 10 tests in 0.001s
 
 OK
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 2.827s
+Ran 4 tests in 2.859s
 
 OK
 ...........
@@ -42,7 +42,7 @@ Unique rule texts: 552
 Historical ADRs: 10 superseded
 ...................
 ----------------------------------------------------------------------
-Ran 19 tests in 1.581s
+Ran 19 tests in 1.441s
 
 OK
 Rust toolchain selectors follow QA-RUST-001
@@ -51,23 +51,23 @@ npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s 
 capabilities/catalog.v1.json valid
 ..............................
 ----------------------------------------------------------------------
-Ran 30 tests in 0.227s
+Ran 30 tests in 0.233s
 
 OK
 Capability catalog check passed: 69 capabilities, 47 RPCs.
 .
 ----------------------------------------------------------------------
-Ran 1 test in 2.296s
+Ran 1 test in 2.259s
 
 OK
 .
 ----------------------------------------------------------------------
-Ran 1 test in 2.235s
+Ran 1 test in 2.303s
 
 OK
 ...
 ----------------------------------------------------------------------
-Ran 3 tests in 2.260s
+Ran 3 tests in 2.294s
 
 OK
 npm notice run npx
@@ -78,7 +78,7 @@ npm notice run 'ajv' validate --spec=draft2019 --strict=false -c ajv-formats -s 
 capabilities/ui-exceptions.v1.json valid
 ..........................
 ----------------------------------------------------------------------
-Ran 26 tests in 0.173s
+Ran 26 tests in 0.198s
 
 OK
 UI capability boundary check passed: 2 platforms, 62 mappings, 15 exceptions.
@@ -110,13 +110,13 @@ OK
 Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.353s
+Ran 10 tests in 0.365s
 
 OK
 Reverse coverage check passed: 69 capabilities, 47 RPCs, 15 command variants, 46 client methods, 57 FFI symbols, 20 utilities.
 ....................
 ----------------------------------------------------------------------
-Ran 20 tests in 0.037s
+Ran 20 tests in 0.033s
 
 OK
 npm notice run npx

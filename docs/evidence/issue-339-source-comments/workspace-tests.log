@@ -1,31 +1,31 @@
    Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-339-source-comments/crates/kshift-server)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.49s
      Running unittests src/lib.rs (target/debug/deps/kshift_cli-fe3b8b9543325bec)
 
 running 21 tests
-test args::tests::parses_global_read_only_and_compact_capabilities ... ok
-test args::tests::parses_explicit_write_confirmation ... ok
-test args::tests::parses_call_input_and_deadline ... ok
-test args::tests::rejects_mutually_exclusive_input_sources ... ok
-test args::tests::rejects_out_of_range_deadline ... ok
 test dispatch::tests::search_rejects_explicit_null_limit ... ok
-test error::tests::deadline_and_cancellation_have_stable_exit_codes ... ok
-test dispatch::tests::mind_map_rejects_explicit_null_and_out_of_range_node_limit ... ok
 test dispatch::tests::required_and_uuid_constraints_are_checked_during_prepare ... ok
-test error::tests::invalid_config_is_not_reported_as_argument_failure ... ok
-test runtime::tests::cancellation_maps_to_shell_convention ... ok
+test dispatch::tests::mind_map_rejects_explicit_null_and_out_of_range_node_limit ... ok
+test dispatch::tests::search_rejects_null_query_and_out_of_range_values ... ok
+test args::tests::parses_explicit_write_confirmation ... ok
+test args::tests::rejects_mutually_exclusive_input_sources ... ok
+test args::tests::parses_global_read_only_and_compact_capabilities ... ok
 test output::tests::success_envelope_is_machine_readable ... ok
 test output::tests::error_envelope_keeps_stdout_empty ... ok
-test dispatch::tests::search_rejects_null_query_and_out_of_range_values ... ok
+test error::tests::deadline_and_cancellation_have_stable_exit_codes ... ok
+test runtime::tests::cancellation_maps_to_shell_convention ... ok
+test error::tests::invalid_config_is_not_reported_as_argument_failure ... ok
+test args::tests::rejects_out_of_range_deadline ... ok
+test args::tests::parses_call_input_and_deadline ... ok
 test dispatch::tests::project_task_write_capabilities_prepare_before_network ... ok
 test runtime::tests::invalid_input_is_rejected_before_network_configuration ... ok
-test runtime::tests::read_only_write_and_unknown_capability_fail_closed_without_config ... ok
 test runtime::tests::oversized_input_file_is_rejected_before_configuration ... ok
+test runtime::tests::read_only_write_and_unknown_capability_fail_closed_without_config ... ok
 test runtime::tests::invalid_write_input_is_rejected_before_network_configuration ... ok
 test runtime::tests::read_only_capabilities_contain_only_read_effects ... ok
 test runtime::tests::compact_capabilities_match_canonical_catalog ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
      Running unittests src/main.rs (target/debug/deps/kshift_cli-2d45f038421c5d2c)
 
@@ -36,16 +36,16 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running unittests src/lib.rs (target/debug/deps/kshift_client-89066c970d6ee225)
 
 running 8 tests
-test error::tests::error_view_is_bounded_and_control_free ... ok
 test retry::tests::backoff_is_bounded_and_jittered ... ok
-test client::watch_tests::watch_does_not_retry_remote_or_protocol_errors ... ok
-test cache::tests::upserts_member_on_event ... ok
-test cache::tests::evicts_least_recent_project ... ok
-test cache::tests::applies_consecutive_event_and_rejects_gap ... ok
 test error::tests::conflict_detail_is_preserved ... ok
+test cache::tests::upserts_member_on_event ... ok
+test error::tests::error_view_is_bounded_and_control_free ... ok
+test client::watch_tests::watch_does_not_retry_remote_or_protocol_errors ... ok
+test cache::tests::applies_consecutive_event_and_rejects_gap ... ok
+test cache::tests::evicts_least_recent_project ... ok
 test client::watch_tests::watch_retries_local_h2_io_error ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
      Running tests/tls_client.rs (target/debug/deps/tls_client-94222d4e786d7857)
 
@@ -55,7 +55,7 @@ test plan_depth_snapshot_command_and_report_use_typed_grpc ... ok
 test cancellation_and_deadline_are_typed ... ok
 test tls_snapshot_and_retry_work ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
 
      Running unittests examples/launchd_probe.rs (target/debug/examples/launchd_probe-086e7deb8f479c07)
 
@@ -92,47 +92,47 @@ test command_json::tests::nullable_patch_fields_preserve_explicit_null_in_both_j
 test github_write::tests::issue_mutation_round_trips_across_the_typed_contract ... ok
 test github_write::tests::unknown_operation_preserves_actor_and_reconciliation_semantics ... ok
 test mcp_resource::tests::every_mcp_resource_maps_to_a_catalog_capability ... ok
-test capability::tests::catalog_is_sorted_and_unique ... ok
 test capability::tests::plan_report_canonical_fixture_matches_work_report ... ok
-test capability::tests::task_update_cli_write_contract_is_active_and_confirmed ... ok
-test capability::tests::representative_capabilities_are_present ... ok
 test capability::tests::task_update_patch_nullability_and_enums_match_domain_semantics ... ok
-test capability::tests::task_update_patch_field_sets_match_canonical_and_ffi_schemas ... ok
-test capability::tests::mcp_tools_are_read_only ... ok
 test capability::tests::plan_capabilities_use_the_shell_neutral_core_authority ... ok
+test capability::tests::representative_capabilities_are_present ... ok
+test capability::tests::mcp_tools_are_read_only ... ok
+test capability::tests::task_update_cli_write_contract_is_active_and_confirmed ... ok
+test capability::tests::task_update_patch_field_sets_match_canonical_and_ffi_schemas ... ok
+test capability::tests::catalog_is_sorted_and_unique ... ok
 test mcp_resource::tests::fixed_and_template_resources_are_separated ... ok
 test pipeline::tests::ruleset_pin_is_stable ... ok
 test pipeline::tests::empty_snapshot_is_rejected ... ok
 test pipeline::tests::stage_and_transition_contract_is_frozen ... ok
 test pipeline::tests::template_is_frozen_and_ordered ... ok
-test pipeline::tests::external_capability_gap_cannot_be_pass ... ok
-test pipeline::tests::future_rules_cannot_contaminate_the_current_verdict ... ok
-test pipeline::tests::pass_requires_evidence_identity ... ok
 test pipeline::tests::effective_node_cannot_lag_without_a_blocking_gap ... ok
-test pipeline::tests::truncated_graph_cannot_keep_cross_entity_pass ... ok
-test pipeline::tests::facts_revision_and_anchor_must_be_usable ... ok
-test pipeline::tests::unknown_or_stale_cannot_be_compliant ... ok
+test pipeline::tests::future_rules_cannot_contaminate_the_current_verdict ... ok
+test pipeline::tests::external_capability_gap_cannot_be_pass ... ok
+test pipeline::tests::pass_requires_evidence_identity ... ok
 test pipeline::tests::lagging_effective_node_identifies_the_blocked_transition ... ok
-test plan_depth::tests::reschedule_command_round_trips ... ok
+test pipeline::tests::truncated_graph_cannot_keep_cross_entity_pass ... ok
+test pipeline::tests::unknown_or_stale_cannot_be_compliant ... ok
 test plan_depth::tests::plan_depth_snapshot_round_trips ... ok
+test plan_depth::tests::reschedule_command_round_trips ... ok
+test pipeline::tests::facts_revision_and_anchor_must_be_usable ... ok
 test plan_depth::tests::status_command_round_trips_without_client_actor_fields ... ok
 test tests::error_status_contains_typed_conflict_detail ... ok
 test tests::invalid_typed_command_is_rejected ... ok
-test pipeline::tests::waiver_must_be_active_at_evaluation_time ... ok
 test workflow::tests::absent_stages_are_locked_and_an_injected_downstream_attempt_is_invalid ... ok
-test workflow::tests::baseline_lock_requires_current_review_and_tier_appropriate_evidence ... ok
 test workflow::tests::archive_reopens_and_review_restart_cannot_bypass_locked_baseline ... ok
 test workflow::tests::active_snapshots_bind_matrix_dri_and_metadata_to_the_active_versions ... ok
+test workflow::tests::baseline_lock_requires_current_review_and_tier_appropriate_evidence ... ok
 test workflow::tests::joins_count_distinct_current_branches_and_fail_closed ... ok
 test workflow::tests::only_declared_edges_and_current_attempt_resolve ... ok
 test workflow::tests::platforms_cannot_drift_or_be_added_without_review ... ok
-test workflow::tests::rollback_reopens_into_a_new_attempt_without_reusing_invalidated_ids ... ok
+test pipeline::tests::waiver_must_be_active_at_evaluation_time ... ok
 test workflow::tests::profiles_keep_auditable_omissions_and_protect_mandatory_gates ... ok
+test workflow::tests::rollback_reopens_into_a_new_attempt_without_reusing_invalidated_ids ... ok
 test workflow::tests::writeback_identity_is_stable_for_retries_and_scoped_to_event_and_workflow ... ok
-test pipeline::tests::warning_does_not_block_but_must_be_projected ... ok
 test workflow::tests::wire_round_trip_and_all_edges_have_default_writeback ... ok
-test pipeline::tests::valid_waiver_is_scoped_and_invalid_waiver_fails_closed ... ok
 test pipeline::tests::warning_unknown_and_stale_are_projected_without_blocking ... ok
+test pipeline::tests::warning_does_not_block_but_must_be_projected ... ok
+test pipeline::tests::valid_waiver_is_scoped_and_invalid_waiver_fails_closed ... ok
 test capability::tests::compact_json_round_trips ... ok
 test pipeline::tests::valid_snapshot_is_accepted_and_digest_bound ... ok
 test pipeline::tests::pass_evidence_must_be_fresh_visible_and_traceable ... ok
@@ -142,30 +142,30 @@ test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running unittests src/lib.rs (target/debug/deps/kshift_core-cd29e1245d669f54)
 
 running 25 tests
+test mind_map::tests::rejects_cross_project_task_data ... ok
+test capability_projection::tests::task_summary_preserves_version_and_dates ... ok
+test capability_projection::tests::search_is_case_insensitive_and_bounded ... ok
 test capability_projection::tests::search_rejects_invalid_bounds ... ok
 test capability_projection::tests::overview_counts_use_stable_names ... ok
 test capability_projection::tests::project_audit_and_task_history_are_revision_bound ... ok
-test capability_projection::tests::search_is_case_insensitive_and_bounded ... ok
-test mind_map::tests::empty_project_returns_empty_graph ... ok
-test capability_projection::tests::task_summary_preserves_version_and_dates ... ok
-test mind_map::tests::rejects_cross_project_task_data ... ok
 test mind_map::tests::node_limit_is_stable_and_marks_truncation ... ok
 test mind_map::tests::projects_parent_and_dependency_edges ... ok
-test plan_depth::tests::rejects_direct_and_indirect_dependency_cycles ... ok
-test plan_depth::tests::reschedule_appends_delay_evidence_and_updates_task_version ... ok
-test plan_depth::tests::reschedule_requires_a_date_change_and_reason ... ok
+test mind_map::tests::empty_project_returns_empty_graph ... ok
 test store::tests::batch_update_is_atomic ... ok
-test plan_depth::tests::command_replay_does_not_increment_revision_twice ... ok
-test plan_depth::tests::attachment_is_type_checked_and_deduplicated_by_sha256 ... ok
-test plan_depth::tests::rejects_subtask_cycles_and_cross_day_errors ... ok
-test work_list::tests::applies_a_deterministic_limit_and_truncation_flag ... ok
+test plan_depth::tests::rejects_direct_and_indirect_dependency_cycles ... ok
 test plan_depth::tests::work_report_and_html_share_one_source_revision ... ok
-test store::tests::projects_are_isolated ... ok
-test work_list::tests::combines_tasks_and_github_objects_without_a_new_store ... ok
-test store::tests::stale_project_revision_is_rejected ... ok
-test store::tests::create_update_and_conflict_are_audited ... ok
-test store::tests::request_id_is_idempotent ... ok
+test plan_depth::tests::reschedule_requires_a_date_change_and_reason ... ok
+test plan_depth::tests::command_replay_does_not_increment_revision_twice ... ok
 test plan_depth::tests::set_task_status_updates_version_and_completion_time ... ok
+test plan_depth::tests::rejects_subtask_cycles_and_cross_day_errors ... ok
+test store::tests::projects_are_isolated ... ok
+test store::tests::create_update_and_conflict_are_audited ... ok
+test plan_depth::tests::reschedule_appends_delay_evidence_and_updates_task_version ... ok
+test store::tests::stale_project_revision_is_rejected ... ok
+test work_list::tests::applies_a_deterministic_limit_and_truncation_flag ... ok
+test work_list::tests::combines_tasks_and_github_objects_without_a_new_store ... ok
+test store::tests::request_id_is_idempotent ... ok
+test plan_depth::tests::attachment_is_type_checked_and_deduplicated_by_sha256 ... ok
 test plan_depth::tests::rollback_requires_admin_and_records_restore_evidence ... ok
 
 test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -173,21 +173,21 @@ test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running unittests src/lib.rs (target/debug/deps/kshift_domain-4d1d62734d2ff857)
 
 running 17 tests
-test github_write::tests::empty_comments_are_rejected ... ok
-test github_write::tests::pull_request_requires_distinct_existing_style_refs ... ok
 test github_write::tests::unknown_requires_reconciliation ... ok
-test github_write::tests::target_kind_capabilities_are_narrow ... ok
-test integration::tests::freshness_does_not_upgrade_terminal_states ... ok
 test integration::tests::connection_transition_table_matches_contract ... ok
+test integration::tests::freshness_does_not_upgrade_terminal_states ... ok
+test github_write::tests::target_kind_capabilities_are_narrow ... ok
 test integration::tests::old_successful_sync_is_stale ... ok
+test github_write::tests::empty_comments_are_rejected ... ok
 test github_write::tests::writeback_plans_are_stable_and_do_not_rebase_or_infer_completion ... ok
-test tests::dependency_cannot_reference_itself ... ok
+test github_write::tests::pull_request_requires_distinct_existing_style_refs ... ok
 test tests::assignees_form_a_bounded_unique_set ... ok
-test schedule::tests::critical_path_uses_complete_natural_day_duration_and_true_local_finish ... ok
+test tests::dependency_cannot_reference_itself ... ok
+test schedule::tests::unknown_propagates_without_poisoning_unrelated_tasks ... ok
 test tests::empty_command_patch_is_rejected ... ok
 test tests::null_is_rejected_for_required_fields ... ok
 test tests::time_zone_accepts_iana_names_only ... ok
-test schedule::tests::unknown_propagates_without_poisoning_unrelated_tasks ... ok
+test schedule::tests::critical_path_uses_complete_natural_day_duration_and_true_local_finish ... ok
 test tests::update_increments_version_and_changes_fields ... ok
 test schedule::tests::linkage_visits_deep_and_wide_trees_with_completed_intermediate_and_ignores_dependencies ... ok
 
@@ -196,35 +196,35 @@ test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running unittests src/lib.rs (target/debug/deps/kshift_ffi-7339a279b4af0110)
 
 running 16 tests
-test command::tests::update_patch_distinguishes_omitted_and_explicit_null ... ok
+test command::tests::parses_r3_status_command ... ok
+test github::tests::source_projection_preserves_identity_freshness_and_order_fields ... ok
 test command::tests::parses_r3_reschedule_command ... ok
+test github::tests::import_support_projection_keeps_authorization_binding_and_progress_fields ... ok
+test tests::github_work_item_projection_serializes_stable_list_fields ... ok
+test command::tests::update_patch_distinguishes_omitted_and_explicit_null ... ok
 test command::tests::checked_in_task_update_fixture_parses ... ok
 test command::tests::parses_atomic_batch_update ... ok
-test command::tests::parses_r3_status_command ... ok
-test github::tests::import_support_projection_keeps_authorization_binding_and_progress_fields ... ok
-test github::tests::source_projection_preserves_identity_freshness_and_order_fields ... ok
-test tests::github_work_item_projection_serializes_stable_list_fields ... ok
-test command::tests::update_task_distinguishes_equivalent_planned_dates_from_empty_null_and_unset ... ok
 test tests::plan_report_json_flattens_the_work_report ... ok
+test command::tests::update_task_distinguishes_equivalent_planned_dates_from_empty_null_and_unset ... ok
 test tests::panic_is_contained_at_the_boundary ... ok
 test tests::invalid_utf8_oversize_json_and_buffer_lifecycle_are_explicit ... ok
-test host::tests::typed_command_validation_precedes_transport ... ok
 test tests::attachment_cache_round_trips_bounded_bytes ... ok
+test host::tests::typed_command_validation_precedes_transport ... ok
 test tests::create_call_destroy_and_stale_handle_are_explicit ... ok
 test host::tests::command_input_boundary_is_bounded_json ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
      Running unittests src/lib.rs (target/debug/deps/kshift_mcp-145f801d688f804a)
 
 running 5 tests
-test protocol::tests::limit_is_bounded ... ok
-test protocol::tests::project_summaries_serialize_for_tools ... ok
-test protocol::tests::task_summary_uses_stable_names ... ok
 test protocol::tests::unknown_resource_is_rejected ... ok
+test protocol::tests::limit_is_bounded ... ok
+test protocol::tests::task_summary_uses_stable_names ... ok
+test protocol::tests::project_summaries_serialize_for_tools ... ok
 test protocol::tests::large_tool_results_do_not_duplicate_text_and_structured_content ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
      Running unittests src/main.rs (target/debug/deps/kshift_mcp-041e4a79a81ef99a)
 
@@ -248,7 +248,7 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test stdio_workflow_reads_and_preview_use_typed_tls_without_any_writes ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
 
      Running unittests src/lib.rs (target/debug/deps/kshift_plan_store-7e719607fae77a7e)
 
@@ -265,57 +265,58 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
      Running unittests src/lib.rs (target/debug/deps/kshift_server-9894e30c84d5c2e2)
 
-running 48 tests
+running 49 tests
 test config::tests::insecure_webhook_transport_is_loopback_and_explicit_only ... ok
 test config::tests::webhook_configuration_is_bounded_and_requires_github_integration ... ok
-test auth::tests::bearer_authentication_accepts_valid_token ... ok
 test core_github_api::tests::mutation_capabilities_are_individually_modeled ... ok
-test auth::tests::bearer_metadata_rejects_non_bearer_scheme ... ok
-test core_github_api::tests::unregistered_control_plane_capabilities_are_explicit ... ok
 test core_watch_api::tests::reset_reason_names_are_stable ... ok
-test core_github_api::tests::all_github_capabilities_have_unique_stable_ids_and_rpcs ... ok
-test core_attachment_api::tests::metadata_projection_preserves_validated_bytes_budget ... ok
-test core_api::tests::expired_deadline_is_a_typed_core_error ... ok
+test core_github_api::tests::unregistered_control_plane_capabilities_are_explicit ... ok
+test auth::tests::auth_file_requires_exact_0600_and_service_user_owner ... ok
 test core_api::tests::cancelled_context_is_a_typed_core_error ... ok
+test github::client::tests::text_truncation_respects_utf8_boundary ... ok
+test core_api::tests::expired_deadline_is_a_typed_core_error ... ok
+test github::client::tests::provider_error_redacts_the_active_token ... ok
+test core_github_api::tests::all_github_capabilities_have_unique_stable_ids_and_rpcs ... ok
+test github::secret::tests::in_memory_secret_does_not_render_value ... ok
 test github::client::tests::next_link_parser_extracts_page ... ok
 test core_attachment_api::tests::contract_only_api_does_not_pretend_to_persist ... ok
-test github::client::tests::text_truncation_respects_utf8_boundary ... ok
-test github::client::tests::provider_error_redacts_the_active_token ... ok
+test core_attachment_api::tests::metadata_projection_preserves_validated_bytes_budget ... ok
 test github::client::source_document_tests::full_last_comment_page_without_link_is_exhausted ... ok
-test github::secret::tests::in_memory_secret_does_not_render_value ... ok
+test auth::tests::bearer_authentication_accepts_valid_token ... ok
 test github::webhook::tests::event_key_is_stable_and_changes_with_version ... ok
-test github::service::source_comment_verification_tests::final_verification_rejects_same_version_content_count_and_size_changes ... ok
-test github::webhook::tests::signature_rejects_tampering_and_non_hex_values ... ok
+test github::service::source_comment_verification_tests::final_verification_rejects_source_body_and_truncation_changes_for_all_kinds ... ok
+test github::service::source_comment_verification_tests::final_verification_rejects_same_version_comment_count_content_and_size_changes ... ok
 test github::webhook::tests::provider_event_shapes_normalize_to_existing_object_kinds ... ok
+test auth::tests::bearer_metadata_rejects_non_bearer_scheme ... ok
+test github::webhook::tests::signature_rejects_tampering_and_non_hex_values ... ok
 test workflow::pipeline::tests::child_issue_anchor_resolves_the_root_main_issue ... ok
 test workflow::pipeline::tests::cross_binding_relation_is_quarantined ... ok
-test workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated ... ok
-test workflow::pipeline::tests::discussion_anchor_quarantines_sibling_discussions ... ok
 test github::webhook::tests::webhook_normalization_matches_polling_for_shared_rest_shapes ... ok
+test workflow::pipeline::tests::discussion_anchor_quarantines_sibling_discussions ... ok
+test workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated ... ok
+test workflow::pipeline::tests::kshift_authority_rules_emit_valid_pass_evidence ... ok
 test workflow::pipeline::tests::body_rules_use_only_body_and_distinguish_missing_from_empty ... ok
 test workflow::pipeline::tests::comment_rules_distinguish_missing_empty_and_present_comments ... ok
-test workflow::pipeline::tests::kshift_authority_rules_emit_valid_pass_evidence ... ok
-test workflow::pipeline::tests::merge_order_uses_review_submission_time ... ok
 test workflow::pipeline::tests::multiple_historical_pull_requests_are_quarantined ... ok
+test workflow::pipeline::tests::merge_order_uses_review_submission_time ... ok
 test workflow::pipeline::tests::multiple_linked_discussions_are_quarantined_instead_of_first_wins ... ok
 test workflow::pipeline::tests::multiple_primary_issues_are_quarantined_instead_of_first_wins ... ok
 test workflow::pipeline::tests::parallel_child_issues_with_current_prs_and_discussions_are_quarantined ... ok
-test auth::tests::auth_file_requires_exact_0600_and_service_user_owner ... ok
-test github::webhook::tests::payload_size_limit_returns_413_before_handler ... ok
 test workflow::pipeline::tests::pull_request_linked_to_multiple_issues_is_quarantined ... ok
-test workflow::pipeline::tests::graph_node_limit_is_quarantined_and_never_truncated_to_pass ... ok
-test workflow::pipeline::tests::component_truncation_prevents_cross_entity_and_graph_pass ... ok
-test workflow::pipeline::tests::current_open_pr_is_selected_over_old_merged_pr ... ok
-test workflow::pipeline::tests::workflow_freshness_rule_rejects_stale_evidence ... ok
-test workflow::pipeline::tests::graph_rule_fails_when_source_is_truncated ... ok
-test workflow::pipeline::tests::provider_gap_remains_unknown_and_never_compliant ... ok
+test github::webhook::tests::payload_size_limit_returns_413_before_handler ... ok
 test workflow::pipeline::tests::graph_isolation_forces_a_non_compliant_snapshot ... ok
-test workflow::pipeline::tests::unreached_rules_are_waiting_and_do_not_pollute_aggregates ... ok
+test workflow::pipeline::tests::graph_rule_fails_when_source_is_truncated ... ok
+test workflow::pipeline::tests::current_open_pr_is_selected_over_old_merged_pr ... ok
+test workflow::pipeline::tests::graph_node_limit_is_quarantined_and_never_truncated_to_pass ... ok
+test workflow::pipeline::tests::workflow_freshness_rule_rejects_stale_evidence ... ok
+test workflow::pipeline::tests::component_truncation_prevents_cross_entity_and_graph_pass ... ok
+test workflow::pipeline::tests::provider_gap_remains_unknown_and_never_compliant ... ok
 test workflow::pipeline::tests::stale_fact_is_never_compliant ... ok
+test workflow::pipeline::tests::unreached_rules_are_waiting_and_do_not_pollute_aggregates ... ok
 test workflow::pipeline::tests::same_facts_and_rules_produce_same_result_digest ... ok
 test github::secret::tests::envelope_file_encrypts_and_authenticates_user_tokens ... ok
 
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
      Running unittests src/main.rs (target/debug/deps/kshift_server-5c53c1bd8f8ae183)
 
@@ -328,7 +329,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test cli_task_update_matches_core_grpc_ffi_on_postgresql ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.89s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.94s
 
      Running tests/core_api_conformance.rs (target/debug/deps/core_api_conformance-39e6819f611ed064)
 
@@ -336,33 +337,33 @@ running 2 tests
 test core_api_and_grpc_return_the_same_conflict_semantics ... ok
 test core_api_and_grpc_share_revision_and_idempotency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
      Running tests/core_api_plan_conformance.rs (target/debug/deps/core_api_plan_conformance-a016e92842c5e573)
 
 running 1 test
 test shell_neutral_core_exposes_the_complete_plan_authority ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
 
      Running tests/github_http_transport.rs (target/debug/deps/github_http_transport-27c116c8df87fd23)
 
 running 13 tests
+test reqwest_source_sends_auth_and_normalizes_repository_json ... ok
 test reqwest_source_classifies_secondary_rate_limit_without_leaking_body_to_logs ... ok
 test reqwest_write_create_issue_uses_user_token_and_operation_marker ... ok
 test lifecycle_projection_distinguishes_test_merge_sha_from_a_confirmed_merge ... ok
-test reqwest_source_sends_auth_and_normalizes_repository_json ... ok
 test discussion_source_pages_preserve_reply_order_positions_and_deep_links ... ok
 test user_token_refresh_rotates_expiring_tokens ... ok
-test reqwest_write_classifies_403_429_and_5xx_without_retrying_unknown_creates ... ok
 test reqwest_write_patch_reads_back_and_never_claims_unverified_success ... ok
+test reqwest_write_classifies_403_429_and_5xx_without_retrying_unknown_creates ... ok
 test issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_page ... ok
-test installation_token_exchange_returns_token_on_success ... ok
 test app_installation_token_source_preserves_transient_classification ... ok
+test installation_token_exchange_returns_token_on_success ... ok
 test installation_token_exchange_classifies_provider_failures ... ok
 test reqwest_write_timeout_is_unknown_and_create_pr_only_posts_existing_refs ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
 
      Running tests/github_sync_integration.rs (target/debug/deps/github_sync_integration-776945482df3c770)
 
@@ -370,98 +371,98 @@ running 7 tests
 test permission_reason_is_stable_for_denied_result ... ok
 test failure_classes_preserve_stale_projection_or_revoke_connection ... ok
 test permission_intersection_hides_github_content ... ok
-test source_reader_comment_persistence_over_tls_postgres ... ok
-test import_repository_reuses_binding_and_reports_backfill_checkpoint ... ok
 test core_github_authority_covers_all_github_capabilities_and_stream_reset ... ok
 test backfill_reconcile_permissions_and_source_reader_work ... ok
+test source_reader_comment_persistence_over_tls_postgres ... ok
+test import_repository_reuses_binding_and_reports_backfill_checkpoint ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
 
      Running tests/github_webhook_integration.rs (target/debug/deps/github_webhook_integration-a8af5217dc0b7784)
 
 running 7 tests
 test reconcile_requested_during_incremental_run_is_preserved ... ok
-test same_second_non_conflicting_poll_does_not_replace_webhook_fact ... ok
-test same_second_webhook_conflicts_defer_to_authoritative_poll ... ok
-test webhook_tls_postgres_idempotency_order_replay_and_reconcile ... ok
-test check_run_queued_in_progress_completed_is_monotonic ... ok
 test stale_source_reader_response_does_not_clear_newer_invalidation ... ok
+test same_second_webhook_conflicts_defer_to_authoritative_poll ... ok
+test same_second_non_conflicting_poll_does_not_replace_webhook_fact ... ok
+test check_run_queued_in_progress_completed_is_monotonic ... ok
+test webhook_tls_postgres_idempotency_order_replay_and_reconcile ... ok
 test webhook_and_sync_finalize_serialize_on_the_same_projection_locks ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
 
      Running tests/github_write_integration.rs (target/debug/deps/github_write_integration-07b84e826d1622b8)
 
 running 40 tests
-test workflow_cases::automation::automation_policy_lock_blocks_sync_state_in_reverse_direction ... ok
-test ambiguous_result_requires_manual_reconcile_and_never_auto_retries ... ok
-test workflow_cases::automation::bot_worker_classifies_transient_installation_exchange_as_retryable ... ok
 test command_id_is_concurrent_idempotent_and_digest_bound ... ok
-test permission_403_and_rate_limit_paths_are_distinct ... ok
+test ambiguous_result_requires_manual_reconcile_and_never_auto_retries ... ok
 test revoked_permission_blocks_send_and_unknown_can_be_abandoned ... ok
-test confirmed_write_has_attempt_and_redacted_audit ... ok
-test discussion_writeback_replays_same_operation_after_provider_version_advances ... ok
 test workflow_cases::automation::binding_mismatch_and_audit_projection_fail_closed ... ok
-test workflow_cases::automation::concurrent_prepare_and_execute_reuse_one_intent_and_receipt ... ok
+test confirmed_write_has_attempt_and_redacted_audit ... ok
+test permission_403_and_rate_limit_paths_are_distinct ... ok
+test workflow_cases::automation::automation_policy_lock_blocks_sync_state_in_reverse_direction ... ok
+test workflow_cases::automation::bot_worker_classifies_transient_installation_exchange_as_retryable ... ok
+test discussion_writeback_replays_same_operation_after_provider_version_advances ... ok
 test workflow_cases::automation::concurrent_recover_returns_one_observation ... ok
+test workflow_cases::automation::concurrent_prepare_and_execute_reuse_one_intent_and_receipt ... ok
 test workflow_cases::automation::bot_worker_rejects_installation_ref_mismatch ... ok
+test workflow_cases::automation::exact_replay_rejects_changed_command_and_impact ... ok
 test workflow_cases::automation::bot_worker_rejects_provider_author_identity_mismatch ... ok
-test workflow_cases::automation::enforce_prepare_execute_and_bot_attribution_are_atomic ... ok
 test workflow_cases::automation::bot_worker_handoff_isolated_and_unknown_reconcile_is_read_only ... ok
+test workflow_cases::automation::enforce_prepare_execute_and_bot_attribution_are_atomic ... ok
 test workflow_cases::automation::bot_worker_fails_closed_when_installation_credential_is_unavailable ... ok
 test workflow_cases::automation::bot_worker_fails_closed_when_bot_policy_or_allowlist_revoked ... ok
-test workflow_cases::automation::exact_replay_rejects_changed_command_and_impact ... ok
-test workflow_cases::automation::legacy_execute_and_s3_cannot_bypass_any_automation_policy_row ... ok
-test workflow_cases::automation::prepare_intent_replay_survives_revision_and_source_change ... ok
-test workflow_cases::automation::prepare_and_execute_collide_before_pending_or_closed_observation ... ok
 test workflow_cases::automation::revoked_bot_identity_and_binding_grant_fail_closed ... ok
 test workflow_cases::automation::recover_observation_is_stable_and_then_terminal ... ok
+test workflow_cases::automation::prepare_intent_replay_survives_revision_and_source_change ... ok
+test workflow_cases::automation::prepare_and_execute_collide_before_pending_or_closed_observation ... ok
 test workflow_cases::automation::limits_stale_source_revision_and_invalid_edge_fail_closed ... ok
 test workflow_cases::automation::observe_suspend_revoke_and_wrong_principal_fail_closed ... ok
+test workflow_cases::automation::legacy_execute_and_s3_cannot_bypass_any_automation_policy_row ... ok
 test workflow_cases::macos_cockpit_tls_fixture ... ignored, interactive SwiftUI / cross-adapter TLS fixture
 test workflow_cases::automation::recovery_uses_intent_ttl_and_rejects_changed_observation_or_tombstone ... ok
-test workflow_cases::automation::revoked_bot_identity_fails_closed ... ok
 test workflow_cases::automation::stale_discussion_fails_before_intent_creation ... ok
-test workflow_cases::provider_gates_fail_closed_and_verified_path_reaches_archive ... ok
-test workflow_cases::discussion_handoff_replays_after_lost_ack_and_reconciles_unknown ... ok
-test workflow_cases::expired_send_fence_is_ambiguous_not_a_second_post ... ok
 test workflow_cases::automation::sync_state_lock_serializes_before_automation_state ... ok
+test workflow_cases::automation::revoked_bot_identity_fails_closed ... ok
 test workflow_cases::automation::tls_grpc_automation_service_authenticates_workload_bearer ... ok
+test workflow_cases::expired_send_fence_is_ambiguous_not_a_second_post ... ok
+test workflow_cases::discussion_handoff_replays_after_lost_ack_and_reconciles_unknown ... ok
+test workflow_cases::provider_gates_fail_closed_and_verified_path_reaches_archive ... ok
 test workflow_cases::repo_binding::imported_workflow_binding_tls_postgres_and_ffi ... ok
 test workflow_cases::tls_rust_client_and_ffi_share_one_committed_workflow ... ok
 test workflow_cases::automation::queued_bot_operation_rechecks_policy_principal_and_bot_revocation ... ok
-test workflow_cases::revision_guards_dri_tiers_platforms_baseline_and_atomic_outbox ... ok
 test workflow_cases::automation::bot_handoff_fails_closed_on_policy_principal_identity_and_installation_revocation ... ok
+test workflow_cases::revision_guards_dri_tiers_platforms_baseline_and_atomic_outbox ... ok
 test workflow_cases::s3::s3_is_opt_in_signed_serial_and_fail_closed ... ok
 
-test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.93s
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.44s
 
      Running tests/grpc_transport.rs (target/debug/deps/grpc_transport-6bb97600409d9a60)
 
 running 1 test
 test grpc_health_and_graceful_shutdown_work ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
 
      Running tests/legacy_plan_upgrade.rs (target/debug/deps/legacy_plan_upgrade-8e7792632e1ae20b)
 
 running 7 tests
-test legacy_rollback_restores_seed_and_modified_checkpoint_without_inventing_facts ... ok
+test upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects ... ok
 test legacy_lost_response_never_leaks_or_reexecutes_unverifiable_command ... ok
 test short_outbox_page_behind_project_head_is_a_reset_without_cutover_marker ... ok
-test upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects ... ok
+test legacy_rollback_restores_seed_and_modified_checkpoint_without_inventing_facts ... ok
 test legacy_rollback_does_not_guess_when_pre_cutover_baseline_cannot_be_proven ... ok
 test legacy_same_revision_ordinary_commit_blocks_migration_before_overwriting_status ... ok
 test legacy_watch_gap_forces_reset_even_for_old_head_then_continues_from_new_snapshot ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
 
      Running tests/load_integration.rs (target/debug/deps/load_integration-83ab3c1a30550860)
 
 running 1 test
 test two_times_target_concurrency_holds ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.58s
 
      Running tests/migration_integration.rs (target/debug/deps/migration_integration-96a02722a2d70ef6)
 
@@ -469,98 +470,98 @@ running 2 tests
 test migration_digest_mismatch_blocks_startup ... ok
 test source_reader_0014_grants_support_kshift_app_upsert ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/pipeline_core_integration.rs (target/debug/deps/pipeline_core_integration-12e847a271939a37)
 
 running 1 test
 test pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
 
      Running tests/plan_depth_transport.rs (target/debug/deps/plan_depth_transport-d52bbbe2fb5dd91f)
 
 running 5 tests
-test plan_depth_transport_reads_writes_and_reports_the_same_revision ... ok
 test rollback_restores_shared_facts_and_retains_the_committed_reschedule_checkpoint ... ok
-test predictions_use_trusted_completion_and_never_write ... ok
 test linked_replay_after_lost_response_restart_and_new_revision_reauthenticates ... ok
+test plan_depth_transport_reads_writes_and_reports_the_same_revision ... ok
 test linked_outbox_failed_commit_and_concurrent_ordinary_write_never_split_state ... ok
+test predictions_use_trusted_completion_and_never_write ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
 
      Running tests/restart_integration.rs (target/debug/deps/restart_integration-9c745da3026c4548)
 
 running 1 test
 test api_restart_replays_outbox_and_continues_revision ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 
      Running tests/service_integration.rs (target/debug/deps/service_integration-b46e696fa4345709)
 
 running 10 tests
-test failed_transaction_rolls_back_business_and_outbox ... ok
-test logs_do_not_contain_token_or_command_body ... ok
-test assignees_are_project_members_and_read_back_in_stable_order ... ok
-test batch_status_update_is_atomic ... ok
-test watch_replays_outbox_and_reports_retention_gap ... ok
-test concurrent_writes_do_not_silently_overwrite ... ok
-test snapshot_maps_task_history_and_project_audit ... ok
-test task_planning_fields_and_relations_round_trip ... ok
 test idempotent_command_replays_without_second_write ... ok
+test failed_transaction_rolls_back_business_and_outbox ... ok
+test snapshot_maps_task_history_and_project_audit ... ok
 test project_isolation_and_member_access_are_enforced ... ok
+test logs_do_not_contain_token_or_command_body ... ok
+test batch_status_update_is_atomic ... ok
+test assignees_are_project_members_and_read_back_in_stable_order ... ok
+test concurrent_writes_do_not_silently_overwrite ... ok
+test watch_replays_outbox_and_reports_retention_gap ... ok
+test task_planning_fields_and_relations_round_trip ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
 
      Running tests/token_lifecycle.rs (target/debug/deps/token_lifecycle-e1f7e65bf9e98f05)
 
 running 1 test
 test token_lifecycle_over_tls_with_process_restart ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
 
      Running tests/watch_tls_transport.rs (target/debug/deps/watch_tls_transport-3f69928858321656)
 
 running 1 test
 test tls_grpc_event_watch_emits_change_and_reset_from_core_port ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
 
      Running unittests src/lib.rs (target/debug/deps/kshift_windows-753748c53c826399)
 
 running 33 tests
 test editing::tests::malformed_error_keeps_a_visible_fallback_message ... ok
-test editing::tests::command_outcome_ignores_event_payload ... ok
+test editing::tests::draft_preserves_expected_versions_and_fields ... ok
 test editing::tests::conflict_error_retains_latest_revisions ... ok
+test editing::tests::command_outcome_ignores_event_payload ... ok
+test editing::tests::assignee_toggle_preserves_order_and_removes_existing ... ok
 test editing::tests::rebase_converges_when_local_and_remote_make_the_same_edit ... ok
 test editing::tests::rebase_reports_both_divergent_fields_against_the_old_baseline ... ok
-test editing::tests::assignee_toggle_preserves_order_and_removes_existing ... ok
-test editing::tests::draft_preserves_expected_versions_and_fields ... ok
-test model::tests::labels_match_the_macos_host ... ok
-test editing::tests::text_edits_respect_utf8_boundaries ... ok
 test model::tests::missing_optional_fields_use_defaults ... ok
+test model::tests::labels_match_the_macos_host ... ok
 test model::tests::parses_the_ffi_projection ... ok
-test editing::tests::command_payload_sets_only_editor_fields ... ok
-test editing::tests::assignee_rebase_distinguishes_convergence_adoption_and_conflict ... ok
 test model::tests::role_defaults_to_viewer ... ok
+test editing::tests::text_edits_respect_utf8_boundaries ... ok
 test planner::tests::planner_badges_keep_warning_success_and_p2_distinct_from_schedule_blocked ... ok
 test editing::tests::rebase_and_retry_project_only_the_title_or_description_edit ... ok
+test editing::tests::assignee_rebase_distinguishes_convergence_adoption_and_conflict ... ok
 test editing::tests::planned_date_same_day_converges_and_different_days_conflict ... ok
 test editing::tests::empty_and_invalid_planned_dates_are_raw_edits_not_unset_or_equal ... ok
-test schedule::tests::colors_match_the_spec ... ok
+test editing::tests::command_payload_sets_only_editor_fields ... ok
 test planner::tests::calendar_month_clamps_end_of_month_and_keeps_natural_project_days ... ok
-test schedule::tests::bars_clip_to_the_window ... ok
-test planner::tests::views_share_filters_and_date_without_changing_their_local_order ... ok
-test schedule::tests::row_counts_follow_visible_tasks ... ok
-test schedule::tests::overlapping_bars_use_separate_lanes ... ok
-test planner::tests::filters_use_or_within_each_dimension_and_and_between_dimensions ... ok
-test planner::tests::table_sort_and_local_view_tie_breaks_follow_snapshot_position ... ok
 test planner::tests::shared_snapshot_deduplicates_and_filters_equivalent_tags ... ok
-test schedule::tests::rows_order_by_priority_then_status ... ok
+test planner::tests::table_sort_and_local_view_tie_breaks_follow_snapshot_position ... ok
+test planner::tests::filters_use_or_within_each_dimension_and_and_between_dimensions ... ok
+test schedule::tests::colors_match_the_spec ... ok
+test schedule::tests::bars_clip_to_the_window ... ok
+test editing::tests::assignee_dirty_and_both_patch_paths_use_set_semantics ... ok
+test schedule::tests::overlapping_bars_use_separate_lanes ... ok
+test schedule::tests::row_counts_follow_visible_tasks ... ok
+test planner::tests::views_share_filters_and_date_without_changing_their_local_order ... ok
 test schedule::tests::span_prefers_explicit_dates_and_swaps_inverted_ranges ... ok
 test schedule::tests::unassigned_row_collects_orphan_tasks ... ok
-test editing::tests::assignee_dirty_and_both_patch_paths_use_set_semantics ... ok
 test planner::tests::shared_macos_planner_queries ... ok
+test schedule::tests::rows_order_by_priority_then_status ... ok
 test schedule::tests::schedule_week_matches_shared_swift_fixture ... ok
 
 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -568,12 +569,12 @@ test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running unittests src/main.rs (target/debug/deps/kshift_workflow_automation-fdbec4a25baae476)
 
 running 8 tests
-test tests::rejects_setid_executor_modes ... ok
+test tests::token_descriptor_is_required_and_must_not_use_stdio ... ok
 test tests::execute_journal_only_commits_with_receipt_and_explicit_success ... ok
+test tests::rejects_setid_executor_modes ... ok
 test tests::prepare_journal_distinguishes_observe_from_enforce_denial ... ok
 test tests::inherited_token_descriptor_is_read_without_path_reopen ... ok
 test tests::token_reader_is_bounded_to_the_contract_limit ... ok
-test tests::token_descriptor_is_required_and_must_not_use_stdio ... ok
 test tests::journal_is_created_with_exact_0600 ... ok
 test tests::journal_is_persisted_before_network_and_replayed_without_new_identity ... ok
 

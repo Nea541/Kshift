@@ -1399,6 +1399,31 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         "cached keyword comments must not PASS before the multi-page snapshot is complete"
     );
 
+    source.state.lock().unwrap().provider_comment_count = 2;
+    let count_mismatch = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(next_page.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(count_mismatch.code(), tonic::Code::FailedPrecondition);
+    let (complete_after_count_mismatch, active_after_count_mismatch): (bool, i64) = sqlx::query_as(
+        "SELECT d.comments_complete,(SELECT count(*) FROM kshift.github_source_comment c WHERE c.object_id=d.object_id AND c.deleted_at IS NULL) FROM kshift.github_source_document d WHERE d.object_id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!complete_after_count_mismatch);
+    assert_eq!(active_after_count_mismatch, 2);
+    source.state.lock().unwrap().provider_comment_count = 1;
+
     let page_size_changed = client
         .get_git_hub_source_document(request(
             v1::GetGitHubSourceDocumentRequest {

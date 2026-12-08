@@ -773,6 +773,8 @@ async fn verify_source_comment_snapshot(
     object_number: Option<u64>,
     page_size: u32,
     expected_source_version: &str,
+    expected_source_body: &str,
+    expected_source_body_truncated: bool,
     expected_comments: &[repository::CommentRecord],
 ) -> Result<super::model::GitHubSourceDocumentData, ApiError> {
     let mut cursor = None;
@@ -820,6 +822,8 @@ async fn verify_source_comment_snapshot(
             || document.object.external_object_id != external_object_id
             || document.object.source_version != expected_source_version
             || document.comments_are_truncated
+            || document.body_markdown != expected_source_body
+            || document.body_is_truncated != expected_source_body_truncated
             || document.provider_comment_count.is_none()
             || provider_comment_count
                 .is_some_and(|count| document.provider_comment_count != Some(count))
@@ -1747,6 +1751,8 @@ impl GitHubService for GitHubApi {
                         object_number,
                         effective_page_size,
                         &document.object.source_version,
+                        &document.body_markdown,
+                        document.body_is_truncated,
                         &expected_comments,
                     )
                     .await
@@ -3037,7 +3043,10 @@ mod source_comment_verification_tests {
     use chrono::TimeZone;
 
     struct SnapshotSource {
+        kind: GitHubObjectKind,
         second_version: &'static str,
+        second_document_body: &'static str,
+        second_body_truncated: bool,
         second_body: &'static str,
         provider_count: u64,
     }
@@ -3061,7 +3070,7 @@ mod source_comment_verification_tests {
             Ok(GitHubFetchResponse::SourceDocument(
                 GitHubSourceDocumentData {
                     object: GitHubObjectData {
-                        kind: GitHubObjectKind::Issue,
+                        kind: self.kind,
                         external_object_id: "1".into(),
                         parent_external_object_id: None,
                         source_version: version.into(),
@@ -3073,8 +3082,12 @@ mod source_comment_verification_tests {
                         metadata: serde_json::json!({"number": 1}),
                         is_truncated: false,
                     },
-                    body_markdown: "body".into(),
-                    body_is_truncated: false,
+                    body_markdown: if exhausted {
+                        self.second_document_body.into()
+                    } else {
+                        "body".into()
+                    },
+                    body_is_truncated: exhausted && self.second_body_truncated,
                     comments_are_truncated: false,
                     provider_comment_count: Some(self.provider_count),
                     comments: vec![GitHubSourceCommentData {
@@ -3147,52 +3160,78 @@ mod source_comment_verification_tests {
             &config(),
             &credentials(),
             "o/r",
-            GitHubObjectKind::Issue,
+            source.kind,
             "1",
             Some(1),
             1,
             "v1",
+            "body",
+            false,
             &expected_comments,
         )
         .await
     }
 
+    fn source(kind: GitHubObjectKind) -> SnapshotSource {
+        SnapshotSource {
+            kind,
+            second_version: "v1",
+            second_document_body: "body",
+            second_body_truncated: false,
+            second_body: "11",
+            provider_count: 2,
+        }
+    }
+
     #[tokio::test]
-    async fn final_verification_rejects_same_version_content_count_and_size_changes() {
+    async fn final_verification_rejects_source_body_and_truncation_changes_for_all_kinds() {
         let expected = vec![
             expected_comment("10", "10", 0),
             expected_comment("11", "11", 1),
         ];
-        let error = verify(
-            SnapshotSource {
-                second_version: "v1",
-                second_body: "changed",
-                provider_count: 2,
-            },
-            expected.clone(),
-        )
-        .await
-        .expect_err("same-version body change must fail verification");
+        for kind in [
+            GitHubObjectKind::Issue,
+            GitHubObjectKind::PullRequest,
+            GitHubObjectKind::Discussion,
+        ] {
+            let mut changed = source(kind);
+            changed.second_document_body = "same-version changed body";
+            let error = verify(changed, expected.clone())
+                .await
+                .expect_err("same-version source body change must fail verification");
+            assert!(error.to_string().contains("snapshot changed"), "{kind:?}");
+
+            let mut truncated = source(kind);
+            truncated.second_body_truncated = true;
+            let error = verify(truncated, expected.clone())
+                .await
+                .expect_err("same-version body truncation change must fail verification");
+            assert!(error.to_string().contains("snapshot changed"), "{kind:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn final_verification_rejects_same_version_comment_count_content_and_size_changes() {
+        let expected = vec![
+            expected_comment("10", "10", 0),
+            expected_comment("11", "11", 1),
+        ];
+        let mut changed = source(GitHubObjectKind::Issue);
+        changed.second_body = "changed";
+        let error = verify(changed, expected.clone())
+            .await
+            .expect_err("same-version comment body change must fail verification");
         assert!(error.to_string().contains("content changed"));
 
-        let error = verify(
-            SnapshotSource {
-                second_version: "v1",
-                second_body: "11",
-                provider_count: 3,
-            },
-            expected.clone(),
-        )
-        .await
-        .expect_err("provider count mismatch must fail verification");
+        let mut count_mismatch = source(GitHubObjectKind::Issue);
+        count_mismatch.provider_count = 3;
+        let error = verify(count_mismatch, expected.clone())
+            .await
+            .expect_err("provider count mismatch must fail verification");
         assert!(error.to_string().contains("provider comment count"));
 
         let error = verify(
-            SnapshotSource {
-                second_version: "v1",
-                second_body: "11",
-                provider_count: 2,
-            },
+            source(GitHubObjectKind::Issue),
             vec![
                 expected_comment("10", "10", 0),
                 expected_comment("12", "12", 1),
@@ -3202,16 +3241,11 @@ mod source_comment_verification_tests {
         .expect_err("skipped identity must fail verification");
         assert!(error.to_string().contains("content changed"));
 
-        let error = verify(
-            SnapshotSource {
-                second_version: "v2",
-                second_body: "11",
-                provider_count: 2,
-            },
-            expected,
-        )
-        .await
-        .expect_err("changed page version must fail verification");
+        let mut version_changed = source(GitHubObjectKind::Issue);
+        version_changed.second_version = "v2";
+        let error = verify(version_changed, expected)
+            .await
+            .expect_err("changed page version must fail verification");
         assert!(error.to_string().contains("snapshot changed"));
     }
 }

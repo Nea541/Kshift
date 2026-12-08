@@ -52,7 +52,9 @@ Source failure record: <https://github.com/wyz541/Kshift/issues/339>
   provider source version, and the first effective page size; skipped, stale,
   cross-size, or foreign page tokens fail closed.
 - A final page triggers an authoritative full first-to-last re-read with the
-  same page size. Every page must carry the same source version and provider
+  same page size. The current final page's `body_markdown` and
+  `body_is_truncated` are the expected source body. Every verification page must
+  carry the same source version, exact body and truncation flags, and provider
   reported comment count; observed count must equal that count. The re-read and
   the persisted current-chain snapshot are compared as an ordered full comment
   snapshot covering body, author, parent, position, source timestamps, URL and
@@ -121,7 +123,7 @@ The regression is asserted in:
 | Pipeline PostgreSQL/TLS/FFI/MCP integration | 1 passed, 0 failed | [pipeline-core-integration.log](pipeline-core-integration.log) |
 | Webhook/PostgreSQL/TLS regression | 7 passed, 0 failed | [github-webhook-integration.log](github-webhook-integration.log) |
 | Migration + `kshift_app` ACL/upsert smoke | 2 passed, 0 failed | [migration-integration.log](migration-integration.log) |
-| Full workspace/all targets | 350 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
+| Full workspace/all targets | 351 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
 | Strict Clippy | PASS with `-D warnings` | [cargo-clippy.log](cargo-clippy.log) |
 | Rust formatting | PASS | [cargo-fmt-check.log](cargo-fmt-check.log) |
 | R0 | PASS | [r0.log](r0.log) |
