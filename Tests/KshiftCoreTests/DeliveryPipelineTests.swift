@@ -273,24 +273,25 @@ final class DeliveryPipelineTests: XCTestCase {
                 anchorObjectID: anchorID
             )
             let provider = PipelineStub(outputs: [.success(projected)])
-            let model = DeliveryPipelineViewModel(
-                projectID: destination.projectID,
-                anchorObjectID: destination.anchorObjectID,
-                anchorTitle: destination.anchorTitle,
-                provider: provider
-            )
-            await model.load()
-            XCTAssertEqual(model.phase, .loaded)
-            let versions = await provider.requestedRulesetVersions
-            XCTAssertEqual(versions, [nil])
             #if os(macOS)
             let rendered = try await capture(
-                DeliveryPipelineHostView(model: model, loadOnAppear: false),
+                DeliveryPipelineHostView(
+                    projectID: destination.projectID,
+                    anchorObjectID: destination.anchorObjectID,
+                    anchorTitle: destination.anchorTitle,
+                    provider: provider
+                ),
                 size: CGSize(width: 1_180, height: 760),
                 name: "pipeline-entry-\(kind.rawValue)"
             )
             XCTAssertGreaterThan(rendered.count, 10_000)
             #endif
+            let versions = await provider.requestedRulesetVersions
+            let projects = await provider.requestedProjectIDs
+            let anchors = await provider.requestedAnchorObjectIDs
+            XCTAssertEqual(versions, [nil])
+            XCTAssertEqual(projects, [projectID])
+            XCTAssertEqual(anchors, [anchorID])
         }
     }
 
@@ -598,6 +599,8 @@ private actor PipelineStub: DeliveryPipelineProviding {
     private var outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]
     private(set) var callCount = 0
     private(set) var requestedRulesetVersions: [String?] = []
+    private(set) var requestedProjectIDs: [String] = []
+    private(set) var requestedAnchorObjectIDs: [String] = []
 
     init(outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]) {
         self.outputs = outputs
@@ -608,8 +611,8 @@ private actor PipelineStub: DeliveryPipelineProviding {
         anchorObjectID: String,
         rulesetVersion: String?
     ) async throws -> DeliveryPipelineSnapshot {
-        _ = projectID
-        _ = anchorObjectID
+        requestedProjectIDs.append(projectID)
+        requestedAnchorObjectIDs.append(anchorObjectID)
         requestedRulesetVersions.append(rulesetVersion)
         callCount += 1
         guard !outputs.isEmpty else { throw PipelineStubError.missingOutput }
