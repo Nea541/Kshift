@@ -74,6 +74,9 @@ flowchart LR
 - `ARC-022`：#304 的仓库绑定仅在独立授权的 macOS 操作者会话开放；Core 复用导入来源和只读提供方授权，以明确确认的版本化预览完成本地注册及审计。不向 MCP、Agent 或 CLI 登记入口，不影响 S3。 既有 v1 工作流不等于 GUI-bound：凭 Core 回执判定，允许在原实例上显式绑定，不覆盖历史。过期 ACK 只能在验证原会话和签名后对账；无提交须持久封存原命令后才能解除本地待定。
 - `ARC-023`：生产 Workflow Automation Authorization 使用独立 `workflow_automation_principal` 和默认关闭、创建后 sticky 的 `workflow_automation_policy`，不复用人类 Workflow Owner、DRI、普通用户 bearer、S3 challenge 或 GUI 会话。Runbook 明确要求的非交互 `kshift-workflow-automation` workload executor 通过 TLS gRPC 调用独立 `WorkflowAutomationService` 的 additive `PrepareAutomatedWorkflowTransition`、`ExecuteAutomatedWorkflowTransition` 和 `RecoverAutomatedWorkflowTransition`；该 service 不加入交互式 `WorkflowService`，服务端只从认证上下文取得 principal，客户端不得提交 actor、role、DRI、confirmed、policy mode 或授权结果。受信 launcher 从 root-owned、精确 `0600` 的 executor credential 文件读取 bearer，凭据父目录必须 root-owned、精确 `0700` 且无额外 ACL；launcher 以隔离 Python `-I` 启动，核验 launcher、ACL helper、可信目录和 executor 的 owner/mode/ACL，拒绝 SUID/SGID，Linux 上拒绝 file capabilities、设置并验证 `NoNewPrivileges`，优先用 `setresgid/setresuid` 清空 saved IDs；在权限降级后通过继承 FD（`KSHIFT_AUTOMATION_TOKEN_FD`）交给 executor，executor 不直接打开文件并独立验证非 root 身份、空 supplementary groups 和 `NoNewPrivs`。Linux 自动化环境文件由 root 持有、精确 `0600`，无 symlink/ACL，只允许 HTTPS endpoint、绝对 CA 路径和可选 TLS domain，且不得通过 systemd `EnvironmentFile=` 在 launcher 校验前注入。server automation mapping 文件由服务用户持有、精确 `0600`，只保存 bearer 的 SHA-256 到 principal 映射。同一 principal 还必须被项目 policy 显式授权。MCP、UI 和普通 CLI 均不得调用 execute；MCP 最多生成 draft/read 结果，非交互 workload executor 不是交互式 CLI。Policy 由部署/IaC 或独立控制面管理，模式为 `observe`、`enforce`、`suspended`；无 policy 表示未启用，policy 行创建后不得回落 legacy Execute 或旧 S3 manual commit。首个且唯一的代码级 allowlist 是 revision 0、RequirementsIntake、`NotStarted → InProgress`、Start、同一 attempt、无 guard/rollback/unlock successor、无链式 Transition、唯一 Discussion writeback，并要求 binding/来源可见、未截断、fresh。Observe 只返回 Core 重算的计划且不写业务状态或持久 intent；Enforce 可持久化带 TTL 的 intent 并受项目级执行次数、频率、并发 intent、binding 范围和有效期限制；Suspended/过期拒绝 prepare/execute，并使 pending intent 与旧 epoch 失效，但原 principal/command 仍可查询既有 receipt 或建立 recovery observation。收敛后的 Recover 是 write：首次无 intent Recover 必须在同一 command advisory lock 内持久化服务端 first-seen/TTL observation，返回 PENDING；重复 Recover 返回同一 observation，只有 server first-seen+TTL 到期后才可在 workflow lock 内幂等封存同一 terminal tombstone。Exact retry 使用同一 `(project, workflow, client_id, command_id)` 和同一规范化 command，`intent_id` 属于命令内容；同键异内容拒绝。ACK 丢失只允许 Recover 原 command，不得换 command ID 或盲重发；迟到 Prepare/Execute 遇到 PENDING observation 或已封存 key 必须拒绝；provider writeback `Unknown` 与提交 ACK `Unknown` 分离。Automation workflow role 只是 evaluator overlay，不得进入 `WorkflowDri`/矩阵 DRI；event、receipt、observation、tombstone 和 recent-history projection 必须用 `authorization_basis` 与 automation attribution 区分 human DRI 和 automation principal/policy/epoch/role/bot。GitHub bot 写回使用独立、最小权限、可撤销的 App/service principal，并在发送前重验 policy epoch、principal、binding/allowlist、installation、来源版本和 freshness；审计同时记录 automation requester 与 bot author，不保存 secret。固定锁序与 #304/sync 实际实现一致：command advisory lock → policy → principal → operator/session → GitHub sync-state → connection → repository → project binding → Discussion/source → workflow_instance → intent/receipt/outbox；任何 suspend/revoke/epoch 变化均使尚未提交的旧 intent 失效，已提交 receipt 和审计只读保留。Merge、发布、归档、Project Status、高风险审批、人工 DRI attestation、Baseline、平台范围、仓库绑定、ACL、破坏性 provider 操作、未知 edge/effect 继续禁止自动化；扩大 allowlist 必须新增 Research 和 Active Spec 变更。
 - `ARC-017`：MCP 默认输出必须是紧凑摘要或分页结果，不得返回完整 project snapshot。列表、搜索和导图节点必须有明确上限。
+- `ARC-024`：统一交付流水线使用独立、只读的 `DeliveryPipelineService`，从已授权 GitHub 事实读取并输出 `DeliveryPipelineSnapshot`。该 service 不得复用写型 Workflow Transition，也不得向 GitHub、workflow、规则或模板写入；Core 是唯一求值器。
+- `ARC-025`：同一 `DeliveryPipelineSnapshot` 必须绑定 `facts_revision`、template pin、ruleset pin、`result_version` 和 `result_sha256`。共享 client、FFI、MCP 与 UI 只能投影该对象；任何层都不得复制 15 节点规则、重新聚合 severity 或把 unknown/stale 改为 PASS。
+- `ARC-026`：统一流水线的 capability 必须是只读；MCP exposure active、CLI 可按现有 catalog 为 not_applicable、UI 为 active/derived。所有 write/destructive exposure 必须 forbidden。实现后须更新 catalog、FFI symbol、MCP tool 和 reverse coverage，未实现前不得声明 active。
 
 ### 2.2 GitHub 外部适配器
 
@@ -183,6 +186,7 @@ sequenceDiagram
 | --- | --- | --- |
 | gRPC/protobuf | [`kshift.proto`](../../proto/kshift/v1/kshift.proto) | `kshift.v1` |
 | GitHub integration | [GitHub Integration Contract](../contracts/github-integration-v1.md) | `1.0` |
+| Unified delivery pipeline | [Delivery Pipeline Contract](../contracts/pipeline-v1.md) | `1.0` |
 | Capability catalog | [`catalog.v1.json`](../../capabilities/catalog.v1.json) | `catalog.v1` |
 
 - `CAPC-001`：`capabilities/catalog.v1.json` 是 Kshift capability 的 canonical manifest，同时是版本化机器可读 snapshot。禁止再生成内容重复的第二份 capability snapshot。
@@ -207,7 +211,7 @@ sequenceDiagram
 - `CTR-010`：单个 event 上限为 256 KiB。
 - `CTR-011`：附件缓存单项上限为 256 MiB。
 
-详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md) 和 [Capability Catalog](../capability-catalog.md)。
+详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md)、[Delivery Pipeline Contract](../contracts/pipeline-v1.md) 和 [Capability Catalog](../capability-catalog.md)。
 
 ## 8. 验收入口
 

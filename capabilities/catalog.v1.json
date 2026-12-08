@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -9102,6 +9102,118 @@
             "additionalProperties": false
           }
         }
+      }
+    },
+    {
+      "id": "workflow.pipeline.get",
+      "since": 1,
+      "summary": "Read the unified delivery pipeline verdict over authorized GitHub facts",
+      "status": "active",
+      "effect": "read",
+      "auth": "project_viewer",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "anchor_object_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "anchor_object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleset_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "snapshot"
+        ],
+        "properties": {
+          "snapshot": {
+            "type": "object",
+            "required": [
+              "project_id",
+              "anchor_object_id",
+              "template",
+              "ruleset",
+              "facts_revision",
+              "facts_sources",
+              "result_version",
+              "result_sha256",
+              "surface_state",
+              "inferred_node_id",
+              "effective_node_id",
+              "effective_stage_id",
+              "compliance",
+              "stages",
+              "nodes",
+              "graph",
+              "blockers",
+              "warnings",
+              "next_conditions"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_access",
+        "not_found": "select_visible_anchor",
+        "failed_precondition": "refresh_or_migrate_ruleset",
+        "unavailable": "retry",
+        "deadline_exceeded": "retry_with_deadline",
+        "cancelled": "retry"
+      },
+      "exposure": {
+        "grpc": "planned",
+        "core": "planned",
+        "client": "planned",
+        "ffi": "planned",
+        "cli": "not_applicable",
+        "mcp": "planned",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetDeliveryPipeline"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": null,
+        "ffi_symbol": null,
+        "mcp_tool": null,
+        "cli_dispatch": null
       }
     },
     {

@@ -5,6 +5,7 @@ mod capability;
 mod command_json;
 mod github_write;
 mod mcp_resource;
+pub mod pipeline;
 mod plan_depth;
 pub mod workflow;
 

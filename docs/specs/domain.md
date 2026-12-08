@@ -163,11 +163,27 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `WF-011`：实例使用独立 Workflow revision；预检和执行使用同一服务端判定，执行在事务中复核。证据、旧尝试、锁定版本、事件和 Discussion 写回意图可追溯；外部操作的未知结果复用 GitHub mutation queue 的对账路径，不提交第二条评论。
 - `WF-012`：生产自动化只允许代码级 allowlist 中的一个边：revision 0、RequirementsIntake、`NotStarted → InProgress`、Start、同一 attempt、无 guard/rollback/unlock successor、无链式 Transition，副作用只有一次 Discussion writeback，且 binding/来源 visible、untruncated、fresh。授权依据是服务端认证出的独立 automation principal 与项目 `observe`/`enforce`/`suspended` policy，不是真人确认、人类角色或客户端自报字段；`observe` 只产生计划，`enforce` 才可 prepare/execute，`suspended`/过期拒绝新 execute，但原 principal/command 仍可查询既有 receipt 或建立 recovery observation。首次无 intent Recover 必须在同一 command advisory lock 内持久化服务端 first-seen 和 TTL observation，返回 PENDING；重复 Recover 返回同一 observation，只有 server first-seen+TTL 到期后才可建立同一 terminal tombstone，迟到 Prepare/Execute 必须拒绝。Automation workflow role 只是 evaluator overlay，不得进入 `WorkflowDri`/矩阵 DRI；event、receipt、observation、tombstone 和 recent-history projection 必须携带 `authorization_basis` 与 automation principal/policy/epoch/role/bot，以区别 human DRI。Policy 一经创建即 sticky，无 policy 才保留既有 v1 路由，创建后不得回落到 legacy Execute 或旧 S3 manual commit。prepare/execute/recover 使用同一 command identity 和规范化摘要；provider 写回 Unknown 不得触发 Transition 重发。高风险动作、人工 attestation、Baseline/平台、仓库绑定、Merge、发布、归档、Project Status 和 ACL 仍禁止自动化。详细协议见 [Workflow Contract §8](../contracts/workflow-v1.md#8-workflow-automation-authorization-311)。
 
+## 7.2 外部事实与统一交付流水线
+
+- `WF-PIPE-001`：执行权归属 Agent 与外部工具，事实存储权归属 GitHub，有效阶段裁决权归属 Kshift。Kshift 不得因拥有 GitHub 写能力而将自由外部操作改为必须由自身执行。
+- `WF-PIPE-002`：GitHub surface state 只表示外部事实已发生；有效节点和有效 Stage 必须由 Kshift 基于同一 fact revision、template pin 和 ruleset pin 计算，不得直接把 provider state 映射为完成。
+- `WF-PIPE-003`：统一交付模板 v1 固定 15 个节点，并按现有 11 个宏观 Stage 分组。Stage 是宏观生命周期，Node 是 Stage 内核验项；禁止把 15 个节点升级成破坏既有语义的 15 个 `WorkflowStage`。
+- `WF-PIPE-004`：裁决输入必须绑定项目、binding、主工单锚点、provider identity、source version、freshness、visibility 和已导入关系。跨项目、跨 binding 或不可见实体不得进入有效图。
+- `WF-PIPE-005`：规则只能属于 `FIELD / TEXT / CROSS_ENTITY / TEMPORAL / FRESHNESS / GRAPH` 六类，结果为 `PASS / FAIL / UNKNOWN / STALE / WAITING`，severity 只能是 `BLOCKER / WARNING`。
+- `WF-PIPE-006`：聚合优先级固定为无有效豁免的 `BLOCKER/FAIL > UNKNOWN > STALE > COMPLIANT`。`WARNING/FAIL` 不阻断 Compliance，但必须显示；`WAITING` 不是 `WorkflowGateVerdict`，不得自行记为通过。
+- `WF-PIPE-007`：任何 unknown、stale、missing、graph truncation 或不可验证事实不得产生 Compliant。没有生产能力来源的规则必须返回 GAP/UNKNOWN，不能伪造 PASS。
+- `WF-PIPE-008`：规则和模板只按 key、version、content SHA-256 固定。修改节点顺序、规则代码、severity 或聚合语义必须提升模板或规则版本；不得静默改写存量裁决。
+- `WF-PIPE-009`：豁免只作用于指定 rule code，必须含 reason、approver、issued_at、expires_at 和 ruleset version。过期、缺审批或版本不匹配的豁免无效，不得扩大为节点或全局豁免。
+- `WF-PIPE-010`：主锚点、原生关系、Kshift-local 关系和异常图谱必须分型。孤儿、多主冲突、循环引用和截断图必须隔离，不得参与 PASS，也不得导致无界遍历。
+- `WF-PIPE-011`：开发者 UI 与 MCP 必须消费同一 `DeliveryPipelineSnapshot`，绑定同一 facts/template/ruleset/result revision。客户端不得复制求值器、手改 PASS 或建立第二套有效阶段。
+- `WF-PIPE-012`：统一流水线是只读裁决，不授予 GitHub、workflow、规则、豁免、模板或节点推进写权限。Agent 写入后必须回到 GitHub 事实导入，再按新的 fact revision 重算。
+
 ## 8. 关联合同
 
 - [KS-INT](integration.md)：GitHub 原生 sub-issue、外部对象身份和本地父子关系分型。
 - [Protocol Contract](../contracts/protocol-v0.1.md)：ID、负责人集合、时区、命令、快照和审计记录。
 - [Workflow Contract v1](../contracts/workflow-v1.md)：交付模型、模板和兼容边界。
+- [Unified Delivery Pipeline Contract v1](../contracts/pipeline-v1.md)：只读事实裁决、15 节点、criteria、图隔离和 UI/MCP 同源输出。
 - [kshift.proto](../../proto/kshift/v1/kshift.proto)：`kshift.v1` 类型定义。
 
 ## 9. 验收入口
