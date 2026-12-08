@@ -25,6 +25,8 @@ authors = ["Kshift contributors"]
 anyhow = "1.0.104"
 aes-gcm = "0.10.3"
 async-trait = "0.1.89"
+axum = "0.8.9"
+axum-server = { version = "0.9.2", features = ["tls-rustls-ring"] }
 base64 = "0.22.1"
 chrono = { version = "0.4.45", features = ["serde"] }
 chrono-tz = "0.10.4"

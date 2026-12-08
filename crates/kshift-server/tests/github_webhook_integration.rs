@@ -1,0 +1,1059 @@
+mod common;
+
+use std::{path::PathBuf, sync::Arc, time::Duration};
+
+use async_trait::async_trait;
+use chrono::Utc;
+use common::TestDatabase;
+use domain::integration::{GitHubFreshness, GitHubObjectKind};
+use hmac::{Hmac, Mac};
+use kshift_server::{
+    config::GitHubIntegrationConfig,
+    github::{
+        model::{
+            GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
+            GitHubObjectData, GitHubObjectPage, GitHubRepositoryData, GitHubSource,
+        },
+        repository::{self, GitHubRepositoryPageData},
+        secret::{InMemorySecretResolver, SecretResolver, SecretValue},
+        sync_worker::{GitHubSyncWorker, InstallationTokenSource},
+        webhook,
+    },
+};
+use reqwest::{Client, StatusCode};
+use sha2::Sha256;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+const APP_ID: i64 = 123;
+const INSTALLATION_ID: i64 = 456;
+const REPOSITORY_ID: i64 = 42;
+const WEBHOOK_SECRET: &str = "webhook-test-secret";
+const WEBHOOK_SECRET_REF: &str = "test:webhook";
+
+#[derive(Default)]
+struct FixtureSource;
+
+#[async_trait]
+impl GitHubSource for FixtureSource {
+    async fn fetch(
+        &self,
+        _config: &kshift_server::github::model::GitHubRemoteConfig,
+        _credentials: &GitHubCredentials,
+        request: GitHubFetchRequest,
+    ) -> Result<GitHubFetchResponse, GitHubFetchError> {
+        match request {
+            GitHubFetchRequest::Repository { .. } => {
+                Ok(GitHubFetchResponse::Repository(repository_data()))
+            }
+            GitHubFetchRequest::Issues { .. } => {
+                let mut metadata = serde_json::Map::new();
+                metadata.insert("number".to_owned(), serde_json::json!(7));
+                metadata.insert("body".to_owned(), serde_json::json!("reconciled body"));
+                metadata.insert("body_is_truncated".to_owned(), serde_json::json!(false));
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![GitHubObjectData {
+                        kind: GitHubObjectKind::Issue,
+                        external_object_id: "7".to_owned(),
+                        parent_external_object_id: None,
+                        source_version: "2026-12-08T10:00:00Z".to_owned(),
+                        title: Some("Reconciled title".to_owned()),
+                        workflow_state: Some("open".to_owned()),
+                        author_login: Some("octocat".to_owned()),
+                        source_url: "https://github.com/wyz541/Kshift/issues/7".to_owned(),
+                        external_updated_at: Some(
+                            chrono::DateTime::parse_from_rfc3339("2026-12-08T10:00:00Z")
+                                .unwrap()
+                                .with_timezone(&Utc),
+                        ),
+                        metadata: serde_json::Value::Object(metadata),
+                        is_truncated: false,
+                    }],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            GitHubFetchRequest::Discussions { .. }
+            | GitHubFetchRequest::PullRequests { .. }
+            | GitHubFetchRequest::Commits { .. }
+            | GitHubFetchRequest::SubIssues { .. }
+            | GitHubFetchRequest::BlockedBy { .. } => {
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            _ => Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            })),
+        }
+    }
+}
+
+struct FixtureTokenSource;
+
+#[async_trait]
+impl InstallationTokenSource for FixtureTokenSource {
+    async fn installation_token(
+        &self,
+        _config: &kshift_server::github::model::GitHubRemoteConfig,
+        _secrets: Arc<dyn SecretResolver>,
+    ) -> Result<SecretValue, GitHubFetchError> {
+        Ok(zeroize::Zeroizing::new("installation-token".to_owned()))
+    }
+}
+
+fn repository_data() -> GitHubRepositoryData {
+    GitHubRepositoryData {
+        repository_id: REPOSITORY_ID,
+        full_name: "wyz541/Kshift".to_owned(),
+        visibility: "private".to_owned(),
+        default_branch: "main".to_owned(),
+        archived: false,
+        source_url: "https://github.com/wyz541/Kshift".to_owned(),
+        external_updated_at: Some(Utc::now()),
+        source_version: "repo-v1".to_owned(),
+    }
+}
+
+async fn setup_binding(db: &TestDatabase, admin_id: Uuid) -> (Uuid, Uuid, Uuid) {
+    let project_id = Uuid::new_v4();
+    let now = Utc::now();
+    sqlx::query(
+        "INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'Webhook',$2,1,$3,$4,$4)",
+    )
+    .bind(project_id)
+    .bind("Asia/Shanghai")
+    .bind(admin_id)
+    .bind(now)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'admin',$3,$3)",
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(now)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let connection = repository::configure_connection(
+        &db.pool,
+        admin_id,
+        None,
+        "github.com",
+        "https://github.com",
+        "https://api.github.com",
+        "https://api.github.com/graphql",
+        APP_ID,
+        "client-id",
+        INSTALLATION_ID,
+        "file:/tmp/app-private-key.pem",
+        "file:/tmp/client-secret",
+        Some(WEBHOOK_SECRET_REF),
+        "3.18",
+        "github.com-v1",
+    )
+    .await
+    .unwrap();
+    repository::activate_connection(&db.pool, connection.id)
+        .await
+        .unwrap();
+    let repository = repository_data();
+    let metadata = serde_json::to_value(&repository).unwrap();
+    let binding = repository::bind_repository(
+        &db.pool,
+        admin_id,
+        project_id,
+        connection.id,
+        &GitHubRepositoryPageData {
+            repository_id: repository.repository_id,
+            full_name: repository.full_name,
+            visibility: repository.visibility,
+            default_branch: repository.default_branch,
+            archived: repository.archived,
+            source_url: repository.source_url,
+            external_updated_at: repository.external_updated_at,
+            metadata,
+        },
+    )
+    .await
+    .unwrap();
+    (project_id, connection.id, binding.id)
+}
+
+fn signature(secret: &str, body: &[u8]) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+    mac.update(body);
+    format!("sha256={}", hex::encode(mac.finalize().into_bytes()))
+}
+
+fn issue_payload(updated_at: &str, title: &str) -> Vec<u8> {
+    issue_payload_action("edited", updated_at, title)
+}
+
+fn issue_payload_action(action: &str, updated_at: &str, title: &str) -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({
+        "action": action,
+        "installation": {"id": INSTALLATION_ID},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "issue": {
+            "id": 9001,
+            "number": 7,
+            "title": title,
+            "body": "issue body",
+            "state": "open",
+            "html_url": "https://github.com/wyz541/Kshift/issues/7",
+            "updated_at": updated_at,
+            "created_at": "2026-12-08T08:00:00Z",
+            "closed_at": null,
+            "comments": 0,
+            "user": {"login": "octocat"},
+            "labels": [{"name": "type:task"}],
+            "assignees": []
+        }
+    }))
+    .unwrap()
+}
+
+fn early_comment_payload() -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({
+        "action": "created",
+        "installation": {"id": INSTALLATION_ID},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "issue": {"number": 7},
+        "comment": {
+            "id": 998,
+            "body": "early evidence",
+            "updated_at": "2026-12-08T09:05:00Z",
+            "html_url": "https://github.com/wyz541/Kshift/issues/7#issuecomment-998",
+            "user": {"login": "octocat"}
+        }
+    }))
+    .unwrap()
+}
+
+fn comment_payload() -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({
+        "action": "created",
+        "installation": {"id": INSTALLATION_ID},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "issue": {"number": 7},
+        "comment": {
+            "id": 999,
+            "body": "new evidence",
+            "updated_at": "2026-12-08T10:01:00Z",
+            "html_url": "https://github.com/wyz541/Kshift/issues/7#issuecomment-999",
+            "user": {"login": "octocat"}
+        }
+    }))
+    .unwrap()
+}
+
+async fn send(
+    client: &Client,
+    base: &str,
+    connection_id: Uuid,
+    delivery_id: &str,
+    event_name: &str,
+    body: &[u8],
+    secret: &str,
+) -> reqwest::Response {
+    client
+        .post(format!("{base}/webhooks/github/{connection_id}"))
+        .header("content-type", "application/json")
+        .header("x-github-delivery", delivery_id)
+        .header("x-github-event", event_name)
+        .header("x-hub-signature-256", signature(secret, body))
+        .header("x-github-hook-installation-target-type", "integration")
+        .header("x-github-hook-installation-target-id", APP_ID.to_string())
+        .body(body.to_vec())
+        .send()
+        .await
+        .unwrap()
+}
+
+async fn revision(pool: &PgPool, binding_id: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1")
+        .bind(binding_id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Webhook administrator", true).await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let app = webhook::router(db.pool.clone(), secrets.clone(), 1024);
+    let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
+    let rustls = axum_server::tls_rustls::RustlsConfig::from_pem_file(
+        tls.join("server.pem"),
+        tls.join("server-key.pem"),
+    )
+    .await
+    .unwrap();
+    let handle: axum_server::Handle<std::net::SocketAddr> = axum_server::Handle::new();
+    let server = tokio::spawn(
+        axum_server::bind_rustls("127.0.0.1:0".parse().unwrap(), rustls)
+            .handle(handle.clone())
+            .serve(app.into_make_service()),
+    );
+    let address = handle.listening().await.unwrap();
+    let base = format!("https://{address}");
+    let client = Client::builder()
+        .danger_accept_invalid_certs(true)
+        .no_proxy()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+
+    // A missing secret and a bad signature are rejected before a delivery row is created.
+    sqlx::query("UPDATE kshift.github_connection SET webhook_secret_ref=NULL WHERE id=$1")
+        .bind(connection_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let no_secret = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-no-secret",
+        "issues",
+        &issue_payload("2026-12-08T09:00:00Z", "No secret"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(no_secret.status(), StatusCode::SERVICE_UNAVAILABLE);
+    sqlx::query("UPDATE kshift.github_connection SET webhook_secret_ref=$2 WHERE id=$1")
+        .bind(connection_id)
+        .bind(WEBHOOK_SECRET_REF)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let bad_signature = client
+        .post(format!("{base}/webhooks/github/{connection_id}"))
+        .header("content-type", "application/json")
+        .header("x-github-delivery", "delivery-bad-signature")
+        .header("x-github-event", "issues")
+        .header("x-hub-signature-256", "sha256=00")
+        .header("x-github-hook-installation-target-type", "integration")
+        .header("x-github-hook-installation-target-id", APP_ID.to_string())
+        .body(issue_payload("2026-12-08T09:00:00Z", "Bad signature"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_signature.status(), StatusCode::UNAUTHORIZED);
+    let wrong_installation = serde_json::to_vec(&serde_json::json!({
+        "action": "edited",
+        "installation": {"id": 999},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "issue": {
+            "id": 9001, "number": 7, "title": "Wrong installation", "body": "body",
+            "state": "open", "html_url": "https://github.com/wyz541/Kshift/issues/7",
+            "updated_at": "2026-12-08T09:00:00Z"
+        }
+    }))
+    .unwrap();
+    let wrong_installation = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-wrong-installation",
+        "issues",
+        &wrong_installation,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(wrong_installation.status(), StatusCode::BAD_REQUEST);
+    let wrong_target_body = issue_payload("2026-12-08T09:00:00Z", "Wrong target");
+    let wrong_target = client
+        .post(format!("{base}/webhooks/github/{connection_id}"))
+        .header("content-type", "application/json")
+        .header("x-github-delivery", "delivery-wrong-target")
+        .header("x-github-event", "issues")
+        .header(
+            "x-hub-signature-256",
+            signature(WEBHOOK_SECRET, &wrong_target_body),
+        )
+        .header("x-github-hook-installation-target-type", "integration")
+        .header("x-github-hook-installation-target-id", "999")
+        .body(wrong_target_body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(wrong_target.status(), StatusCode::BAD_REQUEST);
+    let delivery_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kshift.github_delivery WHERE connection_id=$1")
+            .bind(connection_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(delivery_count, 0);
+
+    // A comment can arrive before the referenced object is imported. The
+    // invalidation must survive until the object appears instead of being lost.
+    let early_comment = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-comment-before-object",
+        "issue_comment",
+        &early_comment_payload(),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        early_comment.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let pending: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_fact_invalidation WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(pending, 1);
+
+    let before = revision(&db.pool, binding_id).await;
+    let first_body = issue_payload("2026-12-08T09:10:00Z", "First title");
+    let first = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v1",
+        "issues",
+        &first_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(first.status(), StatusCode::ACCEPTED);
+    let first_json: serde_json::Value = first.json().await.unwrap();
+    assert_eq!(first_json["disposition"], "applied");
+    let after_first = revision(&db.pool, binding_id).await;
+    assert_eq!(after_first, before + 1);
+    let (freshness, dirty, generation): (String, bool, i64) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty, source_document_generation FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(dirty);
+    assert_eq!(generation, 1);
+    let pending: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_fact_invalidation WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(pending, 0);
+
+    let duplicate = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v1",
+        "issues",
+        &first_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(duplicate.status(), StatusCode::ACCEPTED);
+    assert_eq!(
+        duplicate.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "duplicate"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, after_first);
+
+    let replay_conflict = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v1",
+        "issues",
+        &issue_payload("2026-12-08T09:11:00Z", "Replayed different body"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(replay_conflict.status(), StatusCode::CONFLICT);
+
+    let same_event_new_delivery = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v1-redelivery",
+        "issues",
+        &first_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        same_event_new_delivery
+            .json::<serde_json::Value>()
+            .await
+            .unwrap()["disposition"],
+        "duplicate"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, after_first);
+
+    let semantically_same_body = serde_json::to_vec_pretty(
+        &serde_json::from_slice::<serde_json::Value>(&first_body).unwrap(),
+    )
+    .unwrap();
+    let semantically_same = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v1-semantic-duplicate",
+        "issues",
+        &semantically_same_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        semantically_same.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "duplicate"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, after_first);
+
+    let newest_body = issue_payload("2026-12-08T09:30:00Z", "Newest title");
+    let newest = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v3",
+        "issues",
+        &newest_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(newest.status(), StatusCode::ACCEPTED);
+    let after_newest = revision(&db.pool, binding_id).await;
+    assert_eq!(after_newest, after_first + 1);
+    let source_generation: i64 = sqlx::query_scalar(
+        "SELECT source_document_generation FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(source_generation >= 2);
+
+    let scan_generation: i64 = sqlx::query_scalar(
+        "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let older_poll = GitHubObjectData {
+        kind: GitHubObjectKind::Issue,
+        external_object_id: "7".to_owned(),
+        parent_external_object_id: None,
+        source_version: "2026-12-08T09:25:00Z".to_owned(),
+        title: Some("Older poll response".to_owned()),
+        workflow_state: Some("open".to_owned()),
+        author_login: Some("octocat".to_owned()),
+        source_url: "https://github.com/wyz541/Kshift/issues/7".to_owned(),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339("2026-12-08T09:25:00Z")
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
+        metadata: serde_json::json!({
+            "number": 7,
+            "body": "older body",
+            "body_is_truncated": false,
+            "labels": [],
+            "assignees": [],
+            "milestone": null,
+            "comments": 0,
+            "issue_type": null,
+            "state_reason": null,
+            "created_at": "2026-12-08T08:00:00Z",
+            "closed_at": null,
+            "sub_issue_count": null,
+            "blocked_by_count": null,
+        }),
+        is_truncated: false,
+    };
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id: Uuid::new_v4(),
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "stale-poll-fixture",
+            query_fingerprint: "issues:stale-poll-fixture",
+            scan_generation: u64::try_from(scan_generation).unwrap(),
+            page: &GitHubObjectPage {
+                objects: vec![older_poll],
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            },
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let (title, source): (String, String) = sqlx::query_as(
+        "SELECT title, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Newest title");
+    assert_eq!(source, "webhook");
+    assert_eq!(revision(&db.pool, binding_id).await, after_newest);
+
+    let stale = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v2",
+        "issues",
+        &issue_payload("2026-12-08T09:20:00Z", "Older title"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(stale.status(), StatusCode::ACCEPTED);
+    assert_eq!(
+        stale.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "stale"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, after_newest);
+    let title: String = sqlx::query_scalar(
+        "SELECT title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Newest title");
+
+    let before_comment = revision(&db.pool, binding_id).await;
+    let comment = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-comment",
+        "issue_comment",
+        &comment_payload(),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        comment.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let (requested, reason): (bool, Option<String>) = sqlx::query_as(
+        "SELECT reconcile_requested, reconcile_reason FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(requested);
+    assert_eq!(reason.as_deref(), Some("issue_comment_reconcile"));
+    assert!(revision(&db.pool, binding_id).await > before_comment);
+    let (freshness, dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(dirty);
+
+    let source = Arc::new(FixtureSource);
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            poll_interval: Duration::from_secs(300),
+            reconcile_interval: Duration::from_secs(86_400),
+            ..GitHubIntegrationConfig::default()
+        },
+        tokio_util::sync::CancellationToken::new(),
+    );
+    assert!(worker.run_once().await.unwrap());
+    assert!(revision(&db.pool, binding_id).await > after_newest);
+    let (title, body): (String, serde_json::Value) = sqlx::query_as(
+        "SELECT title, metadata->'body' FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Reconciled title");
+    assert_eq!(body, serde_json::json!("reconciled body"));
+    let (freshness, dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(dirty);
+    let object_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let object = repository::load_object(&db.pool, project_id, object_id)
+        .await
+        .unwrap();
+    let before_source_refresh = revision(&db.pool, binding_id).await;
+    let expected_source_generation = repository::source_document_generation(&db.pool, object_id)
+        .await
+        .unwrap();
+    let source_fresh = repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "reconciled body",
+        false,
+        expected_source_generation,
+        &[],
+        7,
+    )
+    .await
+    .unwrap();
+    assert!(source_fresh);
+    assert!(revision(&db.pool, binding_id).await > before_source_refresh);
+    let (freshness, dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty FROM kshift.github_external_object WHERE id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "fresh");
+    assert!(!dirty);
+    let before_same_version = revision(&db.pool, binding_id).await;
+    let same_version = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-webhook-after-poll-same-version",
+        "issues",
+        &issue_payload("2026-12-08T10:00:00Z", "Webhook same-version override"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        same_version.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "stale"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, before_same_version);
+    let (title, source): (String, String) = sqlx::query_as(
+        "SELECT title, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Reconciled title");
+    assert_eq!(source, "poll");
+    let (requested, reason): (bool, Option<String>) = sqlx::query_as(
+        "SELECT reconcile_requested, reconcile_reason FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!requested);
+    assert_eq!(reason, None);
+    let before_delete = revision(&db.pool, binding_id).await;
+    let deleted = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-deleted",
+        "issues",
+        &issue_payload_action("deleted", "2026-12-08T11:00:00Z", "Deleted title"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(deleted.status(), StatusCode::ACCEPTED);
+    assert_eq!(
+        deleted.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "applied"
+    );
+    assert!(revision(&db.pool, binding_id).await > before_delete);
+    let visibility: String = sqlx::query_scalar(
+        "SELECT visibility FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "deleted");
+
+    let (mode, trigger): (String, String) = sqlx::query_as(
+        "SELECT mode, trigger FROM kshift.github_sync_run WHERE binding_id=$1 ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(mode, "reconcile");
+    assert_eq!(trigger, "issue_comment_reconcile");
+
+    let audit: (i64, i64, i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT COALESCE(sum(deliveries),0)::bigint, COALESCE(sum(applied),0)::bigint, COALESCE(sum(duplicates),0)::bigint, COALESCE(sum(stale),0)::bigint, COALESCE(sum(reconcile_required),0)::bigint, COALESCE(sum(failed),0)::bigint FROM kshift.github_webhook_audit WHERE connection_id=$1",
+    )
+    .bind(connection_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(audit, (9, 3, 4, 2, 2, 1));
+
+    // The audit ledger may expire, but the compact replay guard must continue
+    // to reject both the same delivery and a digest-conflicting replay.
+    let replay_revision = revision(&db.pool, binding_id).await;
+    sqlx::query(
+        "DELETE FROM kshift.github_delivery WHERE connection_id=$1 AND delivery_id='delivery-issue-v3'",
+    )
+    .bind(connection_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let retained_duplicate = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v3",
+        "issues",
+        &newest_body,
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        retained_duplicate
+            .json::<serde_json::Value>()
+            .await
+            .unwrap()["disposition"],
+        "duplicate"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, replay_revision);
+    let retained_conflict = send(
+        &client,
+        &base,
+        connection_id,
+        "delivery-issue-v3",
+        "issues",
+        &issue_payload("2026-12-08T09:31:00Z", "Conflicting replay"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(retained_conflict.status(), StatusCode::CONFLICT);
+    let replay_audit: (i64, i64) = sqlx::query_as(
+        "SELECT replay_attempts, conflict_attempts FROM kshift.github_webhook_replay_audit WHERE connection_id=$1",
+    )
+    .bind(connection_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(replay_audit.0 >= 1);
+    assert!(replay_audit.1 >= 1);
+
+    let oversized = vec![b'x'; 2048];
+    let response = client
+        .post(format!("{base}/webhooks/github/{connection_id}"))
+        .header("content-type", "application/json")
+        .header("x-github-delivery", "delivery-oversized")
+        .header("x-github-event", "issues")
+        .header("x-hub-signature-256", signature(WEBHOOK_SECRET, &oversized))
+        .header("x-github-hook-installation-target-type", "integration")
+        .header("x-github-hook-installation-target-id", APP_ID.to_string())
+        .body(oversized)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+    handle.shutdown();
+    server.await.unwrap().unwrap();
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn reconcile_requested_during_incremental_run_is_preserved() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Reconcile administrator", true)
+        .await;
+    let (_project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let run_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.github_sync_run(id,binding_id,trigger,mode,state,scan_generation,started_at) VALUES($1,$2,'poll','incremental','running',1,now()-interval '1 second')",
+    )
+    .bind(run_id)
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_sync_state SET lease_owner=$2, lease_expires_at=now()+interval '1 minute' WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .bind(Uuid::new_v4())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_sync_state SET reconcile_reason='issue_comment_reconcile' WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    repository::finalize_stream_run(
+        &db.pool,
+        binding_id,
+        run_id,
+        1,
+        "incremental",
+        &[],
+        7,
+        None,
+        300,
+    )
+    .await
+    .unwrap();
+
+    let (requested, reason, due): (bool, Option<String>, bool) = sqlx::query_as(
+        "SELECT reconcile_requested, reconcile_reason, next_poll_at <= now() FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(requested);
+    assert_eq!(reason.as_deref(), Some("issue_comment_reconcile"));
+    assert!(due);
+    let freshness: String =
+        sqlx::query_scalar("SELECT freshness FROM kshift.github_project_binding WHERE id=$1")
+            .bind(binding_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(freshness, "stale");
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Source generation administrator", true)
+        .await;
+    let (project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let object_id = Uuid::new_v4();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_external_object(
+            id,binding_id,kind,external_object_id,source_version,payload_digest,
+            source_url,last_synced_at,freshness,metadata,visibility,
+            source_document_dirty,source_document_generation,created_at,updated_at
+        )
+        VALUES($1,$2,'issue','7','v1',decode(repeat('00',32),'hex'),
+            'https://github.com/wyz541/Kshift/issues/7',now(),'stale','{}','visible',true,1,now(),now())
+        "#,
+    )
+    .bind(object_id)
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let object = repository::load_object(&db.pool, project_id, object_id)
+        .await
+        .unwrap();
+
+    // A newer comment invalidates the object after the Source Reader captured generation 1.
+    sqlx::query("UPDATE kshift.github_external_object SET source_document_dirty=true, source_document_generation=2, freshness='stale' WHERE id=$1")
+        .bind(object_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let stale_source_fresh = repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "stale fetch",
+        false,
+        1,
+        &[],
+        7,
+    )
+    .await
+    .unwrap();
+    assert!(!stale_source_fresh);
+    let (freshness, dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty FROM kshift.github_external_object WHERE id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(dirty);
+
+    let fresh_source = repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "fresh fetch",
+        false,
+        2,
+        &[],
+        7,
+    )
+    .await
+    .unwrap();
+    assert!(fresh_source);
+    let (freshness, dirty): (String, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty FROM kshift.github_external_object WHERE id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "fresh");
+    assert!(!dirty);
+    db.cleanup().await;
+}
