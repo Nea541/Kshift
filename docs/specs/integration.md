@@ -3,7 +3,7 @@ slug: /specs/integration
 title: KS-INT Kshift GitHub 集成规范
 type: standard
 status: active
-updated: "2026-12-07"
+updated: "2026-12-08"
 owner: "@wyz541"
 keywords:
   - GitHub
@@ -17,7 +17,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 # KS-INT Kshift GitHub 集成规范
 
-> 结论：首版只集成 GitHub。GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。服务端以 GitHub App 安装身份执行出站轮询并周期对账，用户 GitHub 授权用于计算仓库权限交集和用户归因写入。首版先完成只读闭环，Webhook 只作为后续可选的低延迟触发器。
+> 结论：首版只集成 GitHub。GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。服务端以 GitHub App 安装身份接收经签名验证的 Webhook 事实，并以 outbound polling 和周期完整对账兜底；用户 GitHub 授权用于计算仓库权限交集和用户归因写入。Webhook 只推进事实 revision，不直接推进流水线有效阶段，也不增加 GitHub 写权限。
 
 ## 1. 适用范围
 
@@ -120,6 +120,12 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-SYNC-009`：对象只有在完整对账确认 repository identity 可读且目标确实消失，或 GitHub 对同一 repository/object identity 返回可归因的 404/410 时，才可写 tombstone 并从 active list 移除；installation/private-repo 的通用 404 必须按权限或配置错误处理。审计和必要 identity 保留到绑定清理，禁止静默当作从未存在。
 - `INT-SYNC-010`：同步中断、进程重启、漏投 Webhook 或乱序 Webhook 都不得造成永久错误；下一次成功完整对账必须能收敛到 GitHub 当前状态。
 - `INT-SYNC-011`：同步 outbox event 只能携带 bounded metadata、identity、freshness 和读取引用，不得内嵌超过既有 event 上限的正文或评论；大 payload 必须通过分页读取获取。
+- `INT-SYNC-012`：GitHub Webhook listener 必须使用配置的 TLS 终结、active connection、独立 `webhook_secret_ref`、`X-Hub-Signature-256` HMAC-SHA256、`X-GitHub-Delivery`、事件类型、installation/target identity、`Content-Type=application/json` 和 1 MiB 默认可配置上限共同准入。缺 secret、签名错误、身份错配、超大或缺失必需 header 必须在写入事实前拒绝。
+- `INT-SYNC-013`：Webhook delivery receipt 以 `(connection_id, delivery_id)` 为第一幂等键，并额外保存 provider identity、event/action、object identity、provider version、`occurred_at`、payload SHA-256、接收/处理时间、处理 disposition 和 projection revision。审计 ledger 可以按保留期清理，但必须保留不可自动删除的 compact replay guard（delivery ID + payload digest）以继续拒绝旧重放。不得持久化 raw webhook body；同一 provider event 换 delivery ID 重投时也必须幂等。
+- `INT-SYNC-014`：`issues`、`discussion`、`pull_request`、`pull_request_review`、`check_run` 和 `push` 的可解析快照可经版本和 `occurred_at` 有序 upsert 进入既有 `github_external_object`；comment、label、milestone、status、merge group、未知事件或无法完整归一化的事实只能登记 receipt、把相关对象或 binding 标为 stale 并触发巡检。Comment 事件必须设置 `source_document_dirty`，直到 Source Reader 刷新正文后才可恢复 fresh。只有 provider 明确删除事件或完整对账确认消失时才可 tombstone，Webhook 未到达本身不得解释为删除。
+- `INT-SYNC-015`：Webhook upsert、对象 freshness、delivery disposition 和 binding `projection_revision` 必须在同一 PostgreSQL 事务内提交。重复、相同 payload、旧 version 或旧 `occurred_at` 不得推进 revision；有实质变化时写入与 polling 相同的 `github_projection_event`，供只读流水线重算。
+- `INT-SYNC-016`：Webhook 审计必须可查询批次（按连接和分钟聚合）、delivery 数、applied、duplicate、stale、reconcile-required、failed、最大处理延迟、最大事件滞后和降级原因。Webhook 失败、身份/secret 不可用或处理预算耗尽时必须保留 polling/reconcile 兜底，不得把错误状态投影为 `COMPLIANT`。
+- `INT-SYNC-017`：同一 provider identity 和同一 `(external_updated_at, source_version)` 下出现不同 payload 或 visibility 时，Webhook 的到达顺序不是因果顺序。系统必须保留当前事实、标记 `source_conflict_pending`/stale、返回 `reconcile_required` 并请求权威 polling/reconcile；只有 provider 快照可以消除冲突。visible→deleted 和 deleted→visible 两个方向必须使用相同规则，禁止后到事件直接覆盖。
 - `INT-PIPE-001`：统一交付流水线只消费已授权、已导入的 GitHub 事实。每个规则结果必须引用 provider identity、source version、freshness、visibility 和 observed_at；不得从摘要猜原文、从本地标题猜关系或跨 binding 拼接。
 - `INT-PIPE-002`：GitHub surface state、source freshness 与 Kshift effective stage 必须分开保存/输出。GitHub CLOSED/MERGED/SUCCESS 只能作为事实，不得直接写 workflow 完成或绕过 ruleset。
 - `INT-PIPE-003`：图锚点优先使用主 Issue；Discussion 孵化、子 Issue、PR、Review、Check 和 Commit 必须通过 provider-native 或显式 Kshift-local relation 解析。无权限、不可见、stale、缺失或越界的实体必须 GAP/UNKNOWN/quarantine。

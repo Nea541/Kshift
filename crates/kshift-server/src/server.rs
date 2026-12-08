@@ -97,6 +97,15 @@ pub async fn serve(
         &config.github.user_agent,
     )?);
     let github_secrets = github::secret::server_secret_resolver()?;
+    let webhook_task = config.github.webhook_relay_enabled.then(|| {
+        tokio::spawn(github::webhook::serve(
+            pool.clone(),
+            github_secrets.clone(),
+            config.github.clone(),
+            config.tls.clone(),
+            shutdown.clone(),
+        ))
+    });
     let github_api = GitHubApi::new(
         pool.clone(),
         auth.clone(),
@@ -208,12 +217,48 @@ pub async fn serve(
         "Kshift server is listening"
     );
 
-    router
-        .serve_with_shutdown(address, async move {
-            shutdown_for_serve.cancelled().await;
-        })
-        .await
-        .map_err(|error| anyhow::anyhow!("gRPC server stopped unexpectedly: {error}"))?;
+    let grpc_result = async move {
+        router
+            .serve_with_shutdown(address, async move {
+                shutdown_for_serve.cancelled().await;
+            })
+            .await
+            .map_err(|error| anyhow::anyhow!("gRPC server stopped unexpectedly: {error}"))
+    };
+    tokio::pin!(grpc_result);
+
+    if let Some(task) = webhook_task {
+        tokio::pin!(task);
+        tokio::select! {
+            biased;
+            result = &mut grpc_result => {
+                shutdown.cancel();
+                result?;
+                let webhook_result = task.await;
+                match webhook_result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return Err(anyhow::anyhow!("GitHub webhook listener stopped unexpectedly: {error:#}")),
+                    Err(error) => return Err(anyhow::anyhow!("GitHub webhook task join failed: {error}")),
+                }
+            }
+            webhook_result = &mut task => {
+                let graceful = shutdown.is_cancelled();
+                shutdown.cancel();
+                match webhook_result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return Err(anyhow::anyhow!("GitHub webhook listener stopped unexpectedly: {error:#}")),
+                    Err(error) => return Err(anyhow::anyhow!("GitHub webhook task join failed: {error}")),
+                }
+                let grpc_result = grpc_result.await;
+                if !graceful {
+                    bail!("GitHub webhook listener stopped while gRPC was running");
+                }
+                grpc_result?;
+            }
+        }
+    } else {
+        grpc_result.await?;
+    }
 
     shutdown.cancel();
     let _ = probe_task.await;

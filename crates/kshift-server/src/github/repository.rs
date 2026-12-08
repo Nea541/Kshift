@@ -105,6 +105,8 @@ pub struct SyncWork {
     pub last_full_scan_at: Option<DateTime<Utc>>,
     pub scan_generation: u64,
     pub reconcile_requested: bool,
+    pub reconcile_reason: Option<String>,
+    pub reconcile_requested_at: Option<DateTime<Utc>>,
     pub lease_owner: Uuid,
 }
 
@@ -988,6 +990,30 @@ pub async fn load_binding(
         .ok_or_else(|| ApiError::NotFound("GitHub binding not found".to_owned()))
 }
 
+/// Resolve an active project binding from a provider repository identity.
+pub async fn binding_for_provider_repository(
+    pool: &PgPool,
+    connection_id: Uuid,
+    repository_id: i64,
+) -> Result<Option<Uuid>, ApiError> {
+    sqlx::query_scalar::<_, Uuid>(
+        r#"
+        SELECT b.id
+        FROM kshift.github_project_binding b
+        JOIN kshift.github_repository r ON r.id = b.repository_uuid
+        WHERE b.connection_id = $1
+          AND r.repository_id = $2
+          AND b.state = 'enabled'
+        LIMIT 1
+        "#,
+    )
+    .bind(connection_id)
+    .bind(repository_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| database_error(error, "resolve GitHub binding by repository"))
+}
+
 /// List all bindings for one project.
 pub async fn list_bindings(
     pool: &PgPool,
@@ -1047,7 +1073,7 @@ pub async fn claim_due_work(
                c.app_private_key_ref, c.client_secret_ref, c.webhook_secret_ref,
                c.state AS connection_state,
                s.backfill_complete, s.last_full_scan_at, s.scan_generation,
-               s.reconcile_requested
+               s.reconcile_requested, s.reconcile_reason, s.reconcile_requested_at
         FROM kshift.github_project_binding b
         JOIN kshift.github_repository r ON r.id = b.repository_uuid
         JOIN kshift.github_connection c ON c.id = b.connection_id
@@ -1129,6 +1155,8 @@ pub async fn claim_due_work(
         last_full_scan_at: row.last_full_scan_at,
         scan_generation: to_u64(row.scan_generation)?,
         reconcile_requested: row.reconcile_requested,
+        reconcile_reason: row.reconcile_reason,
+        reconcile_requested_at: row.reconcile_requested_at,
         lease_owner,
     }))
 }
@@ -1338,6 +1366,16 @@ pub async fn apply_page(
         let object_id = object_id(request.binding_id, object.kind, &object.external_object_id);
         let payload = serde_json::to_vec(object).map_err(|_| ApiError::Internal)?;
         let digest = Sha256::digest(&payload).to_vec();
+        let pending_invalidation = sqlx::query_scalar::<_, bool>(
+            "DELETE FROM kshift.github_fact_invalidation WHERE binding_id=$1 AND kind=$2 AND external_object_id=$3 RETURNING true",
+        )
+        .bind(request.binding_id)
+        .bind(object.kind.as_str())
+        .bind(&object.external_object_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| database_error(error, "take pending GitHub fact invalidation"))?
+        .unwrap_or(false);
         let result = sqlx::query_scalar::<_, Uuid>(
             r#"
             INSERT INTO kshift.github_external_object (
@@ -1345,9 +1383,11 @@ pub async fn apply_page(
                 source_version, payload_digest, title, workflow_state, author_login,
                 source_url, external_updated_at, last_synced_at, freshness, metadata,
                 is_truncated, visibility, tombstoned_at, last_seen_generation,
-                created_at, updated_at
+                created_at, updated_at, source_document_dirty,
+                source_document_generation
             )
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'visible',NULL,$17,$13,$13)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+                CASE WHEN $18 THEN 'stale' ELSE $14 END,$15,$16,'visible',NULL,$17,$13,$13,$18,$19)
             ON CONFLICT (binding_id, kind, external_object_id) DO UPDATE SET
                 parent_external_object_id = EXCLUDED.parent_external_object_id,
                 source_version = EXCLUDED.source_version,
@@ -1358,15 +1398,35 @@ pub async fn apply_page(
                 source_url = EXCLUDED.source_url,
                 external_updated_at = EXCLUDED.external_updated_at,
                 last_synced_at = EXCLUDED.last_synced_at,
-                freshness = EXCLUDED.freshness,
+                freshness = CASE WHEN kshift.github_external_object.source_document_dirty
+                                      OR EXCLUDED.source_document_dirty
+                                 THEN 'stale' ELSE EXCLUDED.freshness END,
+                source_document_dirty = kshift.github_external_object.source_document_dirty
+                                      OR EXCLUDED.source_document_dirty,
+                source_document_generation = kshift.github_external_object.source_document_generation
+                    + 1 + CASE WHEN EXCLUDED.source_document_generation > 0 THEN 1 ELSE 0 END,
+                source_conflict_pending = false,
+                fact_source = 'poll',
                 metadata = EXCLUDED.metadata,
                 is_truncated = EXCLUDED.is_truncated,
                 visibility = 'visible',
                 tombstoned_at = NULL,
                 last_seen_generation = EXCLUDED.last_seen_generation,
                 updated_at = EXCLUDED.updated_at
-            WHERE kshift.github_external_object.payload_digest IS DISTINCT FROM EXCLUDED.payload_digest
-               OR kshift.github_external_object.visibility <> 'visible'
+            WHERE (
+                    COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                    EXCLUDED.source_version
+                ) > (
+                    COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                    kshift.github_external_object.source_version
+                )
+                OR (
+                    COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                    EXCLUDED.source_version
+                ) = (
+                    COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                    kshift.github_external_object.source_version
+                ) AND kshift.github_external_object.source_conflict_pending
             RETURNING id
             "#,
         )
@@ -1387,6 +1447,8 @@ pub async fn apply_page(
         .bind(&object.metadata)
         .bind(object.is_truncated)
         .bind(to_i64(request.scan_generation)?)
+        .bind(pending_invalidation)
+        .bind(i64::from(pending_invalidation))
         .fetch_optional(&mut *tx)
         .await
         .map_err(|error| command_database_error(error, "upsert GitHub projection object"))?;
@@ -1395,7 +1457,7 @@ pub async fn apply_page(
             changed_ids.push(object_id_string(inserted_id));
         } else {
             sqlx::query(
-                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = $4, freshness = $5 WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
+                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = CASE WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $4 ELSE last_synced_at END, freshness = CASE WHEN source_document_dirty OR $7 THEN 'stale' WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $5 ELSE freshness END, source_document_dirty = source_document_dirty OR $7, source_document_generation = source_document_generation + CASE WHEN $7 THEN 1 ELSE 0 END WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
             )
             .bind(request.binding_id)
             .bind(object.kind.as_str())
@@ -1403,6 +1465,9 @@ pub async fn apply_page(
             .bind(now)
             .bind(request.freshness.as_str())
             .bind(&object.external_object_id)
+            .bind(pending_invalidation)
+            .bind(object.external_updated_at)
+            .bind(&object.source_version)
             .execute(&mut *tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
@@ -1494,9 +1559,17 @@ pub async fn apply_page(
         let rows = sqlx::query(
             r#"
             UPDATE kshift.github_external_object
-            SET visibility = 'deleted', tombstoned_at = $3, freshness = $4, updated_at = $3
+            SET visibility = 'deleted',
+                tombstoned_at = COALESCE(tombstoned_at, $3),
+                freshness = $4,
+                source_conflict_pending = false,
+                source_document_dirty = false,
+                updated_at = $3
             WHERE binding_id = $1 AND kind = $2 AND external_object_id = $5
-              AND visibility = 'visible'
+              AND (
+                    visibility = 'visible'
+                    OR (visibility = 'deleted' AND source_conflict_pending)
+                  )
             "#,
         )
         .bind(request.binding_id)
@@ -1675,6 +1748,7 @@ pub async fn finalize_stream_run(
     mode: &str,
     expected_streams: &[(&str, &str)],
     retention_days: i32,
+    observed_reconcile_requested_at: Option<DateTime<Utc>>,
     poll_interval_seconds: i64,
 ) -> Result<(), ApiError> {
     let mut tx = pool
@@ -1745,8 +1819,17 @@ pub async fn finalize_stream_run(
         let tombstoned_rows = sqlx::query_scalar::<_, Uuid>(
             r#"
             UPDATE kshift.github_external_object
-            SET visibility = 'deleted', tombstoned_at = $3, updated_at = $3
-            WHERE binding_id = $1 AND last_seen_generation < $2 AND visibility = 'visible'
+            SET visibility = 'deleted',
+                tombstoned_at = COALESCE(tombstoned_at, $3),
+                freshness = 'fresh',
+                source_conflict_pending = false,
+                source_document_dirty = false,
+                updated_at = $3
+            WHERE binding_id = $1 AND last_seen_generation < $2
+              AND (
+                    visibility = 'visible'
+                    OR (visibility = 'deleted' AND source_conflict_pending)
+                  )
               -- Checks are observed only for current PR heads; an old head is not deletion.
               -- Review scans can be bounded; absence from this scan is not proof of deletion.
               AND kind NOT IN ('check_run', 'review', 'commit')
@@ -1825,35 +1908,60 @@ pub async fn finalize_stream_run(
     .execute(&mut *tx)
     .await
     .map_err(|error| database_error(error, "complete GitHub sync run"))?;
-    sqlx::query(
+    // A webhook or API request can arrive while this run is in flight. Preserve
+    // requests observed after the run started instead of clearing them during
+    // finalization; otherwise the new fact could wait for the next poll tick.
+    let pending_reconcile = sqlx::query_scalar::<_, bool>(
         r#"
-        UPDATE kshift.github_sync_state
+        UPDATE kshift.github_sync_state s
         SET backfill_complete = true,
             last_full_scan_at = CASE WHEN $3 = 'reconcile' OR $3 = 'backfill' THEN $2 ELSE last_full_scan_at END,
             last_success_at = $2,
-            next_poll_at = $2 + make_interval(secs => $4),
+            next_poll_at = CASE
+                WHEN s.reconcile_requested
+                 AND ($5::timestamptz IS NULL OR s.reconcile_requested_at > $5)
+                THEN now()
+                ELSE $2 + make_interval(secs => $4)
+            END,
             lease_owner = NULL,
             lease_expires_at = NULL,
             consecutive_failures = 0,
-            reconcile_requested = false,
+            reconcile_requested = CASE
+                WHEN s.reconcile_requested
+                 AND ($5::timestamptz IS NULL OR s.reconcile_requested_at > $5)
+                THEN true ELSE false
+            END,
+            reconcile_reason = CASE
+                WHEN s.reconcile_requested
+                 AND ($5::timestamptz IS NULL OR s.reconcile_requested_at > $5)
+                THEN s.reconcile_reason ELSE NULL
+            END,
+            reconcile_requested_at = CASE
+                WHEN s.reconcile_requested
+                 AND ($5::timestamptz IS NULL OR s.reconcile_requested_at > $5)
+                THEN s.reconcile_requested_at ELSE NULL
+            END,
             error_class = NULL,
             error_summary = NULL,
             updated_at = $2
-        WHERE binding_id = $1
+        WHERE s.binding_id = $1
+        RETURNING s.reconcile_requested
         "#,
     )
     .bind(binding_id)
     .bind(now)
     .bind(mode)
     .bind(poll_interval_seconds)
-    .execute(&mut *tx)
+    .bind(observed_reconcile_requested_at)
+    .fetch_one(&mut *tx)
     .await
     .map_err(|error| database_error(error, "finalize GitHub sync state"))?;
     sqlx::query(
-        "UPDATE kshift.github_project_binding SET freshness = 'fresh', last_success_at = $2, last_attempt_at = $2, last_error_class = NULL, last_error_summary = NULL, updated_at = $2 WHERE id = $1",
+        "UPDATE kshift.github_project_binding SET freshness = CASE WHEN $3 THEN 'stale' ELSE 'fresh' END, last_success_at = $2, last_attempt_at = $2, last_error_class = NULL, last_error_summary = NULL, updated_at = $2 WHERE id = $1",
     )
     .bind(binding_id)
     .bind(now)
+    .bind(pending_reconcile)
     .execute(&mut *tx)
     .await
     .map_err(|error| database_error(error, "finalize GitHub binding freshness"))?;
@@ -2095,6 +2203,19 @@ pub async fn load_comments(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// Read the generation used to reject a Source Reader response that raced with invalidation.
+pub async fn source_document_generation(pool: &PgPool, object_id: Uuid) -> Result<u64, ApiError> {
+    let generation = sqlx::query_scalar::<_, i64>(
+        "SELECT source_document_generation FROM kshift.github_external_object WHERE id = $1",
+    )
+    .bind(object_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| database_error(error, "load GitHub source document generation"))?
+    .ok_or_else(|| ApiError::NotFound("GitHub object not found".to_owned()))?;
+    to_u64(generation)
+}
+
 /// Replace a Source Reader page with freshly fetched provider data.
 #[allow(clippy::too_many_arguments)]
 pub async fn store_source_document(
@@ -2103,13 +2224,16 @@ pub async fn store_source_document(
     object: &ObjectRecord,
     body_markdown: &str,
     body_is_truncated: bool,
+    expected_source_generation: u64,
     comments: &[super::model::GitHubSourceCommentData],
     retention_days: i32,
-) -> Result<(), ApiError> {
+) -> Result<bool, ApiError> {
     let mut tx = pool
         .begin()
         .await
         .map_err(|error| database_error(error, "begin source document transaction"))?;
+    lock_projection_state(&mut tx, object.binding_id, true).await?;
+    lock_binding_for_projection_update(&mut tx, object.binding_id).await?;
     let now = Utc::now();
     let authorized = sqlx::query_scalar::<_, bool>(
         r#"
@@ -2128,6 +2252,23 @@ pub async fn store_source_document(
     .map_err(|error| database_error(error, "authorize source document storage"))?;
     if !authorized {
         return Err(ApiError::PermissionDenied);
+    }
+    let source_fresh = sqlx::query(
+        "UPDATE kshift.github_external_object SET source_document_dirty = false, freshness = 'fresh', updated_at = $2 WHERE id = $1 AND source_document_generation = $3 AND source_conflict_pending = false",
+    )
+    .bind(object.id)
+    .bind(now)
+    .bind(to_i64(expected_source_generation)?)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "clear GitHub source document invalidation"))?
+    .rows_affected()
+        == 1;
+    if !source_fresh {
+        tx.rollback()
+            .await
+            .map_err(|error| database_error(error, "discard stale source document transaction"))?;
+        return Ok(false);
     }
     sqlx::query(
         r#"
@@ -2231,7 +2372,7 @@ pub async fn store_source_document(
     tx.commit()
         .await
         .map_err(|error| database_error(error, "commit source document transaction"))?;
-    Ok(())
+    Ok(source_fresh)
 }
 
 /// Queue or reuse a full reconciliation request.
@@ -2249,16 +2390,13 @@ pub async fn queue_reconcile(pool: &PgPool, binding_id: Uuid) -> Result<u64, Api
     .map_err(|error| database_error(error, "load reconcile state"))?
     .ok_or_else(|| ApiError::NotFound("GitHub sync state not found".to_owned()))?;
     let generation = to_u64(state.0)?;
-    let already_running = state.1.is_some() && state.2.is_some_and(|value| value > Utc::now());
-    if !already_running {
-        sqlx::query(
-            "UPDATE kshift.github_sync_state SET next_poll_at = now(), reconcile_requested = true, updated_at = now() WHERE binding_id = $1",
-        )
-        .bind(binding_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "queue GitHub reconcile"))?;
-    }
+    sqlx::query(
+        "UPDATE kshift.github_sync_state SET next_poll_at = now(), reconcile_requested = true, reconcile_reason = 'api_reconcile', reconcile_requested_at = now(), updated_at = now() WHERE binding_id = $1",
+    )
+    .bind(binding_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "queue GitHub reconcile"))?;
     tx.commit()
         .await
         .map_err(|error| database_error(error, "commit reconcile queue transaction"))?;
@@ -2420,9 +2558,9 @@ pub async fn record_delivery_hint(
         r#"
         INSERT INTO kshift.github_delivery (
             connection_id, delivery_id, event_name, object_kind, object_external_id,
-            payload_sha256, state, received_at
+            payload_sha256, state, received_at, provider_event_key
         )
-        VALUES ($1,$2,$3,$4,$5,$6,'received',now())
+        VALUES ($1,$2,$3,$4,$5,$6,'received',now(),$7)
         ON CONFLICT (connection_id, delivery_id) DO NOTHING
         "#,
     )
@@ -2432,6 +2570,7 @@ pub async fn record_delivery_hint(
     .bind(object_kind)
     .bind(object_external_id)
     .bind(payload_sha256.to_vec())
+    .bind(format!("delivery:{delivery_id}"))
     .execute(pool)
     .await
     .map_err(|error| database_error(error, "record GitHub delivery hint"))?
@@ -2924,6 +3063,8 @@ struct WorkDbRow {
     last_full_scan_at: Option<DateTime<Utc>>,
     scan_generation: i64,
     reconcile_requested: bool,
+    reconcile_reason: Option<String>,
+    reconcile_requested_at: Option<DateTime<Utc>>,
 }
 
 #[derive(sqlx::FromRow)]

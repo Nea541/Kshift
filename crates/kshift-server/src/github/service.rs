@@ -1466,6 +1466,10 @@ impl GitHubService for GitHubApi {
             .metadata
             .get("number")
             .and_then(serde_json::Value::as_u64);
+        let expected_source_generation =
+            repository::source_document_generation(&self.pool, object.id)
+                .await
+                .map_err(|e| e.to_status())?;
         let fetch = self
             .source
             .fetch(
@@ -1482,7 +1486,7 @@ impl GitHubService for GitHubApi {
             )
             .await;
         let mut object = object;
-        let document = match fetch {
+        let (document, source_fresh) = match fetch {
             Ok(GitHubFetchResponse::SourceDocument(document)) => {
                 if document.object.kind != kind
                     || document.object.external_object_id != object.external_object_id
@@ -1494,12 +1498,13 @@ impl GitHubService for GitHubApi {
                 }
                 // Cache only the body: partial pages from different provider snapshots
                 // cannot safely be joined together during an outage.
-                repository::store_source_document(
+                let source_fresh = repository::store_source_document(
                     &self.pool,
                     project_id,
                     &object,
                     &document.body_markdown,
                     document.body_is_truncated,
+                    expected_source_generation,
                     &[],
                     self.retention_days(),
                 )
@@ -1510,7 +1515,7 @@ impl GitHubService for GitHubApi {
                         .await
                         .map_err(|e| e.to_status())?;
                 }
-                document
+                (document, source_fresh)
             }
             Ok(_) => return Err(ApiError::Internal.to_status()),
             Err(error)
@@ -1577,7 +1582,14 @@ impl GitHubService for GitHubApi {
         object.is_truncated = document.object.is_truncated;
         object.metadata = document.object.metadata;
         Ok(Response::new(v1::GetGitHubSourceDocumentResponse {
-            object: Some(object_to_proto(&object, GitHubFreshness::Fresh)),
+            object: Some(object_to_proto(
+                &object,
+                if source_fresh {
+                    GitHubFreshness::Fresh
+                } else {
+                    GitHubFreshness::Stale
+                },
+            )),
             body_markdown: document.body_markdown,
             body_is_truncated: document.body_is_truncated,
             comments_are_truncated: document.comments_are_truncated,

@@ -120,14 +120,17 @@ revision and command name.
 GitHub polling is disabled by default. It starts only when
 `KSHIFT_GITHUB_ENABLED=true` after connection and user-authorization records
 exist. Controlled writes have a separate switch and remain disabled unless the
-read path is configured. Webhook relay remains disabled and is rejected by
-configuration in this release.
+read path is configured. The optional GitHub webhook listener is disabled by
+default, reuses the server TLS certificate, and requires a service-owned
+`webhook_secret_ref` on each active connection.
 
 | Environment variable | Default | Purpose |
 | --- | ---: | --- |
 | `KSHIFT_GITHUB_ENABLED` | `false` | Start the outbound GitHub synchronization worker |
 | `KSHIFT_GITHUB_WRITE_ENABLED` | `false` | Start the leased controlled-write and unknown-reconciliation worker |
-| `KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED` | `false` | Reserved relay switch; `true` is rejected in this release |
+| `KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED` | `false` | Enable the signed GitHub webhook fact listener |
+| `KSHIFT_GITHUB_WEBHOOK_BIND_ADDR` | `127.0.0.1:7444` | Webhook HTTP TLS bind address; must differ from the gRPC listener |
+| `KSHIFT_GITHUB_WEBHOOK_MAX_PAYLOAD_BYTES` | `1048576` | Maximum accepted webhook body; 1 KiB to 25 MiB |
 | `KSHIFT_GITHUB_POLL_INTERVAL_SECONDS` | `300` | Incremental polling cadence |
 | `KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS` | `86400` | Full reconciliation cadence |
 | `KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS` | `600` | Fresh-to-stale budget |
@@ -143,8 +146,16 @@ references. User access and refresh tokens use `envelope:` references and are
 encrypted with AES-256-GCM using `KSHIFT_GITHUB_SECRET_KEK_FILE`; the database
 stores only references. User authorization must be refreshed before access
 expiry; expired authorization invalidates GitHub-derived reads until the user
-reauthorizes. Enabling `KSHIFT_GITHUB_WRITE_ENABLED` without
-`KSHIFT_GITHUB_ENABLED` is rejected at startup.
+reauthorizes. Enabling `KSHIFT_GITHUB_WRITE_ENABLED` or
+`KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED` without `KSHIFT_GITHUB_ENABLED` is
+rejected at startup.
+
+The webhook route is `/webhooks/github/{connection_id}`. Provision the GitHub
+App webhook secret through the connection's `webhook_secret_ref`; configure the
+GitHub App to send at least Issues, Discussions, Pull requests, Pull request
+reviews, Check runs and Pushes. Webhook facts use the same projection revision
+as polling, while missed or unsupported deliveries are recovered by polling and
+full reconciliation. See the [GitHub webhook runbook](runbooks/github-webhook.md).
 
 ## GitHub write operations
 

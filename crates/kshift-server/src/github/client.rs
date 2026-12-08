@@ -19,6 +19,7 @@ use tokio::sync::Semaphore;
 use zeroize::Zeroizing;
 
 use super::{
+    fact,
     model::{
         GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
         GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubRelationData,
@@ -1313,191 +1314,30 @@ fn repository_from_json(value: &Value) -> Result<GitHubRepositoryData, GitHubFet
     })
 }
 
-fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
-    let number = required_u64(value, "number")?;
-    let body = value
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let (body, is_truncated) = bounded_text(body, MAX_ISSUE_BODY_BYTES);
-    Ok(GitHubObjectData {
-        kind: GitHubObjectKind::Issue,
-        external_object_id: number.to_string(),
-        parent_external_object_id: None,
-        source_version: required_str(value, "updated_at")?.to_owned(),
-        title: value
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        workflow_state: value
-            .get("state")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        author_login: value
-            .pointer("/user/login")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        source_url: required_str(value, "html_url")?.to_owned(),
-        external_updated_at: optional_timestamp(value, "updated_at")?,
-        metadata: json!({
-            "number": number,
-            "body": body,
-            "body_is_truncated": is_truncated,
-            "labels": string_array(value.get("labels"), "name"),
-            "assignees": string_array(value.get("assignees"), "login"),
-            "milestone": value.pointer("/milestone/title").and_then(Value::as_str),
-            "comments": value.get("comments").and_then(Value::as_u64).unwrap_or(0),
-            "issue_type": value.pointer("/type/name").and_then(Value::as_str),
-            "state_reason": value.get("state_reason"),
-            "created_at": value.get("created_at"),
-            "closed_at": value.get("closed_at"),
-            "sub_issue_count": value.pointer("/sub_issues_summary/total").and_then(Value::as_u64),
-            "blocked_by_count": value.pointer("/issue_dependencies_summary/blocked_by").and_then(Value::as_u64),
-        }),
-        is_truncated,
-    })
+pub fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
+    fact::issue_fact(value).map_err(fact_error)
 }
 
-fn pull_request_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
-    let number = required_u64(value, "number")?;
-    let merged_at = optional_timestamp(value, "merged_at")?;
-    let body = value
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let (body, is_truncated) = bounded_text(body, MAX_ISSUE_BODY_BYTES);
-    Ok(GitHubObjectData {
-        kind: GitHubObjectKind::PullRequest,
-        external_object_id: number.to_string(),
-        parent_external_object_id: None,
-        source_version: required_str(value, "updated_at")?.to_owned(),
-        title: value
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        workflow_state: value
-            .get("state")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        author_login: value
-            .pointer("/user/login")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        source_url: required_str(value, "html_url")?.to_owned(),
-        external_updated_at: optional_timestamp(value, "updated_at")?,
-        metadata: json!({
-            "number": number,
-            "body": body,
-            "body_is_truncated": is_truncated,
-            "draft": value.get("draft").and_then(Value::as_bool).unwrap_or(false),
-            "merged": merged_at.is_some(),
-            "merged_at": merged_at,
-            // An unmerged PR can have a test merge SHA. It is not a merge receipt.
-            "merge_commit_sha": merged_at.and_then(|_| value.get("merge_commit_sha").and_then(Value::as_str)),
-            "created_at": value.get("created_at"),
-            "closed_at": value.get("closed_at"),
-            "head_ref": value.pointer("/head/ref").and_then(Value::as_str),
-            "head_sha": value.pointer("/head/sha").and_then(Value::as_str),
-            "base_ref": value.pointer("/base/ref").and_then(Value::as_str),
-            "labels": string_array(value.get("labels"), "name"),
-            "assignees": string_array(value.get("assignees"), "login"),
-        }),
-        is_truncated,
-    })
+pub(crate) fn pull_request_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
+    fact::pull_request_fact(value).map_err(fact_error)
 }
 
 fn discussion_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
-    let number = required_u64(value, "number")?;
-    let body = value
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let (body, is_truncated) = bounded_text(body, MAX_ISSUE_BODY_BYTES);
-    Ok(GitHubObjectData {
-        kind: GitHubObjectKind::Discussion,
-        external_object_id: required_str(value, "id")?.to_owned(),
-        parent_external_object_id: None,
-        source_version: required_str(value, "updatedAt")?.to_owned(),
-        title: value
-            .get("title")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        workflow_state: value
-            .get("closed")
-            .and_then(Value::as_bool)
-            .map(|closed| if closed { "closed" } else { "open" }.to_owned()),
-        author_login: value
-            .pointer("/author/login")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        source_url: required_str(value, "url")?.to_owned(),
-        external_updated_at: optional_timestamp(value, "updatedAt")?,
-        metadata: json!({
-            "number": number,
-            "body": body,
-            "body_is_truncated": is_truncated,
-            "category": value.pointer("/category/name").and_then(Value::as_str),
-            "created_at": value.get("createdAt"),
-            "closed_at": value.get("closedAt"),
-            "is_answered": value.get("isAnswered"),
-            "answer_chosen_at": value.get("answerChosenAt"),
-            "answer_url": value.pointer("/answer/url"),
-        }),
-        is_truncated,
-    })
+    fact::discussion_fact(value).map_err(fact_error)
 }
 
-fn review_from_json(number: u64, value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
-    let id = required_i64(value, "id")?;
-    Ok(GitHubObjectData {
-        kind: GitHubObjectKind::Review,
-        external_object_id: id.to_string(),
-        parent_external_object_id: Some(number.to_string()),
-        source_version: value
-            .get("submitted_at")
-            .and_then(Value::as_str)
-            .unwrap_or("review")
-            .to_owned(),
-        title: None,
-        workflow_state: value
-            .get("state")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        author_login: value
-            .pointer("/user/login")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        source_url: required_str(value, "html_url")?.to_owned(),
-        external_updated_at: optional_timestamp(value, "submitted_at")?,
-        metadata: json!({"pull_request_number": number, "commit_sha": value.get("commit_id"), "submitted_at": value.get("submitted_at")}),
-        is_truncated: false,
-    })
+pub(crate) fn review_from_json(
+    number: u64,
+    value: &Value,
+) -> Result<GitHubObjectData, GitHubFetchError> {
+    fact::review_fact(number, value).map_err(fact_error)
 }
 
-fn check_run_from_json(git_ref: &str, value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
-    let id = required_i64(value, "id")?;
-    Ok(GitHubObjectData {
-        kind: GitHubObjectKind::CheckRun,
-        external_object_id: id.to_string(),
-        parent_external_object_id: Some(git_ref.to_owned()),
-        source_version: value
-            .get("completed_at")
-            .and_then(Value::as_str)
-            .or_else(|| value.get("started_at").and_then(Value::as_str))
-            .unwrap_or("check_run")
-            .to_owned(),
-        title: value.get("name").and_then(Value::as_str).map(str::to_owned),
-        workflow_state: value
-            .get("conclusion")
-            .and_then(Value::as_str)
-            .or_else(|| value.get("status").and_then(Value::as_str))
-            .map(str::to_owned),
-        author_login: None,
-        source_url: required_str(value, "html_url")?.to_owned(),
-        external_updated_at: optional_timestamp(value, "completed_at")?,
-        metadata: json!({"git_ref": git_ref, "status": value.get("status"), "conclusion": value.get("conclusion")}),
-        is_truncated: false,
-    })
+pub(crate) fn check_run_from_json(
+    git_ref: &str,
+    value: &Value,
+) -> Result<GitHubObjectData, GitHubFetchError> {
+    fact::check_run_fact(git_ref, value).map_err(fact_error)
 }
 
 fn commit_from_json(
@@ -1745,17 +1585,8 @@ fn optional_timestamp(
         .map_err(|_| invalid_response(&format!("GitHub timestamp {field} is invalid")))
 }
 
-fn string_array(value: Option<&Value>, field: &str) -> Vec<String> {
-    value
-        .and_then(Value::as_array)
-        .map(|values| {
-            values
-                .iter()
-                .filter_map(|value| value.get(field).and_then(Value::as_str))
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default()
+fn fact_error(error: fact::FactError) -> GitHubFetchError {
+    invalid_response(error.0)
 }
 
 fn split_full_name(full_name: &str) -> Result<(&str, &str), GitHubFetchError> {
