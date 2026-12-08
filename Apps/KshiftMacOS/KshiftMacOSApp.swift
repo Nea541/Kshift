@@ -16,6 +16,9 @@
     private let launchUptime: TimeInterval
     private let workflowClient: RustClient?
     private let workflowS3: (any WorkflowS3Boundary)?
+    private let pipelineFixtureProvider: (any DeliveryPipelineProviding)?
+    private let pipelineFixtureSnapshot: DeliveryPipelineSnapshot?
+    private let pipelineProvider: (any DeliveryPipelineProviding)?
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
@@ -31,6 +34,26 @@
       }
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
+      #if DEBUG
+        let fixtureProvider = DeliveryPipelineFileFixtureProvider(
+          environment: ProcessInfo.processInfo.environment
+        )
+        if fixtureProvider.snapshot != nil {
+          pipelineFixtureProvider = fixtureProvider
+          pipelineFixtureSnapshot = fixtureProvider.snapshot
+        } else {
+          pipelineFixtureProvider = nil
+          pipelineFixtureSnapshot = nil
+        }
+      #else
+        pipelineFixtureProvider = nil
+        pipelineFixtureSnapshot = nil
+      #endif
+      if let pipelineFixtureProvider {
+        pipelineProvider = pipelineFixtureProvider
+      } else {
+        pipelineProvider = rust
+      }
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
       )
@@ -51,23 +74,46 @@
       #endif
     }
 
+    @ViewBuilder
+    private var rootContent: some View {
+      #if DEBUG
+        if let snapshot = pipelineFixtureSnapshot, let pipelineProvider {
+          DeliveryPipelineHostView(
+            projectID: snapshot.projectID,
+            anchorObjectID: snapshot.anchorObjectID,
+            anchorTitle: "统一交付工单流水线验收样例",
+            provider: pipelineProvider
+          )
+        } else {
+          standardRootContent
+        }
+      #else
+        standardRootContent
+      #endif
+    }
+
+    private var standardRootContent: some View {
+      KshiftSourceReaderDesktopHost(
+        controller: sourceReaderController,
+        evidenceWindows: sourceReaderEvidenceWindows,
+        sourceIdentityResolver: { request in
+          KshiftRuntimeEnvironment.makeSourceReaderIdentity(
+            from: request,
+            project: model.project(withID: request.projectID)
+          )
+        }
+      ) {
+        KshiftRootView(model: model)
+          .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
+          .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
+          .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
+          .environment(\.kshiftDeliveryPipelineProvider, pipelineProvider)
+      }
+    }
+
     var body: some Scene {
       WindowGroup {
-        KshiftSourceReaderDesktopHost(
-          controller: sourceReaderController,
-          evidenceWindows: sourceReaderEvidenceWindows,
-          sourceIdentityResolver: { request in
-            KshiftRuntimeEnvironment.makeSourceReaderIdentity(
-              from: request,
-              project: model.project(withID: request.projectID)
-            )
-          }
-        ) {
-          KshiftRootView(model: model)
-            .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
-            .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
-            .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
-        }
+        rootContent
           .modifier(
             KshiftEvidenceEnvironmentModifier(
               environment: ProcessInfo.processInfo.environment
@@ -222,4 +268,36 @@
       }
     }
   }
+  #if DEBUG
+    private struct DeliveryPipelineFileFixtureProvider: DeliveryPipelineProviding {
+      let snapshot: DeliveryPipelineSnapshot?
+
+      init(environment: [String: String]) {
+        guard let path = environment["KSHIFT_PIPELINE_FIXTURE_PATH"],
+              let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+              let response = try? JSONDecoder().decode(DeliveryPipelineResponse.self, from: data)
+        else {
+          snapshot = nil
+          return
+        }
+        snapshot = response.snapshot
+      }
+
+      func deliveryPipeline(
+        projectID: String,
+        anchorObjectID: String,
+        rulesetVersion: String?
+      ) async throws -> DeliveryPipelineSnapshot {
+        _ = rulesetVersion
+        guard let snapshot,
+              snapshot.projectID == projectID,
+              snapshot.anchorObjectID == anchorObjectID
+        else {
+          throw DeliveryPipelineError.invalidAnchor("fixture 与当前工单不匹配。")
+        }
+        return snapshot
+      }
+    }
+  #endif
+
 #endif

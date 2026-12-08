@@ -9204,7 +9204,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {

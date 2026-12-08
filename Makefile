@@ -10,7 +10,7 @@ DRY_RUN ?= 0
 APPLY ?= 0
 STRICT ?= 0
 
-.PHONY: prepare-cargo-home bootstrap rust-fmt rust-lint rust-test postgres-test ffi swift-build swift-test project mac-build ios-build ios-test live-ui-e2e r4-load preview-lifecycle launchd-restart server-launchd-restart gatekeeper-acceptance-test test verify app-paths clean-build check-build-governance legacy-deriveddata-manifest close-issue audit-closed-issues clean
+.PHONY: prepare-cargo-home bootstrap rust-fmt rust-lint rust-test postgres-test ffi swift-build swift-test project mac-build ios-build ios-test live-ui-e2e pipeline-ui-live-e2e r4-load preview-lifecycle launchd-restart server-launchd-restart gatekeeper-acceptance-test test verify app-paths clean-build check-build-governance legacy-deriveddata-manifest close-issue audit-closed-issues clean
 
 prepare-cargo-home:
 	@mkdir -p "$(CARGO_HOME)"
@@ -55,6 +55,9 @@ ios-test: ffi project
 
 live-ui-e2e:
 	KSHIFT_CARGO_OFFLINE=1 ./scripts/run-live-ui-e2e.sh
+
+pipeline-ui-live-e2e:
+	./scripts/run-pipeline-ui-live-e2e.sh
 
 r4-load:
 	KSHIFT_LOAD_DURATION_SECS="$${KSHIFT_LOAD_DURATION_SECS:-1800}" ./scripts/run-load-evidence.sh

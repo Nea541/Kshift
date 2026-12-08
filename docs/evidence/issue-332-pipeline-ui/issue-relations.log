@@ -1,0 +1,6 @@
+PASS #332 [Task] macOS 实现统一交付工单流水线事实裁决视图
+  INFO  type=Task
+  INFO  blocked_by=#331
+  INFO  blocking=#334
+  URL   https://github.com/wyz541/Kshift/issues/332
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

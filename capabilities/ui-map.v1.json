@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-08",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -1329,6 +1329,34 @@
         {
           "source": "crates/kshift-ffi/src/workflow.rs",
           "marker": "kshift_client_preview_s3_workflow_transition"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workflow.pipeline.get",
+      "platform": "shared-swiftui",
+      "capability": "workflow.pipeline.get",
+      "surface": "macOS Work List: Render the shared read-only delivery-pipeline verdict for Discussion, Issue or PR anchors",
+      "source": "Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift",
+      "markers": [
+        "accessibilityIdentifier(\"delivery-pipeline-view\")"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Apps/KshiftMacOS/KshiftMacOSApp.swift",
+          "marker": "kshiftDeliveryPipelineProvider, pipelineProvider"
+        },
+        {
+          "source": "Sources/KshiftCore/Pipeline/RustDeliveryPipelineProvider.swift",
+          "marker": "client.getDeliveryPipeline("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_get_delivery_pipeline"
+        },
+        {
+          "source": "crates/kshift-ffi/src/workflow.rs",
+          "marker": "kshift_client_get_delivery_pipeline"
         }
       ]
     }

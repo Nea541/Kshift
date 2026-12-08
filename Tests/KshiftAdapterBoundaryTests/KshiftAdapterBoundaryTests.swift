@@ -5,6 +5,10 @@ import XCTest
 #if canImport(AppKit)
   import AppKit
   @testable import KshiftAppKitAdapter
+
+  private final class FlippedDocumentView: NSView {
+    override var isFlipped: Bool { true }
+  }
 #endif
 
 #if canImport(UIKit)
@@ -15,6 +19,61 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
   #if canImport(AppKit)
     @MainActor
     func testScrollWheelRoutesVerticalAndShiftHorizontal() {
+      _ = NSApplication.shared
+      for iteration in 1...10 {
+        let fixture = makeScrollFixture()
+        defer {
+          fixture.window.orderOut(nil)
+          fixture.window.close()
+        }
+
+        let point = NSPoint(x: 150, y: 100)
+        let router = AppKitScrollWheelRouter.shared
+        XCTAssertTrue(
+          router.routeScroll(
+            deltaX: 0,
+            deltaY: -80,
+            hasPreciseDeltas: true,
+            shift: false,
+            in: fixture.outerScroll,
+            at: point
+          ),
+          "vertical route was not consumed on iteration \(iteration)"
+        )
+        XCTAssertGreaterThan(
+          fixture.outerScroll.contentView.bounds.origin.y,
+          0,
+          "vertical route did not move the outer clip view on iteration \(iteration): "
+            + "\(fixture.outerScroll.contentView.bounds)"
+        )
+        XCTAssertEqual(fixture.innerScroll.contentView.bounds.origin.x, 0)
+
+        XCTAssertTrue(
+          router.routeScroll(
+            deltaX: 0,
+            deltaY: -80,
+            hasPreciseDeltas: true,
+            shift: true,
+            in: fixture.outerScroll,
+            at: point
+          ),
+          "horizontal route was not consumed on iteration \(iteration)"
+        )
+        XCTAssertGreaterThan(
+          fixture.innerScroll.contentView.bounds.origin.x,
+          0,
+          "horizontal route did not move the inner clip view on iteration \(iteration): "
+            + "\(fixture.innerScroll.contentView.bounds)"
+        )
+      }
+    }
+
+    @MainActor
+    private func makeScrollFixture() -> (
+      window: NSWindow,
+      outerScroll: NSScrollView,
+      innerScroll: NSScrollView
+    ) {
       let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
         styleMask: .borderless,
@@ -25,46 +84,25 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
 
       let outerScroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
       outerScroll.hasVerticalScroller = true
-      let outerDocument = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 1_000))
+      let outerDocument = FlippedDocumentView(frame: NSRect(x: 0, y: 0, width: 300, height: 1_000))
       outerScroll.documentView = outerDocument
 
       let innerScroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
       innerScroll.hasHorizontalScroller = true
-      let innerDocument = NSView(frame: NSRect(x: 0, y: 0, width: 2_000, height: 200))
+      let innerDocument = FlippedDocumentView(frame: NSRect(x: 0, y: 0, width: 2_000, height: 200))
       innerScroll.documentView = innerDocument
       outerDocument.addSubview(innerScroll)
 
       window.contentView = outerScroll
+      window.makeKeyAndOrderFront(nil)
       window.layoutIfNeeded()
       outerScroll.layoutSubtreeIfNeeded()
       innerScroll.layoutSubtreeIfNeeded()
-
-      let point = NSPoint(x: 150, y: 100)
-      let router = AppKitScrollWheelRouter.shared
-      XCTAssertTrue(
-        router.routeScroll(
-          deltaX: 0,
-          deltaY: -80,
-          hasPreciseDeltas: true,
-          shift: false,
-          in: outerScroll,
-          at: point
-        )
-      )
-      XCTAssertGreaterThan(outerScroll.contentView.bounds.origin.y, 0)
-      XCTAssertEqual(innerScroll.contentView.bounds.origin.x, 0)
-
-      XCTAssertTrue(
-        router.routeScroll(
-          deltaX: 0,
-          deltaY: -80,
-          hasPreciseDeltas: true,
-          shift: true,
-          in: outerScroll,
-          at: point
-        )
-      )
-      XCTAssertGreaterThan(innerScroll.contentView.bounds.origin.x, 0)
+      outerScroll.contentView.scroll(to: .zero)
+      innerScroll.contentView.scroll(to: .zero)
+      outerScroll.reflectScrolledClipView(outerScroll.contentView)
+      innerScroll.reflectScrolledClipView(innerScroll.contentView)
+      return (window, outerScroll, innerScroll)
     }
 
     @MainActor
@@ -149,5 +187,5 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       XCTAssertEqual(feedbackCount, 1)
       XCTAssertEqual(adapter.platform, .iOS)
     }
-  #endif
+#endif
 }
