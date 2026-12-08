@@ -890,6 +890,7 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
         })
     acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
     default_identity = ax.get("identity") or {}
+    default_scroll = ax.get("pipeline_scroll") or {}
     final_template = ((final or {}).get("template") or {}).get("pin") or {}
     final_ruleset = (final or {}).get("ruleset") or {}
     checks = {
@@ -906,6 +907,7 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
         "default_identity_present": ax.get("identity_identifier") == "delivery-pipeline-identity",
         "acceptance_identity_absent": default.get("acceptance_identifier_present") is False,
         "default_audit_passed": ax.get("audit_passed") is True and not ax.get("issues"),
+        "default_scroll_to_identity": default_scroll.get("bottom_changed") is True and default_scroll.get("bottom_after") == 1 and default_scroll.get("top_changed") is True and default_scroll.get("top_after") == 0,
         "default_visible_same_verdict": any("same verdict" in str(text).lower() for text in visible_texts),
         "visible_text_regression_free": normalized_visible(visible_texts) == acceptance_visible,
         "technical_id_not_visible": not any("project_id=" in str(text) or "anchor_object_id=" in str(text) for text in visible_texts),
@@ -959,17 +961,25 @@ def validate_actual_app(
         add_row(rows, "macos_dynamic_ax", "actual macOS App dynamic AX", STATUS_NOT_RUN, "AX report missing")
     else:
         identity = ax.get("identity") or {}
+        pipeline_scroll = ax.get("pipeline_scroll") or {}
+        scroll_ok = (
+            pipeline_scroll.get("bottom_changed") is True
+            and pipeline_scroll.get("bottom_after") == 1
+            and pipeline_scroll.get("top_changed") is True
+            and pipeline_scroll.get("top_after") == 0
+        )
         ax_ok = (
             ax.get("mode") == "acceptance"
             and ax.get("audit_passed") is True
             and not ax.get("issues")
+            and scroll_ok
             and ax.get("identity_identifier") == "delivery-pipeline-acceptance-identity"
             and bool(identity.get("result_version"))
             and bool(identity.get("project_id"))
             and bool(identity.get("anchor_object_id"))
             and int(identity.get("facts_revision", 0)) > 0
         )
-        add_row(rows, "macos_dynamic_ax", "actual macOS App dynamic AX and identity", STATUS_PASS if ax_ok else STATUS_FAIL, "pipeline-ax-live.json", {"issues": ax.get("issues", []), "identity": identity, "pipeline_view_size": ax.get("pipeline_view_size")})
+        add_row(rows, "macos_dynamic_ax", "actual macOS App dynamic AX and identity", STATUS_PASS if ax_ok else STATUS_FAIL, "pipeline-ax-live.json", {"issues": ax.get("issues", []), "identity": identity, "pipeline_scroll": pipeline_scroll, "pipeline_view_size": ax.get("pipeline_view_size")})
     if not parity:
         add_row(rows, "ui_mcp_same_snapshot", "actual App identity and MCP match", STATUS_NOT_RUN, "actual-App parity report missing")
     else:
@@ -1771,6 +1781,7 @@ def self_test() -> int:
         "issues": [],
         "identity_identifier": "delivery-pipeline-acceptance-identity",
         "identity": identity,
+        "pipeline_scroll": {"bottom_before": 0, "bottom_after": 1, "bottom_changed": True, "top_before": 1, "top_after": 0, "top_changed": True},
         "pipeline_view_size": {"width": 860, "height": 580},
     }
     fresh_bootstrap = copy.deepcopy(bootstrap)

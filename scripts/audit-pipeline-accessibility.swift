@@ -123,6 +123,63 @@ func press(_ element: AXUIElement) -> Bool {
     return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
 }
 
+func doubleAttribute(_ element: AXUIElement, _ name: String) -> Double? {
+    guard let value = attribute(element, name) as? NSNumber else { return nil }
+    return value.doubleValue
+}
+
+func descendant(of root: AXUIElement, matching predicate: (AXUIElement) -> Bool) -> AXUIElement? {
+    resetWalk()
+    var found: AXUIElement?
+    walk(root) { element in
+        if found == nil, predicate(element) { found = element }
+    }
+    return found
+}
+
+func pipelineScrollArea(containing pipelineRoot: AXUIElement) -> AXUIElement? {
+    resetWalk()
+    var areas: [AXUIElement] = []
+    walk(pipelineRoot) { element in
+        if stringAttribute(element, "AXRole") == "AXScrollArea" { areas.append(element) }
+    }
+    return areas.first { verticalScrollBar(in: $0) != nil } ?? areas.first
+}
+
+func verticalScrollBar(in scrollArea: AXUIElement) -> AXUIElement? {
+    descendant(of: scrollArea) { element in
+        let role = stringAttribute(element, "AXRole")
+        if role == "AXVerticalScrollBar" { return true }
+        guard role == "AXScrollBar" else { return false }
+        let orientation = stringAttribute(element, "AXOrientation")
+        return orientation.isEmpty || orientation.localizedCaseInsensitiveContains("vertical")
+    }
+}
+
+func scrollValueChanged(before: Double?, after: Double?, target: Double) -> Bool {
+    guard let before, let after else { return false }
+    return abs(after - target) <= 0.001 && abs(after - before) > 0.001
+}
+
+func jsonOptionalNumber(_ value: Double?) -> Any {
+    value.map { $0 as Any } ?? NSNull()
+}
+
+func setScrollBarValue(_ scrollBar: AXUIElement, target: Double) -> (before: Double?, after: Double?, changed: Bool) {
+    let before = doubleAttribute(scrollBar, "AXValue")
+    _ = AXUIElementSetAttributeValue(scrollBar, "AXValue" as CFString, NSNumber(value: target))
+    let deadline = Date().addingTimeInterval(3)
+    var after = doubleAttribute(scrollBar, "AXValue")
+    repeat {
+        after = doubleAttribute(scrollBar, "AXValue")
+        if scrollValueChanged(before: before, after: after, target: target) {
+            return (before, after, true)
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+    } while Date() < deadline
+    return (before, after, false)
+}
+
 func regexCapture(_ pattern: String, in text: String, group: Int = 1) -> String? {
     guard let expression = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
         return nil
@@ -193,6 +250,9 @@ if isSelfTest {
         && identity["template_key"] as? String == "delivery_pipeline"
         && !includesAccessibilityWindow(["AXApplication", "AXMenuBar"])
         && includesAccessibilityWindow(["AXApplication", "AXMenuBar", "AXWindow"])
+        && scrollValueChanged(before: 0, after: 1, target: 1)
+        && !scrollValueChanged(before: 1, after: 1, target: 1)
+        && !scrollValueChanged(before: nil, after: 1, target: 1)
     guard valid else {
         fputs("audit-pipeline-accessibility self-test: FAIL\n", stderr)
         exit(1)
@@ -301,6 +361,39 @@ let pipelineElements = allElements().filter {
 }
 for element in pipelineElements { audit.inspect(element, scope: "pipeline") }
 
+var pipelineScroll: [String: Any] = [:]
+var identityScrollBar: AXUIElement?
+if let scrollArea = pipelineScrollArea(containing: pipelineRoot) {
+    if let scrollBar = verticalScrollBar(in: scrollArea) {
+        identityScrollBar = scrollBar
+        let bottom = setScrollBarValue(scrollBar, target: 1)
+        pipelineScroll["bottom_before"] = jsonOptionalNumber(bottom.before)
+        pipelineScroll["bottom_after"] = jsonOptionalNumber(bottom.after)
+        pipelineScroll["bottom_changed"] = bottom.changed
+        if !bottom.changed {
+            audit.issues.append("pipeline vertical scrollbar AXValue did not change to 1")
+        }
+    } else {
+        audit.issues.append("pipeline scroll area exposed no vertical scrollbar")
+    }
+} else {
+    audit.issues.append("pipeline delivery-pipeline-view exposed no AXScrollArea")
+}
+
+let acceptanceIdentity = waitForIdentifier("delivery-pipeline-acceptance-identity", timeout: 30)
+let defaultIdentity = waitForIdentifier("delivery-pipeline-identity", timeout: defaultMode ? 30 : 0.2)
+let identityIdentifier = acceptanceIdentity != nil
+    ? "delivery-pipeline-acceptance-identity"
+    : (defaultIdentity != nil ? "delivery-pipeline-identity" : nil)
+let acceptanceIdentifierPresent = acceptanceIdentity != nil
+if identityIdentifier == nil {
+    audit.issues.append("pipeline identity accessibility element missing after scroll to bottom")
+} else if defaultMode && identityIdentifier != "delivery-pipeline-identity" {
+    audit.issues.append("default mode did not expose delivery-pipeline-identity after scroll")
+} else if !defaultMode && identityIdentifier != "delivery-pipeline-acceptance-identity" {
+    audit.issues.append("acceptance mode did not expose delivery-pipeline-acceptance-identity after scroll")
+}
+
 let identityWaitDeadline = Date().addingTimeInterval(30)
 var identity: [String: Any] = [:]
 repeat {
@@ -320,14 +413,15 @@ if identity["result_version"] as? String == "" || (!defaultMode && identity["fac
 if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
     audit.issues.append("delivery-pipeline-identity did not expose ruleset/template identities")
 }
-let identityIdentifiers = ["delivery-pipeline-acceptance-identity", "delivery-pipeline-identity"]
-let identityIdentifier = identityIdentifiers.first { find(identifier: $0) != nil }
-if identityIdentifier == nil {
-    audit.issues.append("pipeline identity accessibility element missing")
-}
-if let identityIdentifier,
-   let identityElement = waitForIdentifier(identityIdentifier, timeout: 1) {
-    _ = AXUIElementPerformAction(identityElement, "AXScrollToVisible" as CFString)
+
+if let identityScrollBar {
+    let top = setScrollBarValue(identityScrollBar, target: 0)
+    pipelineScroll["top_before"] = jsonOptionalNumber(top.before)
+    pipelineScroll["top_after"] = jsonOptionalNumber(top.after)
+    pipelineScroll["top_changed"] = top.changed
+    if !top.changed {
+        audit.issues.append("pipeline vertical scrollbar AXValue did not return to 0")
+    }
 }
 
 func auditPopover(
@@ -411,7 +505,6 @@ if !defaultMode && !invocationProjectID.isEmpty && invocationProjectID != axProj
 if !defaultMode && !invocationAnchorObjectID.isEmpty && invocationAnchorObjectID != axAnchorObjectID {
     audit.issues.append("invocation anchor_object_id does not match actual App AX identity")
 }
-let acceptanceIdentifierPresent = find(identifier: "delivery-pipeline-acceptance-identity") != nil
 if defaultMode {
     if identityIdentifier != "delivery-pipeline-identity" {
         audit.issues.append("default mode did not expose delivery-pipeline-identity")
@@ -437,6 +530,7 @@ let payload: [String: Any] = [
     "identity_identifier": identityIdentifier ?? "",
     "acceptance_identifier_present": acceptanceIdentifierPresent,
     "pipeline_view_size": pipelineRootSize,
+    "pipeline_scroll": pipelineScroll,
     "project_id": axProjectID,
     "anchor_object_id": axAnchorObjectID,
     "invocation_project_id": invocationProjectID,
