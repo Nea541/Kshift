@@ -1,8 +1,23 @@
+---
+slug: /evidence/issue-332-pipeline-ui
+title: Issue #332 — macOS 统一交付工单流水线事实裁决视图
+type: evidence
+status: active
+updated: "2026-12-08"
+owner: "@wyz541"
+keywords:
+  - delivery pipeline
+  - macOS
+  - SwiftUI
+  - workflow.pipeline.get
+description: 记录统一交付工单流水线 macOS 只读投影、Before/After、自动化测试和 Swift→FFI→TLS→PostgreSQL live 链路证据。
+---
+
 # Issue #332 — macOS 统一交付工单流水线事实裁决视图
 
 ## 边界
 
-- 基线合同：`ca34289`（`issue/330-pipeline-contract`）。
+- 基线合同：`ca34289`（`issue/330-pipeline-contract`）；stacked runtime：`f7cad95`（`issue/331-pipeline-core`）。
 - UI 只消费 `DeliveryPipelineSnapshot`；不计算 `PASS`、`Compliance`、有效阶段、阻断转换、evidence 有效性或豁免聚合。
 - `blocked_transition_id`、evidence `source_authority`、facts freshness/truncation、graph quarantine/truncation 都直接显示 Core 字段。
 - 不包含 GitHub、Workflow、规则、豁免或节点推进写入口。
@@ -30,32 +45,44 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 |  | [Unknown + truncated graph](pipeline-truncated-unknown.png) |
 |  | [Permission denied](pipeline-permission-denied.png) |
 
-截图为原生 SwiftUI `NSHostingView` 渲染，使用注入的合同 fixture；不是 live GitHub、真实 FFI/TLS/PostgreSQL 或真人验收。
+截图为原生 SwiftUI `NSHostingView` 渲染，使用注入的合同 fixture；它不是 live GitHub 或真人验收。真实 Swift→FFI→TLS→PostgreSQL 链路另见下方 live 测试。
 
 ## 实际测试
 
 | 检查 | 结果 |
 | --- | --- |
-| `swift test` | PASS；142 XCTest + 6 adapter XCTest，0 failure，5 skipped |
+| `swift test` | PASS；143 XCTest + 6 adapter XCTest，0 failure，6 skipped |
 | `DeliveryPipelineTests` | PASS；11/11 |
+| `DeliveryPipelineLiveTests` | PASS；1/1，Swift → `kshift_client_get_delivery_pipeline` → TLS → PostgreSQL |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
 | `./scripts/check-r0.sh` | PASS |
 | capability catalog | PASS；69 capabilities / 47 RPCs |
-| UI capability boundary | PASS；2 platforms / 61 mappings / 15 exceptions |
-| reverse coverage | PASS；69 capabilities / 47 RPCs |
+| UI capability boundary | PASS；2 platforms / 62 mappings / 15 exceptions |
+| reverse coverage | PASS；69 capabilities / 47 RPCs / 46 client methods / 57 FFI symbols |
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染以及源码级 AX/44pt 契约检查。
+Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL pipeline 读取。live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
 
 ## 未运行 / 集成缺口
 
-- **等待 #331 FFI**：当前没有 `DeliveryPipelineService.GetDeliveryPipeline` 的 Swift FFI adapter，因此没有运行 Swift → FFI → TLS → PostgreSQL live pipeline。
 - **未运行动态 AX/VoiceOver**：外部 AX 读取在当前测试进程没有可用辅助功能树；本轮只通过源码级语义/标识/44pt 检查与原生截图验证，不能记为动态 AX PASS。
-- **未运行真实 GitHub**：fixture 不代表 provider freshness、权限、Discussion 写回或生产授权。
+- **未运行真实 GitHub**：live fixture 使用隔离 PostgreSQL 和可控 facts；不代表真实 provider 撤权、GitHub lifecycle 或生产授权。
 - **未运行生产启用**：未启用 S3、未修改生产项目或远端数据。
 
 ## 集成 seam
 
-`DeliveryPipelineProviding` 是唯一读取边界。主 App 仅在 Debug 设置 `KSHIFT_PIPELINE_FIXTURE_PATH` 时注入文件 fixture；生产接线须由 #331 提供真实 Rust FFI provider 后替换，不使用隐式样例回退。
+`DeliveryPipelineProviding` 是唯一 UI 读取边界。主 App 默认注入 `RustClient`，调用链为：
+
+```text
+DeliveryPipelineView
+→ RustClient: DeliveryPipelineProviding
+→ KshiftClient.getDeliveryPipeline
+→ kshift_client_get_delivery_pipeline
+→ TLS
+→ Core DeliveryPipelineService
+→ PostgreSQL
+```
+
+仅 Debug 设置 `KSHIFT_PIPELINE_FIXTURE_PATH` 时可用文件 fixture 覆盖 provider；生产不存在隐式样例回退。

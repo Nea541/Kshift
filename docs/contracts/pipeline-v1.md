@@ -30,7 +30,7 @@ description: Defines the additive read-only delivery-pipeline protocol, 15 fixed
 
 本合同不新增 GitHub 写入、workflow transition、规则编辑、豁免编辑或模板编辑能力。
 
-Capability `workflow.pipeline.get` 的 gRPC、Core、shared client、FFI 和 MCP exposure 已由 #331 激活；UI exposure 在 #332 完成前保持 planned。当前生产库没有独立的 waiver provider，因此 runtime 不注入 waiver，所有规则都按原始事实 fail closed；未来引入 waiver 时必须由合同定义的可信持久来源提供审批身份和有效期。
+Capability `workflow.pipeline.get` 的 gRPC、Core、shared client、FFI、MCP 和 macOS UI exposure 已由 #331/#332 激活。当前生产库没有独立的 waiver provider，因此 runtime 不注入 waiver，所有规则都按原始事实 fail closed；未来引入 waiver 时必须由合同定义的可信持久来源提供审批身份和有效期。
 
 ## 2. Authority and control
 

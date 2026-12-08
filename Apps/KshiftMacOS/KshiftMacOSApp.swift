@@ -17,6 +17,7 @@
     private let workflowClient: RustClient?
     private let workflowS3: (any WorkflowS3Boundary)?
     private let pipelineFixtureProvider: (any DeliveryPipelineProviding)?
+    private let pipelineProvider: (any DeliveryPipelineProviding)?
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
@@ -39,6 +40,11 @@
       #else
         pipelineFixtureProvider = nil
       #endif
+      if let pipelineFixtureProvider {
+        pipelineProvider = pipelineFixtureProvider
+      } else {
+        pipelineProvider = rust
+      }
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
       )
@@ -75,7 +81,7 @@
             .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
             .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
             .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
-            .environment(\.kshiftDeliveryPipelineProvider, pipelineFixtureProvider)
+            .environment(\.kshiftDeliveryPipelineProvider, pipelineProvider)
         }
           .modifier(
             KshiftEvidenceEnvironmentModifier(

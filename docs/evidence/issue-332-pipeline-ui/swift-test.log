@@ -1,0 +1,47 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 1]
+Build complete! (0.52 sec)
+Test Suite 'Selected tests' started at 2026-12-08 19:29:36.414.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 19:29:36.415.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 19:29:36.415.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:29:36.415.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-08 19:29:36.510.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 19:29:36.511.
+Test Suite 'DeliveryPipelineTests' started at 2026-12-08 19:29:36.511.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' passed (1.755 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' passed (0.014 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshAlwaysUsesProviderSnapshot]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshAlwaysUsesProviderSnapshot]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' passed (0.699 seconds).
+Test Suite 'DeliveryPipelineTests' passed at 2026-12-08 19:29:39.011.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.498 (2.500) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 19:29:39.011.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.498 (2.500) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:29:39.011.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.498 (2.501) seconds
+Test Suite 'Selected tests' started at 2026-12-08 19:29:39.151.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 19:29:39.153.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 19:29:39.153.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:29:39.153.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds

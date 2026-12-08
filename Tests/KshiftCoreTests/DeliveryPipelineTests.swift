@@ -17,7 +17,7 @@ final class DeliveryPipelineTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         return try Data(contentsOf: root.appendingPathComponent(
-            "capabilities/fixtures/workflow.pipeline.get.ffi.output.json"
+            "docs/evidence/issue-332-pipeline-ui/fixture.json"
         ))
     }
 

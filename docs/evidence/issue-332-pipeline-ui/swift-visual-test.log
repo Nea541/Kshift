@@ -1,0 +1,32 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 1]
+[2 / 7] KshiftCoreTests-product
+[4 / 9] KshiftCoreTests-product
+[8 / 11] KshiftCoreTests-product
+[10 / 11] KshiftCoreTests-product
+[12 / 12] KshiftCoreTests-product
+Build complete! (2.28 sec)
+Test Suite 'Selected tests' started at 2026-12-08 19:22:02.242.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 19:22:02.243.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 19:22:02.243.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:22:02.243.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-08 19:22:02.353.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 19:22:02.354.
+Test Suite 'DeliveryPipelineTests' started at 2026-12-08 19:22:02.354.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' passed (1.853 seconds).
+Test Suite 'DeliveryPipelineTests' passed at 2026-12-08 19:22:04.208.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.853) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 19:22:04.208.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.853) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:22:04.208.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.854) seconds
+Test Suite 'Selected tests' started at 2026-12-08 19:22:04.320.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 19:22:04.321.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 19:22:04.321.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 19:22:04.321.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
