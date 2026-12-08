@@ -2331,6 +2331,8 @@ pub async fn store_source_document(
     let mut stored_comment_ids = HashSet::new();
     for comment in comments {
         stored_comment_ids.insert(comment.external_comment_id.as_str());
+        let source_created_at = normalize_provider_timestamp(comment.source_created_at);
+        let source_updated_at = normalize_provider_timestamp(comment.source_updated_at);
         changed |= existing_by_id
             .get(comment.external_comment_id.as_str())
             .is_none_or(|stored| {
@@ -2339,8 +2341,8 @@ pub async fn store_source_document(
                     || stored.author_login != comment.author_login
                     || stored.body_markdown != comment.body_markdown
                     || stored.is_truncated != comment.is_truncated
-                    || stored.source_created_at != comment.source_created_at
-                    || stored.source_updated_at != comment.source_updated_at
+                    || stored.source_created_at != source_created_at
+                    || stored.source_updated_at != source_updated_at
                     || stored.provider_position != comment.provider_position
                     || stored.source_url != comment.source_url
             });
@@ -2380,6 +2382,8 @@ pub async fn store_source_document(
     .map_err(|error| command_database_error(error, "store GitHub source document"))?;
 
     for comment in comments {
+        let source_created_at = normalize_provider_timestamp(comment.source_created_at);
+        let source_updated_at = normalize_provider_timestamp(comment.source_updated_at);
         sqlx::query(
             r#"
             INSERT INTO kshift.github_source_comment (
@@ -2415,8 +2419,8 @@ pub async fn store_source_document(
         .bind(&comment.body_markdown)
         .bind(Sha256::digest(comment.body_markdown.as_bytes()).to_vec())
         .bind(comment.is_truncated)
-        .bind(comment.source_created_at)
-        .bind(comment.source_updated_at)
+        .bind(source_created_at)
+        .bind(source_updated_at)
         .bind(comment.provider_position)
         .bind(&comment.source_url)
         .bind(now)
@@ -2491,6 +2495,12 @@ pub async fn store_source_document(
         .await
         .map_err(|error| database_error(error, "commit source document transaction"))?;
     Ok(source_fresh)
+}
+
+fn normalize_provider_timestamp(value: Option<DateTime<Utc>>) -> Option<DateTime<Utc>> {
+    value.map(|timestamp| {
+        timestamp - Duration::nanoseconds(i64::from(timestamp.timestamp_subsec_nanos() % 1_000))
+    })
 }
 
 /// Mark an on-demand source read as stale without discarding cached facts.

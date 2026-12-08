@@ -43,7 +43,10 @@ Source failure record: <https://github.com/wyz541/Kshift/issues/339>
   - body digest and per-comment truncation;
   - fetched-at freshness.
 - A successful page is idempotent: repeated identical reads do not duplicate
-  rows or advance the projection revision.
+  comment rows or advance the projection revision. Provider timestamps are
+  normalized to PostgreSQL microsecond precision before change detection, so a
+  nanosecond source timestamp cannot create a false second write; `fetched_at`
+  is deliberately excluded from change detection.
 - A non-final page is additive and cannot tombstone comments on unseen pages.
 - A complete, untruncated first-page snapshot soft-tombstones comments absent
   from that authoritative snapshot. A comment that reappears clears its
@@ -62,6 +65,11 @@ row. Under that state, both `TEXT-030` and `TEXT-031` remain `UNKNOWN`.
 After restoring the persisted comment row and complete provider snapshot, both
 rules resolve to `PASS`.
 
+The exact idempotency regression is asserted with comment identities
+`comment-1` and `comment-2`: each must occur once, and a second identical Source
+Reader page must not add any projection event for the same binding/object or
+advance revision.
+
 The regression is asserted in:
 
 - `crates/kshift-server/tests/github_sync_integration.rs`
@@ -75,6 +83,7 @@ The regression is asserted in:
 | Check | Actual result | Log |
 | --- | --- | --- |
 | GitHub Source Reader/PostgreSQL integration | 7 passed, 0 failed | [github-sync-integration.log](github-sync-integration.log) |
+| Source Reader canonical-page idempotency | 10 repeated runs passed | [source-reader-idempotency-10x.log](source-reader-idempotency-10x.log) |
 | Pipeline PostgreSQL/TLS/FFI/MCP integration | 1 passed, 0 failed | [pipeline-core-integration.log](pipeline-core-integration.log) |
 | Webhook/PostgreSQL/TLS regression | 7 passed, 0 failed | [github-webhook-integration.log](github-webhook-integration.log) |
 | Migration integration | 1 passed, 0 failed | [migration-integration.log](migration-integration.log) |

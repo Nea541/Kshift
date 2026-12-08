@@ -404,8 +404,16 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
                     body_markdown: "技术方案 design；风险 risk；监控 monitor；回滚 rollback"
                         .to_owned(),
                     is_truncated: false,
-                    source_created_at: Some(Utc::now()),
-                    source_updated_at: Some(Utc::now()),
+                    source_created_at: Some(
+                        chrono::DateTime::parse_from_rfc3339("2026-12-08T00:00:00.123456789Z")
+                            .unwrap()
+                            .with_timezone(&Utc),
+                    ),
+                    source_updated_at: Some(
+                        chrono::DateTime::parse_from_rfc3339("2026-12-08T00:00:01.987654321Z")
+                            .unwrap()
+                            .with_timezone(&Utc),
+                    ),
                     provider_position: 0,
                     source_url: Some(
                         "https://github.com/wyz541/Kshift/issues/1#issuecomment-1".to_owned(),
@@ -679,13 +687,18 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
         .expect("repeated Source Reader read should succeed")
         .into_inner();
     assert_eq!(repeated.comments, source_response.comments);
-    let comment_count: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM kshift.github_source_comment WHERE object_id=$1")
-            .bind(issue_id)
-            .fetch_one(&db.pool)
-            .await
-            .unwrap();
-    assert_eq!(comment_count, 2);
+    let stored_comment_identities: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT external_comment_id,count(*) FROM kshift.github_source_comment WHERE binding_id=$1 AND object_id=$2 GROUP BY external_comment_id ORDER BY external_comment_id",
+    )
+    .bind(binding_id)
+    .bind(issue_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        stored_comment_identities,
+        vec![("comment-1".to_owned(), 1), ("comment-2".to_owned(), 1)]
+    );
     let revision_after_repeat: i64 = sqlx::query_scalar(
         "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
     )
@@ -693,7 +706,18 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(revision_after_repeat, revision_before_repeat);
+    let repeat_events: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT revision,event_kind FROM kshift.github_projection_event WHERE binding_id=$1 AND revision>$2 ORDER BY revision",
+    )
+    .bind(binding_id)
+    .bind(revision_before_repeat)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        revision_after_repeat, revision_before_repeat,
+        "same canonical Source Reader page advanced revision for binding {binding_id}, object {issue_id}, comments {stored_comment_identities:?}: {repeat_events:?}"
+    );
     let original_comments = source.state.lock().unwrap().comments.clone();
 
     // A non-final page is additive: unseen comments must not be treated as deleted.
