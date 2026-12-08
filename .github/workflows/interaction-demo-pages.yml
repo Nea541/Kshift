@@ -2,7 +2,7 @@ name: Interaction demo Pages
 
 on:
   push:
-    branches: [main, issue/323-interaction-demo]
+    branches: [main]
     paths:
       - "docs/design/**"
       - ".github/workflows/interaction-demo-pages.yml"

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T09:33:08Z",
+  "generated_at": "2026-12-08T09:39:30Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
   "artifact_sha256": "d38511ed9f0609880ff62b5c7f3653cecba6ef9dfbaead04de611cca1d031e14",
   "environment": {
@@ -45,7 +45,10 @@
     { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与工单流水线界面可见控件均未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
-    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
+    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" },
+    { "id": "pages-workflow", "result": "PASS", "detail": "GitHub Actions run 48031167930 完成统一工单流水线的 Pages 部署" },
+    { "id": "pages-index", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200" },
+    { "id": "pages-pipeline", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html?overlay=pipeline 返回 HTTP/2 200，远端 HTML 含流水线、节点清单和字段矩阵" }
   ],
   "not_run": [
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },
