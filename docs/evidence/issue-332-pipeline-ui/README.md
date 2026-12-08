@@ -54,6 +54,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | `swift test` | PASS；143 XCTest + 6 adapter XCTest，0 failure，6 skipped |
 | `DeliveryPipelineTests` | PASS；11/11 |
 | `DeliveryPipelineLiveTests` | PASS；1/1，Swift → `kshift_client_get_delivery_pipeline` → TLS → PostgreSQL |
+| Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；1 window，30 actionable controls，0 issue，refresh/close/filter/rail identifiers 完整，44pt 目标通过 |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
 | `./scripts/check-r0.sh` | PASS |
@@ -63,11 +64,11 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL pipeline 读取。live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
+Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL pipeline 读取。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
 
 ## 未运行 / 集成缺口
 
-- **未运行动态 AX/VoiceOver**：外部 AX 读取在当前测试进程没有可用辅助功能树；本轮只通过源码级语义/标识/44pt 检查与原生截图验证，不能记为动态 AX PASS。
+- **VoiceOver 实际朗读/人工操作未运行**：动态 AX 树、语义、动作和 44pt 目标已自动验证；未把 AX 树结果等同于真人 VoiceOver 朗读验收。
 - **未运行真实 GitHub**：live fixture 使用隔离 PostgreSQL 和可控 facts；不代表真实 provider 撤权、GitHub lifecycle 或生产授权。
 - **未运行生产启用**：未启用 S3、未修改生产项目或远端数据。
 

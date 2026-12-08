@@ -6,11 +6,11 @@ public extension EnvironmentValues {
 }
 
 @MainActor
-struct DeliveryPipelineHostView: View {
+public struct DeliveryPipelineHostView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: DeliveryPipelineViewModel
 
-    init(
+    public init(
         projectID: String,
         anchorObjectID: String,
         anchorTitle: String,
@@ -26,7 +26,7 @@ struct DeliveryPipelineHostView: View {
         ))
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
@@ -34,7 +34,8 @@ struct DeliveryPipelineHostView: View {
         }
         .background(.background)
         .task { await model.load() }
-        .accessibilityIdentifier("delivery-pipeline-host")
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("delivery-pipeline-view")
     }
 
     private var header: some View {
@@ -55,17 +56,22 @@ struct DeliveryPipelineHostView: View {
                 Task { await model.load() }
             } label: {
                 Label("重新检测", systemImage: "arrow.clockwise")
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
             }
-            .buttonStyle(.glass)
-            .frame(minHeight: 44)
+            .buttonStyle(.plain)
             .disabled(model.phase == .loading)
             .accessibilityIdentifier("delivery-pipeline-refresh")
-            Button("关闭", systemImage: "xmark") { dismiss() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .frame(minHeight: 44)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityIdentifier("delivery-pipeline-close")
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .frame(width: 44, height: 44)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("关闭流水线")
+            .accessibilityIdentifier("delivery-pipeline-close")
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 11)
@@ -183,24 +189,28 @@ struct DeliveryPipelineView: View {
     @State private var selectedStageID: String?
     @State private var selectedNodeID: String?
     @State private var resultFilter: DeliveryPipelineRuleResult?
+    @State private var showsNodeFilter = false
+    @State private var showsResultFilter = false
     @State private var showsGraphDetails = false
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .callout) private var stageWidth = 138.0
     @ScaledMetric(relativeTo: .callout) private var nodeWidth = 164.0
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                summary
-                stageRail
-                nodeRail
-                filters
-                fieldMatrix
-                nextConditions
-                factsAndGraph
-                identityFooter
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    summary
+                    stageRail
+                    nodeRail
+                    filters
+                    fieldMatrix
+                    nextConditions
+                    factsAndGraph
+                    identityFooter
+                }
+                .padding(16)
             }
-            .padding(16)
         }
         .onChange(of: snapshot.effectiveStageID, initial: true) { _, next in
             if selectedStageID == nil { selectedStageID = next }
@@ -208,6 +218,7 @@ struct DeliveryPipelineView: View {
         .onChange(of: snapshot.effectiveNodeID, initial: true) { _, next in
             if selectedNodeID == nil { selectedNodeID = next }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("delivery-pipeline-view")
     }
 
@@ -340,25 +351,43 @@ struct DeliveryPipelineView: View {
 
     private var filters: some View {
         HStack(spacing: 10) {
-            Picker("节点", selection: $selectedNodeID) {
-                Text("全部节点").tag(String?.none)
-                ForEach(snapshot.nodes.sorted(by: ordinalOrder), id: \.id) { node in
-                    Text("\(node.ordinal.formatted()). \(node.title)").tag(Optional(node.nodeID))
-                }
+            Button {
+                showsNodeFilter.toggle()
+            } label: {
+                filterButtonLabel(selectedNodeTitle, symbol: "line.3.horizontal.decrease", width: 190)
             }
-            .controlSize(.large)
-            .frame(minWidth: 180, maxWidth: 300, minHeight: 44)
+            .buttonStyle(.plain)
+            .accessibilityLabel("节点筛选：\(selectedNodeTitle)")
             .accessibilityIdentifier("delivery-pipeline-node-filter")
-
-            Picker("结果", selection: $resultFilter) {
-                Text("全部结果").tag(DeliveryPipelineRuleResult?.none)
-                ForEach(DeliveryPipelineRuleResult.allCases.filter { $0 != .unspecified }, id: \.rawValue) { result in
-                    Text(result.title).tag(Optional(result))
+            .popover(isPresented: $showsNodeFilter, arrowEdge: .bottom) {
+                filterPopover(title: "筛选节点") {
+                    Button("全部节点") { selectedNodeID = nil }
+                    Divider()
+                    ForEach(snapshot.nodes.sorted(by: ordinalOrder), id: \.id) { node in
+                        Button("\(node.ordinal.formatted()). \(node.title)") {
+                            selectedNodeID = node.nodeID
+                        }
+                    }
                 }
             }
-            .controlSize(.large)
-            .frame(minWidth: 140, maxWidth: 200, minHeight: 44)
+
+            Button {
+                showsResultFilter.toggle()
+            } label: {
+                filterButtonLabel(selectedResultTitle, symbol: "checklist", width: 150)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("结果筛选：\(selectedResultTitle)")
             .accessibilityIdentifier("delivery-pipeline-result-filter")
+            .popover(isPresented: $showsResultFilter, arrowEdge: .bottom) {
+                filterPopover(title: "筛选结果") {
+                    Button("全部结果") { resultFilter = nil }
+                    Divider()
+                    ForEach(DeliveryPipelineRuleResult.allCases.filter { $0 != .unspecified }, id: \.rawValue) { result in
+                        Button(result.title) { resultFilter = result }
+                    }
+                }
+            }
 
             Spacer()
             Text("\(filteredRules.count) / \(snapshot.allRules.count) 条")
@@ -367,6 +396,45 @@ struct DeliveryPipelineView: View {
                 .accessibilityIdentifier("delivery-pipeline-filter-count")
         }
         .padding(.horizontal, 2)
+    }
+
+    private func filterButtonLabel(_ title: String, symbol: String, width: CGFloat) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+            Text(title)
+                .lineLimit(1)
+            Spacer(minLength: 5)
+            Image(systemName: "chevron.down")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .frame(width: width)
+        .frame(minHeight: 44)
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 1)
+        }
+        .contentShape(.rect)
+    }
+
+    private func filterPopover<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.headline)
+            Divider()
+            VStack(alignment: .leading, spacing: 2) {
+                content()
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .frame(minWidth: 240, alignment: .leading)
     }
 
     private var fieldMatrix: some View {
@@ -542,6 +610,14 @@ struct DeliveryPipelineView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("delivery-pipeline-identity")
+    }
+
+    private var selectedNodeTitle: String {
+        selectedNodeID.map { title(forNode: $0) } ?? "全部节点"
+    }
+
+    private var selectedResultTitle: String {
+        resultFilter?.title ?? "全部结果"
     }
 
     private var filteredRules: [DeliveryPipelineRuleResultRecord] {

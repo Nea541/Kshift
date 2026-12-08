@@ -17,6 +17,7 @@
     private let workflowClient: RustClient?
     private let workflowS3: (any WorkflowS3Boundary)?
     private let pipelineFixtureProvider: (any DeliveryPipelineProviding)?
+    private let pipelineFixtureSnapshot: DeliveryPipelineSnapshot?
     private let pipelineProvider: (any DeliveryPipelineProviding)?
 
     init() {
@@ -34,11 +35,14 @@
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
       #if DEBUG
-        pipelineFixtureProvider = DeliveryPipelineFileFixtureProvider(
+        let fixtureProvider = DeliveryPipelineFileFixtureProvider(
           environment: ProcessInfo.processInfo.environment
         )
+        pipelineFixtureProvider = fixtureProvider
+        pipelineFixtureSnapshot = fixtureProvider.snapshot
       #else
         pipelineFixtureProvider = nil
+        pipelineFixtureSnapshot = nil
       #endif
       if let pipelineFixtureProvider {
         pipelineProvider = pipelineFixtureProvider
@@ -65,24 +69,46 @@
       #endif
     }
 
+    @ViewBuilder
+    private var rootContent: some View {
+      #if DEBUG
+        if let snapshot = pipelineFixtureSnapshot, let pipelineProvider {
+          DeliveryPipelineHostView(
+            projectID: snapshot.projectID,
+            anchorObjectID: snapshot.anchorObjectID,
+            anchorTitle: "统一交付工单流水线验收样例",
+            provider: pipelineProvider
+          )
+        } else {
+          standardRootContent
+        }
+      #else
+        standardRootContent
+      #endif
+    }
+
+    private var standardRootContent: some View {
+      KshiftSourceReaderDesktopHost(
+        controller: sourceReaderController,
+        evidenceWindows: sourceReaderEvidenceWindows,
+        sourceIdentityResolver: { request in
+          KshiftRuntimeEnvironment.makeSourceReaderIdentity(
+            from: request,
+            project: model.project(withID: request.projectID)
+          )
+        }
+      ) {
+        KshiftRootView(model: model)
+          .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
+          .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
+          .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
+          .environment(\.kshiftDeliveryPipelineProvider, pipelineProvider)
+      }
+    }
+
     var body: some Scene {
       WindowGroup {
-        KshiftSourceReaderDesktopHost(
-          controller: sourceReaderController,
-          evidenceWindows: sourceReaderEvidenceWindows,
-          sourceIdentityResolver: { request in
-            KshiftRuntimeEnvironment.makeSourceReaderIdentity(
-              from: request,
-              project: model.project(withID: request.projectID)
-            )
-          }
-        ) {
-          KshiftRootView(model: model)
-            .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
-            .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
-            .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
-            .environment(\.kshiftDeliveryPipelineProvider, pipelineProvider)
-        }
+        rootContent
           .modifier(
             KshiftEvidenceEnvironmentModifier(
               environment: ProcessInfo.processInfo.environment

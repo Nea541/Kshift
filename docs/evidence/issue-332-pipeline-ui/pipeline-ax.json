@@ -1,0 +1,626 @@
+{
+  "actionable_details" : [
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-refresh",
+      "label" : "重新检测",
+      "role" : "AXButton",
+      "width" : 93.5
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-close",
+      "label" : "关闭流水线",
+      "role" : "AXButton",
+      "width" : 44
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-requirements_intake",
+      "label" : "阶段 1，需求接收，已完成",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-requirements_review",
+      "label" : "阶段 2，需求评审，已完成",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-development_plan",
+      "label" : "阶段 3，开发方案，已完成",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-issue_work",
+      "label" : "阶段 4，Issue 工作，当前",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-pr_acceptance",
+      "label" : "阶段 5，PR 验收，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-merge",
+      "label" : "阶段 6，合并，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-build",
+      "label" : "阶段 7，构建，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-build_acceptance",
+      "label" : "阶段 8，构建验收，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-delivery",
+      "label" : "阶段 9，交付，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-consistency_review",
+      "label" : "阶段 10，一致性复核，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-archive",
+      "label" : "阶段 11，归档，等待",
+      "role" : "AXButton",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 326.5
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-requirements_intake",
+      "label" : "节点 1，需求补充，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-auto_group",
+      "label" : "节点 2，自动建群，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-requirements_review",
+      "label" : "节点 3，需求评审，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-solution_confirm",
+      "label" : "节点 4，方案确认，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-responsibility_confirm",
+      "label" : "节点 5，责任确认，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-permission_plan",
+      "label" : "节点 6，需求单与权限，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-issue_ticket",
+      "label" : "节点 7，Issue 工单，已完成",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-fix_review",
+      "label" : "节点 8，修复及 Review，当前",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-pr_review",
+      "label" : "节点 9，PR 验收，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-merge",
+      "label" : "节点 10，Merge，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-build",
+      "label" : "节点 11，构建，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-artifact_acceptance",
+      "label" : "节点 12，构建产物验收，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-publish",
+      "label" : "节点 13，发布上传，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-consistency_review",
+      "label" : "节点 14，一致性复核与文档，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-close",
+      "label" : "节点 15，归档关闭，等待",
+      "role" : "AXButton",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 626.5
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-node-filter",
+      "label" : "节点筛选：修复及 Review",
+      "role" : "AXButton",
+      "width" : 190
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-result-filter",
+      "label" : "结果筛选：全部结果",
+      "role" : "AXButton",
+      "width" : 150
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 473,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 6
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 6
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 16,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 16
+    },
+    {
+      "actions" : [
+        "AXPress",
+        "AXZoomWindow",
+        "AXShowMenu"
+      ],
+      "height" : 16,
+      "identifier" : "",
+      "label" : "this button also has an action to zoom the window",
+      "role" : "AXButton",
+      "width" : 16
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 16,
+      "identifier" : "",
+      "label" : "",
+      "role" : "AXButton",
+      "width" : 16
+    }
+  ],
+  "actionable_pipeline_elements" : 30,
+  "audit_passed" : true,
+  "element_count" : 333,
+  "expected_identifiers" : [
+    "delivery-node-rail",
+    "delivery-pipeline-close",
+    "delivery-pipeline-node-filter",
+    "delivery-pipeline-refresh",
+    "delivery-pipeline-result-filter",
+    "delivery-pipeline-view",
+    "delivery-stage-rail"
+  ],
+  "identifier_count" : 119,
+  "identifiers" : [
+    "NSAlternateQuitMenuItem",
+    "SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowCockpitProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowRepositoryBindingProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.DeliveryPipelineProviding>>>>>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1",
+    "_NSMenuItemAutoFillIdentifier",
+    "_aboutThisMacRequested:",
+    "_appStoreRequested:",
+    "_clearRecentItemsRequested:",
+    "_configureServicesMenu:",
+    "_forceQuitPanelRequested:",
+    "_forceQuitRequested:",
+    "_handleInsertFromContactsCommand:",
+    "_handleInsertFromCreditCardsCommand:",
+    "_handleInsertFromPasswordsCommand:",
+    "_lockScreenRequested:",
+    "_logOutNowRequested:",
+    "_logOutRequested:",
+    "_processRequest:",
+    "_recentItemRequested:",
+    "_recentsRequested:",
+    "_removeWindowFromStageManagerSet:",
+    "_restartNowRequested:",
+    "_restartRequested:",
+    "_shutDownNowRequested:",
+    "_shutDownRequested:",
+    "_sleepRequested:",
+    "_systemInformationRequested:",
+    "_systemSettingsRequested:",
+    "_tileLeft:",
+    "_tileRight:",
+    "_zoomBottom:",
+    "_zoomBottomAndTop:",
+    "_zoomBottomLeft:",
+    "_zoomBottomRight:",
+    "_zoomBottomThreeUp:",
+    "_zoomCenter:",
+    "_zoomFill:",
+    "_zoomLeft:",
+    "_zoomLeftAndRight:",
+    "_zoomLeftThreeUp:",
+    "_zoomQuarters:",
+    "_zoomRight:",
+    "_zoomRightAndLeft:",
+    "_zoomRightThreeUp:",
+    "_zoomTop:",
+    "_zoomTopAndBottom:",
+    "_zoomTopLeft:",
+    "_zoomTopRight:",
+    "_zoomTopThreeUp:",
+    "_zoomUntile:",
+    "alternateArrangeInFront:",
+    "arrangeInFront:",
+    "closeAll:",
+    "copy:",
+    "cut:",
+    "delete:",
+    "delivery-condition-fix_review:FRESH-0802",
+    "delivery-condition-fix_review:GRAPH-0803",
+    "delivery-node-artifact_acceptance",
+    "delivery-node-auto_group",
+    "delivery-node-build",
+    "delivery-node-close",
+    "delivery-node-consistency_review",
+    "delivery-node-fix_review",
+    "delivery-node-issue_ticket",
+    "delivery-node-merge",
+    "delivery-node-permission_plan",
+    "delivery-node-pr_review",
+    "delivery-node-publish",
+    "delivery-node-rail",
+    "delivery-node-requirements_intake",
+    "delivery-node-requirements_review",
+    "delivery-node-responsibility_confirm",
+    "delivery-node-solution_confirm",
+    "delivery-pipeline-close",
+    "delivery-pipeline-filter-count",
+    "delivery-pipeline-matrix",
+    "delivery-pipeline-node-filter",
+    "delivery-pipeline-refresh",
+    "delivery-pipeline-result-filter",
+    "delivery-pipeline-summary",
+    "delivery-pipeline-view",
+    "delivery-rule-TEMP-0801",
+    "delivery-stage-archive",
+    "delivery-stage-build",
+    "delivery-stage-build_acceptance",
+    "delivery-stage-consistency_review",
+    "delivery-stage-delivery",
+    "delivery-stage-development_plan",
+    "delivery-stage-issue_work",
+    "delivery-stage-merge",
+    "delivery-stage-pr_acceptance",
+    "delivery-stage-rail",
+    "delivery-stage-requirements_intake",
+    "delivery-stage-requirements_review",
+    "hide:",
+    "hideOtherApplications:",
+    "makeKeyAndOrderFront:",
+    "menuAction:",
+    "mergeAllWindows:",
+    "miniaturizeAll:",
+    "moveTabToNewWindow:",
+    "orderFrontCharacterPalette:",
+    "orderFrontStandardAboutPanel:",
+    "paste:",
+    "performClose:",
+    "performMiniaturize:",
+    "performZoom:",
+    "redo:",
+    "selectAll:",
+    "selectNextTab:",
+    "selectPreviousTab:",
+    "showHelp:",
+    "startDictation:",
+    "terminate:",
+    "toggleFullScreen:",
+    "toggleTabBar:",
+    "toggleTabOverview:",
+    "undo:",
+    "unhideAllApplications:",
+    "zoomAll:"
+  ],
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "window_count" : 1
+}
