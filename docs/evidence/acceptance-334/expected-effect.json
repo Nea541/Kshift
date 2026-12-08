@@ -1,0 +1,36 @@
+{
+  "schema": "kshift.acceptance-334.expected-effect.v1",
+  "issue": 334,
+  "product_invariants": {
+    "template": {
+      "key": "delivery_pipeline",
+      "version": 1,
+      "stages": 11,
+      "nodes": 15,
+      "criteria": 43
+    },
+    "ruleset": {
+      "key": "delivery_pipeline_criteria",
+      "version": 1
+    },
+    "required_results": [
+      "PASS",
+      "FAIL",
+      "UNKNOWN",
+      "STALE",
+      "WAITING"
+    ],
+    "surface_and_effective_stage_must_be_independently_represented": true,
+    "unknown_or_stale_must_not_be_compliant": true,
+    "ui_and_mcp_must_use_one_normalized_snapshot": true,
+    "no_production_github_write_by_kshift": true,
+    "webhook_duplicate_stale_and_reconcile_paths_required": true,
+    "macos_regular_narrow_and_dynamic_ax_required": true,
+    "waiver_provider_available": false,
+    "final_consistency_checks": [
+      "locked Expected Effect Baseline fields equal the final delivery evidence",
+      "E1 evidence chain resolves to Activity chain",
+      "Actual Effect equals Expected Effect after all blockers are absent"
+    ]
+  }
+}
