@@ -51,7 +51,7 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 - Webhook 处理中或 claim 后到达的后续 reconcile 请求不会被当前同步 run finalization 清掉；下一轮立即到期，active lease 也不会吞掉显式 reconcile。
 - `github_webhook_audit` 按 connection/provider identity/分钟记录 delivery、applied、duplicate、stale、reconcile-required、failed、最大延迟和事件滞后。
 - Webhook 与 polling 共用 `github/fact.rs` canonical normalization；Issue/Discussion/PR/Review/Check 有同构回归。`fact_source` 允许 polling 对 Webhook 快照做一次富化，但旧 poll 不能覆盖更新的 Webhook fact。
-- 同秒 provider 时间使用 `(external_updated_at, source_version, deletion, payload_digest, fact_source_priority)` 单调 ordering；有同秒 poll/webhook 双向测试。
+- 同 provider `external_updated_at + source_version` 下，poll 不得替换完整 fact、digest、revision 或 `fact_source`；仅 webhook 可补齐。同秒 webhook 后 poll 的更高/更低 digest 两方向均有真实 PostgreSQL 回归。
 - Check Run 使用 `queued`、`in_progress:started_at`、`completed:completed_at` 的单调 source version，并有 queued→in_progress→completed 集成测试。
 - 使用两个真实 PostgreSQL 事务和锁屏障验证 Webhook 与 sync finalize 按同一 `sync_state → binding → object` 顺序串行，不会死锁。
 - Webhook 实际写入的 DB `payload_digest` 与独立构造的 REST polling fixture `GitHubObjectData` digest 相等，不只比较两个调用同一 normalizer 的 wrapper。

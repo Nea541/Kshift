@@ -906,9 +906,9 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .await;
     assert_eq!(
         same_version.json::<serde_json::Value>().await.unwrap()["disposition"],
-        "stale"
+        "applied"
     );
-    assert_eq!(revision(&db.pool, binding_id).await, before_same_version);
+    assert!(revision(&db.pool, binding_id).await > before_same_version);
     let (title, source): (String, String) = sqlx::query_as(
         "SELECT title, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
     )
@@ -916,8 +916,8 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(title, "Reconciled title");
-    assert_eq!(source, "poll");
+    assert_eq!(title, "Webhook same-version override");
+    assert_eq!(source, "webhook");
     let (requested, reason): (bool, Option<String>) = sqlx::query_as(
         "SELECT reconcile_requested, reconcile_reason FROM kshift.github_sync_state WHERE binding_id=$1",
     )
@@ -970,7 +970,7 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(audit, (9, 3, 4, 2, 2, 1));
+    assert_eq!(audit, (9, 4, 4, 1, 2, 1));
 
     // The audit ledger may expire, but the compact replay guard must continue
     // to reject both the same delivery and a digest-conflicting replay.
@@ -1238,74 +1238,36 @@ async fn same_second_provider_timestamps_use_deterministic_digest_order() {
         object_digest(&canonical_issue_data("seed", timestamp))
     );
 
-    let lower_poll = (0..10_000)
-        .find_map(|index| {
-            let object = canonical_issue_data(&format!("lower-poll-{index}"), timestamp);
-            (object_digest(&object) < seeded_digest).then_some(object)
-        })
-        .expect("a lower-digest poll candidate exists");
-    let before_lower = revision(&db.pool, binding_id).await;
-    apply_poll_issue(&db, binding_id, lower_poll).await;
-    assert_eq!(revision(&db.pool, binding_id).await, before_lower);
-    let title: String = sqlx::query_scalar(
-        "SELECT title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
-    )
-    .bind(binding_id)
-    .fetch_one(&db.pool)
-    .await
-    .unwrap();
-    assert_eq!(title, "seed");
-
-    let higher_poll = (0..10_000)
-        .find_map(|index| {
-            let object = canonical_issue_data(&format!("higher-poll-{index}"), timestamp);
-            (object_digest(&object) > seeded_digest).then_some(object)
-        })
-        .expect("a higher-digest poll candidate exists");
-    let higher_poll_digest = object_digest(&higher_poll);
-    let before_poll_win = revision(&db.pool, binding_id).await;
-    apply_poll_issue(&db, binding_id, higher_poll.clone()).await;
-    assert!(revision(&db.pool, binding_id).await > before_poll_win);
-
-    let higher_webhook_title = (0..10_000)
-        .find_map(|index| {
-            let title = format!("higher-webhook-{index}");
-            (object_digest(&canonical_issue_data(&title, timestamp)) > higher_poll_digest)
-                .then_some(title)
-        })
-        .expect("a higher-digest webhook candidate exists");
-    let webhook_response = send(
-        &client,
-        &server.base,
-        connection_id,
-        "same-second-higher-webhook",
-        "issues",
-        &issue_payload(timestamp, &higher_webhook_title),
-        WEBHOOK_SECRET,
-    )
-    .await;
-    assert_eq!(
-        webhook_response.json::<serde_json::Value>().await.unwrap()["disposition"],
-        "applied"
+    let baseline = (
+        revision(&db.pool, binding_id).await,
+        seeded_digest.clone(),
+        "webhook".to_owned(),
+        "seed".to_owned(),
     );
-    let webhook_digest: Vec<u8> = sqlx::query_scalar(
-        "SELECT payload_digest FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
-    )
-    .bind(binding_id)
-    .fetch_one(&db.pool)
-    .await
-    .unwrap();
-    assert!(webhook_digest > higher_poll_digest);
+    for (label, select_lower) in [("lower", true), ("higher", false)] {
+        let poll = (0..10_000)
+            .find_map(|index| {
+                let object = canonical_issue_data(&format!("{label}-poll-{index}"), timestamp);
+                let digest = object_digest(&object);
+                let matches = if select_lower {
+                    digest < seeded_digest
+                } else {
+                    digest > seeded_digest
+                };
+                matches.then_some(object)
+            })
+            .expect("same-second poll candidate exists");
+        apply_poll_issue(&db, binding_id, poll).await;
 
-    let lower_after_webhook = (0..10_000)
-        .find_map(|index| {
-            let object = canonical_issue_data(&format!("lower-after-webhook-{index}"), timestamp);
-            (object_digest(&object) < webhook_digest).then_some(object)
-        })
-        .expect("a lower-digest poll candidate exists after webhook");
-    let before_final_lower = revision(&db.pool, binding_id).await;
-    apply_poll_issue(&db, binding_id, lower_after_webhook).await;
-    assert_eq!(revision(&db.pool, binding_id).await, before_final_lower);
+        let actual: (i64, Vec<u8>, String, String) = sqlx::query_as(
+            "SELECT (SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1), payload_digest, fact_source, title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+        )
+        .bind(binding_id)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(actual, baseline);
+    }
 
     server.stop().await;
     db.cleanup().await;

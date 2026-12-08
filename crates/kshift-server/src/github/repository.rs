@@ -1414,16 +1414,10 @@ pub async fn apply_page(
                 updated_at = EXCLUDED.updated_at
             WHERE (
                     COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
-                    EXCLUDED.source_version,
-                    CASE WHEN EXCLUDED.visibility = 'deleted' THEN 1 ELSE 0 END,
-                    EXCLUDED.payload_digest,
-                    1
+                    EXCLUDED.source_version
                 ) > (
                     COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
-                    kshift.github_external_object.source_version,
-                    CASE WHEN kshift.github_external_object.visibility = 'deleted' THEN 1 ELSE 0 END,
-                    kshift.github_external_object.payload_digest,
-                    CASE WHEN kshift.github_external_object.fact_source = 'webhook' THEN 2 ELSE 1 END
+                    kshift.github_external_object.source_version
                 )
             RETURNING id
             "#,
@@ -1455,7 +1449,7 @@ pub async fn apply_page(
             changed_ids.push(object_id_string(inserted_id));
         } else {
             sqlx::query(
-                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = CASE WHEN COALESCE($8::timestamptz,'epoch'::timestamptz) >= COALESCE(external_updated_at,'epoch'::timestamptz) THEN $4 ELSE last_synced_at END, freshness = CASE WHEN source_document_dirty OR $7 THEN 'stale' WHEN COALESCE($8::timestamptz,'epoch'::timestamptz) >= COALESCE(external_updated_at,'epoch'::timestamptz) THEN $5 ELSE freshness END, source_document_dirty = source_document_dirty OR $7, source_document_generation = source_document_generation + CASE WHEN $7 THEN 1 ELSE 0 END, fact_source = CASE WHEN COALESCE($8::timestamptz,'epoch'::timestamptz) >= COALESCE(external_updated_at,'epoch'::timestamptz) THEN 'poll' ELSE fact_source END WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
+                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = CASE WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $4 ELSE last_synced_at END, freshness = CASE WHEN source_document_dirty OR $7 THEN 'stale' WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $5 ELSE freshness END, source_document_dirty = source_document_dirty OR $7, source_document_generation = source_document_generation + CASE WHEN $7 THEN 1 ELSE 0 END WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
             )
             .bind(request.binding_id)
             .bind(object.kind.as_str())
@@ -1465,6 +1459,7 @@ pub async fn apply_page(
             .bind(&object.external_object_id)
             .bind(pending_invalidation)
             .bind(object.external_updated_at)
+            .bind(&object.source_version)
             .execute(&mut *tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
