@@ -673,6 +673,15 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
+    let fetched_before_repeat: Vec<(String, chrono::DateTime<Utc>)> = sqlx::query_as(
+        "SELECT external_comment_id,fetched_at FROM kshift.github_source_comment WHERE binding_id=$1 AND object_id=$2 ORDER BY external_comment_id",
+    )
+    .bind(binding_id)
+    .bind(issue_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(5)).await;
     let repeated = github
         .get_git_hub_source_document(request(
             v1::GetGitHubSourceDocumentRequest {
@@ -699,6 +708,21 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
         stored_comment_identities,
         vec![("comment-1".to_owned(), 1), ("comment-2".to_owned(), 1)]
     );
+    let fetched_after_repeat: Vec<(String, chrono::DateTime<Utc>)> = sqlx::query_as(
+        "SELECT external_comment_id,fetched_at FROM kshift.github_source_comment WHERE binding_id=$1 AND object_id=$2 ORDER BY external_comment_id",
+    )
+    .bind(binding_id)
+    .bind(issue_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(fetched_after_repeat.len(), fetched_before_repeat.len());
+    for ((before_id, before), (after_id, after)) in
+        fetched_before_repeat.iter().zip(&fetched_after_repeat)
+    {
+        assert_eq!(before_id, after_id);
+        assert!(after > before, "fetched_at must refresh for {after_id}");
+    }
     let revision_after_repeat: i64 = sqlx::query_scalar(
         "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
     )
