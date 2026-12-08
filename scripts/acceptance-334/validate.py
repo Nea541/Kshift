@@ -1666,6 +1666,9 @@ def self_test() -> int:
         "reconcile": {"delivery_id": "x", "source_version_before": "v1", "source_version_after": "v2"},
         "expected_reconcile_required_delivery_ids": ["c"],
     }
+    expectations["deliveries"]["source_a"]["installation_id"] = None
+    expectations["deliveries"]["dropped"]["installation_id"] = None
+    expectations["deliveries"]["check_run"]["installation_id"] = None
     def actual(expected):
         row = {
             **{key: expected[key] for key in ("delivery_id", "event", "issue_number", "action", "source_version", "repository_id", "installation_id", "forwarder_hmac_valid", "delivery_present")},

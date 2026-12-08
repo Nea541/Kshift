@@ -831,6 +831,10 @@ deliveries = {
 }
 if int(check_rc) != 0:
     deliveries['check_run'].update({'delivery_present': False, 'expected_bridge_disposition': 'limited_out_of_scope', 'expected_kshift_disposition': None})
+deliveries['source_a']['installation_id'] = None
+deliveries['dropped']['installation_id'] = None
+if int(check_rc) != 0:
+    deliveries['check_run']['installation_id'] = None
 payload = {
     'schema': 'kshift.acceptance-334.webhook-expectations.v1',
     'run_id': run_id,
