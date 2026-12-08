@@ -53,7 +53,9 @@ nc -z 127.0.0.1 "$GRPC_PORT" >/dev/null
 psql "$KSHIFT_DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES('$KSHIFT_ACCEPTANCE_PROJECT_ID','$VIEWER_ID','viewer',now(),now()) ON CONFLICT DO NOTHING"
 
 ./scripts/build-ffi.sh macos >"$SCRATCH/build-ffi-ui.log" 2>&1
-make mac-build >"$SCRATCH/macos-build-ui.log" 2>&1
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
+  -destination "platform=macOS" -derivedDataPath "$ROOT/build/DerivedData" build \
+  >"$SCRATCH/macos-build-ui.log" 2>&1
 APP="$ROOT/build/DerivedData/Build/Products/Debug/Kshift-macOS.app"
 BIN="$APP/Contents/MacOS/Kshift-macOS"
 

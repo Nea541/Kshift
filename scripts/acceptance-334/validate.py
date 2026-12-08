@@ -46,6 +46,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--expected", type=Path, required=True)
     parser.add_argument("--bootstrap", type=Path)
+    parser.add_argument("--source-docs", type=Path)
     parser.add_argument("--base", type=Path)
     parser.add_argument("--fail", dest="fail_snapshot", type=Path)
     parser.add_argument("--stale", type=Path)
@@ -71,6 +72,7 @@ def main() -> int:
 
     base = load(args.base)
     bootstrap = load(args.bootstrap)
+    source_docs = load(args.source_docs)
     mcp = snapshot_from_mcp(load(args.mcp))
     fail_snapshot = load(args.fail_snapshot)
     stale_snapshot = load(args.stale)
@@ -131,6 +133,34 @@ def main() -> int:
             "live base snapshot", fact_source)
         add("Service-side result identity", "PASS" if str(base.get("result_version", "")).startswith("sha256:") else "FAIL",
             "live base snapshot", {"result_version": base.get("result_version")})
+        if source_docs is None or bootstrap is None:
+            add("Source Reader comment persistence (#339)", "NOT_RUN", "source document response missing")
+        else:
+            # The fixture's main issue is found by title, avoiding hard-coded repository issue numbers.
+            main_issue = next(
+                (row for row in bootstrap.get("objects", []) if str(row.get("title", "")).startswith("Kshift #334 live acceptance main")),
+                None,
+            )
+            source_row = None
+            if main_issue:
+                source_row = next(
+                    (row for row in source_docs.get("sources", []) if row.get("object_id") == main_issue.get("object_id")),
+                    None,
+                )
+            text_rules = rule_set(base)
+            comments_ok = (
+                source_row is not None
+                and source_row.get("comment_count", 0) >= 1
+                and text_rules.get("TEXT-030") == RESULT["PASS"]
+                and text_rules.get("TEXT-031") == RESULT["PASS"]
+            )
+            add("Source Reader comment persistence (#339)", "PASS" if comments_ok else "FAIL",
+                "Source Reader readback + live pipeline text rules", {
+                    "main_issue_object_id": main_issue.get("object_id") if main_issue else None,
+                    "source_row": source_row,
+                    "TEXT-030": result_name(text_rules.get("TEXT-030", 0)),
+                    "TEXT-031": result_name(text_rules.get("TEXT-031", 0)),
+                })
 
     if fail_snapshot is None:
         add("FAIL rule path", "NOT_RUN", "fail snapshot missing")

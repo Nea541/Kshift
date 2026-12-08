@@ -414,6 +414,7 @@ fi
 VALIDATION_ARGS=(
   --expected "$ROOT/docs/evidence/acceptance-334/expected-effect.json"
   --bootstrap "$SCRATCH/bootstrap.json"
+  --source-docs "$SCRATCH/source-docs.json"
   --base "$SCRATCH/snapshot-base.json"
   --fail "$SCRATCH/snapshot-fail.json"
   --stale "$SCRATCH/snapshot-stale.json"
