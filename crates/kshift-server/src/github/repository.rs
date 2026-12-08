@@ -1877,6 +1877,9 @@ pub async fn record_sync_failure(
         GitHubSyncErrorClass::Unauthorized | GitHubSyncErrorClass::Forbidden => {
             GitHubFreshness::Unauthorized
         }
+        GitHubSyncErrorClass::Transient | GitHubSyncErrorClass::RateLimited => {
+            GitHubFreshness::Stale
+        }
         _ => GitHubFreshness::Error,
     };
     let next_poll = now + Duration::seconds(backoff_seconds(class));

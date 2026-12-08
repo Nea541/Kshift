@@ -1043,12 +1043,15 @@ pub async fn installation_access_token(
     private_key_pem: &str,
     request_timeout: Duration,
     user_agent: &str,
-) -> anyhow::Result<SecretValue> {
+) -> Result<SecretValue, GitHubFetchError> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     if !private_key_pem.contains("BEGIN RSA PRIVATE KEY")
         && !private_key_pem.contains("BEGIN PRIVATE KEY")
     {
-        bail!("GitHub App private key must be PEM encoded");
+        return Err(installation_token_error(
+            GitHubSyncErrorClass::Unauthorized,
+            "GitHub App private key must be PEM encoded",
+        ));
     }
     let now = Utc::now().timestamp();
     let claims = AppClaims {
@@ -1056,11 +1059,16 @@ pub async fn installation_access_token(
         exp: now + 540,
         iss: config.app_id,
     };
-    let jwt = sign_app_jwt(&claims, private_key_pem)?;
+    let jwt = sign_app_jwt(&claims, private_key_pem).map_err(|error| {
+        installation_token_error(
+            GitHubSyncErrorClass::Unauthorized,
+            format!("GitHub App private key is invalid: {error}"),
+        )
+    })?;
     let client = Client::builder()
         .timeout(request_timeout)
         .build()
-        .context("failed to build GitHub token client")?;
+        .map_err(|error| classify_reqwest_error(error, Some(jwt.as_str())))?;
     let response = client
         .post(format!(
             "{}/app/installations/{}/access_tokens",
@@ -1073,23 +1081,46 @@ pub async fn installation_access_token(
         .header("X-GitHub-Api-Version", GITHUB_API_VERSION)
         .send()
         .await
-        .context("GitHub installation token request failed")?;
+        .map_err(|error| classify_reqwest_error(error, Some(jwt.as_str())))?;
     if !response.status().is_success() {
-        bail!(
-            "GitHub installation token request failed with HTTP {}",
-            response.status().as_u16()
-        );
+        let mut error = classify_http_error(response, jwt.as_str()).await;
+        if matches!(error.status, Some(404 | 410)) {
+            error.class = GitHubSyncErrorClass::Unauthorized;
+        }
+        return Err(error);
     }
     let token: InstallationTokenResponse = response
         .json()
         .await
-        .context("GitHub installation token response is invalid")?;
-    let _expires_at = chrono::DateTime::parse_from_rfc3339(&token.expires_at)
-        .context("GitHub installation token expiry is invalid")?;
+        .map_err(|error| classify_reqwest_error(error, Some(jwt.as_str())))?;
+    chrono::DateTime::parse_from_rfc3339(&token.expires_at).map_err(|error| {
+        installation_token_error(
+            GitHubSyncErrorClass::InvalidResponse,
+            format!("GitHub installation token expiry is invalid: {error}"),
+        )
+    })?;
     if token.token.is_empty() {
-        bail!("GitHub installation token is empty");
+        return Err(installation_token_error(
+            GitHubSyncErrorClass::InvalidResponse,
+            "GitHub installation token is empty",
+        ));
     }
     Ok(Zeroizing::new(token.token))
+}
+
+fn installation_token_error(
+    class: GitHubSyncErrorClass,
+    message: impl Into<String>,
+) -> GitHubFetchError {
+    GitHubFetchError {
+        class,
+        status: None,
+        retry_after_seconds: None,
+        rate_limit_reset_at: None,
+        rate_limit_remaining: None,
+        request_id: None,
+        message: sanitize_error(&message.into(), None),
+    }
 }
 
 fn sign_app_jwt(claims: &AppClaims, private_key_pem: &str) -> anyhow::Result<String> {
