@@ -36,8 +36,8 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 
 | 检查 | 结果 |
 | --- | --- |
-| `swift test` | PASS；141 XCTest + 6 adapter XCTest，0 failure，5 skipped |
-| `DeliveryPipelineTests` | PASS；10/10 |
+| `swift test` | PASS；142 XCTest + 6 adapter XCTest，0 failure，5 skipped |
+| `DeliveryPipelineTests` | PASS；11/11 |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
 | `./scripts/check-r0.sh` | PASS |
@@ -47,7 +47,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、刷新、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染以及源码级 AX/44pt 契约检查。
+Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染以及源码级 AX/44pt 契约检查。
 
 ## 未运行 / 集成缺口
 

@@ -103,6 +103,37 @@ final class DeliveryPipelineTests: XCTestCase {
         XCTAssertNil(model.snapshot)
     }
 
+    func testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot() async throws {
+        let original = try fixture()
+        let provider = PipelineStub(outputs: [
+            .success(original),
+            .failure(.unavailable("temporary outage")),
+            .failure(.permissionDenied("access revoked")),
+        ])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+        XCTAssertEqual(model.snapshot?.resultVersion, original.resultVersion)
+
+        await model.load()
+        XCTAssertEqual(model.snapshot?.resultVersion, original.resultVersion)
+        XCTAssertEqual(model.phase, .failed(.unavailable("temporary outage")))
+        XCTAssertTrue(model.canRetry)
+
+        await model.load()
+        XCTAssertNil(model.snapshot)
+        guard case let .failed(error) = model.phase else {
+            return XCTFail("Expected permission failure")
+        }
+        XCTAssertTrue(error.isPermissionDenied)
+        XCTAssertFalse(model.canRetry)
+    }
+
     func testViewModelRejectsCrossProjectOrAnchorResponse() async throws {
         let original = try fixture()
         var object = try XCTUnwrap(

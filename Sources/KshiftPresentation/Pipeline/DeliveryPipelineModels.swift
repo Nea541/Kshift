@@ -480,7 +480,9 @@ public struct DeliveryPipelineTimestamp: Codable, Hashable, Sendable {
         if let single = try? decoder.singleValueContainer(),
            let value = try? single.decode(String.self) {
             let formatter = ISO8601DateFormatter()
-            guard let date = formatter.date(from: value) else {
+            let fractional = ISO8601DateFormatter()
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            guard let date = formatter.date(from: value) ?? fractional.date(from: value) else {
                 throw DecodingError.dataCorruptedError(
                     in: single,
                     debugDescription: "Invalid pipeline timestamp: \(value)"

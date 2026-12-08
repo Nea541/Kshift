@@ -75,7 +75,12 @@ struct DeliveryPipelineHostView: View {
     private var content: some View {
         if let snapshot = model.snapshot {
             ZStack(alignment: .top) {
-                DeliveryPipelineView(snapshot: snapshot)
+                VStack(spacing: 0) {
+                    if case let .failed(error) = model.phase {
+                        refreshFailureBanner(error)
+                    }
+                    DeliveryPipelineView(snapshot: snapshot)
+                }
                 if model.phase == .loading {
                     ProgressView("正在重新读取同一裁决口径…")
                         .controlSize(.small)
@@ -98,6 +103,30 @@ struct DeliveryPipelineHostView: View {
                 emptyView
             }
         }
+    }
+
+    private func refreshFailureBanner(_ error: DeliveryPipelineError) -> some View {
+        HStack(spacing: 10) {
+            Label("刷新失败，仍显示上次 Core 裁决", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+            Text(error.localizedDescription)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            if model.canRetry {
+                Button("重新检测") { Task { await model.load() } }
+                    .buttonStyle(.glass)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("delivery-pipeline-refresh-retry")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(Color.orange.opacity(0.08))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("delivery-pipeline-refresh-failure")
     }
 
     private var loadingView: some View {
@@ -969,7 +998,7 @@ private struct GraphObjectRow: View {
                 Text(object.title)
                     .font(.caption.weight(.medium))
                     .lineLimit(2)
-                Text("\(object.externalObjectID) · \(object.sourceVersion) · \(object.freshness.title)")
+                Text("\(object.externalObjectID) · \(object.sourceVersion) · \(object.freshness.title) · \(object.visibility.title)\(object.isTruncated ? " · 截断" : "")")
                     .font(.caption2.monospaced())
                     .foregroundStyle(.tertiary)
                     .textSelection(.enabled)

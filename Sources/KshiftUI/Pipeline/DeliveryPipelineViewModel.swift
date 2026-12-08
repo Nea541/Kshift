@@ -76,7 +76,15 @@ final class DeliveryPipelineViewModel: ObservableObject {
             phase = snapshot == nil ? .idle : .loaded
         } catch {
             guard generation == requestGeneration else { return }
-            phase = .failed(Self.normalize(error))
+            let normalized = Self.normalize(error)
+            if normalized.isPermissionDenied || {
+                if case .invalidAnchor = normalized { return true }
+                return false
+            }() {
+                snapshot = nil
+                lastLoadedAt = nil
+            }
+            phase = .failed(normalized)
         }
     }
 
