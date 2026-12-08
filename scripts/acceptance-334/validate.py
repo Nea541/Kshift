@@ -84,6 +84,21 @@ def snapshot_compliance_is_safe(snapshot: dict[str, Any] | None) -> bool:
 
 
 def timestamp_seconds(value: Any) -> float | None:
+    if isinstance(value, dict):
+        if "seconds" not in value or "nanos" not in value:
+            return None
+        seconds = value["seconds"]
+        nanos = value["nanos"]
+        if (
+            isinstance(seconds, bool)
+            or not isinstance(seconds, int)
+            or seconds < 0
+            or isinstance(nanos, bool)
+            or not isinstance(nanos, int)
+            or not 0 <= nanos <= 999_999_999
+        ):
+            return None
+        return seconds + nanos / 1_000_000_000
     if not isinstance(value, str) or not value:
         return None
     try:
@@ -1478,6 +1493,11 @@ def self_test() -> int:
     assert snapshot_compliance_is_safe(duplicate_unspecified) is False
     malformed_result = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-001", "result": True}]}]}
     assert snapshot_compliance_is_safe(malformed_result) is False
+    assert timestamp_seconds({"seconds": 10, "nanos": 500_000_000}) == 10.5
+    assert timestamp_seconds({"seconds": True, "nanos": 0}) is None
+    assert timestamp_seconds({"seconds": 1, "nanos": 1_000_000_000}) is None
+    assert within_budget({"seconds": 100, "nanos": 0}, {"seconds": 1_000, "nanos": 0}, 900) is True
+    assert within_budget({"seconds": 100, "nanos": 0}, {"seconds": 1_001, "nanos": 0}, 900) is False
     final = {"nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}]}
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "4"]}]}
     database["main_issue_object_id"] = "main"
