@@ -20,6 +20,9 @@ else {
 let pid: pid_t = isSelfTest ? 0 : pid_t(arguments[1])!
 let invocationProjectID = arguments.count <= 3 ? "" : arguments[3]
 let invocationAnchorObjectID = arguments.count <= 4 ? "" : arguments[4]
+let environment = ProcessInfo.processInfo.environment
+let windowWaitSeconds = max(0, Double(environment["KSHIFT_AX_WINDOW_TIMEOUT_SECONDS"] ?? "") ?? 60)
+let openerWaitSeconds = max(0, Double(environment["KSHIFT_AX_OPENER_TIMEOUT_SECONDS"] ?? "") ?? 60)
 
 func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var value: CFTypeRef?
@@ -91,6 +94,24 @@ func waitForIdentifier(_ identifier: String, timeout: TimeInterval) -> AXUIEleme
     let deadline = Date().addingTimeInterval(timeout)
     repeat {
         if let value = find(identifier: identifier) { return value }
+        Thread.sleep(forTimeInterval: 0.2)
+    } while Date() < deadline
+    return nil
+}
+
+func includesAccessibilityWindow(_ roles: [String]) -> Bool {
+    roles.contains("AXWindow")
+}
+
+func accessibilityWindow() -> AXUIElement? {
+    let windows = allElements().filter { stringAttribute($0, "AXRole") == "AXWindow" }
+    return windows.first { (attribute($0, "AXMain") as? Bool) == true } ?? windows.first
+}
+
+func waitForAccessibilityWindow(timeout: TimeInterval) -> AXUIElement? {
+    let deadline = Date().addingTimeInterval(timeout)
+    repeat {
+        if let window = accessibilityWindow() { return window }
         Thread.sleep(forTimeInterval: 0.2)
     } while Date() < deadline
     return nil
@@ -170,6 +191,8 @@ if isSelfTest {
         && identity["ruleset_key"] as? String == "delivery_pipeline_criteria"
         && identity["ruleset_hash"] as? String == "12345678"
         && identity["template_key"] as? String == "delivery_pipeline"
+        && !includesAccessibilityWindow(["AXApplication", "AXMenuBar"])
+        && includesAccessibilityWindow(["AXApplication", "AXMenuBar", "AXWindow"])
     guard valid else {
         fputs("audit-pipeline-accessibility self-test: FAIL\n", stderr)
         exit(1)
@@ -222,7 +245,26 @@ struct Audit {
 
 var audit = Audit()
 
-guard let opener = waitForIdentifier("work-item-open-pipeline", timeout: 60) else {
+guard waitForAccessibilityWindow(timeout: windowWaitSeconds) != nil else {
+    let elements = allElements().map { element -> [String: Any] in
+        [
+            "identifier": stringAttribute(element, "AXIdentifier"),
+            "label": label(element),
+            "role": stringAttribute(element, "AXRole"),
+        ]
+    }
+    let payload: [String: Any] = [
+        "error": "application exposed no AXWindow within \(Int(windowWaitSeconds))s",
+        "elements": elements,
+    ]
+    if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]) {
+        try? data.write(to: URL(fileURLWithPath: CommandLine.arguments[2]), options: .atomic)
+    }
+    fputs("application exposed no AXWindow within \(Int(windowWaitSeconds))s\n", stderr)
+    exit(1)
+}
+
+guard let opener = waitForIdentifier("work-item-open-pipeline", timeout: openerWaitSeconds) else {
     let elements = allElements().map { element -> [String: Any] in
         [
             "identifier": stringAttribute(element, "AXIdentifier"),

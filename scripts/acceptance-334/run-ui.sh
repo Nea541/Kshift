@@ -100,7 +100,7 @@ json.dump(value, open(path, "w"), indent=2, sort_keys=True)
 PY
 }
 record_gui_pid() {
-  local source_pid="$1" mode="$2" adopted_pid="" command="" attempts=0
+  local source_pid="$1" mode="$2" launch_method="${3:-direct-exec}" adopted_pid="" command="" attempts=0
   local source_exited=false observed="" candidate_count=0 start_ns end_ns elapsed_ms=0 error=""
   start_ns=$(python3 -c 'import time; print(time.monotonic_ns())')
   while (( attempts < GUI_PID_POLL_ATTEMPTS )); do
@@ -139,10 +139,10 @@ record_gui_pid() {
   elapsed_ms=$(( (end_ns - start_ns) / 1000000 ))
   command=$(ps -p "${adopted_pid:-$source_pid}" -o command= 2>/dev/null || true)
   python3 - "$SCRATCH/gui-pid-$mode.json" "$source_pid" "$adopted_pid" "$BIN" "$mode" \
-    "$command" "$elapsed_ms" "$attempts" "$source_exited" "$observed" "$error" <<'PY'
+    "$command" "$elapsed_ms" "$attempts" "$source_exited" "$observed" "$error" "$launch_method" <<'PY'
 import json, sys
 
-path, source_pid, adopted_pid, binary, mode, command, elapsed_ms, attempts, source_exited, observed, error = sys.argv[1:]
+path, source_pid, adopted_pid, binary, mode, command, elapsed_ms, attempts, source_exited, observed, error, launch_method = sys.argv[1:]
 json.dump({
     "adopted_pid": int(adopted_pid) if adopted_pid else None,
     "attempts": int(attempts),
@@ -150,6 +150,7 @@ json.dump({
     "command": command,
     "elapsed_ms": int(elapsed_ms),
     "mode": mode,
+    "launch_method": launch_method,
     "observed_matching_pids": [int(value) for value in observed.split()],
     "source_exited": source_exited == "true",
     "source_pid": int(source_pid),
@@ -166,9 +167,25 @@ PY
     wait "$source_pid" 2>/dev/null || true
   fi
 }
+launch_debug_app_via_launchservices() {
+  local mode="$1" log="$2" assignment
+  shift 2
+  local env_args=()
+  for assignment in "$@"; do
+    env_args+=(--env "$assignment")
+  done
+  : >"$log"
+  env -u KSHIFT_ACCEPTANCE_MODE -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
+    open -n "$APP" --stdout "$log" --stderr "$log" "${env_args[@]}" --args &
+  GUI_SOURCE_PID=$!
+  GUI_PID=$GUI_SOURCE_PID
+  record_gui_pid "$GUI_SOURCE_PID" "$mode" "open -n LaunchServices"
+  GUI_SOURCE_PID=""
+  activate_bound_gui "$mode"
+}
 activate_bound_gui() {
   local mode="$1" pids
-  osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
+  open -a "$APP"
   for _ in {1..20}; do
     sleep 0.1
     pids=$(debug_app_pid_list)
@@ -182,6 +199,7 @@ import json, sys
 path = sys.argv[1]
 value = json.load(open(path))
 value["activation_bound"] = True
+value["activation_method"] = "open -a LaunchServices"
 json.dump(value, open(path, "w"), indent=2, sort_keys=True)
 PY
 }
@@ -210,9 +228,11 @@ run_gui_pid_self_test() {
     set -euo pipefail
     local tmp source_pid rc
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/kshift-ui-pid-selftest.XXXXXX")
+    tmp=$(cd "$tmp" && pwd -P)
     selftest_cleanup() {
       APP_PROCESS_NAME=KshiftUIProbe
-      BIN="$tmp/KshiftUIProbe"
+      APP="$tmp/KshiftUIProbe.app"
+      BIN="$APP/Contents/MacOS/KshiftUIProbe"
       for pid in $(debug_app_pids); do
         stop_process "$pid"
       done
@@ -220,7 +240,12 @@ run_gui_pid_self_test() {
       rm -rf -- "$tmp"
     }
     trap selftest_cleanup EXIT
+    APP="$tmp/KshiftUIProbe.app"
+    BIN="$APP/Contents/MacOS/KshiftUIProbe"
+    mkdir -p "$APP/Contents/MacOS"
     cat >"$tmp/KshiftUIProbe.c" <<'C'
+#include <stdio.h>
+#include <stdlib.h>
 #include <signal.h>
 #include <unistd.h>
 static volatile sig_atomic_t stop = 0;
@@ -229,16 +254,35 @@ static void handle_term(int signal_number) {
   stop = 1;
 }
 int main(void) {
+  const char *out = getenv("KSHIFT_SELFTEST_OUT");
+  const char *value = getenv("KSHIFT_SELFTEST_VALUE");
   signal(SIGTERM, handle_term);
+  if (out && value) {
+    FILE *file = fopen(out, "w");
+    if (file) {
+      fprintf(file, "%s\n", value);
+      fclose(file);
+    }
+  }
   while (!stop) {
     sleep(1);
   }
   return 0;
 }
 C
-    cc -O0 -o "$tmp/KshiftUIProbe" "$tmp/KshiftUIProbe.c"
+    cc -O0 -o "$BIN" "$tmp/KshiftUIProbe.c"
+    cat >"$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>KshiftUIProbe</string>
+<key>CFBundleIdentifier</key><string>com.kshift.acceptance.selftest.$PPID</string>
+<key>CFBundleName</key><string>Kshift UI Probe</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><string>false</string>
+</dict></plist>
+PLIST
     SCRATCH="$tmp"
-    BIN="$tmp/KshiftUIProbe"
     APP_PROCESS_NAME=KshiftUIProbe
     GUI_PID_POLL_ATTEMPTS=100
     GUI_PID_POLL_INTERVAL_SECONDS=0.01
@@ -256,6 +300,41 @@ assert value["status"] == "pass"
 assert value["source_pid"] == value["adopted_pid"]
 assert value["command"].startswith(sys.argv[2])
 assert value["elapsed_ms"] >= 0 and value["attempts"] >= 1
+PY
+    stop_gui_pid "$GUI_PID"
+    GUI_PID=""
+    GUI_SOURCE_PID=""
+
+    assert_no_debug_apps_prelaunch launchservices
+    launch_debug_app_via_launchservices launchservices "$tmp/launchservices.log" \
+      "KSHIFT_SELFTEST_OUT=$tmp/launchservices-env.txt" \
+      "KSHIFT_SELFTEST_VALUE=launchservices-ok"
+    for _ in {1..100}; do
+      [[ -s "$tmp/launchservices-env.txt" ]] && break
+      sleep 0.01
+    done
+    grep -Fx 'launchservices-ok' "$tmp/launchservices-env.txt" >/dev/null
+    source_pid=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["source_pid"])' "$SCRATCH/gui-pid-launchservices.json")
+    python3 - "$SCRATCH/gui-pid-launchservices.json" "$source_pid" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert value["status"] == "pass"
+assert value["source_exited"] is True
+assert value["adopted_pid"] != int(sys.argv[2])
+assert value["activation_bound"] is True
+PY
+    set +e
+    KSHIFT_AX_WINDOW_TIMEOUT_SECONDS=1 KSHIFT_AX_OPENER_TIMEOUT_SECONDS=1 \
+      swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$tmp/windowless.json" \
+      project anchor >"$tmp/windowless.log" 2>&1
+    rc=$?
+    set -e
+    [[ "$rc" -ne 0 ]]
+    grep -F 'application exposed no AXWindow' "$tmp/windowless.log" >/dev/null
+    python3 - "$tmp/windowless.json" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert "application exposed no AXWindow" in value.get("error", "")
 PY
     stop_gui_pid "$GUI_PID"
     GUI_PID=""
@@ -416,33 +495,21 @@ BIN="$APP/Contents/MacOS/Kshift-macOS"
 terminate_existing_debug_apps
 assert_no_debug_apps_prelaunch acceptance
 
-env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
-  KSHIFT_ENDPOINT="$ENDPOINT" \
-  KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
-  KSHIFT_TLS_DOMAIN=localhost \
-  KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACTOR_ID="$OWNER_ID" \
-  KSHIFT_DEMO_MODE=0 \
-  KSHIFT_USE_FFI=1 \
-  KSHIFT_ACCEPTANCE_MODE=1 \
-  KSHIFT_INITIAL_VIEW_MODE=work_list \
-  KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
-  KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.acceptance334.$(date +%s)" \
-  KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$BIN" >"$SCRATCH/macos-app.log" 2>&1 &
-GUI_PID=$!
-GUI_SOURCE_PID=$GUI_PID
-record_gui_pid "$GUI_SOURCE_PID" acceptance
-GUI_SOURCE_PID=""
-activate_bound_gui acceptance
-for _ in {1..100}; do
-  if ! kill -0 "$GUI_PID" 2>/dev/null; then
-    cat "$SCRATCH/macos-app.log" >&2
-    exit 1
-  fi
-  [[ -d "$APP" ]] && break
-  sleep 0.1
-done
+ACCEPTANCE_APP_ENV=(
+  "KSHIFT_ENDPOINT=$ENDPOINT"
+  "KSHIFT_CA_PATH=$ROOT/fixtures/tls/ca.pem"
+  "KSHIFT_TLS_DOMAIN=localhost"
+  "KSHIFT_TOKEN=$OWNER_TOKEN"
+  "KSHIFT_ACTOR_ID=$OWNER_ID"
+  "KSHIFT_DEMO_MODE=0"
+  "KSHIFT_USE_FFI=1"
+  "KSHIFT_ACCEPTANCE_MODE=1"
+  "KSHIFT_INITIAL_VIEW_MODE=work_list"
+  "KSHIFT_RESET_PLANNER_VIEW_STATE=1"
+  "KSHIFT_UI_TEST_DEFAULTS_SUITE=kshift.acceptance334.$(date +%s)"
+  "KSHIFT_WORK_LIST_INITIAL_ITEM=$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID"
+)
+launch_debug_app_via_launchservices acceptance "$SCRATCH/macos-app.log" "${ACCEPTANCE_APP_ENV[@]}"
 kill -0 "$GUI_PID"
 
 swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pipeline-ax-live.json" \
@@ -476,31 +543,21 @@ assert_no_debug_apps_prelaunch default
 
 # A second real Debug App run leaves KSHIFT_ACCEPTANCE_MODE unset. This proves the
 # default visible/AX behavior is unchanged while still using live FFI/TLS/Postgres.
-env -u KSHIFT_ACCEPTANCE_MODE -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
-  KSHIFT_ENDPOINT="$ENDPOINT" \
-  KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
-  KSHIFT_TLS_DOMAIN=localhost \
-  KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACTOR_ID="$OWNER_ID" \
-  KSHIFT_DEMO_MODE=0 \
-  KSHIFT_USE_FFI=1 \
-  KSHIFT_INITIAL_VIEW_MODE=work_list \
-  KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
-  KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.acceptance334.default.$(date +%s)" \
-  KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$BIN" >"$SCRATCH/macos-app-default.log" 2>&1 &
-GUI_PID=$!
-GUI_SOURCE_PID=$GUI_PID
-record_gui_pid "$GUI_SOURCE_PID" default
-GUI_SOURCE_PID=""
-activate_bound_gui default
-for _ in {1..100}; do
-  if ! kill -0 "$GUI_PID" 2>/dev/null; then
-    cat "$SCRATCH/macos-app-default.log" >&2
-    exit 1
-  fi
-  sleep 0.1
-done
+DEFAULT_APP_ENV=(
+  "KSHIFT_ENDPOINT=$ENDPOINT"
+  "KSHIFT_CA_PATH=$ROOT/fixtures/tls/ca.pem"
+  "KSHIFT_TLS_DOMAIN=localhost"
+  "KSHIFT_TOKEN=$OWNER_TOKEN"
+  "KSHIFT_ACTOR_ID=$OWNER_ID"
+  "KSHIFT_DEMO_MODE=0"
+  "KSHIFT_USE_FFI=1"
+  "KSHIFT_INITIAL_VIEW_MODE=work_list"
+  "KSHIFT_RESET_PLANNER_VIEW_STATE=1"
+  "KSHIFT_UI_TEST_DEFAULTS_SUITE=kshift.acceptance334.default.$(date +%s)"
+  "KSHIFT_WORK_LIST_INITIAL_ITEM=$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID"
+)
+launch_debug_app_via_launchservices default "$SCRATCH/macos-app-default.log" "${DEFAULT_APP_ENV[@]}"
+kill -0 "$GUI_PID"
 swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pipeline-ax-default.json" \
   "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" --default-mode \
   >"$SCRATCH/pipeline-ax-default.log" 2>&1

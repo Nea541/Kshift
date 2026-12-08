@@ -1049,6 +1049,47 @@ def validate_actual_app(
     return rows
 
 
+def validate_gui_launch_binding(
+    evidence: Path,
+    ax: dict[str, Any] | None,
+    default_app: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    acceptance = load(evidence / "gui-pid-acceptance.json") or {}
+    default = load(evidence / "gui-pid-default.json") or {}
+    default_ax = (default_app or {}).get("ax") or {}
+
+    def valid(value: dict[str, Any], observed_ax: dict[str, Any]) -> bool:
+        adopted = value.get("adopted_pid")
+        source = value.get("source_pid")
+        return bool(
+            value.get("status") == "pass"
+            and value.get("launch_method") == "open -n LaunchServices"
+            and value.get("activation_bound") is True
+            and value.get("activation_method") == "open -a LaunchServices"
+            and isinstance(adopted, int)
+            and not isinstance(adopted, bool)
+            and isinstance(source, int)
+            and not isinstance(source, bool)
+            and adopted != source
+            and value.get("observed_matching_pids") == [adopted]
+            and observed_ax.get("pid") == adopted
+            and str(value.get("command", "")).startswith(str(value.get("binary", "")))
+        )
+
+    checks = {
+        "acceptance_launchservices": valid(acceptance, ax or {}),
+        "default_launchservices": valid(default, default_ax),
+    }
+    return [{
+        "key": "gui_launchservices_binding",
+        "item": "Debug App launched through LaunchServices and bound to the observed AX PID",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "gui-pid-acceptance.json + gui-pid-default.json + AX reports",
+        "detail": checks,
+        "required": True,
+    }]
+
+
 def validate_webhook(
     expectations: dict[str, Any] | None,
     summary: dict[str, Any] | None,
@@ -1443,6 +1484,7 @@ def main() -> int:
     matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected, load(args.seed_local)))
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
     matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id, final, mcp))
+    matrix.extend(validate_gui_launch_binding(args.evidence, ax, default_app))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
     matrix.extend(validate_rate_and_polling(args.evidence, webhook))
     matrix.extend(validate_cleanup(provider_cleanup))
