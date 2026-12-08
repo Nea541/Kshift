@@ -1040,6 +1040,63 @@ async fn permission_intersection_hides_github_content() {
     db.cleanup().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failure_classes_preserve_stale_projection_or_revoke_connection() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let (_project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+
+    for (class, expected_freshness, expected_connection_state) in [
+        (
+            domain::integration::GitHubSyncErrorClass::Transient,
+            "stale",
+            "active",
+        ),
+        (
+            domain::integration::GitHubSyncErrorClass::RateLimited,
+            "stale",
+            "active",
+        ),
+        (
+            domain::integration::GitHubSyncErrorClass::Unauthorized,
+            "unauthorized",
+            "unauthorized",
+        ),
+    ] {
+        repository::record_sync_failure(
+            &db.pool,
+            binding_id,
+            None,
+            class,
+            "fixture token exchange failure",
+        )
+        .await
+        .unwrap();
+        let freshness: String =
+            sqlx::query_scalar("SELECT freshness FROM kshift.github_project_binding WHERE id = $1")
+                .bind(binding_id)
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        let connection_state: String =
+            sqlx::query_scalar("SELECT state FROM kshift.github_connection WHERE id = $1")
+                .bind(connection_id)
+                .fetch_one(&db.pool)
+                .await
+                .unwrap();
+        assert_eq!(freshness, expected_freshness, "class {}", class.as_str());
+        assert_eq!(
+            connection_state,
+            expected_connection_state,
+            "class {}",
+            class.as_str()
+        );
+    }
+}
+
 #[test]
 fn permission_reason_is_stable_for_denied_result() {
     let decision = domain::integration::GitHubPermissionDecision::denied(

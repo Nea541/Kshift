@@ -1083,7 +1083,11 @@ pub async fn installation_access_token(
         .await
         .map_err(|error| classify_reqwest_error(error, Some(jwt.as_str())))?;
     if !response.status().is_success() {
-        return Err(classify_http_error(response, jwt.as_str()).await);
+        let mut error = classify_http_error(response, jwt.as_str()).await;
+        if matches!(error.status, Some(404 | 410)) {
+            error.class = GitHubSyncErrorClass::Unauthorized;
+        }
+        return Err(error);
     }
     let token: InstallationTokenResponse = response
         .json()

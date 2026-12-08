@@ -68,16 +68,16 @@ Submitting the exact same `command_id` and payload again returned the same opera
 
 The first full live run later exposed a transient installation-token request failure at `2026-12-08T14:34:06+08:00`. The provider was reachable and a direct App JWT exchange succeeded, but the server classified the failed exchange as `unauthorized` and moved the connection into fail-closed state.
 
-Root cause: `AppInstallationTokenSource` replaced every token-exchange error with `GitHubSyncErrorClass::Unauthorized`. The fix makes `installation_access_token` return the normal `GitHubFetchError` and uses the existing request/HTTP classifiers, so timeouts and 5xx responses remain `transient`, 429 remains `rate_limited`, 401 remains `unauthorized`, and malformed success bodies become `invalid_response`.
+Root cause: `AppInstallationTokenSource` replaced every token-exchange error with `GitHubSyncErrorClass::Unauthorized`. The fix makes `installation_access_token` return the normal `GitHubFetchError` and uses the existing request/HTTP classifiers, so timeouts and 5xx responses remain `transient`, 429 remains `rate_limited`, 401 and installation-specific 404/410 remain `unauthorized`, and malformed success bodies become `invalid_response`. Transient and rate-limited sync failures now preserve the last successful projection as `stale`; only permanent authorization failures transition the connection to `unauthorized`.
 
-After reconfigure and reconcile, the connection returned to `active`, freshness returned to `fresh`, and the Work List again showed all 18 objects. `github_http_transport` now has success plus 401/429/503/malformed-response regression coverage.
+The observed failure predates the fix. After reconfigure/reconcile the connection recovered, and after rebuilding and restarting the fixed server it remained `active`, freshness remained `fresh`, and the Work List again showed all 18 objects. Regression coverage now includes the token-source wrapper and database freshness transitions in addition to success, 401, 404/410, 429, 503, empty-token, invalid-expiry, and malformed-response cases.
 
 ## Commands and results
 
 | Check | Result |
 | --- | --- |
 | `KSHIFT_CARGO_OFFLINE=1 make mac-build` | PASS, `BUILD SUCCEEDED` |
-| `cargo test -p kshift-server --test github_http_transport` | PASS, 11 tests including installation-token classification regressions |
+| `cargo test -p kshift-server --test github_http_transport --test github_sync_integration` | PASS, 12 HTTP + 6 sync tests including token-source and stale/unauthorized transitions |
 | `KSHIFT_FFI_PATH=.build/ffi/macos/libkshift_ffi.a swift test` | PASS |
 | `swift test --filter WorkspaceModelTests` | PASS, 12 tests |
 | `./scripts/check-r0.sh` | PASS, including catalog/UI/platform/reverse checks |
