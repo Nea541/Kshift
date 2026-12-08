@@ -644,6 +644,13 @@ def validate_final_consistency(
         for value in (row.get("object_id"), row.get("external_object_id"))
         if value
     }
+    workflow_evidence_ids = {
+        str(value)
+        for row in final_refs
+        if int(row.get("source_authority", 0)) == 2
+        for value in (row.get("object_id"), row.get("external_object_id"))
+        if value
+    }
     e1_id = str(baseline_expected.get("e1_evidence_id") or "")
     activity_id = str(baseline_expected.get("activity_evidence_id") or "")
     locked_checks = {
@@ -682,8 +689,8 @@ def validate_final_consistency(
     evidence_chain_checks = {
         "e1_declared": bool(e1_id and e1_id in baseline_evidence_ids),
         "activity_declared": bool(activity_id and activity_id in baseline_evidence_ids),
-        "e1_in_final": bool(e1_id and e1_id in final_evidence_ids),
-        "activity_in_final": bool(activity_id and activity_id in final_evidence_ids),
+        "e1_in_final": bool(e1_id and e1_id in workflow_evidence_ids),
+        "activity_in_final": bool(activity_id and activity_id in workflow_evidence_ids),
         "discussion_to_main": has_edge(discussion_id, main_id, "linked_issue"),
         "pr_to_child": has_edge(pr_id, child_id, "linked_issue"),
         "native_parent_to_child": any(
@@ -1365,8 +1372,8 @@ def self_test() -> int:
         "template": {"pin": {"key": "t"}},
         "ruleset": {"key": "r"},
         "nodes": [{"rules": [{"rule_code": "FIELD-120", "result": 1, "evidence": [
-            {"object_id": "workflow:baseline:acceptance-334", "external_object_id": "baseline:acceptance-334"},
-            {"object_id": "workflow:ux:acceptance-334", "external_object_id": "ux:acceptance-334"},
+            {"object_id": "workflow:baseline:acceptance-334", "external_object_id": "baseline:acceptance-334", "source_authority": 2},
+            {"object_id": "workflow:ux:acceptance-334", "external_object_id": "ux:acceptance-334", "source_authority": 2},
         ]}]}],
         "graph": {
             "objects": [{"object_id": value} for value in ("discussion", "main", "child", "pr")],
