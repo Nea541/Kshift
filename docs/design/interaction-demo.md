@@ -74,7 +74,7 @@ URL 参数用于把验收现场直接恢复到指定状态。
 | `text` | `large`、`xxxl` | 模拟大字号和超大字号 |
 | `motion` | `reduce` | 模拟减少动态 |
 | `offline` | `1` | 模拟离线快照 |
-| `overlay` | `source`、`workflow`、`preview`、`conflict`、`new-task`、`adjudication` | 直接打开关键浮层 |
+| `overlay` | `source`、`workflow`、`preview`、`conflict`、`new-task`、`pipeline` | 直接打开关键浮层 |
 | `acceptance` | `open` | 打开验收清单 |
 
 示例：
@@ -84,7 +84,7 @@ URL 参数用于把验收现场直接恢复到指定状态。
 ?platform=windows&object=issues&mode=board&text=large
 ?object=people&mode=peopleTimeline&sidebar=collapsed
 ?overlay=workflow&theme=dark
-?overlay=adjudication
+?overlay=pipeline
 ?overlay=conflict&acceptance=open
 ```
 
@@ -115,21 +115,21 @@ Demo 采用两层正交导航：
 | 任务编辑 | 新建、编辑、保存、取消、模拟冲突 | 草稿保护、冲突恢复、离线禁用 |
 | Source Reader | 查看 GitHub 原文、Kshift 上下文、模拟过期和刷新 | 来源分区、新鲜度、只读边界 |
 | 统一交付工作流 | Preview、确认、未知结果、查询原回执 | 单一命令身份、不重复写回、恢复路径 |
-| 外部事实裁决 | GitHub 自由操作、规则版本、豁免、Blocker/Warning、Developer/MCP 投影 | 事实与有效阶段分离、unknown/stale 不 Compliant、规则不静默改写存量、投影同绑定 |
+| 统一工单流水线 | Discussion/Issue/PR 定位、节点切换、待办清单、字段矩阵、流水线编排 | 同一状态机、节点状态、字段自动判断、整体流水线模板 |
 | 验收清单 | 标记通过/问题/阻塞、填写备注、导出 | 本地持久化、证据边界、可复核输出 |
 
-## 4.1 固定工作流节点属性核验
+## 4.1 统一工单流水线状态机
 
-`?overlay=adjudication` 打开固定工作流属性表单：
+`?overlay=pipeline` 打开 Discussion、Issue 和 PR 共用的工单流水线管理界面。
 
-- 工作流固定为 9 个节点：需求补充、需求评审、方案确认、Issue 工单、PR 验收、Merge、构建、构建产物验收、交付。
-- 每个节点维护一组固定属性；每个属性声明判断标准、数据来源和提取规则。
-- 表单逐行展示属性、标准、数据源、Observed value、自动结果和证据/下一步。
-- 结果只能是 `PASS`、`FAIL`、`UNKNOWN` 或 `STALE`，不提供手工改“通过”按钮。
-- 节点结果由属性结果汇总：任一 FAIL 为 FAIL；否则有 STALE/UNKNOWN 为 STALE/UNKNOWN；全部 PASS 才是 PASS。
-- 可切换“现状 / 补齐后 / 过期”数据源快照，验证自动比对会随源数据变化。
-- 可切换 criteria-v1.0 / v2.0；v2 增加更严格属性，只影响当前检测表单，不改写存量工单。
-- 表单底部显示 workflow definition、facts revision、criteria version、节点结果、检测时间和工作流结论绑定。
+- 顶部固定流水线展示完整阶段节点，并区分已完成、当前、等待和阻塞。
+- Discussion #321、Issue #323、PR #325 三个入口打开同一流水线，并分别定位到需求补充、Issue 工单、PR 验收节点。
+- 每个节点包含自己的待办清单、字段数据矩阵和时间线。
+- 字段数据矩阵显示判断要求、数据来源、实际值、自动状态和证据/下一步。
+- 状态支持 `PASS`、`FAIL`、`UNKNOWN`、`STALE`、`WAITING`。
+- 右侧显示当前等待任务、负责人、轮次、节点汇总和下一步条件。
+- 数据源快照支持现状、补齐后和证据过期三种情况。
+- “编排流水线”支持新增节点、上移/下移、必选切换、移除、保存草稿和发布模板。
 
 ## 5. 建议验收流程
 

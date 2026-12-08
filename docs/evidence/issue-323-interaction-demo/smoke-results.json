@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T09:07:01Z",
+  "generated_at": "2026-12-08T09:33:08Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "b7e62227f34675dd803e17c9cf8974b5363101a60233c8d0af85d080c8192b7f",
+  "artifact_sha256": "d38511ed9f0609880ff62b5c7f3653cecba6ef9dfbaead04de611cca1d031e14",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
-    "http": "python3 -m http.server 8774 --bind 127.0.0.1",
+    "http": "python3 -m http.server 8775 --bind 127.0.0.1",
     "tool": "Chrome DevTools Protocol + Paseo browser automation"
   },
   "checks": [
@@ -25,34 +25,35 @@
     { "id": "empty-state-recovery", "result": "PASS", "detail": "无匹配搜索显示空状态，清除条件后恢复" },
     { "id": "source-reader", "result": "PASS", "detail": "Source Reader 打开、来源过期 warning、刷新和关闭均生效" },
     { "id": "workflow-unknown-recovery", "result": "PASS", "detail": "Preview、确认、未知结果、查询原回执和成功恢复均生效" },
-    { "id": "fixed-workflow-nodes", "result": "PASS", "detail": "固定工作流显示 9 个节点：需求补充、需求评审、方案确认、Issue 工单、PR 验收、Merge、构建、构建产物验收、交付" },
-    { "id": "node-attribute-form", "result": "PASS", "detail": "每个节点显示属性、判断标准、数据来源、Observed value、结果和证据/下一步" },
-    { "id": "attribute-auto-result", "result": "PASS", "detail": "属性表没有手工改通过按钮，结果由规则自动生成" },
-    { "id": "baseline-node-fail", "result": "PASS", "detail": "现状快照的需求评审节点为 FAIL：2 PASS / 2 FAIL" },
-    { "id": "remediated-node-pass", "result": "PASS", "detail": "补齐后快照的需求评审节点为 PASS，所有适用属性均为 PASS" },
-    { "id": "stale-node-result", "result": "PASS", "detail": "过期快照的需求评审节点为 STALE，工作流结论为 UNKNOWN" },
-    { "id": "criteria-v2", "result": "PASS", "detail": "criteria-v2.0 增加 Expected Effect Baseline 属性，需求评审 FAIL 数从 2 增至 3" },
-    { "id": "pr-node-form", "result": "PASS", "detail": "PR 验收节点显示 5 个属性，结果包含 PASS/FAIL/UNKNOWN 且节点汇总为 FAIL" },
-    { "id": "snapshot-binding", "result": "PASS", "detail": "表单显示 workflow-v1、facts revision、criteria version、节点结果、检测时间和工作流结论" },
-    { "id": "recheck", "result": "PASS", "detail": "点击重新检测后 facts revision 增加并重新生成属性结果" },
+    { "id": "pipeline-stage-count", "result": "PASS", "detail": "统一流水线显示 15 个阶段节点" },
+    { "id": "pipeline-shared-entry", "result": "PASS", "detail": "Discussion #321、Issue #323、PR #325 打开同一流水线并定位到不同节点" },
+    { "id": "pipeline-stage-state", "result": "PASS", "detail": "阶段显示已完成、当前、等待和阻塞；当前等待与右侧卡片同步" },
+    { "id": "pipeline-node-tasks", "result": "PASS", "detail": "每个节点显示自己的待办清单、负责人和任务状态" },
+    { "id": "pipeline-field-matrix", "result": "PASS", "detail": "字段矩阵显示判断要求、数据来源、实际值、自动状态和证据/下一步" },
+    { "id": "pipeline-baseline", "result": "PASS", "detail": "Issue 工单现状为 PASS/PASS/FAIL/PASS，节点汇总 FAIL" },
+    { "id": "pipeline-remediated", "result": "PASS", "detail": "补齐后快照下 PR 验收矩阵全部 PASS，节点 PASS" },
+    { "id": "pipeline-stale", "result": "PASS", "detail": "证据过期快照下 PR 验收矩阵全部 STALE，节点 STALE" },
+    { "id": "pipeline-waiting-node", "result": "PASS", "detail": "选择当前阶段之后的构建节点时字段状态为 WAITING" },
+    { "id": "pipeline-no-manual-pass", "result": "PASS", "detail": "字段矩阵内没有手工改通过按钮" },
+    { "id": "pipeline-recheck", "result": "PASS", "detail": "重新检测后 facts revision 增加" },
+    { "id": "pipeline-editor", "result": "PASS", "detail": "编排模式显示 15 个节点并支持上下移动、必选切换、移除和新增" },
+    { "id": "pipeline-template-publish", "result": "PASS", "detail": "新增节点、保存草稿并发布后模板版本更新，返回节点详情" },
     { "id": "acceptance-record", "result": "PASS", "detail": "验收清单 20 项，记录 1/20 和备注成功" },
     { "id": "offline-write-block", "result": "PASS", "detail": "离线 banner 可见、新建主按钮 disabled、新建动作被阻止" },
     { "id": "accessible-names", "result": "PASS", "detail": "未命名按钮 0、未命名输入 0" },
     { "id": "duplicate-ids", "result": "PASS", "detail": "重复 ID 0" },
-    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与节点属性核验表单可见控件均未发现小于 44×44 的目标" },
+    { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与工单流水线界面可见控件均未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
-    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" },
-    { "id": "pages-workflow", "result": "PASS", "detail": "GitHub Actions run 48025861979 完成节点属性核验表单的 Pages 部署" },
-    { "id": "pages-index", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200" },
-    { "id": "pages-demo", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html 返回 HTTP/2 200，远端 HTML 含工作流节点属性核验表" }
+    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
   ],
   "not_run": [
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },
     { "check": "Windows 真机 1280×800 / 150%", "reason": "当前主机为 macOS；仅完成静态预览和布局检查" },
     { "check": "iPhone 真机 / VoiceOver", "reason": "当前无真机执行环境；静态 Demo 只提供布局和语义检查" },
     { "check": "Increase Contrast / Reduce Transparency 系统设置", "reason": "静态 Demo 只覆盖亮色、深色、减少动态和大字号；系统级设置需要真机证据" },
-    { "check": "真实 data source extraction 与节点规则执行", "reason": "静态 Demo 使用 fixture 模拟 provider 数据、字段提取、关系检测和结果写入；真实实现仍需 Local App/Core 验收" }
+    { "check": "真实 data extraction 与节点矩阵判定", "reason": "静态 Demo 使用 fixture 模拟 provider 数据、字段提取、关系检测和自动状态；真实实现仍需 Local App/Core 验收" },
+    { "check": "生产流水线模板迁移", "reason": "编排保存/发布仅更新静态模板版本；真实已运行工单迁移和兼容性由生产实现验收" }
   ],
-  "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, GitHub provider, or production rule-engine evidence."
+  "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, GitHub provider, workflow engine, or production service evidence."
 }

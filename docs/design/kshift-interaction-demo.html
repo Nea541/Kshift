@@ -1558,7 +1558,9 @@
     .preview-window:focus,
     .preview-window:focus-visible,
     .adjudication-window:focus,
-    .adjudication-window:focus-visible {
+    .adjudication-window:focus-visible,
+    .pipeline-window:focus,
+    .pipeline-window:focus-visible {
       outline: none;
       border-color: var(--app-border);
       box-shadow: var(--app-shadow);
@@ -2037,6 +2039,394 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+
+    .pipeline-window {
+      width: min(1220px, 100%);
+      height: min(800px, 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--app-border);
+      border-radius: 16px;
+      background: var(--app-surface);
+      box-shadow: var(--app-shadow);
+    }
+
+    .pipeline-ticket-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 16px 11px;
+      border-bottom: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface) 88%, var(--app-bg));
+    }
+
+    .pipeline-ticket-copy { min-width: 0; margin-right: auto; }
+    .pipeline-ticket-kicker {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .pipeline-ticket-copy h2 {
+      margin: 5px 0 3px;
+      font-size: var(--app-font-xl);
+      letter-spacing: -.025em;
+    }
+    .pipeline-ticket-copy > p {
+      margin: 0;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+    .pipeline-ticket-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+      color: var(--app-muted);
+      font-size: 10px;
+    }
+    .pipeline-ticket-meta strong { color: var(--app-text); }
+    .pipeline-ticket-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pipeline-object-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 7px 12px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--app-border);
+      background: var(--app-surface-2);
+    }
+
+    .pipeline-object-tab {
+      flex: 0 0 auto;
+      min-height: 32px;
+      padding: 5px 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+      color: var(--app-muted);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .pipeline-object-tab[aria-selected="true"] {
+      border-color: var(--app-accent);
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+    }
+
+    .pipeline-rail-wrap {
+      overflow-x: auto;
+      border-bottom: 1px solid var(--app-border);
+      background: var(--app-surface);
+    }
+    .pipeline-rail {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 106px;
+      gap: 0;
+      min-width: max-content;
+      padding: 12px 14px 10px;
+    }
+
+    .pipeline-stage {
+      position: relative;
+      min-height: 70px;
+      padding: 4px 8px;
+      border: 0;
+      border-top: 2px solid var(--app-border);
+      background: transparent;
+      color: var(--app-text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .pipeline-stage::after {
+      content: "";
+      position: absolute;
+      top: -2px;
+      right: -1px;
+      width: 100%;
+      height: 2px;
+      background: var(--app-border);
+    }
+    .pipeline-stage.completed { border-top-color: var(--app-green); }
+    .pipeline-stage.current { border-top-color: var(--app-accent); }
+    .pipeline-stage.blocked { border-top-color: var(--app-red); }
+    .pipeline-stage[aria-selected="true"] {
+      background: var(--app-accent-soft);
+      border-radius: 0 0 7px 7px;
+    }
+    .pipeline-stage circle { display: none; }
+    .stage-marker {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 5px;
+      border: 1px solid var(--app-border);
+      border-radius: 50%;
+      color: var(--app-muted);
+      background: var(--app-surface);
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .completed .stage-marker { color: white; background: var(--app-green); border-color: var(--app-green); }
+    .current .stage-marker { color: white; background: var(--app-accent); border-color: var(--app-accent); }
+    .blocked .stage-marker { color: white; background: var(--app-red); border-color: var(--app-red); }
+    .pipeline-stage strong { display: block; font-size: 10px; line-height: 1.25; }
+    .pipeline-stage small { color: var(--app-muted); font-size: 8px; }
+
+    .pipeline-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      overflow: hidden;
+    }
+    .pipeline-detail {
+      min-width: 0;
+      overflow: auto;
+      padding: 12px;
+      background: var(--app-bg);
+    }
+    .pipeline-node-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--app-border);
+      border-radius: 11px;
+      background: var(--app-surface);
+    }
+    .pipeline-node-head h3 { margin: 2px 0; font-size: var(--app-font-lg); }
+    .pipeline-node-head p { margin: 0; color: var(--app-muted); font-size: var(--app-font-xs); }
+    .pipeline-node-status { display: flex; gap: 5px; margin-left: auto; }
+
+    .pipeline-section {
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 11px;
+      background: var(--app-surface);
+    }
+    .pipeline-section-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pipeline-section-title h4 { margin: 0; font-size: var(--app-font-md); }
+    .pipeline-section-title span { color: var(--app-muted); font-size: 9px; }
+
+    .pipeline-task-list { display: grid; gap: 6px; }
+    .pipeline-task-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 120px 80px;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 8px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-bg);
+      font-size: 10px;
+    }
+    .pipeline-task-check {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--app-border);
+      border-radius: 50%;
+      color: var(--app-muted);
+      background: var(--app-surface);
+      font-size: 9px;
+    }
+    .pipeline-task-row.completed .pipeline-task-check { color: white; background: var(--app-green); border-color: var(--app-green); }
+    .pipeline-task-row.active .pipeline-task-check { color: white; background: var(--app-accent); border-color: var(--app-accent); }
+    .pipeline-task-row.waiting { opacity: .68; }
+    .pipeline-task-owner { color: var(--app-muted); }
+    .pipeline-task-status { justify-self: end; }
+
+    .pipeline-matrix-wrap { overflow-x: auto; }
+    .pipeline-matrix {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+    .pipeline-matrix th,
+    .pipeline-matrix td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--app-border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .pipeline-matrix th {
+      color: var(--app-muted);
+      background: var(--app-surface-2);
+      font-size: 8px;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+    .pipeline-matrix tr:last-child td { border-bottom: 0; }
+    .pipeline-matrix code { color: var(--app-muted); font-size: 9px; }
+    .result-chip.waiting { color: var(--app-muted); background: var(--app-surface-2); border-color: var(--app-border); }
+
+    .pipeline-timeline { display: grid; gap: 7px; }
+    .pipeline-event {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 8px;
+      padding-left: 8px;
+      border-left: 2px solid var(--app-accent);
+      font-size: 10px;
+    }
+    .pipeline-event time { color: var(--app-muted); font-family: var(--font-mono); }
+    .pipeline-event strong { display: block; font-size: var(--app-font-xs); }
+
+    .pipeline-aside {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px;
+      border-left: 1px solid var(--app-border);
+      background: var(--app-surface-2);
+    }
+    .pipeline-aside-card {
+      margin-bottom: 9px;
+      padding: 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 10px;
+      background: var(--app-surface);
+    }
+    .pipeline-aside-card h4 { margin: 3px 0; font-size: var(--app-font-md); }
+    .pipeline-aside-card p { margin: 0 0 8px; color: var(--app-muted); font-size: var(--app-font-xs); }
+    .active-wait { border-left: 3px solid var(--app-accent); }
+    .pipeline-wait-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 5px;
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+    .pipeline-wait-meta strong { color: var(--app-text); }
+    .pipeline-wait-note {
+      margin-top: 8px;
+      padding: 7px;
+      border-radius: 7px;
+      background: var(--app-accent-soft);
+      color: var(--app-text);
+      font-size: 9px;
+    }
+    .pipeline-result-counts { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pipeline-control-label { display: grid; gap: 5px; color: var(--app-muted); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+    .pipeline-control-label select {
+      min-height: 32px;
+      border: 1px solid var(--app-border);
+      border-radius: 7px;
+      background: var(--app-bg);
+      color: var(--app-text);
+      padding: 4px 7px;
+      text-transform: none;
+    }
+    .pipeline-aside .button { width: 100%; margin-top: 7px; }
+
+    .pipeline-editor {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 14px;
+      background: var(--app-bg);
+    }
+    .pipeline-editor-head {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      padding: 12px;
+      border: 1px solid var(--app-border);
+      border-radius: 11px;
+      background: var(--app-surface);
+    }
+    .pipeline-editor-head > div:first-child { margin-right: auto; }
+    .pipeline-editor-head h3 { margin: 2px 0; }
+    .pipeline-editor-head p { margin: 0; color: var(--app-muted); font-size: 10px; }
+    .pipeline-editor-actions { display: flex; gap: 6px; }
+    .pipeline-editor-list { display: grid; gap: 6px; }
+    .pipeline-editor-row {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr) auto auto auto auto;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+      font-size: var(--app-font-xs);
+    }
+    .pipeline-editor-row .order { color: var(--app-muted); font-family: var(--font-mono); }
+    .pipeline-editor-row .button { min-height: 28px; padding: 3px 7px; }
+    .pipeline-editor-add {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px dashed var(--app-border-strong);
+      border-radius: 9px;
+    }
+    .pipeline-editor-add input {
+      flex: 1;
+      min-width: 0;
+      min-height: 32px;
+      border: 1px solid var(--app-border);
+      border-radius: 7px;
+      background: var(--app-surface);
+      color: var(--app-text);
+      padding: 5px 8px;
+    }
+
+    .pipeline-binding-footer {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 7px 14px;
+      border-top: 1px solid var(--app-border);
+      background: var(--app-surface-2);
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+    .pipeline-binding-footer strong { color: var(--app-text); }
+
+    [data-platform="iphone"] .pipeline-window {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+    [data-platform="iphone"] .pipeline-main { grid-template-columns: 1fr; overflow: auto; }
+    [data-platform="iphone"] .pipeline-detail { overflow: visible; }
+    [data-platform="iphone"] .pipeline-aside { border-left: 0; border-top: 1px solid var(--app-border); }
+    [data-platform="iphone"] .pipeline-ticket-head { flex-direction: column; }
+    [data-platform="iphone"] .pipeline-ticket-actions { width: 100%; justify-content: flex-end; }
+    [data-platform="iphone"] .pipeline-task-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
+    [data-platform="iphone"] .pipeline-task-owner { display: none; }
+    [data-platform="iphone"] .pipeline-editor-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    [data-platform="iphone"] .pipeline-editor-row .button:nth-of-type(2),
+    [data-platform="iphone"] .pipeline-editor-row .button:nth-of-type(3) { grid-column: 3; }
+    [data-platform="iphone"] .pipeline-object-tab,
+    [data-platform="iphone"] .pipeline-stage,
+    [data-platform="iphone"] .pipeline-control-label select,
+    [data-platform="iphone"] .pipeline-editor-row .button,
+    [data-platform="iphone"] .pipeline-editor-add input,
+    [data-platform="iphone"] .pipeline-editor-add .button { min-height: 44px; }
 
     .workflow-node-rail {
       display: grid;
@@ -2937,7 +3327,7 @@
       <button class="scenario-button" type="button" data-scenario="source" aria-pressed="false">Source Reader</button>
       <button class="scenario-button" type="button" data-scenario="workflow" aria-pressed="false">统一交付工作流</button>
       <button class="scenario-button" type="button" data-scenario="conflict" aria-pressed="false">冲突与恢复</button>
-      <button class="scenario-button" type="button" data-scenario="adjudication" aria-pressed="false">工作流属性核验</button>
+      <button class="scenario-button" type="button" data-scenario="pipeline" aria-pressed="false">工单流水线</button>
     </nav>
 
     <main class="lab-stage">
@@ -3026,8 +3416,8 @@
                 <button class="sidebar-button" type="button" data-action="open-audit">
                   <span class="sidebar-glyph" aria-hidden="true">◷</span> 项目审计
                 </button>
-                <button class="sidebar-button" type="button" data-action="open-adjudication">
-                  <span class="sidebar-glyph" aria-hidden="true">⚖</span> 工作流属性核验
+                <button class="sidebar-button" type="button" data-action="open-pipeline">
+                  <span class="sidebar-glyph" aria-hidden="true">⚖</span> 工单流水线
                 </button>
               </div>
             </div>
@@ -3359,86 +3749,137 @@
           </section>
         </div>
 
-        <div class="sheet-backdrop" data-adjudication-overlay hidden>
-          <section class="adjudication-window" role="dialog" aria-modal="true" aria-labelledby="adjudication-title" tabindex="-1">
-            <div class="modal-head">
-              <div>
-                <div class="eyebrow">固定工作流 · 静态数据源 fixture</div>
-                <h2 class="modal-title" id="adjudication-title">工作流节点属性核验</h2>
-                <p class="modal-subtitle">节点 → 属性 → 判断标准 → 数据来源 → 自动比对结果。</p>
+        <div class="sheet-backdrop" data-pipeline-overlay hidden>
+          <section class="pipeline-window" role="dialog" aria-modal="true" aria-labelledby="pipeline-title" tabindex="-1">
+            <header class="pipeline-ticket-head">
+              <div class="pipeline-ticket-copy">
+                <div class="pipeline-ticket-kicker">
+                  <span class="badge urgent">紧急</span>
+                  <span>KS-2608-323</span>
+                  <span class="badge in-progress">进行中</span>
+                </div>
+                <h2 id="pipeline-title">Kshift 统一交付工单流水线</h2>
+                <p>Discussion / Issue / PR 打开同一个全局多阶段状态机，并定位到对应节点。</p>
+                <div class="pipeline-ticket-meta">
+                  <span>目标：2026-12-12</span>
+                  <span>模板：delivery-v2</span>
+                  <span>工单：v6</span>
+                  <span>当前对象：<strong data-pipeline-source-label>Discussion #321</strong></span>
+                </div>
               </div>
-              <button class="icon-button modal-close" type="button" data-action="close-adjudication" aria-label="关闭工作流节点属性核验">×</button>
+              <div class="pipeline-ticket-actions">
+                <button class="button" type="button" data-action="toggle-pipeline-editor">编排流水线</button>
+                <button class="icon-button" type="button" data-action="close-pipeline" aria-label="关闭流水线管理">×</button>
+              </div>
+            </header>
+
+            <div class="pipeline-object-tabs" role="tablist" aria-label="打开同一流水线的来源对象">
+              <button class="pipeline-object-tab" type="button" role="tab" data-pipeline-entity="discussion" aria-selected="true">Discussion #321 · 需求补充</button>
+              <button class="pipeline-object-tab" type="button" role="tab" data-pipeline-entity="issue" aria-selected="false">Issue #323 · Issue 工单</button>
+              <button class="pipeline-object-tab" type="button" role="tab" data-pipeline-entity="pr" aria-selected="false">PR #325 · PR 验收</button>
             </div>
 
-            <div class="adjudication-toolbar">
-              <label>数据源快照
-                <select data-fact-snapshot-select aria-label="选择数据源快照">
-                  <option value="baseline">现状快照 · 含缺失</option>
-                  <option value="remediated">补齐后快照</option>
-                  <option value="stale">证据过期快照</option>
-                </select>
-              </label>
-              <label>判断标准
-                <select data-ruleset-select aria-label="选择判断标准版本">
-                  <option value="v1.0">criteria-v1.0</option>
-                  <option value="v2.0">criteria-v2.0 · 更严格</option>
-                </select>
-              </label>
-              <button class="button primary" type="button" data-action="refresh-attribute-check">重新检测</button>
-              <span class="badge soft" data-facts-revision>facts-r3</span>
-              <span class="badge soft" data-workflow-version>workflow-v1 / criteria-v1.0</span>
-              <div class="spacer"></div>
-              <button class="button ghost" type="button" data-action="reset-adjudication">重置表单</button>
+            <div class="pipeline-rail-wrap">
+              <div class="pipeline-rail" data-pipeline-rail role="tablist" aria-label="交付工单阶段"></div>
             </div>
 
-            <div class="workflow-node-rail" data-workflow-node-rail role="tablist" aria-label="固定工作流节点"></div>
-
-            <div class="adjudication-scroll">
-              <section class="node-check-summary" aria-live="polite">
-                <div>
-                  <div class="eyebrow" data-node-index>节点 01 / 09</div>
-                  <h3 data-node-title>需求补充</h3>
-                  <p data-node-description>检查 Discussion 是否具备可评审的目标、范围、非目标和 Owner。</p>
-                </div>
-                <div class="node-summary-stats">
-                  <span class="result-chip pass"><strong data-node-pass-count>0</strong> PASS</span>
-                  <span class="result-chip fail"><strong data-node-fail-count>0</strong> FAIL</span>
-                  <span class="result-chip unknown"><strong data-node-unknown-count>0</strong> UNKNOWN</span>
-                  <span class="result-chip stale"><strong data-node-stale-count>0</strong> STALE</span>
-                  <span class="badge" data-node-overall>FAIL</span>
-                </div>
-              </section>
-
-              <section class="attribute-form-panel" aria-labelledby="attribute-form-title">
-                <div class="attribute-form-head">
+            <div class="pipeline-main" data-pipeline-main>
+              <section class="pipeline-detail">
+                <header class="pipeline-node-head">
                   <div>
-                    <h3 id="attribute-form-title">节点属性核验表</h3>
-                    <p>每一行由一个判断标准和数据来源自动比对生成，表单只呈现结果，不提供手工改“通过”。</p>
+                    <div class="eyebrow" data-pipeline-node-index>节点 01 / 15</div>
+                    <h3 data-pipeline-node-title>需求补充</h3>
+                    <p data-pipeline-node-description>补齐问题现象、影响范围和复现步骤。</p>
                   </div>
-                  <div class="result-legend" aria-label="结果图例">
-                    <span class="result-chip pass">PASS</span>
-                    <span class="result-chip fail">FAIL</span>
-                    <span class="result-chip unknown">UNKNOWN</span>
-                    <span class="result-chip stale">STALE</span>
+                  <div class="pipeline-node-status">
+                    <span class="badge soft" data-pipeline-node-state>进行中</span>
+                    <span class="badge" data-pipeline-node-result>FAIL</span>
                   </div>
-                </div>
-                <div class="attribute-table-wrap">
-                  <table class="attribute-form">
-                    <thead><tr><th>属性</th><th>判断标准</th><th>数据来源</th><th>Observed value</th><th>结果</th><th>证据 / 下一步</th></tr></thead>
-                    <tbody data-attribute-form-body></tbody>
-                  </table>
-                </div>
+                </header>
+
+                <section class="pipeline-section">
+                  <div class="pipeline-section-title"><h4>节点待办清单</h4><span>清单任务完成状态与右侧当前等待同步</span></div>
+                  <div class="pipeline-task-list" data-pipeline-task-list></div>
+                </section>
+
+                <section class="pipeline-section">
+                  <div class="pipeline-section-title"><h4>字段数据矩阵</h4><span>判断要求 × 数据来源 × 实际值 × 自动状态</span></div>
+                  <div class="pipeline-matrix-wrap">
+                    <table class="pipeline-matrix">
+                      <thead><tr><th>字段</th><th>判断要求</th><th>数据来源</th><th>实际值</th><th>状态</th><th>证据 / 下一步</th></tr></thead>
+                      <tbody data-pipeline-matrix-body></tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section class="pipeline-section">
+                  <div class="pipeline-section-title"><h4>节点时间线</h4><span>来源事实与状态事件</span></div>
+                  <div class="pipeline-timeline" data-pipeline-timeline></div>
+                </section>
               </section>
 
-              <section class="workflow-binding-panel">
-                <div><span>Workflow definition</span><strong data-binding-workflow>workflow-v1</strong></div>
-                <div><span>Facts revision</span><strong data-binding-facts>facts-r3</strong></div>
-                <div><span>Criteria version</span><strong data-binding-ruleset>criteria-v1.0</strong></div>
-                <div><span>Node result</span><strong data-binding-node>FAIL</strong></div>
-                <div><span>Checked at</span><strong data-binding-checked>2026-12-08T08:00:00Z</strong></div>
-                <div><span>Workflow conclusion</span><strong data-binding-workflow-conclusion>BLOCKED</strong></div>
-              </section>
+              <aside class="pipeline-aside" aria-label="流水线当前等待">
+                <section class="pipeline-aside-card active-wait">
+                  <div class="eyebrow">当前等待</div>
+                  <h4 data-current-task-stage>需求补充</h4>
+                  <p data-current-task-title>补充问题现象与影响范围</p>
+                  <div class="pipeline-wait-meta">
+                    <span>负责人</span><strong data-current-task-owner>Mia Chen</strong>
+                  </div>
+                  <div class="pipeline-wait-meta">
+                    <span>轮次</span><strong data-current-task-round>第 1 轮</strong>
+                  </div>
+                  <div class="pipeline-wait-note" data-current-task-next>补齐字段后重新检测。</div>
+                </section>
+                <section class="pipeline-aside-card">
+                  <div class="eyebrow">当前节点汇总</div>
+                  <div class="pipeline-result-counts">
+                    <span class="result-chip pass"><strong data-pipeline-pass-count>0</strong> PASS</span>
+                    <span class="result-chip fail"><strong data-pipeline-fail-count>0</strong> FAIL</span>
+                    <span class="result-chip unknown"><strong data-pipeline-unknown-count>0</strong> UNKNOWN</span>
+                    <span class="result-chip stale"><strong data-pipeline-stale-count>0</strong> STALE</span>
+                    <span class="result-chip waiting"><strong data-pipeline-waiting-count>0</strong> WAITING</span>
+                  </div>
+                  <ul class="next-conditions" data-pipeline-next-conditions></ul>
+                </section>
+                <section class="pipeline-aside-card">
+                  <div class="eyebrow">查看控制</div>
+                  <label class="pipeline-control-label">数据源快照
+                    <select data-pipeline-snapshot aria-label="选择数据源快照">
+                      <option value="baseline">现状快照</option>
+                      <option value="remediated">补齐后快照</option>
+                      <option value="stale">证据过期快照</option>
+                    </select>
+                  </label>
+                  <button class="button primary" type="button" data-action="refresh-pipeline-check">重新检测</button>
+                  <span class="badge soft" data-pipeline-facts>facts-r3</span>
+                </section>
+              </aside>
             </div>
+
+            <div class="pipeline-editor" data-pipeline-editor hidden>
+              <div class="pipeline-editor-head">
+                <div><div class="eyebrow">模板编排</div><h3>整体阶段节点流水线</h3><p>调整节点顺序、必选状态并保存为新模板草稿。</p></div>
+                <div class="pipeline-editor-actions">
+                  <button class="button" type="button" data-action="save-pipeline-template">保存草稿</button>
+                  <button class="button primary" type="button" data-action="publish-pipeline-template">发布模板</button>
+                </div>
+              </div>
+              <div class="pipeline-editor-list" data-pipeline-editor-list></div>
+              <div class="pipeline-editor-add">
+                <input type="text" data-new-stage-name placeholder="新增节点名称" aria-label="新增节点名称">
+                <button class="button" type="button" data-action="add-pipeline-stage">添加节点</button>
+                <span class="badge soft" data-pipeline-template-state>模板草稿 v2</span>
+              </div>
+            </div>
+
+            <footer class="pipeline-binding-footer">
+              <span>Workflow definition <strong>workflow-v2</strong></span>
+              <span>Facts <strong data-pipeline-facts-footer>facts-r3</strong></span>
+              <span>Template <strong data-pipeline-template-version>delivery-v2</strong></span>
+              <span>检测时间 <strong data-pipeline-checked-at>2026-12-08T08:00:00Z</strong></span>
+              <span>结论 <strong data-pipeline-conclusion>BLOCKED</strong></span>
+            </footer>
           </section>
         </div>
 
@@ -3733,11 +4174,11 @@
         { id: "workflow-identity", group: "来源与工作流", label: "Preview、确认与未知结果恢复复用同一命令身份，不重复写回。" },
         { id: "platform-parity", group: "跨平台与无障碍", label: "macOS、iPhone 和 Windows 的关键操作可达，差异只在允许范围。" },
         { id: "accessibility", group: "跨平台与无障碍", label: "键盘、焦点、触控目标、大字号、对比度和减少动态没有关键阻断。" },
-        { id: "fixed-workflow-nodes", group: "工作流属性核验", label: "固定工作流每个节点都展示属性、判断标准、数据来源和自动结果。" },
-        { id: "attribute-auto-result", group: "工作流属性核验", label: "属性结果由数据源与判断标准自动生成，不提供手工改通过。" },
-        { id: "snapshot-comparison", group: "工作流属性核验", label: "切换数据源快照会重新检测并改变 PASS / FAIL / UNKNOWN / STALE。" },
-        { id: "criteria-version", group: "工作流属性核验", label: "判断标准版本变化只影响当前检测，不改写存量工单。" },
-        { id: "workflow-binding", group: "工作流属性核验", label: "检测表显示 workflow、facts、criteria、节点结果和检测时间绑定。" },
+        { id: "shared-pipeline-entry", group: "工单流水线", label: "Discussion、Issue、PR 打开同一个全局多阶段流水线，并定位到不同节点。" },
+        { id: "pipeline-node-state", group: "工单流水线", label: "流水线节点区分已完成、当前、等待和阻塞，当前等待在右侧同步。" },
+        { id: "node-checklist-matrix", group: "工单流水线", label: "每个节点有待办清单和字段数据矩阵，字段含判断要求、来源、实际值和状态。" },
+        { id: "pipeline-orchestration", group: "工单流水线", label: "可编排整体阶段节点：新增、移动、必选、移除并保存/发布模板。" },
+        { id: "pipeline-auto-result", group: "工单流水线", label: "字段状态由数据源自动比对生成，节点结果和流水线结论由字段汇总。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
 
@@ -3764,7 +4205,7 @@
         serverSnapshot: null,
         sourceStale: false,
         workflowResult: "idle",
-        adjudication: initialAdjudicationState(),
+        pipeline: null,
         acceptance: loadAcceptance()
       };
 
@@ -3798,327 +4239,401 @@
         }
       }
 
-      const WORKFLOW_DEFINITION = [
-        {
-          id: "requirementsIntake",
-          title: "需求补充",
-          description: "检查 Discussion 是否具备可评审的目标、范围、非目标和 Owner。",
-          attributes: [
-            { id: "discussion.sections", name: "Discussion 段落完整", criterion: "必须同时包含 goal、scope、non_goals", source: "github.discussion.body", evaluate: (f) => {
-              const required = ["goal", "scope", "non_goals"];
-              const missing = required.filter((section) => !f.discussion.sections.includes(section));
-              return missing.length === 0
-                ? passResult(f.discussion.sections.join(", "), "段落齐全")
-                : failResult(`missing: ${missing.join(", ")}`, "补齐非目标/范围段落");
-            }},
-            { id: "discussion.owner", name: "Discussion Owner", criterion: "必须存在且唯一", source: "github.discussion.assignee", evaluate: (f) => f.discussion.owner
-              ? passResult(f.discussion.owner, "Owner 已设置")
-              : failResult("null", "指定 Discussion Owner") },
-            { id: "discussion.state", name: "Discussion 状态", criterion: "必须为 OPEN", source: "github.discussion.state", evaluate: (f) => f.discussion.state === "OPEN"
-              ? passResult(f.discussion.state, "状态有效")
-              : failResult(f.discussion.state, "重新打开 Discussion") }
-          ]
-        },
-        {
-          id: "requirementsReview",
-          title: "需求评审",
-          description: "检查主 Issue 的字段、正文、Owner、来源链接和 v2 基线字段。",
-          attributes: [
-            { id: "issue.exists", name: "主 Issue 存在", criterion: "必须存在唯一主 Issue", source: "github.issue", evaluate: (f) => f.issue.exists
-              ? passResult(f.issue.id, "主 Issue 已建立")
-              : failResult("missing", "创建主 Issue") },
-            { id: "issue.sections", name: "Issue 必需段落", criterion: "必须包含 goal、scope、acceptance", source: "github.issue.body", evaluate: (f) => {
-              const required = ["goal", "scope", "acceptance"];
-              const missing = required.filter((section) => !f.issue.sections.includes(section));
-              return missing.length === 0
-                ? passResult(f.issue.sections.join(", "), "段落齐全")
-                : failResult(`missing: ${missing.join(", ")}`, "补齐 Acceptance 段落");
-            }},
-            { id: "issue.owner", name: "Issue Owner", criterion: "字段必须非空", source: "github.issue.assignee", evaluate: (f) => f.issue.owner
-              ? passResult(f.issue.owner, "Owner 已设置")
-              : failResult("null", "设置 Issue Owner") },
-            { id: "issue.discussionLink", name: "来源 Discussion 关联", criterion: "必须关联 Discussion #288", source: "github.issue.timeline", evaluate: (f) => f.issue.discussionLink === "#288"
-              ? passResult(f.issue.discussionLink, "关联正确")
-              : failResult(f.issue.discussionLink || "missing", "关联回 Discussion #288") },
-            { id: "issue.baseline", name: "Expected Effect Baseline", criterion: "criteria-v2.0 要求字段非空", rules: ["v2.0"], source: "kshift.issue.fields", evaluate: (f) => f.issue.baseline
-              ? passResult(f.issue.baseline, "Baseline 已记录")
-              : failResult("null", "补充 Expected Effect Baseline") }
-          ]
-        },
-        {
-          id: "solutionConfirmation",
-          title: "方案确认",
-          description: "检查方案决策、批准数量和评审记录是否满足节点门禁。",
-          attributes: [
-            { id: "solution.decision", name: "方案决策", criterion: "必须为 approved", source: "github.issue.comments", evaluate: (f) => f.solution.decision === "approved"
-              ? passResult(f.solution.decision, "方案已批准")
-              : failResult(f.solution.decision, "记录方案批准结论") },
-            { id: "solution.approvals", name: "批准数量", criterion: "至少 2 个批准", source: "github.reviews", evaluate: (f) => f.solution.approvals >= 2
-              ? passResult(String(f.solution.approvals), "批准数量满足")
-              : failResult(String(f.solution.approvals), "补齐至少 2 个批准") }
-          ]
-        },
-        {
-          id: "issueReady",
-          title: "Issue 工单",
-          description: "检查子 Issue 的主关系、类型/领域标签和依赖闭环。",
-          attributes: [
-            { id: "subIssue.exists", name: "子 Issue 存在", criterion: "必须存在交付子 Issue", source: "github.issue", evaluate: (f) => f.subIssue.exists
-              ? passResult(f.subIssue.id, "子 Issue 已建立")
-              : failResult("missing", "创建交付子 Issue") },
-            { id: "subIssue.parent", name: "主工单锚点", criterion: "父 Issue 必须为 #289", source: "github.sub_issues", evaluate: (f) => f.subIssue.parent === "#289"
-              ? passResult(f.subIssue.parent, "父关系正确")
-              : failResult(f.subIssue.parent || "missing", "修正父 Issue 关系") },
-            { id: "subIssue.labels", name: "类型与领域标签", criterion: "至少 1 个 type: 与 1 个 area: 标签", source: "github.labels", evaluate: (f) => {
-              const valid = f.subIssue.labels.some((label) => label.startsWith("type:"))
-                && f.subIssue.labels.some((label) => label.startsWith("area:"));
-              return valid ? passResult(f.subIssue.labels.join(", "), "标签完整") : failResult(f.subIssue.labels.join(", ") || "none", "补齐 type/area 标签");
-            }},
-            { id: "subIssue.dependencies", name: "未完成依赖", criterion: "必须为 0", source: "github.dependencies", evaluate: (f) => f.subIssue.openDependencies === 0
-              ? passResult("0", "依赖闭环")
-              : failResult(String(f.subIssue.openDependencies), "完成或移除未完成依赖") }
-          ]
-        },
-        {
-          id: "prReview",
-          title: "PR 验收",
-          description: "检查 PR 关联、正文、CI 和 Review 证据是否全部匹配。",
-          attributes: [
-            { id: "pr.exists", name: "PR 存在", criterion: "必须存在 PR", source: "github.pull_request", evaluate: (f) => f.pr.exists
-              ? passResult(f.pr.id, "PR 已建立")
-              : failResult("missing", "创建 PR") },
-            { id: "pr.linkedIssue", name: "PR 关联子 Issue", criterion: "必须关联 #290", source: "github.pr.timeline", evaluate: (f) => f.pr.linkedIssue === "#290"
-              ? passResult(f.pr.linkedIssue, "关联正确")
-              : failResult(f.pr.linkedIssue || "missing", "修正 PR 关联到 #290") },
-            { id: "pr.sections", name: "PR 必需段落", criterion: "必须包含 summary、changes、verification、risk", source: "github.pr.body", evaluate: (f) => {
-              const required = ["summary", "changes", "verification", "risk"];
-              const missing = required.filter((section) => !f.pr.sections.includes(section));
-              return missing.length === 0
-                ? passResult(f.pr.sections.join(", "), "PR 模板段落齐全")
-                : failResult(`missing: ${missing.join(", ")}`, "补齐 Verification/Risk 段落");
-            }},
-            { id: "pr.ci", name: "CI 状态", criterion: "所有必需检查必须为 SUCCESS", source: "github.check_runs", evaluate: (f) => f.pr.ci === "SUCCESS"
-              ? passResult(f.pr.ci, "CI 通过")
-              : unknownResult(f.pr.ci || "UNKNOWN", "取得 fresh CI 结果") },
-            { id: "pr.approvals", name: "Review 批准", criterion: "至少 1 个有效批准", source: "github.reviews", evaluate: (f) => f.pr.approvals >= 1
-              ? passResult(String(f.pr.approvals), "Review 通过")
-              : failResult(String(f.pr.approvals), "补充有效 Review") }
-          ]
-        },
-        {
-          id: "merge",
-          title: "Merge",
-          description: "检查 PR 合并、提交绑定和目标分支。",
-          attributes: [
-            { id: "merge.merged", name: "PR 已合并", criterion: "merged=true", source: "github.pr", evaluate: (f) => f.merge.merged
-              ? passResult("true", "已合并")
-              : failResult("false", "完成 PR Merge") },
-            { id: "merge.commit", name: "Merge commit 绑定", criterion: "commit SHA 必须匹配 PR head", source: "git.commit", evaluate: (f) => f.merge.commitMatches
-              ? passResult(f.merge.commit, "commit 匹配")
-              : failResult(f.merge.commit || "missing", "重新绑定正确 commit") },
-            { id: "merge.base", name: "目标分支", criterion: "必须为 main", source: "github.pr.base", evaluate: (f) => f.merge.base === "main"
-              ? passResult(f.merge.base, "目标分支正确")
-              : failResult(f.merge.base || "missing", "改用 main 分支") }
-          ]
-        },
-        {
-          id: "build",
-          title: "构建",
-          description: "检查 CD Build、产物 digest 和 provenance。",
-          attributes: [
-            { id: "build.status", name: "CD Build", criterion: "必须为 SUCCESS", source: "ci.build", evaluate: (f) => f.build.status === "SUCCESS"
-              ? passResult(f.build.status, "构建通过")
-              : unknownResult(f.build.status || "UNKNOWN", "重新执行并取得构建结果") },
-            { id: "build.digest", name: "产物 digest", criterion: "必须存在完整 digest", source: "release.artifact", evaluate: (f) => Boolean(f.build.digest)
-              ? passResult(f.build.digest.slice(0, 18) + "…", "digest 已记录")
-              : failResult("missing", "上传并记录产物 digest") },
-            { id: "build.provenance", name: "Provenance", criterion: "必须存在 provenance", source: "release.provenance", evaluate: (f) => f.build.provenance
-              ? passResult("present", "Provenance 已生成")
-              : failResult("missing", "生成 provenance") }
-          ]
-        },
-        {
-          id: "acceptance",
-          title: "构建产物验收",
-          description: "检查验收矩阵、UX 证据和阻断项。",
-          attributes: [
-            { id: "acceptance.signed", name: "Acceptance 签收", criterion: "必须为通过", source: "kshift.acceptance", evaluate: (f) => f.acceptance.signed
-              ? passResult("PASS", "验收已签收")
-              : failResult("PENDING", "完成 Acceptance") },
-            { id: "acceptance.matrix", name: "验收矩阵", criterion: "全部行必须有实际结果", source: "kshift.acceptance.matrix", evaluate: (f) => f.acceptance.matrixComplete
-              ? passResult("complete", "矩阵完整")
-              : failResult("incomplete", "补齐验收矩阵") },
-            { id: "acceptance.ux", name: "UX 证据", criterion: "必须存在 Before/After", source: "kshift.evidence", evaluate: (f) => f.acceptance.uxEvidence
-              ? passResult("present", "UX 证据完整")
-              : failResult("missing", "补充 Before/After") }
-          ]
-        },
-        {
-          id: "release",
-          title: "交付",
-          description: "检查 Release manifest、签名和产物一致性。",
-          attributes: [
-            { id: "release.manifest", name: "Release manifest", criterion: "必须存在", source: "release.manifest", evaluate: (f) => f.release.manifest
-              ? passResult("present", "Manifest 已生成")
-              : failResult("missing", "生成 Release manifest") },
-            { id: "release.signature", name: "签名验证", criterion: "必须 verified", source: "release.signature", evaluate: (f) => f.release.signature === "verified"
-              ? passResult(f.release.signature, "签名有效")
-              : unknownResult(f.release.signature || "UNKNOWN", "重新验证签名") },
-            { id: "release.digest", name: "产物一致性", criterion: "manifest 与产物 digest 必须一致", source: "release.manifest + artifact", evaluate: (f) => f.release.digestMatches
-              ? passResult("match", "digest 一致")
-              : failResult("mismatch", "重新生成并校验产物") }
-          ]
-        }
-      ];
+      const field = (name, requirement, source, passValue, baselineStatus = "PASS", failValue = "missing", evidence = "补齐后重新检测") => ({
+        name, requirement, source, passValue, baselineStatus, failValue, evidence
+      });
 
-      function passResult(observed, evidence) { return { status: "PASS", observed: String(observed), evidence }; }
-      function failResult(observed, evidence) { return { status: "FAIL", observed: String(observed), evidence }; }
-      function unknownResult(observed, evidence) { return { status: "UNKNOWN", observed: String(observed), evidence }; }
+      function baseStages() {
+        return [
+          {
+            id: "requirementsIntake", title: "需求补充", description: "补齐问题现象、影响范围、复现步骤和提出者信息。", owner: "Mia Chen",
+            tasks: ["补充问题现象与影响范围", "确认复现步骤", "指定需求 Owner"],
+            fields: [
+              field("问题现象", "必须包含触发条件与影响", "github.discussion.body", "夺榜奖励接口被限流，影响 1000+ 奖励", "PASS"),
+              field("影响范围", "必须非空", "github.discussion.body", "战区服", "FAIL", "null"),
+              field("复现步骤", "必须可执行且非空", "github.discussion.body", "同上", "UNKNOWN", "unknown"),
+              field("提出者", "必须存在", "github.discussion.author", "wyz541", "PASS")
+            ]
+          },
+          {
+            id: "autoGroup", title: "自动建群", description: "检查协作群、值班成员和通知模板。", owner: "system:dingtalk-worker",
+            tasks: ["创建专项协作群", "同步值班成员", "应用通知模板"],
+            fields: [
+              field("协作群", "群 ID 必须存在", "provider.group", "group-KS-323", "PASS"),
+              field("值班成员", "至少 2 名", "provider.group.members", "Mia Chen, Noah Li", "PASS")
+            ]
+          },
+          {
+            id: "requirementsReview", title: "需求评审", description: "检查目标、范围、非目标和验收标准。", owner: "产品负责人",
+            tasks: ["确认目标与非目标", "确认验收标准", "记录评审结论"],
+            fields: [
+              field("目标", "必须非空", "github.issue.body", "统一交付状态机", "PASS"),
+              field("非目标", "必须存在", "github.issue.body", "不替代 GitHub 原文", "PASS"),
+              field("验收标准", "必须可测试", "github.issue.body", "GWT 验收矩阵", "PASS")
+            ]
+          },
+          {
+            id: "solutionConfirm", title: "方案确认", description: "检查方案、风险、回滚和批准结论。", owner: "设计负责人",
+            tasks: ["确认技术方案", "补充风险与回滚", "取得批准"],
+            fields: [
+              field("技术方案", "必须包含架构与边界", "github.issue.comment", "统一能力层投影", "PASS"),
+              field("风险与回滚", "必须同时存在", "github.issue.comment", "风险 R2 / 回滚 R1", "PASS")
+            ]
+          },
+          {
+            id: "responsibilityConfirm", title: "责任确认", description: "检查 DRI、协作者和最终批准人。", owner: "项目负责人",
+            tasks: ["指定 DRI", "确认协作者", "确认批准人"],
+            fields: [
+              field("DRI", "必须唯一", "kshift.member", "Mia Chen", "PASS"),
+              field("批准人", "必须存在", "kshift.member", "Noah Li", "PASS")
+            ]
+          },
+          {
+            id: "permissionPlan", title: "需求单与权限", description: "检查权限清单、数据范围与授权证明。", owner: "安全负责人",
+            tasks: ["列出最小权限", "确认数据范围", "记录授权"],
+            fields: [
+              field("权限清单", "必须最小化且非空", "github.issue.body", "repo:read, checks:read", "PASS"),
+              field("数据范围", "必须限定项目", "kshift.permission", "Launch Room", "PASS")
+            ]
+          },
+          {
+            id: "issueTicket", title: "Issue 工单", description: "检查主/子 Issue、标签、依赖和验收字段。", owner: "Mia Chen",
+            tasks: ["建立交付子 Issue", "补齐 type/area 标签", "清理未完成依赖", "确认 Acceptance"],
+            fields: [
+              field("交付子 Issue", "必须存在", "github.issue", "#290", "PASS"),
+              field("父工单锚点", "必须为 #289", "github.sub_issues", "#289", "PASS"),
+              field("依赖闭环", "未完成依赖必须为 0", "github.dependencies", "0", "FAIL", "1"),
+              field("Acceptance 字段", "必须可测试", "github.issue.body", "GWT 验收矩阵", "PASS")
+            ]
+          },
+          {
+            id: "fixReview", title: "修复及 Review", description: "检查 branch、测试、Review 与修复证据。", owner: "Noah Li",
+            tasks: ["提交修复", "运行测试", "完成 Code Review"],
+            fields: [
+              field("Branch", "必须属于子 Issue", "github.branch", "issue/323-pipeline", "PASS"),
+              field("Code Review", "至少 1 个批准", "github.reviews", "1 approval", "PASS")
+            ]
+          },
+          {
+            id: "prReview", title: "PR 验收", description: "检查 PR 关联、正文、CI 和 Review。", owner: "Ava Yang",
+            tasks: ["关联正确子 Issue", "补齐 PR 模板", "取得 CI 与 Review"],
+            fields: [
+              field("关联子 Issue", "必须为 #290", "github.pr.timeline", "#290", "FAIL", "#310"),
+              field("PR 必需段落", "summary/changes/verification/risk", "github.pr.body", "四段齐全", "FAIL", "缺少 verification/risk"),
+              field("CI", "所有必需检查 SUCCESS", "github.check_runs", "SUCCESS", "UNKNOWN", "QUEUED"),
+              field("Review", "至少 1 个批准", "github.reviews", "1 approval", "FAIL", "0 approvals")
+            ]
+          },
+          {
+            id: "merge", title: "Merge", description: "检查合并提交、目标分支和关联引用。", owner: "Noah Li",
+            tasks: ["确认目标分支", "完成 Merge", "记录 merge commit"],
+            fields: [
+              field("Merge commit", "必须存在并匹配", "git.commit", "5afaafe", "PASS"),
+              field("目标分支", "必须为 main", "github.pr.base", "main", "PASS")
+            ]
+          },
+          {
+            id: "build", title: "构建", description: "检查 CD Build、digest 和 provenance。", owner: "CI",
+            tasks: ["执行 CD Build", "生成 digest", "生成 provenance"],
+            fields: [
+              field("CD Build", "必须 SUCCESS", "ci.build", "SUCCESS", "PASS"),
+              field("产物 digest", "必须完整", "release.artifact", "sha256:702077…bb28", "PASS")
+            ]
+          },
+          {
+            id: "artifactAcceptance", title: "构建产物验收", description: "检查验收矩阵、UX 证据和阻断项。", owner: "产品负责人",
+            tasks: ["执行验收矩阵", "归档 UX 证据", "确认无阻断"],
+            fields: [
+              field("验收结论", "必须通过", "kshift.acceptance", "PASS", "PASS"),
+              field("UX 证据", "Before/After 必须存在", "kshift.evidence", "2 组截图", "PASS")
+            ]
+          },
+          {
+            id: "confluence", title: "Confluence", description: "检查文档页、发布说明和知识沉淀。", owner: "项目负责人",
+            tasks: ["更新交付文档", "记录 FAQ", "链接 Release note"],
+            fields: [
+              field("交付文档", "必须存在", "confluence.page", "page-323", "PASS"),
+              field("Release note", "必须存在", "release.note", "kshift-0.3.0", "PASS")
+            ]
+          },
+          {
+            id: "publish", title: "发布上传", description: "检查产物上传、签名和发布状态。", owner: "Release",
+            tasks: ["上传产物", "验证签名", "发布版本"],
+            fields: [
+              field("上传状态", "必须 complete", "release.upload", "complete", "PASS"),
+              field("签名", "必须 verified", "release.signature", "verified", "PASS")
+            ]
+          },
+          {
+            id: "close", title: "归档关闭", description: "检查关联事项关闭、证据归档与最终结论。", owner: "Mia Chen",
+            tasks: ["关闭关联 Issue/PR", "归档证据", "完成复盘"],
+            fields: [
+              field("关联事项", "全部关闭", "github.issue", "Issue/PR closed", "PASS"),
+              field("证据归档", "必须存在稳定路径", "kshift.evidence", "docs/evidence/issue-323", "PASS")
+            ]
+          }
+        ];
+      }
 
-      function initialAdjudicationState() {
+      const PIPELINE_ENTITY_STAGE = {
+        discussion: { index: 0, label: "Discussion #321" },
+        issue: { index: 6, label: "Issue #323" },
+        pr: { index: 8, label: "PR #325" }
+      };
+
+      function cloneStages() {
+        return JSON.parse(JSON.stringify(baseStages()));
+      }
+
+      function initialPipelineState() {
         return {
           snapshot: "baseline",
-          rulesVersion: "v1.0",
-          selectedNode: "requirementsReview",
           factsRevision: 3,
-          checkedAt: "2026-12-08T08:00:00Z"
+          checkedAt: "2026-12-08T08:00:00Z",
+          entity: "issue",
+          currentIndex: 6,
+          selectedStageId: "issueTicket",
+          stages: cloneStages(),
+          editMode: false,
+          templateVersion: 2,
+          templateDraftVersion: 2
         };
       }
 
-      function adjudicationFacts(snapshot) {
-        const baseline = {
-          freshness: "fresh",
-          discussion: { state: "OPEN", sections: ["goal", "scope"], owner: null },
-          issue: { exists: true, id: "#289", sections: ["goal", "scope"], owner: null, discussionLink: "#288", baseline: null },
-          solution: { decision: "pending", approvals: 1 },
-          subIssue: { exists: true, id: "#290", parent: "#289", labels: ["type:task", "area:ui"], openDependencies: 1 },
-          pr: { exists: true, id: "#325", linkedIssue: "#310", sections: ["summary", "changes"], ci: "QUEUED", approvals: 0 },
-          merge: { merged: false, commitMatches: false, commit: null, base: "main" },
-          build: { status: "UNKNOWN", digest: null, provenance: false },
-          acceptance: { signed: false, matrixComplete: false, uxEvidence: false },
-          release: { manifest: false, signature: "UNKNOWN", digestMatches: false }
-        };
-        const remediated = {
-          freshness: "fresh",
-          discussion: { state: "OPEN", sections: ["goal", "scope", "non_goals"], owner: "Mia Chen" },
-          issue: { exists: true, id: "#289", sections: ["goal", "scope", "acceptance"], owner: "Mia Chen", discussionLink: "#288", baseline: "Expected Effect Baseline v1" },
-          solution: { decision: "approved", approvals: 2 },
-          subIssue: { exists: true, id: "#290", parent: "#289", labels: ["type:task", "area:ui"], openDependencies: 0 },
-          pr: { exists: true, id: "#325", linkedIssue: "#290", sections: ["summary", "changes", "verification", "risk"], ci: "SUCCESS", approvals: 1 },
-          merge: { merged: true, commitMatches: true, commit: "5afaafe5a127c43a", base: "main" },
-          build: { status: "SUCCESS", digest: "sha256:70207796ccaf28f35ff1ce2d1348ac233783b52c950c86352b24ad60be05bb28", provenance: true },
-          acceptance: { signed: true, matrixComplete: true, uxEvidence: true },
-          release: { manifest: true, signature: "verified", digestMatches: true }
-        };
-        if (snapshot === "remediated") return remediated;
-        if (snapshot === "stale") return { ...remediated, freshness: "stale" };
-        return baseline;
+      function pipelineFieldResult(fieldDef, stageIndex, stateValue) {
+        if (stageIndex < stateValue.currentIndex) return { status: "PASS", observed: fieldDef.passValue, evidence: "前置节点已完成" };
+        if (stageIndex > stateValue.currentIndex) return { status: "WAITING", observed: "尚未到达该节点", evidence: "等待前置阶段完成" };
+        if (stateValue.snapshot === "remediated") return { status: "PASS", observed: fieldDef.passValue, evidence: "数据源满足判断要求" };
+        if (stateValue.snapshot === "stale") return { status: "STALE", observed: fieldDef.passValue, evidence: "数据源过期，需重新拉取" };
+        if (fieldDef.baselineStatus === "FAIL") return { status: "FAIL", observed: fieldDef.failValue, evidence: fieldDef.evidence };
+        if (fieldDef.baselineStatus === "UNKNOWN") return { status: "UNKNOWN", observed: fieldDef.failValue || "UNKNOWN", evidence: "获取有效数据源" };
+        return { status: "PASS", observed: fieldDef.passValue, evidence: "判断要求满足" };
       }
 
-      function evaluateAttribute(attribute, facts, rulesVersion) {
-        const result = attribute.evaluate(facts);
-        if (result.status === "PASS" && facts.freshness === "stale") {
-          return { status: "STALE", observed: result.observed, evidence: "数据源已过期；重新拉取后复检" };
-        }
-        return result;
+      function pipelineStageEvaluation(stage, index, stateValue) {
+        const fields = stage.fields.map((fieldDef) => ({ ...fieldDef, result: pipelineFieldResult(fieldDef, index, stateValue) }));
+        const counts = { PASS: 0, FAIL: 0, UNKNOWN: 0, STALE: 0, WAITING: 0 };
+        for (const row of fields) counts[row.result.status] += 1;
+        const overall = counts.FAIL > 0 ? "FAIL" : counts.STALE > 0 ? "STALE" : counts.UNKNOWN > 0 ? "UNKNOWN" : counts.WAITING > 0 ? "WAITING" : "PASS";
+        return { ...stage, fields, counts, overall };
       }
 
-      function evaluateWorkflow(facts, rulesVersion) {
-        return WORKFLOW_DEFINITION.map((node) => {
-          const attributes = node.attributes
-            .filter((attribute) => !attribute.rules || attribute.rules.includes(rulesVersion))
-            .map((attribute) => ({
-              ...attribute,
-              result: evaluateAttribute(attribute, facts, rulesVersion)
-            }));
-          const counts = { PASS: 0, FAIL: 0, UNKNOWN: 0, STALE: 0 };
-          for (const attribute of attributes) counts[attribute.result.status] += 1;
-          const overall = counts.FAIL > 0 ? "FAIL" : counts.STALE > 0 ? "STALE" : counts.UNKNOWN > 0 ? "UNKNOWN" : "PASS";
-          return { ...node, attributes, counts, overall };
-        });
+      function pipelineTaskRows(stage, stageIndex, stateValue) {
+        if (stageIndex < stateValue.currentIndex) return stage.tasks.map((title) => ({ title, status: "completed" }));
+        if (stageIndex > stateValue.currentIndex) return stage.tasks.map((title) => ({ title, status: "waiting" }));
+        if (stateValue.snapshot === "remediated") return stage.tasks.map((title) => ({ title, status: "completed" }));
+        return stage.tasks.map((title, index) => ({ title, status: index === 0 ? "active" : "waiting" }));
       }
 
-      function resultChip(status) {
+      function pipelineStatusChip(status) {
         return `<span class="result-chip ${status.toLowerCase()}">${escapeHTML(status)}</span>`;
       }
 
-      function renderAdjudication() {
-        const config = state.adjudication;
-        const facts = adjudicationFacts(config.snapshot);
-        const nodes = evaluateWorkflow(facts, config.rulesVersion);
-        if (!nodes.some((node) => node.id === config.selectedNode)) config.selectedNode = nodes[0].id;
-        const selectedIndex = nodes.findIndex((node) => node.id === config.selectedNode);
-        const selected = nodes[selectedIndex];
-        const factsRevision = `facts-r${config.factsRevision}`;
-        const ruleVersion = `criteria-${config.rulesVersion}`;
-        const workflowConclusion = nodes.some((node) => node.overall === "FAIL")
-          ? "BLOCKED"
-          : nodes.some((node) => node.overall === "STALE" || node.overall === "UNKNOWN")
-            ? "UNKNOWN"
-            : "PASS";
+      function renderPipeline() {
+        const data = state.pipeline;
+        const evaluations = data.stages.map((stage, index) => pipelineStageEvaluation(stage, index, data));
+        const selected = evaluations.find((stage) => stage.id === data.selectedStageId) || evaluations[data.currentIndex];
+        const selectedIndex = evaluations.findIndex((stage) => stage.id === selected.id);
+        const current = evaluations[data.currentIndex];
+        const nodeTaskRows = pipelineTaskRows(selected, selectedIndex, data);
+        const currentTask = pipelineTaskRows(current, data.currentIndex, data).find((task) => task.status !== "completed")
+          || { title: current.tasks[0], status: "waiting" };
+        const nodeConclusion = selected.overall === "FAIL" ? "BLOCKED" : selected.overall === "PASS" ? "PASS" : selected.overall;
+        const workflowConclusion = current.overall === "FAIL" ? "BLOCKED" : current.overall === "PASS" ? "PASS" : current.overall === "WAITING" ? "WAITING" : current.overall;
 
-        document.querySelector("[data-facts-revision]").textContent = factsRevision;
-        document.querySelector("[data-workflow-version]").textContent = `workflow-v1 / ${ruleVersion}`;
-        document.querySelector("[data-workflow-node-rail]").innerHTML = nodes.map((node, index) => `
-          <button class="workflow-node-button" type="button" role="tab" data-workflow-node="${node.id}" aria-selected="${node.id === selected.id}">
-            <span class="badge soft">${String(index + 1).padStart(2, "0")}</span>
-            <strong>${escapeHTML(node.title)}</strong>
-            <small>${resultChip(node.overall)} · ${node.attributes.length} attributes</small>
-          </button>
+        document.querySelector("[data-pipeline-source-label]").textContent = PIPELINE_ENTITY_STAGE[data.entity].label;
+        document.querySelector("[data-pipeline-rail]").innerHTML = evaluations.map((stage, index) => {
+          const role = index < data.currentIndex ? "completed" : index > data.currentIndex ? "waiting" : stage.overall === "FAIL" ? "blocked" : "current";
+          return `<button class="pipeline-stage ${role}" type="button" role="tab" data-pipeline-stage="${stage.id}" aria-selected="${stage.id === selected.id}">
+            <span class="stage-marker">${index < data.currentIndex ? "✓" : index + 1}</span>
+            <strong>${escapeHTML(stage.title)}</strong>
+            <small>${role === "completed" ? "已完成" : role === "waiting" ? "等待中" : role === "blocked" ? "受阻" : "进行中"}</small>
+          </button>`;
+        }).join("");
+
+        document.querySelector("[data-pipeline-node-index]").textContent = `节点 ${String(selectedIndex + 1).padStart(2, "0")} / ${String(evaluations.length).padStart(2, "0")}`;
+        document.querySelector("[data-pipeline-node-title]").textContent = selected.title;
+        document.querySelector("[data-pipeline-node-description]").textContent = selected.description;
+        document.querySelector("[data-pipeline-node-state]").textContent = selectedIndex < data.currentIndex ? "已完成" : selectedIndex > data.currentIndex ? "等待中" : selected.overall === "FAIL" ? "受阻" : "进行中";
+        const nodeResult = document.querySelector("[data-pipeline-node-result]");
+        nodeResult.textContent = selected.overall;
+        nodeResult.className = `badge ${selected.overall === "PASS" ? "done" : selected.overall === "FAIL" ? "urgent" : selected.overall === "STALE" ? "high" : "review"}`;
+
+        document.querySelector("[data-pipeline-task-list]").innerHTML = nodeTaskRows.map((task) => `
+          <div class="pipeline-task-row ${task.status}">
+            <span class="pipeline-task-check">${task.status === "completed" ? "✓" : task.status === "active" ? "●" : "○"}</span>
+            <strong>${escapeHTML(task.title)}</strong>
+            <span class="pipeline-task-owner">${escapeHTML(selected.owner)}</span>
+            <span class="pipeline-task-status">${escapeHTML(task.status === "completed" ? "已完成" : task.status === "active" ? "进行中" : "等待中")}</span>
+          </div>
         `).join("");
 
-        document.querySelector("[data-node-index]").textContent = `节点 ${String(selectedIndex + 1).padStart(2, "0")} / 09`;
-        document.querySelector("[data-node-title]").textContent = selected.title;
-        document.querySelector("[data-node-description]").textContent = selected.description;
-        document.querySelector("[data-node-pass-count]").textContent = String(selected.counts.PASS);
-        document.querySelector("[data-node-fail-count]").textContent = String(selected.counts.FAIL);
-        document.querySelector("[data-node-unknown-count]").textContent = String(selected.counts.UNKNOWN);
-        document.querySelector("[data-node-stale-count]").textContent = String(selected.counts.STALE);
-        const overallBadge = document.querySelector("[data-node-overall]");
-        overallBadge.textContent = selected.overall;
-        overallBadge.className = `badge ${selected.overall === "PASS" ? "done" : selected.overall === "FAIL" ? "urgent" : selected.overall === "STALE" ? "high" : "review"}`;
-
-        document.querySelector("[data-attribute-form-body]").innerHTML = selected.attributes.map((attribute) => `
+        document.querySelector("[data-pipeline-matrix-body]").innerHTML = selected.fields.map((fieldDef) => `
           <tr>
-            <td><span class="attribute-name">${escapeHTML(attribute.name)}</span><br><span class="attribute-source">${escapeHTML(attribute.id)}</span></td>
-            <td>${escapeHTML(attribute.criterion)}</td>
-            <td><span class="attribute-source">${escapeHTML(attribute.source)}</span></td>
-            <td class="observed-value">${escapeHTML(attribute.result.observed)}</td>
-            <td>${resultChip(attribute.result.status)}</td>
-            <td class="evidence-cell">${escapeHTML(attribute.result.evidence)}</td>
+            <td><strong>${escapeHTML(fieldDef.name)}</strong></td>
+            <td>${escapeHTML(fieldDef.requirement)}</td>
+            <td><code>${escapeHTML(fieldDef.source)}</code></td>
+            <td>${escapeHTML(fieldDef.result.observed)}</td>
+            <td>${pipelineStatusChip(fieldDef.result.status)}</td>
+            <td>${escapeHTML(fieldDef.result.evidence)}</td>
           </tr>
         `).join("");
 
-        document.querySelector("[data-binding-workflow]").textContent = "workflow-v1";
-        document.querySelector("[data-binding-facts]").textContent = factsRevision;
-        document.querySelector("[data-binding-ruleset]").textContent = ruleVersion;
-        document.querySelector("[data-binding-node]").textContent = `${selected.title} · ${selected.overall}`;
-        document.querySelector("[data-binding-checked]").textContent = config.checkedAt;
-        const conclusion = document.querySelector("[data-binding-workflow-conclusion]");
+        document.querySelector("[data-pipeline-timeline]").innerHTML = [
+          { time: "12/08 16:34", title: `${PIPELINE_ENTITY_STAGE[data.entity].label} 已载入全局流水线`, detail: "来源对象只负责定位节点，不复制第二套流程。" },
+          { time: "12/08 16:48", title: `${selected.title} · ${selected.overall}`, detail: `依据 ${selected.fields.length} 个字段判断生成本节点结果。` },
+          { time: "12/08 16:52", title: `${current.title} · 当前等待`, detail: currentTask.title }
+        ].map((event) => `<div class="pipeline-event"><time>${escapeHTML(event.time)}</time><div><strong>${escapeHTML(event.title)}</strong>${escapeHTML(event.detail)}</div></div>`).join("");
+
+        document.querySelector("[data-current-task-stage]").textContent = current.title;
+        document.querySelector("[data-current-task-title]").textContent = currentTask.title;
+        document.querySelector("[data-current-task-owner]").textContent = current.owner;
+        document.querySelector("[data-current-task-round]").textContent = "第 1 轮";
+        document.querySelector("[data-current-task-next]").textContent = current.overall === "PASS" ? "当前节点已满足，可进入下一阶段。" : "完成当前活动任务后重新检测节点属性。";
+        document.querySelector("[data-pipeline-pass-count]").textContent = String(selected.counts.PASS);
+        document.querySelector("[data-pipeline-fail-count]").textContent = String(selected.counts.FAIL);
+        document.querySelector("[data-pipeline-unknown-count]").textContent = String(selected.counts.UNKNOWN);
+        document.querySelector("[data-pipeline-stale-count]").textContent = String(selected.counts.STALE);
+        document.querySelector("[data-pipeline-waiting-count]").textContent = String(selected.counts.WAITING);
+        document.querySelector("[data-pipeline-next-conditions]").innerHTML = selected.fields
+          .filter((fieldDef) => fieldDef.result.status !== "PASS")
+          .slice(0, 4)
+          .map((fieldDef) => `<li>${escapeHTML(fieldDef.name)}：${escapeHTML(fieldDef.result.evidence)}</li>`)
+          .join("") || "<li>当前节点全部属性已满足。</li>";
+        document.querySelector("[data-pipeline-snapshot]").value = data.snapshot;
+        document.querySelector("[data-pipeline-facts]").textContent = `facts-r${data.factsRevision}`;
+        document.querySelector("[data-pipeline-facts-footer]").textContent = `facts-r${data.factsRevision}`;
+        document.querySelector("[data-pipeline-template-version]").textContent = `delivery-v${data.templateVersion}`;
+        document.querySelector("[data-pipeline-checked-at]").textContent = data.checkedAt;
+        const conclusion = document.querySelector("[data-pipeline-conclusion]");
         conclusion.textContent = workflowConclusion;
         conclusion.className = workflowConclusion === "PASS" ? "compliance-pass" : workflowConclusion === "BLOCKED" ? "compliance-blocked" : "compliance-review";
-        document.querySelector("[data-fact-snapshot-select]").value = config.snapshot;
-        document.querySelector("[data-ruleset-select]").value = config.rulesVersion;
+        document.querySelector("[data-pipeline-main]").hidden = data.editMode;
+        document.querySelector("[data-pipeline-editor]").hidden = !data.editMode;
+        document.querySelector('[data-action="toggle-pipeline-editor"]').textContent = data.editMode ? "返回节点详情" : "编排流水线";
+        for (const button of document.querySelectorAll("[data-pipeline-entity]")) {
+          button.setAttribute("aria-selected", String(button.dataset.pipelineEntity === data.entity));
+        }
+        renderPipelineEditor();
       }
 
-      function openAdjudication() {
+      function renderPipelineEditor() {
+        const data = state.pipeline;
+        document.querySelector("[data-pipeline-editor-list]").innerHTML = data.stages.map((stage, index) => `
+          <div class="pipeline-editor-row" data-editor-stage="${stage.id}">
+            <span class="order">${String(index + 1).padStart(2, "0")}</span>
+            <strong>${escapeHTML(stage.title)}</strong>
+            <button class="button" type="button" data-action="move-pipeline-stage-up" data-stage-id="${stage.id}" ${index === 0 ? "disabled" : ""} aria-label="上移 ${escapeHTML(stage.title)}">↑</button>
+            <button class="button" type="button" data-action="move-pipeline-stage-down" data-stage-id="${stage.id}" ${index === data.stages.length - 1 ? "disabled" : ""} aria-label="下移 ${escapeHTML(stage.title)}">↓</button>
+            <button class="button" type="button" data-action="toggle-pipeline-stage-required" data-stage-id="${stage.id}" aria-pressed="${stage.required !== false}">必选</button>
+            <button class="button danger" type="button" data-action="remove-pipeline-stage" data-stage-id="${stage.id}" ${data.stages.length <= 1 ? "disabled" : ""}>移除</button>
+          </div>
+        `).join("");
+        document.querySelector("[data-pipeline-template-state]").textContent = `模板草稿 v${data.templateDraftVersion}`;
+      }
+
+      function openPipeline() {
         closeSource();
         closeWorkflow();
-        document.querySelector("[data-adjudication-overlay]").hidden = false;
-        renderAdjudication();
+        document.querySelector("[data-pipeline-overlay]").hidden = false;
+        renderPipeline();
         renderNavigation();
-        requestAnimationFrame(() => document.querySelector("[data-adjudication-overlay] .adjudication-window").focus());
+        requestAnimationFrame(() => document.querySelector("[data-pipeline-overlay] .pipeline-window").focus());
       }
 
-      function closeAdjudication() {
-        document.querySelector("[data-adjudication-overlay]").hidden = true;
+      function closePipeline() {
+        document.querySelector("[data-pipeline-overlay]").hidden = true;
         renderNavigation();
       }
 
-      function resetAdjudication() {
-        state.adjudication = initialAdjudicationState();
-        renderAdjudication();
-        toast("工作流节点属性表单已重置。", "success");
+      function selectPipelineEntity(entity) {
+        const mapping = PIPELINE_ENTITY_STAGE[entity];
+        if (!mapping) return;
+        state.pipeline.entity = entity;
+        state.pipeline.currentIndex = mapping.index;
+        state.pipeline.selectedStageId = state.pipeline.stages[mapping.index].id;
+        state.pipeline.factsRevision += 1;
+        state.pipeline.checkedAt = new Date().toISOString();
+        renderPipeline();
+      }
+
+      function resetPipeline() {
+        state.pipeline = initialPipelineState();
+        renderPipeline();
+        toast("工单流水线 fixture 已重置。", "success");
+      }
+
+      function movePipelineStage(stageId, offset) {
+        const stages = state.pipeline.stages;
+        const index = stages.findIndex((stage) => stage.id === stageId);
+        const target = index + offset;
+        if (index < 0 || target < 0 || target >= stages.length) return;
+        const currentId = stages[state.pipeline.currentIndex]?.id;
+        [stages[index], stages[target]] = [stages[target], stages[index]];
+        state.pipeline.currentIndex = stages.findIndex((stage) => stage.id === currentId);
+        renderPipeline();
+      }
+
+      function togglePipelineStageRequired(stageId) {
+        const stage = state.pipeline.stages.find((item) => item.id === stageId);
+        if (!stage) return;
+        stage.required = stage.required === false;
+        renderPipeline();
+      }
+
+      function removePipelineStage(stageId) {
+        if (state.pipeline.stages.length <= 1) return;
+        const index = state.pipeline.stages.findIndex((stage) => stage.id === stageId);
+        if (index < 0) return;
+        const currentId = state.pipeline.stages[state.pipeline.currentIndex]?.id;
+        state.pipeline.stages.splice(index, 1);
+        state.pipeline.currentIndex = Math.max(0, state.pipeline.stages.findIndex((stage) => stage.id === currentId));
+        if (state.pipeline.selectedStageId === stageId) {
+          state.pipeline.selectedStageId = state.pipeline.stages[Math.min(index, state.pipeline.stages.length - 1)].id;
+        }
+        renderPipeline();
+      }
+
+      function addPipelineStage() {
+        const input = document.querySelector("[data-new-stage-name]");
+        const title = input.value.trim();
+        if (!title) {
+          toast("请输入新增节点名称。", "error");
+          input.focus();
+          return;
+        }
+        const id = `custom-${Date.now()}`;
+        state.pipeline.stages.push({
+          id,
+          title,
+          description: "自定义节点：定义待办清单、判断要求和数据来源。",
+          owner: "待指定",
+          required: true,
+          tasks: ["定义节点待办"],
+          fields: [
+            field("节点完成证据", "必须存在可核实证据", "kshift.evidence", "evidence-required", "FAIL", "missing", "上传节点证据"),
+            field("责任人与结论", "必须存在", "kshift.member", "Mia Chen", "PASS")
+          ]
+        });
+        input.value = "";
+        state.pipeline.templateDraftVersion += 1;
+        renderPipeline();
+        toast(`已添加节点：${title}。`, "success");
+      }
+
+      function savePipelineTemplateDraft() {
+        state.pipeline.templateDraftVersion += 1;
+        renderPipeline();
+        toast("流水线编排草稿已保存；已运行工单不受影响。", "success");
+      }
+
+      function publishPipelineTemplate() {
+        state.pipeline.templateVersion = state.pipeline.templateDraftVersion;
+        state.pipeline.editMode = false;
+        state.pipeline.factsRevision += 1;
+        state.pipeline.checkedAt = new Date().toISOString();
+        renderPipeline();
+        toast(`已发布模板 delivery-v${state.pipeline.templateVersion}。`, "success");
       }
 
       function escapeHTML(value) {
@@ -4425,7 +4940,7 @@
           const active = scenarioView === state.view
             || (scenario === "source" && !document.querySelector("[data-source-overlay]").hidden)
             || (scenario === "workflow" && !document.querySelector("[data-workflow-overlay]").hidden)
-            || (scenario === "adjudication" && !document.querySelector("[data-adjudication-overlay]").hidden);
+            || (scenario === "pipeline" && !document.querySelector("[data-pipeline-overlay]").hidden);
           button.setAttribute("aria-pressed", String(active));
         }
         const meta = viewMeta[state.view] || viewMeta.workList;
@@ -4616,7 +5131,7 @@
 
       function openSource() {
         closeWorkflow();
-        closeAdjudication();
+        closePipeline();
         document.querySelector("[data-source-overlay]").hidden = false;
         renderSourceFreshness();
         renderNavigation();
@@ -4637,7 +5152,7 @@
 
       function openWorkflow() {
         closeSource();
-        closeAdjudication();
+        closePipeline();
         document.querySelector("[data-workflow-overlay]").hidden = false;
         renderWorkflow();
         renderNavigation();
@@ -4894,17 +5409,11 @@
         if (event.target.matches("[data-object-select]")) {
           setBusinessObject(event.target.value);
         }
-        if (event.target.matches("[data-fact-snapshot-select]")) {
-          state.adjudication.snapshot = event.target.value;
-          state.adjudication.factsRevision += 1;
-          state.adjudication.checkedAt = new Date().toISOString();
-          renderAdjudication();
-        }
-        if (event.target.matches("[data-ruleset-select]")) {
-          state.adjudication.rulesVersion = event.target.value;
-          state.adjudication.factsRevision += 1;
-          state.adjudication.checkedAt = new Date().toISOString();
-          renderAdjudication();
+        if (event.target.matches("[data-pipeline-snapshot]")) {
+          state.pipeline.snapshot = event.target.value;
+          state.pipeline.factsRevision += 1;
+          state.pipeline.checkedAt = new Date().toISOString();
+          renderPipeline();
         }
       });
 
@@ -4968,8 +5477,8 @@
             closeWorkflow();
             return;
           }
-          if (!document.querySelector("[data-adjudication-overlay]").hidden) {
-            closeAdjudication();
+          if (!document.querySelector("[data-pipeline-overlay]").hidden) {
+            closePipeline();
             return;
           }
           if (document.querySelector("[data-filter-popover]").hidden === false) {
@@ -5002,7 +5511,7 @@
           const scenario = scenarioButton.dataset.scenario;
           if (scenario === "source") openSource();
           else if (scenario === "workflow") openWorkflow();
-          else if (scenario === "adjudication") openAdjudication();
+          else if (scenario === "pipeline") openPipeline();
           else if (scenario === "conflict") {
             setView("workList");
             showTaskModal("LR-234", true);
@@ -5061,10 +5570,16 @@
           return;
         }
 
-        const workflowNode = event.target.closest("[data-workflow-node]");
-        if (workflowNode) {
-          state.adjudication.selectedNode = workflowNode.dataset.workflowNode;
-          renderAdjudication();
+        const pipelineEntity = event.target.closest("[data-pipeline-entity]");
+        if (pipelineEntity) {
+          selectPipelineEntity(pipelineEntity.dataset.pipelineEntity);
+          return;
+        }
+
+        const pipelineStage = event.target.closest("[data-pipeline-stage]");
+        if (pipelineStage) {
+          state.pipeline.selectedStageId = pipelineStage.dataset.pipelineStage;
+          renderPipeline();
           return;
         }
 
@@ -5141,14 +5656,24 @@
           article.insertBefore(comment, actionElement);
         } else if (action === "open-workflow") openWorkflow();
         else if (action === "close-workflow") closeWorkflow();
-        else if (action === "open-adjudication") openAdjudication();
-        else if (action === "close-adjudication") closeAdjudication();
-        else if (action === "refresh-attribute-check") {
-          state.adjudication.factsRevision += 1;
-          state.adjudication.checkedAt = new Date().toISOString();
-          renderAdjudication();
-          toast("已重新拉取数据源并执行节点属性检测。", "success");
-        } else if (action === "reset-adjudication") resetAdjudication();
+        else if (action === "open-pipeline") openPipeline();
+        else if (action === "close-pipeline") closePipeline();
+        else if (action === "refresh-pipeline-check") {
+          state.pipeline.factsRevision += 1;
+          state.pipeline.checkedAt = new Date().toISOString();
+          renderPipeline();
+          toast("已重新检测当前工单流水线。", "success");
+        } else if (action === "reset-pipeline") resetPipeline();
+        else if (action === "toggle-pipeline-editor") {
+          state.pipeline.editMode = !state.pipeline.editMode;
+          renderPipeline();
+        } else if (action === "save-pipeline-template") savePipelineTemplateDraft();
+        else if (action === "publish-pipeline-template") publishPipelineTemplate();
+        else if (action === "add-pipeline-stage") addPipelineStage();
+        else if (action === "move-pipeline-stage-up") movePipelineStage(actionElement.dataset.stageId, -1);
+        else if (action === "move-pipeline-stage-down") movePipelineStage(actionElement.dataset.stageId, 1);
+        else if (action === "toggle-pipeline-stage-required") togglePipelineStageRequired(actionElement.dataset.stageId);
+        else if (action === "remove-pipeline-stage") removePipelineStage(actionElement.dataset.stageId);
         else if (action === "workflow-preview") openWorkflowPreview();
         else if (action === "close-preview") document.querySelector("[data-preview-overlay]").hidden = true;
         else if (action === "workflow-confirm") confirmWorkflow();
@@ -5175,6 +5700,7 @@
         }
       });
 
+      state.pipeline = initialPipelineState();
       const params = new URLSearchParams(window.location.search);
       const initialPlatform = ["macos", "iphone", "windows"].includes(params.get("platform")) ? params.get("platform") : "macos";
       const initialTheme = params.get("theme") === "dark" ? "dark" : "light";
@@ -5187,6 +5713,12 @@
 
       state.project = projectParam;
       tasks = projectStores[projectParam];
+      const pipelineEntityParam = PIPELINE_ENTITY_STAGE[params.get("entity")] ? params.get("entity") : null;
+      if (pipelineEntityParam) {
+        state.pipeline.entity = pipelineEntityParam;
+        state.pipeline.currentIndex = PIPELINE_ENTITY_STAGE[pipelineEntityParam].index;
+        state.pipeline.selectedStageId = state.pipeline.stages[state.pipeline.currentIndex].id;
+      }
       state.textLevel = initialText;
       state.reduceMotion = params.get("motion") === "reduce";
       state.offline = params.get("offline") === "1";
@@ -5209,8 +5741,12 @@
       } else if (initialOverlay === "conflict") {
         setView("workList");
         showTaskModal("LR-234", true);
-      } else if (initialOverlay === "adjudication") {
-        openAdjudication();
+      } else if (initialOverlay === "pipeline" || initialOverlay === "adjudication") {
+        openPipeline();
+        if (params.get("editor") === "1") {
+          state.pipeline.editMode = true;
+          renderPipeline();
+        }
       } else if (initialOverlay === "new-task") {
         showTaskModal(null, false, { kind: params.get("kind") === "schedule" ? "schedule" : "workItem" });
       }
