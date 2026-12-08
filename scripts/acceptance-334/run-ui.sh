@@ -59,33 +59,46 @@ xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
 APP="$ROOT/build/DerivedData/Build/Products/Debug/Kshift-macOS.app"
 BIN="$APP/Contents/MacOS/Kshift-macOS"
 
-open -n \
-  --env KSHIFT_ENDPOINT="$ENDPOINT" \
-  --env KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
-  --env KSHIFT_TLS_DOMAIN=localhost \
-  --env KSHIFT_TOKEN="$OWNER_TOKEN" \
-  --env KSHIFT_ACTOR_ID="$OWNER_ID" \
-  --env KSHIFT_INITIAL_VIEW_MODE=work_list \
-  --env KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
-  --env "KSHIFT_UI_TEST_DEFAULTS_SUITE=kshift.acceptance334.$(date +%s)" \
-  --env KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$APP"
+env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
+  KSHIFT_ENDPOINT="$ENDPOINT" \
+  KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
+  KSHIFT_TLS_DOMAIN=localhost \
+  KSHIFT_TOKEN="$OWNER_TOKEN" \
+  KSHIFT_ACTOR_ID="$OWNER_ID" \
+  KSHIFT_DEMO_MODE=0 \
+  KSHIFT_USE_FFI=1 \
+  KSHIFT_INITIAL_VIEW_MODE=work_list \
+  KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
+  KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.acceptance334.$(date +%s)" \
+  KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+  "$BIN" >"$SCRATCH/macos-app.log" 2>&1 &
+GUI_PID=$!
+osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
 for _ in {1..100}; do
-  GUI_PID="$(pgrep -n -f "$BIN" || true)"
-  [[ -n "$GUI_PID" ]] && break
+  if ! kill -0 "$GUI_PID" 2>/dev/null; then
+    cat "$SCRATCH/macos-app.log" >&2
+    exit 1
+  fi
+  [[ -d "$APP" ]] && break
   sleep 0.1
 done
-[[ -n "$GUI_PID" ]]
+kill -0 "$GUI_PID"
 
 swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pipeline-ax-live.json" \
+  "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   >"$SCRATCH/pipeline-ax-live.log" 2>&1
 swiftc "$ROOT/scripts/acceptance-334/capture-macos-window.swift" -o "$SCRATCH/capture-window"
 "$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-regular.png" 1280 800 >"$SCRATCH/capture-regular.json"
-"$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-narrow.png" 860 580 >"$SCRATCH/capture-narrow.json"
+"$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-narrow.png" 940 620 >"$SCRATCH/capture-narrow.json"
 python3 - "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" "$SCRATCH/screenshots.json" <<'PY'
 import json,sys
 print(json.dumps({'regular':json.load(open(sys.argv[1])),'narrow':json.load(open(sys.argv[2]))},indent=2))
 PY
+printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+  "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
+python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
+  "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
 kill "$GUI_PID" 2>/dev/null || true
 wait "$GUI_PID" 2>/dev/null || true
 GUI_PID=""
@@ -101,6 +114,8 @@ env \
   KSHIFT_TLS_DOMAIN=localhost \
   KSHIFT_TOKEN="$VIEWER_TOKEN" \
   KSHIFT_ACTOR_ID="$VIEWER_ID" \
+  KSHIFT_DEMO_MODE=0 \
+  KSHIFT_USE_FFI=1 \
   KSHIFT_FFI_PATH="$ROOT/.build/ffi/macos/libkshift_ffi.a" \
   KSHIFT_PIPELINE_LIVE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" \
   KSHIFT_PIPELINE_LIVE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
@@ -118,12 +133,6 @@ for _ in {1..900}; do
 done
 [[ -f "$READY" ]]
 
-printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
-  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$VIEWER_TOKEN" \
-  "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
-python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
-  "$SCRATCH/ui-snapshot.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
-
 psql "$KSHIFT_DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "DELETE FROM kshift.project_member WHERE project_id='$KSHIFT_ACCEPTANCE_PROJECT_ID' AND user_id='$VIEWER_ID'"
 printf 'revoked\n' >"$REVOKE"
 for _ in {1..300}; do
@@ -135,7 +144,11 @@ wait "$SWIFT_PID"
 SWIFT_PID=""
 [[ -f "$DONE" && -s "$SCRATCH/pipeline-permission-denied-live.png" ]]
 
-cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-regular.png" "$SCRATCH/pipeline-narrow.png" \
+cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
+  "$SCRATCH/pipeline-regular.png" "$SCRATCH/pipeline-narrow.png" \
+  "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" \
   "$SCRATCH/screenshots.json" "$SCRATCH/ui-snapshot.json" "$SCRATCH/mcp-response.json" \
-  "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/pipeline-permission-denied-live.png" "$EVIDENCE/"
+  "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/pipeline-permission-denied-live.png" \
+  "$SCRATCH/macos-app.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" \
+  "$SCRATCH/swift-live.log" "$EVIDENCE/"
 printf 'acceptance_334_ui=PASS\n'

@@ -432,6 +432,39 @@ async fn reconcile() -> Result<Value, Box<dyn std::error::Error>> {
     }))
 }
 
+async fn write_disabled_probe() -> Result<Value, Box<dyn std::error::Error>> {
+    let client = client().await?;
+    let request = v1::SubmitGitHubMutationRequest {
+        client_id: Uuid::new_v4().to_string(),
+        command_id: Uuid::new_v4().to_string(),
+        project_id: required("KSHIFT_ACCEPTANCE_PROJECT_ID")?,
+        binding_id: required("KSHIFT_ACCEPTANCE_BINDING_ID")?,
+        expected_projection_revision: None,
+        mutation: Some(v1::GitHubMutation {
+            mutation: Some(v1::git_hub_mutation::Mutation::CreateIssue(
+                v1::GitHubCreateIssueMutation {
+                    title: "Kshift #334 disabled-write probe".to_owned(),
+                    body_markdown: "This request must be rejected before provider I/O.".to_owned(),
+                    labels: Vec::new(),
+                    assignee_logins: Vec::new(),
+                    milestone_number: None,
+                },
+            )),
+        }),
+    };
+    match client.submit_github_mutation(request, None).await {
+        Ok(response) => Ok(json!({
+            "rejected": false,
+            "operation": response.operation.map(|operation| operation.operation_id),
+        })),
+        Err(error) => Ok(json!({
+            "rejected": true,
+            "code": error.code(),
+            "message": error.view().message,
+        })),
+    }
+}
+
 async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
     let client = client().await?;
     let project_id = required("KSHIFT_ACCEPTANCE_PROJECT_ID")?;
@@ -588,11 +621,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "bootstrap" => bootstrap().await?,
         "pipeline" => pipeline().await?,
         "reconcile" => reconcile().await?,
+        "write-disabled-probe" => write_disabled_probe().await?,
         "seed-local" => seed_local().await?,
         "source-docs" => source_docs().await?,
         _ => {
             return Err(
-                "usage: pipeline_acceptance_fixture <bootstrap|pipeline|reconcile|seed-local|source-docs>"
+                "usage: pipeline_acceptance_fixture <bootstrap|pipeline|reconcile|write-disabled-probe|seed-local|source-docs>"
                     .into(),
             )
         }

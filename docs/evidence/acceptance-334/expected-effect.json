@@ -1,6 +1,79 @@
 {
-  "schema": "kshift.acceptance-334.expected-effect.v1",
+  "schema": "kshift.acceptance-334.expected-effect.v2",
   "issue": 334,
+  "required": {
+    "fixed_main_preflight": true,
+    "provider_graph_identity": true,
+    "native_sub_issue_relation": true,
+    "actions_verify_and_approve": true,
+    "approved_review_matches_head": true,
+    "repository_webhook_bridge_hmac_and_forwarding": true,
+    "webhook_duplicate_stale_drop_reconcile": true,
+    "postgresql_tls_runtime": true,
+    "source_reader_comment_persistence": true,
+    "final_snapshot_identity": true,
+    "ui_mcp_same_snapshot": true,
+    "no_kshift_github_write": true,
+    "macos_dynamic_ax": true,
+    "macos_regular_and_narrow_screenshots": true,
+    "sha256_manifest": true
+  },
+  "acceptance_scope": {
+    "mode": "macos-local-debug-live-github",
+    "repository_webhook_bridge": {
+      "classification": "required_limited",
+      "reason": "Real GitHub repository webhook events are forwarded through a local HMAC bridge. The bridge injects the already verified App installation identity before re-signing the provider-neutral payload.",
+      "approved_by": "@wyz541",
+      "approved_at": "2026-12-09"
+    },
+    "out_of_scope": {
+      "app_webhook_original_delivery": {
+        "reason": "A public GitHub App webhook endpoint and production App webhook secret are not part of the local Debug-only acceptance. The repository webhook bridge remains required and explicitly classified.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "persistent_waiver_provider": {
+        "reason": "The delivered runtime has no persistent waiver provider; waiver behavior is not fabricated for this acceptance.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "orphan_live_provider": {
+        "reason": "The root-scoped live loader cannot expose a disconnected orphan; orphan behavior is covered by the automated unit contract.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "ios_physical_device": {
+        "reason": "Mobile validation is temporarily excluded; macOS Debug is the primary acceptance target.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "human_voiceover": {
+        "reason": "Automated dynamic AX is the acceptance evidence; human VoiceOver review is excluded.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "developer_id": {
+        "reason": "The project is Debug-only for local use; Developer ID notarization is excluded.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "production_keychain": {
+        "reason": "Production managed signing and Keychain are excluded from the local Debug acceptance.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "root_downgrade": {
+        "reason": "Root privilege dropping is not part of the local Debug acceptance.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      },
+      "launchd_systemd": {
+        "reason": "Persistent host service installation is not part of the local Debug acceptance.",
+        "approved_by": "@wyz541",
+        "approved_at": "2026-12-09"
+      }
+    }
+  },
   "product_invariants": {
     "template": {
       "key": "delivery_pipeline",
@@ -32,7 +105,8 @@
       "E1 evidence chain resolves to Activity chain",
       "Actual Effect equals Expected Effect after all blockers are absent"
     ],
-    "source_reader_comment_persistence_required": true
+    "source_reader_comment_persistence_required": true,
+    "actual_macos_app_identity_required": true
   },
   "delivery_prerequisites": [
     336,

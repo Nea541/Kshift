@@ -171,11 +171,18 @@ def main() -> int:
             "body": child_body + f"\nPart of #{main_issue['number']}\n",
         },
     )
-    gh_api(
+    main_issue_comment = gh_api(
         "POST",
         f"repos/{args.repo}/issues/{main_issue['number']}/comments",
         {"body": solution_comment},
     )
+    discussion_comment = graphql(
+        """mutation($id:ID!,$body:String!){addDiscussionComment(input:{discussionId:$id,body:$body}){comment{id,url,body,createdAt,updatedAt,author{login}}}}""",
+        {
+            "id": created_discussion["id"],
+            "body": "Provider comment for the #339 Discussion comment persistence edge.",
+        },
+    )["addDiscussionComment"]["comment"]
     issue_nodes = graphql(
         """query($owner:String!,$name:String!,$main:Int!,$child:Int!){repository(owner:$owner,name:$name){main:issue(number:$main){id} child:issue(number:$child){id}}}""",
         {
@@ -248,6 +255,11 @@ def main() -> int:
             "draft": False,
         },
     )
+    pull_request_comment = gh_api(
+        "POST",
+        f"repos/{args.repo}/issues/{pull['number']}/comments",
+        {"body": "Provider comment for the #339 pull request comment persistence edge."},
+    )
     review_and_checks = wait_for_checks_and_review(
         args.repo, commit["sha"], pull["number"], args.timeout
     )
@@ -261,11 +273,23 @@ def main() -> int:
         },
         "viewer": {"login": viewer["login"], "id": viewer["id"]},
         "discussion": created_discussion,
+        "discussion_comment": {
+            "id": discussion_comment["id"],
+            "url": discussion_comment["url"],
+            "body": discussion_comment["body"],
+            "author": discussion_comment.get("author", {}).get("login"),
+        },
         "main_issue": {
             "id": main_issue["id"],
             "number": main_issue["number"],
             "node_id": main_issue["node_id"],
             "url": main_issue["html_url"],
+        },
+        "main_issue_comment": {
+            "id": str(main_issue_comment["id"]),
+            "url": main_issue_comment["html_url"],
+            "body": main_issue_comment["body"],
+            "author": main_issue_comment.get("user", {}).get("login"),
         },
         "child_issue": {
             "id": child_issue["id"],
@@ -281,6 +305,12 @@ def main() -> int:
             "url": pull["html_url"],
             "head_sha": pull["head"]["sha"],
             "base_ref": pull["base"]["ref"],
+        },
+        "pull_request_comment": {
+            "id": str(pull_request_comment["id"]),
+            "url": pull_request_comment["html_url"],
+            "body": pull_request_comment["body"],
+            "author": pull_request_comment.get("user", {}).get("login"),
         },
         **review_and_checks,
     }

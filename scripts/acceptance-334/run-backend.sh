@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 umask 077
 
+EXPECTED_MAIN="${KSHIFT_ACCEPTANCE_334_EXPECTED_MAIN:?set KSHIFT_ACCEPTANCE_334_EXPECTED_MAIN to the merged main SHA}"
+EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 EVIDENCE="${KSHIFT_ACCEPTANCE_334_EVIDENCE:-$ROOT/docs/evidence/acceptance-334}"
 SCRATCH="${KSHIFT_ACCEPTANCE_334_SCRATCH:-$ROOT/build/acceptance-334}"
 SANDBOX_REPO="${KSHIFT_334_SANDBOX_REPO:-wyz541/Kshift-288-sandbox}"
@@ -15,6 +17,84 @@ mkdir -p "$SCRATCH" "$EVIDENCE"
 chmod 700 "$SCRATCH"
 SCRATCH="$(cd "$SCRATCH" && pwd -P)"
 EVIDENCE="$(cd "$EVIDENCE" && pwd -P)"
+
+# This is intentionally checked before any sandbox fixture or provider call.
+python3 - "$SCRATCH/preflight.json" "$EXPECTED_MAIN" "$EXPECTED_BRANCH" <<'PY'
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+output, expected_main, expected_branch = sys.argv[1:]
+if not re.fullmatch(r"[0-9a-f]{40}", expected_main):
+    raise SystemExit("expected main must be a lowercase 40-character SHA")
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+head = git("rev-parse", "HEAD")
+origin_main = git("rev-parse", "origin/main")
+try:
+    branch = git("symbolic-ref", "--short", "-q", "HEAD")
+except subprocess.CalledProcessError:
+    branch = "DETACHED"
+status = git("status", "--porcelain=v1", "--untracked-files=all")
+ancestor = subprocess.run(
+    ["git", "merge-base", "--is-ancestor", expected_main, head],
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+).returncode == 0
+diff = subprocess.run(
+    ["git", "diff", "--name-only", f"{expected_main}...{head}"],
+    text=True,
+    capture_output=True,
+)
+changed = [line for line in diff.stdout.splitlines() if line]
+allowed_prefixes = (
+    "scripts/acceptance-334/",
+    "docs/evidence/acceptance-334/",
+)
+allowed_exact = {
+    "crates/kshift-server/examples/pipeline_acceptance_fixture.rs",
+    "scripts/compare_pipeline_ui_mcp_parity.py",
+    "scripts/audit-pipeline-accessibility.swift",
+}
+allowed = diff.returncode == 0 and all(
+    path in allowed_exact or path.startswith(allowed_prefixes) for path in changed
+)
+preflight = {
+    "schema": "kshift.acceptance-334.preflight.v1",
+    "expected_main": expected_main,
+    "expected_branch": expected_branch,
+    "head": head,
+    "branch": branch,
+    "origin_main": origin_main,
+    "worktree_clean": not bool(status),
+    "status": status,
+    "head_is_descendant": ancestor,
+    "branch_diff_is_harness_only": allowed,
+    "changed_paths": changed,
+}
+Path(output).write_text(json.dumps(preflight, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+checks = [
+    branch == expected_branch,
+    origin_main == expected_main,
+    ancestor,
+    not bool(status),
+    allowed,
+]
+if not all(checks):
+    raise SystemExit(
+        "preflight failed: expected_main={} origin_main={} branch={} ancestor={} clean={} harness_only_diff={}".format(
+            expected_main, origin_main, branch, ancestor, not bool(status), allowed
+        )
+    )
+PY
+if [[ "${KSHIFT_ACCEPTANCE_334_PREFLIGHT_ONLY:-0}" == 1 ]]; then
+  echo "acceptance_334_preflight=PASS"
+  exit 0
+fi
 
 SERVER_PID=""
 BRIDGE_PID=""
@@ -34,6 +114,49 @@ cleanup() {
   fi
 }
 trap cleanup EXIT INT TERM
+
+copy_common_evidence() {
+  cp "$SCRATCH/preflight.json" "$SCRATCH/github-fixture.json" "$SCRATCH/github-fixture.stdout" \
+    "$SCRATCH/github-fixture.stderr" "$SCRATCH/bootstrap.json" \
+    "$SCRATCH/source-docs.json" "$SCRATCH/source-docs-fail.json" "$SCRATCH/source-docs-restored.json" \
+    "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" \
+    "$SCRATCH/snapshot-cycle.json" "$SCRATCH/snapshot-multi.json" "$SCRATCH/snapshot-final-backend.json" \
+    "$SCRATCH/mcp-response.json" "$SCRATCH/ui-snapshot.json" "$SCRATCH/screenshots.json" \
+    "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" \
+    "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
+    "$SCRATCH/pipeline-regular.png" "$SCRATCH/pipeline-narrow.png" \
+    "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/isolation.json" "$SCRATCH/write-probe.json" \
+    "$SCRATCH/postgres-summary.json" "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
+    "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
+    "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/replay-invalid-hmac.json" \
+    "$SCRATCH/webhook-control-hold.json" "$SCRATCH/webhook-control-drop.json" \
+    "$SCRATCH/webhook-bridge.log" "$SCRATCH/webhook-forward.log" \
+    "$SCRATCH/server-bootstrap.log" "$SCRATCH/server-evidence.log" "$SCRATCH/server-ui.log" "$SCRATCH/migrate.json" \
+    "$SCRATCH/build.log" "$SCRATCH/macos-app.log" "$SCRATCH/build-ffi-ui.log" \
+    "$SCRATCH/macos-build-ui.log" "$SCRATCH/swift-live.log" \
+    "$SCRATCH/environment.txt" "$SCRATCH/git-head.txt" "$SCRATCH/git-status.txt" \
+    "$SCRATCH/sw_vers.txt" "$SCRATCH/xcodebuild-version.txt" "$SCRATCH/postgres-version.txt" \
+    "$EVIDENCE/"
+}
+
+write_sha256_manifest() {
+  python3 - "$EVIDENCE" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+manifest = root / "SHA256SUMS"
+rows = []
+for path in sorted(root.iterdir()):
+    if not path.is_file() or path == manifest:
+        continue
+    rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
+manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
+print(f"wrote {manifest} with {len(rows)} entries")
+PY
+  (cd "$EVIDENCE" && shasum -a 256 -c SHA256SUMS >/dev/null)
+}
 
 free_port() {
   python3 - <<'PY'
@@ -69,7 +192,10 @@ start_server() {
   RUST_LOG="kshift_server=info" \
     "$ROOT/target/debug/kshift-server" serve >"$log" 2>&1 &
   SERVER_PID=$!
-  wait_tcp "$GRPC_PORT"
+  if ! wait_tcp "$GRPC_PORT" || ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    cat "$log" >&2
+    return 1
+  fi
 }
 
 env | sort | sed -E 's/(TOKEN|SECRET|KEY|PASSWORD)=.*/\1=<redacted>/' >"$SCRATCH/environment.txt"
@@ -77,6 +203,23 @@ git rev-parse HEAD >"$SCRATCH/git-head.txt"
 git status --short >"$SCRATCH/git-status.txt"
 sw_vers >"$SCRATCH/sw_vers.txt"
 xcodebuild -version >"$SCRATCH/xcodebuild-version.txt"
+if ! psql "$ADMIN_URL" -Atc 'SELECT 1' >/dev/null 2>&1; then
+  if [[ -z "${KSHIFT_ACCEPTANCE_334_ADMIN_URL:-}" ]]; then
+    docker compose up -d --wait postgres >"$SCRATCH/docker-compose.log" 2>&1
+  fi
+fi
+POSTGRES_READY=0
+for _ in {1..60}; do
+  if psql "$ADMIN_URL" -Atc 'SELECT 1' >/dev/null 2>&1; then
+    POSTGRES_READY=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$POSTGRES_READY" != 1 ]]; then
+  echo "PostgreSQL is not ready at the configured admin URL" >&2
+  exit 1
+fi
 psql "$ADMIN_URL" -Atc 'select version()' >"$SCRATCH/postgres-version.txt"
 
 export CARGO_HOME="$ROOT/.build/cargo-home"
@@ -180,12 +323,16 @@ set +a
 start_server "$SCRATCH/server-evidence.log"
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" write-disabled-probe >"$SCRATCH/write-probe.json"
+env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs.json"
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-base.json"
 
-# Real App webhook through cli/gh-webhook to a local HMAC bridge.
+# Real repository webhook through cli/gh-webhook to a local HMAC bridge.
+# This is deliberately not presented as the original GitHub App webhook path.
 CONNECTION_ID=$(psql "$DATABASE_URL" -Atc 'select id from kshift.github_connection limit 1')
 mkdir -p "$SCRATCH/webhook-events"
 python3 scripts/acceptance-334/webhook_bridge.py \
@@ -201,20 +348,39 @@ python3 scripts/acceptance-334/webhook_bridge.py \
   --events-dir "$SCRATCH/webhook-events" \
   >"$SCRATCH/webhook-bridge.log" 2>&1 &
 BRIDGE_PID=$!
+BRIDGE_READY=0
 for _ in {1..60}; do
-  curl -fsS "http://127.0.0.1:$BRIDGE_PORT/health" >/dev/null 2>&1 && break
+  if curl -fsS "http://127.0.0.1:$BRIDGE_PORT/health" >/dev/null 2>&1; then
+    BRIDGE_READY=1
+    break
+  fi
   sleep 0.2
 done
-gh webhook forward -E issues -R "$SANDBOX_REPO" \
+if [[ "$BRIDGE_READY" != 1 ]]; then
+  cat "$SCRATCH/webhook-bridge.log" >&2
+  exit 1
+fi
+WEBHOOK_EVENTS="${KSHIFT_ACCEPTANCE_334_WEBHOOK_EVENTS:-*}"
+gh webhook forward -E "$WEBHOOK_EVENTS" -R "$SANDBOX_REPO" \
   -U "http://127.0.0.1:$BRIDGE_PORT/hooks" -S "$(cat "$SCRATCH/forward.secret")" \
   >"$SCRATCH/webhook-forward.log" 2>&1 &
 FWD_PID=$!
+FWD_READY=0
 for _ in {1..80}; do
-  grep -Fq 'Forwarding Webhook events from GitHub' "$SCRATCH/webhook-forward.log" && break
+  if grep -Fq 'Forwarding Webhook events from GitHub' "$SCRATCH/webhook-forward.log"; then
+    FWD_READY=1
+    break
+  fi
   sleep 0.25
 done
+if [[ "$FWD_READY" != 1 ]] || ! kill -0 "$FWD_PID" 2>/dev/null; then
+  cat "$SCRATCH/webhook-forward.log" >&2
+  exit 1
+fi
 MAIN_ISSUE_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue"]["number"])' "$SCRATCH/github-fixture.json")
+PR_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["pull_request"]["number"])' "$SCRATCH/github-fixture.json")
 ORIGINAL_MAIN_BODY=$(gh api "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --jq .body)
+ORIGINAL_PR_TITLE=$(gh api "repos/$SANDBOX_REPO/pulls/$PR_NUMBER" --jq .title)
 edit_main_issue() {
   python3 - "$1" >"$SCRATCH/main-edit.json" <<'PY'
 import json,sys
@@ -222,27 +388,48 @@ print(json.dumps({'body':sys.argv[1]}))
 PY
   gh api --method PATCH "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --input "$SCRATCH/main-edit.json" >/dev/null
 }
-wait_webhook_count() {
-  local want="$1" count
+wait_event_count() {
+  local event="$1" want="$2" count
   for _ in {1..120}; do
-    count=$(find "$SCRATCH/webhook-events" -type f | wc -l | tr -d ' ')
+    count=$(python3 - "$SCRATCH/webhook-events" "$event" <<'PY'
+import json,sys
+from pathlib import Path
+print(sum(1 for path in Path(sys.argv[1]).glob('*.json') if json.loads(path.read_text()).get('event') == sys.argv[2]))
+PY
+)
     [[ "$count" -ge "$want" ]] && return 0
     sleep 0.25
   done
   return 1
 }
+edit_pr_title() {
+  python3 - "$1" >"$SCRATCH/pr-edit.json" <<'PY'
+import json,sys
+print(json.dumps({'title':sys.argv[1]}))
+PY
+  gh api --method PATCH "repos/$SANDBOX_REPO/pulls/$PR_NUMBER" --input "$SCRATCH/pr-edit.json" >/dev/null
+}
+edit_pr_title "$ORIGINAL_PR_TITLE"
+edit_pr_title "$ORIGINAL_PR_TITLE acceptance-webhook-probe"
+gh api --method POST "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER/comments" --input - >/dev/null <<JSON
+{"body":"Kshift #334 webhook issue_comment probe"}
+JSON
+wait_event_count pull_request 1
+wait_event_count issue_comment 1
 curl -fsS -X POST "http://127.0.0.1:$BRIDGE_PORT/control" -H 'Content-Type: application/json' -d '{"hold_next":true}' >"$SCRATCH/webhook-control-hold.json"
 edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=A'
-wait_webhook_count 1
+wait_event_count issues 1
+sleep 0.5
 edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=B'
-wait_webhook_count 2
+wait_event_count issues 2
 OLD_EVENT=$(python3 - "$SCRATCH/webhook-events" <<'PY'
 import json,sys
 from pathlib import Path
 rows=[]
 for path in Path(sys.argv[1]).glob('*.json'):
     data=json.loads(path.read_text())
-    rows.append((data['captured_at'],path))
+    if data.get('event') == 'issues':
+        rows.append((data['captured_at'],path))
 print(sorted(rows)[0][1])
 PY
 )
@@ -252,17 +439,19 @@ from pathlib import Path
 rows=[]
 for path in Path(sys.argv[1]).glob('*.json'):
     data=json.loads(path.read_text())
-    rows.append((data['captured_at'],path))
+    if data.get('event') == 'issues':
+        rows.append((data['captured_at'],path))
 print(sorted(rows)[-1][1])
 PY
 )
 python3 scripts/acceptance-334/replay_event.py "$OLD_EVENT" --bridge-url "http://127.0.0.1:$BRIDGE_PORT" --new-delivery >"$SCRATCH/replay-stale.json"
 python3 scripts/acceptance-334/replay_event.py "$NEW_EVENT" --bridge-url "http://127.0.0.1:$BRIDGE_PORT" >"$SCRATCH/replay-duplicate.json"
+python3 scripts/acceptance-334/replay_event.py "$NEW_EVENT" --bridge-url "http://127.0.0.1:$BRIDGE_PORT" --tamper-signature >"$SCRATCH/replay-invalid-hmac.json"
 BEFORE_SOURCE_VERSION=$(psql "$DATABASE_URL" -Atc "select source_version from kshift.github_external_object where id='$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID'")
 BEFORE_PROJECTION_REVISION=$(psql "$DATABASE_URL" -Atc 'select projection_revision from kshift.github_project_binding limit 1')
 curl -fsS -X POST "http://127.0.0.1:$BRIDGE_PORT/control" -H 'Content-Type: application/json' -d '{"drop_next":true}' >"$SCRATCH/webhook-control-drop.json"
 edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-delivery=missed'
-wait_webhook_count 3
+wait_event_count issues 3
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile >"$SCRATCH/reconcile.json"
@@ -275,37 +464,53 @@ AFTER_PROJECTION_REVISION=$(psql "$DATABASE_URL" -Atc 'select projection_revisio
 gh api --method PATCH "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --input - >/dev/null <<JSON
 {"body":$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$ORIGINAL_MAIN_BODY")}
 JSON
-python3 - "$DATABASE_URL" "$SCRATCH/reconcile.json" "$BEFORE_PROJECTION_REVISION" "$AFTER_PROJECTION_REVISION" "$BEFORE_SOURCE_VERSION" "$AFTER_SOURCE_VERSION" "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/webhook-summary.json" <<'PY'
+python3 - "$DATABASE_URL" "$SCRATCH/reconcile.json" "$BEFORE_PROJECTION_REVISION" "$AFTER_PROJECTION_REVISION" "$BEFORE_SOURCE_VERSION" "$AFTER_SOURCE_VERSION" "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/replay-invalid-hmac.json" "$SCRATCH/webhook-summary.json" <<'PY'
 import json,subprocess,sys
-url,reconcile,before_rev,after_rev,before_ver,after_ver,bridge_audit,out=sys.argv[1:]
+url,reconcile,before_rev,after_rev,before_ver,after_ver,bridge_audit,invalid_hmac_path,out=sys.argv[1:]
 def rows(sql):
     raw=subprocess.check_output(['psql',url,'-Atc',sql],text=True).strip()
     return json.loads(raw) if raw else []
-deliveries=rows("select coalesce(json_agg(row_to_json(x)),'[]'::json) from (select delivery_id,disposition,projection_revision,received_at from kshift.github_delivery order by received_at) x")
+deliveries=rows("select coalesce(json_agg(row_to_json(x)),'[]'::json) from (select delivery_id,event_name,disposition,projection_revision,received_at from kshift.github_delivery order by received_at) x")
 bridge_rows=[json.loads(line) for line in open(bridge_audit) if line.strip()]
 result_dispositions=[]
+event_types=set()
 for row in bridge_rows:
+    if row.get('event'):
+        event_types.add(row['event'])
     if row.get('response'):
         result_dispositions.append(json.loads(row['response'])['disposition'])
 dispositions=list(dict.fromkeys([row['disposition'] for row in deliveries]+result_dispositions))
+invalid_hmac=json.load(open(invalid_hmac_path))
+checks={
+ 'applied': 'applied' in dispositions,
+ 'duplicate': 'duplicate' in dispositions,
+ 'stale': 'stale' in dispositions,
+ 'dropped': any(row.get('disposition') == 'dropped_for_reconcile_test' for row in bridge_rows),
+ 'invalid_hmac_rejected': invalid_hmac.get('status') == 401 and invalid_hmac.get('accepted') is False,
+ 'forwarder_hmac_valid': all(row.get('forwarder_signature_valid') is True for row in bridge_rows),
+ 'reconcile_caught_up': before_ver!=after_ver and int(after_rev)>int(before_rev),
+}
 summary={
+ 'schema':'kshift.acceptance-334.webhook-summary.v1',
+ 'bridge_classification':'repository_webhook_bridge',
  'dispositions':dispositions,
  'bridge_dispositions':[row['disposition'] for row in bridge_rows],
  'kshift_dispositions':result_dispositions,
+ 'event_types':sorted(event_types),
+ 'checks':checks,
  'deliveries':deliveries,
  'reconcile_response':json.load(open(reconcile)),
  'projection_before_reconcile':int(before_rev),
  'projection_after_reconcile':int(after_rev),
  'source_version_before':before_ver,
  'source_version_after':after_ver,
- 'reconcile_caught_up':before_ver!=after_ver and int(after_rev)>int(before_rev),
+ 'reconcile_caught_up':checks['reconcile_caught_up'],
 }
 with open(out,'w') as f: json.dump(summary,f,indent=2,sort_keys=True)
-if not {'applied','duplicate','stale'}.issubset(set(summary['dispositions'])):
-    raise SystemExit(f"webhook dispositions incomplete: {summary['dispositions']}")
-if not summary['reconcile_caught_up']:
-    raise SystemExit('reconcile did not catch up after dropped delivery')
+if not all(checks.values()):
+    raise SystemExit(f"webhook checks incomplete: {checks}; event_types={sorted(event_types)}")
 PY
+edit_pr_title "$ORIGINAL_PR_TITLE"
 kill "$FWD_PID" 2>/dev/null || true
 wait "$FWD_PID" 2>/dev/null || true
 FWD_PID=""
@@ -361,7 +566,6 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "DELETE FROM kshift.github_object_
 
 # Multi-anchor injection: a second current PR linked to the child issue.
 OTHER_PR=$(psql "$DATABASE_URL" -Atc "select id from kshift.github_external_object where kind='pull_request' and id<>'$KSHIFT_ACCEPTANCE_PR_OBJECT_ID' and workflow_state='open' order by id limit 1")
-OTHER_PR_EXT=$(psql "$DATABASE_URL" -Atc "select external_object_id from kshift.github_external_object where id='$OTHER_PR'")
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES(gen_random_uuid(),'$KSHIFT_ACCEPTANCE_BINDING_ID','$OTHER_PR','$KSHIFT_ACCEPTANCE_CHILD_ISSUE_EXTERNAL_ID','$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID','linked_issue','kshift_local',now())"
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
@@ -396,8 +600,74 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-final-backend.json"
 
-# PostgreSQL evidence snapshot.
-psql "$DATABASE_URL" -Atc "select json_build_object('bindings',(select count(*) from kshift.github_project_binding),'objects',(select count(*) from kshift.github_external_object),'source_documents',(select count(*) from kshift.github_source_document),'source_comments',(select count(*) from kshift.github_source_comment),'relations',(select count(*) from kshift.github_object_relation),'webhook_deliveries',(select count(*) from kshift.github_delivery),'workflow_instances',(select count(*) from kshift.workflow_instance),'workflow_attestations',(select count(*) from kshift.workflow_attestation))" >"$SCRATCH/postgres-summary.json"
+# PostgreSQL evidence snapshot. The validator consumes the selected fixture
+# comment identities and relations, not just aggregate counts.
+python3 - "$DATABASE_URL" "$SCRATCH/github-fixture.json" "$KSHIFT_ACCEPTANCE_BINDING_ID" "$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID" "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$SCRATCH/postgres-summary.json" <<'PY'
+import json
+import subprocess
+import sys
+
+url, fixture_path, binding_id, main_object_id, project_id, output = sys.argv[1:]
+fixture = json.load(open(fixture_path))
+
+def query(sql: str):
+    raw = subprocess.check_output(["psql", url, "-Atc", sql], text=True).strip()
+    return json.loads(raw) if raw else None
+
+comment_ids = [
+    str(fixture["main_issue_comment"]["id"]),
+    str(fixture["pull_request_comment"]["id"]),
+    str(fixture["discussion_comment"]["id"]),
+]
+comments = query(
+    "select coalesce(json_agg(row_to_json(x)),'[]'::json) from ("
+    "select object_id,external_comment_id,parent_external_comment_id,author_login,body_markdown,"
+    "is_truncated,provider_position,source_url,fetched_at,deleted_at "
+    "from kshift.github_source_comment where external_comment_id = any(array[%s]::text[]) "
+    "order by external_comment_id) x" % ",".join("'"+item.replace("'", "''")+"'" for item in comment_ids)
+)
+document = query(
+    "select json_build_object('comments_complete',comments_complete,"
+    "'comments_are_truncated',comments_are_truncated,'is_truncated',is_truncated,'fetched_at',fetched_at) "
+    "from kshift.github_source_document where object_id='%s'::uuid" % main_object_id
+)
+relations = query(
+    "select coalesce(json_agg(row_to_json(x)),'[]'::json) from ("
+    "select r.relation_kind,r.authority,s.external_object_id source_external_object_id,"
+    "t.external_object_id target_external_object_id,r.target_external_object_id "
+    "from kshift.github_object_relation r "
+    "join kshift.github_external_object s on s.id=r.source_object_id "
+    "left join kshift.github_external_object t on t.id=r.target_object_id "
+    "where r.binding_id='%s'::uuid order by r.created_at) x" % binding_id
+)
+counts = query(
+    "select json_build_object('bindings',(select count(*) from kshift.github_project_binding),"
+    "'objects',(select count(*) from kshift.github_external_object),"
+    "'source_documents',(select count(*) from kshift.github_source_document),"
+    "'source_comments',(select count(*) from kshift.github_source_comment),"
+    "'relations',(select count(*) from kshift.github_object_relation),"
+    "'webhook_deliveries',(select count(*) from kshift.github_delivery),"
+    "'workflow_instances',(select count(*) from kshift.workflow_instance),"
+    "'workflow_attestations',(select count(*) from kshift.workflow_attestation))"
+)
+outbound = query(
+    "select json_build_object('outbound_operations',count(*),'operation_events',"
+    "(select count(*) from kshift.github_operation_event e join kshift.github_outbound_operation o on o.id=e.operation_id where o.project_id='%s'::uuid),"
+    "'github_audit_events',(select count(*) from kshift.audit_log where project_id='%s'::uuid and command_name like 'github.%%')) "
+    "from kshift.github_outbound_operation where project_id='%s'::uuid" % (project_id, project_id, project_id)
+) or {}
+result = {
+    "binding_id": binding_id,
+    "main_issue_object_id": main_object_id,
+    "source_comments": comments or [],
+    "source_document": document or {},
+    "relations": relations or [],
+    "counts": counts or {},
+    **outbound,
+}
+with open(output, "w") as handle:
+    json.dump(result, handle, indent=2, sort_keys=True)
+PY
 psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select delivery_id,event_name,disposition,projection_revision,received_at from kshift.github_delivery order by received_at) x" >"$SCRATCH/webhook-deliveries.json"
 psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select * from kshift.github_webhook_audit order by batch_start) x" >"$SCRATCH/webhook-audit.json"
 
@@ -407,36 +677,51 @@ SERVER_PID=""
 
 ./scripts/rust-toolchain.sh run cargo test -p kshift-server workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated -- --exact --nocapture >"$SCRATCH/orphan-unit.log" 2>&1
 
-if [[ "${KSHIFT_ACCEPTANCE_334_SKIP_UI:-0}" != 1 ]]; then
-  KSHIFT_ACCEPTANCE_334_EVIDENCE="$EVIDENCE" KSHIFT_ACCEPTANCE_334_SCRATCH="$SCRATCH"   KSHIFT_DATABASE_URL="$DATABASE_URL" GRPC_PORT="$GRPC_PORT" WEBHOOK_PORT="$WEBHOOK_PORT" KEK="$KEK"   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID"   KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID"     scripts/acceptance-334/run-ui.sh
+if [[ "${KSHIFT_ACCEPTANCE_334_SKIP_UI:-0}" == 1 ]]; then
+  echo "KSHIFT_ACCEPTANCE_334_SKIP_UI is not allowed: actual macOS App evidence is required" >&2
+  exit 1
 fi
+KSHIFT_ACCEPTANCE_334_EVIDENCE="$EVIDENCE" \
+KSHIFT_ACCEPTANCE_334_SCRATCH="$SCRATCH" \
+KSHIFT_DATABASE_URL="$DATABASE_URL" \
+GRPC_PORT="$GRPC_PORT" WEBHOOK_PORT="$WEBHOOK_PORT" KEK="$KEK" \
+KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" \
+KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+  scripts/acceptance-334/run-ui.sh
 
 VALIDATION_ARGS=(
   --expected "$ROOT/docs/evidence/acceptance-334/expected-effect.json"
+  --expected-main "$EXPECTED_MAIN"
+  --preflight "$SCRATCH/preflight.json"
+  --provider "$SCRATCH/github-fixture.json"
   --bootstrap "$SCRATCH/bootstrap.json"
   --source-docs "$SCRATCH/source-docs.json"
-  --base "$SCRATCH/snapshot-base.json"
+  --final "$SCRATCH/snapshot-final-backend.json"
   --fail "$SCRATCH/snapshot-fail.json"
   --stale "$SCRATCH/snapshot-stale.json"
   --truncated "$SCRATCH/snapshot-truncated.json"
   --cycle "$SCRATCH/snapshot-cycle.json"
   --multi "$SCRATCH/snapshot-multi.json"
   --mcp "$SCRATCH/mcp-response.json"
-  --webhook-audit "$SCRATCH/webhook-summary.json"
-  --webhook-db "$SCRATCH/webhook-summary.json"
+  --webhook "$SCRATCH/webhook-summary.json"
+  --postgres "$SCRATCH/postgres-summary.json"
+  --write-probe "$SCRATCH/write-probe.json"
   --isolation "$SCRATCH/isolation.json"
   --orphan-unit "$SCRATCH/orphan-unit.log"
+  --parity "$SCRATCH/ui-mcp-parity.json" --ax "$SCRATCH/pipeline-ax-live.json" --screenshots "$SCRATCH/screenshots.json"
+  --sha256 "$EVIDENCE/SHA256SUMS"
   --output "$SCRATCH/matrix.json"
 )
-if [[ "${KSHIFT_ACCEPTANCE_334_SKIP_UI:-0}" != 1 ]]; then
-  VALIDATION_ARGS+=(--parity "$SCRATCH/ui-mcp-parity.json" --ax "$SCRATCH/pipeline-ax-live.json" --screenshots "$SCRATCH/screenshots.json")
-fi
+copy_common_evidence
+write_sha256_manifest
 set +e
 python3 scripts/acceptance-334/validate.py "${VALIDATION_ARGS[@]}" >"$SCRATCH/validator.stdout" 2>"$SCRATCH/validator.stderr"
 VALIDATION_RC=$?
 set -e
 printf '%s\n' "$VALIDATION_RC" >"$SCRATCH/validator-exit-code.txt"
 
-cp "$SCRATCH/bootstrap.json" "$SCRATCH/source-docs.json" "$SCRATCH/snapshot-base.json" "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" "$SCRATCH/snapshot-cycle.json" "$SCRATCH/snapshot-multi.json" "$SCRATCH/mcp-response.json" "$SCRATCH/snapshot-final-backend.json" "$SCRATCH/isolation.json" "$SCRATCH/postgres-summary.json" "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/github-fixture.json" "$SCRATCH/matrix.json" "$SCRATCH/validator.stdout" "$SCRATCH/validator.stderr" "$SCRATCH/validator-exit-code.txt" "$SCRATCH/orphan-unit.log" "$EVIDENCE/"
+cp "$SCRATCH/matrix.json" "$SCRATCH/validator.stdout" "$SCRATCH/validator.stderr" \
+  "$SCRATCH/validator-exit-code.txt" "$SCRATCH/orphan-unit.log" "$EVIDENCE/"
+write_sha256_manifest
 printf 'acceptance_334_backend_complete=1\nvalidation_exit=%s\nscratch=%s\n' "$VALIDATION_RC" "$SCRATCH"
 exit "$VALIDATION_RC"

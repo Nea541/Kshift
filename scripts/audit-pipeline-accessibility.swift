@@ -9,6 +9,9 @@ else {
     exit(2)
 }
 
+let projectID = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : ""
+let anchorObjectID = CommandLine.arguments.count > 4 ? CommandLine.arguments[4] : ""
+
 func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var value: CFTypeRef?
     return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
@@ -88,6 +91,54 @@ func press(_ element: AXUIElement) -> Bool {
     _ = AXUIElementPerformAction(element, "AXScrollToVisible" as CFString)
     Thread.sleep(forTimeInterval: 0.1)
     return AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
+}
+
+func regexCapture(_ pattern: String, in text: String, group: Int = 1) -> String? {
+    guard let expression = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+        return nil
+    }
+    let range = NSRange(text.startIndex..<text.endIndex, in: text)
+    guard let match = expression.firstMatch(in: text, options: [], range: range),
+          group < match.numberOfRanges,
+          let resultRange = Range(match.range(at: group), in: text)
+    else { return nil }
+    return String(text[resultRange])
+}
+
+func pipelineIdentity(from elements: [AXUIElement]) -> [String: Any] {
+    let labels = elements.map(label).filter { !$0.isEmpty }
+    let combined = labels.joined(separator: "\n")
+    let footer = elements
+        .first { stringAttribute($0, "AXIdentifier") == "delivery-pipeline-identity" }
+        .map(label) ?? combined
+    let result = regexCapture(#"result\s+(sha256:[0-9a-fA-F]{64})"#, in: footer)
+        ?? regexCapture(#"result\s+(sha256:[0-9a-fA-F]{64})"#, in: combined)
+    let rulesetKey = regexCapture(#"ruleset\s+([^\s]+)\s+v[0-9]+"#, in: footer)
+        ?? regexCapture(#"ruleset\s+([^\s]+)\s+v[0-9]+"#, in: combined)
+    let rulesetVersion = regexCapture(#"ruleset\s+[^\s]+\s+v([0-9]+)"#, in: footer)
+        ?? regexCapture(#"ruleset\s+[^\s]+\s+v([0-9]+)"#, in: combined)
+    let rulesetHash = regexCapture(#"ruleset\s+[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: footer)
+        ?? regexCapture(#"ruleset\s+[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: combined)
+    let templateKey = regexCapture(#"template\s+([^\s]+)\s+v[0-9]+"#, in: footer)
+        ?? regexCapture(#"template\s+([^\s]+)\s+v[0-9]+"#, in: combined)
+    let templateVersion = regexCapture(#"template\s+[^\s]+\s+v([0-9]+)"#, in: footer)
+        ?? regexCapture(#"template\s+[^\s]+\s+v([0-9]+)"#, in: combined)
+    let templateHash = regexCapture(#"template\s+[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: footer)
+        ?? regexCapture(#"template\s+[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: combined)
+    let facts = regexCapture(#"facts\s*revision[^0-9]*[rR]?([0-9]+)"#, in: combined)
+    return [
+        "project_id": projectID,
+        "anchor_object_id": anchorObjectID,
+        "result_version": result ?? "",
+        "facts_revision": facts.flatMap(Int.init) ?? 0,
+        "ruleset_key": rulesetKey ?? "",
+        "ruleset_version": rulesetVersion.flatMap(Int.init) ?? 0,
+        "ruleset_hash": rulesetHash ?? "",
+        "template_key": templateKey ?? "",
+        "template_version": templateVersion.flatMap(Int.init) ?? 0,
+        "template_hash": templateHash ?? "",
+        "raw": footer,
+    ]
 }
 
 struct Audit {
@@ -171,6 +222,28 @@ let pipelineElements = allElements().filter {
 }
 for element in pipelineElements { audit.inspect(element, scope: "pipeline") }
 
+let identityWaitDeadline = Date().addingTimeInterval(30)
+var identity: [String: Any] = [:]
+repeat {
+    identity = pipelineIdentity(from: allElements())
+    if identity["result_version"] as? String != "",
+       identity["facts_revision"] as? Int ?? 0 > 0,
+       identity["ruleset_key"] as? String != "",
+       identity["template_key"] as? String != "" {
+        break
+    }
+    Thread.sleep(forTimeInterval: 0.2)
+} while Date() < identityWaitDeadline
+if identity["result_version"] as? String == "" || identity["facts_revision"] as? Int ?? 0 <= 0 {
+    audit.issues.append("delivery-pipeline-identity did not expose result and facts revision")
+}
+if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
+    audit.issues.append("delivery-pipeline-identity did not expose ruleset/template identities")
+}
+if let identityElement = waitForIdentifier("delivery-pipeline-identity", timeout: 1) {
+    _ = AXUIElementPerformAction(identityElement, "AXScrollToVisible" as CFString)
+}
+
 func auditPopover(
     triggerIdentifier: String,
     requiredLabels: Set<String>,
@@ -230,6 +303,7 @@ let requiredIdentifiers: Set<String> = [
     "delivery-stage-rail",
     "delivery-node-rail",
     "delivery-pipeline-matrix",
+    "delivery-pipeline-identity",
 ]
 let identifiers = Set(allElements().compactMap { value -> String? in
     let identifier = stringAttribute(value, "AXIdentifier")
@@ -238,11 +312,19 @@ let identifiers = Set(allElements().compactMap { value -> String? in
 let missingIdentifiers = requiredIdentifiers.subtracting(identifiers).sorted()
 for identifier in missingIdentifiers { audit.issues.append("pipeline identifier missing: \(identifier)") }
 
+let pipelineRootSize = sizeAttribute(pipelineRoot).map {
+    ["width": Double($0.width), "height": Double($0.height)]
+} ?? [:]
 let payload: [String: Any] = [
     "audit_passed": audit.issues.isEmpty,
     "details": audit.details,
     "element_count": elementCount,
     "issues": Array(Set(audit.issues)).sorted(),
+    "identity": identity,
+    "pipeline_view_size": pipelineRootSize,
+    "project_id": projectID,
+    "anchor_object_id": anchorObjectID,
+    "visible_texts": Array(Set(allElements().map(label).filter { !$0.isEmpty })).sorted(),
     "missing_identifiers": missingIdentifiers,
     "native_scroll_controls_exempted": audit.nativeScrollControls,
     "node_filter_covered": nodesCovered,
