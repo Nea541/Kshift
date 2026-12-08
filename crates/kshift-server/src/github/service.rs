@@ -13,6 +13,7 @@ use domain::integration::{
 };
 use futures_util::{Stream, StreamExt};
 use prost::Message;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tokio::sync::mpsc;
@@ -48,6 +49,13 @@ use super::{
 const PERMISSION_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
 const MAX_PAGE_SIZE: u32 = 100;
 type RefreshLockMap = HashMap<(Uuid, String), Arc<tokio::sync::Mutex<()>>>;
+
+#[derive(Debug, Deserialize, Serialize)]
+struct SourceCommentPageToken {
+    sync_id: Uuid,
+    provider_cursor: String,
+    source_version: String,
+}
 
 /// Read-only GitHub integration service.
 #[derive(Clone)]
@@ -1470,6 +1478,18 @@ impl GitHubService for GitHubApi {
             repository::source_document_generation(&self.pool, object.id)
                 .await
                 .map_err(|e| e.to_status())?;
+        let requested_page = input
+            .comment_page_token
+            .as_deref()
+            .map(serde_json::from_str::<SourceCommentPageToken>)
+            .transpose()
+            .map_err(|_| {
+                ApiError::InvalidArgument("invalid Source Reader comment page token".to_owned())
+                    .to_status()
+            })?;
+        let comment_sync_id = requested_page
+            .as_ref()
+            .map_or_else(Uuid::new_v4, |page| page.sync_id);
         let fetch = self
             .source
             .fetch(
@@ -1480,7 +1500,9 @@ impl GitHubService for GitHubApi {
                     kind,
                     external_object_id: object.external_object_id.clone(),
                     object_number,
-                    cursor: input.comment_page_token.clone(),
+                    cursor: requested_page
+                        .as_ref()
+                        .map(|page| page.provider_cursor.clone()),
                     limit: page_size(input.comment_page_size),
                 },
             )
@@ -1503,12 +1525,27 @@ impl GitHubService for GitHubApi {
                     )
                     .to_status());
                 }
-                // Persist every successfully fetched page. A complete first-page
-                // snapshot is authoritative for stale-comment retirement; a partial
-                // page may upsert known comments but may not delete unseen anchors.
-                let comments_complete = input.comment_page_token.is_none()
-                    && document.exhausted
-                    && !document.comments_are_truncated;
+                if requested_page
+                    .as_ref()
+                    .is_some_and(|page| page.source_version != document.object.source_version)
+                {
+                    repository::mark_source_document_stale(
+                        &self.pool,
+                        object.id,
+                        expected_source_generation,
+                    )
+                    .await
+                    .map_err(|e| e.to_status())?;
+                    return Err(ApiError::FailedPrecondition(
+                        "GitHub source changed during comment pagination; restart reading comments"
+                            .to_owned(),
+                    )
+                    .to_status());
+                }
+                // Persist one contiguous page in the same transaction as the body.
+                // Only the final untruncated page in a first-to-last chain can mark
+                // the thread complete and retire comments not seen in this sync.
+                let comments_final = document.exhausted && !document.comments_are_truncated;
                 let source_fresh = match repository::store_source_document(
                     &self.pool,
                     project_id,
@@ -1516,7 +1553,13 @@ impl GitHubService for GitHubApi {
                     &document.body_markdown,
                     document.body_is_truncated,
                     document.comments_are_truncated,
-                    comments_complete,
+                    comments_final,
+                    comment_sync_id,
+                    &document.object.source_version,
+                    requested_page
+                        .as_ref()
+                        .map(|page| page.provider_cursor.as_str()),
+                    document.next_cursor.as_deref(),
                     expected_source_generation,
                     &document.comments,
                     self.retention_days(),
@@ -1623,7 +1666,7 @@ impl GitHubService for GitHubApi {
                 }));
             }
         };
-        object.source_version = document.object.source_version;
+        object.source_version = document.object.source_version.clone();
         object.title = document.object.title;
         object.workflow_state = document.object.workflow_state;
         object.author_login = document.object.author_login;
@@ -1649,7 +1692,18 @@ impl GitHubService for GitHubApi {
                 .iter()
                 .map(|comment| source_comment_to_proto(object.id, comment))
                 .collect(),
-            next_comment_page_token: document.next_cursor,
+            next_comment_page_token: if document.exhausted || document.comments_are_truncated {
+                None
+            } else {
+                document.next_cursor.as_ref().map(|provider_cursor| {
+                    serde_json::to_string(&SourceCommentPageToken {
+                        sync_id: comment_sync_id,
+                        provider_cursor: provider_cursor.clone(),
+                        source_version: document.object.source_version.clone(),
+                    })
+                    .expect("Source Reader page token serialization cannot fail")
+                })
+            },
             permission: Some(permission_to_proto(&permission)),
         }))
     }

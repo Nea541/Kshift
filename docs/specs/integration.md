@@ -140,7 +140,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-READ-005`：首版只读闭环包括导入、项目切换、父子事项列表、peek、原文 Source Reader、commit/PR/check 状态和 stale/unauthorized/deleted 呈现。
 
 - `INT-READ-006`：生命周期投影区分 provider Issue 分类、原生 `parent_of` / `blocked_by`、PR 当前 head 的 Checks 及确认的 Merge 时间与 commit；这些事实不得自动推进 Kshift workflow。未观察或超出仓库授权范围的关系不得推断为不存在。
-- `INT-READ-007`：Source Reader 成功读取正文与 comments 时，必须在同一事务中持久化 binding/object identity、comment external identity、author、provider position、reply parent、provider timestamps、source URL、truncation 和 fetched-at freshness。分页页只能 upsert 已知 comment，不得把未返回项解释为删除；只有完整、未截断且从首评论页开始的权威快照可以将缺失 comment 标记为 tombstone。成功空线程是确定空，读取失败、未拉取和截断线程必须保持 UNKNOWN/stale，不得伪造确定空事实。评论正文规则消费该持久化事实，UI/MCP 不得自行补猜。
+- `INT-READ-007`：Source Reader 成功读取正文与 comments 时，必须在同一事务中持久化 binding/object identity、comment external identity、author、provider position、reply parent、provider timestamps、source URL、truncation 和 fetched-at freshness。分页页只能 upsert 已知 comment，不得把未返回项解释为删除；continuation token 必须绑定同一 sync id 与 provider source version，只允许连续 first→last 页链。只有该链的最终页完整且未截断时，才可把本轮未观察到的 comment 标记为 tombstone。成功空线程是确定空，读取失败、未拉取和截断线程必须保持 UNKNOWN/stale，不得伪造确定空事实。评论正文规则消费该持久化事实，UI/MCP 不得自行补猜。
 
 ## 8. 写入范围
 

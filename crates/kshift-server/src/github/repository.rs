@@ -2232,7 +2232,11 @@ pub async fn store_source_document(
     body_markdown: &str,
     body_is_truncated: bool,
     comments_are_truncated: bool,
-    comments_complete: bool,
+    comments_final: bool,
+    comment_sync_id: Uuid,
+    source_version: &str,
+    incoming_cursor: Option<&str>,
+    next_cursor: Option<&str>,
     expected_source_generation: u64,
     comments: &[super::model::GitHubSourceCommentData],
     retention_days: i32,
@@ -2290,11 +2294,12 @@ pub async fn store_source_document(
         return Ok(false);
     }
 
-    let comments_complete = comments_complete && !comments_are_truncated;
     let body_sha256 = Sha256::digest(body_markdown.as_bytes()).to_vec();
     let existing_document = sqlx::query_as::<_, StoredSourceDocumentState>(
         r#"
-        SELECT body_sha256, is_truncated, comments_are_truncated, comments_complete
+        SELECT body_sha256, is_truncated, comments_are_truncated, comments_complete,
+               comments_sync_id, comments_snapshot_version, comments_next_cursor,
+               comments_last_cursor, comments_pages_fetched
         FROM kshift.github_source_document
         WHERE object_id = $1
         "#,
@@ -2322,6 +2327,35 @@ pub async fn store_source_document(
         .map(|comment| (comment.external_comment_id.as_str(), comment))
         .collect::<HashMap<_, _>>();
 
+    let page_is_retry = incoming_cursor.is_some_and(|cursor| {
+        existing_document.as_ref().is_some_and(|document| {
+            document.comments_sync_id == Some(comment_sync_id)
+                && document.comments_snapshot_version.as_deref() == Some(source_version)
+                && (document.comments_next_cursor.as_deref() == Some(cursor)
+                    || document.comments_last_cursor.as_deref() == Some(cursor))
+        })
+    });
+    if incoming_cursor.is_some() && !page_is_retry {
+        return Err(ApiError::FailedPrecondition(
+            "GitHub comment page token is no longer contiguous".to_owned(),
+        ));
+    }
+    let comments_complete = comments_final && !comments_are_truncated;
+    let comments_pages_fetched = if incoming_cursor.is_none() {
+        1
+    } else if page_is_retry {
+        existing_document
+            .as_ref()
+            .map_or(1, |document| document.comments_pages_fetched)
+    } else {
+        existing_document.as_ref().map_or(1, |document| {
+            document.comments_pages_fetched.saturating_add(1)
+        })
+    };
+    let stored_next_cursor = (!comments_complete)
+        .then_some(next_cursor)
+        .flatten()
+        .map(str::to_owned);
     let mut changed = existing_document.as_ref().is_none_or(|document| {
         document.body_sha256 != body_sha256
             || document.is_truncated != body_is_truncated
@@ -2358,16 +2392,23 @@ pub async fn store_source_document(
         r#"
         INSERT INTO kshift.github_source_document (
             object_id, body_markdown, body_sha256, is_truncated, fetched_at,
-            comments_are_truncated, comments_complete
+            comments_are_truncated, comments_complete, comments_sync_id,
+            comments_snapshot_version, comments_next_cursor, comments_last_cursor,
+            comments_pages_fetched
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
         ON CONFLICT (object_id) DO UPDATE SET
             body_markdown = EXCLUDED.body_markdown,
             body_sha256 = EXCLUDED.body_sha256,
             is_truncated = EXCLUDED.is_truncated,
             fetched_at = EXCLUDED.fetched_at,
             comments_are_truncated = EXCLUDED.comments_are_truncated,
-            comments_complete = EXCLUDED.comments_complete
+            comments_complete = EXCLUDED.comments_complete,
+            comments_sync_id = EXCLUDED.comments_sync_id,
+            comments_snapshot_version = EXCLUDED.comments_snapshot_version,
+            comments_next_cursor = EXCLUDED.comments_next_cursor,
+            comments_last_cursor = EXCLUDED.comments_last_cursor,
+            comments_pages_fetched = EXCLUDED.comments_pages_fetched
         "#,
     )
     .bind(object.id)
@@ -2377,6 +2418,11 @@ pub async fn store_source_document(
     .bind(now)
     .bind(comments_are_truncated)
     .bind(comments_complete)
+    .bind(comment_sync_id)
+    .bind(source_version)
+    .bind(&stored_next_cursor)
+    .bind(incoming_cursor)
+    .bind(comments_pages_fetched)
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "store GitHub source document"))?;
@@ -2390,9 +2436,9 @@ pub async fn store_source_document(
                 id, binding_id, object_id, external_comment_id, parent_external_comment_id,
                 author_login, body_markdown, body_sha256, is_truncated,
                 source_created_at, source_updated_at, provider_position, source_url,
-                fetched_at, deleted_at
+                fetched_at, deleted_at, comments_sync_id
             )
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NULL)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NULL,$15)
             ON CONFLICT (binding_id, object_id, external_comment_id) DO UPDATE SET
                 parent_external_comment_id = EXCLUDED.parent_external_comment_id,
                 author_login = EXCLUDED.author_login,
@@ -2404,7 +2450,8 @@ pub async fn store_source_document(
                 provider_position = EXCLUDED.provider_position,
                 source_url = EXCLUDED.source_url,
                 fetched_at = EXCLUDED.fetched_at,
-                deleted_at = NULL
+                deleted_at = NULL,
+                comments_sync_id = EXCLUDED.comments_sync_id
             "#,
         )
         .bind(uuid::Uuid::new_v5(
@@ -2424,32 +2471,31 @@ pub async fn store_source_document(
         .bind(comment.provider_position)
         .bind(&comment.source_url)
         .bind(now)
+        .bind(comment_sync_id)
         .execute(&mut *tx)
         .await
         .map_err(|error| command_database_error(error, "store GitHub source comment"))?;
     }
 
     if comments_complete {
-        let retained_ids = comments
-            .iter()
-            .map(|comment| comment.external_comment_id.clone())
-            .collect::<Vec<_>>();
-        sqlx::query(
+        let retired = sqlx::query(
             r#"
             UPDATE kshift.github_source_comment
             SET deleted_at = $3, fetched_at = $3
             WHERE binding_id = $1 AND object_id = $2
               AND deleted_at IS NULL
-              AND NOT (external_comment_id = ANY($4))
+              AND comments_sync_id IS DISTINCT FROM $4
             "#,
         )
         .bind(object.binding_id)
         .bind(object.id)
         .bind(now)
-        .bind(retained_ids)
+        .bind(comment_sync_id)
         .execute(&mut *tx)
         .await
-        .map_err(|error| command_database_error(error, "retire missing GitHub source comments"))?;
+        .map_err(|error| command_database_error(error, "retire missing GitHub source comments"))?
+        .rows_affected();
+        changed |= retired > 0;
     }
 
     if changed {
@@ -3271,6 +3317,11 @@ struct StoredSourceDocumentState {
     is_truncated: bool,
     comments_are_truncated: bool,
     comments_complete: bool,
+    comments_sync_id: Option<Uuid>,
+    comments_snapshot_version: Option<String>,
+    comments_next_cursor: Option<String>,
+    comments_last_cursor: Option<String>,
+    comments_pages_fetched: i32,
 }
 
 #[derive(sqlx::FromRow)]

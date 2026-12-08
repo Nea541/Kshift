@@ -79,6 +79,7 @@ pub struct PipelineFactObject {
     pub body_source: PipelineBodySource,
     pub comment_source: PipelineCommentSource,
     pub comments_are_truncated: bool,
+    pub comments_complete: bool,
 }
 
 /// Provenance of the bounded body used by text and field rules.
@@ -1578,6 +1579,12 @@ impl<'a> FactIndex<'a> {
                 vec![evidence(issue)],
             );
         }
+        if !issue.comments_complete || issue.comments_are_truncated {
+            return Observation::unknown(
+                "issue comments do not form a complete thread snapshot",
+                vec![evidence(issue)],
+            );
+        }
         match self.quality(issue) {
             FactQuality::Stale => {
                 return Observation::stale("issue comments are stale", vec![evidence(issue)])
@@ -2225,6 +2232,10 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
                 "0"
             },
         );
+        hash_field(
+            &mut digest,
+            if object.comments_complete { "1" } else { "0" },
+        );
         for comment in &object.comments {
             hash_field(&mut digest, comment);
         }
@@ -2603,6 +2614,7 @@ mod tests {
             body_source: PipelineBodySource::Document,
             comment_source: PipelineCommentSource::Empty,
             comments_are_truncated: false,
+            comments_complete: true,
         }
     }
 
@@ -4051,6 +4063,7 @@ fn object_from_row(
         body_source: PipelineBodySource::Missing,
         comment_source: PipelineCommentSource::Unknown,
         comments_are_truncated: false,
+        comments_complete: false,
     }
 }
 
@@ -4174,8 +4187,10 @@ async fn load_source_content(
         .await
         .map_err(db_core)?;
         let stored_comment_count = comments.len() as u64;
-        comments_are_truncated |=
-            declared_comment_count.is_some_and(|declared| declared > stored_comment_count);
+        if !comments_complete {
+            comments_are_truncated |=
+                declared_comment_count.is_some_and(|declared| declared > stored_comment_count);
+        }
         if comments.is_empty() {
             object.comment_source = if comments_complete && !comments_are_truncated {
                 PipelineCommentSource::Empty
@@ -4207,6 +4222,7 @@ async fn load_source_content(
             }
         }
         object.comments_are_truncated = comments_are_truncated;
+        object.comments_complete = comments_complete;
         object.freshness = freshness_to_proto(effective_freshness) as i32;
     }
     Ok(truncated)

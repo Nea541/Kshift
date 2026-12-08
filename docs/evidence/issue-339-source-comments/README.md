@@ -48,9 +48,15 @@ Source failure record: <https://github.com/wyz541/Kshift/issues/339>
   nanosecond source timestamp cannot create a false second write; `fetched_at`
   is deliberately excluded from change detection.
 - A non-final page is additive and cannot tombstone comments on unseen pages.
-- A complete, untruncated first-page snapshot soft-tombstones comments absent
-  from that authoritative snapshot. A comment that reappears clears its
-  tombstone.
+  Its opaque continuation token binds the page chain to one sync id and one
+  provider source version; skipped, stale, or foreign page tokens fail closed.
+- Only a contiguous first-to-last chain ending in an untruncated final page can
+  mark `comments_complete=true`. That final page soft-tombstones active comments
+  whose comment sync id was not observed in the current chain. A comment that
+  reappears clears its tombstone.
+- Pipeline comment rules fail closed: an incomplete or truncated thread remains
+  `UNKNOWN` even when cached comments contain matching keywords. Only a complete
+  snapshot can produce `PASS` or `FAIL`.
 - A successful empty thread is a known-empty fact. Missing, truncated,
   incomplete or failed reads remain `UNKNOWN`/`stale`; they are not converted
   into a confirmed empty thread.
@@ -70,6 +76,16 @@ The exact idempotency regression is asserted with comment identities
 Reader page must not add any projection event for the same binding/object or
 advance revision.
 
+A PostgreSQL/TLS end-to-end regression starts from a complete keyword-bearing
+thread, opens a new multi-page sync with a non-final page containing no comments,
+and verifies that cached old comments keep `TEXT-030/031` at `UNKNOWN`. The
+contiguous final page contains only `comment-3`, tombstones `comment-1/2`, and
+the Pipeline rules become `FAIL` rather than matching the old keywords.
+
+A separate migration/runtime-role smoke creates `kshift_app` before migration,
+runs `0014`, and executes both source-document and source-comment upserts under
+`SET LOCAL ROLE kshift_app`, covering the new column grants.
+
 The regression is asserted in:
 
 - `crates/kshift-server/tests/github_sync_integration.rs`
@@ -82,12 +98,12 @@ The regression is asserted in:
 
 | Check | Actual result | Log |
 | --- | --- | --- |
-| GitHub Source Reader/PostgreSQL integration | 7 passed, 0 failed | [github-sync-integration.log](github-sync-integration.log) |
+| GitHub Source Reader/PostgreSQL/TLS + Pipeline TEXT E2E | 7 passed, 0 failed | [github-sync-integration.log](github-sync-integration.log) |
 | Source Reader canonical-page idempotency | 10 repeated runs passed | [source-reader-idempotency-10x.log](source-reader-idempotency-10x.log) |
 | Pipeline PostgreSQL/TLS/FFI/MCP integration | 1 passed, 0 failed | [pipeline-core-integration.log](pipeline-core-integration.log) |
 | Webhook/PostgreSQL/TLS regression | 7 passed, 0 failed | [github-webhook-integration.log](github-webhook-integration.log) |
-| Migration integration | 1 passed, 0 failed | [migration-integration.log](migration-integration.log) |
-| Full workspace/all targets | 347 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
+| Migration + `kshift_app` ACL/upsert smoke | 2 passed, 0 failed | [migration-integration.log](migration-integration.log) |
+| Full workspace/all targets | 348 passed, 0 failed, 1 ignored | [workspace-tests.log](workspace-tests.log) |
 | Strict Clippy | PASS with `-D warnings` | [cargo-clippy.log](cargo-clippy.log) |
 | Rust formatting | PASS | [cargo-fmt-check.log](cargo-fmt-check.log) |
 | R0 | PASS | [r0.log](r0.log) |

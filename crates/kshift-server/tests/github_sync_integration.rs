@@ -7,7 +7,10 @@ use std::{
 use chrono::{Duration as ChronoDuration, Utc};
 use contract::{
     v1,
-    v1::git_hub_service_server::{GitHubService, GitHubServiceServer},
+    v1::{
+        delivery_pipeline_service_server::DeliveryPipelineServiceServer,
+        git_hub_service_server::{GitHubService, GitHubServiceServer},
+    },
 };
 use domain::integration::{
     GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind, GitHubPermissionReason,
@@ -33,6 +36,7 @@ use kshift_server::{
         sync_worker::{GitHubSyncWorker, InstallationTokenSource},
         GitHubApi,
     },
+    workflow::pipeline::PipelineApi,
 };
 
 mod common;
@@ -205,7 +209,11 @@ impl GitHubSource for FixtureSource {
                         "Source fixture",
                         serde_json::json!({"number": object_number.unwrap_or(1)}),
                     ),
-                    body_markdown: "# GitHub original\n\n目标 Goal: deliver the pipeline.\n非目标 Non-goal: no external writes.\n验收 Acceptance: Given When Then.".to_owned(),
+                    body_markdown: if kind == GitHubObjectKind::Discussion {
+                        "现象 problem：外部事实需要裁决。\n影响 impact：开发者与 Agent。\n复现步骤 steps：导入后读取。".to_owned()
+                    } else {
+                        "# GitHub original\n\n目标 Goal: deliver the pipeline.\n非目标 Non-goal: no external writes.\n验收 Acceptance: Given When Then.".to_owned()
+                    },
                     body_is_truncated: false,
                     comments_are_truncated: state.comments_are_truncated,
                     comments: state.comments.clone(),
@@ -224,6 +232,36 @@ impl GitHubSource for FixtureSource {
             }),
         })
     }
+}
+
+async fn pipeline_text_results(
+    client: &mut v1::delivery_pipeline_service_client::DeliveryPipelineServiceClient<
+        tonic::transport::Channel,
+    >,
+    project_id: uuid::Uuid,
+    anchor_object_id: uuid::Uuid,
+) -> Vec<(String, i32)> {
+    let snapshot = client
+        .get_delivery_pipeline(request(
+            v1::GetDeliveryPipelineRequest {
+                project_id: project_id.to_string(),
+                anchor_object_id: anchor_object_id.to_string(),
+                ruleset_version: None,
+            },
+            "source-reader-token",
+        ))
+        .await
+        .expect("pipeline should read persisted Source Reader facts")
+        .into_inner()
+        .snapshot
+        .expect("pipeline snapshot");
+    snapshot
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .filter(|rule| matches!(rule.rule_code.as_str(), "TEXT-030" | "TEXT-031"))
+        .map(|rule| (rule.rule_code.clone(), rule.result))
+        .collect()
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -989,6 +1027,16 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
     let admin_id = uuid::Uuid::new_v4();
     db.seed_user(admin_id, "Source Reader Admin", true).await;
     let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh', last_success_at=now(), updated_at=now() WHERE id=$1")
+        .bind(binding_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_sync_state SET backfill_complete=true,last_success_at=now(),last_attempt_at=now(),updated_at=now() WHERE binding_id=$1")
+        .bind(binding_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
     repository::register_user_identity(
         &db.pool,
         admin_id,
@@ -1062,6 +1110,16 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         .await
         .unwrap();
     }
+    sqlx::query(
+        "INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,'1',$4,'linked_issue','kshift_local',now())",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .bind(binding_id)
+    .bind(discussion_id)
+    .bind(object_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
 
     let source = fixture_source(GitHubEffectiveAccess::Read);
     let secrets = Arc::new(
@@ -1082,11 +1140,16 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
     let github = GitHubApi::new(
         db.pool.clone(),
         auth,
-        source,
+        source.clone(),
         secrets,
         Arc::new(FixtureTokenSource),
         GitHubIntegrationConfig::default(),
         tokio_util::sync::CancellationToken::new(),
+    );
+    let pipeline = PipelineApi::new(
+        db.pool.clone(),
+        TokenAuthenticator::from_entries([("source-reader-token".to_owned(), admin_id)]).unwrap(),
+        Duration::from_secs(600),
     );
     let tls = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
     let cert = std::fs::read(tls.join("server.pem")).unwrap();
@@ -1103,6 +1166,7 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
             )
             .unwrap()
             .add_service(GitHubServiceServer::new(github))
+            .add_service(DeliveryPipelineServiceServer::new(pipeline))
             .serve_with_incoming_shutdown(
                 tokio_stream::wrappers::TcpListenerStream::new(listener),
                 shutdown.clone().cancelled_owned(),
@@ -1120,7 +1184,9 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         .connect()
         .await
         .unwrap();
-    let mut client = v1::git_hub_service_client::GitHubServiceClient::new(channel);
+    let mut client = v1::git_hub_service_client::GitHubServiceClient::new(channel.clone());
+    let mut pipeline_client =
+        v1::delivery_pipeline_service_client::DeliveryPipelineServiceClient::new(channel);
     let response = client
         .get_git_hub_source_document(request(
             v1::GetGitHubSourceDocumentRequest {
@@ -1203,6 +1269,160 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         assert_eq!(persisted[1].2, 1);
     }
 
+    let baseline = pipeline_text_results(&mut pipeline_client, project_id, discussion_id).await;
+    assert_eq!(
+        baseline,
+        vec![
+            ("TEXT-030".to_owned(), v1::PipelineRuleResult::Pass as i32),
+            ("TEXT-031".to_owned(), v1::PipelineRuleResult::Pass as i32),
+        ]
+    );
+
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments.clear();
+        state.comments_are_truncated = false;
+        state.comments_exhausted = false;
+        state.next_comment_cursor = Some("comments-page-2".to_owned());
+    }
+    let partial_page = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: None,
+            },
+            "source-reader-token",
+        ))
+        .await
+        .expect("non-final page should be accepted")
+        .into_inner();
+    let next_page = partial_page
+        .next_comment_page_token
+        .clone()
+        .expect("non-final page must return an opaque continuation token");
+    assert!(!partial_page.comments_are_truncated);
+    let cached_identities: Vec<(String, Option<chrono::DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT external_comment_id,deleted_at FROM kshift.github_source_comment WHERE object_id=$1 ORDER BY external_comment_id",
+    )
+    .bind(object_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        cached_identities,
+        vec![
+            ("comment-1".to_owned(), None),
+            ("comment-2".to_owned(), None),
+        ]
+    );
+    let partial_pipeline =
+        pipeline_text_results(&mut pipeline_client, project_id, discussion_id).await;
+    assert_eq!(
+        partial_pipeline,
+        vec![
+            (
+                "TEXT-030".to_owned(),
+                v1::PipelineRuleResult::Unknown as i32
+            ),
+            (
+                "TEXT-031".to_owned(),
+                v1::PipelineRuleResult::Unknown as i32
+            ),
+        ],
+        "cached keyword comments must not PASS before the multi-page snapshot is complete"
+    );
+
+    let mut version_changed_token: serde_json::Value = serde_json::from_str(&next_page).unwrap();
+    version_changed_token["source_version"] = serde_json::Value::String("other-version".to_owned());
+    let version_changed = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(version_changed_token.to_string()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(version_changed.code(), tonic::Code::FailedPrecondition);
+
+    let mut forged_token: serde_json::Value = serde_json::from_str(&next_page).unwrap();
+    forged_token["provider_cursor"] = serde_json::Value::String("skipped-page".to_owned());
+    let discontinuity = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(forged_token.to_string()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(discontinuity.code(), tonic::Code::FailedPrecondition);
+
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comments = vec![GitHubSourceCommentData {
+            external_comment_id: "comment-3".to_owned(),
+            parent_external_comment_id: None,
+            author_login: Some("reviewer".to_owned()),
+            body_markdown: "仅记录后续补充。".to_owned(),
+            is_truncated: false,
+            source_created_at: Some(Utc::now()),
+            source_updated_at: None,
+            provider_position: 1,
+            source_url: Some("https://github.com/wyz541/Kshift/issues/1#issuecomment-3".to_owned()),
+        }];
+        state.comments_are_truncated = false;
+        state.comments_exhausted = true;
+        state.next_comment_cursor = None;
+    }
+    let final_page = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(next_page),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .expect("contiguous final page should complete the comment snapshot")
+        .into_inner();
+    assert_eq!(final_page.comments.len(), 1);
+    assert!(final_page.next_comment_page_token.is_none());
+    let final_comment_state: Vec<(String, bool)> = sqlx::query_as(
+        "SELECT external_comment_id,deleted_at IS NULL FROM kshift.github_source_comment WHERE object_id=$1 ORDER BY external_comment_id",
+    )
+    .bind(object_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        final_comment_state,
+        vec![
+            ("comment-1".to_owned(), false),
+            ("comment-2".to_owned(), false),
+            ("comment-3".to_owned(), true),
+        ]
+    );
+    let final_pipeline =
+        pipeline_text_results(&mut pipeline_client, project_id, discussion_id).await;
+    assert_eq!(
+        final_pipeline,
+        vec![
+            ("TEXT-030".to_owned(), v1::PipelineRuleResult::Fail as i32),
+            ("TEXT-031".to_owned(), v1::PipelineRuleResult::Fail as i32),
+        ],
+        "tombstoned old comments must no longer satisfy the text rules"
+    );
     shutdown.cancel();
     server.await.unwrap().unwrap();
     db.cleanup().await;

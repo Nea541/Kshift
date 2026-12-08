@@ -289,9 +289,9 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     .await
     .unwrap();
 
-    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('11',32),'hex'),false,to_timestamp(1767225600))")
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at,comments_are_truncated,comments_complete) VALUES($1,$2,decode(repeat('11',32),'hex'),false,to_timestamp(1767225600),false,true)")
         .bind(main_issue).bind("目标 Goal\n非目标 non-goal\n验收 acceptance Given When Then\n权限 permission 最小权限").execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('12',32),'hex'),false,to_timestamp(1767225600))")
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at,comments_are_truncated,comments_complete) VALUES($1,$2,decode(repeat('12',32),'hex'),false,to_timestamp(1767225600),false,true)")
         .bind(discussion)
         .bind("现象 触发条件 影响范围 环境 复现步骤")
         .execute(&db.pool)
@@ -642,7 +642,7 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     // Restore the fixture's migration-default incomplete marker so this targeted
     // regression does not alter unrelated fixture-identity assertions below.
     sqlx::query(
-        "UPDATE kshift.github_source_document SET comments_are_truncated=true,comments_complete=false WHERE object_id=$1",
+        "UPDATE kshift.github_source_document SET comments_are_truncated=false,comments_complete=true WHERE object_id=$1",
     )
     .bind(main_issue)
     .execute(&db.pool)
