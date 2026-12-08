@@ -1,4 +1,4 @@
-e99a1b08a6e854d739259073c6d5a8cc7276779f0f160bf631d34563c2bd1f92  docs/evidence/issue-332-pipeline-ui/README.md
+7256b11c100081ef94890cb297ff7f4e1ebcb0d73c92e0f01db07047bce04229  docs/evidence/issue-332-pipeline-ui/README.md
 d43d003439889cf047f2cd40dcaa3471980d47ac2a62d39360fec0aa0a9e5c56  docs/evidence/issue-332-pipeline-ui/build-ffi.log
 263fc8fa0b9b6bf1ea84aab45d794ff29c9a0e9b0d2ce31b98a83b7af1203054  docs/evidence/issue-332-pipeline-ui/build-governance.log
 ce62b6bf77f22d41d8a46c98b0e44159f7db9ecc3339cbf6bbdd0d970d8786ad  docs/evidence/issue-332-pipeline-ui/catalog.log
@@ -12,7 +12,7 @@ f69e46509074139f4a06a5a6571201b2df459f3e94880406ede381a187383c16  docs/evidence/
 e51724f7370d3fd4b5aaa504216be5910ad4a7bef6559220c93c81122af6bf04  docs/evidence/issue-332-pipeline-ui/pipeline-after-work-item-peek.png
 7dc37808d65a218da02fb6dc85ad51d7ff1f0803861a3ca4d40f69da3cbb914d  docs/evidence/issue-332-pipeline-ui/pipeline-ax.json
 f6997681b51cb504034ceada3e109ffcf28a173e8a393001ad9815a561b20d23  docs/evidence/issue-332-pipeline-ui/pipeline-before-work-item-peek.png
-d964c0b9f2c5c781bd6be41dcab1bc9227459518220490ccca10ae54972ab5a1  docs/evidence/issue-332-pipeline-ui/pipeline-live-swift-ffi-tls-postgres.log
+75e2a6d4cb502cb2833c71ff76cec439c2b521bc825012a1a6e037d3a3fc0dcc  docs/evidence/issue-332-pipeline-ui/pipeline-live-swift-ffi-tls-postgres.log
 ecb60aac2e706c0ee33fd40ec3cf5d05ca1cac86748ca542933522899966d627  docs/evidence/issue-332-pipeline-ui/pipeline-permission-denied.png
 d678a453862af313424e489d2c684ef3bdb38892d1cb875b7516ee241d6bf02c  docs/evidence/issue-332-pipeline-ui/pipeline-truncated-unknown.png
 b59ae8b4da4865ca1ba32daa88d54865c9f0b8f63b28872716008020c2d52820  docs/evidence/issue-332-pipeline-ui/reverse-coverage.log
