@@ -156,7 +156,7 @@ public final class GitHubImportFlowModel: ObservableObject {
         else { return }
         let projectID = target == .existingProject
             ? targetProjectID
-            : "project-\(UUID().uuidString.lowercased())"
+            : UUID().uuidString.lowercased()
         guard let projectID else { return }
         let resolvedName: String
         if target == .existingProject,

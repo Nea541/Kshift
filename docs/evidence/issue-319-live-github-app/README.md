@@ -1,0 +1,77 @@
+# Issue #319 live GitHub App acceptance
+
+This evidence records a local macOS Debug acceptance of the formal GitHub App path. All provider reads and the writeback use Swift → Rust FFI → TLS → `kshift-server` → PostgreSQL → GitHub. Demo mode was disabled.
+
+## Environment
+
+| Field | Value |
+| --- | --- |
+| Host | macOS 27.0.1 build 26A434, arm64 |
+| Xcode | 27.2 build 27B52 |
+| Rust | 1.99.1 |
+| PostgreSQL | 18.6 |
+| Branch | `issue/319-live-github-app` |
+| Worktree | `/Users/wyz/repo/_worktrees/Kshift/issue-319-live-github-app` |
+| Provider repository | `wyz541/Kshift-288-sandbox` (private) |
+| GitHub App | `kshift-local-bot-319`, App ID `6110159` |
+| Installation ID | `190311698` |
+| Kshift connection | `9ba26556-b99b-41e3-87f6-508a83a6f87d` |
+| Kshift project | `b34df781-334f-42a4-a872-4c479ad2f442` |
+| GitHub binding | `987b48f5-0b00-43bc-a77c-6ae2f420fff0` |
+
+## Import and projection
+
+The live Project Launcher exposed `GitHub 导入` and listed only the repository granted to the installation: `wyz541/Kshift-288-sandbox`, repository ID `1487824413`.
+
+Provider objects were deliberately expanded to test that the UI does not stop at one fixture object:
+
+| Provider kind | GitHub count | Kshift count |
+| --- | ---: | ---: |
+| Issue | 6 | 6 |
+| Discussion | 4 | 4 |
+| Pull request | 3 | 3 |
+| Check run | 3 | 3 |
+| Commit | 2 | 2 |
+| **Total** | **18** | **18** |
+
+The refreshed Work List showed all 18 objects. The Discussion source reader showed provider-authored original text, comment order, source version, visibility, permission result, and `fresh` synchronization state.
+
+## Controlled writeback and replay
+
+Target: Discussion #1 in `wyz541/Kshift-288-sandbox`.
+
+- Command ID: `e05cb697-5a09-496b-80d4-14725430d2e6`
+- Operation ID: `ec3d82e3-c00a-4924-9aa4-ec81cfc534de`
+- Result: `confirmed`
+- GitHub actor: `wyz541`
+- Comment: https://github.com/wyz541/Kshift-288-sandbox/discussions/1#discussioncomment-20225527
+
+Submitting the exact same `command_id` and payload again returned the same operation and source URL. GitHub Discussion #1 changed from 1 comment to 2 comments; replay did not create a third comment.
+
+## Commands and results
+
+| Check | Result |
+| --- | --- |
+| `KSHIFT_CARGO_OFFLINE=1 make mac-build` | PASS, `BUILD SUCCEEDED` |
+| `KSHIFT_FFI_PATH=.build/ffi/macos/libkshift_ffi.a swift test` | PASS |
+| `swift test --filter WorkspaceModelTests` | PASS, 12 tests |
+| `./scripts/check-r0.sh` | PASS, including catalog/UI/platform/reverse checks |
+| `python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 319` | PASS, 0 errors / 0 warnings |
+| GitHub write submit and same-command replay | PASS, one confirmed operation / one comment |
+
+## Evidence files
+
+- `live-import-page.jpg`: live repository selection; only the sandbox repository is available.
+- `real-work-list-18.jpg`: refreshed Kshift Work List with all 18 provider objects.
+- `discussion-after-writeback.jpg`: Source Reader after writeback, showing both provider-ordered comments.
+- `writeback-submit.json`, `writeback-terminal.json`, `writeback-replay.json`: sanitized operation results.
+- `discussion-comments.json`: provider readback proving exactly two comments after replay.
+- `provider-counts.json`: exact provider-to-Kshift count comparison.
+
+## Boundaries and not run
+
+- Secrets are stored only under `~/Library/Application Support/Kshift/live-319/secrets` with service-owned `0600` permissions. No private key, client secret, user token, or bearer token is included in this evidence or the repository.
+- No write was made to `wyz541/Kshift` or any production data.
+- Production S3/automation policy was not enabled.
+- Live installation revocation, permission denial, and provider `Unknown` fault injection were not run in this acceptance. Their deterministic behavior remains covered by the existing automated integration suite; this document does not claim them as live evidence.
+- The local server ran as the current desktop user for Debug acceptance. Root daemon installation and system-service deployment are outside the approved local-debug scope.

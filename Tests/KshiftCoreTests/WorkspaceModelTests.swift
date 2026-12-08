@@ -207,6 +207,8 @@ final class WorkspaceModelTests: XCTestCase {
         await workspace.gitHubImportFlow.importSelectedRepository()
 
         XCTAssertTrue(workspace.gitHubImportFlow.importCompleted)
+        let importRequest = try XCTUnwrap(boundary.importRequests.last)
+        XCTAssertNotNil(UUID(uuidString: importRequest.projectID))
         XCTAssertTrue(boundary.syncStatusCalls > 0)
         XCTAssertEqual(workspace.projects.first(where: { $0.id == importedProject.id })?.name, "Kshift GitHub")
         XCTAssertEqual(workspace.activeTab?.projectID, importedProject.id)
@@ -455,6 +457,7 @@ private final class FakeGitHubImportBoundary: GitHubImportBoundary {
     let permissionAllowed: Bool
     let reusedExisting: Bool
     private(set) var syncStatusCalls = 0
+    private(set) var importRequests: [GitHubRepositoryImportRequest] = []
 
     init(
         importedProject: ProjectSummary,
@@ -556,7 +559,7 @@ private final class FakeGitHubImportBoundary: GitHubImportBoundary {
     func importRepository(
         _ request: GitHubRepositoryImportRequest
     ) async throws -> GitHubRepositoryImportOutcome {
-        _ = request
+        importRequests.append(request)
         return GitHubRepositoryImportOutcome(
             project: importedProject,
             binding: binding,
