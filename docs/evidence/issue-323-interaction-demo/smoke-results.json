@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T09:02:13Z",
+  "generated_at": "2026-12-08T09:07:01Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
   "artifact_sha256": "b7e62227f34675dd803e17c9cf8974b5363101a60233c8d0af85d080c8192b7f",
   "environment": {
@@ -42,7 +42,10 @@
     { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与节点属性核验表单可见控件均未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
-    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
+    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" },
+    { "id": "pages-workflow", "result": "PASS", "detail": "GitHub Actions run 48025861979 完成节点属性核验表单的 Pages 部署" },
+    { "id": "pages-index", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200" },
+    { "id": "pages-demo", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html 返回 HTTP/2 200，远端 HTML 含工作流节点属性核验表" }
   ],
   "not_run": [
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },

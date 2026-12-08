@@ -61,7 +61,7 @@ PASS — javascript_syntax=PASS
 python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
 PASS — 3 subjects, 0 errors, 0 warnings
 
-gh run watch 48021992491 --repo wyz541/Kshift --exit-status
+gh run watch 48025861979 --repo wyz541/Kshift --exit-status
 PASS — Interaction demo Pages 部署成功
 
 curl -sSIL https://wyz541.github.io/Kshift/
