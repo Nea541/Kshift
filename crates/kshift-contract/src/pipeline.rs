@@ -200,7 +200,7 @@ pub fn validate_delivery_pipeline_snapshot(
             {
                 return Err(Error::Structure);
             }
-            let evidence_is_valid = |evidence: &crate::v1::PipelineEvidenceRef| {
+            let evidence_identity_is_valid = |evidence: &crate::v1::PipelineEvidenceRef| {
                 let observed_at = evidence.observed_at.as_ref();
                 let evaluated_at = snapshot.evaluated_at.as_ref();
                 let facts_source = snapshot
@@ -211,12 +211,6 @@ pub fn validate_delivery_pipeline_snapshot(
                     graph.objects.iter().find(|object| {
                         object.object_id == evidence.object_id
                             && object.binding_id == evidence.binding_id
-                    })
-                });
-                let is_quarantined = snapshot.graph.as_ref().is_some_and(|graph| {
-                    graph.quarantined.iter().any(|item| {
-                        item.object_id == evidence.object_id
-                            || item.external_object_id == evidence.external_object_id
                     })
                 });
                 evidence.object_id.trim().is_empty()
@@ -236,29 +230,51 @@ pub fn validate_delivery_pipeline_snapshot(
                     || facts_source.is_none()
                     || (evidence.source_authority() == PipelineSourceAuthority::GithubFact
                         && (evidence.kind() == crate::v1::GitHubObjectKind::Unspecified
-                            || facts_source.is_some_and(|source| source.truncated)
-                            || is_quarantined
                             || graph_object.is_none_or(|object| {
                                 object.kind != evidence.kind
                                     || object.external_object_id != evidence.external_object_id
                                     || object.source_version != evidence.source_version
-                                    || object.freshness() != crate::v1::GitHubFreshness::Fresh
-                                    || object.visibility()
-                                        != crate::v1::GitHubObjectVisibility::Visible
-                                    || object.is_truncated
                             })))
             };
-            if rule.evidence.iter().any(evidence_is_valid) {
+            if rule.evidence.iter().any(evidence_identity_is_valid) {
                 return Err(Error::Structure);
             }
-            if rule.result() == PipelineRuleResult::Pass
-                && (rule.evidence.is_empty()
-                    || rule.evidence.iter().any(|evidence| {
-                        evidence.freshness() != crate::v1::GitHubFreshness::Fresh
-                            || evidence.visibility() != crate::v1::GitHubObjectVisibility::Visible
-                    }))
-            {
-                return Err(Error::Structure);
+            if rule.result() == PipelineRuleResult::Pass {
+                let pass_evidence_is_valid = |evidence: &crate::v1::PipelineEvidenceRef| {
+                    let facts_source = snapshot
+                        .facts_sources
+                        .iter()
+                        .find(|source| source.binding_id == evidence.binding_id);
+                    let graph_object = snapshot.graph.as_ref().and_then(|graph| {
+                        graph.objects.iter().find(|object| {
+                            object.object_id == evidence.object_id
+                                && object.binding_id == evidence.binding_id
+                        })
+                    });
+                    let is_quarantined = snapshot.graph.as_ref().is_some_and(|graph| {
+                        graph.quarantined.iter().any(|item| {
+                            item.object_id == evidence.object_id
+                                || item.external_object_id == evidence.external_object_id
+                        })
+                    });
+                    evidence.freshness() != crate::v1::GitHubFreshness::Fresh
+                        || evidence.visibility() != crate::v1::GitHubObjectVisibility::Visible
+                        || facts_source.is_none_or(|source| {
+                            source.freshness() != crate::v1::GitHubFreshness::Fresh
+                                || source.truncated
+                        })
+                        || (evidence.source_authority() == PipelineSourceAuthority::GithubFact
+                            && (is_quarantined
+                                || graph_object.is_none_or(|object| {
+                                    object.freshness() != crate::v1::GitHubFreshness::Fresh
+                                        || object.visibility()
+                                            != crate::v1::GitHubObjectVisibility::Visible
+                                        || object.is_truncated
+                                })))
+                };
+                if rule.evidence.is_empty() || rule.evidence.iter().any(pass_evidence_is_valid) {
+                    return Err(Error::Structure);
+                }
             }
         }
     }
@@ -1997,6 +2013,27 @@ mod tests {
         let mut truncated_source = base.clone();
         truncated_source.facts_sources[0].truncated = true;
         cases.push(truncated_source);
+
+        let mut stale_source = base.clone();
+        stale_source.facts_sources[0].freshness = GitHubFreshness::Stale as i32;
+        cases.push(stale_source);
+
+        let mut unauthorized_source = base.clone();
+        unauthorized_source.facts_sources[0].freshness = GitHubFreshness::Unauthorized as i32;
+        cases.push(unauthorized_source);
+
+        let mut kshift_truncated_source = base.clone();
+        assert_eq!(
+            first_pass_rule_mut(
+                &mut kshift_truncated_source,
+                PipelineSourceAuthority::KshiftFact
+            )
+            .evidence[0]
+                .source_authority(),
+            PipelineSourceAuthority::KshiftFact
+        );
+        kshift_truncated_source.facts_sources[0].truncated = true;
+        cases.push(kshift_truncated_source);
 
         let mut stale_object = base.clone();
         stale_object.graph.as_mut().unwrap().objects[0].freshness = GitHubFreshness::Stale as i32;
