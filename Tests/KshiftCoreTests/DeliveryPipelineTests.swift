@@ -47,6 +47,11 @@ final class DeliveryPipelineTests: XCTestCase {
         XCTAssertEqual(snapshot.warnings.count, 1)
         XCTAssertEqual(snapshot.nextConditions.count, 2)
         XCTAssertEqual(snapshot.rule(nodeID: "fix_review", ruleCode: snapshot.blockers[0].ruleCode)?.result, .fail)
+        XCTAssertEqual(snapshot.allRules.first?.evidence.first?.sourceAuthority, .githubFact)
+        XCTAssertEqual(
+            snapshot.template?.transitions.first { $0.transitionID == snapshot.blockedTransitionID }?.fromNodeID,
+            "fix_review"
+        )
     }
 
     func testWireEnumsDecodeNumericAndProtoNames() throws {
@@ -74,6 +79,8 @@ final class DeliveryPipelineTests: XCTestCase {
         XCTAssertEqual(snapshot.effectiveNodeID, "fix_review")
         XCTAssertEqual(snapshot.blockedTransitionID, "transition-fix_review-pr_review")
         XCTAssertTrue(snapshot.allRules.allSatisfy { $0.result == .pass })
+        XCTAssertEqual(snapshot.allRules.first?.evidence.first?.freshness, .stale)
+        XCTAssertEqual(snapshot.allRules.first?.evidence.first?.sourceAuthority, .kshiftFact)
     }
 
     func testViewModelSurfacesPermissionDeniedWithoutRetry() async throws {
@@ -257,14 +264,20 @@ final class DeliveryPipelineTests: XCTestCase {
         let regular = try await capture(
             DeliveryPipelineView(snapshot: snapshot)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 1_180, height: 760),
+            size: CGSize(width: 1_180, height: 1_420),
             name: "pipeline-after-regular"
         )
         let narrow = try await capture(
             DeliveryPipelineView(snapshot: snapshot)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 760, height: 720),
+            size: CGSize(width: 760, height: 1_260),
             name: "pipeline-after-narrow"
+        )
+        let truncated = try await capture(
+            DeliveryPipelineView(snapshot: try snapshotWithTruncatedGraph(snapshot))
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_180, height: 1_420),
+            name: "pipeline-truncated-unknown"
         )
         let permission = try await capture(
             DeliveryPipelineStaticStateView(
@@ -277,10 +290,32 @@ final class DeliveryPipelineTests: XCTestCase {
         )
         XCTAssertGreaterThan(regular.count, 10_000)
         XCTAssertGreaterThan(narrow.count, 10_000)
+        XCTAssertGreaterThan(truncated.count, 10_000)
         XCTAssertGreaterThan(permission.count, 2_000)
         XCTAssertNotEqual(regular, narrow)
     }
     #endif
+
+    private func snapshotWithTruncatedGraph(_ snapshot: DeliveryPipelineSnapshot) throws -> DeliveryPipelineSnapshot {
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as? [String: Any]
+        )
+        var graph = try XCTUnwrap(object["graph"] as? [String: Any])
+        graph["truncated"] = true
+        object["graph"] = graph
+        object["compliance"] = 3
+        var nodes = try XCTUnwrap(object["nodes"] as? [[String: Any]])
+        for nodeIndex in nodes.indices {
+            var rules = try XCTUnwrap(nodes[nodeIndex]["rules"] as? [[String: Any]])
+            for ruleIndex in rules.indices where rules[ruleIndex]["kind"] as? Int == 6 {
+                rules[ruleIndex]["result"] = 3
+            }
+            nodes[nodeIndex]["rules"] = rules
+        }
+        object["nodes"] = nodes
+        let data = try JSONSerialization.data(withJSONObject: object)
+        return try JSONDecoder().decode(DeliveryPipelineSnapshot.self, from: data)
+    }
 
     private func snapshotWithEveryRuleMarkedPass(_ snapshot: DeliveryPipelineSnapshot) throws -> DeliveryPipelineSnapshot {
         var object = try XCTUnwrap(
@@ -294,6 +329,12 @@ final class DeliveryPipelineTests: XCTestCase {
             }
             nodes[nodeIndex]["rules"] = rules
         }
+        var firstRules = try XCTUnwrap(nodes[0]["rules"] as? [[String: Any]])
+        var firstEvidence = try XCTUnwrap(firstRules[0]["evidence"] as? [[String: Any]])
+        firstEvidence[0]["freshness"] = 3
+        firstEvidence[0]["source_authority"] = 2
+        firstRules[0]["evidence"] = firstEvidence
+        nodes[0]["rules"] = firstRules
         object["nodes"] = nodes
         let data = try JSONSerialization.data(withJSONObject: object)
         return try JSONDecoder().decode(DeliveryPipelineSnapshot.self, from: data)

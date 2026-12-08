@@ -820,7 +820,7 @@ private struct DeliveryPipelineRuleRow: View {
                         Image(systemName: "link")
                             .font(.caption2)
                             .accessibilityHidden(true)
-                        Text("\(evidence.kind.title) \(evidence.externalObjectID) · \(evidence.sourceVersion) · \(evidence.freshness.title) · \(evidence.visibility.title)")
+                        Text("\(evidence.kind.title) \(evidence.externalObjectID) · \(evidence.sourceVersion) · \(evidence.freshness.title) · \(evidence.visibility.title) · \(evidence.sourceAuthority.title)")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
