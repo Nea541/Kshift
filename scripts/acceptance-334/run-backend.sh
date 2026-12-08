@@ -80,6 +80,8 @@ allowed_exact = {
     "Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift",
     "scripts/run-pipeline-ui-live-e2e.sh",
     "Tests/KshiftCoreTests/DeliveryPipelineTests.swift",
+    ".github/workflows/r1-client-ffi.yml",
+    ".github/workflows/windows-client.yml",
 }
 allowed = diff.returncode == 0 and all(
     path in allowed_exact or path.startswith(allowed_prefixes) for path in changed
