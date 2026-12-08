@@ -15,7 +15,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 # 全局交互 Demo 验收证据
 
-结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、统一工单流水线状态机、节点属性矩阵和流水线编排、HTML/JavaScript 检查和跨平台布局截图。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
+结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、统一工单流水线状态机、节点属性矩阵、流水线编排和紧凑外围工具栏验收。桌面 1280×800 / 1440×900、窄屏、640px、390px 与 XXXL 均无文档溢出；主画布约占视口面积 84%–86%。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
 
 ## 证据对象
 
@@ -26,6 +26,19 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 - 使用说明：[`docs/design/interaction-demo.md`](../../design/interaction-demo.md)
 - SHA-256 清单：[`SHA256SUMS`](SHA256SUMS)
 - 浏览器 smoke：[`smoke-results.json`](smoke-results.json)
+
+## 外围工具栏 Before / After
+
+| 视口 | Before | After |
+| --- | --- | --- |
+| 1280×800 | [`header-before-1280x800.png`](header-before-1280x800.png) | [`header-after-1280x800.png`](header-after-1280x800.png) |
+| 1440×900 | [`header-before-1440x900.png`](header-before-1440x900.png) | [`header-after-1440x900.png`](header-after-1440x900.png) |
+| 窄屏 900×800 | [`header-before-narrow.png`](header-before-narrow.png) | [`header-after-narrow.png`](header-after-narrow.png) |
+| 窄屏 640×800 | 不适用 | [`header-after-narrow-640x800.png`](header-after-narrow-640x800.png) |
+| 1280×800 XXXL | 不适用 | [`header-after-xxxl-1280x800.png`](header-after-xxxl-1280x800.png) |
+| 流水线画布占位 | 不适用 | [`header-after-pipeline-1280x800.png`](header-after-pipeline-1280x800.png) |
+
+实测外围工具栏（`lab-header` + `scenario-strip`）在所有验收视口均为 47px + 36px = 83px，满足 ≤90px；控件高度为 28px。`device-frame` 在 1280×800 为 1260×700，在 1440×900 为 1368×800，桌面不再被旧 650px `min-height` 挤出无意义空白。
 
 ## 截图
 
@@ -72,7 +85,7 @@ curl -sSIL https://wyz541.github.io/Kshift/kshift-interaction-demo.html
 HTTP/2 200
 ```
 
-浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、15 阶段统一工单流水线、Discussion/Issue/PR 节点定位、节点待办清单、字段数据矩阵、阶段状态、整体流水线编排、Source Reader、工作流未知结果恢复和离线写保护均通过；iPhone 主界面与流水线界面可见控件没有小于 `44×44` 的触控目标。
+浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、15 阶段统一工单流水线、Discussion/Issue/PR 节点定位、节点待办清单、字段数据矩阵、阶段状态、整体流水线编排、Source Reader、工作流未知结果恢复和离线写保护均通过。外围工具栏压缩到 83px，场景入口保持单行横向滚动；1280×800、1440×900、900×800、640×800、390×844，以及 900×800 / 640×800 / 1280×800 XXXL 和 390×844 iPhone XXXL 流水线均无文档溢出。iPhone XXXL 深色流水线中 48 个可见控件最小为 `44×44`，没有低于 `44×44` 的目标。
 
 ## 未运行
 
@@ -80,6 +93,7 @@ HTTP/2 200
 - iPhone 真机、VoiceOver 和系统 Increase Contrast / Reduce Transparency。
 - Local App 中实际存在的 Sidebar 折叠、业务对象切换和需求/排期同事务写入。
 - Local App 中的真实交互保存、冲突、Source Reader 和工作流执行。
+- 真实 App 窗口和 iPhone / Windows 真机上的外围工具栏尺寸；当前结论仅来自静态 Demo 的浏览器布局。
 
 这些未运行项不能用静态 Demo 替代。产品交互实现 PR 必须提供对应 Before/After、Local App 测试和真机证据。
 

@@ -153,81 +153,90 @@
     .lab-header {
       position: relative;
       z-index: 20;
+      min-height: 46px;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 12px;
-      padding: 14px 22px;
+      gap: 8px;
+      padding: 6px 12px;
       background: color-mix(in srgb, var(--lab-panel) 94%, transparent);
       border-bottom: 1px solid var(--lab-border);
       backdrop-filter: blur(16px);
     }
 
     .lab-brand {
+      min-width: 0;
       display: flex;
       align-items: center;
-      gap: 11px;
-      min-width: 250px;
+      gap: 8px;
+      flex: 0 0 auto;
       margin-right: auto;
     }
 
     .lab-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
       color: white;
       background: linear-gradient(145deg, #1f7df2, #44a8ff);
-      box-shadow: 0 8px 18px rgba(31, 125, 242, 0.28);
+      box-shadow: 0 5px 13px rgba(31, 125, 242, 0.24);
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: -0.04em;
     }
 
-    .lab-brand-copy {
-      display: grid;
-      gap: 1px;
-    }
-
+    .lab-brand-copy { display: grid; gap: 0; }
     .lab-brand-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 13px;
+      line-height: 1.15;
       font-weight: 700;
       letter-spacing: -0.015em;
+      white-space: nowrap;
     }
 
     .lab-brand-meta {
       margin: 0;
       color: var(--lab-muted);
-      font-size: 11px;
+      font-size: 9px;
+      line-height: 1.1;
+      white-space: nowrap;
     }
 
     .lab-controls {
+      min-width: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .lab-controls::-webkit-scrollbar { display: none; }
 
     .lab-control-group {
+      flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 3px;
+      gap: 2px;
+      padding: 2px;
       border: 1px solid var(--lab-border);
-      border-radius: 10px;
+      border-radius: 8px;
       background: color-mix(in srgb, var(--lab-panel) 85%, var(--lab-bg));
     }
 
     .lab-control {
-      min-height: 34px;
+      flex: 0 0 auto;
+      min-height: 28px;
       border: 0;
-      border-radius: 7px;
-      padding: 6px 10px;
+      border-radius: 6px;
+      padding: 4px 8px;
       background: transparent;
       color: var(--lab-muted);
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       transition: background-color var(--ease), color var(--ease), transform var(--ease);
     }
@@ -257,9 +266,9 @@
     .lab-control .notification-count {
       display: inline-grid;
       place-items: center;
-      min-width: 18px;
-      height: 18px;
-      margin-left: 5px;
+      min-width: 16px;
+      height: 16px;
+      margin-left: 4px;
       border-radius: 999px;
       background: var(--app-accent);
       color: white;
@@ -269,36 +278,41 @@
 
     .scenario-strip {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 7px;
-      padding: 10px 22px;
+      gap: 4px;
+      min-height: 34px;
+      padding: 4px 12px;
       overflow-x: auto;
+      overflow-y: hidden;
       background: color-mix(in srgb, var(--lab-panel) 86%, var(--lab-bg));
       border-bottom: 1px solid var(--lab-border);
-      scrollbar-width: thin;
+      scrollbar-width: none;
     }
+    .scenario-strip::-webkit-scrollbar { display: none; }
 
     .scenario-label {
       flex: 0 0 auto;
-      margin-right: 3px;
+      margin-right: 2px;
       color: var(--lab-muted);
-      font-size: 11px;
+      font-size: 9px;
       font-weight: 700;
-      letter-spacing: .06em;
+      letter-spacing: .05em;
       text-transform: uppercase;
     }
 
     .scenario-button {
       flex: 0 0 auto;
-      min-height: 31px;
-      padding: 5px 11px;
+      min-height: 27px;
+      padding: 3px 8px;
       border: 1px solid transparent;
       border-radius: 999px;
       background: transparent;
       color: var(--lab-muted);
       cursor: pointer;
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .scenario-button:hover {
@@ -316,7 +330,7 @@
       flex: 1;
       display: grid;
       place-items: start center;
-      padding: 22px;
+      padding: 8px 10px;
       overflow: auto;
       background-image: radial-gradient(color-mix(in srgb, var(--lab-text) 13%, transparent) 0.8px, transparent 0.8px);
       background-size: 18px 18px;
@@ -327,9 +341,9 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      width: min(1180px, calc(100vw - 44px));
-      height: min(760px, calc(100vh - 150px));
-      min-height: 650px;
+      width: min(1368px, calc(100vw - 20px));
+      height: calc(100vh - 100px);
+      min-height: 0;
       overflow: hidden;
       border: 1px solid color-mix(in srgb, var(--app-border-strong) 82%, transparent);
       border-radius: 18px;
@@ -1303,6 +1317,8 @@
     }
     .work-row:last-child { border-bottom: 0; }
     .work-row:hover { background: color-mix(in srgb, var(--app-accent-soft) 22%, transparent); }
+    .work-row.external-pipeline-row { cursor: pointer; }
+    .work-row.external-pipeline-row:hover .task-open { color: var(--app-accent); }
     .work-row.child { padding-left: 35px; background: color-mix(in srgb, var(--app-surface-2) 34%, transparent); }
     .mobile-status { display: block; }
     .task-line {
@@ -3124,8 +3140,8 @@
 
     [data-platform="iphone"] .device-frame {
       width: 406px;
-      height: min(820px, calc(100vh - 140px));
-      min-height: 690px;
+      height: min(820px, calc(100vh - 100px));
+      min-height: 660px;
       border-width: 7px;
       border-color: #17191d;
       border-radius: 38px;
@@ -3260,23 +3276,32 @@
       animation-iteration-count: 1 !important;
     }
 
+    @media (max-width: 1180px) {
+      .lab-brand-meta { display: none; }
+      .lab-brand-title { font-size: 12px; }
+    }
+
     @media (max-width: 900px) {
-      .lab-header { padding: 12px; }
-      .lab-brand { min-width: 100%; }
-      .lab-stage { padding: 12px; }
-      .device-frame { width: calc(100vw - 24px); height: calc(100vh - 180px); min-height: 620px; }
+      .lab-header { padding: 6px 10px; }
+      .lab-brand { min-width: 0; }
+      .lab-controls { overflow-x: auto; }
+      .lab-stage { padding: 6px 8px; }
+      .device-frame { width: calc(100vw - 16px); height: calc(100vh - 100px); min-height: 0; }
+      [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); height: calc(100vh - 100px); min-height: 0; }
       .global-banner { flex-wrap: wrap; }
       .work-list-header,
       .work-row { grid-template-columns: minmax(230px, 1.7fr) 92px 76px 108px 96px; }
     }
 
     @media (max-width: 640px) {
-      .lab-header { align-items: stretch; }
-      .lab-controls { width: 100%; }
-      .lab-control-group { flex: 1; justify-content: center; }
-      .scenario-strip { padding: 8px 12px; }
+      .lab-header { align-items: center; }
+      .lab-brand-copy { display: none; }
+      .lab-controls { width: auto; flex: 1; }
+      .lab-control-group { flex: 0 0 auto; }
+      .scenario-strip { padding: 4px 8px; }
       .window-titlebar { grid-template-columns: 72px 1fr 72px; }
-      .device-frame { min-height: 600px; height: calc(100vh - 205px); }
+      .device-frame { min-height: 0; height: calc(100vh - 100px); }
+      [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); }
     }
 
     @media print {
@@ -3311,7 +3336,7 @@
         <button class="lab-control subtle" type="button" data-action="toggle-motion" aria-pressed="false" title="切换减少动态">◌ 动态</button>
         <button class="lab-control subtle" type="button" data-action="toggle-offline" aria-pressed="false" title="模拟离线状态">⇅ 在线</button>
         <button class="lab-control subtle" type="button" data-action="toggle-acceptance" aria-haspopup="dialog" aria-expanded="false">
-          验收清单 <span class="notification-count" data-acceptance-count>0/20</span>
+          验收清单 <span class="notification-count" data-acceptance-count>0/21</span>
         </button>
       </div>
     </header>
@@ -3894,8 +3919,8 @@
       <button class="icon-button drawer-close" type="button" data-action="toggle-acceptance" aria-label="关闭验收清单">×</button>
     </div>
     <div class="drawer-summary">
-      <div class="drawer-summary-line"><span>已记录</span><strong data-acceptance-summary>0 / 20</strong></div>
-      <div class="drawer-progress" role="progressbar" aria-label="验收清单完成度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="20"><span></span></div>
+      <div class="drawer-summary-line"><span>已记录</span><strong data-acceptance-summary>0 / 21</strong></div>
+      <div class="drawer-progress" role="progressbar" aria-label="验收清单完成度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="21"><span></span></div>
     </div>
     <div class="drawer-body" data-acceptance-body></div>
     <div class="drawer-foot">
@@ -4089,7 +4114,7 @@
         },
         {
           id: "LR-232",
-          title: "Windows 1280×800 / 200% 键盘走查",
+          title: "Windows 1280×800 / 210% 键盘走查",
           status: "review",
           priority: "medium",
           assignee: "Ava Yang",
@@ -4107,6 +4132,17 @@
           date: "2026-12-12",
           source: "Local task",
           notes: "主要动作重排后可滚动，不裁切。",
+          parent: null
+        },
+        {
+          id: "LR-235",
+          title: "统一交付流水线 PR 验收",
+          status: "review",
+          priority: "high",
+          assignee: "Mia Chen",
+          date: "2026-12-11",
+          source: "PR #325",
+          notes: "从 PR 条目直接打开同一工单流水线并定位到 PR 验收节点。",
           parent: null
         },
         {
@@ -4149,7 +4185,8 @@
           { id: "GH-229", title: "原文 Source Reader", status: "todo", priority: "medium", assignee: "Ava Yang", date: "2026-12-13", endDate: "2026-12-13", source: "Issue #229", notes: "展示 GitHub 原文、评论、新鲜度和只读边界。", parent: null },
           { id: "GH-230", title: "受控 GitHub 写入", status: "blocked", priority: "medium", assignee: "Noah Li", date: "2026-12-14", endDate: "2026-12-14", source: "Issue #230", notes: "等待写回权限和回执对账。", parent: null },
           { id: "GH-231", title: "Workflow binding preview", status: "review", priority: "high", assignee: "Mia Chen", date: "2026-12-10", endDate: "2026-12-10", source: "Local work item", notes: "在独立会话中复核仓库、Discussion 与来源版本。", parent: null },
-          { id: "GH-232", title: "GitHub 同步对账", status: "done", priority: "high", assignee: "Ava Yang", date: "2026-12-09", endDate: "2026-12-09", source: "Local work item", notes: "确认失败重试不会创建重复写回。", parent: null }
+          { id: "GH-232", title: "GitHub 同步对账", status: "done", priority: "high", assignee: "Ava Yang", date: "2026-12-09", endDate: "2026-12-09", source: "Local work item", notes: "确认失败重试不会创建重复写回。", parent: null },
+          { id: "GH-233", title: "统一交付流水线 PR", status: "review", priority: "high", assignee: "Mia Chen", date: "2026-12-11", endDate: "2026-12-11", source: "PR #325", notes: "打开全局流水线并定位 PR 验收节点。", parent: null }
         ]
       };
 
@@ -4175,6 +4212,7 @@
         { id: "platform-parity", group: "跨平台与无障碍", label: "macOS、iPhone 和 Windows 的关键操作可达，差异只在允许范围。" },
         { id: "accessibility", group: "跨平台与无障碍", label: "键盘、焦点、触控目标、大字号、对比度和减少动态没有关键阻断。" },
         { id: "shared-pipeline-entry", group: "工单流水线", label: "Discussion、Issue、PR 打开同一个全局多阶段流水线，并定位到不同节点。" },
+        { id: "worklist-pipeline-open", group: "工单流水线", label: "需求工单列表单击任意 Discussion / Issue / PR 条目会打开流水线，而不是普通任务编辑器。" },
         { id: "pipeline-node-state", group: "工单流水线", label: "流水线节点区分已完成、当前、等待和阻塞，当前等待在右侧同步。" },
         { id: "node-checklist-matrix", group: "工单流水线", label: "每个节点有待办清单和字段数据矩阵，字段含判断要求、来源、实际值和状态。" },
         { id: "pipeline-orchestration", group: "工单流水线", label: "可编排整体阶段节点：新增、移动、必选、移除并保存/发布模板。" },
@@ -4671,6 +4709,29 @@
         return "Local";
       }
 
+      function pipelineEntityForTask(task) {
+        if (task.source.startsWith("Discussion")) return "discussion";
+        if (task.source.startsWith("Issue")) return "issue";
+        if (task.source.startsWith("PR")) return "pr";
+        return null;
+      }
+
+      function openPipelineForTask(taskId) {
+        const task = taskById(taskId);
+        if (!task) return;
+        const entity = pipelineEntityForTask(task);
+        if (!entity) {
+          showTaskModal(taskId, taskId === "LR-234");
+          return;
+        }
+        state.pipeline.entity = entity;
+        state.pipeline.currentIndex = PIPELINE_ENTITY_STAGE[entity].index;
+        state.pipeline.selectedStageId = state.pipeline.stages[state.pipeline.currentIndex].id;
+        state.pipeline.factsRevision += 1;
+        state.pipeline.checkedAt = new Date().toISOString();
+        openPipeline();
+      }
+
       function addDaysISO(dateString, days) {
         if (!dateString) return "";
         const date = new Date(`${dateString}T00:00:00Z`);
@@ -4730,8 +4791,10 @@
           container.innerHTML = "";
           return;
         }
-        const rows = filtered.map((task) => `
-          <div class="work-row${task.parent ? " child" : ""}" data-task-row="${escapeHTML(task.id)}">
+        const rows = filtered.map((task) => {
+          const pipelineEntity = pipelineEntityForTask(task);
+          return `
+          <div class="work-row${task.parent ? " child" : ""}${pipelineEntity ? " external-pipeline-row" : ""}" data-task-row="${escapeHTML(task.id)}" ${pipelineEntity ? `data-external-pipeline-task="${escapeHTML(task.id)}" title="打开统一工单流水线"` : ""}>
             <div class="task-line">
               <span class="status-dot ${escapeHTML(task.status)}" aria-hidden="true"></span>
               <div style="min-width:0;flex:1">
@@ -4742,9 +4805,10 @@
             <div class="mobile-status">${statusBadge(task.status)}</div>
             <div class="desktop-only">${priorityBadge(task.priority)}</div>
             <div class="desktop-only assignee"><span class="avatar ${avatarClass(task.assignee)}" aria-hidden="true">${escapeHTML(initials(task.assignee))}</span>${escapeHTML(task.assignee)}</div>
-            <div class="desktop-only source-meta"><span class="${task.date ? "" : "pending-schedule"}">${escapeHTML(dateRangeLabel(task))}</span><span class="badge source source-chip" title="${escapeHTML(task.source)}">${escapeHTML(sourceShort(task))}</span></div>
+            <div class="desktop-only source-meta"><span class="${task.date ? "" : "pending-schedule"}">${escapeHTML(dateRangeLabel(task))}</span><span class="badge source source-chip" title="${escapeHTML(task.source)}">${escapeHTML(sourceShort(task))}${pipelineEntity ? " ›" : ""}</span></div>
           </div>
-        `).join("");
+        `;
+        }).join("");
         container.innerHTML = `
           <div class="work-list-header" aria-hidden="true"><span>需求工单</span><span>状态</span><span>优先级</span><span>负责人</span><span>排期 / 来源</span></div>
           ${rows}
@@ -5551,6 +5615,12 @@
         const projectTab = event.target.closest("[data-project]");
         if (projectTab) {
           applyProject(projectTab.dataset.project);
+          return;
+        }
+
+        const externalPipelineTask = event.target.closest("[data-external-pipeline-task]");
+        if (externalPipelineTask) {
+          openPipelineForTask(externalPipelineTask.dataset.externalPipelineTask);
           return;
         }
 
