@@ -1,32 +1,55 @@
 Building for debugging...
 [Computing dependencies]
-[1 / 1]
-[2 / 7] KshiftCoreTests-product
-[4 / 9] KshiftCoreTests-product
-[8 / 11] KshiftCoreTests-product
-[10 / 11] KshiftCoreTests-product
-[12 / 12] KshiftCoreTests-product
-Build complete! (2.28 sec)
-Test Suite 'Selected tests' started at 2026-12-08 19:22:02.242.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 19:22:02.243.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 19:22:02.243.
+[1 / 18] KshiftFFI
+Build complete! (0.46 sec)
+Test Suite 'Selected tests' started at 2026-12-08 23:04:37.542.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-08 23:04:37.543.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-08 23:04:37.543.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 19:22:02.243.
+Test Suite 'Selected tests' passed at 2026-12-08 23:04:37.543.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-08 19:22:02.353.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 19:22:02.354.
-Test Suite 'DeliveryPipelineTests' started at 2026-12-08 19:22:02.354.
+Test Suite 'Selected tests' started at 2026-12-08 23:04:37.636.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-08 23:04:37.637.
+Test Suite 'DeliveryPipelineTests' started at 2026-12-08 23:04:37.637.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testCrossProjectDestinationFailsClosedInSharedHost]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testCrossProjectDestinationFailsClosedInSharedHost]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath]' passed (2.702 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' passed (1.853 seconds).
-Test Suite 'DeliveryPipelineTests' passed at 2026-12-08 19:22:04.208.
-	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.853) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 19:22:04.208.
-	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.853) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 19:22:04.208.
-	 Executed 1 test, with 0 failures (0 unexpected) in 1.853 (1.854) seconds
-Test Suite 'Selected tests' started at 2026-12-08 19:22:04.320.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 19:22:04.321.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 19:22:04.321.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFixtureRendersWithoutClipping]' passed (1.898 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshLocksTheRulesetVersionReturnedByFirstSuccess]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshLocksTheRulesetVersionReturnedByFirstSuccess]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testResultIdentityChangeIsExplicitWithoutChangingRuleset]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testResultIdentityChangeIsExplicitWithoutChangingRuleset]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' started.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' passed (0.648 seconds).
+Test Suite 'DeliveryPipelineTests' passed at 2026-12-08 23:04:42.932.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 5.293 (5.295) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-08 23:04:42.932.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 5.293 (5.295) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 23:04:42.932.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 5.293 (5.296) seconds
+Test Suite 'Selected tests' started at 2026-12-08 23:04:43.038.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-08 23:04:43.039.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-08 23:04:43.039.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-08 19:22:04.321.
+Test Suite 'Selected tests' passed at 2026-12-08 23:04:43.039.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

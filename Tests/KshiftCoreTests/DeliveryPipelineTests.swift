@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Vision
 #endif
 import Foundation
 import KshiftPresentation
@@ -276,15 +277,21 @@ final class DeliveryPipelineTests: XCTestCase {
             let provider = PipelineStub(outputs: [.success(projected)])
             #if os(macOS)
             if ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] != nil {
+                let selectedNode = try XCTUnwrap(projected.node(id: expectedInitialNodeID))
+                let selectedStage = try XCTUnwrap(
+                    projected.stages.first { $0.stageID == selectedNode.stageID }
+                )
                 let rendered = try await capture(
                     DeliveryPipelineHostView(
                         projectID: destination.projectID,
                         anchorObjectID: destination.anchorObjectID,
                         anchorTitle: destination.anchorTitle,
+                        initialNodeID: destination.initialNodeID,
                         provider: provider
                     ),
                     size: CGSize(width: 1_180, height: 760),
-                    name: "pipeline-entry-\(kind.rawValue)"
+                    name: "pipeline-entry-\(kind.rawValue)",
+                    expectedVisibleText: [selectedNode.title, selectedStage.title]
                 )
                 XCTAssertGreaterThan(rendered.count, 10_000)
             } else {
@@ -603,7 +610,12 @@ final class DeliveryPipelineTests: XCTestCase {
     }
 
     #if os(macOS)
-    private func capture<V: View>(_ view: V, size: CGSize, name: String) async throws -> Data {
+    private func capture<V: View>(
+        _ view: V,
+        size: CGSize,
+        name: String,
+        expectedVisibleText: [String] = []
+    ) async throws -> Data {
         _ = NSApplication.shared
         let host = NSHostingView(rootView: view)
         let window = NSWindow(
@@ -624,12 +636,38 @@ final class DeliveryPipelineTests: XCTestCase {
         let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        if !expectedVisibleText.isEmpty {
+            try assertVisibleText(expectedVisibleText, in: png)
+        }
         if let output = ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] {
             let directory = URL(fileURLWithPath: output, isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try png.write(to: directory.appendingPathComponent("\(name).png"))
         }
         return png
+    }
+
+    private func assertVisibleText(_ expected: [String], in png: Data) throws {
+        let image = try XCTUnwrap(NSImage(data: png))
+        let cgImage = try XCTUnwrap(
+            image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        )
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["zh-Hans", "en-US"]
+        request.usesLanguageCorrection = true
+        try VNImageRequestHandler(cgImage: cgImage).perform([request])
+        let observed = (request.results ?? [])
+            .compactMap { $0.topCandidates(1).first?.string }
+            .joined()
+            .filter { !$0.isWhitespace }
+        for text in expected {
+            let target = text.filter { !$0.isWhitespace }
+            XCTAssertTrue(
+                observed.contains(target),
+                "Expected rendered pipeline to visibly contain \(text); observed \(observed)"
+            )
+        }
     }
     #endif
 }

@@ -17,9 +17,10 @@ description: 记录统一交付工单流水线 macOS 只读投影、Before/After
 
 ## 边界
 
-- 基线合同：`ca34289`（`issue/330-pipeline-contract`）；runtime #331/PR #337 `de4f03a` 已 squash merge 为 main `7a17f52`。
+- 基线合同：`ca34289`（`issue/330-pipeline-contract`）；runtime #331/PR #337 最终 head `28c07a0` 已 squash merge 为 main `7a17f52`。
 - UI 只消费 `DeliveryPipelineSnapshot`；不计算 `PASS`、`Compliance`、有效阶段、阻断转换、evidence 有效性或豁免聚合。
 - Discussion 默认定位 `requirements_intake`，Issue 默认定位 `issue_ticket`，PR 默认定位 `pr_review`；不沿用 blocked snapshot 的 effective node。
+- 三张参数化 anchor 截图均将 destination `initialNodeID` 传入生产 HostView；测试对渲染图执行 OCR，断言所选节点和阶段标题实际可见，并断言 `selectedNodeID` / `selectedStageID`。
 - `blocked_transition_id`、evidence `source_authority`、facts freshness/truncation、graph quarantine/truncation 都直接显示 Core 字段。
 - 首次成功读取后锁定 `snapshot.ruleset.version`；后续刷新持续请求该版本。服务端切换 ruleset 时 fail closed 并显式提示；同一 ruleset 下 result identity 变化也会显示提示。
 - 不包含 GitHub、Workflow、规则、豁免或节点推进写入口。
