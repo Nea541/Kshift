@@ -587,10 +587,11 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/isolation-wrong-project.json" 2>"$SCRATCH/isolation-wrong-project.stderr"
 WRONG_RC=$?
 set -e
-python3 - "$OUTSIDER_RC" "$WRONG_RC" "$SCRATCH/isolation.json" <<'PY' >"$SCRATCH/isolation.json"
+python3 - "$OUTSIDER_RC" "$WRONG_RC" <<'PY' >"$SCRATCH/isolation.json.tmp"
 import json,sys
 print(json.dumps({'permission_denied':int(sys.argv[1])!=0,'permission_exit':int(sys.argv[1]),'wrong_project_not_found':int(sys.argv[2])!=0,'wrong_project_exit':int(sys.argv[2])},indent=2))
 PY
+mv "$SCRATCH/isolation.json.tmp" "$SCRATCH/isolation.json"
 
 # MCP reads the same selected anchor.
 printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
