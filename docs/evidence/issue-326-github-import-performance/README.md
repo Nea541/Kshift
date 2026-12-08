@@ -102,8 +102,21 @@ The optimized server was rebuilt and run through the formal Swift → Rust FFI �
 - An immediately following incremental run took 4.405 seconds and 5 requests when no projection changes were present.
 - Server logs report per-stream and total elapsed time plus request counts.
 
+## Live large-repository verification
+
+After selecting `wyz541/Kshift` in the installed GitHub App, the formal Swift → Rust FFI → TLS → PostgreSQL → GitHub App path completed a first import against the large repository on 2026-12-08 (Asia/Shanghai):
+
+- Project `766c60b1-6857-40dd-b6b5-8cbe6e389ada`; binding `fb455c13-2bbe-4121-b144-126289dc6a93`.
+- Project/binding created at `16:46:23.205`; first projection event at `16:46:25.738`, so the first usable projection appeared after **2.533 s**.
+- Backfill run `1ab20a15-9fdd-4d8d-b7b1-6611950e4470` ran from `16:46:24.575` to `16:47:11.208`: **46.633 s**, **46 provider requests**, **20 pages**.
+- Final projection: **1,261 objects** — 157 Issues, 8 Discussions, 161 Pull Requests, 341 Commits, 6 Reviews and 588 Check runs. All 1,261 were visible in the macOS Work List.
+- Provider request split: repository metadata 1, Issues 26 (7 list + 19 relation calls), Discussions 1, Pull Requests 11 (4 list + 7 batched detail calls), Commits 7.
+- This satisfies the Issue #326 targets for first data (`≤10 s`) and full backfill (`≤90 s`) on the measured snapshot.
+
+The macOS Work List screenshot is `live-khift-1261-objects.png`. The GraphQL batch log reported 25 PRs per call with GraphQL cost 1; the run had 11 PR-stream requests instead of the previous per-PR amplification.
+
 ## Boundaries
 
 - The GraphQL batch benchmark used the authenticated interactive GitHub session, not the installation token; provider data and query shape are the same, but token-specific rate-limit behavior must still be checked in the final installation-backed import.
-- The live 18-object verification used the existing sandbox installation. `wyz541/Kshift` has not yet been selected in that installation, so the final large-repository installation-backed timing is not claimed here.
+- The large-repository run used a public repository granted to the local GitHub App installation. No write was made to `wyz541/Kshift`.
 - Per-commit file lists are not fetched during initial backfill. They are loaded on demand from the Commit Source Reader; until then the projection explicitly marks file data as not loaded.
