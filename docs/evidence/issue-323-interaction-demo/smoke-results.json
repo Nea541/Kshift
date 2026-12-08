@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T08:37:27Z",
+  "generated_at": "2026-12-08T08:42:00Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
   "artifact_sha256": "70207796ccaf28f35ff1ce2d1348ac233783b52c950c86352b24ad60be05bb28",
   "environment": {
@@ -42,7 +42,10 @@
     { "id": "iphone-touch-targets", "result": "PASS", "detail": "iPhone 主界面与裁决工作台可见控件均未发现小于 44×44 的目标" },
     { "id": "html-parse", "result": "PASS", "detail": "Python HTMLParser 解析成功" },
     { "id": "javascript-syntax", "result": "PASS", "detail": "node --check 成功" },
-    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" }
+    { "id": "r0", "result": "PASS", "detail": "./scripts/check-r0.sh 成功" },
+    { "id": "pages-workflow", "result": "PASS", "detail": "GitHub Actions run 48021992491 完成包含 Contract Adjudication 的 Pages 部署" },
+    { "id": "pages-index", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200" },
+    { "id": "pages-demo", "result": "PASS", "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html 返回 HTTP/2 200，且远端 HTML 含 adjudication workbench" }
   ],
   "not_run": [
     { "check": "Local App 功能验收", "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供" },
