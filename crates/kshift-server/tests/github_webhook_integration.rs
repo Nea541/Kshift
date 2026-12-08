@@ -486,13 +486,35 @@ async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uu
     .execute(&db.pool)
     .await
     .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_sync_cursor(
+            binding_id,stream_kind,scope_key,query_fingerprint,scan_generation,
+            stream_completed,pages_processed,last_run_id,updated_at
+        )
+        VALUES($1,'issue','all','issue:reconcile-absence',$2,true,1,$3,now())
+        ON CONFLICT(binding_id,stream_kind,scope_key) DO UPDATE SET
+            query_fingerprint=EXCLUDED.query_fingerprint,
+            scan_generation=EXCLUDED.scan_generation,
+            stream_completed=true,
+            pages_processed=EXCLUDED.pages_processed,
+            last_run_id=EXCLUDED.last_run_id,
+            updated_at=EXCLUDED.updated_at
+        "#,
+    )
+    .bind(binding_id)
+    .bind(i64::try_from(next_generation).unwrap())
+    .bind(run_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
     repository::finalize_stream_run(
         &db.pool,
         binding_id,
         run_id,
         next_generation,
         "reconcile",
-        &[],
+        &[("issue", "all")],
         7,
         None,
         300,
