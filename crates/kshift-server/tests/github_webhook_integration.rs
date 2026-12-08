@@ -382,57 +382,6 @@ fn canonical_issue_data_for(number: u64, title: &str, updated_at: &str) -> GitHu
     }
 }
 
-fn rest_poll_issue_data(issue: &serde_json::Value) -> GitHubObjectData {
-    let number = issue["number"].as_u64().unwrap();
-    let updated_at = issue["updated_at"].as_str().unwrap();
-    let labels = issue["labels"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|value| value["name"].as_str())
-        .collect::<Vec<_>>();
-    let assignees = issue["assignees"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|value| value["login"].as_str())
-        .collect::<Vec<_>>();
-    GitHubObjectData {
-        kind: GitHubObjectKind::Issue,
-        external_object_id: number.to_string(),
-        parent_external_object_id: None,
-        source_version: updated_at.to_owned(),
-        title: issue["title"].as_str().map(str::to_owned),
-        workflow_state: issue["state"].as_str().map(str::to_owned),
-        author_login: issue
-            .pointer("/user/login")
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_owned),
-        source_url: issue["html_url"].as_str().unwrap().to_owned(),
-        external_updated_at: Some(
-            chrono::DateTime::parse_from_rfc3339(updated_at)
-                .unwrap()
-                .with_timezone(&Utc),
-        ),
-        metadata: serde_json::json!({
-            "number": number,
-            "body": issue["body"].as_str().unwrap_or_default(),
-            "body_is_truncated": false,
-            "labels": labels,
-            "assignees": assignees,
-            "milestone": issue.pointer("/milestone/title").and_then(serde_json::Value::as_str),
-            "comments": issue["comments"].as_u64().unwrap_or(0),
-            "issue_type": issue.pointer("/type/name").and_then(serde_json::Value::as_str),
-            "state_reason": issue.get("state_reason"),
-            "created_at": issue.get("created_at"),
-            "closed_at": issue.get("closed_at"),
-            "sub_issue_count": issue.pointer("/sub_issues_summary/total").and_then(serde_json::Value::as_u64),
-            "blocked_by_count": issue.pointer("/issue_dependencies_summary/blocked_by").and_then(serde_json::Value::as_u64),
-        }),
-        is_truncated: false,
-    }
-}
-
 fn object_digest(object: &GitHubObjectData) -> Vec<u8> {
     Sha256::digest(serde_json::to_vec(object).unwrap()).to_vec()
 }
@@ -467,7 +416,7 @@ async fn apply_poll_issue(db: &TestDatabase, binding_id: Uuid, object: GitHubObj
     .unwrap();
 }
 
-async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uuid) {
+async fn apply_explicit_tombstone(db: &TestDatabase, binding_id: Uuid, external_object_id: &str) {
     let scan_generation: i64 = sqlx::query_scalar(
         "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
     )
@@ -475,15 +424,46 @@ async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uu
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    let next_generation = u64::try_from(scan_generation).unwrap() + 1;
-    let run_id = Uuid::new_v4();
-    sqlx::query(
-        "INSERT INTO kshift.github_sync_run(id,binding_id,trigger,mode,state,scan_generation,started_at) VALUES($1,$2,'reconcile','reconcile','running',$3,now())",
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id: Uuid::new_v4(),
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "same-second-explicit-tombstone",
+            query_fingerprint: "issues:same-second-explicit-tombstone",
+            scan_generation: u64::try_from(scan_generation).unwrap(),
+            page: &GitHubObjectPage {
+                tombstone_external_object_ids: vec![external_object_id.to_owned()],
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            },
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
     )
-    .bind(run_id)
+    .await
+    .unwrap();
+}
+
+async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uuid) {
+    let observed_reconcile_requested_at: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT reconcile_requested_at FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
     .bind(binding_id)
-    .bind(i64::try_from(next_generation).unwrap())
-    .execute(&db.pool)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let next_generation = repository::prepare_scan_generation(&db.pool, binding_id, "reconcile")
+        .await
+        .unwrap();
+    let run_id = repository::begin_sync_run(
+        &db.pool,
+        binding_id,
+        "reconcile",
+        next_generation,
+        "webhook_same_provider_conflict",
+    )
     .await
     .unwrap();
     sqlx::query(
@@ -516,7 +496,7 @@ async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uu
         "reconcile",
         &[("issue", "all")],
         7,
-        None,
+        observed_reconcile_requested_at,
         300,
     )
     .await
@@ -1393,7 +1373,7 @@ async fn same_second_non_conflicting_poll_does_not_replace_webhook_fact() {
     // webhook fact above and the independently parsed REST fixture must meet at
     // the same canonical DB digest.
     let rest_fixture = rest_issue_payload(7, timestamp, "seed");
-    let rest_poll_object = rest_poll_issue_data(&rest_fixture);
+    let rest_poll_object = kshift_server::github::client::issue_from_json(&rest_fixture).unwrap();
     assert_eq!(seeded_digest, object_digest(&rest_poll_object));
 
     let baseline = (
@@ -1816,7 +1796,9 @@ async fn same_second_webhook_conflicts_defer_to_authoritative_poll() {
     assert_eq!(visibility, "deleted");
     assert!(!pending);
 
-    // deleted -> visible same-tuple conflict must not resurrect directly.
+    // deleted -> visible same-tuple conflict must not resurrect directly, and
+    // a complete reconcile that still cannot see the object must converge to
+    // a clean tombstone rather than leaving the conflict pending forever.
     let deleted_seed = send(
         &client,
         &server.base,
@@ -1854,22 +1836,72 @@ async fn same_second_webhook_conflicts_defer_to_authoritative_poll() {
     .unwrap();
     assert_eq!(visibility, "deleted");
     assert!(pending);
-    apply_poll_issue(
-        &db,
-        binding_id,
-        canonical_issue_data_for(8, "visible-B", timestamp),
-    )
-    .await;
-    let (visibility, pending, source): (String, bool, String) = sqlx::query_as(
-        "SELECT visibility, source_conflict_pending, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='8'",
+    let before_reconcile = revision(&db.pool, binding_id).await;
+    apply_authoritative_reconcile_absence(&db, binding_id).await;
+    let (visibility, freshness, pending, dirty): (String, String, bool, bool) = sqlx::query_as(
+        "SELECT visibility, freshness, source_conflict_pending, source_document_dirty FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='8'",
     )
     .bind(binding_id)
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(visibility, "visible");
+    assert_eq!(visibility, "deleted");
+    assert_eq!(freshness, "fresh");
     assert!(!pending);
-    assert_eq!(source, "poll");
+    assert!(!dirty);
+    let after_reconcile = revision(&db.pool, binding_id).await;
+    assert!(after_reconcile > before_reconcile);
+    let binding_freshness: String =
+        sqlx::query_scalar("SELECT freshness FROM kshift.github_project_binding WHERE id=$1")
+            .bind(binding_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(binding_freshness, "fresh");
+    apply_authoritative_reconcile_absence(&db, binding_id).await;
+    assert_eq!(revision(&db.pool, binding_id).await, after_reconcile);
+
+    // Explicit provider tombstone delivery uses the same conflict cleanup
+    // path for an already-deleted object.
+    let explicit_seed = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-explicit-deleted-seed",
+        "issues",
+        &issue_payload_for(9, "deleted", timestamp, "deleted-explicit"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(explicit_seed.status(), StatusCode::ACCEPTED);
+    let explicit_conflict = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-explicit-visible",
+        "issues",
+        &issue_payload_for(9, "edited", timestamp, "deleted-explicit"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        explicit_conflict.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let before_explicit_tombstone = revision(&db.pool, binding_id).await;
+    apply_explicit_tombstone(&db, binding_id, "9").await;
+    let (visibility, freshness, pending, dirty): (String, String, bool, bool) = sqlx::query_as(
+        "SELECT visibility, freshness, source_conflict_pending, source_document_dirty FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='9'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "deleted");
+    assert_eq!(freshness, "fresh");
+    assert!(!pending);
+    assert!(!dirty);
+    assert!(revision(&db.pool, binding_id).await > before_explicit_tombstone);
 
     server.stop().await;
     db.cleanup().await;

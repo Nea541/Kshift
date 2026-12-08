@@ -52,7 +52,7 @@ description: Issue #333 的签名 Webhook、幂等 delivery、乱序收敛、巡
 - Comment/unsupported 事件先把相关对象标为 stale，或把 binding 标为 stale，再推进 revision 并请求 reconcile。对象尚未导入时 pending invalidation 会保留；`source_document_generation` 防止旧 Source Reader 响应覆盖新事实。
 - Webhook 处理中或 claim 后到达的后续 reconcile 请求不会被当前同步 run finalization 清掉；下一轮立即到期，active lease 也不会吞掉显式 reconcile。
 - `github_webhook_audit` 按 connection/provider identity/分钟记录 delivery、applied、duplicate、stale、reconcile-required、failed、最大延迟和事件滞后。
-- Webhook 与 polling 共用 `github/fact.rs` canonical normalization；Issue/Discussion/PR/Review/Check 有同构回归。`fact_source` 允许 polling 对 Webhook 快照做一次富化，但旧 poll 不能覆盖更新的 Webhook fact。
+- Webhook 与 polling 共用 `github/fact.rs` canonical normalization；Issue/Discussion/PR/Review/Check 有同构回归。普通同 tuple poll 不会“富化”或改写 Webhook fact、digest、revision、`fact_source`；只有已标记冲突的权威 poll/reconcile 快照可以清 pending 并接管收敛结果。
 - 非冲突的同 provider `external_updated_at + source_version` 下，poll 不得替换完整 fact、digest、revision 或 `fact_source`；仅 webhook 可补齐。同秒 webhook 后 poll 的更高/更低 digest 两方向均有真实 PostgreSQL 回归。
 - Check Run 使用 `queued`、`in_progress:started_at`、`completed:completed_at` 的单调 source version，并有 queued→in_progress→completed 集成测试。
 - Source Reader CAS 测试先读取 generation，再让真实 Webhook PostgreSQL 事务推进 generation；旧读取的 `store_source_document` 事务被拒绝，只有新 generation 事务成功清 dirty/fresh。锁屏障测试另用两个真实 PostgreSQL 事务验证 Webhook 与 sync finalize 按 `sync_state → binding → object` 串行且不死锁。

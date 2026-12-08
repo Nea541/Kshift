@@ -1314,7 +1314,7 @@ fn repository_from_json(value: &Value) -> Result<GitHubRepositoryData, GitHubFet
     })
 }
 
-pub(crate) fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
+pub fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> {
     fact::issue_fact(value).map_err(fact_error)
 }
 

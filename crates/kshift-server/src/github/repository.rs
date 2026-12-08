@@ -1559,9 +1559,17 @@ pub async fn apply_page(
         let rows = sqlx::query(
             r#"
             UPDATE kshift.github_external_object
-            SET visibility = 'deleted', tombstoned_at = $3, freshness = $4, updated_at = $3
+            SET visibility = 'deleted',
+                tombstoned_at = COALESCE(tombstoned_at, $3),
+                freshness = $4,
+                source_conflict_pending = false,
+                source_document_dirty = false,
+                updated_at = $3
             WHERE binding_id = $1 AND kind = $2 AND external_object_id = $5
-              AND visibility = 'visible'
+              AND (
+                    visibility = 'visible'
+                    OR (visibility = 'deleted' AND source_conflict_pending)
+                  )
             "#,
         )
         .bind(request.binding_id)
@@ -1811,8 +1819,17 @@ pub async fn finalize_stream_run(
         let tombstoned_rows = sqlx::query_scalar::<_, Uuid>(
             r#"
             UPDATE kshift.github_external_object
-            SET visibility = 'deleted', tombstoned_at = $3, source_conflict_pending = false, updated_at = $3
-            WHERE binding_id = $1 AND last_seen_generation < $2 AND visibility = 'visible'
+            SET visibility = 'deleted',
+                tombstoned_at = COALESCE(tombstoned_at, $3),
+                freshness = 'fresh',
+                source_conflict_pending = false,
+                source_document_dirty = false,
+                updated_at = $3
+            WHERE binding_id = $1 AND last_seen_generation < $2
+              AND (
+                    visibility = 'visible'
+                    OR (visibility = 'deleted' AND source_conflict_pending)
+                  )
               -- Checks are observed only for current PR heads; an old head is not deletion.
               -- Review scans can be bounded; absence from this scan is not proof of deletion.
               AND kind NOT IN ('check_run', 'review', 'commit')
