@@ -78,6 +78,8 @@ pub struct PipelineFactObject {
     pub tombstoned_at: Option<Timestamp>,
     pub body_source: PipelineBodySource,
     pub comment_source: PipelineCommentSource,
+    pub comments_are_truncated: bool,
+    pub comments_complete: bool,
 }
 
 /// Provenance of the bounded body used by text and field rules.
@@ -1577,6 +1579,12 @@ impl<'a> FactIndex<'a> {
                 vec![evidence(issue)],
             );
         }
+        if !issue.comments_complete || issue.comments_are_truncated {
+            return Observation::unknown(
+                "issue comments do not form a complete thread snapshot",
+                vec![evidence(issue)],
+            );
+        }
         match self.quality(issue) {
             FactQuality::Stale => {
                 return Observation::stale("issue comments are stale", vec![evidence(issue)])
@@ -1595,8 +1603,11 @@ impl<'a> FactIndex<'a> {
         let text = issue.comments.join("\n");
         if terms.iter().any(|term| contains(&text, term)) {
             Observation::pass(value, vec![evidence(issue)])
-        } else if issue.comments.is_empty() && self.source_truncated(issue) {
-            Observation::unknown("issue comments were truncated", vec![evidence(issue)])
+        } else if issue.comments_are_truncated || self.source_truncated(issue) {
+            Observation::unknown(
+                "issue comments were truncated or incomplete",
+                vec![evidence(issue)],
+            )
         } else {
             Observation::fail(format!("{value} missing"), vec![evidence(issue)])
         }
@@ -2213,6 +2224,18 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
         hash_field(&mut digest, &object.body);
         hash_field(&mut digest, &format!("{:?}", object.body_source));
         hash_field(&mut digest, &format!("{:?}", object.comment_source));
+        hash_field(
+            &mut digest,
+            if object.comments_are_truncated {
+                "1"
+            } else {
+                "0"
+            },
+        );
+        hash_field(
+            &mut digest,
+            if object.comments_complete { "1" } else { "0" },
+        );
         for comment in &object.comments {
             hash_field(&mut digest, comment);
         }
@@ -2590,6 +2613,8 @@ mod tests {
             tombstoned_at: None,
             body_source: PipelineBodySource::Document,
             comment_source: PipelineCommentSource::Empty,
+            comments_are_truncated: false,
+            comments_complete: true,
         }
     }
 
@@ -4037,6 +4062,8 @@ fn object_from_row(
         tombstoned_at: row.tombstoned_at.map(timestamp),
         body_source: PipelineBodySource::Missing,
         comment_source: PipelineCommentSource::Unknown,
+        comments_are_truncated: false,
+        comments_complete: false,
     }
 }
 
@@ -4061,21 +4088,31 @@ async fn load_source_content(
             continue;
         };
         let document_limit = remaining_total.min(MAX_PIPELINE_DOCUMENT_BYTES);
-        let document: Option<(String, bool, DateTime<Utc>)> = sqlx::query_as(
-            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int,fetched_at FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
+        let document: Option<(String, bool, DateTime<Utc>, bool, bool)> = sqlx::query_as(
+            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int,fetched_at,comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
         )
         .bind(id)
         .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
         .fetch_optional(&mut *pool)
         .await
         .map_err(db_core)?;
-        let document_loaded = document.is_some();
         let declared_comment_count = object
             .metadata
             .get("comments")
             .and_then(serde_json::Value::as_u64);
+        let mut comments_are_truncated = document.is_none();
+        let mut comments_complete = false;
         let mut effective_freshness = freshness_from_proto(object.freshness);
-        if let Some((body, source_truncated, fetched_at)) = document {
+        if let Some((
+            body,
+            source_truncated,
+            fetched_at,
+            source_comments_truncated,
+            source_comments_complete,
+        )) = document
+        {
+            comments_are_truncated = source_comments_truncated;
+            comments_complete = source_comments_complete;
             let body = truncate_utf8_bytes(body, document_limit);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.body = body;
@@ -4131,7 +4168,7 @@ async fn load_source_content(
                        COUNT(*) OVER () AS total_count,
                        COALESCE(SUM(octet_length(body_markdown)) OVER (),0) AS total_bytes
                 FROM kshift.github_source_comment
-                WHERE object_id=$1 AND binding_id=$2
+                WHERE object_id=$1 AND binding_id=$2 AND deleted_at IS NULL
             )
             SELECT left(body_markdown,GREATEST(LEAST($3::bigint-prior_bytes,$3::bigint),0)::int),
                    is_truncated OR idx>$4 OR total_count>$4 OR total_bytes>$3::bigint
@@ -4149,10 +4186,13 @@ async fn load_source_content(
         .fetch_all(&mut *pool)
         .await
         .map_err(db_core)?;
+        let stored_comment_count = comments.len() as u64;
+        if !comments_complete {
+            comments_are_truncated |=
+                declared_comment_count.is_some_and(|declared| declared > stored_comment_count);
+        }
         if comments.is_empty() {
-            object.comment_source = if (document_loaded || declared_comment_count.is_some())
-                && declared_comment_count.unwrap_or(0) == 0
-            {
+            object.comment_source = if comments_complete && !comments_are_truncated {
                 PipelineCommentSource::Empty
             } else {
                 PipelineCommentSource::Unknown
@@ -4164,7 +4204,7 @@ async fn load_source_content(
             let body = truncate_utf8_bytes(body, remaining_total);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.comments.push(body);
-            object.is_truncated |= comment_truncated;
+            comments_are_truncated |= comment_truncated;
             truncated |= comment_truncated;
             object.source_fetched_at =
                 merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
@@ -4176,10 +4216,13 @@ async fn load_source_content(
             );
             effective_freshness = combine_freshness(effective_freshness, comment_freshness);
             if remaining_total == 0 {
+                comments_are_truncated = true;
                 truncated = true;
                 break;
             }
         }
+        object.comments_are_truncated = comments_are_truncated;
+        object.comments_complete = comments_complete;
         object.freshness = freshness_to_proto(effective_freshness) as i32;
     }
     Ok(truncated)

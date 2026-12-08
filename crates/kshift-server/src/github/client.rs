@@ -734,6 +734,7 @@ impl ReqwestGitHubSource {
                     config.rest_base.trim_end_matches('/')
                 );
                 let (object, _) = self.execute(Method::GET, issue_url, token, None).await?;
+                let provider_comment_count = object.get("comments").and_then(Value::as_u64);
                 let page = match cursor {
                     None => 1,
                     Some(value) => value
@@ -755,10 +756,9 @@ impl ReqwestGitHubSource {
                 Ok(source_document_from_issue(
                     object,
                     &comments,
-                    next.or_else(|| {
-                        next_page_cursor(page, comments.as_array().map_or(0, Vec::len), limit)
-                    }),
+                    next,
                     i64::from(page - 1) * i64::from(limit),
+                    provider_comment_count,
                 )?)
             }
             GitHubObjectKind::Discussion => {
@@ -800,6 +800,7 @@ impl ReqwestGitHubSource {
               ... on Discussion {
                 id number title body url closed closedAt isAnswered answerChosenAt answer{url} updatedAt createdAt category{name} author{login} repository{nameWithOwner}
                 comments(first:$first,after:$after){
+                  totalCount
                   nodes{id body url createdAt updatedAt author{login} replies(first:9){nodes{id body url createdAt updatedAt author{login}} pageInfo{hasNextPage}}}
                   pageInfo{hasNextPage endCursor}
                 }
@@ -843,6 +844,7 @@ impl ReqwestGitHubSource {
         let connection = node
             .get("comments")
             .ok_or_else(|| invalid_response("discussion comments missing"))?;
+        let provider_comment_count = connection.get("totalCount").and_then(Value::as_u64);
         let (mut comments, comments_are_truncated) = parse_discussion_comments(connection, offset)?;
         bound_comment_page(&mut comments);
         let (has_next, cursor) = graphql_page_info(connection)?;
@@ -856,6 +858,7 @@ impl ReqwestGitHubSource {
             body_markdown: body,
             body_is_truncated: truncated,
             comments_are_truncated,
+            provider_comment_count,
             comments,
             next_cursor,
             exhausted: !has_next,
@@ -1407,6 +1410,7 @@ fn source_document_from_issue(
     comments: &Value,
     next_cursor: Option<String>,
     offset: i64,
+    provider_comment_count: Option<u64>,
 ) -> Result<GitHubSourceDocumentData, GitHubFetchError> {
     let body = object
         .metadata
@@ -1433,6 +1437,7 @@ fn source_document_from_issue(
         body_markdown: body,
         body_is_truncated,
         comments_are_truncated: false,
+        provider_comment_count,
         exhausted: next_cursor.is_none(),
         next_cursor,
         comments,
@@ -1622,5 +1627,38 @@ mod tests {
     fn provider_error_redacts_the_active_token() {
         let message = sanitize_error("request failed for secret-token", Some("secret-token"));
         assert_eq!(message, "request failed for [REDACTED]");
+    }
+}
+
+#[cfg(test)]
+mod source_document_tests {
+    use super::*;
+
+    #[test]
+    fn full_last_comment_page_without_link_is_exhausted() {
+        let object = issue_from_json(&serde_json::json!({
+            "id": 1,
+            "number": 1,
+            "title": "Issue",
+            "state": "open",
+            "body": "body",
+            "html_url": "https://github.com/o/r/issues/1",
+            "updated_at": "2026-12-08T00:00:00Z"
+        }))
+        .unwrap();
+        let comments = serde_json::json!([
+            {
+                "id": 10,
+                "body": "the only comment",
+                "user": {"login": "octocat"},
+                "created_at": "2026-12-08T00:00:00Z",
+                "updated_at": "2026-12-08T00:00:00Z",
+                "html_url": "https://github.com/o/r/issues/1#issuecomment-10"
+            }
+        ]);
+        let document = source_document_from_issue(object, &comments, None, 0, Some(1)).unwrap();
+        assert!(document.exhausted);
+        assert!(document.next_cursor.is_none());
+        assert_eq!(document.comments.len(), 1);
     }
 }

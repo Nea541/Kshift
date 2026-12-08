@@ -289,9 +289,9 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     .await
     .unwrap();
 
-    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('11',32),'hex'),false,to_timestamp(1767225600))")
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at,comments_are_truncated,comments_complete) VALUES($1,$2,decode(repeat('11',32),'hex'),false,to_timestamp(1767225600),false,true)")
         .bind(main_issue).bind("目标 Goal\n非目标 non-goal\n验收 acceptance Given When Then\n权限 permission 最小权限").execute(&db.pool).await.unwrap();
-    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at) VALUES($1,$2,decode(repeat('12',32),'hex'),false,to_timestamp(1767225600))")
+    sqlx::query("INSERT INTO kshift.github_source_document(object_id,body_markdown,body_sha256,is_truncated,fetched_at,comments_are_truncated,comments_complete) VALUES($1,$2,decode(repeat('12',32),'hex'),false,to_timestamp(1767225600),false,true)")
         .bind(discussion)
         .bind("现象 触发条件 影响范围 环境 复现步骤")
         .execute(&db.pool)
@@ -576,6 +576,78 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         .all(|rule| rule.result() == PipelineRuleResult::Waiting));
     assert!(snapshot.template.as_ref().unwrap().stages.len() == 11);
     assert_eq!(snapshot.template.as_ref().unwrap().transitions.len(), 24);
+
+    // Reproduce the live #334 gap: Source Reader body exists, but comments were
+    // never persisted. The text rules must stay UNKNOWN while the comment source
+    // is incomplete; persisted provider comments must then become adjudicable.
+    sqlx::query(
+        "UPDATE kshift.github_source_comment SET deleted_at=to_timestamp(1767225601) WHERE object_id=$1",
+    )
+    .bind(main_issue)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_source_document SET comments_are_truncated=true,comments_complete=false WHERE object_id=$1",
+    )
+    .bind(main_issue)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let missing_comments = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    for rule_code in ["TEXT-030", "TEXT-031"] {
+        let rule = missing_comments
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == rule_code)
+            .unwrap();
+        assert_eq!(rule.result(), PipelineRuleResult::Unknown);
+    }
+
+    sqlx::query("UPDATE kshift.github_source_comment SET deleted_at=NULL WHERE object_id=$1")
+        .bind(main_issue)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE kshift.github_source_document SET comments_are_truncated=false,comments_complete=true WHERE object_id=$1",
+    )
+    .bind(main_issue)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let persisted_comments = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    for rule_code in ["TEXT-030", "TEXT-031"] {
+        let rule = persisted_comments
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == rule_code)
+            .unwrap();
+        assert_eq!(rule.result(), PipelineRuleResult::Pass);
+    }
+    // Restore the fixture's migration-default incomplete marker so this targeted
+    // regression does not alter unrelated fixture-identity assertions below.
+    sqlx::query(
+        "UPDATE kshift.github_source_document SET comments_are_truncated=false,comments_complete=true WHERE object_id=$1",
+    )
+    .bind(main_issue)
+    .execute(&db.pool)
+    .await
+    .unwrap();
 
     let mut child_anchor_request = Request::new(GetDeliveryPipelineRequest {
         project_id: project.to_string(),

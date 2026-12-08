@@ -1,0 +1,15 @@
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-339-source-comments/crates/kshift-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running tests/github_webhook_integration.rs (target/debug/deps/github_webhook_integration-d79c46da8973acf7)
+
+running 7 tests
+test reconcile_requested_during_incremental_run_is_preserved ... ok
+test same_second_non_conflicting_poll_does_not_replace_webhook_fact ... ok
+test check_run_queued_in_progress_completed_is_monotonic ... ok
+test stale_source_reader_response_does_not_clear_newer_invalidation ... ok
+test webhook_tls_postgres_idempotency_order_replay_and_reconcile ... ok
+test same_second_webhook_conflicts_defer_to_authoritative_poll ... ok
+test webhook_and_sync_finalize_serialize_on_the_same_projection_locks ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+

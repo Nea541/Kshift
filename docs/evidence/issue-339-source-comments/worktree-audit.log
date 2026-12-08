@@ -1,0 +1,35 @@
+# Worktree audit
+
+Read-only snapshot. The command does not fetch, prune, remove, rename, or delete.
+
+- Audit root: `~/repo/_worktrees/Kshift/issue-339-source-comments`
+- Main worktree: `~/repo/Kshift`
+- Base: `origin/main` at `b4995a4c84a9f2677d4d1ca612deb725e712928e`
+- Counts: 10 task worktrees, 0 cleanup candidates, 9 manual review, 1 active
+- Expected task worktrees: `339` (mismatch)
+
+| Role | Disposition | Issues | Branch | HEAD | Dirty | Merged | Remote | Unpushed | Path |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
+| main | retain | unknown | `main` | `3244abb743d0` | no | yes | present | 0 | `~/repo/Kshift` |
+| task | manual-review | #290 | `issue/290-workflow-contract` | `7e3fcc4501b0` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-290-workflow-contract` |
+| task | manual-review | #319 | `issue/319-live-github-app` | `9ee3ba9f340f` | no | no | missing | 5 | `~/repo/_worktrees/Kshift/issue-319-live-github-app` |
+| task | manual-review | #323 | `issue/323-interaction-demo` | `7d1a6595b1d1` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-323-interaction-demo` |
+| task | manual-review | #326 | `issue/326-github-import-performance` | `13081319f0c9` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-326-github-import-performance` |
+| task | manual-review | #330 | `issue/330-pipeline-contract` | `ca34289fd517` | no | no | missing | 9 | `~/repo/_worktrees/Kshift/issue-330-pipeline-contract` |
+| task | manual-review | #331 | `issue/331-pipeline-core` | `28c07a0fed2d` | no | no | missing | 4 | `~/repo/_worktrees/Kshift/issue-331-pipeline-core` |
+| task | manual-review | #332 | `issue/332-pipeline-ui` | `aa88b66a6faa` | no | no | missing | 18 | `~/repo/_worktrees/Kshift/issue-332-pipeline-ui` |
+| task | manual-review | #333 | `issue/333-webhook-facts` | `0b1db8cc3c02` | no | no | missing | 8 | `~/repo/_worktrees/Kshift/issue-333-webhook-facts` |
+| task | manual-review | #334 | `issue/334-acceptance` | `125aad16909c` | yes | no | missing | 4 | `~/repo/_worktrees/Kshift/issue-334-acceptance` |
+| task | active | #339 | `issue/339-source-comments` | `c0f14f5758ce` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-339-source-comments` |
+
+## Manual review reasons
+
+- `~/repo/_worktrees/Kshift/issue-290-workflow-contract`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-319-live-github-app`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-323-interaction-demo`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-326-github-import-performance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-330-pipeline-contract`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-331-pipeline-core`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-332-pipeline-ui`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-333-webhook-facts`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-334-acceptance`: uncommitted-changes, unmerged-to-origin-main
