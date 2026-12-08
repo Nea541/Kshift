@@ -1,0 +1,984 @@
+import KshiftPresentation
+import SwiftUI
+
+public extension EnvironmentValues {
+    @Entry var kshiftDeliveryPipelineProvider: (any DeliveryPipelineProviding)? = nil
+}
+
+@MainActor
+struct DeliveryPipelineHostView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var model: DeliveryPipelineViewModel
+
+    init(
+        projectID: String,
+        anchorObjectID: String,
+        anchorTitle: String,
+        rulesetVersion: String? = nil,
+        provider: any DeliveryPipelineProviding
+    ) {
+        _model = StateObject(wrappedValue: DeliveryPipelineViewModel(
+            projectID: projectID,
+            anchorObjectID: anchorObjectID,
+            anchorTitle: anchorTitle,
+            rulesetVersion: rulesetVersion,
+            provider: provider
+        ))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            content
+        }
+        .background(.background)
+        .task { await model.load() }
+        .accessibilityIdentifier("delivery-pipeline-host")
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Label("统一交付工单流水线", systemImage: "point.3.connected.trianglepath.dotted")
+                .font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.anchorTitle)
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+                Text("只读事实裁决 · \(shortID(model.anchorObjectID))")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 8)
+            Button {
+                Task { await model.load() }
+            } label: {
+                Label("重新检测", systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.glass)
+            .frame(minHeight: 44)
+            .disabled(model.phase == .loading)
+            .accessibilityIdentifier("delivery-pipeline-refresh")
+            Button("关闭", systemImage: "xmark") { dismiss() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .frame(minHeight: 44)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("delivery-pipeline-close")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let snapshot = model.snapshot {
+            ZStack(alignment: .top) {
+                DeliveryPipelineView(snapshot: snapshot)
+                if model.phase == .loading {
+                    ProgressView("正在重新读取同一裁决口径…")
+                        .controlSize(.small)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("delivery-pipeline-refreshing")
+                }
+            }
+        } else {
+            switch model.phase {
+            case .idle, .loading:
+                loadingView
+            case .empty:
+                emptyView
+            case let .failed(error):
+                errorView(error)
+            case .loaded:
+                emptyView
+            }
+        }
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text("正在从 Core 读取统一裁决…")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("delivery-pipeline-loading")
+    }
+
+    private var emptyView: some View {
+        ContentUnavailableView {
+            Label("没有可显示的流水线裁决", systemImage: "tray")
+        } description: {
+            Text("Core 未返回冻结的 Stage/Node 模板。客户端不会自行补造状态。")
+        } actions: {
+            Button("重新检测") { Task { await model.load() } }
+                .buttonStyle(.glassProminent)
+                .accessibilityIdentifier("delivery-pipeline-empty-refresh")
+        }
+        .accessibilityIdentifier("delivery-pipeline-empty")
+    }
+
+    private func errorView(_ error: DeliveryPipelineError) -> some View {
+        ContentUnavailableView {
+            Label(
+                error.isPermissionDenied ? "无权读取流水线" : "流水线读取失败",
+                systemImage: error.isPermissionDenied ? "lock.shield" : "exclamationmark.triangle"
+            )
+        } description: {
+            Text(error.localizedDescription)
+        } actions: {
+            if model.canRetry {
+                Button("重新检测") { Task { await model.load() } }
+                    .buttonStyle(.glassProminent)
+                    .accessibilityIdentifier("delivery-pipeline-retry")
+            }
+        }
+        .accessibilityIdentifier("delivery-pipeline-error")
+    }
+
+    private func shortID(_ value: String) -> String {
+        value.count > 18 ? "\(value.prefix(10))…\(value.suffix(5))" : value
+    }
+}
+
+@MainActor
+struct DeliveryPipelineView: View {
+    let snapshot: DeliveryPipelineSnapshot
+
+    @State private var selectedStageID: String?
+    @State private var selectedNodeID: String?
+    @State private var resultFilter: DeliveryPipelineRuleResult?
+    @State private var showsGraphDetails = false
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .callout) private var stageWidth = 138.0
+    @ScaledMetric(relativeTo: .callout) private var nodeWidth = 164.0
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                summary
+                stageRail
+                nodeRail
+                filters
+                fieldMatrix
+                nextConditions
+                factsAndGraph
+                identityFooter
+            }
+            .padding(16)
+        }
+        .onChange(of: snapshot.effectiveStageID, initial: true) { _, next in
+            if selectedStageID == nil { selectedStageID = next }
+        }
+        .onChange(of: snapshot.effectiveNodeID, initial: true) { _, next in
+            if selectedNodeID == nil { selectedNodeID = next }
+        }
+        .accessibilityIdentifier("delivery-pipeline-view")
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                ComplianceBadge(compliance: snapshot.compliance)
+                Text(snapshot.compliance.explanation)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(snapshot.surfaceState)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+            }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 8)], alignment: .leading, spacing: 8) {
+                SummaryValue(title: "有效阶段", value: title(forStage: snapshot.effectiveStageID), symbol: "flag.checkered")
+                SummaryValue(title: "有效节点", value: title(forNode: snapshot.effectiveNodeID), symbol: "scope")
+                SummaryValue(title: "推断节点", value: title(forNode: snapshot.inferredNodeID), symbol: "sparkle.magnifyingglass")
+                SummaryValue(title: "阻断转换", value: blockedTransitionTitle, symbol: "arrow.triangle.branch")
+                SummaryValue(title: "Facts revision", value: "r\(snapshot.factsRevision)", symbol: "externaldrive.connected.to.line.below")
+                SummaryValue(title: "模板", value: templateIdentity, symbol: "doc.text")
+            }
+
+            if !snapshot.blockedTransitionID.isEmpty {
+                Label("外部事实表现出更前进度，但 \(blockedTransitionTitle) 未满足冻结准出条件。", systemImage: "hand.raised.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.orange.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityIdentifier("delivery-pipeline-blocked-transition")
+            }
+
+            HStack(spacing: 12) {
+                CountPill(title: "Stages", value: snapshot.stages.count, symbol: "rectangle.3.group")
+                CountPill(title: "Nodes", value: snapshot.nodes.count, symbol: "point.3.connected.trianglepath.dotted")
+                CountPill(title: "Criteria", value: snapshot.allRules.count, symbol: "checklist")
+                CountPill(title: "Blockers", value: snapshot.blockers.count, symbol: "octagon.fill", tint: .red)
+                CountPill(title: "Warnings", value: snapshot.warnings.count, symbol: "exclamationmark.triangle.fill", tint: .orange)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .contain)
+        }
+        .padding(14)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(.separator, lineWidth: contrast == .increased ? 2 : 1)
+        }
+        .accessibilityIdentifier("delivery-pipeline-summary")
+    }
+
+    private var stageRail: some View {
+        PipelineSection(title: "宏观阶段", subtitle: "\(snapshot.stages.count) 个冻结 Stage", symbol: "rectangle.3.group") {
+            ScrollView(.horizontal) {
+                HStack(spacing: 7) {
+                    ForEach(snapshot.stages.sorted(by: ordinalOrder), id: \.id) { stage in
+                        Button {
+                            selectedStageID = stage.stageID
+                            if !stage.nodeIDs.contains(selectedNodeID ?? ""), let first = stage.nodeIDs.first {
+                                selectedNodeID = first
+                            }
+                        } label: {
+                            StageTile(
+                                stage: stage,
+                                isSelected: selectedStageID == stage.stageID,
+                                isEffective: snapshot.effectiveStageID == stage.stageID
+                            )
+                            .frame(width: stageWidth)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(minHeight: 52)
+                        .accessibilityLabel("阶段 \(stage.ordinal)，\(stage.title)，\(stage.state.title)")
+                        .accessibilityAddTraits(selectedStageID == stage.stageID ? .isSelected : [])
+                        .accessibilityIdentifier("delivery-stage-\(stage.stageID)")
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .defaultScrollAnchor(.leading)
+            .accessibilityIdentifier("delivery-stage-rail")
+        }
+    }
+
+    private var nodeRail: some View {
+        let visible = snapshot.nodes.sorted(by: ordinalOrder)
+        return PipelineSection(title: "固定核验节点", subtitle: "\(snapshot.nodes.count) 个 Node · 全部由 Core 返回", symbol: "point.3.connected.trianglepath.dotted") {
+            if visible.isEmpty {
+                Text("Core 没有返回 Node。客户端不会推断缺失节点。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 7) {
+                        ForEach(visible, id: \.id) { node in
+                            Button {
+                                selectedNodeID = node.nodeID
+                            } label: {
+                                NodeTile(
+                                    node: node,
+                                    isSelected: selectedNodeID == node.nodeID,
+                                    isEffective: snapshot.effectiveNodeID == node.nodeID,
+                                    isInferred: snapshot.inferredNodeID == node.nodeID
+                                )
+                                .frame(width: nodeWidth)
+                            }
+                            .buttonStyle(.plain)
+                            .frame(minHeight: 56)
+                            .accessibilityLabel("节点 \(node.ordinal)，\(node.title)，\(node.state.title)")
+                            .accessibilityValue(
+                                snapshot.effectiveNodeID == node.nodeID
+                                    ? "有效节点"
+                                    : snapshot.inferredNodeID == node.nodeID ? "推断节点" : ""
+                            )
+                            .accessibilityAddTraits(selectedNodeID == node.nodeID ? .isSelected : [])
+                            .accessibilityIdentifier("delivery-node-\(node.nodeID)")
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .defaultScrollAnchor(.leading)
+                .accessibilityIdentifier("delivery-node-rail")
+            }
+        }
+    }
+
+    private var filters: some View {
+        HStack(spacing: 10) {
+            Picker("节点", selection: $selectedNodeID) {
+                Text("全部节点").tag(String?.none)
+                ForEach(snapshot.nodes.sorted(by: ordinalOrder), id: \.id) { node in
+                    Text("\(node.ordinal.formatted()). \(node.title)").tag(Optional(node.nodeID))
+                }
+            }
+            .controlSize(.large)
+            .frame(minWidth: 180, maxWidth: 300, minHeight: 44)
+            .accessibilityIdentifier("delivery-pipeline-node-filter")
+
+            Picker("结果", selection: $resultFilter) {
+                Text("全部结果").tag(DeliveryPipelineRuleResult?.none)
+                ForEach(DeliveryPipelineRuleResult.allCases.filter { $0 != .unspecified }, id: \.rawValue) { result in
+                    Text(result.title).tag(Optional(result))
+                }
+            }
+            .controlSize(.large)
+            .frame(minWidth: 140, maxWidth: 200, minHeight: 44)
+            .accessibilityIdentifier("delivery-pipeline-result-filter")
+
+            Spacer()
+            Text("\(filteredRules.count) / \(snapshot.allRules.count) 条")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("delivery-pipeline-filter-count")
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private var fieldMatrix: some View {
+        PipelineSection(
+            title: "字段裁决矩阵",
+            subtitle: "Requirement · Source · Observed · Result · Evidence · Waiver · Next action",
+            symbol: "tablecells"
+        ) {
+            if filteredRules.isEmpty {
+                ContentUnavailableView {
+                    Label("当前筛选没有规则", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("清除节点或结果筛选。不会在客户端生成 PASS。")
+                }
+                .frame(minHeight: 150)
+                .accessibilityIdentifier("delivery-pipeline-matrix-empty")
+            } else {
+                LazyVStack(spacing: 8) {
+                    ForEach(filteredRules, id: \.id) { rule in
+                        DeliveryPipelineRuleRow(
+                            rule: rule,
+                            nodeTitle: title(forNode: rule.nodeID),
+                            blocker: snapshot.blockers.contains { $0.id == rule.id },
+                            warning: snapshot.warnings.contains { $0.id == rule.id }
+                        )
+                    }
+                }
+                .accessibilityIdentifier("delivery-pipeline-matrix")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var nextConditions: some View {
+        PipelineSection(
+            title: "Next Conditions",
+            subtitle: "由 Core 输出的下一流转条件；客户端不重新聚合",
+            symbol: "arrow.forward.circle"
+        ) {
+            if snapshot.nextConditions.isEmpty {
+                Text("当前没有未满足的下一条件。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(snapshot.nextConditions.sorted(by: { $0.conditionID < $1.conditionID })) { condition in
+                    HStack(alignment: .top, spacing: 9) {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(condition.kind.title)
+                                    .font(.caption.weight(.semibold))
+                                Text(title(forNode: condition.nodeID))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(condition.ruleCode)
+                                    .font(.caption2.monospaced())
+                                    .foregroundStyle(.tertiary)
+                            }
+                            Text(condition.description)
+                                .font(.callout)
+                                .textSelection(.enabled)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(9)
+                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("delivery-condition-\(condition.conditionID)")
+                }
+            }
+        }
+    }
+
+    private var factsAndGraph: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 12)], alignment: .leading, spacing: 12) {
+            PipelineSection(title: "事实来源", subtitle: "binding · projection · freshness · truncation", symbol: "externaldrive.badge.checkmark") {
+                ForEach(snapshot.factsSources) { source in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(shortID(source.bindingID))
+                                .font(.caption.monospaced().weight(.semibold))
+                                .textSelection(.enabled)
+                            Spacer()
+                            FreshnessBadge(freshness: source.freshness, truncated: source.truncated)
+                        }
+                        Text("projection r\(source.projectionRevision)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if let lastSuccess = source.lastSuccessAt {
+                            Text("last success \(lastSuccess.date.formatted(date: .abbreviated, time: .standard))")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .padding(9)
+                    .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+
+            PipelineSection(title: "主锚点图谱", subtitle: "\(snapshot.graph.objects.count) objects · \(snapshot.graph.edges.count) edges", symbol: "point.3.filled.connected.trianglepath.dotted") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if snapshot.graph.truncated {
+                        Label("图谱已截断；不能把截断图当作完整证据。", systemImage: "scissors")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                    }
+                    ForEach(snapshot.graph.objects.filter { $0.objectID == snapshot.graph.anchorObjectID }) { object in
+                        GraphObjectRow(object: object, isAnchor: true)
+                    }
+                    ForEach(snapshot.graph.quarantined) { item in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label("隔离 · \(item.reasonKind.title)", systemImage: "archivebox.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.red)
+                            Text(item.externalObjectID)
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                            Text(item.reason)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.red.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityElement(children: .combine)
+                    }
+                    DisclosureGroup("查看完整对象与关系", isExpanded: $showsGraphDetails) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            ForEach(snapshot.graph.objects.filter { $0.objectID != snapshot.graph.anchorObjectID }) { object in
+                                GraphObjectRow(object: object, isAnchor: false)
+                            }
+                            if !snapshot.graph.edges.isEmpty {
+                                Divider()
+                                ForEach(snapshot.graph.edges) { edge in
+                                    Text("\(shortID(edge.sourceObjectID)) → \(shortID(edge.targetObjectID)) · \(edge.relationKind) · \(edge.authority)")
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                        }
+                        .padding(.top, 4)
+                    }
+                    .controlSize(.large)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("delivery-graph-details")
+                }
+            }
+        }
+    }
+
+    private var identityFooter: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("SAME VERDICT · UI 与 MCP 读取同一个 DeliveryPipelineSnapshot")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+            Text("result \(snapshot.resultVersion)")
+                .font(.caption2.monospaced())
+                .textSelection(.enabled)
+            Text("ruleset \(rulesetIdentity) · template \(templateIdentity)")
+                .font(.caption2.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            if let evaluatedAt = snapshot.evaluatedAt {
+                Text("evaluated_at \(evaluatedAt.date.formatted(date: .abbreviated, time: .standard))")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("delivery-pipeline-identity")
+    }
+
+    private var filteredRules: [DeliveryPipelineRuleResultRecord] {
+        snapshot.allRules.filter { rule in
+            (selectedNodeID == nil || selectedNodeID == rule.nodeID)
+                && (resultFilter == nil || resultFilter == rule.result)
+        }
+    }
+
+    private var blockedTransitionTitle: String {
+        guard !snapshot.blockedTransitionID.isEmpty else { return "无" }
+        guard let transition = snapshot.template?.transitions.first(where: { $0.transitionID == snapshot.blockedTransitionID }) else {
+            return snapshot.blockedTransitionID
+        }
+        return "\(title(forNode: transition.fromNodeID)) → \(title(forNode: transition.toNodeID)) · \(transition.kind.title)"
+    }
+
+    private var templateIdentity: String {
+        guard let pin = snapshot.template?.pin else { return "未返回" }
+        return "\(pin.key) v\(pin.version) · \(pin.contentSHA256.shortHex)"
+    }
+
+    private var rulesetIdentity: String {
+        guard let pin = snapshot.ruleset else { return "未返回" }
+        return "\(pin.key) v\(pin.version) · \(pin.contentSHA256.shortHex)"
+    }
+
+    private func title(forStage id: String) -> String {
+        snapshot.stages.first(where: { $0.stageID == id })?.title ?? id
+    }
+
+    private func title(forNode id: String) -> String {
+        snapshot.nodes.first(where: { $0.nodeID == id })?.title ?? id
+    }
+
+    private func ordinalOrder<T: DeliveryPipelineOrdinalOrdered>(_ lhs: T, _ rhs: T) -> Bool {
+        lhs.ordinal < rhs.ordinal
+    }
+
+    private func shortID(_ value: String) -> String {
+        value.count > 20 ? "\(value.prefix(12))…\(value.suffix(6))" : value
+    }
+}
+
+private protocol DeliveryPipelineOrdinalOrdered {
+    var ordinal: UInt32 { get }
+}
+
+extension DeliveryPipelineStageSnapshot: DeliveryPipelineOrdinalOrdered {}
+extension DeliveryPipelineNodeSnapshot: DeliveryPipelineOrdinalOrdered {}
+
+private struct PipelineSection<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    @ViewBuilder let content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Label(title, systemImage: symbol)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            content
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondary.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+        .overlay {
+            RoundedRectangle(cornerRadius: 11)
+                .strokeBorder(.separator, lineWidth: contrast == .increased ? 2 : 1)
+        }
+    }
+}
+
+private struct SummaryValue: View {
+    let title: String
+    let value: String
+    let symbol: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 7) {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                Text(value)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct CountPill: View {
+    let title: String
+    let value: Int
+    let symbol: String
+    var tint: Color = .secondary
+
+    var body: some View {
+        Label("\(value) \(title)", systemImage: symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 26)
+            .background(tint.opacity(0.08), in: Capsule())
+            .accessibilityLabel("\(title)：\(value)")
+    }
+}
+
+private struct ComplianceBadge: View {
+    let compliance: DeliveryPipelineCompliance
+
+    var body: some View {
+        Label(compliance.title, systemImage: symbol)
+            .font(.callout.weight(.bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(tint.opacity(0.12), in: Capsule())
+            .overlay { Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 1) }
+            .accessibilityLabel("Compliance：\(compliance.title)。\(compliance.explanation)")
+            .accessibilityIdentifier("delivery-compliance-\(compliance.title.lowercased())")
+    }
+
+    private var symbol: String {
+        switch compliance {
+        case .compliant: "checkmark.seal.fill"
+        case .blocked: "octagon.fill"
+        case .unknown: "questionmark.diamond.fill"
+        case .stale: "clock.badge.exclamationmark"
+        case .unspecified: "circle.dashed"
+        }
+    }
+
+    private var tint: Color {
+        switch compliance {
+        case .compliant: .green
+        case .blocked: .red
+        case .unknown, .stale: .orange
+        case .unspecified: .secondary
+        }
+    }
+}
+
+private struct StageTile: View {
+    let stage: DeliveryPipelineStageSnapshot
+    let isSelected: Bool
+    let isEffective: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Text(stage.ordinal.formatted(.number.precision(.integerLength(2))))
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(.secondary)
+                Image(systemName: stateSymbol)
+                    .font(.caption)
+                    .foregroundStyle(stateTint)
+                Spacer(minLength: 0)
+                if isEffective {
+                    Image(systemName: "scope")
+                        .font(.caption2)
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            Text(stage.title)
+                .font(.caption.weight(isSelected ? .semibold : .medium))
+                .lineLimit(2)
+            Text(stage.state.title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(8)
+        .frame(minHeight: 70, alignment: .topLeading)
+        .background(isSelected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(isSelected ? Color.accentColor : Color.secondary.opacity(0.24), lineWidth: isSelected ? 2 : 1)
+        }
+        .contentShape(.rect)
+    }
+
+    private var stateSymbol: String {
+        switch stage.state {
+        case .completed: "checkmark.circle.fill"
+        case .current: "circle.inset.filled"
+        case .blocked: "octagon.fill"
+        case .waiting, .unspecified: "circle"
+        }
+    }
+
+    private var stateTint: Color {
+        switch stage.state {
+        case .completed: .green
+        case .current: .accentColor
+        case .blocked: .red
+        case .waiting, .unspecified: .secondary
+        }
+    }
+}
+
+private struct NodeTile: View {
+    let node: DeliveryPipelineNodeSnapshot
+    let isSelected: Bool
+    let isEffective: Bool
+    let isInferred: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Text("#\(node.ordinal.formatted())")
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(.secondary)
+                Text(node.state.title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(stateTint)
+                Spacer(minLength: 0)
+                if isEffective { Image(systemName: "scope").foregroundStyle(Color.accentColor).font(.caption2) }
+                if isInferred { Image(systemName: "sparkle").foregroundStyle(.purple).font(.caption2) }
+            }
+            Text(node.title)
+                .font(.caption.weight(isSelected ? .semibold : .medium))
+                .lineLimit(2)
+            Text("\(node.rules.count) criteria")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(8)
+        .frame(minHeight: 76, alignment: .topLeading)
+        .background(isSelected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(isSelected ? Color.accentColor : Color.secondary.opacity(0.24), lineWidth: isSelected ? 2 : 1)
+        }
+        .contentShape(.rect)
+    }
+
+    private var stateTint: Color {
+        switch node.state {
+        case .completed: .green
+        case .current: .accentColor
+        case .blocked: .red
+        case .waiting, .unspecified: .secondary
+        }
+    }
+}
+
+private struct DeliveryPipelineRuleRow: View {
+    let rule: DeliveryPipelineRuleResultRecord
+    let nodeTitle: String
+    let blocker: Bool
+    let warning: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center, spacing: 7) {
+                Text(rule.ruleCode)
+                    .font(.caption.monospaced().weight(.bold))
+                Text(rule.kind.title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(rule.severity.title)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(rule.severity == .blocker ? .red : .orange)
+                ResultBadge(result: rule.result)
+            }
+            Text("\(nodeTitle) · \(rule.requirement)")
+                .font(.callout.weight(.semibold))
+                .lineLimit(3)
+                .textSelection(.enabled)
+
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 6) {
+                MatrixField(label: "Source", value: "\(rule.source) · \(rule.sourceAuthority.title)")
+                MatrixField(label: "Observed", value: rule.observedValue)
+                MatrixField(label: "Evidence", value: evidenceSummary)
+                MatrixField(label: "Waiver", value: waiverSummary)
+                MatrixField(label: "Next action", value: rule.nextAction)
+            }
+
+            if rule.evidence.isEmpty {
+                Text("没有可引用的 provider evidence；结果保持 Core 返回值。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            } else {
+                ForEach(rule.evidence) { evidence in
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "link")
+                            .font(.caption2)
+                            .accessibilityHidden(true)
+                        Text("\(evidence.kind.title) \(evidence.externalObjectID) · \(evidence.sourceVersion) · \(evidence.freshness.title) · \(evidence.visibility.title)")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .background(background, in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(border, lineWidth: contrast == .increased ? 2 : 1)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(rule.ruleCode)，\(rule.requirement)，结果 \(rule.result.title)，\(rule.severity.title)")
+        .accessibilityIdentifier("delivery-rule-\(rule.ruleCode)")
+    }
+
+    private var evidenceSummary: String {
+        rule.evidence.isEmpty
+            ? "无 evidence"
+            : "\(rule.evidence.count) 个来源 · \(rule.evidence.map(\.sourceVersion).joined(separator: ", "))"
+    }
+
+    private var waiverSummary: String {
+        guard let waiver = rule.waiver else { return "无" }
+        return "\(waiver.approver) · \(waiver.reason) · 至 \(waiver.expiresAt.date.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    private var background: Color {
+        if blocker { return Color.red.opacity(0.07) }
+        if warning { return Color.orange.opacity(0.07) }
+        switch rule.result {
+        case .pass: return Color.green.opacity(0.045)
+        case .stale, .unknown, .fail: return Color.orange.opacity(0.045)
+        case .waiting, .unspecified: return Color.secondary.opacity(0.035)
+        }
+    }
+
+    private var border: Color {
+        if blocker { return Color.red.opacity(0.4) }
+        if warning { return Color.orange.opacity(0.4) }
+        return Color.secondary.opacity(0.2)
+    }
+}
+
+private struct MatrixField: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text(label)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 72, alignment: .trailing)
+            Text(value)
+                .font(.caption)
+                .textSelection(.enabled)
+                .gridColumnAlignment(.leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ResultBadge: View {
+    let result: DeliveryPipelineRuleResult
+
+    var body: some View {
+        Text(result.title)
+            .font(.caption2.monospaced().weight(.bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 7)
+            .frame(minHeight: 22)
+            .background(tint.opacity(0.12), in: Capsule())
+            .accessibilityLabel("结果 \(result.title)")
+    }
+
+    private var tint: Color {
+        switch result {
+        case .pass: .green
+        case .fail: .red
+        case .unknown, .stale: .orange
+        case .waiting, .unspecified: .secondary
+        }
+    }
+}
+
+private struct FreshnessBadge: View {
+    let freshness: DeliveryGitHubFreshness
+    let truncated: Bool
+
+    var body: some View {
+        Label(truncated ? "\(freshness.title) · 截断" : freshness.title, systemImage: symbol)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 22)
+            .background(tint.opacity(0.10), in: Capsule())
+    }
+
+    private var symbol: String {
+        if truncated { return "scissors" }
+        switch freshness {
+        case .fresh: return "checkmark.circle.fill"
+        case .backfilling: return "arrow.triangle.2.circlepath"
+        case .stale: return "clock.badge.exclamationmark"
+        case .unauthorized, .error: return "exclamationmark.triangle.fill"
+        case .disabled, .unspecified: return "questionmark.circle"
+        }
+    }
+
+    private var tint: Color {
+        if truncated || freshness == .stale { return .orange }
+        switch freshness {
+        case .fresh: return .green
+        case .stale: return .orange
+        case .unauthorized, .error: return .red
+        case .backfilling, .disabled, .unspecified: return .secondary
+        }
+    }
+}
+
+private struct GraphObjectRow: View {
+    let object: DeliveryPipelineGraphObject
+    let isAnchor: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: isAnchor ? "scope" : "circle.fill")
+                .font(isAnchor ? .callout : .caption2)
+                .foregroundStyle(isAnchor ? Color.accentColor : Color.secondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    Text(object.kind.title)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
+                    if isAnchor {
+                        Text("ANCHOR")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+                Text(object.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(2)
+                Text("\(object.externalObjectID) · \(object.sourceVersion) · \(object.freshness.title)")
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.tertiary)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .background(isAnchor ? Color.accentColor.opacity(0.07) : Color.secondary.opacity(0.03), in: RoundedRectangle(cornerRadius: 7))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("delivery-graph-object-\(object.objectID)")
+    }
+}

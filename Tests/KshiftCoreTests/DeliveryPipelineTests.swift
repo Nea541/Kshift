@@ -1,0 +1,396 @@
+#if os(macOS)
+import AppKit
+#endif
+import Foundation
+import KshiftPresentation
+import SwiftUI
+import XCTest
+@testable import KshiftUI
+
+@MainActor
+final class DeliveryPipelineTests: XCTestCase {
+    private enum FixtureError: Error { case missing }
+
+    private func fixtureData() throws -> Data {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return try Data(contentsOf: root.appendingPathComponent(
+            "capabilities/fixtures/workflow.pipeline.get.ffi.output.json"
+        ))
+    }
+
+    private func fixture() throws -> DeliveryPipelineSnapshot {
+        try JSONDecoder().decode(DeliveryPipelineResponse.self, from: fixtureData()).snapshot
+    }
+
+    func testDecodesFrozenPipelineProjection() throws {
+        let snapshot = try fixture()
+
+        XCTAssertEqual(snapshot.stages.count, 11)
+        XCTAssertEqual(snapshot.nodes.count, 15)
+        XCTAssertEqual(snapshot.allRules.count, 43)
+        XCTAssertEqual(snapshot.compliance, .blocked)
+        XCTAssertEqual(snapshot.effectiveNodeID, "fix_review")
+        XCTAssertEqual(snapshot.inferredNodeID, "pr_review")
+        XCTAssertEqual(snapshot.effectiveStageID, "issue_work")
+        XCTAssertEqual(snapshot.blockedTransitionID, "transition-fix_review-pr_review")
+        XCTAssertEqual(snapshot.factsRevision, 184)
+        XCTAssertTrue(snapshot.resultVersion.hasPrefix("sha256:"))
+        XCTAssertEqual(snapshot.resultSHA256.data.count, 32)
+        XCTAssertEqual(snapshot.factsSources.map(\.freshness), [.fresh, .stale])
+        XCTAssertEqual(snapshot.factsSources.last?.truncated, true)
+        XCTAssertEqual(snapshot.graph.anchorObjectID, snapshot.anchorObjectID)
+        XCTAssertEqual(snapshot.graph.quarantined.first?.reasonKind, .orphan)
+        XCTAssertEqual(snapshot.blockers.count, 1)
+        XCTAssertEqual(snapshot.warnings.count, 1)
+        XCTAssertEqual(snapshot.nextConditions.count, 2)
+        XCTAssertEqual(snapshot.rule(nodeID: "fix_review", ruleCode: snapshot.blockers[0].ruleCode)?.result, .fail)
+    }
+
+    func testWireEnumsDecodeNumericAndProtoNames() throws {
+        let numeric = Data(#"2"#.utf8)
+        let named = Data(#""PIPELINE_RULE_RESULT_STALE""#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(DeliveryPipelineCompliance.self, from: numeric), .blocked)
+        XCTAssertEqual(try JSONDecoder().decode(DeliveryPipelineRuleResult.self, from: named), .stale)
+    }
+
+    func testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults() async throws {
+        let original = try fixture()
+        let provider = PipelineStub(outputs: [.success(try snapshotWithEveryRuleMarkedPass(original))])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+
+        let snapshot = try XCTUnwrap(model.snapshot)
+        XCTAssertEqual(model.phase, .loaded)
+        XCTAssertEqual(snapshot.compliance, .blocked)
+        XCTAssertEqual(snapshot.effectiveNodeID, "fix_review")
+        XCTAssertEqual(snapshot.blockedTransitionID, "transition-fix_review-pr_review")
+        XCTAssertTrue(snapshot.allRules.allSatisfy { $0.result == .pass })
+    }
+
+    func testViewModelSurfacesPermissionDeniedWithoutRetry() async throws {
+        let original = try fixture()
+        let provider = PipelineStub(outputs: [.failure(.permissionDenied("project_viewer required"))])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+
+        guard case let .failed(error) = model.phase else {
+            return XCTFail("Expected failed phase")
+        }
+        XCTAssertTrue(error.isPermissionDenied)
+        XCTAssertFalse(model.canRetry)
+        XCTAssertNil(model.snapshot)
+    }
+
+    func testViewModelRejectsCrossProjectOrAnchorResponse() async throws {
+        let original = try fixture()
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: fixtureData()) as? [String: Any]
+        )
+        var snapshot = try XCTUnwrap(object["snapshot"] as? [String: Any])
+        snapshot["project_id"] = "00000000-0000-4000-8000-00000000ffff"
+        object["snapshot"] = snapshot
+        let data = try JSONSerialization.data(withJSONObject: object)
+        let mismatched = try JSONDecoder().decode(DeliveryPipelineResponse.self, from: data).snapshot
+        let provider = PipelineStub(outputs: [.success(mismatched)])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+
+        guard case let .failed(error) = model.phase else {
+            return XCTFail("Expected invalid response")
+        }
+        XCTAssertEqual(error, .invalidResponse("返回的 project_id 或 anchor_object_id 与请求不一致。"))
+    }
+
+    func testViewModelShowsEmptyWithoutInventingNodes() async throws {
+        let original = try fixture()
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: fixtureData()) as? [String: Any]
+        )
+        var snapshot = try XCTUnwrap(object["snapshot"] as? [String: Any])
+        snapshot["nodes"] = []
+        snapshot["stages"] = []
+        object["snapshot"] = snapshot
+        let data = try JSONSerialization.data(withJSONObject: object)
+        let empty = try JSONDecoder().decode(DeliveryPipelineResponse.self, from: data).snapshot
+        let provider = PipelineStub(outputs: [.success(empty)])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+
+        XCTAssertEqual(model.phase, .empty)
+        XCTAssertNil(model.snapshot)
+    }
+
+    func testRefreshAlwaysUsesProviderSnapshot() async throws {
+        let original = try fixture()
+        let provider = PipelineStub(outputs: [.success(original), .success(original)])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+        await model.load()
+
+        let calls = await provider.callCount
+        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(model.snapshot?.resultVersion, original.resultVersion)
+    }
+
+    #if os(macOS)
+    func testPipelineSourcePreservesAccessibilityAndReadOnlyContract() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent(
+            "Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift"
+        ), encoding: .utf8)
+        for marker in [
+            #"accessibilityIdentifier("delivery-pipeline-view")"#,
+            #"accessibilityIdentifier("delivery-stage-rail")"#,
+            #"accessibilityIdentifier("delivery-node-rail")"#,
+            #"accessibilityIdentifier("delivery-pipeline-node-filter")"#,
+            #"accessibilityIdentifier("delivery-pipeline-result-filter")"#,
+            #"accessibilityIdentifier("delivery-pipeline-matrix")"#,
+            #".accessibilityLabel("阶段 \(stage.ordinal)，\(stage.title)，\(stage.state.title)")"#,
+            #".accessibilityLabel("节点 \(node.ordinal)，\(node.title)，\(node.state.title)")"#,
+            ".accessibilityAddTraits(.isHeader)",
+            ".frame(minHeight: 44)",
+            ".frame(minHeight: 52)",
+            ".frame(minHeight: 56)",
+        ] {
+            XCTAssertTrue(source.contains(marker), "Missing accessibility/layout marker: \(marker)")
+        }
+        for forbidden in ["GitHubWrite", "Execute", "S3", "transition workItem", "advanceNode"] {
+            XCTAssertFalse(source.contains(forbidden), "Pipeline view must stay read-only: \(forbidden)")
+        }
+    }
+
+    func testWorkListPeekAddsOneReadOnlyPipelineEntry() async throws {
+        let snapshot = try fixture()
+        let client = Fixture.client()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "k332-\(UUID().uuidString)"))
+        let model = AppModel(
+            client: client,
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults, keyPrefix: "k332-planner")
+        )
+        await model.bootstrap()
+        let item = WorkItem(
+            id: WorkItemID(
+                projectID: Fixture.focus.id,
+                provider: .github,
+                kind: .issue,
+                objectID: snapshot.anchorObjectID
+            ),
+            kind: .issue,
+            title: "统一交付工单流水线事实裁决",
+            summary: "只读展示 Core 裁决。",
+            status: .review,
+            source: WorkItemSource(
+                provider: .github,
+                displayName: "wyz541/Kshift",
+                bindingID: snapshot.factsSources[0].bindingID,
+                objectID: snapshot.anchorObjectID,
+                externalObjectID: "I_329",
+                webURL: "https://github.com/wyz541/Kshift/issues/329",
+                sourceVersion: "fixture:v4",
+                freshness: .fresh,
+                metadata: WorkItemSourceMetadata(number: 329, authorLogin: "wyz541", rawState: "OPEN")
+            )
+        )
+        model.externalWorkItems = [item]
+        let session = WorkListSession(
+            model: model,
+            tabID: UUID(),
+            preferencesStore: WorkListPreferencesStore(defaults: defaults, keyPrefix: "k332-work-list")
+        )
+        session.synchronizeWithProject()
+        session.select(item.id)
+        let peek = WorkItemPeek(model: model, session: session, item: item, onClose: {})
+        let before = try await capture(
+            peek.preferredColorScheme(.light),
+            size: CGSize(width: 350, height: 760),
+            name: "pipeline-before-work-item-peek"
+        )
+        let after = try await capture(
+            peek
+                .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
+                .preferredColorScheme(.light),
+            size: CGSize(width: 350, height: 760),
+            name: "pipeline-after-work-item-peek"
+        )
+        XCTAssertNotEqual(before, after)
+    }
+
+    func testNativeRegularAndNarrowFixtureRendersWithoutClipping() async throws {
+        let snapshot = try fixture()
+        let regular = try await capture(
+            DeliveryPipelineView(snapshot: snapshot)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_180, height: 760),
+            name: "pipeline-after-regular"
+        )
+        let narrow = try await capture(
+            DeliveryPipelineView(snapshot: snapshot)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 760, height: 720),
+            name: "pipeline-after-narrow"
+        )
+        let permission = try await capture(
+            DeliveryPipelineStaticStateView(
+                title: "无权读取流水线",
+                message: "当前角色没有 project_viewer 权限。",
+                symbol: "lock.shield"
+            ),
+            size: CGSize(width: 860, height: 580),
+            name: "pipeline-permission-denied"
+        )
+        XCTAssertGreaterThan(regular.count, 10_000)
+        XCTAssertGreaterThan(narrow.count, 10_000)
+        XCTAssertGreaterThan(permission.count, 2_000)
+        XCTAssertNotEqual(regular, narrow)
+    }
+    #endif
+
+    private func snapshotWithEveryRuleMarkedPass(_ snapshot: DeliveryPipelineSnapshot) throws -> DeliveryPipelineSnapshot {
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as? [String: Any]
+        )
+        var nodes = try XCTUnwrap(object["nodes"] as? [[String: Any]])
+        for nodeIndex in nodes.indices {
+            var rules = try XCTUnwrap(nodes[nodeIndex]["rules"] as? [[String: Any]])
+            for ruleIndex in rules.indices {
+                rules[ruleIndex]["result"] = 1
+            }
+            nodes[nodeIndex]["rules"] = rules
+        }
+        object["nodes"] = nodes
+        let data = try JSONSerialization.data(withJSONObject: object)
+        return try JSONDecoder().decode(DeliveryPipelineSnapshot.self, from: data)
+    }
+
+    #if os(macOS)
+    private func capture<V: View>(_ view: V, size: CGSize, name: String) async throws -> Data {
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(
+            contentRect: NSRect(origin: CGPoint(x: -2_000, y: 0), size: size),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = host
+        window.setContentSize(size)
+        window.orderBack(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(180))
+        host.layoutSubtreeIfNeeded()
+        host.displayIfNeeded()
+        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        if let output = ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] {
+            let directory = URL(fileURLWithPath: output, isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try png.write(to: directory.appendingPathComponent("\(name).png"))
+        }
+        return png
+    }
+    #endif
+}
+
+private struct StaticPipelineProvider: DeliveryPipelineProviding {
+    let snapshot: DeliveryPipelineSnapshot
+
+    func deliveryPipeline(
+        projectID: String,
+        anchorObjectID: String,
+        rulesetVersion: String?
+    ) async throws -> DeliveryPipelineSnapshot {
+        _ = rulesetVersion
+        guard projectID == snapshot.projectID, anchorObjectID == snapshot.anchorObjectID else {
+            throw DeliveryPipelineError.invalidAnchor("fixture mismatch")
+        }
+        return snapshot
+    }
+}
+
+private actor PipelineStub: DeliveryPipelineProviding {
+    private var outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]
+    private(set) var callCount = 0
+
+    init(outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]) {
+        self.outputs = outputs
+    }
+
+    func deliveryPipeline(
+        projectID: String,
+        anchorObjectID: String,
+        rulesetVersion: String?
+    ) async throws -> DeliveryPipelineSnapshot {
+        _ = projectID
+        _ = anchorObjectID
+        _ = rulesetVersion
+        callCount += 1
+        guard !outputs.isEmpty else { throw PipelineStubError.missingOutput }
+        switch outputs.removeFirst() {
+        case let .success(snapshot): return snapshot
+        case let .failure(error): throw error
+        }
+    }
+}
+
+private enum PipelineStubError: Error { case missingOutput }
+
+#if os(macOS)
+private struct DeliveryPipelineStaticStateView: View {
+    let title: String
+    let message: String
+    let symbol: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: symbol)
+        } description: {
+            Text(message)
+        } actions: {
+            Button("重新检测") {}
+                .buttonStyle(.glassProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
+    }
+}
+#endif

@@ -16,6 +16,7 @@
     private let launchUptime: TimeInterval
     private let workflowClient: RustClient?
     private let workflowS3: (any WorkflowS3Boundary)?
+    private let pipelineFixtureProvider: (any DeliveryPipelineProviding)?
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
@@ -31,6 +32,13 @@
       }
       sourceReaderBoundary = KshiftRuntimeEnvironment.makeSourceReaderBoundary(client: client)
       sourceReaderEvidenceWindows = KshiftRuntimeEnvironment.makeSourceReaderEvidenceWindows()
+      #if DEBUG
+        pipelineFixtureProvider = DeliveryPipelineFileFixtureProvider(
+          environment: ProcessInfo.processInfo.environment
+        )
+      #else
+        pipelineFixtureProvider = nil
+      #endif
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
       )
@@ -67,6 +75,7 @@
             .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
             .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
             .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
+            .environment(\.kshiftDeliveryPipelineProvider, pipelineFixtureProvider)
         }
           .modifier(
             KshiftEvidenceEnvironmentModifier(
@@ -222,4 +231,36 @@
       }
     }
   }
+  #if DEBUG
+    private struct DeliveryPipelineFileFixtureProvider: DeliveryPipelineProviding {
+      let snapshot: DeliveryPipelineSnapshot?
+
+      init(environment: [String: String]) {
+        guard let path = environment["KSHIFT_PIPELINE_FIXTURE_PATH"],
+              let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+              let response = try? JSONDecoder().decode(DeliveryPipelineResponse.self, from: data)
+        else {
+          snapshot = nil
+          return
+        }
+        snapshot = response.snapshot
+      }
+
+      func deliveryPipeline(
+        projectID: String,
+        anchorObjectID: String,
+        rulesetVersion: String?
+      ) async throws -> DeliveryPipelineSnapshot {
+        _ = rulesetVersion
+        guard let snapshot,
+              snapshot.projectID == projectID,
+              snapshot.anchorObjectID == anchorObjectID
+        else {
+          throw DeliveryPipelineError.invalidAnchor("fixture 与当前工单不匹配。")
+        }
+        return snapshot
+      }
+    }
+  #endif
+
 #endif

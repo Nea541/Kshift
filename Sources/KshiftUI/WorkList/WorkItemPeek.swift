@@ -9,8 +9,18 @@ struct WorkItemPeek: View {
     var onClose: () -> Void
 
     @Environment(\.kshiftOpenSourceAction) private var openSource
+    @Environment(\.kshiftDeliveryPipelineProvider) private var pipelineProvider
+    @State private var isShowingPipeline = false
 
     private var projection: WorkItemProjection { session.projection }
+
+    private var supportsPipeline: Bool {
+        [WorkItemKind.discussion, .issue, .pullRequest].contains(item.kind)
+    }
+
+    private var pipelineAnchorObjectID: String {
+        item.source.objectID ?? item.id.objectID
+    }
 
     private var aggregate: WorkItemAggregate {
         projection.aggregate(for: item.id, today: model.workItemToday)
@@ -35,6 +45,18 @@ struct WorkItemPeek: View {
         .background(.bar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-item-peek")
+        .sheet(isPresented: $isShowingPipeline) {
+            if let pipelineProvider {
+                DeliveryPipelineHostView(
+                    projectID: item.id.projectID,
+                    anchorObjectID: pipelineAnchorObjectID,
+                    anchorTitle: item.title,
+                    provider: pipelineProvider
+                )
+                .frame(minWidth: 860, minHeight: 580)
+                .presentationSizing(.fitted)
+            }
+        }
     }
 
     private var peekHeader: some View {
@@ -162,6 +184,19 @@ struct WorkItemPeek: View {
 
     private var actionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if supportsPipeline, pipelineProvider != nil {
+                Button {
+                    isShowingPipeline = true
+                } label: {
+                    Label("查看统一流水线裁决", systemImage: "point.3.connected.trianglepath.dotted")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .frame(minHeight: 44)
+                .help("只读展示 11 Stage、15 Node、字段矩阵与 Core 裁决")
+                .accessibilityIdentifier("work-item-open-pipeline")
+            }
+
             if let taskID = model.localTaskID(for: item.id), let task = model.task(withID: taskID) {
                 Button {
                     model.presentDetails(task)

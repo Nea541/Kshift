@@ -1,0 +1,2986 @@
+{
+  "snapshot": {
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "anchor_object_id": "00000000-0000-4000-8000-000000000101",
+    "template": {
+      "pin": {
+        "key": "delivery_pipeline",
+        "version": 1,
+        "content_sha256": [
+          121,
+          187,
+          15,
+          119,
+          181,
+          163,
+          222,
+          205,
+          131,
+          65,
+          61,
+          230,
+          192,
+          155,
+          76,
+          200,
+          147,
+          37,
+          189,
+          201,
+          165,
+          219,
+          112,
+          171,
+          170,
+          22,
+          185,
+          163,
+          223,
+          108,
+          227,
+          248
+        ]
+      },
+      "nodes": [
+        {
+          "node_id": "requirements_intake",
+          "ordinal": 1,
+          "stage_id": "requirements_intake",
+          "title": "需求补充",
+          "description": "服务端冻结节点：需求补充。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "CROSS-0101",
+              "node_id": "requirements_intake",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求补充要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000101",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-1-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求补充 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEMP-0102",
+              "node_id": "requirements_intake",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求补充要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000101",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-1-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求补充 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FRESH-0103",
+              "node_id": "requirements_intake",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求补充要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000101",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-1-3",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求补充 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-0104",
+              "node_id": "requirements_intake",
+              "kind": 6,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求补充要求 4：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000101",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-1-4",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求补充 的第 4 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "auto_group",
+          "ordinal": 2,
+          "stage_id": "requirements_intake",
+          "title": "自动建群",
+          "description": "服务端冻结节点：自动建群。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "TEMP-0201",
+              "node_id": "auto_group",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "自动建群要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000102",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-2-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 自动建群 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FRESH-0202",
+              "node_id": "auto_group",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "自动建群要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000102",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-2-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 自动建群 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "requirements_review",
+          "ordinal": 3,
+          "stage_id": "requirements_review",
+          "title": "需求评审",
+          "description": "服务端冻结节点：需求评审。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "FRESH-0301",
+              "node_id": "requirements_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求评审要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000103",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-3-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求评审 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-0302",
+              "node_id": "requirements_review",
+              "kind": 6,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求评审要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000103",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-3-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求评审 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FIELD-0303",
+              "node_id": "requirements_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求评审要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000103",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 3,
+                  "external_object_id": "fixture-3-3",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求评审 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.discussion.body",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "solution_confirm",
+          "ordinal": 4,
+          "stage_id": "development_plan",
+          "title": "方案确认",
+          "description": "服务端冻结节点：方案确认。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "GRAPH-0401",
+              "node_id": "solution_confirm",
+              "kind": 6,
+              "severity": 1,
+              "result": 1,
+              "requirement": "方案确认要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000104",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-4-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 方案确认 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FIELD-0402",
+              "node_id": "solution_confirm",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "方案确认要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000104",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-4-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 方案确认 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEXT-0403",
+              "node_id": "solution_confirm",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "方案确认要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000104",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-4-3",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 方案确认 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "responsibility_confirm",
+          "ordinal": 5,
+          "stage_id": "development_plan",
+          "title": "责任确认",
+          "description": "服务端冻结节点：责任确认。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "FIELD-0501",
+              "node_id": "responsibility_confirm",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "责任确认要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000105",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-5-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 责任确认 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEXT-0502",
+              "node_id": "responsibility_confirm",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "责任确认要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000105",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-5-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 责任确认 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "permission_plan",
+          "ordinal": 6,
+          "stage_id": "development_plan",
+          "title": "需求单与权限",
+          "description": "服务端冻结节点：需求单与权限。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "TEXT-0601",
+              "node_id": "permission_plan",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求单与权限要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000106",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-6-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求单与权限 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "CROSS-0602",
+              "node_id": "permission_plan",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "需求单与权限要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000106",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-6-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 需求单与权限 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "issue_ticket",
+          "ordinal": 7,
+          "stage_id": "issue_work",
+          "title": "Issue 工单",
+          "description": "服务端冻结节点：Issue 工单。",
+          "state": 1,
+          "rules": [
+            {
+              "rule_code": "CROSS-0701",
+              "node_id": "issue_ticket",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "Issue 工单要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000107",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-7-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 Issue 工单 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEMP-0702",
+              "node_id": "issue_ticket",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "Issue 工单要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000107",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-7-2",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 Issue 工单 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FRESH-0703",
+              "node_id": "issue_ticket",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "Issue 工单要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000107",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-7-3",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 Issue 工单 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-0704",
+              "node_id": "issue_ticket",
+              "kind": 6,
+              "severity": 1,
+              "result": 1,
+              "requirement": "Issue 工单要求 4：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000107",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-7-4",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 Issue 工单 的第 4 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "fix_review",
+          "ordinal": 8,
+          "stage_id": "issue_work",
+          "title": "修复及 Review",
+          "description": "服务端冻结节点：修复及 Review。",
+          "state": 2,
+          "rules": [
+            {
+              "rule_code": "TEMP-0801",
+              "node_id": "fix_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 1,
+              "requirement": "修复及 Review要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "已观察到满足该要求的外部事实。",
+              "evidence": [
+                {
+                  "object_id": "00000000-0000-4000-8000-000000000108",
+                  "binding_id": "00000000-0000-4000-8000-000000000201",
+                  "kind": 2,
+                  "external_object_id": "fixture-8-1",
+                  "source_version": "fixture:v7",
+                  "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                  "freshness": 2,
+                  "visibility": 1,
+                  "observed_at": {
+                    "seconds": 1796700000,
+                    "nanos": 0
+                  },
+                  "source_authority": 1
+                }
+              ],
+              "next_action": "补齐 修复及 Review 的第 1 项证据后重新读取裁决。",
+              "waiver": {
+                "reason": "测试 fixture 中展示既有审批窗口。",
+                "approver": "@reviewer",
+                "issued_at": {
+                  "seconds": 1796690000,
+                  "nanos": 0
+                },
+                "expires_at": {
+                  "seconds": 1796800000,
+                  "nanos": 0
+                },
+                "ruleset_version": "1"
+              },
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FRESH-0802",
+              "node_id": "fix_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 2,
+              "requirement": "修复及 Review要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "Review 结论缺失明确批准字段。",
+              "evidence": [],
+              "next_action": "补齐 修复及 Review 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-0803",
+              "node_id": "fix_review",
+              "kind": 6,
+              "severity": 2,
+              "result": 3,
+              "requirement": "修复及 Review要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "测试证据尚未返回；无法证明通过。",
+              "evidence": [],
+              "next_action": "补齐 修复及 Review 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.issue.labels",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "pr_review",
+          "ordinal": 9,
+          "stage_id": "pr_acceptance",
+          "title": "PR 验收",
+          "description": "服务端冻结节点：PR 验收。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "FRESH-0901",
+              "node_id": "pr_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "PR 验收要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 PR 验收 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-0902",
+              "node_id": "pr_review",
+              "kind": 6,
+              "severity": 1,
+              "result": 5,
+              "requirement": "PR 验收要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 PR 验收 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "merge",
+          "ordinal": 10,
+          "stage_id": "merge",
+          "title": "Merge",
+          "description": "服务端冻结节点：Merge。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "GRAPH-1001",
+              "node_id": "merge",
+              "kind": 6,
+              "severity": 1,
+              "result": 5,
+              "requirement": "Merge要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 Merge 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FIELD-1002",
+              "node_id": "merge",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "Merge要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 Merge 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "build",
+          "ordinal": 11,
+          "stage_id": "build",
+          "title": "构建",
+          "description": "服务端冻结节点：构建。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "FIELD-1101",
+              "node_id": "build",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "构建要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 构建 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEXT-1102",
+              "node_id": "build",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "构建要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 构建 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "artifact_acceptance",
+          "ordinal": 12,
+          "stage_id": "build_acceptance",
+          "title": "构建产物验收",
+          "description": "服务端冻结节点：构建产物验收。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "TEXT-1201",
+              "node_id": "artifact_acceptance",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "构建产物验收要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 构建产物验收 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "CROSS-1202",
+              "node_id": "artifact_acceptance",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "构建产物验收要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 构建产物验收 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEMP-1203",
+              "node_id": "artifact_acceptance",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "构建产物验收要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 构建产物验收 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "publish",
+          "ordinal": 13,
+          "stage_id": "delivery",
+          "title": "发布上传",
+          "description": "服务端冻结节点：发布上传。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "CROSS-1301",
+              "node_id": "publish",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "发布上传要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 发布上传 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEMP-1302",
+              "node_id": "publish",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "发布上传要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 发布上传 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "consistency_review",
+          "ordinal": 14,
+          "stage_id": "consistency_review",
+          "title": "一致性复核与文档",
+          "description": "服务端冻结节点：一致性复核与文档。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "TEMP-1401",
+              "node_id": "consistency_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "一致性复核与文档要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 一致性复核与文档 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FRESH-1402",
+              "node_id": "consistency_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "一致性复核与文档要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 一致性复核与文档 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-1403",
+              "node_id": "consistency_review",
+              "kind": 6,
+              "severity": 1,
+              "result": 5,
+              "requirement": "一致性复核与文档要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 一致性复核与文档 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FIELD-1404",
+              "node_id": "consistency_review",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "一致性复核与文档要求 4：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 一致性复核与文档 的第 4 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        },
+        {
+          "node_id": "close",
+          "ordinal": 15,
+          "stage_id": "archive",
+          "title": "归档关闭",
+          "description": "服务端冻结节点：归档关闭。",
+          "state": 3,
+          "rules": [
+            {
+              "rule_code": "FRESH-1501",
+              "node_id": "close",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "归档关闭要求 1：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 归档关闭 的第 1 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "GRAPH-1502",
+              "node_id": "close",
+              "kind": 6,
+              "severity": 1,
+              "result": 5,
+              "requirement": "归档关闭要求 2：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 归档关闭 的第 2 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "FIELD-1503",
+              "node_id": "close",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "归档关闭要求 3：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 归档关闭 的第 3 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "TEXT-1504",
+              "node_id": "close",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "归档关闭要求 4：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 归档关闭 的第 4 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            },
+            {
+              "rule_code": "CROSS-1505",
+              "node_id": "close",
+              "kind": 1,
+              "severity": 1,
+              "result": 5,
+              "requirement": "归档关闭要求 5：检查来源事实、契约字段与可追溯证据。",
+              "observed_value": "前置节点尚未有效完成。",
+              "evidence": [],
+              "next_action": "补齐 归档关闭 的第 5 项证据后重新读取裁决。",
+              "waiver": null,
+              "source": "github.pull_request.checks",
+              "source_authority": 1
+            }
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "requirements_intake",
+          "ordinal": 1,
+          "title": "需求接收",
+          "state": 1,
+          "node_ids": [
+            "requirements_intake",
+            "auto_group"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "requirements_review",
+          "ordinal": 2,
+          "title": "需求评审",
+          "state": 1,
+          "node_ids": [
+            "requirements_review"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "development_plan",
+          "ordinal": 3,
+          "title": "开发方案",
+          "state": 1,
+          "node_ids": [
+            "solution_confirm",
+            "responsibility_confirm",
+            "permission_plan"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "issue_work",
+          "ordinal": 4,
+          "title": "Issue 工作",
+          "state": 2,
+          "node_ids": [
+            "issue_ticket",
+            "fix_review"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "pr_acceptance",
+          "ordinal": 5,
+          "title": "PR 验收",
+          "state": 3,
+          "node_ids": [
+            "pr_review"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "merge",
+          "ordinal": 6,
+          "title": "合并",
+          "state": 3,
+          "node_ids": [
+            "merge"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "build",
+          "ordinal": 7,
+          "title": "构建",
+          "state": 3,
+          "node_ids": [
+            "build"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "build_acceptance",
+          "ordinal": 8,
+          "title": "构建验收",
+          "state": 3,
+          "node_ids": [
+            "artifact_acceptance"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "delivery",
+          "ordinal": 9,
+          "title": "交付",
+          "state": 3,
+          "node_ids": [
+            "publish"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "consistency_review",
+          "ordinal": 10,
+          "title": "一致性复核",
+          "state": 3,
+          "node_ids": [
+            "consistency_review"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        },
+        {
+          "stage_id": "archive",
+          "ordinal": 11,
+          "title": "归档",
+          "state": 3,
+          "node_ids": [
+            "close"
+          ],
+          "entry_rule_codes": [],
+          "exit_rule_codes": [],
+          "invariant_rule_codes": []
+        }
+      ],
+      "transitions": [
+        {
+          "transition_id": "transition-requirements_intake-auto_group",
+          "from_node_id": "requirements_intake",
+          "to_node_id": "auto_group",
+          "kind": 1,
+          "required_rule_codes": [
+            "CROSS-0101",
+            "TEMP-0102",
+            "FRESH-0103",
+            "GRAPH-0104"
+          ]
+        },
+        {
+          "transition_id": "transition-auto_group-requirements_review",
+          "from_node_id": "auto_group",
+          "to_node_id": "requirements_review",
+          "kind": 1,
+          "required_rule_codes": [
+            "TEMP-0201",
+            "FRESH-0202"
+          ]
+        },
+        {
+          "transition_id": "transition-requirements_review-solution_confirm",
+          "from_node_id": "requirements_review",
+          "to_node_id": "solution_confirm",
+          "kind": 1,
+          "required_rule_codes": [
+            "FRESH-0301",
+            "GRAPH-0302",
+            "FIELD-0303"
+          ]
+        },
+        {
+          "transition_id": "transition-solution_confirm-responsibility_confirm",
+          "from_node_id": "solution_confirm",
+          "to_node_id": "responsibility_confirm",
+          "kind": 1,
+          "required_rule_codes": [
+            "GRAPH-0401",
+            "FIELD-0402",
+            "TEXT-0403"
+          ]
+        },
+        {
+          "transition_id": "transition-responsibility_confirm-permission_plan",
+          "from_node_id": "responsibility_confirm",
+          "to_node_id": "permission_plan",
+          "kind": 1,
+          "required_rule_codes": [
+            "FIELD-0501",
+            "TEXT-0502"
+          ]
+        },
+        {
+          "transition_id": "transition-permission_plan-issue_ticket",
+          "from_node_id": "permission_plan",
+          "to_node_id": "issue_ticket",
+          "kind": 1,
+          "required_rule_codes": [
+            "TEXT-0601",
+            "CROSS-0602"
+          ]
+        },
+        {
+          "transition_id": "transition-issue_ticket-fix_review",
+          "from_node_id": "issue_ticket",
+          "to_node_id": "fix_review",
+          "kind": 1,
+          "required_rule_codes": [
+            "CROSS-0701",
+            "TEMP-0702",
+            "FRESH-0703",
+            "GRAPH-0704"
+          ]
+        },
+        {
+          "transition_id": "transition-fix_review-pr_review",
+          "from_node_id": "fix_review",
+          "to_node_id": "pr_review",
+          "kind": 1,
+          "required_rule_codes": [
+            "TEMP-0801",
+            "FRESH-0802"
+          ]
+        },
+        {
+          "transition_id": "transition-pr_review-merge",
+          "from_node_id": "pr_review",
+          "to_node_id": "merge",
+          "kind": 1,
+          "required_rule_codes": [
+            "FRESH-0901",
+            "GRAPH-0902"
+          ]
+        },
+        {
+          "transition_id": "transition-merge-build",
+          "from_node_id": "merge",
+          "to_node_id": "build",
+          "kind": 1,
+          "required_rule_codes": [
+            "GRAPH-1001",
+            "FIELD-1002"
+          ]
+        },
+        {
+          "transition_id": "transition-build-artifact_acceptance",
+          "from_node_id": "build",
+          "to_node_id": "artifact_acceptance",
+          "kind": 1,
+          "required_rule_codes": [
+            "FIELD-1101",
+            "TEXT-1102"
+          ]
+        },
+        {
+          "transition_id": "transition-artifact_acceptance-publish",
+          "from_node_id": "artifact_acceptance",
+          "to_node_id": "publish",
+          "kind": 1,
+          "required_rule_codes": [
+            "TEXT-1201",
+            "CROSS-1202",
+            "TEMP-1203"
+          ]
+        },
+        {
+          "transition_id": "transition-publish-consistency_review",
+          "from_node_id": "publish",
+          "to_node_id": "consistency_review",
+          "kind": 1,
+          "required_rule_codes": [
+            "CROSS-1301",
+            "TEMP-1302"
+          ]
+        },
+        {
+          "transition_id": "rollback-auto_group-requirements_intake",
+          "from_node_id": "auto_group",
+          "to_node_id": "requirements_intake",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-requirements_review-auto_group",
+          "from_node_id": "requirements_review",
+          "to_node_id": "auto_group",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-solution_confirm-requirements_review",
+          "from_node_id": "solution_confirm",
+          "to_node_id": "requirements_review",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-responsibility_confirm-solution_confirm",
+          "from_node_id": "responsibility_confirm",
+          "to_node_id": "solution_confirm",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-permission_plan-responsibility_confirm",
+          "from_node_id": "permission_plan",
+          "to_node_id": "responsibility_confirm",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-issue_ticket-permission_plan",
+          "from_node_id": "issue_ticket",
+          "to_node_id": "permission_plan",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-fix_review-issue_ticket",
+          "from_node_id": "fix_review",
+          "to_node_id": "issue_ticket",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-pr_review-fix_review",
+          "from_node_id": "pr_review",
+          "to_node_id": "fix_review",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-merge-pr_review",
+          "from_node_id": "merge",
+          "to_node_id": "pr_review",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "rollback-build-merge",
+          "from_node_id": "build",
+          "to_node_id": "merge",
+          "kind": 2,
+          "required_rule_codes": []
+        },
+        {
+          "transition_id": "close-consistency_review-close",
+          "from_node_id": "consistency_review",
+          "to_node_id": "close",
+          "kind": 3,
+          "required_rule_codes": [
+            "TEMP-1401",
+            "FRESH-1402",
+            "GRAPH-1403",
+            "FIELD-1404"
+          ]
+        }
+      ]
+    },
+    "ruleset": {
+      "key": "delivery_pipeline_criteria",
+      "version": 1,
+      "content_sha256": [
+        155,
+        86,
+        122,
+        119,
+        143,
+        123,
+        63,
+        193,
+        29,
+        161,
+        156,
+        122,
+        26,
+        106,
+        207,
+        37,
+        27,
+        45,
+        210,
+        175,
+        71,
+        208,
+        153,
+        249,
+        56,
+        96,
+        40,
+        177,
+        4,
+        108,
+        150,
+        107
+      ]
+    },
+    "facts_revision": 184,
+    "result_version": "sha256:175067eddbc5aab64b4deeb9402cf45aae371fa4a79f545e273e6e383deaf86b",
+    "result_sha256": [
+      23,
+      80,
+      103,
+      237,
+      219,
+      197,
+      170,
+      182,
+      75,
+      77,
+      238,
+      185,
+      64,
+      44,
+      244,
+      90,
+      174,
+      55,
+      31,
+      164,
+      167,
+      159,
+      84,
+      94,
+      39,
+      62,
+      110,
+      56,
+      61,
+      234,
+      248,
+      107
+    ],
+    "surface_state": "PR #335 · OPEN · checks 6/6",
+    "inferred_node_id": "pr_review",
+    "effective_node_id": "fix_review",
+    "effective_stage_id": "issue_work",
+    "compliance": 2,
+    "stages": [
+      {
+        "stage_id": "requirements_intake",
+        "ordinal": 1,
+        "title": "需求接收",
+        "state": 1,
+        "node_ids": [
+          "requirements_intake",
+          "auto_group"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "requirements_review",
+        "ordinal": 2,
+        "title": "需求评审",
+        "state": 1,
+        "node_ids": [
+          "requirements_review"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "development_plan",
+        "ordinal": 3,
+        "title": "开发方案",
+        "state": 1,
+        "node_ids": [
+          "solution_confirm",
+          "responsibility_confirm",
+          "permission_plan"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "issue_work",
+        "ordinal": 4,
+        "title": "Issue 工作",
+        "state": 2,
+        "node_ids": [
+          "issue_ticket",
+          "fix_review"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "pr_acceptance",
+        "ordinal": 5,
+        "title": "PR 验收",
+        "state": 3,
+        "node_ids": [
+          "pr_review"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "merge",
+        "ordinal": 6,
+        "title": "合并",
+        "state": 3,
+        "node_ids": [
+          "merge"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "build",
+        "ordinal": 7,
+        "title": "构建",
+        "state": 3,
+        "node_ids": [
+          "build"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "build_acceptance",
+        "ordinal": 8,
+        "title": "构建验收",
+        "state": 3,
+        "node_ids": [
+          "artifact_acceptance"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "delivery",
+        "ordinal": 9,
+        "title": "交付",
+        "state": 3,
+        "node_ids": [
+          "publish"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "consistency_review",
+        "ordinal": 10,
+        "title": "一致性复核",
+        "state": 3,
+        "node_ids": [
+          "consistency_review"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      },
+      {
+        "stage_id": "archive",
+        "ordinal": 11,
+        "title": "归档",
+        "state": 3,
+        "node_ids": [
+          "close"
+        ],
+        "entry_rule_codes": [],
+        "exit_rule_codes": [],
+        "invariant_rule_codes": []
+      }
+    ],
+    "nodes": [
+      {
+        "node_id": "requirements_intake",
+        "ordinal": 1,
+        "stage_id": "requirements_intake",
+        "title": "需求补充",
+        "description": "服务端冻结节点：需求补充。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "CROSS-0101",
+            "node_id": "requirements_intake",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求补充要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000101",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-1-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求补充 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEMP-0102",
+            "node_id": "requirements_intake",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求补充要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000101",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-1-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求补充 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FRESH-0103",
+            "node_id": "requirements_intake",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求补充要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000101",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-1-3",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求补充 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-0104",
+            "node_id": "requirements_intake",
+            "kind": 6,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求补充要求 4：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000101",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-1-4",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求补充 的第 4 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "auto_group",
+        "ordinal": 2,
+        "stage_id": "requirements_intake",
+        "title": "自动建群",
+        "description": "服务端冻结节点：自动建群。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "TEMP-0201",
+            "node_id": "auto_group",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "自动建群要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000102",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-2-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 自动建群 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FRESH-0202",
+            "node_id": "auto_group",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "自动建群要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000102",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-2-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 自动建群 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "requirements_review",
+        "ordinal": 3,
+        "stage_id": "requirements_review",
+        "title": "需求评审",
+        "description": "服务端冻结节点：需求评审。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "FRESH-0301",
+            "node_id": "requirements_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求评审要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000103",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-3-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求评审 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-0302",
+            "node_id": "requirements_review",
+            "kind": 6,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求评审要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000103",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-3-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求评审 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FIELD-0303",
+            "node_id": "requirements_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求评审要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000103",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 3,
+                "external_object_id": "fixture-3-3",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求评审 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "solution_confirm",
+        "ordinal": 4,
+        "stage_id": "development_plan",
+        "title": "方案确认",
+        "description": "服务端冻结节点：方案确认。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "GRAPH-0401",
+            "node_id": "solution_confirm",
+            "kind": 6,
+            "severity": 1,
+            "result": 1,
+            "requirement": "方案确认要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000104",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-4-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 方案确认 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FIELD-0402",
+            "node_id": "solution_confirm",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "方案确认要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000104",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-4-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 方案确认 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEXT-0403",
+            "node_id": "solution_confirm",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "方案确认要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000104",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-4-3",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 方案确认 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "responsibility_confirm",
+        "ordinal": 5,
+        "stage_id": "development_plan",
+        "title": "责任确认",
+        "description": "服务端冻结节点：责任确认。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "FIELD-0501",
+            "node_id": "responsibility_confirm",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "责任确认要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000105",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-5-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 责任确认 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEXT-0502",
+            "node_id": "responsibility_confirm",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "责任确认要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000105",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-5-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 责任确认 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "permission_plan",
+        "ordinal": 6,
+        "stage_id": "development_plan",
+        "title": "需求单与权限",
+        "description": "服务端冻结节点：需求单与权限。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "TEXT-0601",
+            "node_id": "permission_plan",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求单与权限要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000106",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-6-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求单与权限 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "CROSS-0602",
+            "node_id": "permission_plan",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "需求单与权限要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000106",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-6-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 需求单与权限 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "issue_ticket",
+        "ordinal": 7,
+        "stage_id": "issue_work",
+        "title": "Issue 工单",
+        "description": "服务端冻结节点：Issue 工单。",
+        "state": 1,
+        "rules": [
+          {
+            "rule_code": "CROSS-0701",
+            "node_id": "issue_ticket",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "Issue 工单要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000107",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-7-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 Issue 工单 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEMP-0702",
+            "node_id": "issue_ticket",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "Issue 工单要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000107",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-7-2",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 Issue 工单 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FRESH-0703",
+            "node_id": "issue_ticket",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "Issue 工单要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000107",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-7-3",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 Issue 工单 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-0704",
+            "node_id": "issue_ticket",
+            "kind": 6,
+            "severity": 1,
+            "result": 1,
+            "requirement": "Issue 工单要求 4：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000107",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-7-4",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 Issue 工单 的第 4 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "fix_review",
+        "ordinal": 8,
+        "stage_id": "issue_work",
+        "title": "修复及 Review",
+        "description": "服务端冻结节点：修复及 Review。",
+        "state": 2,
+        "rules": [
+          {
+            "rule_code": "TEMP-0801",
+            "node_id": "fix_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 1,
+            "requirement": "修复及 Review要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "已观察到满足该要求的外部事实。",
+            "evidence": [
+              {
+                "object_id": "00000000-0000-4000-8000-000000000108",
+                "binding_id": "00000000-0000-4000-8000-000000000201",
+                "kind": 2,
+                "external_object_id": "fixture-8-1",
+                "source_version": "fixture:v7",
+                "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+                "freshness": 2,
+                "visibility": 1,
+                "observed_at": {
+                  "seconds": 1796700000,
+                  "nanos": 0
+                },
+                "source_authority": 1
+              }
+            ],
+            "next_action": "补齐 修复及 Review 的第 1 项证据后重新读取裁决。",
+            "waiver": {
+              "reason": "测试 fixture 中展示既有审批窗口。",
+              "approver": "@reviewer",
+              "issued_at": {
+                "seconds": 1796690000,
+                "nanos": 0
+              },
+              "expires_at": {
+                "seconds": 1796800000,
+                "nanos": 0
+              },
+              "ruleset_version": "1"
+            },
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FRESH-0802",
+            "node_id": "fix_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 2,
+            "requirement": "修复及 Review要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "Review 结论缺失明确批准字段。",
+            "evidence": [],
+            "next_action": "补齐 修复及 Review 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-0803",
+            "node_id": "fix_review",
+            "kind": 6,
+            "severity": 2,
+            "result": 3,
+            "requirement": "修复及 Review要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "测试证据尚未返回；无法证明通过。",
+            "evidence": [],
+            "next_action": "补齐 修复及 Review 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.issue.labels",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "pr_review",
+        "ordinal": 9,
+        "stage_id": "pr_acceptance",
+        "title": "PR 验收",
+        "description": "服务端冻结节点：PR 验收。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "FRESH-0901",
+            "node_id": "pr_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "PR 验收要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 PR 验收 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-0902",
+            "node_id": "pr_review",
+            "kind": 6,
+            "severity": 1,
+            "result": 5,
+            "requirement": "PR 验收要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 PR 验收 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "merge",
+        "ordinal": 10,
+        "stage_id": "merge",
+        "title": "Merge",
+        "description": "服务端冻结节点：Merge。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "GRAPH-1001",
+            "node_id": "merge",
+            "kind": 6,
+            "severity": 1,
+            "result": 5,
+            "requirement": "Merge要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 Merge 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FIELD-1002",
+            "node_id": "merge",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "Merge要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 Merge 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "build",
+        "ordinal": 11,
+        "stage_id": "build",
+        "title": "构建",
+        "description": "服务端冻结节点：构建。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "FIELD-1101",
+            "node_id": "build",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "构建要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 构建 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEXT-1102",
+            "node_id": "build",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "构建要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 构建 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "artifact_acceptance",
+        "ordinal": 12,
+        "stage_id": "build_acceptance",
+        "title": "构建产物验收",
+        "description": "服务端冻结节点：构建产物验收。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "TEXT-1201",
+            "node_id": "artifact_acceptance",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "构建产物验收要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 构建产物验收 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "CROSS-1202",
+            "node_id": "artifact_acceptance",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "构建产物验收要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 构建产物验收 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEMP-1203",
+            "node_id": "artifact_acceptance",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "构建产物验收要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 构建产物验收 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "publish",
+        "ordinal": 13,
+        "stage_id": "delivery",
+        "title": "发布上传",
+        "description": "服务端冻结节点：发布上传。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "CROSS-1301",
+            "node_id": "publish",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "发布上传要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 发布上传 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEMP-1302",
+            "node_id": "publish",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "发布上传要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 发布上传 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "consistency_review",
+        "ordinal": 14,
+        "stage_id": "consistency_review",
+        "title": "一致性复核与文档",
+        "description": "服务端冻结节点：一致性复核与文档。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "TEMP-1401",
+            "node_id": "consistency_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "一致性复核与文档要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 一致性复核与文档 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FRESH-1402",
+            "node_id": "consistency_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "一致性复核与文档要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 一致性复核与文档 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-1403",
+            "node_id": "consistency_review",
+            "kind": 6,
+            "severity": 1,
+            "result": 5,
+            "requirement": "一致性复核与文档要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 一致性复核与文档 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FIELD-1404",
+            "node_id": "consistency_review",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "一致性复核与文档要求 4：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 一致性复核与文档 的第 4 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      },
+      {
+        "node_id": "close",
+        "ordinal": 15,
+        "stage_id": "archive",
+        "title": "归档关闭",
+        "description": "服务端冻结节点：归档关闭。",
+        "state": 3,
+        "rules": [
+          {
+            "rule_code": "FRESH-1501",
+            "node_id": "close",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "归档关闭要求 1：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 归档关闭 的第 1 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "GRAPH-1502",
+            "node_id": "close",
+            "kind": 6,
+            "severity": 1,
+            "result": 5,
+            "requirement": "归档关闭要求 2：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 归档关闭 的第 2 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "FIELD-1503",
+            "node_id": "close",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "归档关闭要求 3：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 归档关闭 的第 3 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "TEXT-1504",
+            "node_id": "close",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "归档关闭要求 4：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 归档关闭 的第 4 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          },
+          {
+            "rule_code": "CROSS-1505",
+            "node_id": "close",
+            "kind": 1,
+            "severity": 1,
+            "result": 5,
+            "requirement": "归档关闭要求 5：检查来源事实、契约字段与可追溯证据。",
+            "observed_value": "前置节点尚未有效完成。",
+            "evidence": [],
+            "next_action": "补齐 归档关闭 的第 5 项证据后重新读取裁决。",
+            "waiver": null,
+            "source": "github.pull_request.checks",
+            "source_authority": 1
+          }
+        ]
+      }
+    ],
+    "graph": {
+      "anchor_object_id": "00000000-0000-4000-8000-000000000101",
+      "objects": [
+        {
+          "object_id": "00000000-0000-4000-8000-000000000101",
+          "binding_id": "00000000-0000-4000-8000-000000000201",
+          "kind": 3,
+          "external_object_id": "D_fixture_321",
+          "title": "统一交付工单流水线 — 设计讨论",
+          "source_version": "fixture:v7",
+          "web_url": "https://github.com/wyz541/Kshift/discussions/321",
+          "freshness": 2,
+          "visibility": 1,
+          "is_truncated": false,
+          "last_synced_at": {
+            "seconds": 1796700000,
+            "nanos": 0
+          },
+          "tombstoned_at": null
+        },
+        {
+          "object_id": "00000000-0000-4000-8000-000000000103",
+          "binding_id": "00000000-0000-4000-8000-000000000201",
+          "kind": 2,
+          "external_object_id": "I_329",
+          "title": "[Feature] 实现外部异步事实裁决与统一交付工单流水线",
+          "source_version": "fixture:v4",
+          "web_url": "https://github.com/wyz541/Kshift/issues/329",
+          "freshness": 2,
+          "visibility": 1,
+          "is_truncated": false,
+          "last_synced_at": {
+            "seconds": 1796700000,
+            "nanos": 0
+          },
+          "tombstoned_at": null
+        },
+        {
+          "object_id": "00000000-0000-4000-8000-000000000104",
+          "binding_id": "00000000-0000-4000-8000-000000000201",
+          "kind": 4,
+          "external_object_id": "PR_335",
+          "title": "feat(workflow): freeze unified delivery pipeline contract",
+          "source_version": "fixture:v9",
+          "web_url": "https://github.com/wyz541/Kshift/pull/335",
+          "freshness": 3,
+          "visibility": 1,
+          "is_truncated": false,
+          "last_synced_at": {
+            "seconds": 1796700000,
+            "nanos": 0
+          },
+          "tombstoned_at": null
+        },
+        {
+          "object_id": "00000000-0000-4000-8000-000000000105",
+          "binding_id": "00000000-0000-4000-8000-000000000201",
+          "kind": 7,
+          "external_object_id": "CHECK_47482270547",
+          "title": "capability-evidence",
+          "source_version": "fixture:v2",
+          "web_url": "https://github.com/wyz541/Kshift/actions",
+          "freshness": 2,
+          "visibility": 1,
+          "is_truncated": false,
+          "last_synced_at": {
+            "seconds": 1796700000,
+            "nanos": 0
+          },
+          "tombstoned_at": null
+        }
+      ],
+      "edges": [
+        {
+          "edge_id": "edge-discussion-issue",
+          "source_object_id": "00000000-0000-4000-8000-000000000101",
+          "target_object_id": "00000000-0000-4000-8000-000000000103",
+          "relation_kind": "converted_to",
+          "authority": "github_native"
+        },
+        {
+          "edge_id": "edge-issue-pr",
+          "source_object_id": "00000000-0000-4000-8000-000000000103",
+          "target_object_id": "00000000-0000-4000-8000-000000000104",
+          "relation_kind": "implemented_by",
+          "authority": "github_native"
+        },
+        {
+          "edge_id": "edge-pr-check",
+          "source_object_id": "00000000-0000-4000-8000-000000000104",
+          "target_object_id": "00000000-0000-4000-8000-000000000105",
+          "relation_kind": "verified_by",
+          "authority": "github_native"
+        }
+      ],
+      "quarantined": [
+        {
+          "object_id": "00000000-0000-4000-8000-000000000199",
+          "external_object_id": "I_orphan",
+          "reason": "未挂载主工单锚点，已隔离。",
+          "reason_kind": 1
+        }
+      ],
+      "truncated": false
+    },
+    "facts_sources": [
+      {
+        "binding_id": "00000000-0000-4000-8000-000000000201",
+        "projection_revision": 184,
+        "freshness": 2,
+        "last_success_at": {
+          "seconds": 1796700000,
+          "nanos": 0
+        },
+        "truncated": false
+      },
+      {
+        "binding_id": "00000000-0000-4000-8000-000000000202",
+        "projection_revision": 179,
+        "freshness": 3,
+        "last_success_at": {
+          "seconds": 1796698000,
+          "nanos": 0
+        },
+        "truncated": true
+      }
+    ],
+    "blockers": [
+      {
+        "node_id": "fix_review",
+        "rule_code": "FRESH-0802"
+      }
+    ],
+    "warnings": [
+      {
+        "node_id": "fix_review",
+        "rule_code": "GRAPH-0803"
+      }
+    ],
+    "next_conditions": [
+      {
+        "condition_id": "fix_review:FRESH-0802",
+        "node_id": "fix_review",
+        "rule_code": "FRESH-0802",
+        "kind": 1,
+        "description": "补齐 修复及 Review 的第 2 项证据后重新读取裁决。"
+      },
+      {
+        "condition_id": "fix_review:GRAPH-0803",
+        "node_id": "fix_review",
+        "rule_code": "GRAPH-0803",
+        "kind": 5,
+        "description": "补齐 修复及 Review 的第 3 项证据后重新读取裁决。"
+      }
+    ],
+    "evaluated_at": {
+      "seconds": 1796700000,
+      "nanos": 0
+    },
+    "blocked_transition_id": "transition-fix_review-pr_review"
+  }
+}
