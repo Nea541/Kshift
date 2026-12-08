@@ -19,6 +19,7 @@ use kshift_server::github::secret::EnvelopeFileSecretResolver;
 use prost::Message;
 use prost_types::Timestamp;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
@@ -501,6 +502,7 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
             let mut comments_are_truncated = false;
             let mut body_is_truncated = false;
             let mut body_bytes = 0_usize;
+            let mut body_markdowns = Vec::new();
             let mut comment_external_ids = Vec::new();
             loop {
                 let source = client
@@ -525,6 +527,7 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                 comments_are_truncated |= source.comments_are_truncated;
                 body_is_truncated |= source.body_is_truncated;
                 body_bytes = body_bytes.max(source.body_markdown.len());
+                body_markdowns.push(source.body_markdown.clone());
                 let next = source.next_comment_page_token;
                 if next.is_none() || page_count >= 100 {
                     break;
@@ -536,6 +539,10 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                 "kind": object.kind,
                 "external_object_id": object.external_object_id,
                 "body_bytes": body_bytes,
+                "body_sha256": format!(
+                    "{:x}",
+                    Sha256::digest(body_markdowns.last().map(String::as_bytes).unwrap_or_default())
+                ),
                 "body_is_truncated": body_is_truncated,
                 "comments_are_truncated": comments_are_truncated,
                 "comment_count": comment_count,

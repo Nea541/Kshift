@@ -1006,11 +1006,12 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
 
 # FAIL: mutate the real Discussion body, re-read the provider, then restore it.
 ORIGINAL_DISCUSSION_BODY=$(psql "$DATABASE_URL" -Atc "select body_markdown from kshift.github_source_document where object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'")
-python3 - "$SCRATCH/github-fixture.json" "$SCRATCH/discussion-fail.json" <<'PY'
+FAIL_DISCUSSION_BODY=$'## 缺少契约字段\nThis body intentionally omits the required problem, impact, and reproduction fields.'
+python3 - "$SCRATCH/github-fixture.json" "$SCRATCH/discussion-fail.json" "$FAIL_DISCUSSION_BODY" <<'PY'
 import json,sys
 fixture=json.load(open(sys.argv[1]))
 with open(sys.argv[2],'w') as handle:
-    json.dump({'query':'mutation($id:ID!,$body:String!){updateDiscussion(input:{discussionId:$id,body:$body}){discussion{id body updatedAt}}}','variables':{'id':fixture['discussion']['id'],'body':'## 缺少契约字段\nThis body intentionally omits the required problem, impact, and reproduction fields.'}},handle)
+    json.dump({'query':'mutation($id:ID!,$body:String!){updateDiscussion(input:{discussionId:$id,body:$body}){discussion{id body updatedAt}}}','variables':{'id':fixture['discussion']['id'],'body':sys.argv[3]}},handle)
 PY
 gh api graphql --input "$SCRATCH/discussion-fail.json" >"$SCRATCH/discussion-fail-response.json"
 python3 - "$SCRATCH/discussion-fail-response.json" <<'PY'
@@ -1023,6 +1024,12 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-fail.json"
+python3 - "$SCRATCH/source-docs-fail.json" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$FAIL_DISCUSSION_BODY" <<'PY'
+import hashlib,json,sys
+rows=(json.load(open(sys.argv[1])).get('sources') or [])
+expected=hashlib.sha256(sys.argv[3].encode()).hexdigest()
+raise SystemExit(0 if any(row.get('object_id') == sys.argv[2] and row.get('body_sha256') == expected for row in rows) else 1)
+PY
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-fail.json"
@@ -1043,6 +1050,12 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-restored.json"
+python3 - "$SCRATCH/source-docs-restored.json" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$ORIGINAL_DISCUSSION_BODY" <<'PY'
+import hashlib,json,sys
+rows=(json.load(open(sys.argv[1])).get('sources') or [])
+expected=hashlib.sha256(sys.argv[3].encode()).hexdigest()
+raise SystemExit(0 if any(row.get('object_id') == sys.argv[2] and row.get('body_sha256') == expected for row in rows) else 1)
+PY
 
 # STALE and truncation fault injection, each captured from a fresh RPC read.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "UPDATE kshift.github_source_document SET fetched_at=now()-interval '2 hours' WHERE object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'"
