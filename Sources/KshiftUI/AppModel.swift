@@ -233,6 +233,7 @@ public final class AppModel: ObservableObject {
     @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = []
     @Published public internal(set) var externalGitHubAccess: WorkItemGitHubAccess = .unknown
     @Published public internal(set) var workItemProjectionError: String?
+    @Published public internal(set) var externalWorkItemProjectionTruncated = false
 
     public let client: any KshiftClientProtocol
     private let platform: any KshiftPlatformCapabilities
@@ -245,6 +246,9 @@ public final class AppModel: ObservableObject {
     public let updateService: KshiftUpdateService
     private var hasBootstrapped = false
     private var isApplyingPreferences = false
+    var externalWorkItemRefreshGeneration: UInt64 = 0
+    var externalWorkItemRefreshInFlight = false
+    var externalWorkItemRefreshQueuedProjectID: String?
 
     public init(
         client: any KshiftClientProtocol,
@@ -478,6 +482,9 @@ public final class AppModel: ObservableObject {
         externalWorkItemHierarchyLinks = []
         externalWorkItemLinks = []
         workItemProjectionError = nil
+        externalWorkItemProjectionTruncated = false
+        externalWorkItemRefreshGeneration &+= 1
+        externalWorkItemRefreshQueuedProjectID = nil
         defer { isLoading = false }
         do {
             let loadedSnapshot = try await client.snapshot(projectID: projectID)

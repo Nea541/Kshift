@@ -1,4 +1,10 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
+    time::Duration as StdDuration,
+};
 
 use chrono::{Duration as ChronoDuration, Utc};
 use contract::{v1, GitHubService};
@@ -17,9 +23,9 @@ use kshift_server::{
     github::{
         model::{
             GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
-            GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubRemoteConfig,
-            GitHubRepositoryData, GitHubRepositoryPage, GitHubSource, GitHubSourceCommentData,
-            GitHubSourceDocumentData,
+            GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubPullRequestDetail,
+            GitHubRemoteConfig, GitHubRepositoryData, GitHubRepositoryPage, GitHubSource,
+            GitHubSourceCommentData, GitHubSourceDocumentData,
         },
         repository,
         secret::{InMemorySecretResolver, SecretResolver, SecretValue},
@@ -135,6 +141,33 @@ impl GitHubSource for FixtureSource {
                     ..GitHubObjectPage::default()
                 })
             }
+            GitHubFetchRequest::PullRequestDetails { numbers, .. } => {
+                GitHubFetchResponse::PullRequestDetails(
+                    numbers
+                        .into_iter()
+                        .map(|number| GitHubPullRequestDetail {
+                            number,
+                            reviews_complete: true,
+                            checks_complete: true,
+                            check_run_ids: vec!["C_1".to_owned()],
+                            objects: vec![
+                                object(
+                                    GitHubObjectKind::Review,
+                                    "R_1",
+                                    "Review",
+                                    serde_json::json!({"pull_request_number": number}),
+                                ),
+                                object(
+                                    GitHubObjectKind::CheckRun,
+                                    "C_1",
+                                    "CI",
+                                    serde_json::json!({"status": "completed"}),
+                                ),
+                            ],
+                        })
+                        .collect(),
+                )
+            }
             GitHubFetchRequest::PullRequestReviews { .. } => {
                 GitHubFetchResponse::Objects(GitHubObjectPage {
                     objects: vec![object(
@@ -230,6 +263,90 @@ impl InstallationTokenSource for FixtureTokenSource {
         _secrets: Arc<dyn SecretResolver>,
     ) -> Result<SecretValue, GitHubFetchError> {
         Ok(zeroize::Zeroizing::new("installation-token".to_owned()))
+    }
+}
+
+struct ConcurrentFixtureSource {
+    pulls: Vec<GitHubObjectData>,
+    active: AtomicUsize,
+    max_active: AtomicUsize,
+    requests: AtomicUsize,
+}
+
+impl ConcurrentFixtureSource {
+    fn new(pulls: Vec<GitHubObjectData>) -> Self {
+        Self {
+            pulls,
+            active: AtomicUsize::new(0),
+            max_active: AtomicUsize::new(0),
+            requests: AtomicUsize::new(0),
+        }
+    }
+
+    fn begin_request(&self) {
+        self.requests.fetch_add(1, Ordering::Relaxed);
+        let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
+        self.max_active.fetch_max(active, Ordering::SeqCst);
+    }
+
+    fn end_request(&self) {
+        self.active.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+#[async_trait::async_trait]
+impl GitHubSource for ConcurrentFixtureSource {
+    async fn fetch(
+        &self,
+        _config: &GitHubRemoteConfig,
+        _credentials: &GitHubCredentials,
+        request: GitHubFetchRequest,
+    ) -> Result<GitHubFetchResponse, GitHubFetchError> {
+        self.begin_request();
+        tokio::time::sleep(StdDuration::from_millis(20)).await;
+        let response = match request {
+            GitHubFetchRequest::Repository { .. } => {
+                GitHubFetchResponse::Repository(repository_data())
+            }
+            GitHubFetchRequest::PullRequests { cursor: None, .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: self.pulls.clone(),
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            GitHubFetchRequest::PullRequestDetails { numbers, .. } => {
+                GitHubFetchResponse::PullRequestDetails(
+                    numbers
+                        .into_iter()
+                        .map(|number| GitHubPullRequestDetail {
+                            number,
+                            reviews_complete: true,
+                            checks_complete: true,
+                            check_run_ids: Vec::new(),
+                            objects: Vec::new(),
+                        })
+                        .collect(),
+                )
+            }
+            GitHubFetchRequest::PullRequests { .. }
+            | GitHubFetchRequest::Issues { .. }
+            | GitHubFetchRequest::Discussions { .. }
+            | GitHubFetchRequest::Commits { .. }
+            | GitHubFetchRequest::PullRequestReviews { .. }
+            | GitHubFetchRequest::CheckRuns { .. } => {
+                GitHubFetchResponse::Objects(GitHubObjectPage {
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                })
+            }
+            _ => GitHubFetchResponse::Objects(GitHubObjectPage {
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            }),
+        };
+        self.end_request();
+        Ok(response)
     }
 }
 
@@ -1095,6 +1212,54 @@ async fn failure_classes_preserve_stale_projection_or_revoke_connection() {
             class.as_str()
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn nested_hydration_is_bounded_parallel_and_request_count_is_stable() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let (project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let pulls = (1..=60)
+        .map(|number| {
+            object(
+                GitHubObjectKind::PullRequest,
+                &number.to_string(),
+                &format!("PR {number}"),
+                serde_json::json!({
+                    "number": number,
+                    "head_sha": format!("sha-{number}"),
+                }),
+            )
+        })
+        .collect::<Vec<_>>();
+    let source = Arc::new(ConcurrentFixtureSource::new(pulls));
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        Arc::new(InMemorySecretResolver::new([]).await),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    let started = std::time::Instant::now();
+    assert!(worker.run_once().await.unwrap());
+    assert_eq!(source.requests.load(Ordering::SeqCst), 8);
+    assert!(source.max_active.load(Ordering::SeqCst) >= 2);
+    assert!(source.max_active.load(Ordering::SeqCst) <= 4);
+    assert!(started.elapsed() < StdDuration::from_secs(2));
+    println!(
+        "requests={} max_active={} elapsed_ms={}",
+        source.requests.load(Ordering::SeqCst),
+        source.max_active.load(Ordering::SeqCst),
+        started.elapsed().as_millis()
+    );
+    let binding = repository::load_binding(&db.pool, project_id, Some(binding_id))
+        .await
+        .unwrap();
+    assert_eq!(binding.freshness, GitHubFreshness::Fresh.as_str());
 }
 
 #[test]

@@ -831,17 +831,20 @@ public struct WorkItemExternalProjection: Codable, Hashable, Sendable {
     public var hierarchyLinks: [WorkItemHierarchyLink]
     public var links: [WorkItemLink]
     public var githubAccess: WorkItemGitHubAccess
+    public var isTruncated: Bool
 
     public init(
         items: [WorkItem] = [],
         hierarchyLinks: [WorkItemHierarchyLink] = [],
         links: [WorkItemLink] = [],
-        githubAccess: WorkItemGitHubAccess = .unknown
+        githubAccess: WorkItemGitHubAccess = .unknown,
+        isTruncated: Bool = false
     ) {
         self.items = items
         self.hierarchyLinks = hierarchyLinks
         self.links = links
         self.githubAccess = githubAccess
+        self.isTruncated = isTruncated
     }
 }
 

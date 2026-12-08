@@ -45,6 +45,30 @@ async fn serve_once(
     (format!("http://{address}"), task)
 }
 
+async fn serve_sequence(
+    responses: Vec<&'static str>,
+) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let task = tokio::spawn(async move {
+        let mut requests = Vec::with_capacity(responses.len());
+        for body in responses {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = vec![0_u8; 16384];
+            let count = socket.read(&mut request).await.unwrap();
+            requests.push(String::from_utf8_lossy(&request[..count]).to_string());
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+            socket.shutdown().await.unwrap();
+        }
+        requests
+    });
+    (format!("http://{address}"), task)
+}
+
 fn config(base: String) -> GitHubRemoteConfig {
     GitHubRemoteConfig {
         host: "github.com".to_owned(),
@@ -132,6 +156,236 @@ async fn reqwest_source_classifies_secondary_rate_limit_without_leaking_body_to_
     assert_eq!(error.class, GitHubSyncErrorClass::RateLimited);
     assert_eq!(error.retry_after_seconds, Some(17));
     assert_eq!(error.request_id.as_deref(), Some("req-1"));
+}
+
+#[tokio::test]
+async fn commit_backfill_uses_one_list_request_without_n_plus_one_details() {
+    let (base, request) = serve_once(
+        "200 OK",
+        &[("Content-Type", "application/json")],
+        r#"[
+          {
+            "sha":"aaa",
+            "html_url":"https://github.com/wyz541/Kshift/commit/aaa",
+            "parents":[],
+            "commit":{"message":"first","author":{"name":"A"},"committer":{"date":"2026-12-08T00:00:00Z"}}
+          },
+          {
+            "sha":"bbb",
+            "html_url":"https://github.com/wyz541/Kshift/commit/bbb",
+            "parents":[{"sha":"aaa"}],
+            "commit":{"message":"second","author":{"name":"B"},"committer":{"date":"2026-12-08T00:01:00Z"}}
+          }
+        ]"#,
+    )
+    .await;
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let response = source
+        .fetch(
+            &config(base),
+            &credentials(),
+            GitHubFetchRequest::Commits {
+                full_name: "wyz541/Kshift".to_owned(),
+                branch: "main".to_owned(),
+                since: None,
+                cursor: None,
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    let GitHubFetchResponse::Objects(page) = response else {
+        panic!("expected commit page");
+    };
+    assert_eq!(page.objects.len(), 2);
+    assert!(page.objects.iter().all(|commit| {
+        commit.metadata["files_loaded"] == false && commit.metadata["files_truncated"] == true
+    }));
+    let request = request.await.unwrap();
+    assert!(request.starts_with("GET /repos/wyz541/Kshift/commits?"));
+    assert!(!request.starts_with("GET /repos/wyz541/Kshift/commits/aaa"));
+}
+
+#[tokio::test]
+async fn commit_source_reader_fetches_file_summary_on_demand() {
+    let body = r#"{
+      "sha":"aaa",
+      "html_url":"https://github.com/wyz541/Kshift/commit/aaa",
+      "parents":[{"sha":"parent"}],
+      "commit":{"message":"Add import progress\n\nExplain the change.","author":{"name":"A"},"committer":{"date":"2026-12-08T00:00:00Z"}},
+      "files":[{"filename":"client.rs","status":"modified","additions":7,"deletions":2,"changes":9}]
+    }"#;
+    let (base, request) = serve_once("200 OK", &[("Content-Type", "application/json")], body).await;
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let response = source
+        .fetch(
+            &config(base),
+            &credentials(),
+            GitHubFetchRequest::SourceDocument {
+                full_name: "wyz541/Kshift".to_owned(),
+                kind: GitHubObjectKind::Commit,
+                external_object_id: "aaa".to_owned(),
+                object_number: None,
+                cursor: None,
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    let GitHubFetchResponse::SourceDocument(document) = response else {
+        panic!("expected commit source document");
+    };
+    assert_eq!(document.object.metadata["files_loaded"], true);
+    assert_eq!(
+        document.object.metadata["files"][0]["filename"],
+        "client.rs"
+    );
+    assert!(document.body_markdown.contains("Add import progress"));
+    assert!(document.body_markdown.contains("client.rs"));
+    assert!(document.comments.is_empty());
+    let request = request.await.unwrap();
+    assert!(request.starts_with("GET /repos/wyz541/Kshift/commits/aaa"));
+}
+
+#[tokio::test]
+async fn pull_request_details_batches_reviews_and_checks_in_one_graphql_request() {
+    let body = r#"{
+      "data": {
+        "repository": {
+          "p0": {
+            "number": 2,
+            "reviews": {
+              "nodes": [{"databaseId":10,"id":"R1","body":"","state":"APPROVED","url":"https://github.com/wyz541/Kshift/pull/2#review-10","submittedAt":"2026-12-08T00:00:00Z","author":{"login":"octocat"},"commit":{"oid":"head-2"}}],
+              "pageInfo": {"hasNextPage": false}
+            },
+            "commits": {"nodes":[{"commit":{"oid":"head-2","statusCheckRollup":{"contexts":{"nodes":[{"__typename":"CheckRun","databaseId":20,"id":"C1","name":"verify","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://github.com/wyz541/Kshift/runs/20","startedAt":"2026-12-08T00:00:00Z","completedAt":"2026-12-08T00:01:00Z"}],"pageInfo":{"hasNextPage":false}}}}}]}
+          },
+          "p1": {
+            "number": 3,
+            "reviews": {"nodes":[],"pageInfo":{"hasNextPage":false}},
+            "commits": {"nodes":[{"commit":{"oid":"head-3","statusCheckRollup":null}}]}
+          }
+        }
+      }
+    }"#;
+    let (base, request) = serve_once("200 OK", &[("Content-Type", "application/json")], body).await;
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let response = source
+        .fetch(
+            &config(base),
+            &credentials(),
+            GitHubFetchRequest::PullRequestDetails {
+                full_name: "wyz541/Kshift".to_owned(),
+                numbers: vec![2, 3],
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    let GitHubFetchResponse::PullRequestDetails(details) = response else {
+        panic!("expected batched PR details");
+    };
+    assert_eq!(details.len(), 2);
+    assert_eq!(details[0].number, 2);
+    assert_eq!(details[0].check_run_ids, vec!["20"]);
+    assert_eq!(details[0].objects.len(), 2);
+    assert_eq!(details[0].objects[0].kind, GitHubObjectKind::Review);
+    assert_eq!(details[0].objects[1].kind, GitHubObjectKind::CheckRun);
+    assert!(details[0].reviews_complete && details[0].checks_complete);
+    assert!(details[1].objects.is_empty());
+    assert!(details[1].reviews_complete && details[1].checks_complete);
+    let request = request.await.unwrap();
+    assert!(request.starts_with("POST /graphql HTTP/1.1"));
+    assert!(request.contains("p0: pullRequest(number:2)"));
+    assert!(request.contains("p1: pullRequest(number:3)"));
+}
+
+#[tokio::test]
+async fn pull_request_details_fall_back_to_paginated_rest_for_truncated_or_nullable_connections() {
+    let graphql = r#"{
+      "data": {
+        "repository": {
+          "p0": {
+            "number": 2,
+            "reviews": {
+              "nodes": [{"databaseId":10,"id":"R1","body":"","state":"APPROVED","url":"https://github.com/wyz541/Kshift/pull/2#review-10","submittedAt":"2026-12-08T00:00:00Z","author":{"login":"octocat"},"commit":{"oid":"head-2"}}],
+              "pageInfo": {"hasNextPage": true}
+            },
+            "commits": {"nodes":[{"commit":{"oid":"head-2","statusCheckRollup":{"contexts":{"nodes":[{"__typename":"CheckRun","databaseId":null,"id":"C1","name":"first","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":null,"url":"https://github.com/wyz541/Kshift/runs/20","startedAt":"2026-12-08T00:00:00Z","completedAt":"2026-12-08T00:01:00Z"}],"pageInfo":{"hasNextPage":false}}}}}]}
+          }
+        }
+      }
+    }"#;
+    let reviews = r#"[
+      {"id":10,"state":"APPROVED","html_url":"https://github.com/wyz541/Kshift/pull/2#review-10","submitted_at":"2026-12-08T00:00:00Z","user":{"login":"octocat"},"commit_id":"head-2"},
+      {"id":11,"state":"COMMENTED","html_url":"https://github.com/wyz541/Kshift/pull/2#review-11","submitted_at":"2026-12-08T00:02:00Z","user":{"login":"hubot"},"commit_id":"head-2"}
+    ]"#;
+    let checks = r#"{"total_count":2,"check_runs":[
+      {"id":20,"name":"first","status":"completed","conclusion":"success","html_url":"https://github.com/wyz541/Kshift/runs/20","started_at":"2026-12-08T00:00:00Z","completed_at":"2026-12-08T00:01:00Z"},
+      {"id":21,"name":"second","status":"completed","conclusion":"failure","html_url":"https://github.com/wyz541/Kshift/runs/21","started_at":"2026-12-08T00:00:00Z","completed_at":"2026-12-08T00:03:00Z"}
+    ]}"#;
+    let (base, requests) = serve_sequence(vec![graphql, reviews, checks]).await;
+    let source = kshift_server::github::ReqwestGitHubSource::new(
+        Duration::from_secs(5),
+        1,
+        "Kshift-Test/1.0",
+    )
+    .unwrap();
+    let response = source
+        .fetch(
+            &config(base),
+            &credentials(),
+            GitHubFetchRequest::PullRequestDetails {
+                full_name: "wyz541/Kshift".to_owned(),
+                numbers: vec![2],
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    let GitHubFetchResponse::PullRequestDetails(details) = response else {
+        panic!("expected batched PR details");
+    };
+    assert_eq!(details.len(), 1);
+    assert!(details[0].reviews_complete);
+    assert!(details[0].checks_complete);
+    assert_eq!(details[0].check_run_ids, vec!["20", "21"]);
+    assert_eq!(
+        details[0]
+            .objects
+            .iter()
+            .filter(|object| object.kind == GitHubObjectKind::Review)
+            .count(),
+        2
+    );
+    assert_eq!(
+        details[0]
+            .objects
+            .iter()
+            .filter(|object| object.kind == GitHubObjectKind::CheckRun)
+            .count(),
+        2
+    );
+    let requests = requests.await.unwrap();
+    assert_eq!(requests.len(), 3);
+    assert!(requests[0].starts_with("POST /graphql HTTP/1.1"));
+    assert!(requests[1].starts_with("GET /repos/wyz541/Kshift/pulls/2/reviews?"));
+    assert!(requests[2].starts_with("GET /repos/wyz541/Kshift/commits/head-2/check-runs?"));
 }
 
 #[tokio::test]

@@ -135,7 +135,11 @@ private struct ProjectTabChip: View {
 
     @ViewBuilder
     private var statusIndicator: some View {
-        if tab.githubBinding?.freshness == .backfilling,
+        if tab.githubStatusError != nil {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption2)
+                .foregroundStyle(.orange)
+        } else if tab.githubBinding?.freshness == .backfilling,
            tab.githubBinding?.permissionAllowed != false {
             ProgressView().controlSize(.mini)
         } else if let freshness = effectiveGitHubFreshness {
@@ -164,9 +168,12 @@ private struct ProjectTabChip: View {
 
     private var githubLine: String? {
         guard let repository = tab.repositoryFullName else { return nil }
-        let health = tab.githubHealthTitle ?? "GitHub"
+        let health = tab.githubStatusError == nil
+            ? tab.githubHealthTitle ?? "GitHub"
+            : "状态更新失败"
         let pending = tab.githubPendingCount > 0 ? " · \(tab.githubPendingCount) pending" : ""
-        return "\(repository) · \(health)\(pending)"
+        let progress = tab.githubProgressDetail.map { " · \($0)" } ?? ""
+        return "\(repository) · \(health)\(pending)\(progress)"
     }
 
     private var githubLineColor: Color {

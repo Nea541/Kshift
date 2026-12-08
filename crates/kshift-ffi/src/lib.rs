@@ -51,7 +51,11 @@ const MAX_EXECUTE_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_PLAN_DEPTH_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_PLAN_REPORT_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const MAX_GITHUB_WORK_ITEMS_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
-const GITHUB_WORK_ITEM_PAGE_LIMIT: usize = 10;
+// The projection RPC is offset-paginated. A fixed ten-page ceiling silently
+// hid every object after the first 1,000 during initial import. Keep a high
+// safety ceiling for malformed servers, but otherwise exhaust all pages inside
+// the caller deadline; the response byte limit remains the hard output bound.
+const GITHUB_WORK_ITEM_MAX_PAGES: usize = 1_000;
 const MAX_STREAM_ITEM_BYTES: usize = MAX_UNARY_RESPONSE_BYTES;
 const EVENT_QUEUE_ITEMS: usize = 64;
 const EVENT_QUEUE_BYTES: usize = 32 * 1024 * 1024;
@@ -268,10 +272,10 @@ pub extern "C" fn kshift_client_get_plan_depth_snapshot(
 
 /// List bounded GitHub projection objects for one project.
 ///
-/// Up to ten provider pages are fetched so the shared work list can render a
-/// useful initial projection without putting GitHub objects into the project
-/// snapshot. The caller receives only provider identities, normalized list
-/// metadata and freshness; raw bodies remain Source Reader RPCs.
+/// All provider pages are fetched within the caller deadline so the shared
+/// work list does not silently stop at a fixed object count. The caller
+/// receives only bounded provider identities, normalized list metadata and
+/// freshness; raw bodies remain Source Reader RPCs.
 #[no_mangle]
 pub extern "C" fn kshift_client_list_github_work_items(
     client: *mut c_void,
@@ -291,7 +295,7 @@ pub extern "C" fn kshift_client_list_github_work_items(
             let mut page_token = None;
             let mut permission = None;
             let mut has_more = false;
-            for _ in 0..GITHUB_WORK_ITEM_PAGE_LIMIT {
+            for _ in 0..GITHUB_WORK_ITEM_MAX_PAGES {
                 if cancel.is_cancelled() {
                     return Err(kshift_client::ClientError::Cancelled);
                 }

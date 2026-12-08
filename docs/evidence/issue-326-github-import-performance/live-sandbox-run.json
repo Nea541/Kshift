@@ -1,0 +1,58 @@
+{
+  "repository": "wyz541/Kshift-288-sandbox",
+  "provider": "GitHub.com GitHub App installation",
+  "provider_objects": {
+    "issue": 6,
+    "discussion": 4,
+    "pull_request": 3,
+    "check_run": 3,
+    "commit": 2,
+    "total": 18
+  },
+  "work_list_visible_objects": 18,
+  "reconcile": {
+    "elapsed_ms": 3662,
+    "requests": 6,
+    "streams": 5
+  },
+  "following_incremental": {
+    "elapsed_ms": 4405,
+    "requests": 5,
+    "projection_changes": 0
+  },
+  "large_repository": {
+    "repository": "wyz541/Kshift",
+    "project_id": "766c60b1-6857-40dd-b6b5-8cbe6e389ada",
+    "binding_id": "fb455c13-2bbe-4121-b144-126289dc6a93",
+    "project_created_at": "2026-12-08T16:46:23.205075+08:00",
+    "first_projection_at": "2026-12-08T16:46:25.737633+08:00",
+    "first_projection_ms": 2533,
+    "backfill_started_at": "2026-12-08T16:46:24.574823+08:00",
+    "backfill_finished_at": "2026-12-08T16:47:11.208156+08:00",
+    "backfill_elapsed_ms": 46633,
+    "requests": 46,
+    "pages": 20,
+    "provider_objects": {
+      "issue": 157,
+      "discussion": 8,
+      "pull_request": 161,
+      "commit": 341,
+      "review": 6,
+      "check_run": 588,
+      "total": 1261
+    },
+    "work_list_visible_objects": 1261,
+    "stream_requests": {
+      "repository": 1,
+      "issue": 26,
+      "discussion": 1,
+      "pull_request": 11,
+      "commit": 7
+    }
+  },
+  "screenshots": [
+    "work-list-18-objects.png",
+    "commit-source-reader.png",
+    "live-khift-1261-objects.png"
+  ]
+}

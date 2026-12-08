@@ -273,10 +273,22 @@ public final class WorkspaceModel: ObservableObject {
                 )
                 var snapshot: GitHubSyncSnapshot?
                 if result.permissionAllowed {
-                    snapshot = try? await gitHubImportBoundary.syncStatus(
-                        projectID: project.id,
-                        bindingID: binding.bindingID
-                    )
+                    do {
+                        snapshot = try await gitHubImportBoundary.syncStatus(
+                            projectID: project.id,
+                            bindingID: binding.bindingID
+                        )
+                    } catch {
+                        applyGitHubSync(
+                            projectID: project.id,
+                            binding: effective,
+                            snapshot: nil
+                        )
+                        for tab in tabs where tab.projectID == project.id {
+                            tab.markGitHubStatusError(error.localizedDescription)
+                        }
+                        continue
+                    }
                 }
                 applyGitHubSync(
                     projectID: project.id,
@@ -284,6 +296,9 @@ public final class WorkspaceModel: ObservableObject {
                     snapshot: snapshot
                 )
             } catch {
+                for tab in tabs where tab.projectID == project.id {
+                    tab.markGitHubStatusError(error.localizedDescription)
+                }
                 continue
             }
         }
@@ -344,7 +359,12 @@ public final class WorkspaceModel: ObservableObject {
             projects[index].githubBinding = binding
         }
         for tab in tabs where tab.projectID == projectID {
+            let revisionChanged = snapshot?.binding.projectionRevision
+                != tab.githubSync?.binding.projectionRevision
             tab.updateGitHubSync(binding: binding, snapshot: snapshot)
+            if revisionChanged, tab.state.isReady, let model = tab.model {
+                Swift.Task { await model.refreshExternalWorkItems(projectID: projectID) }
+            }
         }
     }
 
@@ -352,7 +372,10 @@ public final class WorkspaceModel: ObservableObject {
         guard gitHubMonitorTask == nil else { return }
         gitHubMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(8))
+                let backfilling = self?.projects.contains {
+                    $0.githubBinding?.freshness == .backfilling
+                } ?? false
+                try? await Task.sleep(for: .seconds(backfilling ? 2 : 8))
                 guard let self else { return }
                 await self.refreshGitHubBindings()
             }
