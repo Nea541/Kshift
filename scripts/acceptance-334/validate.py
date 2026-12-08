@@ -59,6 +59,7 @@ def main() -> int:
     parser.add_argument("--webhook-audit", type=Path)
     parser.add_argument("--webhook-db", type=Path)
     parser.add_argument("--isolation", type=Path)
+    parser.add_argument("--orphan-unit", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -82,6 +83,7 @@ def main() -> int:
     webhook_audit = load(args.webhook_audit)
     webhook_db = load(args.webhook_db)
     isolation = load(args.isolation)
+    orphan_unit = args.orphan_unit.read_text(encoding="utf-8") if args.orphan_unit and args.orphan_unit.exists() else None
 
     if base is None:
         add("fixed final main live snapshot", "NOT_RUN", "base snapshot missing")
@@ -155,7 +157,11 @@ def main() -> int:
         quarantined = (snapshot.get("graph") or {}).get("quarantined") or []
         add(name, "PASS" if quarantined and (snapshot.get("graph") or {}).get("truncated") else "FAIL",
             "graph fault-injection snapshot", {"reason_hint": reason, "quarantined": quarantined, "truncated": (snapshot.get("graph") or {}).get("truncated")})
-    add("Orphan isolation", "NOT_RUN", "Live root-scoped loader cannot expose disconnected orphan components; unit contract regression remains separate evidence")
+    if orphan_unit is not None and "test graph_cycle_and_orphan_are_isolated ... ok" in orphan_unit:
+        add("Orphan isolation unit contract", "PASS", "cargo unit regression", "graph_cycle_and_orphan_are_isolated")
+    else:
+        add("Orphan isolation unit contract", "NOT_RUN", "cargo unit regression log missing")
+    add("Orphan isolation live", "NOT_RUN", "Live root-scoped loader cannot expose disconnected orphan components")
 
     if parity is None:
         add("UI/MCP normalized snapshot parity", "NOT_RUN", "parity report missing")
@@ -195,6 +201,33 @@ def main() -> int:
         add("Project and repository isolation",
             "PASS" if isolation.get("permission_denied") and isolation.get("wrong_project_not_found") else "FAIL",
             "live permission/isolation probes", isolation)
+    if base is None or mcp is None:
+        add("Expected Effect Baseline consistency", "NOT_RUN", "base or MCP snapshot missing")
+    else:
+        invariants = expected["product_invariants"]
+        template = base.get("template") or {}
+        pin = template.get("pin") or {}
+        ruleset = base.get("ruleset") or {}
+        baseline_ok = (
+            pin.get("key") == invariants["template"]["key"]
+            and pin.get("version") == invariants["template"]["version"]
+            and len(template.get("nodes") or []) == invariants["template"]["nodes"]
+            and len(template.get("stages") or []) == invariants["template"]["stages"]
+            and sum(len(node.get("rules") or []) for node in template.get("nodes") or []) == invariants["template"]["criteria"]
+            and ruleset.get("key") == invariants["ruleset"]["key"]
+            and ruleset.get("version") == invariants["ruleset"]["version"]
+            and mcp.get("result_version") == base.get("result_version")
+        )
+        add("Expected Effect Baseline identity consistency",
+            "PASS" if baseline_ok else "FAIL",
+            "expected-effect.json + live base/MCP snapshots",
+            {"template_pin": pin, "ruleset": ruleset, "result_version": base.get("result_version")})
+        actual_effect_ok = compliance_name(base.get("compliance", 0)) == "COMPLIANT" and not base.get("blockers")
+        add("Actual Effect equals Expected Effect",
+            "PASS" if actual_effect_ok else "FAIL",
+            "final live compliance and blocker set",
+            {"compliance": compliance_name(base.get("compliance", 0)), "blockers": base.get("blockers", [])})
+
     add("Waiver provider", "NOT_RUN", "No persistent waiver provider exists in the delivered runtime")
 
     blockers = [row for row in matrix if row["status"] == "FAIL"]

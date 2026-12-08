@@ -405,9 +405,37 @@ kill "$SERVER_PID" 2>/dev/null || true
 wait "$SERVER_PID" 2>/dev/null || true
 SERVER_PID=""
 
+./scripts/rust-toolchain.sh run cargo test -p kshift-server workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated -- --exact --nocapture >"$SCRATCH/orphan-unit.log" 2>&1
+
 if [[ "${KSHIFT_ACCEPTANCE_334_SKIP_UI:-0}" != 1 ]]; then
   KSHIFT_ACCEPTANCE_334_EVIDENCE="$EVIDENCE" KSHIFT_ACCEPTANCE_334_SCRATCH="$SCRATCH"   KSHIFT_DATABASE_URL="$DATABASE_URL" GRPC_PORT="$GRPC_PORT" WEBHOOK_PORT="$WEBHOOK_PORT" KEK="$KEK"   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID"   KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID"     scripts/acceptance-334/run-ui.sh
 fi
 
-cp "$SCRATCH/bootstrap.json" "$SCRATCH/source-docs.json" "$SCRATCH/snapshot-base.json" "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" "$SCRATCH/snapshot-cycle.json" "$SCRATCH/snapshot-multi.json" "$SCRATCH/mcp-response.json" "$SCRATCH/snapshot-final-backend.json" "$SCRATCH/isolation.json" "$SCRATCH/postgres-summary.json" "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/github-fixture.json" "$EVIDENCE/"
-printf 'acceptance_334_backend=PASS\nscratch=%s\n' "$SCRATCH"
+VALIDATION_ARGS=(
+  --expected "$ROOT/docs/evidence/acceptance-334/expected-effect.json"
+  --bootstrap "$SCRATCH/bootstrap.json"
+  --base "$SCRATCH/snapshot-base.json"
+  --fail "$SCRATCH/snapshot-fail.json"
+  --stale "$SCRATCH/snapshot-stale.json"
+  --truncated "$SCRATCH/snapshot-truncated.json"
+  --cycle "$SCRATCH/snapshot-cycle.json"
+  --multi "$SCRATCH/snapshot-multi.json"
+  --mcp "$SCRATCH/mcp-response.json"
+  --webhook-audit "$SCRATCH/webhook-summary.json"
+  --webhook-db "$SCRATCH/webhook-summary.json"
+  --isolation "$SCRATCH/isolation.json"
+  --orphan-unit "$SCRATCH/orphan-unit.log"
+  --output "$SCRATCH/matrix.json"
+)
+if [[ "${KSHIFT_ACCEPTANCE_334_SKIP_UI:-0}" != 1 ]]; then
+  VALIDATION_ARGS+=(--parity "$SCRATCH/ui-mcp-parity.json" --ax "$SCRATCH/pipeline-ax-live.json" --screenshots "$SCRATCH/screenshots.json")
+fi
+set +e
+python3 scripts/acceptance-334/validate.py "${VALIDATION_ARGS[@]}" >"$SCRATCH/validator.stdout" 2>"$SCRATCH/validator.stderr"
+VALIDATION_RC=$?
+set -e
+printf '%s\n' "$VALIDATION_RC" >"$SCRATCH/validator-exit-code.txt"
+
+cp "$SCRATCH/bootstrap.json" "$SCRATCH/source-docs.json" "$SCRATCH/snapshot-base.json" "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" "$SCRATCH/snapshot-cycle.json" "$SCRATCH/snapshot-multi.json" "$SCRATCH/mcp-response.json" "$SCRATCH/snapshot-final-backend.json" "$SCRATCH/isolation.json" "$SCRATCH/postgres-summary.json" "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/github-fixture.json" "$SCRATCH/matrix.json" "$SCRATCH/validator.stdout" "$SCRATCH/validator.stderr" "$SCRATCH/validator-exit-code.txt" "$SCRATCH/orphan-unit.log" "$EVIDENCE/"
+printf 'acceptance_334_backend_complete=1\nvalidation_exit=%s\nscratch=%s\n' "$VALIDATION_RC" "$SCRATCH"
+exit "$VALIDATION_RC"
