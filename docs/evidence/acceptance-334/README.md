@@ -19,8 +19,10 @@ description: Fixed-main live acceptance harness for the unified delivery pipelin
 ## Gate
 
 This harness must run on an acceptance branch based on the final merged `main`
-after Issue #339. The run requires an explicit expected main SHA. It fails
-closed when the branch, worktree cleanliness, `origin/main`, or allowed branch
+after Issue #339. The expected main is fixed in the harness to
+`8eca97258513672a7db1857b946dc3ac9f9558c5`. The harness fetches `origin` before
+preflight and fails closed when the branch, worktree cleanliness, `origin/main`,
+protected-file hashes, semantic acceptance-hook assertions, or allowed branch
 diff does not match.
 
 ## Scope
@@ -31,6 +33,15 @@ diff does not match.
 - Real repository webhook events forwarded through a local HMAC bridge.
 - Real PostgreSQL and TLS.
 - Actual App AX identity and UI/MCP parity.
+- A second default-mode App run with `KSHIFT_ACCEPTANCE_MODE` unset, proving the
+  production-visible text and VoiceOver label do not expose acceptance IDs.
+- Immutable per-delivery webhook expectations. Every applied, stale, duplicate,
+  dropped, invalid-HMAC, Discussion, comment, PR and review outcome is bound to
+  its own delivery ID, issue number, action, source version and disposition.
+- Locked Expected Effect Baseline, E1/Activity evidence-chain, Actual/Expected
+  Effect and delivery-prerequisite checks.
+- Provider cleanup readback: issues/PR closed, Discussion deleted, branch
+  removed, Actions permissions restored, and no open run-scoped resources.
 - SHA-256 indexes for every archived evidence file.
 
 The local bridge is a real GitHub repository-webhook path, but it is not the
@@ -47,7 +58,6 @@ scope and are not counted as passed.
 ## Run
 
 ```bash
-KSHIFT_ACCEPTANCE_334_EXPECTED_MAIN=<merged-main-sha> \
 KSHIFT_ACCEPTANCE_334_ADMIN_URL=<isolated-postgres-admin-url> \
 scripts/acceptance-334/run-backend.sh
 ```
@@ -61,8 +71,12 @@ removes temporary processes and databases on exit. It never writes the stable
 
 - `preflight.json` and the raw provider fixture;
 - backend, webhook, PostgreSQL, MCP, and App logs;
+- `webhook-expectations.json` plus per-delivery bridge/DB readback;
+- `workflow-consistency.json` and expected-effect final consistency details;
 - final backend snapshot and final matrix;
-- actual-App AX report, regular/narrow captures, OCR text, and hashes;
+- acceptance-mode and default-mode AX reports, regular/narrow captures, OCR
+  text, hashes and actual `AXSize`/PNG dimensions;
+- `provider-cleanup.json` and `ui-process-cleanup.json`;
 - `README.md`, `expected-effect.json`, and `SHA256SUMS`.
 
 The default generated evidence directory is `build/acceptance-334/<run-id>/evidence/`.
@@ -70,6 +84,10 @@ Set `KSHIFT_ACCEPTANCE_334_EVIDENCE` to an explicit empty directory when a
 stable evidence target is required. The harness does not reuse a non-empty
 scratch or evidence directory and does not leave generated files in the
 tracked tree by default.
+
+The run ID is restricted to `^[A-Za-z0-9._-]{1,128}$` and may not contain
+`..`. Scratch and evidence targets must both be new or empty. Process shutdown
+uses bounded `SIGTERM`, a timed wait, and local escalation when required.
 
 ## Acceptance-only AX exposure
 

@@ -11,6 +11,7 @@ import struct
 import sys
 import tempfile
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,12 @@ STATUS_PASS = "PASS"
 STATUS_FAIL = "FAIL"
 STATUS_NOT_RUN = "NOT_RUN"
 STATUS_OUT_OF_SCOPE = "OUT_OF_SCOPE"
+SAFE_RULE_RESULTS = {RESULT[name] for name in ("PASS", "FAIL", "UNKNOWN", "STALE", "WAITING")}
+UNSAFE_COMPLIANCE = {"UNKNOWN", "STALE", "UNSPECIFIED"}
+FRESHNESS_FRESH = 2
+VISIBILITY_VISIBLE = 1
+FRESHNESS_BUDGET_SECONDS = 900
+FINAL_MAIN = "8eca97258513672a7db1857b946dc3ac9f9558c5"
 
 
 def load(path: Path | None) -> Any | None:
@@ -48,6 +55,54 @@ def rule_set(snapshot: dict[str, Any] | None) -> dict[str, int]:
         for node in snapshot.get("nodes", [])
         for rule in node.get("rules", [])
     }
+
+
+def unsafe_rule_codes(snapshot: dict[str, Any] | None) -> list[str]:
+    return sorted(
+        code
+        for code, value in rule_set(snapshot).items()
+        if value not in SAFE_RULE_RESULTS or value == RESULT["UNSPECIFIED"]
+    )
+
+
+def snapshot_compliance_is_safe(snapshot: dict[str, Any] | None) -> bool:
+    if not snapshot:
+        return False
+    compliance = snapshot.get("compliance", RESULT["UNSPECIFIED"])
+    if compliance not in COMPLIANCE.values() or compliance == COMPLIANCE["UNSPECIFIED"]:
+        return False
+    results = {result_name(value) for value in rule_set(snapshot).values()}
+    if results.intersection({"UNKNOWN", "STALE", "UNSPECIFIED"}) or unsafe_rule_codes(snapshot):
+        return compliance_name(compliance) != "COMPLIANT"
+    return True
+
+
+def timestamp_seconds(value: Any) -> float | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def within_budget(observed: Any, evaluated: Any, seconds: int = FRESHNESS_BUDGET_SECONDS) -> bool:
+    observed_at = timestamp_seconds(observed)
+    evaluated_at = timestamp_seconds(evaluated)
+    return bool(observed_at is not None and evaluated_at is not None and 0 <= evaluated_at - observed_at <= seconds)
+
+
+def evidence_refs(snapshot: dict[str, Any] | None) -> list[dict[str, Any]]:
+    return [
+        evidence
+        for node in (snapshot or {}).get("nodes", [])
+        for rule in node.get("rules", [])
+        for evidence in rule.get("evidence", [])
+        if isinstance(evidence, dict)
+    ]
 
 
 def normalize(value: Any) -> Any:
@@ -105,12 +160,15 @@ def validate_preflight(preflight: dict[str, Any] | None, expected_main: str, exp
         add_row(rows, "fixed_main_preflight", "fixed main and clean branch preflight", STATUS_NOT_RUN, "preflight.json missing")
         return rows
     checks = {
+        "fixed_final_main": expected_main == FINAL_MAIN,
         "branch": preflight.get("branch") == preflight.get("expected_branch"),
         "head_is_descendant": preflight.get("head_is_descendant") is True,
         "origin_main_matches": preflight.get("origin_main") == expected_main,
         "expected_main_matches_origin": preflight.get("expected_main") == expected_main,
         "worktree_clean": preflight.get("worktree_clean") is True,
         "branch_diff_is_harness_only": preflight.get("branch_diff_is_harness_only") is True,
+        "protected_files_match": preflight.get("protected_files_match") is True,
+        "semantic_locks": bool(preflight.get("semantic_locks")) and all(preflight.get("semantic_locks", {}).values()),
         "run_id": preflight.get("run_id") == run_id,
         "delivery_prerequisites": set((preflight.get("delivery_prerequisites") or {}).keys())
         == {str(number) for number in expected.get("delivery_prerequisites", [])}
@@ -172,14 +230,18 @@ def validate_provider(
     review_ok = any(
         row.get("state") == "APPROVED"
         and row.get("commit_id") == pulled_sha
-        and bool(row.get("user"))
+        and row.get("user") == "github-actions[bot]"
         for row in approved
     )
+    sub_issue_main_number = (sub_issue.get("issue") or {}).get("number")
+    sub_issue_child_number = (sub_issue.get("subIssue") or {}).get("number")
+    main_issue_number = main.get("number")
+    child_issue_number = child.get("number")
     relation_ok = any(
         row.get("authority") == "github_native"
         and row.get("relation_kind") == "parent_of"
-        and str(row.get("source_external_object_id")) == str(main.get("number"))
-        and str(row.get("target_external_object_id")) == str(child.get("number"))
+        and str(row.get("source_external_object_id")) == str(main_issue_number)
+        and str(row.get("target_external_object_id")) == str(child_issue_number)
         for row in ((database or {}).get("relations") or [])
     )
     checks = {
@@ -189,23 +251,32 @@ def validate_provider(
         "main_issue_imported": main_object is not None,
         "child_issue_imported": child_object is not None,
         "pull_request_imported": pr_object is not None,
-        "sub_issue_identity": bool(sub_issue.get("subIssue") or sub_issue.get("sub_issue")),
+        "sub_issue_identity": bool(
+            main_issue_number is not None
+            and child_issue_number is not None
+            and main_issue_number == sub_issue_main_number
+            and child_issue_number == sub_issue_child_number
+        ),
         "native_relation": relation_ok,
         "verify_check": named_checks["verify"],
         "approve_check": named_checks["approve"],
         "approved_review_matches_head": review_ok,
         "provider_commit_matches_pr": provider_commit == pulled_sha,
-        "review_author_exact": any(
-            row.get("state") == "APPROVED"
-            and row.get("commit_id") == pulled_sha
-            and row.get("user") == "github-actions[bot]"
-            for row in approved
-        ),
+        "review_author_exact": review_ok,
         "provider_digest": claimed_provider_digest == computed_provider_digest,
+        "provider_digest_bound": bool(
+            claimed_provider_digest
+            and repo.get("full_name") == expected_repo
+            and repo.get("id") == binding_repo.get("repository_id")
+            and provider_commit == pulled_sha
+            and named_checks["verify"]
+            and named_checks["approve"]
+            and review_ok
+        ),
     }
     for key in ("provider_graph_identity", "native_sub_issue_relation", "actions_verify_and_approve", "approved_review_matches_head"):
         relevant = all(checks.values()) if key == "provider_graph_identity" else {
-            "native_sub_issue_relation": checks["native_relation"],
+            "native_sub_issue_relation": checks["native_relation"] and checks["sub_issue_identity"],
             "actions_verify_and_approve": checks["verify_check"] and checks["approve_check"],
             "approved_review_matches_head": checks["approved_review_matches_head"] and checks["review_author_exact"] and checks["provider_commit_matches_pr"],
         }[key]
@@ -329,15 +400,22 @@ def validate_final(
     surface_ok = bool(final.get("surface_state") and final.get("inferred_node_id") and final.get("effective_node_id"))
     transition_ok = bool(final.get("inferred_node_id") == final.get("effective_node_id") or final.get("blocked_transition_id"))
     add_row(rows, "surface_effective_separation", "surface/inferred/effective stage are independently represented", STATUS_PASS if surface_ok and transition_ok else STATUS_FAIL, "snapshot-final-backend.json", {"surface_state": final.get("surface_state"), "inferred_node_id": final.get("inferred_node_id"), "effective_node_id": final.get("effective_node_id"), "blocked_transition_id": final.get("blocked_transition_id")})
-    unspecified = sorted(code for code, value in rule_set(final).items() if value not in RESULT.values())
-    add_row(rows, "unspecified_is_unsafe", "UNSPECIFIED rule/compliance results are unsafe", STATUS_PASS if not unspecified and final.get("compliance", 0) != 0 else STATUS_FAIL, "final live snapshot", {"unspecified_rules": unspecified, "compliance": compliance_name(final.get("compliance", 0))})
+    unspecified = unsafe_rule_codes(final)
+    final_compliance_safe = snapshot_compliance_is_safe(final)
+    add_row(rows, "unspecified_is_unsafe", "UNSPECIFIED, UNKNOWN and unknown rule/compliance values are unsafe", STATUS_PASS if not unspecified and final_compliance_safe else STATUS_FAIL, "final live snapshot", {"unsafe_rules": unspecified, "compliance": compliance_name(final.get("compliance", 0))})
     scenario_unspecified = {
-        name: sorted(code for code, value in rule_set(snapshot).items() if value not in RESULT.values())
+        name: unsafe_rule_codes(snapshot)
+        + (
+            ["compliance=UNSPECIFIED"]
+            if snapshot.get("compliance", RESULT["UNSPECIFIED"]) not in COMPLIANCE.values()
+            or snapshot.get("compliance", RESULT["UNSPECIFIED"]) == COMPLIANCE["UNSPECIFIED"]
+            else []
+        )
         for name, snapshot in (("fail", fail_snapshot), ("stale", stale_snapshot), ("truncated", truncated_snapshot), ("cycle", cycle_snapshot), ("multi", multi_snapshot))
         if snapshot
     }
     scenario_unspecified = {name: values for name, values in scenario_unspecified.items() if values}
-    add_row(rows, "fault_snapshots_have_no_unspecified", "fault snapshots contain no UNSPECIFIED results", STATUS_PASS if not scenario_unspecified else STATUS_FAIL, "fault snapshots", scenario_unspecified)
+    add_row(rows, "fault_snapshots_have_no_unspecified", "fault snapshots contain no UNSPECIFIED or unknown results", STATUS_PASS if not scenario_unspecified else STATUS_FAIL, "fault snapshots", scenario_unspecified)
 
     def has_result(snapshot: dict[str, Any] | None, result: str) -> bool:
         return snapshot is not None and result in {result_name(value) for value in rule_set(snapshot).values()}
@@ -372,9 +450,13 @@ def validate_final(
         if not snapshot:
             continue
         results = {result_name(value) for value in rule_set(snapshot).values()}
-        if results.intersection({"UNKNOWN", "STALE"}) and compliance_name(snapshot.get("compliance", 0)) == "COMPLIANT":
+        if (
+            results.intersection({"UNKNOWN", "STALE", "UNSPECIFIED"})
+            or unsafe_rule_codes(snapshot)
+            or compliance_name(snapshot.get("compliance", 0)) == "UNSPECIFIED"
+        ) and compliance_name(snapshot.get("compliance", 0)) == "COMPLIANT":
             unsafe.append(name)
-    add_row(rows, "unknown_stale_not_compliant", "UNKNOWN/STALE never project as COMPLIANT", STATUS_PASS if not unsafe else STATUS_FAIL, "live scenario snapshots", {"unsafe": unsafe})
+    add_row(rows, "unknown_stale_not_compliant", "UNKNOWN/STALE/UNSPECIFIED never project as COMPLIANT", STATUS_PASS if not unsafe else STATUS_FAIL, "live scenario snapshots", {"unsafe": unsafe})
 
     waiting_ok = has_result(final, "WAITING") and all(
         blocker.get("node_id") == final.get("effective_node_id")
@@ -391,11 +473,284 @@ def validate_final(
     else:
         same = normalize(final) == normalize(mcp)
         add_row(rows, "ui_mcp_same_snapshot", "final backend and MCP use the same normalized snapshot", STATUS_PASS if same else STATUS_FAIL, "snapshot-final-backend.json + MCP structuredContent.snapshot", {"same": same})
-    actual_ok = compliance_name(final.get("compliance", 0)) == "COMPLIANT" and not final.get("blockers")
-    final_consistency_checks = invariants.get("final_consistency_checks") or []
-    final_consistency_ok = actual_ok and bool(final_consistency_checks) and bool(final.get("result_version")) and bool(final.get("template")) and bool(final.get("ruleset"))
-    add_row(rows, "expected_effect_final_consistency", "expected-effect final consistency checks", STATUS_PASS if final_consistency_ok else STATUS_FAIL, "expected-effect.json + final live compliance/blockers", {"checks": final_consistency_checks, "compliance": compliance_name(final.get("compliance", 0)), "blockers": final.get("blockers", [])})
     return rows
+
+
+def validate_final_binding_and_freshness(
+    final: dict[str, Any] | None,
+    provider: dict[str, Any] | None,
+    bootstrap: dict[str, Any] | None,
+    database: dict[str, Any] | None,
+    mcp: dict[str, Any] | None,
+    ax: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if not final or not provider or not bootstrap:
+        add_row(rows, "final_project_anchor_binding", "final project/anchor independently bind to the fixture", STATUS_NOT_RUN, "final/provider/bootstrap missing")
+        add_row(rows, "final_source_freshness", "final source freshness and truncation gate", STATUS_NOT_RUN, "final/provider/bootstrap missing")
+        return rows
+
+    objects = bootstrap.get("objects") or []
+    project_id = str((bootstrap.get("project") or {}).get("id") or "")
+    discussion = provider.get("discussion") or {}
+    main = provider.get("main_issue") or {}
+    child = provider.get("child_issue") or {}
+    pull = provider.get("pull_request") or {}
+    expected_objects = [
+        ("discussion", 3, discussion.get("id")),
+        ("main_issue", 2, main.get("number")),
+        ("child_issue", 2, child.get("number")),
+        ("pull_request", 4, pull.get("number")),
+    ]
+    expected_rows = [(label, kind, external_id, find_object(objects, kind, external_id)) for label, kind, external_id in expected_objects]
+    anchor_row = expected_rows[0][3]
+    graph_objects = {str(row.get("object_id")): row for row in ((final.get("graph") or {}).get("objects") or [])}
+    mcp_project = (mcp or {}).get("project_id")
+    mcp_anchor = (mcp or {}).get("anchor_object_id")
+    ax_project = ((ax or {}).get("identity") or {}).get("project_id")
+    ax_anchor = ((ax or {}).get("identity") or {}).get("anchor_object_id")
+    binding_checks = {
+        "bootstrap_project_id": bool(project_id),
+        "fixture_discussion_external_id": bool(discussion.get("id")),
+        "fixture_discussion_object": anchor_row is not None,
+        "final_project_matches_bootstrap": str(final.get("project_id")) == project_id,
+        "final_anchor_matches_fixture": bool(anchor_row) and str(final.get("anchor_object_id")) == str(anchor_row.get("object_id")),
+        "mcp_project_matches_final": str(mcp_project) == str(final.get("project_id")),
+        "mcp_anchor_matches_final": str(mcp_anchor) == str(final.get("anchor_object_id")),
+        "ax_project_matches_final": str(ax_project) == str(final.get("project_id")),
+        "ax_anchor_matches_final": str(ax_anchor) == str(final.get("anchor_object_id")),
+        "all_expected_object_ids_present": all(
+            object_row is not None and str(object_row.get("object_id")) in graph_objects
+            for _, _, _, object_row in expected_rows
+        ),
+    }
+    add_row(rows, "final_project_anchor_binding", "expected bootstrap project and fixture Discussion equal final/MCP/AX identities", STATUS_PASS if all(binding_checks.values()) else STATUS_FAIL, "bootstrap.json + github-fixture.json + final snapshot + MCP + AX", binding_checks)
+
+    evaluated_at = final.get("evaluated_at")
+    object_checks: dict[str, Any] = {}
+    for label, kind, external_id, object_row in expected_rows:
+        if not object_row:
+            object_checks[label] = False
+            continue
+        object_id = str(object_row.get("object_id"))
+        graph_object = graph_objects.get(object_id, {})
+        object_checks[label] = bool(
+            int(graph_object.get("kind", -1)) == kind
+            and str(graph_object.get("external_object_id")) == str(external_id)
+            and int(graph_object.get("freshness", 0)) == FRESHNESS_FRESH
+            and int(graph_object.get("visibility", 0)) == VISIBILITY_VISIBLE
+            and graph_object.get("is_truncated") is False
+            and not graph_object.get("tombstoned_at")
+            and within_budget(graph_object.get("last_synced_at"), evaluated_at)
+        )
+    facts_sources = final.get("facts_sources") or []
+    binding_id = str((bootstrap.get("binding") or {}).get("binding_id") or "")
+    source_checks = {
+        "facts_sources_present": bool(facts_sources),
+        "all_sources_fresh": bool(facts_sources) and all(int(row.get("freshness", 0)) == FRESHNESS_FRESH for row in facts_sources),
+        "all_sources_untruncated": bool(facts_sources) and all(row.get("truncated") is False for row in facts_sources),
+        "all_sources_within_budget": bool(facts_sources) and all(within_budget(row.get("last_success_at"), evaluated_at) for row in facts_sources),
+        "expected_binding": bool(binding_id) and all(str(row.get("binding_id")) == binding_id for row in facts_sources),
+        "graph_untruncated": (final.get("graph") or {}).get("truncated") is False,
+        "compliance_gated": not all(object_checks.values()) or compliance_name(final.get("compliance", 0)) != "COMPLIANT",
+    }
+    freshness_checks = {"objects": object_checks, **source_checks}
+    add_row(rows, "final_source_freshness", "fresh, untruncated and identity-bound final graph/source evidence", STATUS_PASS if all(object_checks.values()) and all(source_checks.values()) else STATUS_FAIL, "final graph + facts_sources", freshness_checks)
+    return rows
+
+
+def validate_final_consistency(
+    final: dict[str, Any] | None,
+    consistency: dict[str, Any] | None,
+    provider: dict[str, Any] | None,
+    database: dict[str, Any] | None,
+    preflight: dict[str, Any] | None,
+    expected: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    row_key = "expected_effect_final_consistency"
+    if not final or not consistency or not provider or not expected:
+        return [{
+            "key": row_key,
+            "item": "Expected Effect Baseline, E1/Activity, Actual/Expected and prerequisite consistency",
+            "status": STATUS_NOT_RUN,
+            "evidence": "final snapshot/workflow consistency/provider/preflight missing",
+            "detail": None,
+            "required": True,
+        }]
+    invariants = expected.get("product_invariants") or {}
+    expected_checks = invariants.get("final_consistency_checks") or []
+    contract = invariants.get("final_consistency_contract") or {}
+    baseline_expected = contract.get("baseline") or {}
+    baseline = consistency.get("baseline") or {}
+    content = baseline.get("content") or {}
+    baseline_evidence_ids = {str(value) for value in baseline.get("evidence_ids") or []}
+    required_baseline_evidence = {str(value) for value in baseline_expected.get("evidence_ids") or []}
+    final_refs = evidence_refs(final)
+    final_evidence_ids = {
+        str(value)
+        for row in final_refs
+        for value in (row.get("object_id"), row.get("external_object_id"))
+        if value
+    }
+    e1_id = str(baseline_expected.get("e1_evidence_id") or "")
+    activity_id = str(baseline_expected.get("activity_evidence_id") or "")
+    locked_checks = {
+        "status_locked": baseline.get("status") == 2,
+        "version_locked": int(baseline.get("version", 0)) == 1,
+        "target_metrics": content.get("target_metrics") == baseline_expected.get("target_metrics"),
+        "experience_boundaries": content.get("experience_boundaries") == baseline_expected.get("experience_boundaries"),
+        "acceptance_criteria": content.get("acceptance_criteria") == baseline_expected.get("acceptance_criteria"),
+        "required_evidence": required_baseline_evidence.issubset(baseline_evidence_ids),
+        "final_evidence_resolved": required_baseline_evidence.issubset(final_evidence_ids),
+        "discussion_bound": consistency.get("discussion_external_id") == (provider.get("discussion") or {}).get("id"),
+    }
+
+    graph = final.get("graph") or {}
+    object_ids = {str(row.get("object_id")): row for row in graph.get("objects") or []}
+    edges = graph.get("edges") or []
+    relations = (database or {}).get("relations") or []
+    discussion = provider.get("discussion") or {}
+    main = provider.get("main_issue") or {}
+    child = provider.get("child_issue") or {}
+    pull = provider.get("pull_request") or {}
+    bootstrap_objects = (consistency.get("objects") or {})
+    def internal(kind: int, external: Any) -> str:
+        return str((bootstrap_objects.get(f"{kind}:{external}") or ""))
+    discussion_id = internal(3, discussion.get("id"))
+    main_id = internal(2, main.get("number"))
+    child_id = internal(2, child.get("number"))
+    pr_id = internal(4, pull.get("number"))
+    def has_edge(source: str, target: str, relation: str) -> bool:
+        return bool(source and target) and any(
+            str(edge.get("source_object_id")) == source
+            and str(edge.get("target_object_id")) == target
+            and edge.get("relation_kind") == relation
+            for edge in edges
+        )
+    evidence_chain_checks = {
+        "e1_declared": bool(e1_id and e1_id in baseline_evidence_ids),
+        "activity_declared": bool(activity_id and activity_id in baseline_evidence_ids),
+        "e1_in_final": bool(e1_id and e1_id in final_evidence_ids),
+        "activity_in_final": bool(activity_id and activity_id in final_evidence_ids),
+        "discussion_to_main": has_edge(discussion_id, main_id, "linked_issue"),
+        "pr_to_child": has_edge(pr_id, child_id, "linked_issue"),
+        "native_parent_to_child": any(
+            row.get("authority") == "github_native"
+            and row.get("relation_kind") == "parent_of"
+            and str(row.get("source_external_object_id")) == str(main.get("number"))
+            and str(row.get("target_external_object_id")) == str(child.get("number"))
+            for row in relations
+        ),
+        "object_identity_bound": set(object_ids) >= {value for value in (discussion_id, main_id, child_id, pr_id) if value},
+    }
+
+    checks = provider.get("check_runs") or []
+    reviews = provider.get("approved_reviews") or []
+    head = str(pull.get("head_sha") or "")
+    actual_checks = {
+        "compliant": compliance_name(final.get("compliance", 0)) == "COMPLIANT",
+        "compliance_safe": snapshot_compliance_is_safe(final),
+        "no_blockers": not final.get("blockers"),
+        "no_unsafe_rules": not unsafe_rule_codes(final),
+        "provider_head_matches_commit": str(provider.get("commit") or "") == head,
+        "verify_success": any(row.get("name") == "verify" and row.get("status") == "completed" and row.get("conclusion") == "success" and row.get("head_sha") == head for row in checks),
+        "approve_success": any(row.get("name") == "approve" and row.get("status") == "completed" and row.get("conclusion") == "success" and row.get("head_sha") == head for row in checks),
+        "approved_review_at_head": any(row.get("state") == "APPROVED" and row.get("commit_id") == head and row.get("user") == "github-actions[bot]" for row in reviews),
+        "expected_template": ((final.get("template") or {}).get("pin") or {}).get("key") == (invariants.get("template") or {}).get("key"),
+        "expected_ruleset": (final.get("ruleset") or {}).get("key") == (invariants.get("ruleset") or {}).get("key"),
+    }
+    prerequisites = preflight.get("delivery_prerequisites") if preflight else None
+    expected_prerequisites = {str(value) for value in expected.get("delivery_prerequisites") or []}
+    prerequisite_checks = {
+        "entries_present": bool(prerequisites),
+        "exact_set": set((prerequisites or {}).keys()) == expected_prerequisites,
+        "all_merged_and_ancestors": bool(prerequisites) and all(row.get("ancestor") is True and bool(row.get("merge_commit")) for row in prerequisites.values()),
+    }
+    known_checks = {
+        "locked Expected Effect Baseline fields equal the final delivery evidence": locked_checks,
+        "E1 evidence chain resolves to Activity chain": evidence_chain_checks,
+        "Actual Effect equals Expected Effect after all blockers are absent": actual_checks,
+        "delivery prerequisites chain is complete": prerequisite_checks,
+    }
+    consumed = all(str(check) in known_checks and all(known_checks[str(check)].values()) for check in expected_checks)
+    complete_set = set(map(str, expected_checks)) == set(known_checks)
+    detail = {
+        "declared_checks": expected_checks,
+        "consumed_checks": {name: checks for name, checks in known_checks.items()},
+        "complete_set": complete_set,
+    }
+    return [{
+        "key": row_key,
+        "item": "Expected Effect Baseline, E1/Activity, Actual/Expected and prerequisite consistency",
+        "status": STATUS_PASS if consumed and complete_set else STATUS_FAIL,
+        "evidence": "workflow-consistency.json + final snapshot + provider + PostgreSQL + preflight",
+        "detail": detail,
+        "required": True,
+    }]
+
+
+def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str, Any] | None, acceptance_screenshots: dict[str, Any] | None, evidence: Path | None = None) -> list[dict[str, Any]]:
+    if not default:
+        return [{
+            "key": "default_app_ux", "item": "default Debug App remains acceptance-hook-free", "status": STATUS_NOT_RUN,
+            "evidence": "default-app-evidence.json missing", "detail": None, "required": True,
+        }]
+    ax = default.get("ax") or {}
+    screenshot = default.get("screenshot") or {}
+    accepted_regular = (acceptance_screenshots or {}).get("regular") or {}
+    expected_size = accepted_regular.get("actual_ax_size") or {}
+    actual_size = screenshot.get("actual_ax_size") or {}
+    visible_texts = ax.get("visible_texts") or []
+    output_name = Path(str(screenshot.get("output", ""))).name
+    output = (evidence / output_name) if evidence and output_name else Path("")
+    actual_digest = hashlib.sha256(output.read_bytes()).hexdigest() if output.is_file() else ""
+    checks = {
+        "acceptance_mode_unset": default.get("acceptance_mode_unset") is True,
+        "default_mode": ax.get("mode") == "default",
+        "demo_mode_zero": default.get("demo_mode") == 0,
+        "ffi_enabled": default.get("use_ffi") == 1,
+        "fixture_env_unset": default.get("pipeline_fixture_env_unset") is True,
+        "default_identity_present": ax.get("identity_identifier") == "delivery-pipeline-identity",
+        "acceptance_identity_absent": default.get("acceptance_identifier_present") is False,
+        "default_audit_passed": ax.get("audit_passed") is True and not ax.get("issues"),
+        "default_visible_same_verdict": any("same verdict" in str(text).lower() for text in visible_texts),
+        "visible_text_regression_free": (default.get("visible_text_comparison") or {}).get("same") is True,
+        "technical_id_not_visible": not any("project_id=" in str(text) or "anchor_object_id=" in str(text) for text in visible_texts),
+        "window_size_matches_acceptance": actual_size == expected_size,
+        "png_present": bool(screenshot.get("png_width")) and bool(screenshot.get("png_height")),
+        "png_hash": len(str(screenshot.get("sha256", ""))) == 64 and screenshot.get("sha256") == actual_digest,
+        "ocr_visible": "same verdict" in str(screenshot.get("ocr_text", "")).lower(),
+    }
+    return [{
+        "key": "default_app_ux", "item": "default Debug App remains acceptance-hook-free",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "default AX + screenshot + SHA-256", "detail": checks, "required": True,
+    }]
+
+
+def validate_cleanup(cleanup: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not cleanup:
+        return [{
+            "key": "provider_cleanup", "item": "sandbox fixture cleanup and next-run readiness", "status": STATUS_NOT_RUN,
+            "evidence": "provider-cleanup.json missing", "detail": None, "required": True,
+        }]
+    checks = {
+        "main_issue_closed": cleanup.get("main_issue_state") == "CLOSED",
+        "child_issue_closed": cleanup.get("child_issue_state") == "CLOSED",
+        "pull_request_closed": cleanup.get("pull_request_state") == "CLOSED",
+        "discussion_absent_or_closed": cleanup.get("discussion_absent_or_closed") is True,
+        "branch_deleted": cleanup.get("branch_deleted") is True,
+        "open_run_resources": cleanup.get("open_run_resources") == 0,
+        "actions_restored": cleanup.get("actions_permissions_restored") is True,
+        "next_run_unblocked": cleanup.get("next_run_unblocked") is True,
+        "no_live_processes": cleanup.get("live_processes_remaining") == [],
+        "cleanup_errors": cleanup.get("cleanup_errors") == [],
+    }
+    return [{
+        "key": "provider_cleanup", "item": "sandbox fixture cleanup and next-run readiness",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "provider cleanup API readback", "detail": {"checks": checks, "retained": cleanup.get("retained")}, "required": True,
+    }]
 
 
 def validate_actual_app(
@@ -411,7 +766,8 @@ def validate_actual_app(
     else:
         identity = ax.get("identity") or {}
         ax_ok = (
-            ax.get("audit_passed") is True
+            ax.get("mode") == "acceptance"
+            and ax.get("audit_passed") is True
             and not ax.get("issues")
             and ax.get("identity_identifier") == "delivery-pipeline-acceptance-identity"
             and bool(identity.get("result_version"))
@@ -494,61 +850,100 @@ def validate_actual_app(
     return rows
 
 
-def validate_webhook(summary: dict[str, Any] | None, expected_scope: dict[str, Any], run_id: str) -> list[dict[str, Any]]:
+def validate_webhook(
+    expectations: dict[str, Any] | None,
+    summary: dict[str, Any] | None,
+    expected_scope: dict[str, Any],
+    run_id: str,
+) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    if not summary:
-        add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook HMAC and forwarding", STATUS_NOT_RUN, "webhook-summary.json missing")
+    if not expectations or not summary:
+        add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook HMAC and forwarding", STATUS_NOT_RUN, "webhook-expectations.json or webhook-summary.json missing")
+        add_row(rows, "webhook_duplicate_stale_drop_reconcile", "duplicate/stale/drop/reconcile paths", STATUS_NOT_RUN, "webhook evidence missing")
         return rows
-    bindings = summary.get("delivery_bindings") or {}
-    expected_keys = {"applied", "duplicate", "stale", "dropped"}
 
-    def binding_ok(name: str, expected_disposition: str) -> bool:
-        row = bindings.get(name) or {}
-        fields = ("delivery_id", "event", "action", "source_version", "installation_id", "repository_id")
-        return bool(
-            row.get("delivery_id")
-            and all(row.get(field) == row.get(f"expected_{field}") for field in fields)
-            and row.get("forwarder_hmac_valid") is True
-            and row.get("bridge_disposition") == row.get("expected_bridge_disposition")
-            and row.get("kshift_disposition") == expected_disposition
-        )
-
-    dropped_row = bindings.get("dropped") or {}
-    dropped_fields_ok = bool(
-        dropped_row.get("delivery_id")
-        and all(dropped_row.get(field) == dropped_row.get(f"expected_{field}") for field in ("event", "action", "source_version", "installation_id", "repository_id"))
-        and dropped_row.get("bridge_disposition") == "dropped_for_reconcile_test"
-        and dropped_row.get("delivery_present") is False
-        and dropped_row.get("forwarder_hmac_valid") is True
+    expected_deliveries = expectations.get("deliveries") or {}
+    actual_deliveries = summary.get("delivery_bindings") or {}
+    required_names = {"source_a", "applied", "duplicate", "stale", "dropped", "invalid_hmac", "issue_comment", "discussion", "pull_request", "pull_request_review"}
+    scope_required_events = {"issues", "issue_comment", "discussion", "pull_request", "pull_request_review"}
+    expected_names = set(expected_deliveries)
+    common_fields = (
+        "delivery_id", "event", "issue_number", "action", "source_version", "repository_id",
+        "installation_id", "forwarder_hmac_valid", "delivery_present",
     )
-    delivery_checks = {
-        "applied": binding_ok("applied", "applied") and (bindings.get("applied") or {}).get("delivery_present") is True,
-        "duplicate": binding_ok("duplicate", "duplicate") and (bindings.get("duplicate") or {}).get("delivery_present") is True,
-        "stale": binding_ok("stale", "stale") and (bindings.get("stale") or {}).get("delivery_present") is True,
-        "dropped": dropped_fields_ok,
-    }
+    delivery_checks: dict[str, Any] = {}
+    for name, expected in sorted(expected_deliveries.items()):
+        actual = actual_deliveries.get(name) or {}
+        required = expected.get("required") is not False
+        fields_ok = all(actual.get(field) == expected.get(field) for field in common_fields)
+        disposition_ok = (
+            actual.get("bridge_disposition") == expected.get("expected_bridge_disposition")
+        )
+        if expected.get("expected_kshift_disposition") is None:
+            disposition_ok = disposition_ok and actual.get("kshift_disposition") is None
+        else:
+            disposition_ok = disposition_ok and actual.get("kshift_disposition") == expected.get("expected_kshift_disposition")
+        if expected.get("expected_http_status") is not None:
+            disposition_ok = disposition_ok and actual.get("status") == expected.get("expected_http_status")
+        if expected.get("delivery_present") is False:
+            fields_ok = fields_ok and actual.get("delivery_present") is False
+        delivery_checks[name] = fields_ok and disposition_ok if required or actual else not required
     checks = summary.get("checks") or {}
+    expected_events = {
+        item.get("event")
+        for name, item in expected_deliveries.items()
+        if item.get("required") is not False and name != "invalid_hmac"
+    }
     event_types = set(summary.get("event_types") or [])
-    required_events = {"issues", "pull_request", "issue_comment", "discussion", "pull_request_review"}
+    reconcile_expected = expectations.get("reconcile") or {}
+    reconcile_ok = bool(
+        summary.get("run_id") == run_id
+        and expectations.get("run_id") == run_id
+        and summary.get("installation_identity_source") == "local-verified-app-config"
+        and expectations.get("installation_identity_source") == "local-verified-app-config"
+        and summary.get("reconcile_delivery_id") == reconcile_expected.get("delivery_id")
+        and summary.get("source_version_before") == reconcile_expected.get("source_version_before")
+        and summary.get("source_version_after") == reconcile_expected.get("source_version_after")
+        and summary.get("actual_source_version_before") == reconcile_expected.get("source_version_before")
+        and summary.get("actual_source_version_after") == reconcile_expected.get("source_version_after")
+        and int(summary.get("projection_before_reconcile", -1)) >= 0
+        and int(summary.get("projection_after_reconcile", -1)) > int(summary.get("projection_before_reconcile", -1))
+    )
     scope = expected_scope.get("repository_webhook_bridge") or {}
     scope_coverage = set(scope.get("coverage") or [])
-    check_run_created = summary.get("check_run_probe_created") is True
+    check_run_expected = expected_deliveries.get("check_run") or {}
     check_run_scope = (scope.get("check_run_delivery") or {}).get("classification")
-    events_ok = required_events.issubset(event_types) and required_events.issubset(scope_coverage)
-    if check_run_created:
-        events_ok = events_ok and "check_run" in event_types
+    if check_run_expected.get("required") is True:
+        check_run_scope_ok = check_run_scope == "required_limited" and "check_run" in scope_coverage
     else:
-        events_ok = events_ok and check_run_scope == "limited_out_of_scope" and "check_run" not in scope_coverage
-    scope_ok = (
+        check_run_scope_ok = check_run_scope == "limited_out_of_scope" and "check_run" not in scope_coverage
+    scope_ok = bool(
         scope.get("classification") == "required_limited"
         and scope.get("approved_by") == "@wyz541"
-        and bool(scope.get("approved_at"))
+        and scope.get("approved_at")
+        and scope_required_events.issubset(scope_coverage)
+        and check_run_scope_ok
     )
-    scope_ok = scope_ok and summary.get("run_id") == run_id
-    delivery_ok = all(delivery_checks.values())
-    checks_ok = all(checks.get(name) is True for name in ("applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected", "forwarder_hmac_valid", "reconcile_caught_up"))
-    add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook HMAC/forwarding classification", STATUS_PASS if scope_ok and checks_ok and delivery_ok else STATUS_FAIL, "per-delivery bridge + PostgreSQL evidence", {"scope": scope, "checks": checks, "delivery_checks": delivery_checks})
-    add_row(rows, "webhook_duplicate_stale_drop_reconcile", "duplicate/stale/drop/reconcile paths", STATUS_PASS if delivery_ok and events_ok and checks.get("reconcile_caught_up") is True else STATUS_FAIL, "per-delivery bridge + PostgreSQL evidence", {"required_events": sorted(required_events), "event_types": sorted(event_types), "delivery_checks": delivery_checks, "checks": checks})
+    checks_ok = set(checks) >= {
+        "applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected",
+        "forwarder_hmac_valid", "reconcile_caught_up",
+    } and all(checks.get(name) is True for name in (
+        "applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected",
+        "forwarder_hmac_valid", "reconcile_caught_up",
+    ))
+    delivery_ok = bool(required_names.issubset(expected_names) and all(delivery_checks.values()))
+    events_ok = expected_events == event_types
+    detail = {
+        "scope": scope,
+        "delivery_checks": delivery_checks,
+        "expected_deliveries": expected_deliveries,
+        "actual_deliveries": actual_deliveries,
+        "expected_events": sorted(value for value in expected_events if value),
+        "actual_events": sorted(event_types),
+        "reconcile": reconcile_ok,
+    }
+    add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook bridge has immutable per-delivery expectations", STATUS_PASS if scope_ok and checks_ok and delivery_ok else STATUS_FAIL, "webhook-expectations.json + bridge audit + PostgreSQL", detail)
+    add_row(rows, "webhook_duplicate_stale_drop_reconcile", "duplicate/stale/drop/reconcile bind to exact deliveries", STATUS_PASS if delivery_ok and events_ok and reconcile_ok else STATUS_FAIL, "per-delivery bridge + PostgreSQL evidence", detail)
     return rows
 
 def validate_no_write(database: dict[str, Any] | None, write_probe: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -589,6 +984,15 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "snapshot-final-backend.json",
         "postgres-summary.json",
         "webhook-summary.json",
+        "webhook-expectations.json",
+        "expected-effect.sha256",
+        "protected-files.sha256",
+        "workflow-consistency.json",
+        "provider-cleanup.json",
+        "default-app-evidence.json",
+        "default-pipeline.png",
+        "pipeline-ax-default.json",
+        "ui-process-cleanup.json",
         "pipeline-ax-live.json",
         "screenshots.json",
         "pipeline-regular.png",
@@ -658,8 +1062,12 @@ def main() -> int:
     parser.add_argument("--parity", type=Path)
     parser.add_argument("--ax", type=Path)
     parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--default-app", type=Path)
     parser.add_argument("--webhook", type=Path)
+    parser.add_argument("--webhook-expectations", type=Path)
     parser.add_argument("--postgres", type=Path)
+    parser.add_argument("--workflow-consistency", type=Path)
+    parser.add_argument("--provider-cleanup", type=Path)
     parser.add_argument("--write-probe", type=Path)
     parser.add_argument("--isolation", type=Path)
     parser.add_argument("--orphan-unit", type=Path)
@@ -681,15 +1089,23 @@ def main() -> int:
     ax = load(args.ax)
     parity = load(args.parity)
     screenshots = load(args.screenshots)
+    default_app = load(args.default_app)
     webhook = load(args.webhook)
+    webhook_expectations = load(args.webhook_expectations)
+    consistency = load(args.workflow_consistency)
+    provider_cleanup = load(args.provider_cleanup)
     scope_expected = expected.get("acceptance_scope") or {}
 
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
     matrix.extend(validate_provider(provider, bootstrap, database))
     matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
+    matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
+    matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected))
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
-    matrix.extend(validate_webhook(webhook, scope_expected, args.run_id))
+    matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence))
+    matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
+    matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
     matrix.extend(validate_sha256(args.sha256))
     matrix.extend(validate_expected_digest(args.expected, args.expected_digest))
@@ -751,7 +1167,7 @@ def self_test() -> int:
         "child_issue": {"number": 20},
         "pull_request": {"number": 21, "head_sha": "abc"},
         "commit": "abc",
-        "sub_issue": {"subIssue": {"number": 20}},
+        "sub_issue": {"issue": {"number": 19}, "subIssue": {"number": 20}},
         "check_runs": [
             {"name": "verify", "status": "completed", "conclusion": "success", "head_sha": "abc"},
             {"name": "approve", "status": "completed", "conclusion": "success", "head_sha": "abc"},
@@ -771,7 +1187,8 @@ def self_test() -> int:
         json.dumps(provider_for_digest, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     bootstrap = {
-        "binding": {"repository": {"repository_id": 1487824413, "full_name": "wyz541/Kshift-288-sandbox"}},
+        "project": {"id": "project"},
+        "binding": {"binding_id": "binding", "repository": {"repository_id": 1487824413, "full_name": "wyz541/Kshift-288-sandbox"}},
         "objects": [
             {"kind": 3, "external_object_id": "D1", "object_id": "discussion"},
             {"kind": 2, "external_object_id": "19", "object_id": "main"},
@@ -803,6 +1220,15 @@ def self_test() -> int:
     bad_provider = copy.deepcopy(provider)
     bad_provider["approved_reviews"][0]["commit_id"] = "other"
     assert any(row["status"] == STATUS_FAIL for row in validate_provider(bad_provider, bootstrap, database))
+    bad_sub_issue = copy.deepcopy(provider)
+    bad_sub_issue["sub_issue"]["subIssue"]["number"] = 999
+    bad_sub_issue.pop("provider_sha256", None)
+    bad_sub_issue["provider_sha256"] = hashlib.sha256(json.dumps(bad_sub_issue, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert any(row["key"] == "native_sub_issue_relation" and row["status"] == STATUS_FAIL for row in validate_provider(bad_sub_issue, bootstrap, database))
+    compliant_unspecified = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-000", "result": 0}]}]}
+    assert snapshot_compliance_is_safe(compliant_unspecified) is False
+    compliant_unknown_number = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-999", "result": 99}]}]}
+    assert snapshot_compliance_is_safe(compliant_unknown_number) is False
     final = {"nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}]}
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2}]}
     database["main_issue_object_id"] = "main"
@@ -810,16 +1236,75 @@ def self_test() -> int:
     assert all(row["status"] == STATUS_PASS for row in validate_no_write(database, {"rejected": True, "code": "failed_precondition"}))
     preflight = {
         "run_id": "run-1",
-        "expected_main": "a" * 40,
+        "expected_main": FINAL_MAIN,
         "expected_branch": "issue/334-acceptance",
         "branch": "issue/334-acceptance",
-        "origin_main": "a" * 40,
+        "origin_main": FINAL_MAIN,
         "head_is_descendant": True,
         "worktree_clean": True,
         "branch_diff_is_harness_only": True,
+        "protected_files_match": True,
+        "semantic_locks": {"acceptance_mode": True},
         "delivery_prerequisites": {str(number): {"ancestor": True} for number in (336, 337, 338, 339)},
     }
-    assert validate_preflight(preflight, "a" * 40, {"delivery_prerequisites": [336, 337, 338, 339]}, "run-1")[0]["status"] == STATUS_PASS
+    assert validate_preflight(preflight, FINAL_MAIN, {"delivery_prerequisites": [336, 337, 338, 339]}, "run-1")[0]["status"] == STATUS_PASS
+    consistency = {
+        "discussion_external_id": "D1",
+        "objects": {"3:D1": "discussion", "2:19": "main", "2:20": "child", "4:21": "pr"},
+        "baseline": {
+            "status": 2,
+            "version": 1,
+            "content": {
+                "target_metrics": "docs/evidence/acceptance-334/expected-effect.json",
+                "experience_boundaries": "macOS normal and narrow windows",
+                "acceptance_criteria": "UI and MCP normalized snapshots share facts/template/ruleset/result identities",
+            },
+            "evidence_ids": ["baseline:acceptance-334", "ux:acceptance-334"],
+        },
+    }
+    final_consistency_expected = {
+        "delivery_prerequisites": [336, 337, 338, 339],
+        "product_invariants": {
+            "template": {"key": "t"},
+            "ruleset": {"key": "r"},
+            "final_consistency_checks": [
+                "locked Expected Effect Baseline fields equal the final delivery evidence",
+                "E1 evidence chain resolves to Activity chain",
+                "Actual Effect equals Expected Effect after all blockers are absent",
+                "delivery prerequisites chain is complete",
+            ],
+            "final_consistency_contract": {"baseline": {
+                "target_metrics": "docs/evidence/acceptance-334/expected-effect.json",
+                "experience_boundaries": "macOS normal and narrow windows",
+                "acceptance_criteria": "UI and MCP normalized snapshots share facts/template/ruleset/result identities",
+                "evidence_ids": ["baseline:acceptance-334", "ux:acceptance-334"],
+                "e1_evidence_id": "baseline:acceptance-334",
+                "activity_evidence_id": "ux:acceptance-334",
+            }},
+        },
+    }
+    final_consistency_snapshot = {
+        "compliance": 1,
+        "blockers": [],
+        "template": {"pin": {"key": "t"}},
+        "ruleset": {"key": "r"},
+        "nodes": [{"rules": [{"rule_code": "FIELD-120", "result": 1, "evidence": [
+            {"object_id": "workflow:baseline:acceptance-334", "external_object_id": "baseline:acceptance-334"},
+            {"object_id": "workflow:ux:acceptance-334", "external_object_id": "ux:acceptance-334"},
+        ]}]}],
+        "graph": {
+            "objects": [{"object_id": value} for value in ("discussion", "main", "child", "pr")],
+            "edges": [
+                {"source_object_id": "discussion", "target_object_id": "main", "relation_kind": "linked_issue"},
+                {"source_object_id": "pr", "target_object_id": "child", "relation_kind": "linked_issue"},
+            ],
+        },
+    }
+    consistency_preflight = {"delivery_prerequisites": {str(number): {"ancestor": True, "merge_commit": "m"} for number in (336, 337, 338, 339)}}
+    assert validate_final_consistency(final_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_PASS
+    unsafe_consistency_snapshot = copy.deepcopy(final_consistency_snapshot)
+    unsafe_consistency_snapshot["nodes"][0]["rules"][0]["result"] = 0
+    assert validate_final_consistency(unsafe_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
     identity = {
         "project_id": "p",
         "anchor_object_id": "a",
@@ -841,6 +1326,7 @@ def self_test() -> int:
         "template": {"pin": {"key": "t", "version": 1, "content_sha256": "sha256:" + "2" * 64}},
     }
     ax = {
+        "mode": "acceptance",
         "audit_passed": True,
         "issues": [],
         "identity_identifier": "delivery-pipeline-acceptance-identity",
@@ -888,28 +1374,65 @@ def self_test() -> int:
         }
         ax_rows = validate_actual_app(ax, parity, screenshots, mcp, root)
         assert all(row["status"] == STATUS_PASS for row in ax_rows)
-    def binding(fields):
+    def expectation(delivery_id, event, issue_number, action, source_version, bridge, kshift, *, hmac=True, present=True, required=True, status=None):
+        row = {
+            "delivery_id": delivery_id,
+            "event": event,
+            "issue_number": issue_number,
+            "action": action,
+            "source_version": source_version,
+            "repository_id": 2,
+            "installation_id": 1,
+            "forwarder_hmac_valid": hmac,
+            "delivery_present": present,
+            "expected_bridge_disposition": bridge,
+            "expected_kshift_disposition": kshift,
+            "required": required,
+        }
+        if status is not None:
+            row["expected_http_status"] = status
+        return row
+    expectations = {
+        "run_id": "run-1",
+        "installation_identity_source": "local-verified-app-config",
+        "deliveries": {
+            "source_a": expectation("a0", "issues", 19, "edited", "v0", "accepted_by_kshift", "applied"),
+            "applied": expectation("a", "issues", 19, "edited", "v1", "accepted_by_kshift", "applied"),
+            "duplicate": expectation("d", "issues", 19, "edited", "v1", "accepted_by_kshift", "duplicate"),
+            "stale": expectation("s", "issues", 19, "edited", "v0", "accepted_by_kshift", "stale"),
+            "dropped": expectation("x", "issues", 19, "edited", "v2", "dropped_for_reconcile_test", None, present=False),
+            "invalid_hmac": expectation("i", "issues", 19, "edited", "v1", "rejected", None, hmac=False, present=False, status=401),
+            "issue_comment": expectation("c", "issue_comment", 19, "created", "v1", "accepted_by_kshift", "applied"),
+            "discussion": expectation("q", "discussion", 19, "edited", "v1", "accepted_by_kshift", "applied"),
+            "pull_request": expectation("p", "pull_request", 21, "edited", "v1", "accepted_by_kshift", "applied"),
+            "pull_request_review": expectation("r", "pull_request_review", 21, "submitted", "v1", "accepted_by_kshift", "applied"),
+            "check_run": expectation("k", "check_run", 21, "completed", "v1", "limited_out_of_scope", None, present=False, required=False),
+        },
+        "reconcile": {"delivery_id": "x", "source_version_before": "v1", "source_version_after": "v2"},
+    }
+    def actual(expected):
         return {
-            **fields,
-            **{f"expected_{key}": value for key, value in fields.items()},
-            "forwarder_hmac_valid": True,
-            "delivery_present": True,
+            **{key: expected[key] for key in ("delivery_id", "event", "issue_number", "action", "source_version", "repository_id", "installation_id", "forwarder_hmac_valid", "delivery_present")},
+            "bridge_disposition": expected["expected_bridge_disposition"],
+            "kshift_disposition": expected["expected_kshift_disposition"],
+            "status": expected.get("expected_http_status", 200),
         }
     webhook = {
         "run_id": "run-1",
-        "bridge_classification": "repository_webhook_bridge",
-        "event_types": ["issues", "issue_comment", "pull_request", "discussion", "pull_request_review"],
-        "delivery_bindings": {
-            "applied": binding({"delivery_id": "a", "event": "issues", "action": "edited", "source_version": "v1", "installation_id": 1, "repository_id": 2, "bridge_disposition": "accepted_by_kshift", "kshift_disposition": "applied"}),
-            "duplicate": binding({"delivery_id": "d", "event": "issues", "action": "edited", "source_version": "v1", "installation_id": 1, "repository_id": 2, "bridge_disposition": "accepted_by_kshift", "kshift_disposition": "duplicate"}),
-            "stale": binding({"delivery_id": "s", "event": "issues", "action": "edited", "source_version": "v0", "installation_id": 1, "repository_id": 2, "bridge_disposition": "accepted_by_kshift", "kshift_disposition": "stale"}),
-            "dropped": {**binding({"delivery_id": "x", "event": "issues", "action": "edited", "source_version": "v2", "installation_id": 1, "repository_id": 2, "bridge_disposition": "dropped_for_reconcile_test", "kshift_disposition": None}), "delivery_present": False},
-        },
-        "check_run_probe_created": False,
+        "installation_identity_source": "local-verified-app-config",
+        "event_types": ["discussion", "issue_comment", "issues", "pull_request", "pull_request_review"],
+        "delivery_bindings": {name: actual(row) for name, row in expectations["deliveries"].items()},
         "checks": {name: True for name in ("applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected", "forwarder_hmac_valid", "reconcile_caught_up")},
+        "reconcile_delivery_id": "x",
+        "source_version_before": "v1",
+        "source_version_after": "v2",
+        "actual_source_version_before": "v1",
+        "actual_source_version_after": "v2",
+        "projection_before_reconcile": 4,
+        "projection_after_reconcile": 5,
     }
     scope = {"repository_webhook_bridge": {"classification": "required_limited", "coverage": ["issues", "issue_comment", "pull_request", "discussion", "pull_request_review"], "check_run_delivery": {"classification": "limited_out_of_scope"}, "approved_by": "@wyz541", "approved_at": "2026-12-09"}}
-    assert all(row["status"] == STATUS_PASS for row in validate_webhook(webhook, scope, "run-1"))
+    assert all(row["status"] == STATUS_PASS for row in validate_webhook(expectations, webhook, scope, "run-1"))
     expected_scope = {"acceptance_scope": {"mode": "macos", "out_of_scope": {"ios": {"reason": "r", "approved_by": "@wyz541", "approved_at": "2026-12-09"}}}}
     assert validate_scope(expected_scope)[0][0]["status"] == STATUS_PASS
     print("validate.py self-test: PASS")

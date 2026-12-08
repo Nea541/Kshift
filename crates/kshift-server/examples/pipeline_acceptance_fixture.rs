@@ -12,14 +12,26 @@ use std::{
     time::Duration,
 };
 
-use chrono::{Duration as ChronoDuration, Utc};
+use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use contract::v1;
 use kshift_client::{AuthToken, ClientConfig, KshiftClient, MAX_RESPONSE_BYTES};
 use kshift_server::github::secret::EnvelopeFileSecretResolver;
+use prost::Message;
 use prost_types::Timestamp;
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
+
+#[derive(sqlx::FromRow)]
+struct AcceptanceAttestationRow {
+    stage: i32,
+    attempt: i64,
+    gate_key: String,
+    platform_key: String,
+    id: Uuid,
+    input: Vec<u8>,
+    recorded_at: DateTime<Utc>,
+}
 
 fn required(name: &str) -> Result<String, Box<dyn std::error::Error>> {
     env::var(name).map_err(|_| format!("{name} is required").into())
@@ -527,6 +539,120 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
     Ok(json!({"objects": objects.len(), "sources": sources}))
 }
 
+async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
+    let database_url = required("KSHIFT_DATABASE_URL")?;
+    let pool = sqlx::PgPool::connect(&database_url).await?;
+    let project_id = Uuid::parse_str(&required("KSHIFT_ACCEPTANCE_PROJECT_ID")?)?;
+    let binding_id = Uuid::parse_str(&required("KSHIFT_ACCEPTANCE_BINDING_ID")?)?;
+    let discussion_external_id = required("KSHIFT_ACCEPTANCE_DISCUSSION_EXTERNAL_ID")?;
+    let (workflow_id, revision, snapshot): (Uuid, i64, Vec<u8>) = sqlx::query_as(
+        "SELECT id,revision,snapshot FROM kshift.workflow_instance WHERE project_id=$1 AND binding_id=$2 AND discussion_external_id=$3 ORDER BY revision DESC,id LIMIT 1",
+    )
+    .bind(project_id)
+    .bind(binding_id)
+    .bind(&discussion_external_id)
+    .fetch_one(&pool)
+    .await?;
+    let state = v1::WorkflowState::decode(snapshot.as_slice())?;
+    let baseline = state.baseline.as_ref();
+    let locked = baseline.and_then(|value| value.locked_versions.last());
+    let content = locked.and_then(|value| value.content.as_ref());
+    let mut evidence = state
+        .active_attempts
+        .iter()
+        .flat_map(|attempt| attempt.matrix_items.iter())
+        .flat_map(|item| item.evidence.iter())
+        .chain(
+            baseline
+                .into_iter()
+                .flat_map(|value| value.locked_versions.iter())
+                .flat_map(|version| version.evidence.iter()),
+        )
+        .map(|reference| {
+            json!({
+                "evidence_id": reference.evidence_id,
+                "kind": reference.kind,
+                "source_version": reference.source_version,
+            })
+        })
+        .collect::<Vec<_>>();
+    evidence.sort_by(|left, right| {
+        left["evidence_id"]
+            .as_str()
+            .cmp(&right["evidence_id"].as_str())
+    });
+    evidence.dedup_by(|left, right| left["evidence_id"] == right["evidence_id"]);
+    let attestations: Vec<AcceptanceAttestationRow> = sqlx::query_as(
+        "SELECT stage,attempt,gate_key,platform_key,id,input,recorded_at FROM kshift.workflow_attestation WHERE workflow_id=$1 ORDER BY stage,attempt,gate_key,platform_key",
+    )
+    .bind(workflow_id)
+    .fetch_all(&pool)
+    .await?;
+    let attestations = attestations
+        .into_iter()
+        .map(|row| {
+            let decoded = v1::RecordWorkflowEvidenceRequest::decode(row.input.as_slice()).ok();
+            json!({
+                "stage": row.stage,
+                "attempt": row.attempt,
+                "gate_key": row.gate_key,
+                "platform_key": row.platform_key,
+                "id": row.id,
+                "recorded_at": row.recorded_at.to_rfc3339(),
+                "conclusion": decoded.as_ref().map(|value| value.conclusion.clone()).unwrap_or_default(),
+                "artifact_refs": decoded.as_ref().map(|value| value.artifact_refs.clone()).unwrap_or_default(),
+                "source_facts": decoded.map(|value| value.source_facts.into_iter().map(|fact| json!({
+                    "binding_id": fact.binding_id,
+                    "kind": fact.kind,
+                    "external_object_id": fact.external_object_id,
+                    "source_version": fact.source_version,
+                })).collect::<Vec<_>>()).unwrap_or_default(),
+            })
+        })
+        .collect::<Vec<_>>();
+    let objects: Vec<(Uuid, i32, String)> = sqlx::query_as(
+        "SELECT id,kind,external_object_id FROM kshift.github_external_object WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_all(&pool)
+    .await?;
+    let objects = objects
+        .into_iter()
+        .map(|(object_id, kind, external_object_id)| {
+            (
+                format!("{kind}:{external_object_id}"),
+                object_id.to_string(),
+            )
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let workflow_event_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kshift.workflow_event WHERE workflow_id=$1")
+            .bind(workflow_id)
+            .fetch_one(&pool)
+            .await?;
+    pool.close().await;
+    Ok(json!({
+        "schema": "kshift.acceptance-334.workflow-consistency.v1",
+        "workflow_id": workflow_id,
+        "revision": revision,
+        "discussion_external_id": discussion_external_id,
+        "baseline": {
+            "status": baseline.map(|value| value.status).unwrap_or_default(),
+            "version": locked.map(|value| value.version).unwrap_or_default(),
+            "content": {
+                "target_metrics": content.map(|value| value.target_metrics.clone()).unwrap_or_default(),
+                "experience_boundaries": content.map(|value| value.experience_boundaries.clone()).unwrap_or_default(),
+                "acceptance_criteria": content.map(|value| value.acceptance_criteria.clone()).unwrap_or_default(),
+            },
+            "evidence_ids": locked.map(|value| value.evidence.iter().map(|item| item.evidence_id.clone()).collect::<Vec<_>>()).unwrap_or_default(),
+        },
+        "active_attempt_evidence": evidence,
+        "attestations": attestations,
+        "workflow_event_count": workflow_event_count,
+        "objects": objects,
+    }))
+}
+
 async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
     let database_url = required("KSHIFT_DATABASE_URL")?;
     let pool = sqlx::PgPool::connect(&database_url).await?;
@@ -644,13 +770,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let value = match command.as_str() {
         "bootstrap" => bootstrap().await?,
         "pipeline" => pipeline().await?,
+        "workflow-consistency" => workflow_consistency().await?,
         "reconcile" => reconcile().await?,
         "write-disabled-probe" => write_disabled_probe().await?,
         "seed-local" => seed_local().await?,
         "source-docs" => source_docs().await?,
         _ => {
             return Err(
-                "usage: pipeline_acceptance_fixture <bootstrap|pipeline|reconcile|write-disabled-probe|seed-local|source-docs>"
+                "usage: pipeline_acceptance_fixture <bootstrap|pipeline|workflow-consistency|reconcile|write-disabled-probe|seed-local|source-docs>"
                     .into(),
             )
         }

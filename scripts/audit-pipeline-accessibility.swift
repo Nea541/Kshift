@@ -4,9 +4,11 @@ import Foundation
 
 let arguments = CommandLine.arguments
 let isSelfTest = arguments.count >= 2 && arguments[1] == "--self-test"
-let usage = "usage: audit-pipeline-accessibility <pid> <output.json> <project_id> <anchor_object_id> | --self-test [output.json project_id anchor_object_id]"
+let defaultMode = !isSelfTest && arguments.count == 6 && arguments[5] == "--default-mode"
+let usage = "usage: audit-pipeline-accessibility <pid> <output.json> <project_id> <anchor_object_id> [--default-mode] | --self-test [output.json project_id anchor_object_id]"
 func validInvocation(_ values: [String]) -> Bool {
-    values.count >= 5 && pid_t(values[1]) != nil && !values[2].isEmpty
+    (values.count == 5 || (values.count == 6 && values[5] == "--default-mode"))
+        && pid_t(values[1]) != nil && !values[2].isEmpty
         && !values[3].isEmpty && !values[4].isEmpty
 }
 guard isSelfTest || validInvocation(arguments)
@@ -160,6 +162,7 @@ if isSelfTest {
         && !validInvocation(["audit-pipeline-accessibility", "42", "out.json", "project-1"])
     let valid = (arguments.count == 2 || arguments.count == 5)
         && invocationValid
+        && validInvocation(["audit-pipeline-accessibility", "42", "out.json", "project-1", "anchor-1", "--default-mode"])
         && identity["project_id"] as? String == "project-1"
         && identity["anchor_object_id"] as? String == "anchor-1"
         && identity["facts_revision"] as? Int == 42
@@ -260,15 +263,16 @@ let identityWaitDeadline = Date().addingTimeInterval(30)
 var identity: [String: Any] = [:]
 repeat {
     identity = identityFromElements(allElements())
-    if identity["result_version"] as? String != "",
-       identity["facts_revision"] as? Int ?? 0 > 0,
-       identity["ruleset_key"] as? String != "",
-       identity["template_key"] as? String != "" {
+    let identityReady = identity["result_version"] as? String != ""
+        && identity["ruleset_key"] as? String != ""
+        && identity["template_key"] as? String != ""
+        && (defaultMode || identity["facts_revision"] as? Int ?? 0 > 0)
+    if identityReady {
         break
     }
     Thread.sleep(forTimeInterval: 0.2)
 } while Date() < identityWaitDeadline
-if identity["result_version"] as? String == "" || identity["facts_revision"] as? Int ?? 0 <= 0 {
+if identity["result_version"] as? String == "" || (!defaultMode && identity["facts_revision"] as? Int ?? 0 <= 0) {
     audit.issues.append("delivery-pipeline-identity did not expose result and facts revision")
 }
 if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
@@ -356,22 +360,39 @@ let pipelineRootSize = sizeAttribute(pipelineRoot).map {
 } ?? [:]
 let axProjectID = identity["project_id"] as? String ?? ""
 let axAnchorObjectID = identity["anchor_object_id"] as? String ?? ""
-if axProjectID.isEmpty || axAnchorObjectID.isEmpty {
+if !defaultMode && (axProjectID.isEmpty || axAnchorObjectID.isEmpty) {
     audit.issues.append("delivery-pipeline-identity did not expose project_id/anchor_object_id")
 }
-if !invocationProjectID.isEmpty && invocationProjectID != axProjectID {
+if !defaultMode && !invocationProjectID.isEmpty && invocationProjectID != axProjectID {
     audit.issues.append("invocation project_id does not match actual App AX identity")
 }
-if !invocationAnchorObjectID.isEmpty && invocationAnchorObjectID != axAnchorObjectID {
+if !defaultMode && !invocationAnchorObjectID.isEmpty && invocationAnchorObjectID != axAnchorObjectID {
     audit.issues.append("invocation anchor_object_id does not match actual App AX identity")
 }
+let acceptanceIdentifierPresent = find(identifier: "delivery-pipeline-acceptance-identity") != nil
+if defaultMode {
+    if identityIdentifier != "delivery-pipeline-identity" {
+        audit.issues.append("default mode did not expose delivery-pipeline-identity")
+    }
+    if acceptanceIdentifierPresent {
+        audit.issues.append("default mode exposed the acceptance-only AX identifier")
+    }
+    if axProjectID.isEmpty || axAnchorObjectID.isEmpty {
+        let technical = allElements().map(label).contains { $0.contains("project_id=") || $0.contains("anchor_object_id=") }
+        if technical {
+            audit.issues.append("default mode exposed acceptance-only technical identifiers")
+        }
+    }
+}
 let payload: [String: Any] = [
+    "mode": defaultMode ? "default" : "acceptance",
     "audit_passed": audit.issues.isEmpty,
     "details": audit.details,
     "element_count": elementCount,
     "issues": Array(Set(audit.issues)).sorted(),
     "identity": identity,
     "identity_identifier": identityIdentifier ?? "",
+    "acceptance_identifier_present": acceptanceIdentifierPresent,
     "pipeline_view_size": pipelineRootSize,
     "project_id": axProjectID,
     "anchor_object_id": axAnchorObjectID,

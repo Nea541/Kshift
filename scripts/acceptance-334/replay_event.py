@@ -18,12 +18,13 @@ def main() -> int:
     parser.add_argument("capture", type=Path)
     parser.add_argument("--bridge-url", required=True)
     parser.add_argument("--new-delivery", action="store_true")
+    parser.add_argument("--delivery-id", default=None)
     parser.add_argument("--tamper-signature", action="store_true")
     args = parser.parse_args()
     record = json.loads(args.capture.read_text(encoding="utf-8"))
     headers = record["headers"]
     body = base64.b64decode(record["body_base64"])
-    delivery = str(uuid.uuid4()) if args.new_delivery else record["delivery_id"]
+    delivery = args.delivery_id or (str(uuid.uuid4()) if args.new_delivery else record["delivery_id"])
     signature = headers["x-hub-signature-256"]
     if args.tamper_signature:
         signature = "sha256=" + ("0" * 64)

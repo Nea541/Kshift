@@ -54,6 +54,7 @@ class BridgeState:
         self.forward_secret = read_secret(args.forward_secret_file)
         self.kshift_secret = read_secret(args.kshift_secret_file)
         self.installation_id = args.installation_id
+        self.installation_source = args.installation_source
         self.repository_id = args.repository_id
         self.connection_id = args.connection_id
         self.run_id = args.run_id
@@ -62,8 +63,7 @@ class BridgeState:
         self.audit_file = args.audit_file
         self.events_dir = args.events_dir
         self.lock = threading.Lock()
-        self.drop_next = False
-        self.held_next = False
+        self.armed: dict[str, Any] | None = None
         self.events_dir.mkdir(parents=True, exist_ok=True)
         self.audit_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -139,7 +139,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._json(200, {"ok": True, "run_id": self.server.state.run_id, "time": utc_now()})
+            self._json(200, {
+                "ok": True,
+                "run_id": self.server.state.run_id,
+                "installation_identity_source": self.server.state.installation_source,
+                "time": utc_now(),
+            })
             return
         self._json(404, {"error": "not found"})
 
@@ -156,13 +161,15 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("content-length", "0"))
         command = json.loads(self.rfile.read(length) or b"{}")
         with self.server.state.lock:
-            if command.get("drop_next"):
-                self.server.state.drop_next = True
-            if command.get("hold_next"):
-                self.server.state.held_next = True
+            if isinstance(command.get("arm"), dict):
+                arm = dict(command["arm"])
+                required = {"scenario", "delivery_id", "event", "issue_number", "action"}
+                if not required.issubset(arm):
+                    self._json(400, {"error": "arm requires scenario, delivery_id, event, issue_number and action"})
+                    return
+                self.server.state.armed = arm
             snapshot = {
-                "drop_next": self.server.state.drop_next,
-                "held_next": self.server.state.held_next,
+                "armed": self.server.state.armed,
             }
         self._json(200, snapshot)
 
@@ -186,21 +193,84 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": "repository identity mismatch"})
             return
 
+        event_name = lower.get("x-github-event", "")
+        issue = parsed.get("issue") or {}
+        pull = parsed.get("pull_request") or {}
+        discussion = parsed.get("discussion") or {}
+        review = parsed.get("review") or {}
+        check = parsed.get("check_run") or {}
+        check_pulls = check.get("pull_requests") or []
+        event_object = issue or pull or discussion or review or check
+        source_object = (
+            parsed.get("comment")
+            if event_name == "issue_comment"
+            else review
+            if event_name == "pull_request_review"
+            else event_object
+        ) or {}
+        event_issue_number = (
+            issue.get("number")
+            or pull.get("number")
+            or discussion.get("number")
+            or (check_pulls[0].get("number") if check_pulls else None)
+        )
+        source_version = (
+            source_object.get("updated_at")
+            or source_object.get("updatedAt")
+            or source_object.get("submitted_at")
+            or source_object.get("completed_at")
+            or source_object.get("started_at")
+            or source_object.get("created_at")
+        )
         with self.server.state.lock:
-            drop = self.server.state.drop_next
-            hold = self.server.state.held_next
-            self.server.state.drop_next = False
-            self.server.state.held_next = False
-
-        event_object = parsed.get("issue") or parsed.get("pull_request") or parsed.get("discussion") or {}
-        source_version = event_object.get("updated_at") or event_object.get("updatedAt")
+            armed = self.server.state.armed
+            matches = bool(
+                armed
+                and armed.get("event") == event_name
+                and (armed.get("issue_number") is None or str(armed.get("issue_number")) == str(event_issue_number))
+                and (armed.get("action") is None or armed.get("action") == parsed.get("action"))
+                and (armed.get("source_version") is None or armed.get("source_version") == source_version)
+            )
+            if matches:
+                self.server.state.armed = None
+                delivery = str(armed["delivery_id"])
+                drop = bool(armed.get("drop"))
+                hold = bool(armed.get("hold"))
+            else:
+                if event_name == "ping":
+                    self.server.state.append_audit({
+                        "run_id": self.server.state.run_id,
+                        "at": utc_now(),
+                        "delivery_id": delivery,
+                        "event": event_name,
+                        "action": parsed.get("action"),
+                        "disposition": "ignored_ping",
+                        "forwarder_signature_valid": True,
+                    })
+                    self._json(204, {})
+                    return
+                self.server.state.append_audit({
+                    "run_id": self.server.state.run_id,
+                    "at": utc_now(),
+                    "delivery_id": delivery,
+                    "event": event_name,
+                    "action": parsed.get("action"),
+                    "issue_number": event_issue_number,
+                    "source_version": source_version,
+                    "disposition": "rejected_unmatched_delivery",
+                    "forwarder_signature_valid": True,
+                    "installation_identity_source": self.server.state.installation_source,
+                })
+                self._json(409, {"error": "delivery does not match the armed expectation"})
+                return
 
         captured = self.server.state.events_dir / f"{delivery}.json"
         captured.write_text(
             json.dumps(
                 {
+                    "run_id": self.server.state.run_id,
                     "delivery_id": delivery,
-                    "event": lower.get("x-github-event"),
+                    "event": event_name,
                     "headers": lower,
                     "body": parsed,
                     "body_base64": __import__("base64").b64encode(body).decode(),
@@ -215,7 +285,8 @@ class Handler(BaseHTTPRequestHandler):
             "run_id": self.server.state.run_id,
             "at": utc_now(),
             "delivery_id": delivery,
-            "event": lower.get("x-github-event"),
+            "original_delivery_id": lower.get("x-github-delivery"),
+            "event": event_name,
             "action": parsed.get("action"),
             "received_sha256": hashlib.sha256(body).hexdigest(),
             "forwarder_signature_valid": True,
@@ -224,6 +295,9 @@ class Handler(BaseHTTPRequestHandler):
             "source_version": source_version,
             "injected_installation": "installation" not in parsed,
             "disposition": "forwarded",
+            "scenario": armed.get("scenario"),
+            "issue_number": event_issue_number,
+            "installation_identity_source": self.server.state.installation_source,
         }
         if drop:
             row["disposition"] = "dropped_for_reconcile_test"
@@ -236,7 +310,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(204, {})
             return
         try:
-            forwarded = self.server.state.forward(body, lower)
+            forward_headers = dict(lower)
+            forward_headers["x-github-delivery"] = delivery
+            forwarded = self.server.state.forward(body, forward_headers)
             row.update(forwarded)
         except Exception as error:  # noqa: BLE001 - evidence must retain the failure
             row["disposition"] = "forward_failed"
@@ -266,6 +342,7 @@ def main() -> int:
     parser.add_argument("--forward-secret-file", type=Path, required=True)
     parser.add_argument("--kshift-secret-file", type=Path, required=True)
     parser.add_argument("--installation-id", type=int, required=True)
+    parser.add_argument("--installation-source", choices=["local-verified-app-config"], required=True)
     parser.add_argument("--repository-id", type=int, required=True)
     parser.add_argument("--connection-id", required=True)
     parser.add_argument("--run-id", required=True)

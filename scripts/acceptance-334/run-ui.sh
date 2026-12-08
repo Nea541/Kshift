@@ -20,14 +20,22 @@ ENDPOINT="https://localhost:$GRPC_PORT"
 SERVER_PID=""
 GUI_PID=""
 SWIFT_PID=""
+stop_process() {
+  local pid="$1"
+  [[ -n "$pid" ]] || return 0
+  kill "$pid" 2>/dev/null || true
+  for _ in {1..50}; do
+    kill -0 "$pid" 2>/dev/null || { wait "$pid" 2>/dev/null || true; return 0; }
+    sleep 0.1
+  done
+  kill -9 "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
 cleanup() {
   [[ -n "$SWIFT_PID" ]] && kill -CONT "$SWIFT_PID" 2>/dev/null || true
-  [[ -n "$SWIFT_PID" ]] && kill "$SWIFT_PID" 2>/dev/null || true
-  [[ -n "$GUI_PID" ]] && kill "$GUI_PID" 2>/dev/null || true
-  [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
-  [[ -n "$SWIFT_PID" ]] && wait "$SWIFT_PID" 2>/dev/null || true
-  [[ -n "$GUI_PID" ]] && wait "$GUI_PID" 2>/dev/null || true
-  [[ -n "$SERVER_PID" ]] && wait "$SERVER_PID" 2>/dev/null || true
+  stop_process "$SWIFT_PID"; SWIFT_PID=""
+  stop_process "$GUI_PID"; GUI_PID=""
+  stop_process "$SERVER_PID"; SERVER_PID=""
 }
 trap cleanup EXIT INT TERM
 
@@ -47,8 +55,12 @@ KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS=900 \
 RUST_LOG="kshift_server=info" \
   "$ROOT/target/debug/kshift-server" serve >"$SCRATCH/server-ui.log" 2>&1 &
 SERVER_PID=$!
-for _ in {1..120}; do nc -z 127.0.0.1 "$GRPC_PORT" >/dev/null 2>&1 && break; sleep 0.25; done
+for _ in {1..120}; do
+  nc -z 127.0.0.1 "$GRPC_PORT" >/dev/null 2>&1 && nc -z 127.0.0.1 "$WEBHOOK_PORT" >/dev/null 2>&1 && break
+  sleep 0.25
+done
 nc -z 127.0.0.1 "$GRPC_PORT" >/dev/null
+nc -z 127.0.0.1 "$WEBHOOK_PORT" >/dev/null
 
 psql "$KSHIFT_DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES('$KSHIFT_ACCEPTANCE_PROJECT_ID','$VIEWER_ID','viewer',now(),now()) ON CONFLICT DO NOTHING"
 
@@ -116,6 +128,65 @@ kill "$GUI_PID" 2>/dev/null || true
 wait "$GUI_PID" 2>/dev/null || true
 GUI_PID=""
 
+# A second real Debug App run leaves KSHIFT_ACCEPTANCE_MODE unset. This proves the
+# default visible/AX behavior is unchanged while still using live FFI/TLS/Postgres.
+env -u KSHIFT_ACCEPTANCE_MODE -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
+  KSHIFT_ENDPOINT="$ENDPOINT" \
+  KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
+  KSHIFT_TLS_DOMAIN=localhost \
+  KSHIFT_TOKEN="$OWNER_TOKEN" \
+  KSHIFT_ACTOR_ID="$OWNER_ID" \
+  KSHIFT_DEMO_MODE=0 \
+  KSHIFT_USE_FFI=1 \
+  KSHIFT_INITIAL_VIEW_MODE=work_list \
+  KSHIFT_RESET_PLANNER_VIEW_STATE=1 \
+  KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.acceptance334.default.$(date +%s)" \
+  KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+  "$BIN" >"$SCRATCH/macos-app-default.log" 2>&1 &
+GUI_PID=$!
+osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
+for _ in {1..100}; do
+  if ! kill -0 "$GUI_PID" 2>/dev/null; then
+    cat "$SCRATCH/macos-app-default.log" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pipeline-ax-default.json" \
+  "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" --default-mode \
+  >"$SCRATCH/pipeline-ax-default.log" 2>&1
+"$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/default-pipeline.png" 1280 800 >"$SCRATCH/capture-default.json"
+python3 - "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/capture-default.json" "$SCRATCH/default-app-evidence.json" "$KSHIFT_ACCEPTANCE_334_RUN_ID" "$SCRATCH/pipeline-ax-live.json" <<'PY'
+import json,sys
+ax=json.load(open(sys.argv[1])); capture=json.load(open(sys.argv[2]))
+acceptance=json.load(open(sys.argv[5]))
+def normalized(values):
+  return sorted({value for value in values if 'project_id=' not in value and 'anchor_object_id=' not in value and not value.startswith('evaluated_at ') and 'same verdict' not in value.lower() and not value.startswith(('result ', 'ruleset ', 'template '))})
+default_text=normalized(ax.get('visible_texts') or [])
+acceptance_text=normalized(acceptance.get('visible_texts') or [])
+payload={
+  'run_id': sys.argv[4],
+  'acceptance_mode_unset': True,
+  'demo_mode': 0,
+  'use_ffi': 1,
+  'pipeline_fixture_env_unset': True,
+  'acceptance_identifier_present': ax.get('acceptance_identifier_present'),
+  'visible_text_comparison': {
+    'same': default_text == acceptance_text,
+    'default_count': len(default_text),
+    'acceptance_count': len(acceptance_text),
+    'default_only': sorted(set(default_text) - set(acceptance_text)),
+    'acceptance_only': sorted(set(acceptance_text) - set(default_text)),
+  },
+  'ax': ax,
+  'screenshot': capture,
+}
+with open(sys.argv[3],'w') as handle: json.dump(payload,handle,indent=2,sort_keys=True)
+PY
+kill "$GUI_PID" 2>/dev/null || true
+wait "$GUI_PID" 2>/dev/null || true
+GUI_PID=""
+
 mkdir -p "$ROOT/target/debug"
 ln -sf ../../.build/ffi/macos/libkshift_ffi.a "$ROOT/target/debug/libkshift_ffi.a" 2>/dev/null || true
 READY="$SCRATCH/ui-live-ready"
@@ -153,6 +224,12 @@ for _ in {1..300}; do
   if ! kill -0 "$SWIFT_PID" 2>/dev/null; then break; fi
   sleep 0.2
 done
+if [[ ! -f "$DONE" ]]; then
+  cat "$SCRATCH/swift-live.log" >&2 || true
+  stop_process "$SWIFT_PID"
+  SWIFT_PID=""
+  exit 1
+fi
 wait "$SWIFT_PID"
 SWIFT_PID=""
 [[ -f "$DONE" && -s "$SCRATCH/pipeline-permission-denied-live.png" ]]
@@ -162,6 +239,16 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" \
   "$SCRATCH/screenshots.json" "$SCRATCH/ui-snapshot.json" "$SCRATCH/mcp-response.json" \
   "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/pipeline-permission-denied-live.png" \
-  "$SCRATCH/macos-app.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
+  "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/pipeline-ax-default.log" \
+  "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" "$SCRATCH/default-app-evidence.json" \
+  "$SCRATCH/macos-app.log" "$SCRATCH/macos-app-default.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
+stop_process "$GUI_PID"; GUI_PID=""
+stop_process "$SERVER_PID"; SERVER_PID=""
+python3 - "$SCRATCH/ui-process-cleanup.json" <<'PY'
+import json,sys
+with open(sys.argv[1],'w') as handle:
+    json.dump({'child_server_alive': False, 'gui_alive': False, 'swift_test_alive': False},handle,indent=2,sort_keys=True)
+PY
+cp "$SCRATCH/ui-process-cleanup.json" "$EVIDENCE/"
 printf 'acceptance_334_ui=PASS\n'

@@ -16,7 +16,12 @@
     "no_kshift_github_write": true,
     "macos_dynamic_ax": true,
     "macos_regular_and_narrow_screenshots": true,
-    "sha256_manifest": true
+    "sha256_manifest": true,
+    "expected_effect_final_consistency": true,
+    "final_project_anchor_binding": true,
+    "final_source_freshness": true,
+    "default_app_ux": true,
+    "provider_cleanup": true
   },
   "acceptance_scope": {
     "mode": "macos-local-debug-live-github",
@@ -35,7 +40,8 @@
       },
       "reason": "Real GitHub repository webhook events are forwarded through a local HMAC bridge. The bridge injects the already verified App installation identity before re-signing the provider-neutral payload.",
       "approved_by": "@wyz541",
-      "approved_at": "2026-12-09"
+      "approved_at": "2026-12-09",
+      "installation_identity_source": "local-verified-app-config"
     },
     "out_of_scope": {
       "app_webhook_original_delivery": {
@@ -83,6 +89,14 @@
         "approved_by": "@wyz541",
         "approved_at": "2026-12-09"
       }
+    },
+    "source_reader_pagination": {
+      "main_issue_multipage": "required",
+      "discussion_multipage": "limited_out_of_scope",
+      "pull_request_multipage": "limited_out_of_scope",
+      "reason": "The controlled fixture guarantees at least two main-Issue comment pages and a tombstone. Discussion replies and the single controlled PR comment are validated, but the sandbox harness does not claim deterministic multi-page Discussion/PR comment pagination.",
+      "approved_by": "@wyz541",
+      "approved_at": "2026-12-09"
     }
   },
   "product_invariants": {
@@ -114,10 +128,24 @@
     "final_consistency_checks": [
       "locked Expected Effect Baseline fields equal the final delivery evidence",
       "E1 evidence chain resolves to Activity chain",
-      "Actual Effect equals Expected Effect after all blockers are absent"
+      "Actual Effect equals Expected Effect after all blockers are absent",
+      "delivery prerequisites chain is complete"
     ],
     "source_reader_comment_persistence_required": true,
-    "actual_macos_app_identity_required": true
+    "actual_macos_app_identity_required": true,
+    "final_consistency_contract": {
+      "baseline": {
+        "target_metrics": "docs/evidence/acceptance-334/expected-effect.json",
+        "experience_boundaries": "macOS normal and narrow windows",
+        "acceptance_criteria": "UI and MCP normalized snapshots share facts/template/ruleset/result identities",
+        "evidence_ids": [
+          "baseline:acceptance-334",
+          "ux:acceptance-334"
+        ],
+        "e1_evidence_id": "baseline:acceptance-334",
+        "activity_evidence_id": "ux:acceptance-334"
+      }
+    }
   },
   "delivery_prerequisites": [
     336,
