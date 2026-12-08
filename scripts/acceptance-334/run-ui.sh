@@ -31,10 +31,58 @@ stop_process() {
   kill -9 "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
 }
+debug_app_pid_matches() {
+  local pid="${1:-}" command
+  [[ -n "$pid" && -n "${BIN:-}" ]] || return 1
+  command=$(ps -p "$pid" -o command= 2>/dev/null || true)
+  [[ "${command%% *}" == "$BIN" ]]
+}
+debug_app_pids() {
+  local pid command
+  pgrep -x Kshift-macOS 2>/dev/null | while read -r pid; do
+    debug_app_pid_matches "$pid" && printf '%s\n' "$pid"
+  done
+}
+terminate_existing_debug_apps() {
+  local pids pid remaining terminated=""
+  pids=$(debug_app_pids)
+  for pid in $pids; do
+    kill "$pid" 2>/dev/null || true
+    terminated="$terminated $pid"
+  done
+  for _ in {1..50}; do
+    [[ -z "$(debug_app_pids)" ]] && break
+    sleep 0.1
+  done
+  for pid in $(debug_app_pids); do
+    kill -9 "$pid" 2>/dev/null || true
+  done
+  sleep 0.2
+  remaining=$(debug_app_pids | tr '\n' ' ' | sed 's/ $//')
+  python3 - "$SCRATCH/gui-preflight.json" "$BIN" "$terminated" "$remaining" <<'PY'
+import json,sys
+json.dump({'binary':sys.argv[2],'terminated_pids':[int(value) for value in sys.argv[3].split()],'remaining_pids':[int(value) for value in sys.argv[4].split()]},open(sys.argv[1],'w'),indent=2,sort_keys=True)
+PY
+  [[ -z "$remaining" ]]
+}
+record_gui_pid() {
+  local pid="$1" mode="$2"
+  debug_app_pid_matches "$pid" || { echo "launched GUI PID $pid does not match $BIN" >&2; return 1; }
+  python3 - "$SCRATCH/gui-pid-$mode.json" "$pid" "$BIN" "$mode" <<'PY'
+import json,sys
+json.dump({'pid':int(sys.argv[2]),'binary':sys.argv[3],'mode':sys.argv[4]},open(sys.argv[1],'w'),indent=2,sort_keys=True)
+PY
+}
+stop_gui_pid() {
+  local pid="${1:-}"
+  if debug_app_pid_matches "$pid"; then
+    stop_process "$pid"
+  fi
+}
 cleanup() {
   [[ -n "$SWIFT_PID" ]] && kill -CONT "$SWIFT_PID" 2>/dev/null || true
   stop_process "$SWIFT_PID"; SWIFT_PID=""
-  stop_process "$GUI_PID"; GUI_PID=""
+  stop_gui_pid "$GUI_PID"; GUI_PID=""
   stop_process "$SERVER_PID"; SERVER_PID=""
 }
 trap cleanup EXIT INT TERM
@@ -72,6 +120,7 @@ xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
   >"$SCRATCH/macos-build-ui.log" 2>&1
 APP="$ROOT/build/DerivedData/Build/Products/Debug/Kshift-macOS.app"
 BIN="$APP/Contents/MacOS/Kshift-macOS"
+terminate_existing_debug_apps
 
 env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
   KSHIFT_ENDPOINT="$ENDPOINT" \
@@ -88,6 +137,7 @@ env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
   KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$BIN" >"$SCRATCH/macos-app.log" 2>&1 &
 GUI_PID=$!
+record_gui_pid "$GUI_PID" acceptance
 osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
 for _ in {1..100}; do
   if ! kill -0 "$GUI_PID" 2>/dev/null; then
@@ -125,7 +175,7 @@ printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\
   "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
 python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
   "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
-stop_process "$GUI_PID"; GUI_PID=""
+stop_gui_pid "$GUI_PID"; GUI_PID=""
 
 # A second real Debug App run leaves KSHIFT_ACCEPTANCE_MODE unset. This proves the
 # default visible/AX behavior is unchanged while still using live FFI/TLS/Postgres.
@@ -143,6 +193,7 @@ env -u KSHIFT_ACCEPTANCE_MODE -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE
   KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$BIN" >"$SCRATCH/macos-app-default.log" 2>&1 &
 GUI_PID=$!
+record_gui_pid "$GUI_PID" default
 osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
 for _ in {1..100}; do
   if ! kill -0 "$GUI_PID" 2>/dev/null; then
@@ -182,7 +233,7 @@ payload={
 }
 with open(sys.argv[3],'w') as handle: json.dump(payload,handle,indent=2,sort_keys=True)
 PY
-stop_process "$GUI_PID"; GUI_PID=""
+stop_gui_pid "$GUI_PID"; GUI_PID=""
 
 mkdir -p "$ROOT/target/debug"
 ln -sf ../../.build/ffi/macos/libkshift_ffi.a "$ROOT/target/debug/libkshift_ffi.a" 2>/dev/null || true
@@ -253,6 +304,7 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/ui-mcp-parity.json" "$SCRATCH/pipeline-permission-denied-live.png" \
   "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/pipeline-ax-default.log" \
   "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" "$SCRATCH/default-app-evidence.json" \
+  "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
   "$SCRATCH/macos-app.log" "$SCRATCH/macos-app-default.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
 CHILD_SERVER_PID="$SERVER_PID"

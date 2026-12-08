@@ -321,6 +321,7 @@ copy_common_evidence() {
     "$SCRATCH/postgres-summary.json" "$SCRATCH/workflow-consistency.json" "$SCRATCH/provider-cleanup.json" \
     "$SCRATCH/default-app-evidence.json" "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/pipeline-ax-default.log" \
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
+    "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \

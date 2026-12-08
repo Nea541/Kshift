@@ -1040,6 +1040,11 @@ def validate_actual_app(
         pipeline_size = (ax or {}).get("pipeline_view_size") or {}
         pipeline_ok = float(pipeline_size.get("width", 0)) >= 860 and float(pipeline_size.get("height", 0)) >= 580
         checks["pipeline_sheet_minimum"] = pipeline_ok
+        checks["pid_consistency"] = bool(
+            ax
+            and screenshots.get("regular", {}).get("pid") == ax.get("pid")
+            and screenshots.get("narrow", {}).get("pid") == ax.get("pid")
+        )
         add_row(rows, "macos_regular_and_narrow_screenshots", "actual regular/narrow AX sizes, PNG pixels, hash and OCR", STATUS_PASS if all(checks.values()) else STATUS_FAIL, "screenshots.json + pipeline-ax-live.json", checks)
     return rows
 
@@ -1622,6 +1627,7 @@ def self_test() -> int:
         "template": {"pin": {"key": "t", "version": 1, "content_sha256": "sha256:" + "2" * 64}},
     }
     ax = {
+        "pid": 7,
         "mode": "acceptance",
         "audit_passed": True,
         "issues": [],
@@ -1680,8 +1686,8 @@ def self_test() -> int:
         png(regular, 1280, 800)
         png(narrow, 940, 620)
         screenshots = {
-            "regular": {"actual_ax_size": {"width": 1280, "height": 800}, "png_width": 1280, "png_height": 800, "sha256": hashlib.sha256(regular.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(regular)},
-            "narrow": {"actual_ax_size": {"width": 940, "height": 620}, "png_width": 940, "png_height": 620, "sha256": hashlib.sha256(narrow.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(narrow)},
+            "regular": {"pid": 7, "actual_ax_size": {"width": 1280, "height": 800}, "png_width": 1280, "png_height": 800, "sha256": hashlib.sha256(regular.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(regular)},
+            "narrow": {"pid": 7, "actual_ax_size": {"width": 940, "height": 620}, "png_width": 940, "png_height": 620, "sha256": hashlib.sha256(narrow.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(narrow)},
             "targets": {
                 "regular_outer_window": {"width": 1280, "height": 800},
                 "narrow_outer_window": {"width": 940, "height": 620},
