@@ -1,0 +1,12 @@
+1b3b636e74c992fc5fd20925f1a827275b332361a78b1954fb8bcaa2b5cfffa4  ./README.md
+9a9ab7a378bc60e3b55fe8119fc4b3eb214265407636256fd48c18e4071a3335  ./build-governance.log
+d0747e2919ce41a949c03cef8042d03ccbb4cd6fa9e30ad4e4cb1be6569c134d  ./cargo-clippy.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./cargo-fmt-check.log
+b6dea4343aa7c059010ff309e644a197d6285a2f94c2505baea71d9ba84432bd  ./github-sync-integration.log
+f6f277c0af4839c9c2de1e40df6a0b209f78d522a93f4eec3d5a370f5fa32cad  ./github-webhook-integration.log
+24bd1a37c557188335913cbad30e8df69ad87b6850fda43b8fa64fa78e58873b  ./issue-relations.log
+37552391e8024c6cb601d75fda6ddd69f4f7bb4d3d6868e6d8209cf3f2a6f6a9  ./migration-integration.log
+b850a7ac27ae52b730cc3b341f1a353fa2660a5436dc4b898cc170e69d4d9c86  ./pipeline-core-integration.log
+6b931bd3c7dffea667fdf105b07b48226c163abfcba5c98a21f73583c3486c61  ./r0.log
+f96cf1adfc183b41ec980b2bb49018ca093fb6b9f750598bb5ba118ce1af10a5  ./workspace-tests.log
+029638836abf880aea8c7ad806690df6f1ed0ad3d00b80b8dadc7e6a3676171a  ./worktree-audit.log
