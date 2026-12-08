@@ -1,3 +1,19 @@
+---
+slug: /evidence/issue-319-live-github-app
+title: Issue #319 live GitHub App acceptance evidence
+type: evidence
+status: active
+updated: "2026-12-08"
+owner: "@wyz541"
+keywords:
+  - GitHub App
+  - live import
+  - sandbox
+  - Discussion writeback
+  - idempotency
+description: macOS Debug live acceptance for GitHub App import, provider projection, controlled writeback and replay.
+---
+
 # Issue #319 live GitHub App acceptance
 
 This evidence records a local macOS Debug acceptance of the formal GitHub App path. All provider reads and the writeback use Swift → Rust FFI → TLS → `kshift-server` → PostgreSQL → GitHub. Demo mode was disabled.
