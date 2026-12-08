@@ -27,6 +27,7 @@ token="pipeline-ui-live-viewer"
 auth_path="$scratch/auth.json"
 server_log="$scratch/server.log"
 server_pid=""
+swift_pid=""
 database_created=0
 port="${KSHIFT_PIPELINE_LIVE_PORT:-$(python3 - <<'PY'
 import socket
@@ -41,6 +42,10 @@ cert_path="$root/fixtures/tls/server.pem"
 key_path="$root/fixtures/tls/server-key.pem"
 
 cleanup() {
+  if [[ -n "$swift_pid" ]]; then
+    kill "$swift_pid" 2>/dev/null || true
+    wait "$swift_pid" 2>/dev/null || true
+  fi
   if [[ -n "$server_pid" ]]; then
     kill "$server_pid" 2>/dev/null || true
     wait "$server_pid" 2>/dev/null || true
@@ -172,14 +177,72 @@ nc -z 127.0.0.1 "$port" >/dev/null
 ./scripts/build-ffi.sh macos >/dev/null
 mkdir -p target/debug
 ln -sf ../../.build/ffi/macos/libkshift_ffi.a target/debug/libkshift_ffi.a
-KSHIFT_ENDPOINT="$endpoint" \
-KSHIFT_CA_PATH="$ca_path" \
-KSHIFT_TLS_DOMAIN="localhost" \
-KSHIFT_TOKEN="$token" \
-KSHIFT_ACTOR_ID="$viewer_id" \
-KSHIFT_PIPELINE_LIVE_PROJECT_ID="$project_id" \
-KSHIFT_PIPELINE_LIVE_ANCHOR_ID="$discussion_id" \
-KSHIFT_PIPELINE_RULESET_VERSION="1" \
-  swift test --filter DeliveryPipelineLiveTests 2>&1 | tee "$scratch/swift-live.log"
+ready_file="$scratch/live-ready"
+revoke_file="$scratch/live-revoke"
+done_file="$scratch/live-done"
+error_png="$scratch/pipeline-permission-denied-live.png"
+env \
+  KSHIFT_ENDPOINT="$endpoint" \
+  KSHIFT_CA_PATH="$ca_path" \
+  KSHIFT_TLS_DOMAIN="localhost" \
+  KSHIFT_TOKEN="$token" \
+  KSHIFT_ACTOR_ID="$viewer_id" \
+  KSHIFT_PIPELINE_LIVE_PROJECT_ID="$project_id" \
+  KSHIFT_PIPELINE_LIVE_ANCHOR_ID="$discussion_id" \
+  KSHIFT_PIPELINE_LIVE_READY_FILE="$ready_file" \
+  KSHIFT_PIPELINE_LIVE_REVOKE_FILE="$revoke_file" \
+  KSHIFT_PIPELINE_LIVE_DONE_FILE="$done_file" \
+  KSHIFT_PIPELINE_LIVE_ERROR_PNG="$error_png" \
+  swift test --filter DeliveryPipelineLiveTests >"$scratch/swift-live.log" 2>&1 &
+swift_pid=$!
 
-printf 'pipeline_live=PASS\nscratch=%s\n' "$scratch"
+for _ in {1..900}; do
+  if [[ -f "$ready_file" ]]; then
+    break
+  fi
+  if ! kill -0 "$swift_pid" 2>/dev/null; then
+    cat "$scratch/swift-live.log" >&2
+    exit 1
+  fi
+  sleep 0.2
+done
+if [[ ! -f "$ready_file" ]]; then
+  cat "$scratch/swift-live.log" >&2
+  echo "Swift live test did not reach the initial successful snapshot." >&2
+  exit 1
+fi
+
+psql "$database_url" -v ON_ERROR_STOP=1 -q \
+  -v project_id="$project_id" -v viewer_id="$viewer_id" <<'SQL'
+DELETE FROM kshift.project_member
+ WHERE project_id = :'project_id'::uuid
+   AND user_id = :'viewer_id'::uuid;
+SQL
+printf 'revoked\n' >"$revoke_file"
+
+for _ in {1..300}; do
+  if [[ -f "$done_file" ]]; then
+    break
+  fi
+  if ! kill -0 "$swift_pid" 2>/dev/null; then
+    break
+  fi
+  sleep 0.2
+done
+if ! wait "$swift_pid"; then
+  cat "$scratch/swift-live.log" >&2
+  exit 1
+fi
+if [[ ! -f "$done_file" ]]; then
+  cat "$scratch/swift-live.log" >&2
+  echo "Swift live test did not finish its revocation assertion." >&2
+  exit 1
+fi
+if [[ ! -s "$error_png" ]]; then
+  echo "Production HostView permission-denied screenshot is missing." >&2
+  exit 1
+fi
+cp "$error_png" "$root/docs/evidence/issue-332-pipeline-ui/pipeline-permission-denied-live.png"
+cat "$scratch/swift-live.log"
+
+printf 'pipeline_live=PASS\npermission_revocation=PASS\nscratch=%s\n' "$scratch"

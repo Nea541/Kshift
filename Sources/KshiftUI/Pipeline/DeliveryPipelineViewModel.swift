@@ -15,13 +15,15 @@ final class DeliveryPipelineViewModel: ObservableObject {
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var snapshot: DeliveryPipelineSnapshot?
     @Published private(set) var lastLoadedAt: Date?
+    @Published private(set) var identityNotice: String?
 
     let projectID: String
     let anchorObjectID: String
     let anchorTitle: String
 
     private let provider: any DeliveryPipelineProviding
-    private let rulesetVersion: String?
+    private let initialRulesetVersion: String?
+    private var lockedRulesetVersion: String?
     private var requestGeneration = 0
 
     init(
@@ -34,7 +36,8 @@ final class DeliveryPipelineViewModel: ObservableObject {
         self.projectID = projectID
         self.anchorObjectID = anchorObjectID
         self.anchorTitle = anchorTitle
-        self.rulesetVersion = rulesetVersion
+        self.initialRulesetVersion = rulesetVersion
+        self.lockedRulesetVersion = rulesetVersion
         self.provider = provider
     }
 
@@ -45,16 +48,22 @@ final class DeliveryPipelineViewModel: ObservableObject {
         return !error.isPermissionDenied
     }
 
+    var canRefresh: Bool {
+        guard case let .failed(error) = phase else { return phase != .loading }
+        return !error.isPermissionDenied
+    }
+
     func load() async {
         guard phase != .loading else { return }
         requestGeneration += 1
         let generation = requestGeneration
         phase = .loading
         do {
+            let requestedRulesetVersion = lockedRulesetVersion ?? initialRulesetVersion
             let next = try await provider.deliveryPipeline(
                 projectID: projectID,
                 anchorObjectID: anchorObjectID,
-                rulesetVersion: rulesetVersion
+                rulesetVersion: requestedRulesetVersion
             )
             guard generation == requestGeneration else { return }
             guard next.projectID == projectID, next.anchorObjectID == anchorObjectID else {
@@ -69,13 +78,27 @@ final class DeliveryPipelineViewModel: ObservableObject {
                 return
             }
             guard next.template?.pin != nil,
-                  next.ruleset != nil,
+                  let nextRuleset = next.ruleset,
                   !next.factsSources.isEmpty,
                   !next.resultVersion.isEmpty,
                   next.graph.anchorObjectID == next.anchorObjectID
             else {
                 throw DeliveryPipelineError.invalidResponse("冻结模板、规则集、事实来源或结果 identity 不完整。")
             }
+            let nextRulesetVersion = String(nextRuleset.version)
+            if let lockedRulesetVersion, nextRulesetVersion != lockedRulesetVersion {
+                throw DeliveryPipelineError.rulesetChanged(
+                    "请求锁定 v\(lockedRulesetVersion)，Core 返回 v\(nextRulesetVersion)；未切换规则。"
+                )
+            }
+            if let previous = snapshot {
+                identityNotice = previous.resultVersion == next.resultVersion
+                    ? nil
+                    : "Core 在锁定规则 v\(nextRulesetVersion) 下返回了新的 result identity；已显示新裁决，未切换规则。"
+            } else {
+                identityNotice = nil
+            }
+            lockedRulesetVersion = nextRulesetVersion
             snapshot = next
             lastLoadedAt = Date()
             phase = .loaded
@@ -99,6 +122,7 @@ final class DeliveryPipelineViewModel: ObservableObject {
 
     func cancel() {
         requestGeneration += 1
+        identityNotice = nil
         if snapshot == nil {
             phase = .idle
         } else {

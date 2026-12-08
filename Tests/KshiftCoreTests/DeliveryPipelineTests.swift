@@ -100,6 +100,7 @@ final class DeliveryPipelineTests: XCTestCase {
         }
         XCTAssertTrue(error.isPermissionDenied)
         XCTAssertFalse(model.canRetry)
+        XCTAssertFalse(model.canRefresh)
         XCTAssertNil(model.snapshot)
     }
 
@@ -185,7 +186,7 @@ final class DeliveryPipelineTests: XCTestCase {
         XCTAssertNil(model.snapshot)
     }
 
-    func testRefreshAlwaysUsesProviderSnapshot() async throws {
+    func testRefreshLocksTheRulesetVersionReturnedByFirstSuccess() async throws {
         let original = try fixture()
         let provider = PipelineStub(outputs: [.success(original), .success(original)])
         let model = DeliveryPipelineViewModel(
@@ -199,8 +200,123 @@ final class DeliveryPipelineTests: XCTestCase {
         await model.load()
 
         let calls = await provider.callCount
+        let requestedVersions = await provider.requestedRulesetVersions
         XCTAssertEqual(calls, 2)
+        XCTAssertEqual(requestedVersions, [nil, "1"])
         XCTAssertEqual(model.snapshot?.resultVersion, original.resultVersion)
+        XCTAssertTrue(model.canRefresh)
+    }
+
+    func testResultIdentityChangeIsExplicitWithoutChangingRuleset() async throws {
+        let original = try fixture()
+        let changed = try snapshot(original, resultVersion: "sha256:" + String(repeating: "a", count: 64))
+        let provider = PipelineStub(outputs: [.success(original), .success(changed)])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+        await model.load()
+
+        XCTAssertEqual(model.phase, .loaded)
+        XCTAssertEqual(model.snapshot?.ruleset?.version, 1)
+        XCTAssertEqual(model.snapshot?.resultVersion, changed.resultVersion)
+        XCTAssertNotNil(model.identityNotice)
+        let requestedVersions = await provider.requestedRulesetVersions
+        XCTAssertEqual(requestedVersions, [nil, "1"])
+    }
+
+    func testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot() async throws {
+        let original = try fixture()
+        let upgraded = try snapshot(original, rulesetVersion: 2)
+        let provider = PipelineStub(outputs: [.success(original), .success(upgraded)])
+        let model = DeliveryPipelineViewModel(
+            projectID: original.projectID,
+            anchorObjectID: original.anchorObjectID,
+            anchorTitle: "Fixture",
+            provider: provider
+        )
+
+        await model.load()
+        await model.load()
+
+        guard case let .failed(error) = model.phase else {
+            return XCTFail("Expected explicit ruleset change failure")
+        }
+        XCTAssertEqual(error, .rulesetChanged("请求锁定 v1，Core 返回 v2；未切换规则。"))
+        XCTAssertEqual(model.snapshot?.ruleset?.version, 1)
+        XCTAssertEqual(model.snapshot?.resultVersion, original.resultVersion)
+        let requestedVersions = await provider.requestedRulesetVersions
+        XCTAssertEqual(requestedVersions, [nil, "1"])
+    }
+
+    func testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath() async throws {
+        let projectID = "00000000-0000-4000-8000-000000000001"
+        let cases: [(WorkItemKind, String)] = [
+            (.discussion, "anchor-discussion"),
+            (.issue, "anchor-issue"),
+            (.pullRequest, "anchor-pr"),
+        ]
+        for (kind, anchorID) in cases {
+            let item = workItem(kind: kind, projectID: projectID, sourceObjectID: anchorID)
+            let destination = try XCTUnwrap(WorkItemPipelineDestination(item: item))
+            XCTAssertEqual(destination.projectID, projectID)
+            XCTAssertEqual(destination.anchorObjectID, anchorID)
+            XCTAssertEqual(destination.anchorTitle, item.title)
+
+            let projected = try snapshot(
+                try fixture(),
+                projectID: projectID,
+                anchorObjectID: anchorID
+            )
+            let provider = PipelineStub(outputs: [.success(projected)])
+            let model = DeliveryPipelineViewModel(
+                projectID: destination.projectID,
+                anchorObjectID: destination.anchorObjectID,
+                anchorTitle: destination.anchorTitle,
+                provider: provider
+            )
+            await model.load()
+            XCTAssertEqual(model.phase, .loaded)
+            let versions = await provider.requestedRulesetVersions
+            XCTAssertEqual(versions, [nil])
+            #if os(macOS)
+            let rendered = try await capture(
+                DeliveryPipelineHostView(model: model, loadOnAppear: false),
+                size: CGSize(width: 1_180, height: 760),
+                name: "pipeline-entry-\(kind.rawValue)"
+            )
+            XCTAssertGreaterThan(rendered.count, 10_000)
+            #endif
+        }
+    }
+
+    func testCrossProjectDestinationFailsClosedInSharedHost() async throws {
+        let snapshot = try fixture()
+        let item = workItem(
+            kind: .issue,
+            projectID: "00000000-0000-4000-8000-00000000ffff",
+            sourceObjectID: snapshot.anchorObjectID
+        )
+        let destination = try XCTUnwrap(WorkItemPipelineDestination(item: item))
+        let provider = PipelineStub(outputs: [.success(snapshot)])
+        let model = DeliveryPipelineViewModel(
+            projectID: destination.projectID,
+            anchorObjectID: destination.anchorObjectID,
+            anchorTitle: destination.anchorTitle,
+            provider: provider
+        )
+
+        await model.load()
+
+        guard case let .failed(error) = model.phase else {
+            return XCTFail("Expected cross-project failure")
+        }
+        XCTAssertEqual(error, .invalidResponse("返回的 project_id 或 anchor_object_id 与请求不一致。"))
+        XCTAssertNil(model.snapshot)
     }
 
     #if os(macOS)
@@ -225,6 +341,7 @@ final class DeliveryPipelineTests: XCTestCase {
             ".frame(minHeight: 44)",
             ".frame(minHeight: 52)",
             ".frame(minHeight: 56)",
+            ".disabled(!model.canRefresh)",
         ] {
             XCTAssertTrue(source.contains(marker), "Missing accessibility/layout marker: \(marker)")
         }
@@ -327,6 +444,64 @@ final class DeliveryPipelineTests: XCTestCase {
     }
     #endif
 
+    private func workItem(
+        kind: WorkItemKind,
+        projectID: String,
+        sourceObjectID: String?
+    ) -> WorkItem {
+        WorkItem(
+            id: WorkItemID(
+                projectID: projectID,
+                provider: .github,
+                kind: kind,
+                objectID: "fallback-\(kind.rawValue)"
+            ),
+            kind: kind,
+            title: "\(kind.title) pipeline anchor",
+            status: .review,
+            source: WorkItemSource(
+                provider: .github,
+                displayName: "wyz541/Kshift",
+                bindingID: "00000000-0000-4000-8000-000000000201",
+                objectID: sourceObjectID,
+                externalObjectID: "external-\(kind.rawValue)",
+                sourceVersion: "fixture:v1",
+                freshness: .fresh
+            )
+        )
+    }
+
+    private func snapshot(
+        _ snapshot: DeliveryPipelineSnapshot,
+        projectID: String? = nil,
+        anchorObjectID: String? = nil,
+        rulesetVersion: UInt32? = nil,
+        resultVersion: String? = nil
+    ) throws -> DeliveryPipelineSnapshot {
+        var root = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as? [String: Any]
+        )
+        if let projectID {
+            root["project_id"] = projectID
+        }
+        if let anchorObjectID {
+            root["anchor_object_id"] = anchorObjectID
+            var graph = try XCTUnwrap(root["graph"] as? [String: Any])
+            graph["anchor_object_id"] = anchorObjectID
+            root["graph"] = graph
+        }
+        if let rulesetVersion {
+            var ruleset = try XCTUnwrap(root["ruleset"] as? [String: Any])
+            ruleset["version"] = rulesetVersion
+            root["ruleset"] = ruleset
+        }
+        if let resultVersion {
+            root["result_version"] = resultVersion
+        }
+        let data = try JSONSerialization.data(withJSONObject: root)
+        return try JSONDecoder().decode(DeliveryPipelineSnapshot.self, from: data)
+    }
+
     private func snapshotWithTruncatedGraph(_ snapshot: DeliveryPipelineSnapshot) throws -> DeliveryPipelineSnapshot {
         var object = try XCTUnwrap(
             JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot)) as? [String: Any]
@@ -422,6 +597,7 @@ private struct StaticPipelineProvider: DeliveryPipelineProviding {
 private actor PipelineStub: DeliveryPipelineProviding {
     private var outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]
     private(set) var callCount = 0
+    private(set) var requestedRulesetVersions: [String?] = []
 
     init(outputs: [Result<DeliveryPipelineSnapshot, DeliveryPipelineError>]) {
         self.outputs = outputs
@@ -434,7 +610,7 @@ private actor PipelineStub: DeliveryPipelineProviding {
     ) async throws -> DeliveryPipelineSnapshot {
         _ = projectID
         _ = anchorObjectID
-        _ = rulesetVersion
+        requestedRulesetVersions.append(rulesetVersion)
         callCount += 1
         guard !outputs.isEmpty else { throw PipelineStubError.missingOutput }
         switch outputs.removeFirst() {

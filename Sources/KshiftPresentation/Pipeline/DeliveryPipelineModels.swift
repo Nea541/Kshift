@@ -13,6 +13,7 @@ public enum DeliveryPipelineError: LocalizedError, Equatable, Sendable {
     case permissionDenied(String)
     case invalidAnchor(String)
     case unsupportedRuleset(String)
+    case rulesetChanged(String)
     case unavailable(String)
     case invalidResponse(String)
     case cancelled
@@ -23,6 +24,7 @@ public enum DeliveryPipelineError: LocalizedError, Equatable, Sendable {
         case let .permissionDenied(message): "无权查看此工单流水线：\(message)"
         case let .invalidAnchor(message): "主工单锚点无效：\(message)"
         case let .unsupportedRuleset(message): "规则版本不可用：\(message)"
+        case let .rulesetChanged(message): "已锁定规则版本发生变化：\(message)"
         case let .unavailable(message): "流水线服务暂不可用：\(message)"
         case let .invalidResponse(message): "流水线响应无效：\(message)"
         case .cancelled: "读取已取消。"

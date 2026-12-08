@@ -14,12 +14,8 @@ struct WorkItemPeek: View {
 
     private var projection: WorkItemProjection { session.projection }
 
-    private var supportsPipeline: Bool {
-        [WorkItemKind.discussion, .issue, .pullRequest].contains(item.kind)
-    }
-
-    private var pipelineAnchorObjectID: String {
-        item.source.objectID ?? item.id.objectID
+    private var pipelineDestination: WorkItemPipelineDestination? {
+        WorkItemPipelineDestination(item: item)
     }
 
     private var aggregate: WorkItemAggregate {
@@ -46,11 +42,11 @@ struct WorkItemPeek: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-item-peek")
         .sheet(isPresented: $isShowingPipeline) {
-            if let pipelineProvider {
+            if let pipelineProvider, let pipelineDestination {
                 DeliveryPipelineHostView(
-                    projectID: item.id.projectID,
-                    anchorObjectID: pipelineAnchorObjectID,
-                    anchorTitle: item.title,
+                    projectID: pipelineDestination.projectID,
+                    anchorObjectID: pipelineDestination.anchorObjectID,
+                    anchorTitle: pipelineDestination.anchorTitle,
                     provider: pipelineProvider
                 )
                 .frame(minWidth: 860, minHeight: 580)
@@ -184,7 +180,7 @@ struct WorkItemPeek: View {
 
     private var actionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if supportsPipeline, pipelineProvider != nil {
+            if pipelineDestination != nil, pipelineProvider != nil {
                 Button {
                     isShowingPipeline = true
                 } label: {

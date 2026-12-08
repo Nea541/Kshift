@@ -9,6 +9,7 @@ public extension EnvironmentValues {
 public struct DeliveryPipelineHostView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: DeliveryPipelineViewModel
+    private let loadOnAppear: Bool
 
     public init(
         projectID: String,
@@ -24,6 +25,12 @@ public struct DeliveryPipelineHostView: View {
             rulesetVersion: rulesetVersion,
             provider: provider
         ))
+        loadOnAppear = true
+    }
+
+    init(model: DeliveryPipelineViewModel, loadOnAppear: Bool = false) {
+        _model = StateObject(wrappedValue: model)
+        self.loadOnAppear = loadOnAppear
     }
 
     public var body: some View {
@@ -33,7 +40,9 @@ public struct DeliveryPipelineHostView: View {
             content
         }
         .background(.background)
-        .task { await model.load() }
+        .task {
+            if loadOnAppear { await model.load() }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("delivery-pipeline-view")
     }
@@ -61,7 +70,7 @@ public struct DeliveryPipelineHostView: View {
                     .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .disabled(model.phase == .loading)
+            .disabled(!model.canRefresh)
             .accessibilityIdentifier("delivery-pipeline-refresh")
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
@@ -84,6 +93,9 @@ public struct DeliveryPipelineHostView: View {
                 VStack(spacing: 0) {
                     if case let .failed(error) = model.phase {
                         refreshFailureBanner(error)
+                    }
+                    if let notice = model.identityNotice {
+                        identityChangeBanner(notice)
                     }
                     DeliveryPipelineView(snapshot: snapshot)
                 }
@@ -133,6 +145,17 @@ public struct DeliveryPipelineHostView: View {
         .background(Color.orange.opacity(0.08))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("delivery-pipeline-refresh-failure")
+    }
+
+    private func identityChangeBanner(_ notice: String) -> some View {
+        Label(notice, systemImage: "arrow.triangle.2.circlepath")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.blue)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.blue.opacity(0.07))
+            .accessibilityIdentifier("delivery-pipeline-result-changed")
     }
 
     private var loadingView: some View {

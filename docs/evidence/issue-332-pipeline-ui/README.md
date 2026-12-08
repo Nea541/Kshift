@@ -20,6 +20,7 @@ description: 记录统一交付工单流水线 macOS 只读投影、Before/After
 - 基线合同：`ca34289`（`issue/330-pipeline-contract`）；stacked runtime：`a461dd3`（`issue/331-pipeline-core` / PR #337）。
 - UI 只消费 `DeliveryPipelineSnapshot`；不计算 `PASS`、`Compliance`、有效阶段、阻断转换、evidence 有效性或豁免聚合。
 - `blocked_transition_id`、evidence `source_authority`、facts freshness/truncation、graph quarantine/truncation 都直接显示 Core 字段。
+- 首次成功读取后锁定 `snapshot.ruleset.version`；后续刷新持续请求该版本。服务端切换 ruleset 时 fail closed 并显式提示；同一 ruleset 下 result identity 变化也会显示提示。
 - 不包含 GitHub、Workflow、规则、豁免或节点推进写入口。
 - 本次仅验证 macOS 本地 Debug 构建；移动端不在本轮范围。
 
@@ -44,6 +45,9 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 |  | [窄窗流水线](pipeline-after-narrow.png) |
 |  | [Unknown + truncated graph](pipeline-truncated-unknown.png) |
 |  | [Permission denied](pipeline-permission-denied.png) |
+|  | [Live 权限撤权后的生产 HostView](pipeline-permission-denied-live.png) |
+| [Discussion 参数化](pipeline-entry-discussion.png) | [Issue 参数化](pipeline-entry-issue.png) |
+| [PR 参数化](pipeline-entry-pull_request.png) | 三类 WorkItem 均进入同一个 HostView |
 
 截图为原生 SwiftUI `NSHostingView` 渲染，使用注入的合同 fixture；它不是 live GitHub 或真人验收。真实 Swift→FFI→TLS→PostgreSQL 链路另见下方 live 测试。
 
@@ -51,9 +55,9 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 
 | 检查 | 结果 |
 | --- | --- |
-| `swift test` | PASS；143 XCTest + 6 adapter XCTest，0 failure，6 skipped |
-| `DeliveryPipelineTests` | PASS；11/11 |
-| `DeliveryPipelineLiveTests` | PASS；1/1，Swift → `kshift_client_get_delivery_pipeline` → TLS → PostgreSQL |
+| `swift test` | PASS；147 XCTest + 6 adapter XCTest，0 failure，6 skipped |
+| `DeliveryPipelineTests` | PASS；15/15 |
+| `DeliveryPipelineLiveTests` | PASS；1/1，先成功读取，再撤销 project member，刷新得到 typed permissionDenied 并清空 snapshot；生产 HostView 错误视图已截图 |
 | Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；1 window，30 actionable controls，0 issue，refresh/close/filter/rail identifiers 完整，44pt 目标通过 |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
@@ -64,7 +68,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、数值/字符串 enum 兼容、权限/空态/错配响应、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、Work List 唯一入口、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL pipeline 读取。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
+Swift 测试覆盖模型解码、数值/字符串 enum 兼容、ruleset 首次锁定与升级 fail-closed、result identity 显式变化、Discussion/Issue/PR 参数化 anchor 路由、跨项目错配、权限/空态、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL 的成功读取与权限撤权。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
 
 ## 未运行 / 集成缺口
 
