@@ -119,6 +119,7 @@ pub fn validate_delivery_pipeline_snapshot(
     if snapshot.project_id.trim().is_empty()
         || snapshot.anchor_object_id.trim().is_empty()
         || snapshot.surface_state.trim().is_empty()
+        || snapshot.facts_revision == 0
         || snapshot
             .evaluated_at
             .as_ref()
@@ -473,6 +474,15 @@ pub fn validate_delivery_pipeline_snapshot(
             .objects
             .iter()
             .any(|object| object.object_id == snapshot.anchor_object_id)
+        || graph.quarantined.iter().any(|item| {
+            item.object_id == snapshot.anchor_object_id
+                || item.external_object_id
+                    == graph
+                        .objects
+                        .iter()
+                        .find(|object| object.object_id == snapshot.anchor_object_id)
+                        .map_or("", |object| object.external_object_id.as_str())
+        })
     {
         return Err(Error::Reference);
     }
@@ -1767,6 +1777,35 @@ mod tests {
         assert_eq!(
             validate_delivery_pipeline_snapshot(&empty_snapshot()),
             Err(DeliveryPipelineContractError::Identity)
+        );
+    }
+
+    #[test]
+    fn facts_revision_and_anchor_must_be_usable() {
+        let mut snapshot = valid_snapshot();
+        snapshot.facts_revision = 0;
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Identity)
+        );
+
+        let mut snapshot = valid_snapshot();
+        snapshot
+            .graph
+            .as_mut()
+            .unwrap()
+            .quarantined
+            .push(PipelineQuarantinedObject {
+                object_id: snapshot.anchor_object_id.clone(),
+                external_object_id: "1".into(),
+                reason: "anchor is isolated".into(),
+                reason_kind: PipelineGraphIsolationReason::MultipleAnchors as i32,
+            });
+        snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
+        assert_eq!(
+            validate_delivery_pipeline_snapshot(&snapshot),
+            Err(DeliveryPipelineContractError::Structure)
         );
     }
 
