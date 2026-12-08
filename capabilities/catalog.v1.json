@@ -9198,12 +9198,12 @@
         "cancelled": "retry"
       },
       "exposure": {
-        "grpc": "planned",
-        "core": "planned",
-        "client": "planned",
-        "ffi": "planned",
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
         "cli": "not_applicable",
-        "mcp": "planned",
+        "mcp": "active",
         "ui": "planned"
       },
       "bindings": {
@@ -9211,11 +9211,56 @@
           "rpc": "GetDeliveryPipeline"
         },
         "command_variant": null,
-        "core_api": null,
-        "client": null,
-        "ffi_symbol": null,
-        "mcp_tool": null,
+        "core_api": {
+          "method": "get_delivery_pipeline"
+        },
+        "client": {
+          "method": "get_delivery_pipeline"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_delivery_pipeline"
+        },
+        "mcp_tool": "get_delivery_pipeline",
         "cli_dispatch": null
+      },
+      "adapter_schemas": {
+        "mcp": {
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "snapshot"
+            ],
+            "properties": {
+              "snapshot": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "anchor_object_id",
+                  "template",
+                  "ruleset",
+                  "facts_revision",
+                  "facts_sources",
+                  "result_version",
+                  "result_sha256",
+                  "surface_state",
+                  "inferred_node_id",
+                  "effective_node_id",
+                  "effective_stage_id",
+                  "compliance",
+                  "stages",
+                  "nodes",
+                  "graph",
+                  "blockers",
+                  "warnings",
+                  "next_conditions",
+                  "evaluated_at",
+                  "blocked_transition_id"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     },
     {

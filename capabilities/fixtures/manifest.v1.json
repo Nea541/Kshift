@@ -120,6 +120,24 @@
       "surface": "mcp",
       "direction": "output",
       "file": "workflow.transition.draft.mcp.output.json"
+    },
+    {
+      "capability": "workflow.pipeline.get",
+      "surface": "mcp",
+      "direction": "input",
+      "file": "workflow.pipeline.get.mcp.input.json"
+    },
+    {
+      "capability": "workflow.pipeline.get",
+      "surface": "mcp",
+      "direction": "output",
+      "file": "workflow.pipeline.get.mcp.output.json"
+    },
+    {
+      "capability": "workflow.pipeline.get",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workflow.pipeline.get.ffi.output.json"
     }
   ]
 }

@@ -84,6 +84,32 @@ pub unsafe extern "C" fn kshift_client_create_workflow(
     }
 }
 
+/// Read the unified delivery-pipeline verdict. Uses bounded UTF-8 JSON.
+///
+/// # Safety
+/// The input slice and output pointer must be valid for the duration of the call.
+#[no_mangle]
+pub unsafe extern "C" fn kshift_client_get_delivery_pipeline(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    unsafe {
+        call(
+            client,
+            request_json,
+            deadline_ms,
+            cancel,
+            out_json,
+            |core, request: v1::GetDeliveryPipelineRequest, timeout| async move {
+                core.get_delivery_pipeline(request, Some(timeout)).await
+            },
+        )
+    }
+}
+
 /// Read the active workflow prefix, locks and inherited platforms. Uses bounded UTF-8 JSON.
 ///
 /// # Safety
