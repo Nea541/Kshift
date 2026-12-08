@@ -195,17 +195,21 @@ fn issue_payload(updated_at: &str, title: &str) -> Vec<u8> {
 }
 
 fn issue_payload_action(action: &str, updated_at: &str, title: &str) -> Vec<u8> {
+    issue_payload_for(7, action, updated_at, title)
+}
+
+fn issue_payload_for(number: u64, action: &str, updated_at: &str, title: &str) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "action": action,
         "installation": {"id": INSTALLATION_ID},
         "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
         "issue": {
-            "id": 9001,
-            "number": 7,
+            "id": 9000 + number,
+            "number": number,
             "title": title,
             "body": "issue body",
             "state": "open",
-            "html_url": "https://github.com/wyz541/Kshift/issues/7",
+            "html_url": format!("https://github.com/wyz541/Kshift/issues/{number}"),
             "updated_at": updated_at,
             "created_at": "2026-12-08T08:00:00Z",
             "closed_at": null,
@@ -216,6 +220,24 @@ fn issue_payload_action(action: &str, updated_at: &str, title: &str) -> Vec<u8> 
         }
     }))
     .unwrap()
+}
+
+fn rest_issue_payload(number: u64, updated_at: &str, title: &str) -> serde_json::Value {
+    serde_json::json!({
+        "id": 9000 + number,
+        "number": number,
+        "title": title,
+        "body": "issue body",
+        "state": "open",
+        "html_url": format!("https://github.com/wyz541/Kshift/issues/{number}"),
+        "updated_at": updated_at,
+        "created_at": "2026-12-08T08:00:00Z",
+        "closed_at": null,
+        "comments": 0,
+        "user": {"login": "octocat"},
+        "labels": [{"name": "type:task"}],
+        "assignees": []
+    })
 }
 
 fn early_comment_payload() -> Vec<u8> {
@@ -323,22 +345,26 @@ fn test_client() -> Client {
 }
 
 fn canonical_issue_data(title: &str, updated_at: &str) -> GitHubObjectData {
+    canonical_issue_data_for(7, title, updated_at)
+}
+
+fn canonical_issue_data_for(number: u64, title: &str, updated_at: &str) -> GitHubObjectData {
     GitHubObjectData {
         kind: GitHubObjectKind::Issue,
-        external_object_id: "7".to_owned(),
+        external_object_id: number.to_string(),
         parent_external_object_id: None,
         source_version: updated_at.to_owned(),
         title: Some(title.to_owned()),
         workflow_state: Some("open".to_owned()),
         author_login: Some("octocat".to_owned()),
-        source_url: "https://github.com/wyz541/Kshift/issues/7".to_owned(),
+        source_url: format!("https://github.com/wyz541/Kshift/issues/{number}"),
         external_updated_at: Some(
             chrono::DateTime::parse_from_rfc3339(updated_at)
                 .unwrap()
                 .with_timezone(&Utc),
         ),
         metadata: serde_json::json!({
-            "number": 7,
+            "number": number,
             "body": "issue body",
             "body_is_truncated": false,
             "labels": ["type:task"],
@@ -351,6 +377,57 @@ fn canonical_issue_data(title: &str, updated_at: &str) -> GitHubObjectData {
             "closed_at": null,
             "sub_issue_count": null,
             "blocked_by_count": null,
+        }),
+        is_truncated: false,
+    }
+}
+
+fn rest_poll_issue_data(issue: &serde_json::Value) -> GitHubObjectData {
+    let number = issue["number"].as_u64().unwrap();
+    let updated_at = issue["updated_at"].as_str().unwrap();
+    let labels = issue["labels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|value| value["name"].as_str())
+        .collect::<Vec<_>>();
+    let assignees = issue["assignees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|value| value["login"].as_str())
+        .collect::<Vec<_>>();
+    GitHubObjectData {
+        kind: GitHubObjectKind::Issue,
+        external_object_id: number.to_string(),
+        parent_external_object_id: None,
+        source_version: updated_at.to_owned(),
+        title: issue["title"].as_str().map(str::to_owned),
+        workflow_state: issue["state"].as_str().map(str::to_owned),
+        author_login: issue
+            .pointer("/user/login")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned),
+        source_url: issue["html_url"].as_str().unwrap().to_owned(),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339(updated_at)
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
+        metadata: serde_json::json!({
+            "number": number,
+            "body": issue["body"].as_str().unwrap_or_default(),
+            "body_is_truncated": false,
+            "labels": labels,
+            "assignees": assignees,
+            "milestone": issue.pointer("/milestone/title").and_then(serde_json::Value::as_str),
+            "comments": issue["comments"].as_u64().unwrap_or(0),
+            "issue_type": issue.pointer("/type/name").and_then(serde_json::Value::as_str),
+            "state_reason": issue.get("state_reason"),
+            "created_at": issue.get("created_at"),
+            "closed_at": issue.get("closed_at"),
+            "sub_issue_count": issue.pointer("/sub_issues_summary/total").and_then(serde_json::Value::as_u64),
+            "blocked_by_count": issue.pointer("/issue_dependencies_summary/blocked_by").and_then(serde_json::Value::as_u64),
         }),
         is_truncated: false,
     }
@@ -385,6 +462,40 @@ async fn apply_poll_issue(db: &TestDatabase, binding_id: Uuid, object: GitHubObj
             freshness: GitHubFreshness::Fresh,
             retention_days: 7,
         },
+    )
+    .await
+    .unwrap();
+}
+
+async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uuid) {
+    let scan_generation: i64 = sqlx::query_scalar(
+        "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let next_generation = u64::try_from(scan_generation).unwrap() + 1;
+    let run_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.github_sync_run(id,binding_id,trigger,mode,state,scan_generation,started_at) VALUES($1,$2,'reconcile','reconcile','running',$3,now())",
+    )
+    .bind(run_id)
+    .bind(binding_id)
+    .bind(i64::try_from(next_generation).unwrap())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    repository::finalize_stream_run(
+        &db.pool,
+        binding_id,
+        run_id,
+        next_generation,
+        "reconcile",
+        &[],
+        7,
+        None,
+        300,
     )
     .await
     .unwrap();
@@ -906,7 +1017,7 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .await;
     assert_eq!(
         same_version.json::<serde_json::Value>().await.unwrap()["disposition"],
-        "applied"
+        "reconcile_required"
     );
     assert!(revision(&db.pool, binding_id).await > before_same_version);
     let (title, source): (String, String) = sqlx::query_as(
@@ -916,8 +1027,8 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(title, "Webhook same-version override");
-    assert_eq!(source, "webhook");
+    assert_eq!(title, "Reconciled title");
+    assert_eq!(source, "poll");
     let (requested, reason): (bool, Option<String>) = sqlx::query_as(
         "SELECT reconcile_requested, reconcile_reason FROM kshift.github_sync_state WHERE binding_id=$1",
     )
@@ -925,8 +1036,8 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert!(!requested);
-    assert_eq!(reason, None);
+    assert!(requested);
+    assert_eq!(reason.as_deref(), Some("webhook_same_provider_conflict"));
     let before_delete = revision(&db.pool, binding_id).await;
     let deleted = send(
         &client,
@@ -970,7 +1081,7 @@ async fn webhook_tls_postgres_idempotency_order_replay_and_reconcile() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(audit, (9, 4, 4, 1, 2, 1));
+    assert_eq!(audit, (9, 3, 4, 1, 3, 1));
 
     // The audit ledger may expire, but the compact replay guard must continue
     // to reject both the same delivery and a digest-conflicting replay.
@@ -1114,13 +1225,14 @@ async fn reconcile_requested_during_incremental_run_is_preserved() {
 
 #[tokio::test]
 async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let Some(db) = TestDatabase::create().await else {
         return;
     };
     let admin_id = Uuid::new_v4();
     db.seed_user(admin_id, "Source generation administrator", true)
         .await;
-    let (project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
     let object_id = Uuid::new_v4();
     sqlx::query(
         r#"
@@ -1130,7 +1242,7 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
             source_document_dirty,source_document_generation,created_at,updated_at
         )
         VALUES($1,$2,'issue','7','v1',decode(repeat('00',32),'hex'),
-            'https://github.com/wyz541/Kshift/issues/7',now(),'stale','{}','visible',true,1,now(),now())
+            'https://github.com/wyz541/Kshift/issues/7',now(),'fresh','{}','visible',false,0,now(),now())
         "#,
     )
     .bind(object_id)
@@ -1142,19 +1254,40 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
         .await
         .unwrap();
 
-    // A newer comment invalidates the object after the Source Reader captured generation 1.
-    sqlx::query("UPDATE kshift.github_external_object SET source_document_dirty=true, source_document_generation=2, freshness='stale' WHERE id=$1")
-        .bind(object_id)
-        .execute(&db.pool)
+    // Capture the Source Reader CAS token, then let a real webhook transaction
+    // advance the generation before the fetched document is stored.
+    let expected_generation = repository::source_document_generation(&db.pool, object_id)
         .await
         .unwrap();
+    assert_eq!(expected_generation, 0);
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let server = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+    let comment = send(
+        &client,
+        &server.base,
+        connection_id,
+        "source-reader-cas-comment",
+        "issue_comment",
+        &early_comment_payload(),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(comment.status(), StatusCode::ACCEPTED);
+    let current_generation = repository::source_document_generation(&db.pool, object_id)
+        .await
+        .unwrap();
+    assert!(current_generation > expected_generation);
     let stale_source_fresh = repository::store_source_document(
         &db.pool,
         project_id,
         &object,
         "stale fetch",
         false,
-        1,
+        expected_generation,
         &[],
         7,
     )
@@ -1177,7 +1310,7 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
         &object,
         "fresh fetch",
         false,
-        2,
+        current_generation,
         &[],
         7,
     )
@@ -1193,11 +1326,12 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
     .unwrap();
     assert_eq!(freshness, "fresh");
     assert!(!dirty);
+    server.stop().await;
     db.cleanup().await;
 }
 
 #[tokio::test]
-async fn same_second_provider_timestamps_use_deterministic_digest_order() {
+async fn same_second_non_conflicting_poll_does_not_replace_webhook_fact() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -1233,10 +1367,12 @@ async fn same_second_provider_timestamps_use_deterministic_digest_order() {
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    assert_eq!(
-        seeded_digest,
-        object_digest(&canonical_issue_data("seed", timestamp))
-    );
+    // This fixture is the raw REST issue shape, not the webhook envelope. The
+    // webhook fact above and the independently parsed REST fixture must meet at
+    // the same canonical DB digest.
+    let rest_fixture = rest_issue_payload(7, timestamp, "seed");
+    let rest_poll_object = rest_poll_issue_data(&rest_fixture);
+    assert_eq!(seeded_digest, object_digest(&rest_poll_object));
 
     let baseline = (
         revision(&db.pool, binding_id).await,
@@ -1473,6 +1609,245 @@ async fn webhook_and_sync_finalize_serialize_on_the_same_projection_locks() {
     .await
     .unwrap();
     assert!(requested);
+
+    server.stop().await;
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn same_second_webhook_conflicts_defer_to_authoritative_poll() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Webhook conflict administrator", true)
+        .await;
+    let (project_id, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let server = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+    let timestamp = "2026-12-08T09:40:00Z";
+
+    // B arrives first. The older A event has the same provider tuple and then
+    // arrives late; arrival order alone must not make A overwrite B.
+    let seed = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-visible-seed",
+        "issues",
+        &issue_payload_for(7, "edited", timestamp, "visible-B"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(seed.status(), StatusCode::ACCEPTED);
+    let after_seed = revision(&db.pool, binding_id).await;
+
+    let conflict = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-visible-B",
+        "issues",
+        &issue_payload_for(7, "edited", timestamp, "visible-A"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        conflict.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let (title, visibility, pending): (String, String, bool) = sqlx::query_as(
+        "SELECT title, visibility, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "visible-B");
+    assert_eq!(visibility, "visible");
+    assert!(pending);
+    let after_conflict = revision(&db.pool, binding_id).await;
+    assert!(after_conflict > after_seed);
+    let reason: String = sqlx::query_scalar(
+        "SELECT reconcile_reason FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(reason, "webhook_same_provider_conflict");
+
+    let object_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let object = repository::load_object(&db.pool, project_id, object_id)
+        .await
+        .unwrap();
+    let conflict_generation = repository::source_document_generation(&db.pool, object_id)
+        .await
+        .unwrap();
+    let source_fresh = repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "must not clear a pending provider conflict",
+        false,
+        conflict_generation,
+        &[],
+        7,
+    )
+    .await
+    .unwrap();
+    assert!(!source_fresh);
+    let (freshness, dirty, pending): (String, bool, bool) = sqlx::query_as(
+        "SELECT freshness, source_document_dirty, source_conflict_pending FROM kshift.github_external_object WHERE id=$1",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(dirty);
+    assert!(pending);
+
+    // A duplicate conflicting webhook while pending is recorded but cannot
+    // advance the projection again.
+    let repeated = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-visible-A-repeat",
+        "issues",
+        &issue_payload_for(7, "edited", timestamp, "visible-A-repeat"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        repeated.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    assert_eq!(revision(&db.pool, binding_id).await, after_conflict);
+
+    // Provider polling is authoritative and resolves the same-tuple conflict
+    // with the provider snapshot, even though the webhook tuple is unchanged.
+    apply_poll_issue(
+        &db,
+        binding_id,
+        canonical_issue_data("authoritative-visible-B", timestamp),
+    )
+    .await;
+    let (title, visibility, pending, source): (String, String, bool, String) = sqlx::query_as(
+        "SELECT title, visibility, source_conflict_pending, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "authoritative-visible-B");
+    assert_eq!(visibility, "visible");
+    assert!(!pending);
+    assert_eq!(source, "poll");
+
+    // visible -> deleted same-tuple conflict must not tombstone directly.
+    let delete_conflict = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-visible-to-deleted",
+        "issues",
+        &issue_payload_for(7, "deleted", timestamp, "authoritative-visible-B"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        delete_conflict.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let (visibility, pending): (String, bool) = sqlx::query_as(
+        "SELECT visibility, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "visible");
+    assert!(pending);
+    // A completed authoritative reconcile that does not observe the object is
+    // the deletion proof; an equal-tuple deleted Webhook alone is not.
+    apply_authoritative_reconcile_absence(&db, binding_id).await;
+    let (visibility, pending): (String, bool) = sqlx::query_as(
+        "SELECT visibility, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "deleted");
+    assert!(!pending);
+
+    // deleted -> visible same-tuple conflict must not resurrect directly.
+    let deleted_seed = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-deleted-seed",
+        "issues",
+        &issue_payload_for(8, "deleted", timestamp, "deleted-A"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        deleted_seed.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "applied"
+    );
+    let visible_conflict = send(
+        &client,
+        &server.base,
+        connection_id,
+        "conflict-deleted-to-visible",
+        "issues",
+        &issue_payload_for(8, "edited", timestamp, "deleted-A"),
+        WEBHOOK_SECRET,
+    )
+    .await;
+    assert_eq!(
+        visible_conflict.json::<serde_json::Value>().await.unwrap()["disposition"],
+        "reconcile_required"
+    );
+    let (visibility, pending): (String, bool) = sqlx::query_as(
+        "SELECT visibility, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='8'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "deleted");
+    assert!(pending);
+    apply_poll_issue(
+        &db,
+        binding_id,
+        canonical_issue_data_for(8, "visible-B", timestamp),
+    )
+    .await;
+    let (visibility, pending, source): (String, bool, String) = sqlx::query_as(
+        "SELECT visibility, source_conflict_pending, fact_source FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='8'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(visibility, "visible");
+    assert!(!pending);
+    assert_eq!(source, "poll");
 
     server.stop().await;
     db.cleanup().await;

@@ -55,6 +55,7 @@ Kshift 只有在以下条件全部满足时处理 fact：
 - 第二幂等键由 event/action、repository、object identity、provider version、`occurred_at` 和 payload digest 生成。
 - 相同 delivery 或相同 provider event 重投返回 `duplicate`，不增加 projection revision。
 - provider version 或 `occurred_at` 更旧的事件返回 `stale`，不得覆盖较新事实。
+- 同一 provider tuple 中 payload 或 visibility 冲突时不按到达顺序覆盖；返回 `reconcile_required`，保持旧事实并标记 `source_conflict_pending`/stale，等待权威巡检收敛。visible→deleted 与 deleted→visible 使用同一规则。
 - 同一 delivery ID 携带不同 payload digest 返回 `409 replay_conflict` 并写失败审计。
 - 明确 `deleted` 事件可以 tombstone；Webhook 未到达不能作为删除证据。
 

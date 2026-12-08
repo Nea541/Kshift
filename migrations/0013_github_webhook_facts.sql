@@ -28,6 +28,7 @@ ALTER TABLE kshift.github_external_object
     ADD COLUMN source_document_dirty boolean NOT NULL DEFAULT false,
     ADD COLUMN source_document_generation bigint NOT NULL DEFAULT 0
         CHECK (source_document_generation >= 0),
+    ADD COLUMN source_conflict_pending boolean NOT NULL DEFAULT false,
     ADD COLUMN fact_source text NOT NULL DEFAULT 'poll'
         CHECK (fact_source IN ('poll', 'webhook'));
 
@@ -117,7 +118,7 @@ DO $$ BEGIN
                      reconcile_requested_at, updated_at)
             ON kshift.github_sync_state TO kshift_app;
         GRANT UPDATE(source_document_dirty, source_document_generation,
-                     fact_source, freshness, updated_at)
+                     source_conflict_pending, fact_source, freshness, updated_at)
             ON kshift.github_external_object TO kshift_app;
         GRANT SELECT, INSERT, DELETE,
             UPDATE(invalidated_at, delivery_id, reason)

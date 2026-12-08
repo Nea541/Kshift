@@ -1405,6 +1405,7 @@ pub async fn apply_page(
                                       OR EXCLUDED.source_document_dirty,
                 source_document_generation = kshift.github_external_object.source_document_generation
                     + 1 + CASE WHEN EXCLUDED.source_document_generation > 0 THEN 1 ELSE 0 END,
+                source_conflict_pending = false,
                 fact_source = 'poll',
                 metadata = EXCLUDED.metadata,
                 is_truncated = EXCLUDED.is_truncated,
@@ -1419,6 +1420,13 @@ pub async fn apply_page(
                     COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
                     kshift.github_external_object.source_version
                 )
+                OR (
+                    COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                    EXCLUDED.source_version
+                ) = (
+                    COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                    kshift.github_external_object.source_version
+                ) AND kshift.github_external_object.source_conflict_pending
             RETURNING id
             "#,
         )
@@ -1803,7 +1811,7 @@ pub async fn finalize_stream_run(
         let tombstoned_rows = sqlx::query_scalar::<_, Uuid>(
             r#"
             UPDATE kshift.github_external_object
-            SET visibility = 'deleted', tombstoned_at = $3, updated_at = $3
+            SET visibility = 'deleted', tombstoned_at = $3, source_conflict_pending = false, updated_at = $3
             WHERE binding_id = $1 AND last_seen_generation < $2 AND visibility = 'visible'
               -- Checks are observed only for current PR heads; an old head is not deletion.
               -- Review scans can be bounded; absence from this scan is not proof of deletion.
@@ -2229,7 +2237,7 @@ pub async fn store_source_document(
         return Err(ApiError::PermissionDenied);
     }
     let source_fresh = sqlx::query(
-        "UPDATE kshift.github_external_object SET source_document_dirty = false, freshness = 'fresh', updated_at = $2 WHERE id = $1 AND source_document_generation = $3",
+        "UPDATE kshift.github_external_object SET source_document_dirty = false, freshness = 'fresh', updated_at = $2 WHERE id = $1 AND source_document_generation = $3 AND source_conflict_pending = false",
     )
     .bind(object.id)
     .bind(now)

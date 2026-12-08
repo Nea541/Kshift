@@ -406,6 +406,7 @@ struct DeliveryResult {
     projection_revision: Option<u64>,
     reconcile_requested: bool,
     fact_object_id: Option<Uuid>,
+    degradation: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -469,6 +470,7 @@ async fn process_delivery(
                 projection_revision: None,
                 reconcile_requested: false,
                 fact_object_id: None,
+                degradation: None,
             });
         }
         ReplayGuardResult::Conflict => {
@@ -526,6 +528,7 @@ async fn process_delivery(
             projection_revision: None,
             reconcile_requested: false,
             fact_object_id: None,
+            degradation: None,
         },
         Some(binding_id) => {
             if let Some(reason) = parsed.reconciliation_reason.as_deref() {
@@ -544,6 +547,7 @@ async fn process_delivery(
                     projection_revision,
                     reconcile_requested: true,
                     fact_object_id,
+                    degradation: None,
                 }
             } else if let Some(fact) = parsed.fact.as_ref() {
                 apply_fact_tx(&mut tx, binding_id, fact, &delivery).await?
@@ -554,6 +558,7 @@ async fn process_delivery(
                     projection_revision: None,
                     reconcile_requested: false,
                     fact_object_id: None,
+                    degradation: None,
                 }
             }
         }
@@ -680,6 +685,7 @@ async fn settle_existing_delivery(
             projection_revision: None,
             reconcile_requested: false,
             fact_object_id: None,
+            degradation: None,
         });
     }
 
@@ -733,6 +739,7 @@ async fn settle_existing_delivery(
         projection_revision: None,
         reconcile_requested: false,
         fact_object_id: None,
+        degradation: None,
     })
 }
 
@@ -974,7 +981,103 @@ async fn apply_fact_tx(
             .map_err(|_| WebhookFailure::Unavailable("fact encoding failed"))?,
     )
     .to_vec();
+    let event_time = fact.object.external_updated_at.or(delivery.occurred_at);
+    let existing = sqlx::query_as::<_, (Option<DateTime<Utc>>, String, Vec<u8>, String, bool)>(
+        "SELECT external_updated_at, source_version, payload_digest, visibility, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind=$2 AND external_object_id=$3 FOR UPDATE",
+    )
+    .bind(binding_id)
+    .bind(fact.object.kind.as_str())
+    .bind(&fact.object.external_object_id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(database_unavailable)?;
     let now = Utc::now();
+    if let Some((existing_time, existing_version, existing_digest, existing_visibility, pending)) =
+        existing.as_ref()
+    {
+        let incoming_key = (
+            event_time.unwrap_or_else(|| DateTime::<Utc>::from_timestamp(0, 0).unwrap()),
+            fact.object.source_version.as_str(),
+        );
+        let existing_key = (
+            existing_time.unwrap_or_else(|| DateTime::<Utc>::from_timestamp(0, 0).unwrap()),
+            existing_version.as_str(),
+        );
+        if incoming_key == existing_key {
+            let conflict =
+                existing_digest != &payload_digest || existing_visibility != fact.visibility;
+            if conflict || *pending {
+                let mut projection_revision = None;
+                if !*pending {
+                    let source_document_conflict = matches!(
+                        fact.object.kind,
+                        GitHubObjectKind::Issue
+                            | GitHubObjectKind::Discussion
+                            | GitHubObjectKind::PullRequest
+                    );
+                    sqlx::query(
+                        r#"
+                        UPDATE kshift.github_external_object
+                        SET freshness='stale',
+                            source_conflict_pending=true,
+                            source_document_dirty = source_document_dirty OR $2,
+                            source_document_generation = source_document_generation + 1,
+                            updated_at=$3
+                        WHERE id=$1
+                        "#,
+                    )
+                    .bind(id)
+                    .bind(source_document_conflict)
+                    .bind(now)
+                    .execute(&mut **tx)
+                    .await
+                    .map_err(database_unavailable)?;
+                    projection_revision = Some(
+                        bump_revision_tx(
+                            tx,
+                            binding_id,
+                            now,
+                            "webhook_fact_conflict",
+                            v1::GitHubProjectionChange {
+                                change: Some(v1::git_hub_projection_change::Change::ObjectId(
+                                    id.to_string(),
+                                )),
+                            },
+                        )
+                        .await?,
+                    );
+                }
+                queue_reconcile_tx(&mut *tx, binding_id, "webhook_same_provider_conflict").await?;
+                return Ok(DeliveryResult {
+                    delivery_id: delivery.delivery_id.clone(),
+                    disposition: "reconcile_required".to_owned(),
+                    projection_revision,
+                    reconcile_requested: true,
+                    fact_object_id: Some(id),
+                    degradation: Some("webhook_same_provider_conflict".to_owned()),
+                });
+            }
+            return Ok(DeliveryResult {
+                delivery_id: delivery.delivery_id.clone(),
+                disposition: "duplicate".to_owned(),
+                projection_revision: None,
+                reconcile_requested: false,
+                fact_object_id: Some(id),
+                degradation: None,
+            });
+        }
+        if incoming_key < existing_key {
+            return Ok(DeliveryResult {
+                delivery_id: delivery.delivery_id.clone(),
+                disposition: "stale".to_owned(),
+                projection_revision: None,
+                reconcile_requested: false,
+                fact_object_id: None,
+                degradation: None,
+            });
+        }
+    }
+
     let pending_invalidation = sqlx::query_scalar::<_, bool>(
         "DELETE FROM kshift.github_fact_invalidation WHERE binding_id=$1 AND kind=$2 AND external_object_id=$3 RETURNING true",
     )
@@ -1020,6 +1123,7 @@ async fn apply_fact_tx(
                                   OR EXCLUDED.source_document_dirty,
             source_document_generation = kshift.github_external_object.source_document_generation
                 + 1 + CASE WHEN EXCLUDED.source_document_generation > 0 THEN 1 ELSE 0 END,
+            source_conflict_pending = false,
             fact_source = 'webhook',
             metadata = kshift.github_external_object.metadata || EXCLUDED.metadata,
             is_truncated = EXCLUDED.is_truncated,
@@ -1032,15 +1136,6 @@ async fn apply_fact_tx(
         ) > (
             COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
             kshift.github_external_object.source_version
-        )
-        OR (
-            COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz)
-                = COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz)
-            AND EXCLUDED.source_version = kshift.github_external_object.source_version
-            AND (
-                EXCLUDED.payload_digest IS DISTINCT FROM kshift.github_external_object.payload_digest
-                OR EXCLUDED.visibility IS DISTINCT FROM kshift.github_external_object.visibility
-            )
         )
         RETURNING id
         "#,
@@ -1056,7 +1151,7 @@ async fn apply_fact_tx(
     .bind(&fact.object.workflow_state)
     .bind(&fact.object.author_login)
     .bind(&fact.object.source_url)
-    .bind(fact.object.external_updated_at.or(delivery.occurred_at))
+    .bind(event_time)
     .bind(now)
     .bind(&fact.object.metadata)
     .bind(fact.object.is_truncated)
@@ -1093,6 +1188,7 @@ async fn apply_fact_tx(
             projection_revision: None,
             reconcile_requested: false,
             fact_object_id: None,
+            degradation: None,
         });
     };
 
@@ -1150,6 +1246,7 @@ async fn apply_fact_tx(
         projection_revision: Some(revision),
         reconcile_requested: false,
         fact_object_id: Some(fact_object_id),
+        degradation: None,
     })
 }
 
@@ -1192,7 +1289,7 @@ async fn record_result_tx(
             .map_err(|_| WebhookFailure::Unavailable("revision overflow"))?,
     )
     .bind(result.reconcile_requested)
-    .bind(degradation)
+    .bind(result.degradation.as_deref().or(degradation))
     .bind(result.fact_object_id)
     .execute(&mut **tx)
     .await
