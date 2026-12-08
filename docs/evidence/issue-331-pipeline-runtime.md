@@ -28,11 +28,16 @@ description: 记录 workflow.pipeline.get 的 Core、gRPC、shared client、FFI 
 - 正文与评论的 `fetched_at` 参与 freshness 计算，同时进入 evidence observed time；旧正文或旧评论不能满足 PASS。
 - 未到达节点的所有规则统一投影为 `WAITING`，不进入顶层 `compliance`、`blockers` 或 `next_conditions`。
 - 图中孤立、多主、重复关系、循环、跨 binding、缺失目标和深度/节点上限均有显式隔离结果；到达深度上限后仍会检查 frontier，存在未展开邻居时设置 `truncated/quarantine`，不会静默丢弃第 17 层。
-- 多 Discussion、多主 Issue、多个 current PR 不再 first-wins；无法唯一确定时隔离为 ambiguity。
+- 子 Issue anchor 会沿唯一 `parent_of` 链解析根主 Issue；多父、循环或无法唯一解析时 fail closed。
+- 多 Discussion 兄弟、多主 Issue、多个 current/historical PR、PR 关联多个 Issue 均不再 first-wins；无法唯一确定时显式 quarantine/truncate。
+- graph quarantine/truncation 是 surface fact；若它原本落在 future `WAITING` 区间，推断位置会推进到 `GRAPH-064` 节点，确保完整 snapshot 不因 graph gap 保持 Compliant。
 - `provider.group`、`release.*`、`ci.build`、`kshift.acceptance` 等尚无完整生产来源的规则返回 `UNKNOWN`；不会伪造 PASS。
 - GitHub/Kshift PASS 必须带完整 evidence identity；`EXTERNAL_CAPABILITY_GAP` 只能为 `UNKNOWN` 或 `WAITING`。
 - 当前数据库没有可信 waiver provider，因此 runtime 不注入 waiver，也未伪造任何审批；未来 waiver 必须由合同允许的持久来源提供 `issued_at`、`expires_at`、approver 和 ruleset version。
 - 一次裁决的 project、permission、anchor、graph、source content 和 workflow 读取在同一个 PostgreSQL `REPEATABLE READ READ ONLY` transaction 中完成。
+- Workflow 只按 anchor Discussion external ID 精确读取；>8 个无关 workflow 不会挤掉 anchor，也不会改变 result digest。
+- Workflow evidence freshness 使用最近 attestation `recorded_at` 与 provider freshness budget；缺失时间或过期证据不得 PASS。
+- MCP 结果统一受 16 MiB envelope 限制；大结果省略重复 text mirror，仅保留 bounded `structuredContent`，防止 text+structured 双份放大约 2 倍。
 - 标题、URL、metadata、正文/评论、workflow snapshot、workflow 文本/evidence 数量及最终 snapshot JSON 均有明确上限；超限 fail closed，MCP/FFI 不会构造无界响应。
 
 ## 适配器
@@ -50,7 +55,7 @@ description: 记录 workflow.pipeline.get 的 Core、gRPC、shared client、FFI 
 
 ```text
 cargo test -p kshift-server workflow::pipeline
-PASS — 14/14
+PASS — 20/20
 
 TEST_DATABASE_URL=postgres://... cargo test -p kshift-server --test pipeline_core_integration
 PASS — 1/1
@@ -97,7 +102,11 @@ PASS — no Proto change in #331
 - `crates/kshift-server/.tmpgBHeyz/` 已清理；worktree 中没有残留 `.tmp*` 目录。
 - `inferred_node_id=pr_review`、`effective_node_id=permission_plan` 时，未来节点全部为 `WAITING`。
 - orphan graph 对象被 quarantine。
-- binding 变为 stale 后 compliance 为 `STALE`，不可能为 `COMPLIANT`。
+- binding、source document、source comment 和 workflow attestation 变 stale 后 compliance 非 `COMPLIANT`；stale evidence 保留。
+- >8 workflow fixture 只有 anchor workflow 参与裁决，修改无关 workflow 不改变 digest。
+- child Issue anchor 能读取根主 Issue 的 non-goal/permission 字段。
+- FFI outsider 请求返回 `KSHIFT_STATUS_PERMISSION_DENIED` 与 `permission_denied` payload。
+- MCP stale + graph 投影与 gRPC snapshot 一致，包含 truncated/quarantined graph、blockers，并低于 envelope budget。
 - template 的 11 个 Stage、24 条 Transition、`blocked_transition_id`、evidence source authority 与 truncation/quarantine fail-closed 均通过合同 validator。
 - `GRAPH-064`、`FRESH-072` 的 KSHIFT_FACT PASS 回归通过；Graph/CrossEntity 在深度、节点或内容截断时不得 PASS。
 - 旧 merged PR + 当前 PR、多主 Issue、多 Discussion、Review `external_updated_at` 时序均有回归。

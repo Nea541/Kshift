@@ -146,7 +146,7 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     let unsupported_repository = fixed(34);
     let unsupported_commit = fixed(35);
     let hidden_discussion = fixed(36);
-    let workflow_id = fixed(40);
+    let workflow_id = fixed(0xffff);
 
     sqlx::query("INSERT INTO kshift.github_connection(id,host,web_base,rest_base,graphql_url,provider_version,capability_profile,app_id,client_id,installation_id,app_private_key_ref,client_secret_ref,state,created_by,created_at,updated_at) VALUES($1,'github.com','https://github.com','https://api.github.com','https://api.github.com/graphql','v1','test',1,'client',1,'ref','ref','active',$2,to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(connection).bind(owner).execute(&db.pool).await.unwrap();
@@ -323,6 +323,17 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         sqlx::query("INSERT INTO kshift.workflow_principal(project_id,role,actor_id,human) VALUES($1,$2,$3,true)")
             .bind(project).bind(role as i32).bind(actor).execute(&db.pool).await.unwrap();
     }
+    for index in 0_u128..10 {
+        sqlx::query("INSERT INTO kshift.workflow_instance(id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES($1,$2,$3,$4,1,$5)")
+            .bind(fixed(0x8000 + index))
+            .bind(project)
+            .bind(binding)
+            .bind(format!("UNRELATED-{index}"))
+            .bind(vec![0_u8])
+            .execute(&db.pool)
+            .await
+            .unwrap();
+    }
     let workflow_state = WorkflowState {
         workflow_id: workflow_id.to_string(),
         discussion: Some(WorkflowDiscussionRef {
@@ -369,6 +380,15 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     };
     sqlx::query("INSERT INTO kshift.workflow_instance(id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES($1,$2,$3,'D_1',3,$4)")
         .bind(workflow_id).bind(project).bind(binding).bind(workflow_state.encode_to_vec()).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.workflow_attestation(workflow_id,stage,attempt,gate_key,platform_key,id,actor_id,input,recorded_at) VALUES($1,$2,1,'demo','integration',$3,$4,$5,to_timestamp(1767225600))")
+        .bind(workflow_id)
+        .bind(WorkflowStage::RequirementsIntake as i32)
+        .bind(fixed(0x9000))
+        .bind(owner)
+        .bind(b"{}".to_vec())
+        .execute(&db.pool)
+        .await
+        .unwrap();
 
     let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tls");
     let ca = std::fs::read(fixture_root.join("ca.pem")).unwrap();
@@ -517,6 +537,16 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         kshift_evidence.source_authority(),
         PipelineSourceAuthority::KshiftFact
     );
+    assert_eq!(
+        snapshot
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FIELD-040")
+            .unwrap()
+            .result(),
+        PipelineRuleResult::Pass
+    );
     assert!(snapshot
         .nodes
         .iter()
@@ -546,6 +576,51 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         .all(|rule| rule.result() == PipelineRuleResult::Waiting));
     assert!(snapshot.template.as_ref().unwrap().stages.len() == 11);
     assert_eq!(snapshot.template.as_ref().unwrap().transitions.len(), 24);
+
+    let mut child_anchor_request = Request::new(GetDeliveryPipelineRequest {
+        project_id: project.to_string(),
+        anchor_object_id: child_issue.to_string(),
+        ruleset_version: Some("1".into()),
+    });
+    child_anchor_request.metadata_mut().insert(
+        "authorization",
+        format!("Bearer {VIEWER_TOKEN}").parse().unwrap(),
+    );
+    let child_anchor_snapshot = grpc
+        .get_delivery_pipeline(child_anchor_request)
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&child_anchor_snapshot).unwrap();
+    assert_eq!(
+        child_anchor_snapshot
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FIELD-021")
+            .unwrap()
+            .result(),
+        PipelineRuleResult::Pass
+    );
+
+    sqlx::query("UPDATE kshift.workflow_instance SET snapshot=decode('ff','hex') WHERE id=$1")
+        .bind(fixed(0x8000))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let unrelated_workflow_changed = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    assert_eq!(
+        unrelated_workflow_changed.result_version,
+        snapshot.result_version
+    );
 
     let mut denied = pipeline_client(&address, &fixture_root, OUTSIDER_TOKEN).await;
     let mut denied_request = Request::new(GetDeliveryPipelineRequest {
@@ -626,13 +701,30 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         ruleset_version: Some("1".into()),
     })
     .unwrap();
-    let ffi_response =
-        tokio::task::spawn_blocking(move || call_ffi(&ffi_endpoint, &ffi_ca, &request_json))
+    let ffi_response = {
+        let endpoint = ffi_endpoint.clone();
+        let ca = ffi_ca.clone();
+        let request = request_json.clone();
+        tokio::task::spawn_blocking(move || call_ffi(&endpoint, &ca, VIEWER_TOKEN, &request))
             .await
-            .unwrap();
+            .unwrap()
+    };
+    assert_eq!(ffi_response.0, 0);
+    let ffi_response: GetDeliveryPipelineResponse =
+        serde_json::from_value(ffi_response.1.unwrap()).unwrap();
     let mut ffi_snapshot = ffi_response.snapshot.unwrap();
     ffi_snapshot.evaluated_at = None;
     assert_eq!(ffi_snapshot, normalized_first);
+    let ffi_permission = {
+        let endpoint = ffi_endpoint.clone();
+        let ca = ffi_ca.clone();
+        let request = request_json.clone();
+        tokio::task::spawn_blocking(move || call_ffi(&endpoint, &ca, OUTSIDER_TOKEN, &request))
+            .await
+            .unwrap()
+    };
+    assert_eq!(ffi_permission.0, 9);
+    assert_eq!(ffi_permission.1.unwrap()["code"], "permission_denied");
 
     let mcp_client = tls_client(&address, &fixture_root).await;
     mcp_client
@@ -730,6 +822,53 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         .await
         .unwrap();
 
+    sqlx::query("UPDATE kshift.workflow_attestation SET recorded_at=to_timestamp(946684800) WHERE workflow_id=$1")
+        .bind(workflow_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let stale_workflow_evidence = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    validate_delivery_pipeline_snapshot(&stale_workflow_evidence).unwrap();
+    assert_ne!(
+        stale_workflow_evidence.compliance(),
+        PipelineCompliance::Compliant
+    );
+    assert_ne!(
+        stale_workflow_evidence.result_version,
+        snapshot.result_version
+    );
+    let workflow_rule = stale_workflow_evidence
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .find(|rule| rule.rule_code == "FIELD-040")
+        .unwrap();
+    assert_ne!(workflow_rule.result(), PipelineRuleResult::Pass);
+    assert!(!workflow_rule.evidence.is_empty());
+    assert!(workflow_rule
+        .evidence
+        .iter()
+        .all(|evidence| evidence.freshness() == GitHubFreshness::Stale));
+    sqlx::query("UPDATE kshift.workflow_attestation SET recorded_at=to_timestamp(1767225600) WHERE workflow_id=$1")
+        .bind(workflow_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let restored_workflow = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    assert_eq!(restored_workflow.result_version, snapshot.result_version);
+
     sqlx::query("UPDATE kshift.github_project_binding SET freshness='stale',last_success_at=to_timestamp(946684800) WHERE id=$1")
         .bind(binding).execute(&db.pool).await.unwrap();
     sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=to_timestamp(946684800) WHERE binding_id=$1")
@@ -744,6 +883,33 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     validate_delivery_pipeline_snapshot(&stale).unwrap();
     assert_eq!(stale.compliance(), PipelineCompliance::Stale);
     assert_ne!(stale.compliance(), PipelineCompliance::Compliant);
+    let mcp_stale_value: Value =
+        serde_json::from_str(&mcp.handle_line(&line).await.unwrap()).unwrap();
+    assert_eq!(mcp_stale_value["result"]["isError"], false);
+    let mut mcp_stale: GetDeliveryPipelineResponse =
+        serde_json::from_value(mcp_stale_value["result"]["structuredContent"].clone()).unwrap();
+    let mut stale_normalized = stale.clone();
+    stale_normalized.evaluated_at = None;
+    mcp_stale.snapshot.as_mut().unwrap().evaluated_at = None;
+    assert_eq!(mcp_stale.snapshot.unwrap(), stale_normalized);
+    assert!(
+        mcp_stale_value["result"]["structuredContent"]["snapshot"]["graph"]["truncated"]
+            .as_bool()
+            .unwrap()
+    );
+    assert!(
+        !mcp_stale_value["result"]["structuredContent"]["snapshot"]["graph"]["quarantined"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        !mcp_stale_value["result"]["structuredContent"]["snapshot"]["blockers"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert!(serde_json::to_vec(&mcp_stale_value).unwrap().len() <= MAX_UNARY_RESPONSE_BYTES);
 
     sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh',last_success_at=to_timestamp(1767225600) WHERE id=$1")
         .bind(binding)
@@ -1046,7 +1212,7 @@ async fn wait_ready(address: &str, root: &Path) {
     panic!("TLS server did not become ready");
 }
 
-fn call_ffi(endpoint: &str, ca: &[u8], request: &[u8]) -> GetDeliveryPipelineResponse {
+fn call_ffi(endpoint: &str, ca: &[u8], token: &str, request: &[u8]) -> (i32, Option<Value>) {
     use kshift_ffi::{KshiftBuffer, KshiftSlice};
     #[repr(C)]
     struct CConfig {
@@ -1075,29 +1241,46 @@ fn call_ffi(endpoint: &str, ca: &[u8], request: &[u8]) -> GetDeliveryPipelineRes
         0
     );
     assert_eq!(
-        kshift_ffi::kshift_client_update_token(handle, slice(VIEWER_TOKEN.as_bytes())) as i32,
+        kshift_ffi::kshift_client_update_token(handle, slice(token.as_bytes())) as i32,
         0
     );
     let mut output = KshiftBuffer::EMPTY;
-    assert_eq!(
-        unsafe {
-            kshift_ffi::kshift_client_get_delivery_pipeline(
-                handle,
-                slice(request),
-                5000,
-                ptr::null_mut(),
-                &mut output,
-            )
-        } as i32,
-        0
-    );
-    let response =
-        serde_json::from_slice(unsafe { std::slice::from_raw_parts(output.data, output.len) })
-            .unwrap();
-    assert_eq!(
-        unsafe { kshift_ffi::kshift_buffer_free(&mut output) } as i32,
-        0
-    );
+    let status = unsafe {
+        kshift_ffi::kshift_client_get_delivery_pipeline(
+            handle,
+            slice(request),
+            5000,
+            ptr::null_mut(),
+            &mut output,
+        )
+    } as i32;
+    let value = if status == 0 {
+        Some(
+            serde_json::from_slice(unsafe { std::slice::from_raw_parts(output.data, output.len) })
+                .unwrap(),
+        )
+    } else {
+        let mut error = KshiftBuffer::EMPTY;
+        assert_eq!(
+            unsafe { kshift_ffi::kshift_last_error_json(&mut error) } as i32,
+            0
+        );
+        let value = Some(
+            serde_json::from_slice(unsafe { std::slice::from_raw_parts(error.data, error.len) })
+                .unwrap(),
+        );
+        assert_eq!(
+            unsafe { kshift_ffi::kshift_buffer_free(&mut error) } as i32,
+            0
+        );
+        value
+    };
+    if status == 0 {
+        assert_eq!(
+            unsafe { kshift_ffi::kshift_buffer_free(&mut output) } as i32,
+            0
+        );
+    }
     assert_eq!(kshift_ffi::kshift_client_destroy(handle) as i32, 0);
-    response
+    (status, value)
 }

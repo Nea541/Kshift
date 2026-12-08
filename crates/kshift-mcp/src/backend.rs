@@ -31,6 +31,9 @@ pub enum McpError {
     /// The operation is not available in read-only mode.
     #[error("{0}")]
     ReadOnly(String),
+    /// The projected result exceeds the adapter envelope budget.
+    #[error("{0}")]
+    ResourceExhausted(String),
     /// The shared client is temporarily unavailable.
     #[error("{0}")]
     Unavailable(String),
@@ -57,6 +60,7 @@ impl McpError {
             Self::PermissionDenied => "permission_denied",
             Self::NotFound(_) => "not_found",
             Self::ReadOnly(_) => "read_only",
+            Self::ResourceExhausted(_) => "resource_exhausted",
             Self::Unavailable(_) => "unavailable",
             Self::FailedPrecondition(_) => "failed_precondition",
             Self::DeadlineExceeded => "deadline_exceeded",
@@ -83,7 +87,7 @@ impl From<ClientError> for McpError {
             ClientError::PermissionDenied => Self::PermissionDenied,
             ClientError::NotFound(message) => Self::NotFound(message),
             ClientError::Unavailable(message) => Self::Unavailable(message),
-            ClientError::ResourceExhausted(message) => Self::Unavailable(message),
+            ClientError::ResourceExhausted(message) => Self::ResourceExhausted(message),
             ClientError::ResponseTooLarge { .. } => {
                 Self::Unavailable("response exceeded MCP output budget".to_owned())
             }

@@ -237,7 +237,30 @@ pub fn build_delivery_pipeline_snapshot(
         });
     }
 
-    let inferred_id = index.surface_inferred_node_id();
+    let mut inferred_id = index.surface_inferred_node_id();
+    if normalized.snapshot.truncated || !normalized.snapshot.quarantined.is_empty() {
+        let graph_node = template
+            .nodes
+            .iter()
+            .find(|node| node.rules.iter().any(|rule| rule.rule_code == "GRAPH-064"));
+        let inferred_position = template
+            .nodes
+            .iter()
+            .position(|node| node.node_id == inferred_id);
+        if let (Some(graph_node), Some(inferred_position)) = (graph_node, inferred_position) {
+            let graph_position = template
+                .nodes
+                .iter()
+                .position(|node| node.node_id == graph_node.node_id)
+                .expect("graph rule node belongs to the frozen template");
+            if graph_position > inferred_position {
+                // Graph isolation is itself a surface fact. Keep it out of the
+                // future/Waiting prefix so an incomplete component cannot appear
+                // compliant while GRAPH-064 is still ahead of the inferred node.
+                inferred_id = graph_node.node_id.as_str();
+            }
+        }
+    }
     let inferred_index = template
         .nodes
         .iter()
@@ -677,64 +700,10 @@ fn detect_anchor_ambiguities(
     quarantined: &mut BTreeMap<String, PipelineQuarantinedObject>,
 ) -> bool {
     let mut truncated = false;
-    let child_ids = edges
-        .values()
-        .filter(|edge| edge.relation_kind == "parent_of")
-        .filter_map(|edge| edge.target_object_id.as_deref())
-        .collect::<BTreeSet<_>>();
+    let mut discussions_by_issue = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut issues_by_pr = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut prs_by_issue = BTreeMap::<String, BTreeSet<String>>::new();
 
-    if anchor_kind == GitHubObjectKind::Discussion {
-        let mut primary_issues = edges
-            .values()
-            .filter(|edge| edge.source_object_id == anchor_id)
-            .filter_map(|edge| edge.target_object_id.as_deref())
-            .filter(|target| reachable.contains(*target) && !child_ids.contains(*target))
-            .filter_map(|target| objects.get(target))
-            .filter(|object| object.kind() == GitHubObjectKind::Issue)
-            .cloned()
-            .collect::<Vec<_>>();
-        primary_issues.sort_by_key(|object| object.object_id.clone());
-        primary_issues.dedup_by(|left, right| left.object_id == right.object_id);
-        if primary_issues.len() > 1 {
-            truncated = true;
-            for object in primary_issues {
-                quarantine(
-                    quarantined,
-                    &object,
-                    PipelineGraphIsolationReason::MultipleAnchors,
-                    "multiple primary issues are connected to the anchor discussion",
-                );
-            }
-        }
-    } else if anchor_kind == GitHubObjectKind::Issue {
-        let mut discussions = objects
-            .values()
-            .filter(|object| object.kind() == GitHubObjectKind::Discussion)
-            .filter(|object| {
-                edges.values().any(|edge| {
-                    (edge.source_object_id == object.object_id
-                        && edge.target_object_id.as_deref() == Some(anchor_id))
-                        || (edge.source_object_id == anchor_id
-                            && edge.target_object_id.as_deref() == Some(object.object_id.as_str()))
-                })
-            })
-            .cloned()
-            .collect::<Vec<_>>();
-        discussions.sort_by_key(|object| object.object_id.clone());
-        if discussions.len() > 1 {
-            truncated = true;
-            for object in discussions {
-                quarantine(
-                    quarantined,
-                    &object,
-                    PipelineGraphIsolationReason::MultipleAnchors,
-                    "multiple discussions are linked to the anchor issue",
-                );
-            }
-        }
-    }
-
-    let mut current_prs_by_issue = BTreeMap::<String, Vec<PipelineFactObject>>::new();
     for edge in edges.values() {
         let Some(source) = objects.get(&edge.source_object_id) else {
             continue;
@@ -746,40 +715,230 @@ fn detect_anchor_ambiguities(
         else {
             continue;
         };
-        let (pr, issue) = if source.kind() == GitHubObjectKind::PullRequest
-            && target.kind() == GitHubObjectKind::Issue
-        {
-            (source, target)
-        } else if target.kind() == GitHubObjectKind::PullRequest
-            && source.kind() == GitHubObjectKind::Issue
-        {
-            (target, source)
-        } else {
-            continue;
+        let (discussion, issue, pr) = match (source.kind(), target.kind()) {
+            (GitHubObjectKind::Discussion, GitHubObjectKind::Issue) => {
+                (Some(source), Some(target), None)
+            }
+            (GitHubObjectKind::Issue, GitHubObjectKind::Discussion) => {
+                (Some(target), Some(source), None)
+            }
+            (GitHubObjectKind::PullRequest, GitHubObjectKind::Issue) => {
+                (None, Some(target), Some(source))
+            }
+            (GitHubObjectKind::Issue, GitHubObjectKind::PullRequest) => {
+                (None, Some(source), Some(target))
+            }
+            _ => (None, None, None),
         };
-        if is_current_object(pr) {
-            current_prs_by_issue
+        if let (Some(discussion), Some(issue), _) = (discussion, issue, pr) {
+            discussions_by_issue
                 .entry(issue.object_id.clone())
                 .or_default()
-                .push(pr.clone());
+                .insert(discussion.object_id.clone());
+        }
+        if let (_, Some(issue), Some(pr)) = (discussion, issue, pr) {
+            issues_by_pr
+                .entry(pr.object_id.clone())
+                .or_default()
+                .insert(issue.object_id.clone());
+            prs_by_issue
+                .entry(issue.object_id.clone())
+                .or_default()
+                .insert(pr.object_id.clone());
         }
     }
-    for prs in current_prs_by_issue.values_mut() {
-        prs.sort_by_key(|object| object.object_id.clone());
-        prs.dedup_by(|left, right| left.object_id == right.object_id);
-        if prs.len() > 1 {
+
+    let ownership_issue_id = match anchor_kind {
+        GitHubObjectKind::Discussion => {
+            let primary_issues = edges
+                .values()
+                .filter_map(|edge| {
+                    if edge.source_object_id == anchor_id {
+                        edge.target_object_id.as_deref()
+                    } else if edge.target_object_id.as_deref() == Some(anchor_id) {
+                        Some(edge.source_object_id.as_str())
+                    } else {
+                        None
+                    }
+                })
+                .filter(|target| reachable.contains(*target))
+                .filter_map(|target| objects.get(target))
+                .filter(|object| object.kind() == GitHubObjectKind::Issue)
+                .map(|object| object.object_id.clone())
+                .collect::<BTreeSet<_>>();
+            if primary_issues.len() > 1 {
+                truncated = true;
+                for issue_id in &primary_issues {
+                    if let Some(issue) = objects.get(issue_id) {
+                        quarantine_unless_anchor(
+                            quarantined,
+                            anchor_id,
+                            issue,
+                            "multiple primary issues are connected to the anchor discussion",
+                        );
+                    }
+                }
+            }
+            primary_issues.into_iter().next()
+        }
+        GitHubObjectKind::Issue => match unique_root_issue_id(anchor_id, edges, objects) {
+            Some(root_id) => Some(root_id),
+            None => {
+                truncated = true;
+                for issue_id in parent_issue_ids(anchor_id, edges, objects) {
+                    if let Some(issue) = objects.get(&issue_id) {
+                        quarantine_unless_anchor(
+                            quarantined,
+                            anchor_id,
+                            issue,
+                            "anchor issue has ambiguous or cyclic parent anchors",
+                        );
+                    }
+                }
+                None
+            }
+        },
+        GitHubObjectKind::PullRequest => {
+            let issue_ids = issues_by_pr.get(anchor_id).cloned().unwrap_or_default();
+            if issue_ids.len() > 1 {
+                truncated = true;
+                for issue_id in &issue_ids {
+                    if let Some(issue) = objects.get(issue_id) {
+                        quarantine_unless_anchor(
+                            quarantined,
+                            anchor_id,
+                            issue,
+                            "anchor pull request links multiple issues",
+                        );
+                    }
+                }
+            }
+            issue_ids.into_iter().next()
+        }
+        _ => None,
+    };
+
+    if let Some(issue_id) = ownership_issue_id {
+        let discussions = discussions_by_issue
+            .get(&issue_id)
+            .cloned()
+            .unwrap_or_default();
+        if discussions.len() > 1 {
             truncated = true;
-            for object in prs {
-                quarantine(
-                    quarantined,
-                    object,
-                    PipelineGraphIsolationReason::MultipleAnchors,
-                    "multiple current pull requests are linked to one issue",
-                );
+            for discussion_id in discussions {
+                if let Some(discussion) = objects.get(&discussion_id) {
+                    quarantine_unless_anchor(
+                        quarantined,
+                        anchor_id,
+                        discussion,
+                        "multiple discussion siblings are linked to the owning issue",
+                    );
+                }
             }
         }
     }
+
+    for (pr_id, issue_ids) in &issues_by_pr {
+        if issue_ids.len() <= 1 {
+            continue;
+        }
+        truncated = true;
+        if let Some(pr) = objects.get(pr_id) {
+            quarantine_unless_anchor(
+                quarantined,
+                anchor_id,
+                pr,
+                "pull request links multiple issues",
+            );
+        }
+    }
+
+    for pr_ids in prs_by_issue.values() {
+        let mut current = pr_ids
+            .iter()
+            .filter_map(|id| objects.get(id))
+            .filter(|object| is_current_object(object))
+            .cloned()
+            .collect::<Vec<_>>();
+        current.sort_by_key(|object| object.object_id.clone());
+        if current.len() > 1 {
+            truncated = true;
+            for pr in current {
+                quarantine_unless_anchor(
+                    quarantined,
+                    anchor_id,
+                    &pr,
+                    "multiple current pull requests are linked to one issue",
+                );
+            }
+        } else if current.is_empty() && pr_ids.len() > 1 {
+            truncated = true;
+            for pr_id in pr_ids {
+                if let Some(pr) = objects.get(pr_id) {
+                    quarantine_unless_anchor(
+                        quarantined,
+                        anchor_id,
+                        pr,
+                        "multiple historical pull requests are linked to one issue",
+                    );
+                }
+            }
+        }
+    }
+
     truncated
+}
+
+fn parent_issue_ids(
+    child_id: &str,
+    edges: &BTreeMap<String, PipelineFactEdge>,
+    objects: &BTreeMap<String, PipelineFactObject>,
+) -> BTreeSet<String> {
+    edges
+        .values()
+        .filter(|edge| {
+            edge.relation_kind == "parent_of" && edge.target_object_id.as_deref() == Some(child_id)
+        })
+        .filter_map(|edge| objects.get(&edge.source_object_id))
+        .filter(|object| object.kind() == GitHubObjectKind::Issue)
+        .map(|object| object.object_id.clone())
+        .collect()
+}
+
+fn unique_root_issue_id(
+    start_id: &str,
+    edges: &BTreeMap<String, PipelineFactEdge>,
+    objects: &BTreeMap<String, PipelineFactObject>,
+) -> Option<String> {
+    let mut current = start_id.to_owned();
+    let mut visited = BTreeSet::new();
+    loop {
+        if !visited.insert(current.clone()) {
+            return None;
+        }
+        let parents = parent_issue_ids(&current, edges, objects);
+        match parents.len() {
+            0 => return Some(current),
+            1 => current = parents.into_iter().next()?,
+            _ => return None,
+        }
+    }
+}
+
+fn quarantine_unless_anchor(
+    quarantined: &mut BTreeMap<String, PipelineQuarantinedObject>,
+    anchor_id: &str,
+    object: &PipelineFactObject,
+    reason: &str,
+) {
+    if object.object_id != anchor_id {
+        quarantine(
+            quarantined,
+            object,
+            PipelineGraphIsolationReason::MultipleAnchors,
+            reason,
+        );
+    }
 }
 
 fn is_current_object(object: &PipelineFactObject) -> bool {
@@ -935,6 +1094,8 @@ impl<'a> FactIndex<'a> {
                 return observation;
             }
             if was_pass {
+                let source_stale =
+                    facts_source.is_some_and(|source| source.freshness() == GitHubFreshness::Stale);
                 let source_invalid = facts_source.is_none_or(|source| {
                     source.freshness() != GitHubFreshness::Fresh || source.truncated
                 });
@@ -947,12 +1108,13 @@ impl<'a> FactIndex<'a> {
                                 || object.is_truncated
                                 || self.quality(object) != FactQuality::Available
                         }));
-                if source_invalid || evidence_invalid {
+                if source_stale || evidence.freshness() == GitHubFreshness::Stale {
+                    observation.result = PipelineRuleResult::Stale;
+                    observation.observed_value = "pass evidence is stale".into();
+                } else if source_invalid || evidence_invalid {
                     observation.result = PipelineRuleResult::Unknown;
                     observation.observed_value =
                         "pass evidence is stale, truncated or invalid".into();
-                    observation.evidence.clear();
-                    return observation;
                 }
             }
         }
@@ -1084,8 +1246,8 @@ impl<'a> FactIndex<'a> {
             .graph
             .accepted_objects
             .get(&self.facts.anchor_object_id);
-        if anchor.is_some_and(|object| object.kind() == GitHubObjectKind::Issue) {
-            return anchor;
+        if let Some(anchor) = anchor.filter(|object| object.kind() == GitHubObjectKind::Issue) {
+            return self.root_issue(anchor);
         }
         let issues = self.of_kind(GitHubObjectKind::Issue);
         if issues.is_empty() {
@@ -1111,6 +1273,15 @@ impl<'a> FactIndex<'a> {
     }
 
     fn child_issue(&self) -> Option<&PipelineFactObject> {
+        let anchor = self
+            .graph
+            .accepted_objects
+            .get(&self.facts.anchor_object_id);
+        if let Some(anchor) = anchor.filter(|object| {
+            object.kind() == GitHubObjectKind::Issue && self.is_child_issue(object)
+        }) {
+            return Some(anchor);
+        }
         if let Some(linked) = self.pr_linked_issue() {
             if self.is_child_issue(linked) {
                 return Some(linked);
@@ -1133,6 +1304,37 @@ impl<'a> FactIndex<'a> {
             edge.relation_kind == "parent_of"
                 && edge.target_object_id.as_deref() == Some(issue.object_id.as_str())
         })
+    }
+
+    fn root_issue<'b>(&'b self, start: &'b PipelineFactObject) -> Option<&'b PipelineFactObject> {
+        let mut current = start;
+        let mut visited = BTreeSet::new();
+        loop {
+            if !visited.insert(current.object_id.as_str()) {
+                return None;
+            }
+            let parents = self.parent_issues(current);
+            match parents.as_slice() {
+                [] => return Some(current),
+                [parent] => current = parent,
+                _ => return None,
+            }
+        }
+    }
+
+    fn parent_issues(&self, child: &PipelineFactObject) -> Vec<&PipelineFactObject> {
+        unique_objects(
+            self.graph
+                .accepted_edges
+                .iter()
+                .filter(|edge| {
+                    edge.relation_kind == "parent_of"
+                        && edge.target_object_id.as_deref() == Some(child.object_id.as_str())
+                })
+                .filter_map(|edge| self.graph.accepted_objects.get(&edge.source_object_id))
+                .filter(|object| object.kind() == GitHubObjectKind::Issue)
+                .collect(),
+        )
     }
 
     fn pr_linked_issue(&self) -> Option<&PipelineFactObject> {
@@ -1732,10 +1934,28 @@ impl<'a> FactIndex<'a> {
                 self.workflow_evidence(workflow),
             )
         } else {
-            Observation::pass(
-                "workflow evidence references present",
-                self.workflow_evidence(workflow),
-            )
+            let evidence = self.workflow_evidence(workflow);
+            let mut stale = false;
+            for item in &evidence {
+                if item.observed_at.is_none() {
+                    return Observation::unknown("workflow evidence timestamp missing", evidence);
+                }
+                match item.freshness() {
+                    GitHubFreshness::Fresh => {}
+                    GitHubFreshness::Stale => stale = true,
+                    _ => {
+                        return Observation::unknown(
+                            "workflow evidence freshness unavailable",
+                            evidence,
+                        )
+                    }
+                }
+            }
+            if stale {
+                Observation::stale("workflow evidence is stale", evidence)
+            } else {
+                Observation::pass("workflow evidence is fresh", evidence)
+            }
         }
     }
 
@@ -1977,10 +2197,25 @@ fn pipeline_facts_revision(facts: &PipelineFactBundle) -> Result<u64, PipelineEv
         hash_field(&mut digest, &workflow.baseline_experience_boundaries);
         hash_field(&mut digest, &workflow.baseline_acceptance_criteria);
         hash_field(&mut digest, &workflow.invalid_snapshot.to_string());
+        hash_field(
+            &mut digest,
+            &workflow.owner_actor_id.clone().unwrap_or_default(),
+        );
+        hash_field(
+            &mut digest,
+            &workflow.approver_actor_id.clone().unwrap_or_default(),
+        );
         for evidence in &workflow.evidence {
             hash_field(&mut digest, &evidence.object_id);
             hash_field(&mut digest, &evidence.external_object_id);
             hash_field(&mut digest, &evidence.source_version);
+            hash_field(&mut digest, &evidence.source_authority.to_string());
+            hash_field(&mut digest, &evidence.freshness.to_string());
+            hash_field(&mut digest, &evidence.visibility.to_string());
+            if let Some(timestamp) = &evidence.observed_at {
+                hash_field(&mut digest, &timestamp.seconds.to_string());
+                hash_field(&mut digest, &timestamp.nanos.to_string());
+            }
         }
     }
     let bytes = digest.finalize();
@@ -2170,6 +2405,14 @@ fn unique_object(objects: Vec<&PipelineFactObject>) -> Option<&PipelineFactObjec
     } else {
         None
     }
+}
+
+fn unique_objects(objects: Vec<&PipelineFactObject>) -> Vec<&PipelineFactObject> {
+    let mut by_id = BTreeMap::new();
+    for object in objects {
+        by_id.insert(object.object_id.as_str(), object);
+    }
+    by_id.into_values().collect()
 }
 
 fn evidence(object: &PipelineFactObject) -> PipelineEvidenceRef {
@@ -2625,6 +2868,132 @@ mod tests {
     }
 
     #[test]
+    fn discussion_anchor_quarantines_sibling_discussions() {
+        let mut facts = bundle();
+        facts.anchor_object_id = "discussion-1".into();
+        facts.objects.push(object(
+            "discussion-2",
+            "D_2",
+            GitHubObjectKind::Discussion,
+            "现象 触发 复现 步骤 影响 环境",
+        ));
+        facts.edges.push(edge(
+            "edge-discussion-sibling",
+            "discussion-2",
+            "issue-1",
+            "linked_issue",
+        ));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        assert!(normalized.snapshot.truncated);
+        assert!(normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "discussion-2"));
+        assert!(!normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "discussion-1"));
+    }
+
+    #[test]
+    fn multiple_historical_pull_requests_are_quarantined() {
+        let mut facts = bundle();
+        facts.anchor_object_id = "discussion-1".into();
+        for object in facts
+            .objects
+            .iter_mut()
+            .filter(|object| object.kind() == GitHubObjectKind::PullRequest)
+        {
+            object.workflow_state = Some("closed".into());
+            object.metadata["merged"] = serde_json::Value::Bool(true);
+            object.metadata["merge_commit_sha"] = serde_json::Value::String("merge".into());
+        }
+        let mut old = object(
+            "pr-old",
+            "11",
+            GitHubObjectKind::PullRequest,
+            "Summary 摘要 Changes 变更 Verification 验证 Risk 风险 Part of #2",
+        );
+        old.workflow_state = Some("closed".into());
+        old.metadata = serde_json::json!({
+            "merged":true,
+            "merge_commit_sha":"old-merge",
+            "merged_at":"2025-01-01T00:00:00Z",
+            "head_ref":"issue/2-old",
+            "head_sha":"old-sha",
+            "base_ref":"main"
+        });
+        facts.objects.push(old);
+        facts
+            .edges
+            .push(edge("edge-old-pr", "pr-old", "issue-2", "linked_issue"));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        assert!(normalized.snapshot.truncated);
+        assert!(normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "pr-1"));
+        assert!(normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "pr-old"));
+    }
+
+    #[test]
+    fn pull_request_linked_to_multiple_issues_is_quarantined() {
+        let mut facts = bundle();
+        facts.anchor_object_id = "pr-1".into();
+        facts.edges.push(edge(
+            "edge-pr-main-issue",
+            "pr-1",
+            "issue-1",
+            "linked_issue",
+        ));
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        assert!(normalized.snapshot.truncated);
+        assert!(normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "issue-1"));
+        assert!(!normalized
+            .snapshot
+            .quarantined
+            .iter()
+            .any(|item| item.object_id == "pr-1"));
+    }
+
+    #[test]
+    fn child_issue_anchor_resolves_the_root_main_issue() {
+        let mut facts = bundle();
+        facts.anchor_object_id = "issue-2".into();
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        assert_eq!(
+            index
+                .main_issue()
+                .map(|issue| issue.external_object_id.as_str()),
+            Some("1")
+        );
+        assert_eq!(
+            index
+                .child_issue()
+                .map(|issue| issue.external_object_id.as_str()),
+            Some("2")
+        );
+        assert_eq!(
+            index
+                .discussion()
+                .map(|discussion| discussion.external_object_id.as_str()),
+            Some("D_1")
+        );
+    }
+
+    #[test]
     fn component_truncation_prevents_cross_entity_and_graph_pass() {
         let mut facts = bundle();
         facts.component_truncated = true;
@@ -2646,6 +3015,75 @@ mod tests {
                 PipelineRuleKind::Graph | PipelineRuleKind::CrossEntity
             ))
             .all(|rule| rule.result() != PipelineRuleResult::Pass));
+    }
+
+    #[test]
+    fn graph_isolation_forces_a_non_compliant_snapshot() {
+        let mut facts = bundle();
+        let orphan = object("orphan-1", "99", GitHubObjectKind::Issue, "orphan");
+        let orphan_target = object("orphan-2", "98", GitHubObjectKind::Issue, "orphan target");
+        facts.objects.push(orphan);
+        facts.objects.push(orphan_target);
+        facts
+            .edges
+            .push(edge("orphan-edge", "orphan-1", "orphan-2", "parent_of"));
+        facts.objects.retain(|object| {
+            !matches!(
+                object.kind(),
+                GitHubObjectKind::PullRequest
+                    | GitHubObjectKind::Review
+                    | GitHubObjectKind::CheckRun
+            )
+        });
+        facts.edges.retain(|edge| {
+            edge.source_object_id != "pr-1"
+                && edge.target_object_id.as_deref() != Some("pr-1")
+                && edge.source_object_id != "review-1"
+                && edge.target_object_id.as_deref() != Some("review-1")
+                && edge.source_object_id != "check-1"
+                && edge.target_object_id.as_deref() != Some("check-1")
+        });
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let graph_node = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .find(|node| node.rules.iter().any(|rule| rule.rule_code == "GRAPH-064"))
+            .unwrap()
+            .node_id
+            .clone();
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 10,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        assert_eq!(snapshot.inferred_node_id, graph_node);
+        assert_ne!(snapshot.compliance(), PipelineCompliance::Compliant);
+        assert!(normalized.snapshot.truncated);
+    }
+
+    #[test]
+    fn workflow_freshness_rule_rejects_stale_evidence() {
+        let mut facts = bundle();
+        let workflow = facts.workflows.first_mut().unwrap();
+        workflow.evidence[0].freshness = GitHubFreshness::Stale as i32;
+        workflow.evidence[0].observed_at = Some(Timestamp {
+            seconds: 1,
+            nanos: 0,
+        });
+        let normalized = normalize_pipeline_graph(&facts).unwrap();
+        let index = FactIndex::new(&normalized, &facts);
+        let rule = delivery_pipeline_template()
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == "FRESH-112")
+            .unwrap()
+            .clone();
+        assert_eq!(index.evaluate(&rule).result, PipelineRuleResult::Stale);
+        assert!(!index.evaluate(&rule).evidence.is_empty());
     }
 
     #[test]
@@ -2913,7 +3351,48 @@ impl PipelineApi {
         .await?;
         let content_truncated =
             load_source_content(&mut tx, anchor.binding_id, &mut objects, now, budget).await?;
-        let workflows = load_workflows(&mut tx, request.project_id, anchor.binding_id).await?;
+        let facts_edges = edges
+            .into_iter()
+            .map(|edge| PipelineFactEdge {
+                edge_id: edge.id.to_string(),
+                binding_id: edge.binding_id.to_string(),
+                source_object_id: edge.source_object_id.to_string(),
+                target_object_id: edge.target_object_id.map(|id| id.to_string()),
+                target_external_object_id: edge.target_external_object_id,
+                relation_kind: edge.relation_kind,
+                authority: edge.authority,
+            })
+            .collect::<Vec<_>>();
+        let provisional_facts = PipelineFactBundle {
+            project_id: request.project_id.to_string(),
+            anchor_object_id: request.anchor_object_id.to_string(),
+            objects: objects.clone(),
+            edges: facts_edges.clone(),
+            facts_sources: vec![facts_source.clone()],
+            workflows: vec![],
+            component_truncated,
+        };
+        let normalized = normalize_pipeline_graph(&provisional_facts).map_err(|error| {
+            tracing::error!(%error, "delivery pipeline graph resolution failed");
+            CoreError::Internal
+        })?;
+        let index = FactIndex::new(&normalized, &provisional_facts);
+        let workflow_discussion_external_id = index
+            .discussion()
+            .map(|discussion| discussion.external_object_id.clone());
+        let workflows = if let Some(discussion_external_id) = workflow_discussion_external_id {
+            load_workflows(
+                &mut tx,
+                request.project_id,
+                anchor.binding_id,
+                &discussion_external_id,
+                now,
+                budget,
+            )
+            .await?
+        } else {
+            vec![]
+        };
         tx.commit().await.map_err(db_core)?;
         let mut facts_source = facts_source;
         facts_source.truncated |= component_truncated || content_truncated;
@@ -2921,18 +3400,7 @@ impl PipelineApi {
             project_id: request.project_id.to_string(),
             anchor_object_id: request.anchor_object_id.to_string(),
             objects,
-            edges: edges
-                .into_iter()
-                .map(|edge| PipelineFactEdge {
-                    edge_id: edge.id.to_string(),
-                    binding_id: edge.binding_id.to_string(),
-                    source_object_id: edge.source_object_id.to_string(),
-                    target_object_id: edge.target_object_id.map(|id| id.to_string()),
-                    target_external_object_id: edge.target_external_object_id,
-                    relation_kind: edge.relation_kind,
-                    authority: edge.authority,
-                })
-                .collect(),
+            edges: facts_edges,
             facts_sources: vec![facts_source],
             workflows,
             component_truncated,
@@ -3453,12 +3921,22 @@ fn sha256_json(value: &impl serde::Serialize) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-type WorkflowPipelineRow = (Uuid, String, i64, Option<Vec<u8>>, bool, DateTime<Utc>);
+type WorkflowPipelineRow = (
+    Uuid,
+    String,
+    i64,
+    Option<Vec<u8>>,
+    bool,
+    Option<DateTime<Utc>>,
+);
 
 async fn load_workflows(
     pool: &mut PgConnection,
     project_id: Uuid,
     binding_id: Uuid,
+    discussion_external_id: &str,
+    now: DateTime<Utc>,
+    budget: chrono::Duration,
 ) -> Result<Vec<PipelineWorkflowFact>, CoreError> {
     let principals: Vec<(i32, Uuid, bool)> = sqlx::query_as(
         "SELECT role,actor_id,human FROM kshift.workflow_principal WHERE project_id=$1 AND role IN (1,6) ORDER BY role",
@@ -3478,20 +3956,23 @@ async fn load_workflows(
     let rows: Vec<WorkflowPipelineRow> = sqlx::query_as(
         r#"
         SELECT w.id,w.discussion_external_id,w.revision,
-               CASE WHEN octet_length(w.snapshot) <= $3::int
+               CASE WHEN octet_length(w.snapshot) <= $4::int
                     THEN w.snapshot ELSE NULL END,
-               octet_length(w.snapshot)>$3::int,
-               COALESCE((SELECT max(a.recorded_at)
-                         FROM kshift.workflow_attestation a
-                         WHERE a.workflow_id=w.id),to_timestamp(0))
+               octet_length(w.snapshot)>$4::int,
+               (SELECT a.recorded_at
+                FROM kshift.workflow_attestation a
+                WHERE a.workflow_id=w.id
+                ORDER BY a.recorded_at DESC, a.id
+                LIMIT 1)
         FROM kshift.workflow_instance w
-        WHERE w.project_id=$1 AND w.binding_id=$2
-        ORDER BY w.id
-        LIMIT 8
+        WHERE w.project_id=$1 AND w.binding_id=$2 AND w.discussion_external_id=$3
+        ORDER BY w.revision DESC, w.id
+        LIMIT 1
         "#,
     )
     .bind(project_id)
     .bind(binding_id)
+    .bind(discussion_external_id)
     .bind(i64::try_from(MAX_PIPELINE_WORKFLOW_SNAPSHOT_BYTES).unwrap_or(i64::MAX))
     .fetch_all(&mut *pool)
     .await
@@ -3564,6 +4045,19 @@ async fn load_workflows(
                                     .flat_map(|version| version.evidence.iter()),
                             )
                             .collect();
+                        let evidence_freshness = evidence_observed_at.map_or(
+                            domain::integration::GitHubFreshness::Error,
+                            |observed_at| {
+                                domain::integration::compute_freshness(
+                                    domain::integration::GitHubFreshness::Fresh,
+                                    Some(observed_at),
+                                    now,
+                                    budget,
+                                )
+                            },
+                        );
+                        fact.invalid_snapshot |=
+                            evidence_observed_at.is_none() && !evidence.is_empty();
                         fact.invalid_snapshot |= evidence.len() > MAX_PIPELINE_WORKFLOW_EVIDENCE;
                         fact.evidence = evidence
                             .into_iter()
@@ -3589,9 +4083,9 @@ async fn load_workflows(
                                     external_object_id: evidence_id,
                                     source_version,
                                     web_url: String::new(),
-                                    freshness: GitHubFreshness::Fresh as i32,
+                                    freshness: freshness_to_proto(evidence_freshness) as i32,
                                     visibility: GitHubObjectVisibility::Visible as i32,
-                                    observed_at: Some(timestamp(evidence_observed_at)),
+                                    observed_at: evidence_observed_at.map(timestamp),
                                     source_authority: PipelineSourceAuthority::KshiftFact as i32,
                                 }
                             })
