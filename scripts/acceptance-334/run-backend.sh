@@ -192,6 +192,7 @@ if [[ "$ACTUAL_EFFECT_DIGEST" != "$EXPECTED_EFFECT_DIGEST" ]]; then
   echo "expected-effect digest changed; review expected-effect.sha256" >&2
   exit 1
 fi
+bash scripts/acceptance-334/run-ui.sh --self-test >"$SCRATCH/run-ui-self-test.log" 2>&1
 if [[ "${KSHIFT_ACCEPTANCE_334_PREFLIGHT_ONLY:-0}" == 1 ]]; then
   echo "acceptance_334_preflight=PASS"
   exit 0
@@ -322,6 +323,7 @@ copy_common_evidence() {
     "$SCRATCH/default-app-evidence.json" "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/pipeline-ax-default.log" \
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
+    "$SCRATCH/run-ui-self-test.log" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \

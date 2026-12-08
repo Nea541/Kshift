@@ -3,23 +3,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
-EVIDENCE="${KSHIFT_ACCEPTANCE_334_EVIDENCE:?}"
-SCRATCH="${KSHIFT_ACCEPTANCE_334_SCRATCH:?}"
-: "${KSHIFT_DATABASE_URL:?}"
-: "${GRPC_PORT:?}"
-: "${WEBHOOK_PORT:?}"
-: "${KEK:?}"
-: "${KSHIFT_ACCEPTANCE_PROJECT_ID:?}"
-: "${KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID:?}"
 OWNER_TOKEN=acceptance-334-owner
 VIEWER_TOKEN=acceptance-334-viewer
 OWNER_ID=11111111-1111-4111-8111-111111111111
 VIEWER_ID=44444444-4444-4444-8444-444444444444
-ENDPOINT="https://localhost:$GRPC_PORT"
 
 SERVER_PID=""
 GUI_PID=""
+GUI_SOURCE_PID=""
 SWIFT_PID=""
+APP_PROCESS_NAME="${DEBUG_APP_PROCESS_NAME:-Kshift-macOS}"
+GUI_PID_POLL_ATTEMPTS="${GUI_PID_POLL_ATTEMPTS:-100}"
+GUI_PID_POLL_INTERVAL_SECONDS="${GUI_PID_POLL_INTERVAL_SECONDS:-0.1}"
 stop_process() {
   local pid="$1"
   [[ -n "$pid" ]] || return 0
@@ -37,14 +32,23 @@ debug_app_pid_matches() {
   command=$(ps -p "$pid" -o command= 2>/dev/null || true)
   [[ "${command%% *}" == "$BIN" ]]
 }
+process_is_live() {
+  local pid="${1:-}" state
+  [[ -n "$pid" ]] || return 1
+  state=$(ps -p "$pid" -o stat= 2>/dev/null || true)
+  [[ -n "$state" && "$state" != Z* ]]
+}
 debug_app_pids() {
-  local pid command
+  local pid
   while read -r pid; do
     if debug_app_pid_matches "$pid"; then
       printf '%s\n' "$pid"
     fi
-  done < <(pgrep -x Kshift-macOS 2>/dev/null || true)
+  done < <(pgrep -x "$APP_PROCESS_NAME" 2>/dev/null || true)
   return 0
+}
+debug_app_pid_list() {
+  debug_app_pids | tr '\n' ' ' | sed 's/ $//'
 }
 terminate_existing_debug_apps() {
   local pids pid remaining terminated=""
@@ -68,26 +72,293 @@ json.dump({'binary':sys.argv[2],'terminated_pids':[int(value) for value in sys.a
 PY
   [[ -z "$remaining" ]]
 }
+assert_no_debug_apps_prelaunch() {
+  local mode="$1" pids
+  pids=$(debug_app_pid_list)
+  if [[ -n "$pids" ]]; then
+    echo "GUI $mode preflight requires 0 matching Debug App PIDs; found: $pids" >&2
+    return 1
+  fi
+  python3 - "$SCRATCH/gui-preflight.json" "$mode" "$BIN" <<'PY'
+import json, sys
+from datetime import datetime, timezone
+
+path, mode, binary = sys.argv[1:]
+try:
+    value = json.load(open(path))
+except Exception:
+    value = {}
+phases = value.setdefault("phases", {})
+phases[mode] = {
+    "before_launch_pids": [],
+    "binary": binary,
+    "checked_at": datetime.now(timezone.utc).isoformat(),
+    "passed": True,
+}
+json.dump(value, open(path, "w"), indent=2, sort_keys=True)
+PY
+}
 record_gui_pid() {
-  local pid="$1" mode="$2"
-  debug_app_pid_matches "$pid" || { echo "launched GUI PID $pid does not match $BIN" >&2; return 1; }
-  python3 - "$SCRATCH/gui-pid-$mode.json" "$pid" "$BIN" "$mode" <<'PY'
-import json,sys
-json.dump({'pid':int(sys.argv[2]),'binary':sys.argv[3],'mode':sys.argv[4]},open(sys.argv[1],'w'),indent=2,sort_keys=True)
+  local source_pid="$1" mode="$2" adopted_pid="" command="" attempts=0
+  local source_exited=false observed="" candidate_count=0 start_ns end_ns elapsed_ms=0 error=""
+  start_ns=$(python3 -c 'import time; print(time.monotonic_ns())')
+  while (( attempts < GUI_PID_POLL_ATTEMPTS )); do
+    attempts=$((attempts + 1))
+    observed=$(debug_app_pid_list)
+    if debug_app_pid_matches "$source_pid"; then
+      adopted_pid="$source_pid"
+      break
+    fi
+    if ! process_is_live "$source_pid"; then
+      source_exited=true
+      candidate_count=$(printf '%s\n' "$observed" | wc -w | tr -d ' ')
+      if (( candidate_count == 1 )); then
+        adopted_pid=$(printf '%s\n' "$observed" | awk '{print $1; exit}')
+        break
+      fi
+      if (( candidate_count > 1 )); then
+        error="source PID exited and multiple new matching Debug App PIDs appeared: $observed"
+        break
+      fi
+    fi
+    sleep "$GUI_PID_POLL_INTERVAL_SECONDS"
+  done
+  if [[ -z "$adopted_pid" && -z "$error" ]]; then
+    if [[ -n "$observed" ]]; then
+      error="source PID remained ambiguous while matching Debug App PIDs appeared: $observed"
+    else
+      error="no matching Debug App PID appeared within ${GUI_PID_POLL_ATTEMPTS} attempts"
+    fi
+  fi
+  if [[ -n "$adopted_pid" ]] && ! debug_app_pid_matches "$adopted_pid"; then
+    error="adopted PID $adopted_pid does not match exact binary $BIN"
+    adopted_pid=""
+  fi
+  end_ns=$(python3 -c 'import time; print(time.monotonic_ns())')
+  elapsed_ms=$(( (end_ns - start_ns) / 1000000 ))
+  command=$(ps -p "${adopted_pid:-$source_pid}" -o command= 2>/dev/null || true)
+  python3 - "$SCRATCH/gui-pid-$mode.json" "$source_pid" "$adopted_pid" "$BIN" "$mode" \
+    "$command" "$elapsed_ms" "$attempts" "$source_exited" "$observed" "$error" <<'PY'
+import json, sys
+
+path, source_pid, adopted_pid, binary, mode, command, elapsed_ms, attempts, source_exited, observed, error = sys.argv[1:]
+json.dump({
+    "adopted_pid": int(adopted_pid) if adopted_pid else None,
+    "attempts": int(attempts),
+    "binary": binary,
+    "command": command,
+    "elapsed_ms": int(elapsed_ms),
+    "mode": mode,
+    "observed_matching_pids": [int(value) for value in observed.split()],
+    "source_exited": source_exited == "true",
+    "source_pid": int(source_pid),
+    "status": "pass" if adopted_pid else "fail",
+    "error": error or None,
+}, open(path, "w"), indent=2, sort_keys=True)
+PY
+  if [[ -n "$error" ]]; then
+    echo "GUI $mode PID binding failed: $error" >&2
+    return 1
+  fi
+  GUI_PID="$adopted_pid"
+  if [[ "$source_exited" == true ]]; then
+    wait "$source_pid" 2>/dev/null || true
+  fi
+}
+activate_bound_gui() {
+  local mode="$1" pids
+  osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
+  for _ in {1..20}; do
+    sleep 0.1
+    pids=$(debug_app_pid_list)
+    if [[ "$pids" != "$GUI_PID" ]]; then
+      echo "GUI $mode activation changed the bound Debug App PID set; expected $GUI_PID, found: ${pids:-none}" >&2
+      return 1
+    fi
+  done
+  python3 - "$SCRATCH/gui-pid-$mode.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+value = json.load(open(path))
+value["activation_bound"] = True
+json.dump(value, open(path, "w"), indent=2, sort_keys=True)
 PY
 }
 stop_gui_pid() {
-  local pid="${1:-}"
+  local pid="${1:-}" leftover
   if debug_app_pid_matches "$pid"; then
     stop_process "$pid"
   fi
+  for leftover in $(debug_app_pids); do
+    stop_process "$leftover"
+  done
 }
 cleanup() {
   [[ -n "$SWIFT_PID" ]] && kill -CONT "$SWIFT_PID" 2>/dev/null || true
   stop_process "$SWIFT_PID"; SWIFT_PID=""
   stop_gui_pid "$GUI_PID"; GUI_PID=""
+  if [[ -n "$GUI_SOURCE_PID" ]] && process_is_live "$GUI_SOURCE_PID"; then
+    stop_process "$GUI_SOURCE_PID"
+  fi
+  GUI_SOURCE_PID=""
   stop_process "$SERVER_PID"; SERVER_PID=""
 }
+
+run_gui_pid_self_test() {
+  (
+    set -euo pipefail
+    local tmp source_pid rc
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/kshift-ui-pid-selftest.XXXXXX")
+    selftest_cleanup() {
+      APP_PROCESS_NAME=KshiftUIProbe
+      BIN="$tmp/KshiftUIProbe"
+      for pid in $(debug_app_pids); do
+        stop_process "$pid"
+      done
+      [[ -n "${source_pid:-}" ]] && process_is_live "$source_pid" && stop_process "$source_pid" || true
+      rm -rf -- "$tmp"
+    }
+    trap selftest_cleanup EXIT
+    cat >"$tmp/KshiftUIProbe.c" <<'C'
+#include <signal.h>
+#include <unistd.h>
+static volatile sig_atomic_t stop = 0;
+static void handle_term(int signal_number) {
+  (void)signal_number;
+  stop = 1;
+}
+int main(void) {
+  signal(SIGTERM, handle_term);
+  while (!stop) {
+    sleep(1);
+  }
+  return 0;
+}
+C
+    cc -O0 -o "$tmp/KshiftUIProbe" "$tmp/KshiftUIProbe.c"
+    SCRATCH="$tmp"
+    BIN="$tmp/KshiftUIProbe"
+    APP_PROCESS_NAME=KshiftUIProbe
+    GUI_PID_POLL_ATTEMPTS=100
+    GUI_PID_POLL_INTERVAL_SECONDS=0.01
+
+    assert_no_debug_apps_prelaunch direct
+    "$BIN" &
+    source_pid=$!
+    GUI_PID="$source_pid"
+    GUI_SOURCE_PID="$source_pid"
+    record_gui_pid "$source_pid" direct
+    python3 - "$SCRATCH/gui-pid-direct.json" "$BIN" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert value["status"] == "pass"
+assert value["source_pid"] == value["adopted_pid"]
+assert value["command"].startswith(sys.argv[2])
+assert value["elapsed_ms"] >= 0 and value["attempts"] >= 1
+PY
+    stop_gui_pid "$GUI_PID"
+    GUI_PID=""
+    GUI_SOURCE_PID=""
+
+    assert_no_debug_apps_prelaunch handoff
+    python3 - "$BIN" <<'PY' &
+import subprocess, sys, time
+subprocess.Popen([sys.argv[1]], close_fds=True)
+time.sleep(0.10)
+PY
+    source_pid=$!
+    GUI_PID="$source_pid"
+    GUI_SOURCE_PID="$source_pid"
+    record_gui_pid "$source_pid" handoff
+    python3 - "$SCRATCH/gui-pid-handoff.json" "$source_pid" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert value["status"] == "pass"
+assert value["source_exited"] is True
+assert value["adopted_pid"] != int(sys.argv[2])
+assert value["elapsed_ms"] >= 0 and value["attempts"] >= 1
+PY
+    stop_gui_pid "$GUI_PID"
+    GUI_PID=""
+    GUI_SOURCE_PID=""
+
+    assert_no_debug_apps_prelaunch multiple
+    python3 - "$BIN" <<'PY' &
+import subprocess, sys, time
+subprocess.Popen([sys.argv[1]], close_fds=True)
+subprocess.Popen([sys.argv[1]], close_fds=True)
+time.sleep(0.30)
+PY
+    source_pid=$!
+    GUI_PID="$source_pid"
+    set +e
+    record_gui_pid "$source_pid" multiple >/dev/null 2>"$tmp/multiple.stderr"
+    rc=$?
+    set -e
+    [[ "$rc" -ne 0 ]]
+    python3 - "$SCRATCH/gui-pid-multiple.json" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert value["status"] == "fail"
+assert value["adopted_pid"] is None
+assert "multiple" in value["error"], value
+PY
+    stop_gui_pid "$GUI_PID"
+    GUI_PID=""
+    GUI_SOURCE_PID=""
+
+    assert_no_debug_apps_prelaunch zero
+    GUI_PID_POLL_ATTEMPTS=5
+    GUI_PID_POLL_INTERVAL_SECONDS=0.01
+    python3 -c 'raise SystemExit(0)' &
+    source_pid=$!
+    GUI_PID="$source_pid"
+    set +e
+    record_gui_pid "$source_pid" zero >/dev/null 2>"$tmp/zero.stderr"
+    rc=$?
+    set -e
+    [[ "$rc" -ne 0 ]]
+    python3 - "$SCRATCH/gui-pid-zero.json" <<'PY'
+import json, sys
+value = json.load(open(sys.argv[1]))
+assert value["status"] == "fail"
+assert value["adopted_pid"] is None
+assert "no matching" in value["error"]
+PY
+    GUI_PID=""
+    GUI_SOURCE_PID=""
+
+    "$BIN" &
+    source_pid=$!
+    for _ in {1..100}; do
+      [[ -n "$(debug_app_pid_list)" ]] && break
+      sleep 0.01
+    done
+    set +e
+    assert_no_debug_apps_prelaunch occupied >/dev/null 2>"$tmp/occupied.stderr"
+    rc=$?
+    set -e
+    [[ "$rc" -ne 0 ]]
+    stop_process "$source_pid"
+    source_pid=""
+    printf '%s\n' 'run-ui.sh PID binding self-test: PASS'
+  )
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  run_gui_pid_self_test
+  exit 0
+fi
+
+EVIDENCE="${KSHIFT_ACCEPTANCE_334_EVIDENCE:?}"
+SCRATCH="${KSHIFT_ACCEPTANCE_334_SCRATCH:?}"
+: "${KSHIFT_DATABASE_URL:?}"
+: "${GRPC_PORT:?}"
+: "${WEBHOOK_PORT:?}"
+: "${KEK:?}"
+: "${KSHIFT_ACCEPTANCE_PROJECT_ID:?}"
+: "${KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID:?}"
+ENDPOINT="https://localhost:$GRPC_PORT"
 trap cleanup EXIT INT TERM
 
 KSHIFT_DATABASE_URL="$KSHIFT_DATABASE_URL" \
@@ -124,6 +395,7 @@ xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
 APP="$ROOT/build/DerivedData/Build/Products/Debug/Kshift-macOS.app"
 BIN="$APP/Contents/MacOS/Kshift-macOS"
 terminate_existing_debug_apps
+assert_no_debug_apps_prelaunch acceptance
 
 env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
   KSHIFT_ENDPOINT="$ENDPOINT" \
@@ -140,8 +412,10 @@ env -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE_FIXTURE_JSON \
   KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$BIN" >"$SCRATCH/macos-app.log" 2>&1 &
 GUI_PID=$!
-record_gui_pid "$GUI_PID" acceptance
-osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
+GUI_SOURCE_PID=$GUI_PID
+record_gui_pid "$GUI_SOURCE_PID" acceptance
+GUI_SOURCE_PID=""
+activate_bound_gui acceptance
 for _ in {1..100}; do
   if ! kill -0 "$GUI_PID" 2>/dev/null; then
     cat "$SCRATCH/macos-app.log" >&2
@@ -179,6 +453,7 @@ printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\
 python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
   "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
 stop_gui_pid "$GUI_PID"; GUI_PID=""
+assert_no_debug_apps_prelaunch default
 
 # A second real Debug App run leaves KSHIFT_ACCEPTANCE_MODE unset. This proves the
 # default visible/AX behavior is unchanged while still using live FFI/TLS/Postgres.
@@ -196,8 +471,10 @@ env -u KSHIFT_ACCEPTANCE_MODE -u KSHIFT_PIPELINE_FIXTURE_PATH -u KSHIFT_PIPELINE
   KSHIFT_WORK_LIST_INITIAL_ITEM="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$BIN" >"$SCRATCH/macos-app-default.log" 2>&1 &
 GUI_PID=$!
-record_gui_pid "$GUI_PID" default
-osascript -e 'tell application "Kshift Dev" to activate' >/dev/null 2>&1 || true
+GUI_SOURCE_PID=$GUI_PID
+record_gui_pid "$GUI_SOURCE_PID" default
+GUI_SOURCE_PID=""
+activate_bound_gui default
 for _ in {1..100}; do
   if ! kill -0 "$GUI_PID" 2>/dev/null; then
     cat "$SCRATCH/macos-app-default.log" >&2

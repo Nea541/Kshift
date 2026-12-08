@@ -1236,6 +1236,10 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "pipeline-regular.png",
         "pipeline-narrow.png",
         "ui-mcp-parity.json",
+        "gui-preflight.json",
+        "gui-pid-acceptance.json",
+        "gui-pid-default.json",
+        "run-ui-self-test.log",
     }
     names = {name for _, name in entries}
     missing = sorted(required - names)
