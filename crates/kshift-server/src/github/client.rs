@@ -21,9 +21,9 @@ use zeroize::Zeroizing;
 use super::{
     model::{
         GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
-        GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubRelationData,
-        GitHubRemoteConfig, GitHubRepositoryData, GitHubRepositoryPage, GitHubSource,
-        GitHubSourceCommentData, GitHubSourceDocumentData,
+        GitHubObjectData, GitHubObjectPage, GitHubPermissionProbe, GitHubPullRequestDetail,
+        GitHubRelationData, GitHubRemoteConfig, GitHubRepositoryData, GitHubRepositoryPage,
+        GitHubSource, GitHubSourceCommentData, GitHubSourceDocumentData,
     },
     secret::SecretValue,
 };
@@ -332,6 +332,14 @@ impl GitHubSource for ReqwestGitHubSource {
                 )
                 .await
                 .map(GitHubFetchResponse::Objects),
+            GitHubFetchRequest::PullRequestDetails {
+                full_name,
+                numbers,
+                limit,
+            } => self
+                .fetch_pull_request_details(config, installation_token, &full_name, &numbers, limit)
+                .await
+                .map(GitHubFetchResponse::PullRequestDetails),
             GitHubFetchRequest::PullRequestReviews {
                 full_name,
                 number,
@@ -540,6 +548,199 @@ impl ReqwestGitHubSource {
         })
     }
 
+    async fn fetch_pull_request_details(
+        &self,
+        config: &GitHubRemoteConfig,
+        token: &str,
+        full_name: &str,
+        numbers: &[u64],
+        limit: u32,
+    ) -> Result<Vec<GitHubPullRequestDetail>, GitHubFetchError> {
+        if numbers.is_empty() {
+            return Ok(Vec::new());
+        }
+        if numbers.len() > 25 {
+            return Err(invalid_response("PR detail batch exceeds 25 items"));
+        }
+        let (owner, name) = split_full_name(full_name)?;
+        let aliases = numbers
+            .iter()
+            .enumerate()
+            .map(|(index, number)| {
+                format!(
+                    r#"
+                    p{index}: pullRequest(number:{number}) {{
+                      number
+                      reviews(first:$reviewLimit) {{
+                        nodes {{ databaseId id body state url submittedAt author {{ login }} commit {{ oid }} }}
+                        pageInfo {{ hasNextPage }}
+                      }}
+                      commits(last:1) {{
+                        nodes {{
+                          commit {{
+                            oid
+                            statusCheckRollup {{
+                              contexts(first:$checkLimit) {{
+                                nodes {{
+                                  __typename
+                                  ... on CheckRun {{
+                                    databaseId id name status conclusion detailsUrl url startedAt completedAt
+                                  }}
+                                }}
+                                pageInfo {{ hasNextPage }}
+                              }}
+                            }}
+                          }}
+                        }}
+                      }}
+                    }}"#
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let query = format!(
+            "query($owner:String!,$name:String!,$reviewLimit:Int!,$checkLimit:Int!){{ repository(owner:$owner,name:$name){{{aliases}}} rateLimit {{ cost remaining resetAt }} }}"
+        );
+        let (value, _) = self
+            .graphql(
+                config,
+                token,
+                full_name,
+                &query,
+                json!({
+                    "owner": owner,
+                    "name": name,
+                    "reviewLimit": limit.min(100),
+                    "checkLimit": limit.min(100),
+                }),
+            )
+            .await?;
+        tracing::info!(
+            pull_requests = numbers.len(),
+            cost = value
+                .pointer("/data/rateLimit/cost")
+                .and_then(|value| value.as_u64()),
+            remaining = value
+                .pointer("/data/rateLimit/remaining")
+                .and_then(|value| value.as_u64()),
+            "GitHub PR detail batch fetched"
+        );
+        let mut details = Vec::with_capacity(numbers.len());
+        for (index, expected_number) in numbers.iter().enumerate() {
+            let node = value
+                .pointer(&format!("/data/repository/p{index}"))
+                .ok_or_else(|| invalid_response("PR detail batch omitted a pull request"))?;
+            let number = required_u64(node, "number")?;
+            if number != *expected_number {
+                return Err(invalid_response("PR detail batch identity changed"));
+            }
+            let reviews = node
+                .get("reviews")
+                .ok_or_else(|| invalid_response("PR reviews missing"))?;
+            let review_nodes = reviews
+                .get("nodes")
+                .and_then(Value::as_array)
+                .ok_or_else(|| invalid_response("PR review nodes missing"))?;
+            let mut objects = Vec::with_capacity(review_nodes.len());
+            for review in review_nodes {
+                let normalized = json!({
+                    "id": review.get("databaseId"),
+                    "html_url": review.get("url"),
+                    "state": review.get("state"),
+                    "submitted_at": review.get("submittedAt"),
+                    "user": {"login": review.pointer("/author/login")},
+                    "commit_id": review.pointer("/commit/oid"),
+                });
+                objects.push(review_from_json(number, &normalized)?);
+            }
+            let mut reviews_complete = !reviews
+                .pointer("/pageInfo/hasNextPage")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let latest_commit = node
+                .pointer("/commits/nodes/0/commit")
+                .ok_or_else(|| invalid_response("PR commits missing"))?;
+            let commit_oid = required_str(latest_commit, "oid")?;
+            let mut check_run_ids = Vec::new();
+            let mut checks_complete = match latest_commit.pointer("/statusCheckRollup/contexts") {
+                None | Some(Value::Null) => true,
+                Some(contexts) => {
+                    let context_nodes = contexts
+                        .get("nodes")
+                        .and_then(Value::as_array)
+                        .ok_or_else(|| invalid_response("PR status contexts missing"))?;
+                    let mut needs_rest_fallback = false;
+                    for check in context_nodes {
+                        if check.get("__typename").and_then(Value::as_str) != Some("CheckRun") {
+                            continue;
+                        }
+                        let Some(id) = check.get("databaseId").and_then(|value| {
+                            value.as_i64().or_else(|| {
+                                value.as_u64().and_then(|number| i64::try_from(number).ok())
+                            })
+                        }) else {
+                            needs_rest_fallback = true;
+                            break;
+                        };
+                        let Some(url) = check
+                            .get("detailsUrl")
+                            .and_then(Value::as_str)
+                            .or_else(|| check.get("url").and_then(Value::as_str))
+                        else {
+                            needs_rest_fallback = true;
+                            break;
+                        };
+                        let normalized = json!({
+                            "id": id,
+                            "name": check.get("name"),
+                            "status": check.get("status"),
+                            "conclusion": check.get("conclusion"),
+                            "html_url": url,
+                            "started_at": check.get("startedAt"),
+                            "completed_at": check.get("completedAt"),
+                        });
+                        let object = check_run_from_json(commit_oid, &normalized)?;
+                        check_run_ids.push(object.external_object_id.clone());
+                        objects.push(object);
+                    }
+                    !needs_rest_fallback
+                        && !contexts
+                            .pointer("/pageInfo/hasNextPage")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false)
+                }
+            };
+            if !reviews_complete {
+                let (complete_reviews, complete) = self
+                    .fetch_all_pull_request_reviews(config, token, full_name, number, limit)
+                    .await?;
+                objects.retain(|object| object.kind != GitHubObjectKind::Review);
+                objects.extend(complete_reviews);
+                reviews_complete = complete;
+            }
+            if !checks_complete {
+                let (complete_checks, complete) = self
+                    .fetch_all_check_runs(config, token, full_name, commit_oid, limit)
+                    .await?;
+                objects.retain(|object| object.kind != GitHubObjectKind::CheckRun);
+                check_run_ids = complete_checks
+                    .iter()
+                    .map(|object| object.external_object_id.clone())
+                    .collect();
+                objects.extend(complete_checks);
+                checks_complete = complete;
+            }
+            details.push(GitHubPullRequestDetail {
+                number,
+                reviews_complete,
+                checks_complete,
+                check_run_ids,
+                objects,
+            });
+        }
+        Ok(details)
+    }
+
     async fn fetch_reviews(
         &self,
         config: &GitHubRemoteConfig,
@@ -567,6 +768,29 @@ impl ReqwestGitHubSource {
             objects,
             ..GitHubObjectPage::default()
         })
+    }
+
+    async fn fetch_all_pull_request_reviews(
+        &self,
+        config: &GitHubRemoteConfig,
+        token: &str,
+        full_name: &str,
+        number: u64,
+        limit: u32,
+    ) -> Result<(Vec<GitHubObjectData>, bool), GitHubFetchError> {
+        let mut objects = Vec::new();
+        let mut cursor = None;
+        for _ in 0..100 {
+            let page = self
+                .fetch_reviews(config, token, full_name, number, cursor.as_deref(), limit)
+                .await?;
+            objects.extend(page.objects);
+            if page.next_cursor.is_none() {
+                return Ok((objects, page.exhausted));
+            }
+            cursor = page.next_cursor;
+        }
+        Ok((objects, false))
     }
 
     async fn fetch_checks(
@@ -601,6 +825,29 @@ impl ReqwestGitHubSource {
         })
     }
 
+    async fn fetch_all_check_runs(
+        &self,
+        config: &GitHubRemoteConfig,
+        token: &str,
+        full_name: &str,
+        git_ref: &str,
+        limit: u32,
+    ) -> Result<(Vec<GitHubObjectData>, bool), GitHubFetchError> {
+        let mut objects = Vec::new();
+        let mut cursor = None;
+        for _ in 0..100 {
+            let page = self
+                .fetch_checks(config, token, full_name, git_ref, cursor.as_deref(), limit)
+                .await?;
+            objects.extend(page.objects);
+            if page.next_cursor.is_none() {
+                return Ok((objects, page.exhausted));
+            }
+            cursor = page.next_cursor;
+        }
+        Ok((objects, false))
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn fetch_commits(
         &self,
@@ -623,23 +870,10 @@ impl ReqwestGitHubSource {
         }
         let (value, next) = self.execute(Method::GET, url, token, None).await?;
         let items = value.as_array().ok_or_else(|| invalid_array("commits"))?;
-        let mut objects = Vec::with_capacity(items.len());
-        for item in items {
-            let sha = item
-                .get("sha")
-                .and_then(Value::as_str)
-                .ok_or_else(|| invalid_response("commit sha missing"))?;
-            let detail_url = format!(
-                "{}/repos/{full_name}/commits/{sha}",
-                config.rest_base.trim_end_matches('/')
-            );
-            let detail = match self.execute(Method::GET, detail_url, token, None).await {
-                Ok((detail, _)) => Some(detail),
-                Err(error) if error.class == GitHubSyncErrorClass::NotFound => None,
-                Err(error) => return Err(error),
-            };
-            objects.push(commit_from_json(item, detail.as_ref())?);
-        }
+        let objects = items
+            .iter()
+            .map(|item| commit_from_json(item, None))
+            .collect::<Result<Vec<_>, _>>()?;
         let next_cursor = next.or_else(|| next_page_cursor(page, objects.len(), limit));
         Ok(GitHubObjectPage {
             exhausted: next_cursor.is_none(),
@@ -771,6 +1005,28 @@ impl ReqwestGitHubSource {
                 )
                 .await
             }
+            GitHubObjectKind::Commit => {
+                if cursor.is_some() {
+                    return Err(invalid_response(
+                        "commit source documents do not support comment pagination",
+                    ));
+                }
+                let url = format!(
+                    "{}/repos/{full_name}/commits/{external_object_id}",
+                    config.rest_base.trim_end_matches('/')
+                );
+                let (value, _) = self.execute(Method::GET, url, token, None).await?;
+                let object = commit_from_json(&value, Some(&value))?;
+                Ok(GitHubSourceDocumentData {
+                    body_markdown: commit_source_markdown(&object),
+                    body_is_truncated: object.is_truncated,
+                    comments_are_truncated: false,
+                    comments: Vec::new(),
+                    exhausted: true,
+                    next_cursor: None,
+                    object,
+                })
+            }
             _ => Err(GitHubFetchError {
                 class: GitHubSyncErrorClass::InvalidResponse,
                 status: None,
@@ -778,7 +1034,7 @@ impl ReqwestGitHubSource {
                 rate_limit_reset_at: None,
                 rate_limit_remaining: None,
                 request_id: None,
-                message: "source document is available for Issue, PR and Discussion only"
+                message: "source document is available for Issue, PR, Discussion and Commit only"
                     .to_owned(),
             }),
         }
@@ -1346,13 +1602,13 @@ fn issue_from_json(value: &Value) -> Result<GitHubObjectData, GitHubFetchError> 
             "labels": string_array(value.get("labels"), "name"),
             "assignees": string_array(value.get("assignees"), "login"),
             "milestone": value.pointer("/milestone/title").and_then(Value::as_str),
-            "comments": value.get("comments").and_then(Value::as_u64).unwrap_or(0),
+            "comments": value.get("comments").and_then(|value| value.as_u64()).unwrap_or(0),
             "issue_type": value.pointer("/type/name").and_then(Value::as_str),
             "state_reason": value.get("state_reason"),
             "created_at": value.get("created_at"),
             "closed_at": value.get("closed_at"),
-            "sub_issue_count": value.pointer("/sub_issues_summary/total").and_then(Value::as_u64),
-            "blocked_by_count": value.pointer("/issue_dependencies_summary/blocked_by").and_then(Value::as_u64),
+            "sub_issue_count": value.pointer("/sub_issues_summary/total").and_then(|value| value.as_u64()),
+            "blocked_by_count": value.pointer("/issue_dependencies_summary/blocked_by").and_then(|value| value.as_u64()),
         }),
         is_truncated,
     })
@@ -1532,10 +1788,12 @@ fn commit_from_json(
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
+    let files_loaded = detail.is_some();
     let files_truncated = detail
         .and_then(|detail| detail.get("files"))
         .and_then(Value::as_array)
-        .is_some_and(|files| files.len() > MAX_COMMIT_FILES);
+        .is_some_and(|files| files.len() > MAX_COMMIT_FILES)
+        || !files_loaded;
     Ok(GitHubObjectData {
         kind: GitHubObjectKind::Commit,
         external_object_id: sha.to_owned(),
@@ -1555,11 +1813,50 @@ fn commit_from_json(
             "parents": value.get("parents"),
             "files": files,
             "files_truncated": files_truncated,
+            "files_loaded": files_loaded,
             "author": commit.get("author"),
             "committer": commit.get("committer"),
         }),
         is_truncated: is_truncated || files_truncated,
     })
+}
+
+fn commit_source_markdown(object: &GitHubObjectData) -> String {
+    let mut output = object
+        .metadata
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let files = object
+        .metadata
+        .get("files")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if files.is_empty() {
+        return output;
+    }
+    output.push_str("\n\n## Changed files\n\n");
+    for file in files {
+        let filename = file
+            .get("filename")
+            .and_then(Value::as_str)
+            .unwrap_or("(unknown file)");
+        let additions = file.get("additions").and_then(Value::as_u64).unwrap_or(0);
+        let deletions = file.get("deletions").and_then(Value::as_u64).unwrap_or(0);
+        let status = file
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("modified");
+        output.push_str(&format!(
+            "- `{filename}` ({status}, +{additions}/-{deletions})\n"
+        ));
+    }
+    if object.is_truncated {
+        output.push_str("\n_File summary was truncated by Kshift limits._\n");
+    }
+    output
 }
 
 fn source_document_from_issue(
@@ -1729,7 +2026,7 @@ fn required_i64(value: &Value, field: &str) -> Result<i64, GitHubFetchError> {
 fn required_u64(value: &Value, field: &str) -> Result<u64, GitHubFetchError> {
     value
         .get(field)
-        .and_then(Value::as_u64)
+        .and_then(|value| value.as_u64())
         .ok_or_else(|| invalid_response(&format!("GitHub field {field} is missing")))
 }
 

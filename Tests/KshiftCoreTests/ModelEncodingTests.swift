@@ -192,6 +192,7 @@ final class ModelEncodingTests: XCTestCase {
         XCTAssertEqual(projection.items.map(\.kind), [.issue, .issue, .pullRequest, .discussion, .commit])
         XCTAssertEqual(projection.hierarchyLinks.count, 1)
         XCTAssertEqual(projection.hierarchyLinks.first?.kind, .nativeSubIssue)
+        XCTAssertFalse(projection.isTruncated)
         XCTAssertEqual(projection.items[0].priority, .high)
         XCTAssertEqual(projection.items[1].status, .done)
         XCTAssertEqual(projection.items[1].source.freshness, .stale)
@@ -201,6 +202,24 @@ final class ModelEncodingTests: XCTestCase {
         XCTAssertEqual(projection.items[2].source.metadata.shortSHA, "965ec8f")
         XCTAssertEqual(projection.items[3].status, .review)
         XCTAssertEqual(projection.items[4].status, .done)
+    }
+
+    func testGitHubWorkItemFFIMappingSurfacesProjectionTruncation() throws {
+        let json = """
+        {
+          "objects": [],
+          "permission": {"allowed": true, "effective_access": "read", "reason": "allowed"},
+          "next_page_token": "100000",
+          "truncated": true
+        }
+        """
+
+        let projection = try RustClient.decodeGitHubWorkItems(
+            Data(json.utf8),
+            projectID: "project-1"
+        )
+
+        XCTAssertTrue(projection.isTruncated)
     }
 
     func testProjectDatesDoNotMoveWhenUserTimeZoneChanges() throws {

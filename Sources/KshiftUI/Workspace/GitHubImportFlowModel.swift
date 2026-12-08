@@ -180,10 +180,6 @@ public final class GitHubImportFlowModel: ObservableObject {
             importedProjectID = outcome.project.id
             reusedExisting = outcome.reusedExisting
             importCompleted = true
-            _ = try? await boundary.syncStatus(
-                projectID: outcome.project.id,
-                bindingID: outcome.binding.bindingID
-            )
             await onImported?(outcome)
         } catch let error as GitHubImportClientError {
             switch error {

@@ -2117,7 +2117,8 @@ extension RustClient: WorkItemProjectionProviding {
             items: items,
             hierarchyLinks: hierarchyLinks,
             links: [],
-            githubAccess: Self.githubWorkItemAccess(response.permission)
+            githubAccess: Self.githubWorkItemAccess(response.permission),
+            isTruncated: response.truncated
         )
     }
 

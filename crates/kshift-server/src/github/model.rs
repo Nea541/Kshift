@@ -62,6 +62,11 @@ pub enum GitHubFetchRequest {
         cursor: Option<String>,
         limit: u32,
     },
+    PullRequestDetails {
+        full_name: String,
+        numbers: Vec<u64>,
+        limit: u32,
+    },
     CheckRuns {
         full_name: String,
         git_ref: String,
@@ -109,8 +114,19 @@ pub enum GitHubFetchResponse {
     Repositories(GitHubRepositoryPage),
     Repository(GitHubRepositoryData),
     Objects(GitHubObjectPage),
+    PullRequestDetails(Vec<GitHubPullRequestDetail>),
     SourceDocument(GitHubSourceDocumentData),
     Permission(GitHubPermissionProbe),
+}
+
+/// One bounded PR detail batch used to avoid per-PR review/check requests.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GitHubPullRequestDetail {
+    pub number: u64,
+    pub reviews_complete: bool,
+    pub checks_complete: bool,
+    pub check_run_ids: Vec<String>,
+    pub objects: Vec<GitHubObjectData>,
 }
 
 /// A page of repositories visible to one App installation.

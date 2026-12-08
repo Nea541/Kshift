@@ -44,6 +44,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
     @Published var workListSession: WorkListSession?
     @Published public private(set) var githubBinding: GitHubBindingSummary?
     @Published public private(set) var githubSync: GitHubSyncSnapshot?
+    @Published public private(set) var githubStatusError: String?
 
     public init(
         id: UUID = UUID(),
@@ -55,6 +56,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectName = project?.name ?? "新项目"
         self.state = state ?? (project == nil ? .launcher : .idle)
         githubBinding = project?.githubBinding
+        githubStatusError = nil
     }
 
     public var isLauncher: Bool { projectID == nil }
@@ -65,6 +67,13 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
 
     public var githubPendingCount: UInt32 {
         githubSync?.pendingStreams ?? 0
+    }
+
+    public var githubProgressDetail: String? {
+        guard githubBinding?.freshness == .backfilling,
+              let sync = githubSync
+        else { return nil }
+        return "\(sync.objectsSeen) 项 · \(sync.pagesSeen) 页"
     }
 
     public var githubHealthTitle: String? {
@@ -92,6 +101,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectName = project.name
         githubBinding = project.githubBinding
         githubSync = nil
+        githubStatusError = nil
         model = nil
         workListSession = nil
         state = .idle
@@ -100,6 +110,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
     func updateProjectMetadata(_ project: ProjectSummary) {
         projectName = project.name
         githubBinding = project.githubBinding
+        githubStatusError = nil
     }
 
     func updateGitHubSync(
@@ -108,6 +119,11 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
     ) {
         githubBinding = binding
         githubSync = snapshot
+        githubStatusError = nil
+    }
+
+    func markGitHubStatusError(_ message: String) {
+        githubStatusError = message
     }
 
     func markLauncher() {
@@ -115,6 +131,7 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         projectName = "新项目"
         githubBinding = nil
         githubSync = nil
+        githubStatusError = nil
         model = nil
         workListSession = nil
         state = .launcher

@@ -1,7 +1,15 @@
-use std::{sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
 
 use chrono::Utc;
 use domain::integration::{GitHubFreshness, GitHubObjectKind, GitHubSyncErrorClass};
+use futures_util::future::{try_join_all, BoxFuture};
 use tokio::{sync::Semaphore, task::JoinHandle};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -12,7 +20,8 @@ use super::{
     client::installation_access_token,
     model::{
         GitHubCredentials, GitHubFetchError, GitHubFetchRequest, GitHubFetchResponse,
-        GitHubObjectPage, GitHubRemoteConfig, GitHubSource,
+        GitHubObjectData, GitHubObjectPage, GitHubPullRequestDetail, GitHubRelationData,
+        GitHubRemoteConfig, GitHubSource,
     },
     repository::{ApplyPage, SyncWork},
     secret::{SecretResolver, SecretValue},
@@ -71,6 +80,19 @@ pub struct GitHubSyncWorker {
     shutdown: CancellationToken,
     lease_owner: Uuid,
     request_slots: Arc<Semaphore>,
+    request_count: AtomicU64,
+}
+
+struct SyncStreamState {
+    kind: GitHubObjectKind,
+    page_cursor: Option<String>,
+    pages: u32,
+    exhausted: bool,
+    started: Instant,
+    elapsed_ms: u64,
+    requests: u64,
+    top_level_objects: usize,
+    nested_objects: usize,
 }
 
 impl GitHubSyncWorker {
@@ -89,6 +111,7 @@ impl GitHubSyncWorker {
             secrets,
             token_source,
             request_slots: Arc::new(Semaphore::new(config.max_concurrent_requests)),
+            request_count: AtomicU64::new(0),
             config,
             shutdown,
             lease_owner: Uuid::new_v4(),
@@ -206,6 +229,10 @@ impl GitHubSyncWorker {
         scan_generation: u64,
         run_id: Uuid,
     ) -> Result<(), GitHubFetchError> {
+        let run_started = Instant::now();
+        let run_requests_before = self.request_count.load(Ordering::Relaxed);
+        let repository_started = Instant::now();
+        let repository_requests_before = self.request_count.load(Ordering::Relaxed);
         let repository_page = GitHubObjectPage {
             repository: Some(
                 match self
@@ -256,6 +283,14 @@ impl GitHubSyncWorker {
         )
         .await
         .map_err(repository_error)?;
+        tracing::info!(
+            binding_id = %work.binding.id,
+            run_id = %run_id,
+            mode,
+            elapsed_ms = repository_started.elapsed().as_millis() as u64,
+            requests = self.request_count.load(Ordering::Relaxed).saturating_sub(repository_requests_before),
+            "GitHub repository metadata refreshed"
+        );
 
         let since = if mode == "incremental" {
             work.binding.last_success_at
@@ -269,43 +304,65 @@ impl GitHubSyncWorker {
             GitHubObjectKind::Commit,
         ];
         let mut expected = vec![("repository", "primary")];
+        let mut stream_states = Vec::with_capacity(streams.len());
         for kind in streams {
             expected.push((kind.as_str(), "all"));
-            let cursor = repository::load_cursor(&self.pool, work.binding.id, kind, "all")
+            let page_cursor = repository::load_cursor(&self.pool, work.binding.id, kind, "all")
                 .await
                 .map_err(repository_error)?
                 .filter(|(_, _, _, generation)| {
                     mode == "incremental" || *generation == scan_generation
                 })
                 .and_then(|(cursor, _, _, _)| cursor);
-            let mut page_cursor = cursor;
-            let mut pages = 0_u32;
-            loop {
-                if pages >= self.config.max_pages_per_run {
-                    break;
+            stream_states.push(SyncStreamState {
+                kind,
+                page_cursor,
+                pages: 0,
+                exhausted: false,
+                started: Instant::now(),
+                elapsed_ms: 0,
+                requests: 0,
+                top_level_objects: 0,
+                nested_objects: 0,
+            });
+        }
+
+        // Fetch one page from every stream before advancing any stream to its
+        // second page. This keeps a single writer while ensuring Issue,
+        // Discussion, PR and Commit first paint do not wait behind the longest
+        // stream's remaining pages.
+        while stream_states
+            .iter()
+            .any(|state| !state.exhausted && state.pages < self.config.max_pages_per_run)
+        {
+            for state in &mut stream_states {
+                if state.exhausted || state.pages >= self.config.max_pages_per_run {
+                    continue;
                 }
+                let page_requests_before = self.request_count.load(Ordering::Relaxed);
+                let kind = state.kind;
                 let request = match kind {
                     GitHubObjectKind::Issue => GitHubFetchRequest::Issues {
                         full_name: work.binding.full_name.clone(),
-                        cursor: page_cursor.clone(),
+                        cursor: state.page_cursor.clone(),
                         since,
                         limit: self.config.page_size,
                     },
                     GitHubObjectKind::Discussion => GitHubFetchRequest::Discussions {
                         full_name: work.binding.full_name.clone(),
-                        cursor: page_cursor.clone(),
+                        cursor: state.page_cursor.clone(),
                         limit: self.config.page_size,
                     },
                     GitHubObjectKind::PullRequest => GitHubFetchRequest::PullRequests {
                         full_name: work.binding.full_name.clone(),
-                        cursor: page_cursor.clone(),
+                        cursor: state.page_cursor.clone(),
                         limit: self.config.page_size,
                     },
                     GitHubObjectKind::Commit => GitHubFetchRequest::Commits {
                         full_name: work.binding.full_name.clone(),
                         branch: work.binding.default_branch.clone(),
                         since: since.or_else(|| Some(Utc::now() - chrono::Duration::days(90))),
-                        cursor: page_cursor.clone(),
+                        cursor: state.page_cursor.clone(),
                         limit: self.config.page_size,
                     },
                     _ => unreachable!(),
@@ -323,6 +380,8 @@ impl GitHubSyncWorker {
                         "GitHub object page has inconsistent continuation",
                     ));
                 }
+                state.top_level_objects += page.objects.len();
+                let before_nested = page.objects.len();
                 self.hydrate_nested(
                     remote,
                     credentials,
@@ -331,6 +390,7 @@ impl GitHubSyncWorker {
                     &mut page,
                 )
                 .await?;
+                state.nested_objects += page.objects.len().saturating_sub(before_nested);
                 repository::apply_page(
                     &self.pool,
                     ApplyPage {
@@ -351,12 +411,32 @@ impl GitHubSyncWorker {
                 )
                 .await
                 .map_err(repository_error)?;
-                pages += 1;
-                if page.exhausted || page.next_cursor.is_none() {
-                    break;
+                state.pages += 1;
+                state.exhausted = page.exhausted || page.next_cursor.is_none();
+                if state.exhausted || state.pages >= self.config.max_pages_per_run {
+                    state.elapsed_ms = state.started.elapsed().as_millis() as u64;
                 }
-                page_cursor = page.next_cursor;
+                state.page_cursor = page.next_cursor;
+                state.requests += self
+                    .request_count
+                    .load(Ordering::Relaxed)
+                    .saturating_sub(page_requests_before);
             }
+        }
+
+        for state in stream_states {
+            tracing::info!(
+                binding_id = %work.binding.id,
+                run_id = %run_id,
+                mode,
+                stream = state.kind.as_str(),
+                pages = state.pages,
+                top_level_objects = state.top_level_objects,
+                nested_objects = state.nested_objects,
+                elapsed_ms = state.elapsed_ms,
+                requests = state.requests,
+                "GitHub sync stream completed"
+            );
         }
         repository::finalize_stream_run(
             &self.pool,
@@ -374,6 +454,17 @@ impl GitHubSyncWorker {
         )
         .await
         .map_err(repository_error)?;
+        tracing::info!(
+            binding_id = %work.binding.id,
+            run_id = %run_id,
+            mode,
+            elapsed_ms = run_started.elapsed().as_millis() as u64,
+            requests = self
+                .request_count
+                .load(Ordering::Relaxed)
+                .saturating_sub(run_requests_before),
+            "GitHub sync run completed"
+        );
         Ok(())
     }
 
@@ -385,87 +476,96 @@ impl GitHubSyncWorker {
         full_name: &str,
         page: &mut GitHubObjectPage,
     ) -> Result<(), GitHubFetchError> {
+        let max_concurrency = self.config.max_concurrent_requests.max(1);
         match kind {
             GitHubObjectKind::Issue => {
-                for issue in &mut page.objects {
-                    let Some(number) = issue
-                        .metadata
-                        .get("number")
-                        .and_then(serde_json::Value::as_u64)
-                    else {
-                        continue;
-                    };
-                    let mut relations = Vec::new();
-                    let mut truncated = false;
-                    for (kind, count) in [
-                        ("parent_of", "sub_issue_count"),
-                        ("blocked_by", "blocked_by_count"),
-                    ] {
-                        if issue
-                            .metadata
-                            .get(count)
-                            .and_then(serde_json::Value::as_u64)
-                            == Some(0)
-                        {
-                            continue;
-                        }
-                        let mut cursor = None;
-                        let mut complete = false;
-                        for _ in 0..self.config.max_pages_per_run {
-                            let full_name = full_name.to_owned();
-                            let limit = self.config.page_size;
-                            let request = if kind == "parent_of" {
-                                GitHubFetchRequest::SubIssues {
-                                    full_name,
-                                    issue_number: number,
-                                    cursor,
-                                    limit,
-                                }
-                            } else {
-                                GitHubFetchRequest::BlockedBy {
-                                    full_name,
-                                    issue_number: number,
-                                    cursor,
-                                    limit,
-                                }
-                            };
-                            let GitHubFetchResponse::Objects(nested) =
-                                self.fetch(remote, credentials, request).await?
-                            else {
-                                return Err(invalid_response(
-                                    "issue relation request returned invalid response",
-                                ));
-                            };
-                            truncated |= nested.relations_truncated;
-                            relations.extend(nested.relations);
-                            cursor = nested.next_cursor;
-                            complete = cursor.is_none() && nested.exhausted;
-                            if complete || cursor.is_none() || relations.len() >= 500 {
-                                break;
-                            }
-                        }
-                        truncated |= !complete;
-                    }
-                    relations.sort_unstable_by(|a, b| {
-                        (&a.relation_kind, &a.target_external_object_id)
-                            .cmp(&(&b.relation_kind, &b.target_external_object_id))
-                    });
-                    relations.dedup();
-                    truncated |= relations.len() > 500;
-                    relations.truncate(500);
-                    issue.metadata["native_relations"] = serde_json::Value::Array(relations.iter().map(|relation| {
-                        serde_json::json!({
-                            "authority": "github_native", "kind": relation.relation_kind,
-                            "target_kind": "issue", "target_external_object_id": relation.target_external_object_id,
+                let mut hydrated: Vec<(Vec<GitHubRelationData>, bool)> =
+                    Vec::with_capacity(page.objects.len());
+                for batch in page.objects.chunks(max_concurrency) {
+                    let futures = batch
+                        .iter()
+                        .map(|issue| {
+                            Box::pin(async move {
+                                self.hydrate_issue_relations(remote, credentials, full_name, issue)
+                                    .await
+                            })
+                                as BoxFuture<
+                                    '_,
+                                    Result<(Vec<GitHubRelationData>, bool), GitHubFetchError>,
+                                >
                         })
-                    }).collect());
+                        .collect::<Vec<_>>();
+                    hydrated.extend(try_join_all(futures).await?);
+                }
+                for (issue, (relations, truncated)) in page.objects.iter_mut().zip(hydrated) {
+                    issue.metadata["native_relations"] = serde_json::Value::Array(
+                        relations
+                            .iter()
+                            .map(|relation| {
+                                serde_json::json!({
+                                    "authority": "github_native",
+                                    "kind": relation.relation_kind,
+                                    "target_kind": "issue",
+                                    "target_external_object_id": relation.target_external_object_id,
+                                })
+                            })
+                            .collect(),
+                    );
                     issue.metadata["native_relations_truncated"] =
                         serde_json::Value::Bool(truncated);
+                    issue.is_truncated |= truncated;
                     page.relations.extend(relations);
                 }
             }
             GitHubObjectKind::PullRequest => {
-                let mut nested_objects = Vec::new();
+                let numbers = page
+                    .objects
+                    .iter()
+                    .filter_map(|pull| {
+                        pull.metadata
+                            .get("number")
+                            .and_then(serde_json::Value::as_u64)
+                    })
+                    .collect::<Vec<_>>();
+                let mut details: HashMap<u64, GitHubPullRequestDetail> = HashMap::new();
+                let batch_size = 25_usize;
+                for batches in numbers.chunks(batch_size * max_concurrency) {
+                    let futures = batches
+                        .chunks(batch_size)
+                        .map(|batch| {
+                            Box::pin(async move {
+                                let response = self
+                                    .fetch(
+                                        remote,
+                                        credentials,
+                                        GitHubFetchRequest::PullRequestDetails {
+                                            full_name: full_name.to_owned(),
+                                            numbers: batch.to_vec(),
+                                            limit: self.config.page_size.min(100),
+                                        },
+                                    )
+                                    .await?;
+                                let GitHubFetchResponse::PullRequestDetails(details) = response
+                                else {
+                                    return Err(invalid_response(
+                                        "PR detail request returned invalid response",
+                                    ));
+                                };
+                                Ok(details)
+                            })
+                                as BoxFuture<
+                                    '_,
+                                    Result<Vec<GitHubPullRequestDetail>, GitHubFetchError>,
+                                >
+                        })
+                        .collect::<Vec<_>>();
+                    for batch in try_join_all(futures).await? {
+                        for detail in batch {
+                            details.insert(detail.number, detail);
+                        }
+                    }
+                }
+                let mut all_nested = Vec::new();
                 for pull in &mut page.objects {
                     let Some(number) = pull
                         .metadata
@@ -474,88 +574,108 @@ impl GitHubSyncWorker {
                     else {
                         continue;
                     };
-                    let mut review_cursor = None;
-                    let mut reviews_complete = false;
-                    for _ in 0..self.config.max_pages_per_run {
-                        let response = self
-                            .fetch(
-                                remote,
-                                credentials,
-                                GitHubFetchRequest::PullRequestReviews {
-                                    full_name: full_name.to_owned(),
-                                    number,
-                                    cursor: review_cursor.clone(),
-                                    limit: self.config.page_size,
-                                },
-                            )
-                            .await?;
-                        let GitHubFetchResponse::Objects(review_page) = response else {
-                            return Err(invalid_response(
-                                "review request returned invalid response",
-                            ));
-                        };
-                        nested_objects.extend(review_page.objects);
-                        reviews_complete =
-                            review_page.next_cursor.is_none() && review_page.exhausted;
-                        if review_page.next_cursor.is_none() {
-                            break;
-                        }
-                        review_cursor = review_page.next_cursor;
-                    }
-                    pull.metadata["reviews_complete"] = serde_json::Value::Bool(reviews_complete);
-                    if let Some(head_sha) = pull
-                        .metadata
-                        .get("head_sha")
-                        .and_then(serde_json::Value::as_str)
-                    {
-                        let mut check_cursor = None;
-                        let mut checks_complete = false;
-                        let mut ids = Vec::new();
-                        for _ in 0..self.config.max_pages_per_run {
-                            let response = self
-                                .fetch(
-                                    remote,
-                                    credentials,
-                                    GitHubFetchRequest::CheckRuns {
-                                        full_name: full_name.to_owned(),
-                                        git_ref: head_sha.to_owned(),
-                                        cursor: check_cursor.clone(),
-                                        limit: self.config.page_size,
-                                    },
-                                )
-                                .await?;
-                            let GitHubFetchResponse::Objects(check_page) = response else {
-                                return Err(invalid_response(
-                                    "check request returned invalid response",
-                                ));
-                            };
-                            ids.extend(
-                                check_page
-                                    .objects
-                                    .iter()
-                                    .map(|check| check.external_object_id.clone()),
-                            );
-                            nested_objects.extend(check_page.objects);
-                            checks_complete =
-                                check_page.next_cursor.is_none() && check_page.exhausted;
-                            if check_page.next_cursor.is_none() || ids.len() >= 500 {
-                                break;
-                            }
-                            check_cursor = check_page.next_cursor;
-                        }
-                        ids.sort_unstable();
-                        ids.dedup();
-                        checks_complete &= ids.len() <= 500;
-                        ids.truncate(500);
-                        pull.metadata["check_run_ids"] = serde_json::json!(ids);
-                        pull.metadata["checks_complete"] = serde_json::Value::Bool(checks_complete);
-                    }
+                    let Some(detail) = details.remove(&number) else {
+                        return Err(invalid_response("PR detail batch omitted a pull request"));
+                    };
+                    pull.metadata["reviews_complete"] =
+                        serde_json::Value::Bool(detail.reviews_complete);
+                    pull.metadata["check_run_ids"] = serde_json::json!(detail.check_run_ids);
+                    pull.metadata["checks_complete"] =
+                        serde_json::Value::Bool(detail.checks_complete);
+                    pull.is_truncated |= !detail.reviews_complete || !detail.checks_complete;
+                    all_nested.extend(detail.objects);
                 }
-                page.objects.extend(nested_objects);
+                page.objects.extend(all_nested);
             }
             _ => {}
         }
         Ok(())
+    }
+
+    async fn hydrate_issue_relations(
+        &self,
+        remote: &GitHubRemoteConfig,
+        credentials: &GitHubCredentials,
+        full_name: &str,
+        issue: &GitHubObjectData,
+    ) -> Result<(Vec<GitHubRelationData>, bool), GitHubFetchError> {
+        let Some(number) = issue
+            .metadata
+            .get("number")
+            .and_then(serde_json::Value::as_u64)
+        else {
+            return Ok((Vec::new(), false));
+        };
+        let mut relations = Vec::new();
+        let mut truncated = false;
+        for (kind, count) in [
+            ("parent_of", "sub_issue_count"),
+            ("blocked_by", "blocked_by_count"),
+        ] {
+            if issue
+                .metadata
+                .get(count)
+                .and_then(serde_json::Value::as_u64)
+                == Some(0)
+            {
+                continue;
+            }
+            let (mut found, complete) = self
+                .fetch_issue_relations(remote, credentials, full_name, number, kind)
+                .await?;
+            truncated |= !complete;
+            relations.append(&mut found);
+        }
+        relations.sort_unstable_by(|a, b| {
+            (&a.relation_kind, &a.target_external_object_id)
+                .cmp(&(&b.relation_kind, &b.target_external_object_id))
+        });
+        relations.dedup();
+        truncated |= relations.len() > 500;
+        relations.truncate(500);
+        Ok((relations, truncated))
+    }
+
+    async fn fetch_issue_relations(
+        &self,
+        remote: &GitHubRemoteConfig,
+        credentials: &GitHubCredentials,
+        full_name: &str,
+        issue_number: u64,
+        relation_kind: &str,
+    ) -> Result<(Vec<GitHubRelationData>, bool), GitHubFetchError> {
+        let mut cursor = None;
+        let mut relations = Vec::new();
+        for _ in 0..self.config.max_pages_per_run {
+            let request = if relation_kind == "parent_of" {
+                GitHubFetchRequest::SubIssues {
+                    full_name: full_name.to_owned(),
+                    issue_number,
+                    cursor: cursor.clone(),
+                    limit: self.config.page_size,
+                }
+            } else {
+                GitHubFetchRequest::BlockedBy {
+                    full_name: full_name.to_owned(),
+                    issue_number,
+                    cursor: cursor.clone(),
+                    limit: self.config.page_size,
+                }
+            };
+            let GitHubFetchResponse::Objects(nested) =
+                self.fetch(remote, credentials, request).await?
+            else {
+                return Err(invalid_response(
+                    "issue relation request returned invalid response",
+                ));
+            };
+            relations.extend(nested.relations);
+            cursor = nested.next_cursor;
+            if cursor.is_none() && nested.exhausted || cursor.is_none() || relations.len() >= 500 {
+                return Ok((relations, cursor.is_none() && nested.exhausted));
+            }
+        }
+        Ok((relations, false))
     }
 
     async fn fetch(
@@ -591,6 +711,7 @@ impl GitHubSyncWorker {
                     ) => {}
                 }
             }
+            self.request_count.fetch_add(1, Ordering::Relaxed);
             match self
                 .source
                 .fetch(remote, credentials, request.clone())

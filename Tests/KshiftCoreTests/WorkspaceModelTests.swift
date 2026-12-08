@@ -216,6 +216,7 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(workspace.activeTab?.repositoryFullName, "wyz541/Kshift")
         XCTAssertEqual(workspace.activeTab?.githubPendingCount, 3)
         XCTAssertEqual(workspace.activeTab?.githubHealthTitle, "回填 2/5")
+        XCTAssertEqual(workspace.activeTab?.githubProgressDetail, "90 项 · 6 页")
     }
 
     func testDuplicateGitHubImportReusesExistingProjectAndTab() async throws {

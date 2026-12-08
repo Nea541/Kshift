@@ -1,0 +1,27 @@
+{
+  "repository": "wyz541/Kshift-288-sandbox",
+  "provider": "GitHub.com GitHub App installation",
+  "provider_objects": {
+    "issue": 6,
+    "discussion": 4,
+    "pull_request": 3,
+    "check_run": 3,
+    "commit": 2,
+    "total": 18
+  },
+  "work_list_visible_objects": 18,
+  "reconcile": {
+    "elapsed_ms": 3662,
+    "requests": 6,
+    "streams": 5
+  },
+  "following_incremental": {
+    "elapsed_ms": 4405,
+    "requests": 5,
+    "projection_changes": 0
+  },
+  "screenshots": [
+    "work-list-18-objects.png",
+    "commit-source-reader.png"
+  ]
+}

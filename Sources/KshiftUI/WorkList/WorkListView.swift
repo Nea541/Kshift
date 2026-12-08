@@ -34,6 +34,9 @@ struct WorkListView: View {
             if let error = model.workItemProjectionError {
                 projectionErrorBanner(error)
             }
+            if model.externalWorkItemProjectionTruncated {
+                projectionTruncationBanner
+            }
             if let notice = session.restorationNotice {
                 restorationNoticeBanner(notice)
             }
@@ -465,6 +468,21 @@ struct WorkListView: View {
         .padding(.vertical, 8)
         .background(Color(hex: "#FF9F0A").opacity(0.08))
         .accessibilityIdentifier("work-list-projection-error")
+    }
+
+    private var projectionTruncationBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color(hex: "#FF9F0A"))
+            Text("GitHub 投影达到安全上限，当前列表可能不完整；已同步数据仍可读取。")
+                .font(.caption)
+                .lineLimit(2)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color(hex: "#FF9F0A").opacity(0.08))
+        .accessibilityIdentifier("work-list-projection-truncated")
     }
 
     private func restorationNoticeBanner(_ message: String) -> some View {

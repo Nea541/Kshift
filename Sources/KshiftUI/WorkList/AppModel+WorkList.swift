@@ -79,30 +79,49 @@ extension AppModel {
     }
 
     func refreshExternalWorkItems(projectID: String) async {
+        if externalWorkItemRefreshInFlight {
+            externalWorkItemRefreshQueuedProjectID = projectID
+            return
+        }
         guard let provider = client as? any WorkItemProjectionProviding else {
             externalWorkItems = []
             externalWorkItemHierarchyLinks = []
             externalWorkItemLinks = []
             externalGitHubAccess = .unknown
             workItemProjectionError = nil
+            externalWorkItemProjectionTruncated = false
             return
         }
-        do {
-            let projection = try await provider.workItemProjection(projectID: projectID)
-            guard snapshot?.project.id == projectID else { return }
-            externalWorkItems = projection.items
-            externalWorkItemHierarchyLinks = projection.hierarchyLinks
-            externalWorkItemLinks = projection.links
-            externalGitHubAccess = projection.githubAccess
-            workItemProjectionError = nil
-        } catch {
-            guard snapshot?.project.id == projectID else { return }
-            externalWorkItems = []
-            externalWorkItemHierarchyLinks = []
-            externalWorkItemLinks = []
-            externalGitHubAccess = .unknown
-            workItemProjectionError = error.localizedDescription
+
+        externalWorkItemRefreshInFlight = true
+        var requestedProjectID = projectID
+        while true {
+            externalWorkItemRefreshQueuedProjectID = nil
+            externalWorkItemRefreshGeneration &+= 1
+            let generation = externalWorkItemRefreshGeneration
+            do {
+                let projection = try await provider.workItemProjection(
+                    projectID: requestedProjectID
+                )
+                if generation == externalWorkItemRefreshGeneration,
+                   snapshot?.project.id == requestedProjectID {
+                    externalWorkItems = projection.items
+                    externalWorkItemHierarchyLinks = projection.hierarchyLinks
+                    externalWorkItemLinks = projection.links
+                    externalGitHubAccess = projection.githubAccess
+                    workItemProjectionError = nil
+                    externalWorkItemProjectionTruncated = projection.isTruncated
+                }
+            } catch {
+                if generation == externalWorkItemRefreshGeneration,
+                   snapshot?.project.id == requestedProjectID {
+                    workItemProjectionError = error.localizedDescription
+                }
+            }
+            guard let queuedProjectID = externalWorkItemRefreshQueuedProjectID else { break }
+            requestedProjectID = queuedProjectID
         }
+        externalWorkItemRefreshInFlight = false
     }
 }
 
