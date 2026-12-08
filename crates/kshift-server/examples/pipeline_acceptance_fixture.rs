@@ -565,17 +565,11 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
     let baseline = state.baseline.as_ref();
     let locked = baseline.and_then(|value| value.locked_versions.last());
     let content = locked.and_then(|value| value.content.as_ref());
-    let mut evidence = state
+    let mut active_evidence = state
         .active_attempts
         .iter()
         .flat_map(|attempt| attempt.matrix_items.iter())
         .flat_map(|item| item.evidence.iter())
-        .chain(
-            baseline
-                .into_iter()
-                .flat_map(|value| value.locked_versions.iter())
-                .flat_map(|version| version.evidence.iter()),
-        )
         .map(|reference| {
             json!({
                 "evidence_id": reference.evidence_id,
@@ -584,12 +578,30 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
             })
         })
         .collect::<Vec<_>>();
-    evidence.sort_by(|left, right| {
+    active_evidence.sort_by(|left, right| {
         left["evidence_id"]
             .as_str()
             .cmp(&right["evidence_id"].as_str())
     });
-    evidence.dedup_by(|left, right| left["evidence_id"] == right["evidence_id"]);
+    active_evidence.dedup_by(|left, right| left["evidence_id"] == right["evidence_id"]);
+    let mut baseline_evidence = baseline
+        .into_iter()
+        .flat_map(|value| value.locked_versions.iter())
+        .flat_map(|version| version.evidence.iter())
+        .map(|reference| {
+            json!({
+                "evidence_id": reference.evidence_id,
+                "kind": reference.kind,
+                "source_version": reference.source_version,
+            })
+        })
+        .collect::<Vec<_>>();
+    baseline_evidence.sort_by(|left, right| {
+        left["evidence_id"]
+            .as_str()
+            .cmp(&right["evidence_id"].as_str())
+    });
+    baseline_evidence.dedup_by(|left, right| left["evidence_id"] == right["evidence_id"]);
     let attestations: Vec<AcceptanceAttestationRow> = sqlx::query_as(
         "SELECT stage,attempt,gate_key,platform_key,id,input,recorded_at FROM kshift.workflow_attestation WHERE workflow_id=$1 ORDER BY stage,attempt,gate_key,platform_key",
     )
@@ -642,6 +654,7 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
     Ok(json!({
         "schema": "kshift.acceptance-334.workflow-consistency.v1",
         "workflow_id": workflow_id,
+        "binding_id": binding_id,
         "revision": revision,
         "discussion_external_id": discussion_external_id,
         "baseline": {
@@ -654,7 +667,8 @@ async fn workflow_consistency() -> Result<Value, Box<dyn std::error::Error>> {
             },
             "evidence_ids": locked.map(|value| value.evidence.iter().map(|item| item.evidence_id.clone()).collect::<Vec<_>>()).unwrap_or_default(),
         },
-        "active_attempt_evidence": evidence,
+        "active_attempt_evidence": active_evidence,
+        "baseline_evidence": baseline_evidence,
         "attestations": attestations,
         "workflow_event_count": workflow_event_count,
         "objects": objects,
@@ -679,6 +693,11 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
     let child_issue_external_id = required("KSHIFT_ACCEPTANCE_CHILD_ISSUE_EXTERNAL_ID")?;
     let pull_request_object_id = Uuid::parse_str(&required("KSHIFT_ACCEPTANCE_PR_OBJECT_ID")?)?;
     let workflow_id = Uuid::new_v4();
+    let main_issue_source_version: String =
+        sqlx::query_scalar("SELECT source_version FROM kshift.github_external_object WHERE id=$1")
+            .bind(main_issue_object_id)
+            .fetch_one(&pool)
+            .await?;
 
     sqlx::query("INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES($1,$2,'viewer',now(),now()) ON CONFLICT DO NOTHING")
         .bind(project_id).bind(approver_id).execute(&pool).await?;
@@ -742,11 +761,6 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
                 }),
                 evidence: vec![
                     v1::WorkflowEvidenceRef {
-                        evidence_id: "ux:acceptance-334".to_owned(),
-                        kind: v1::WorkflowEvidenceKind::Artifact as i32,
-                        source_version: Some("v1".to_owned()),
-                    },
-                    v1::WorkflowEvidenceRef {
                         evidence_id: "baseline:acceptance-334".to_owned(),
                         kind: v1::WorkflowEvidenceKind::Artifact as i32,
                         source_version: Some("v1".to_owned()),
@@ -771,7 +785,7 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
             binding_id: binding_id.to_string(),
             kind: v1::GitHubObjectKind::Issue as i32,
             external_object_id: main_issue_external_id.clone(),
-            source_version: "acceptance-334".to_owned(),
+            source_version: main_issue_source_version.clone(),
         }],
         ..Default::default()
     };
@@ -781,6 +795,9 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
     Ok(json!({
         "workflow_id": workflow_id,
         "discussion_external_id": discussion_external_id,
+        "binding_id": binding_id,
+        "main_issue_object_id": main_issue_object_id,
+        "main_issue_source_version": main_issue_source_version,
         "relations": ["discussion->main issue", "pull request->child issue"],
         "owner_id": owner_id,
         "approver_id": approver_id

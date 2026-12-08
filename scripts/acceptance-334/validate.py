@@ -667,6 +667,7 @@ def validate_final_consistency(
     database: dict[str, Any] | None,
     preflight: dict[str, Any] | None,
     expected: dict[str, Any] | None,
+    seed_local: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     row_key = "expected_effect_final_consistency"
     if not final or not consistency or not provider or not expected:
@@ -685,6 +686,7 @@ def validate_final_consistency(
     baseline = consistency.get("baseline") or {}
     content = baseline.get("content") or {}
     baseline_evidence_ids = {str(value) for value in baseline.get("evidence_ids") or []}
+    baseline_evidence_ids.update(str(value.get("evidence_id")) for value in consistency.get("baseline_evidence") or [])
     active_evidence_ids = {str(value.get("evidence_id")) for value in consistency.get("active_attempt_evidence") or []}
     required_baseline_evidence = {str(value) for value in baseline_expected.get("evidence_ids") or []}
     final_refs = evidence_refs(final)
@@ -727,6 +729,7 @@ def validate_final_consistency(
             and any(
                 int(fact.get("kind", 0)) == 2
                 and str(fact.get("external_object_id")) == str((provider.get("main_issue") or {}).get("number"))
+                and str(fact.get("binding_id")) == str(consistency.get("binding_id"))
                 for fact in (item.get("source_facts") or [])
             )
             for item in attestations
@@ -748,6 +751,31 @@ def validate_final_consistency(
     main_id = internal(2, main.get("number"))
     child_id = internal(2, child.get("number"))
     pr_id = internal(4, pull.get("number"))
+    seed_source_version = str((seed_local or {}).get("main_issue_source_version") or "")
+    attestation_checks.update({
+        "exact_attempt": any(
+            item.get("gate_key") == "acceptance-334"
+            and int(item.get("stage", 0)) == 1
+            and int(item.get("attempt", 0)) == 1
+            and item.get("platform_key") == "macos"
+            for item in attestations
+        ),
+        "same_attestation_chain": any(
+            item.get("gate_key") == "acceptance-334"
+            and int(item.get("stage", 0)) == 1
+            and int(item.get("attempt", 0)) == 1
+            and e1_id in (item.get("artifact_refs") or [])
+            and activity_id in (item.get("artifact_refs") or [])
+            and any(
+                int(fact.get("kind", 0)) == 2
+                and str(fact.get("external_object_id")) == str(main.get("number"))
+                and str(fact.get("binding_id")) == str(consistency.get("binding_id"))
+                and str(fact.get("source_version")) == seed_source_version
+                for fact in (item.get("source_facts") or [])
+            )
+            for item in attestations
+        ),
+    })
     def has_edge(source: str, target: str, relation: str) -> bool:
         return bool(source and target) and any(
             str(edge.get("source_object_id")) == source
@@ -760,7 +788,7 @@ def validate_final_consistency(
         "activity_declared": bool(activity_id and activity_id in baseline_evidence_ids),
         "e1_in_final": bool(e1_id and e1_id in workflow_evidence_ids),
         "activity_in_final": bool(activity_id and activity_id in workflow_evidence_ids),
-        "e1_in_active_attempt": e1_id in active_evidence_ids,
+        "e1_in_baseline_evidence": e1_id in baseline_evidence_ids,
         "activity_in_active_attempt": activity_id in active_evidence_ids,
         "discussion_to_main": has_edge(discussion_id, main_id, "linked_issue"),
         "pr_to_child": has_edge(pr_id, child_id, "linked_issue"),
@@ -1070,6 +1098,9 @@ def validate_webhook(
         and summary.get("actual_source_version_after") == reconcile_expected.get("source_version_after")
         and int(summary.get("projection_before_reconcile", -1)) >= 0
         and int(summary.get("projection_after_reconcile", -1)) > int(summary.get("projection_before_reconcile", -1))
+        and int(summary.get("scan_generation_before", -1)) >= 0
+        and int(summary.get("scan_generation_after", -1)) > int(summary.get("scan_generation_before", -1))
+        and int((summary.get("reconcile_response") or {}).get("scan_generation", 0)) > int(summary.get("scan_generation_before", -1))
     )
     scope = expected_scope.get("repository_webhook_bridge") or {}
     scope_coverage = set(scope.get("coverage") or [])
@@ -1174,6 +1205,7 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "expected-effect.sha256",
         "protected-files.sha256",
         "workflow-consistency.json",
+        "seed-local.json",
         "provider-cleanup.json",
         "default-app-evidence.json",
         "default-pipeline.png",
@@ -1256,6 +1288,7 @@ def main() -> int:
     parser.add_argument("--webhook-expectations", type=Path)
     parser.add_argument("--postgres", type=Path)
     parser.add_argument("--workflow-consistency", type=Path)
+    parser.add_argument("--seed-local", type=Path)
     parser.add_argument("--provider-cleanup", type=Path)
     parser.add_argument("--write-probe", type=Path)
     parser.add_argument("--isolation", type=Path)
@@ -1292,7 +1325,7 @@ def main() -> int:
     matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap, load(args.source_docs_webhook), load(args.webhook_comment)))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
     matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
-    matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected))
+    matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected, load(args.seed_local)))
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
     matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id, final, mcp))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
@@ -1465,6 +1498,7 @@ def self_test() -> int:
     }
     assert validate_preflight(preflight, FINAL_MAIN, {"delivery_prerequisites": [336, 337, 338, 339]}, "run-1")[0]["status"] == STATUS_PASS
     consistency = {
+        "binding_id": "binding",
         "discussion_external_id": "D1",
         "objects": {"3:D1": "discussion", "2:19": "main", "2:20": "child", "4:21": "pr"},
         "baseline": {
@@ -1483,8 +1517,11 @@ def self_test() -> int:
         ],
         "attestations": [{
             "gate_key": "acceptance-334",
+            "stage": 1,
+            "attempt": 1,
+            "platform_key": "macos",
             "artifact_refs": ["baseline:acceptance-334", "ux:acceptance-334"],
-            "source_facts": [{"kind": 2, "external_object_id": "19"}],
+            "source_facts": [{"kind": 2, "external_object_id": "19", "source_version": "v1", "binding_id": "binding"}],
         }],
     }
     final_consistency_expected = {
@@ -1518,7 +1555,12 @@ def self_test() -> int:
             {"object_id": "workflow:ux:acceptance-334", "external_object_id": "ux:acceptance-334", "source_authority": 2},
         ]}]}],
         "graph": {
-            "objects": [{"object_id": value} for value in ("discussion", "main", "child", "pr")],
+            "objects": [
+                {"object_id": "discussion"},
+                {"object_id": "main", "source_version": "v1"},
+                {"object_id": "child"},
+                {"object_id": "pr"},
+            ],
             "edges": [
                 {"source_object_id": "discussion", "target_object_id": "main", "relation_kind": "linked_issue"},
                 {"source_object_id": "pr", "target_object_id": "child", "relation_kind": "linked_issue"},
@@ -1526,19 +1568,19 @@ def self_test() -> int:
         },
     }
     consistency_preflight = {"delivery_prerequisites": {str(number): {"ancestor": True, "merge_commit": "m"} for number in (336, 337, 338, 339)}}
-    assert validate_final_consistency(final_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_PASS
+    assert validate_final_consistency(final_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_PASS
     unsafe_consistency_snapshot = copy.deepcopy(final_consistency_snapshot)
     unsafe_consistency_snapshot["nodes"][0]["rules"][0]["result"] = 0
-    assert validate_final_consistency(unsafe_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    assert validate_final_consistency(unsafe_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_FAIL
     missing_attestation = copy.deepcopy(consistency)
     missing_attestation["attestations"] = []
-    assert validate_final_consistency(final_consistency_snapshot, missing_attestation, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    assert validate_final_consistency(final_consistency_snapshot, missing_attestation, provider, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_FAIL
     missing_activity_edge = copy.deepcopy(final_consistency_snapshot)
     missing_activity_edge["graph"]["edges"] = []
-    assert validate_final_consistency(missing_activity_edge, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    assert validate_final_consistency(missing_activity_edge, consistency, provider, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_FAIL
     actual_effect_mismatch = copy.deepcopy(provider)
     actual_effect_mismatch["commit"] = "different-head"
-    assert validate_final_consistency(final_consistency_snapshot, consistency, actual_effect_mismatch, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    assert validate_final_consistency(final_consistency_snapshot, consistency, actual_effect_mismatch, database, consistency_preflight, final_consistency_expected, {"main_issue_source_version": "v1"})[0]["status"] == STATUS_FAIL
     identity = {
         "project_id": "p",
         "anchor_object_id": "a",
@@ -1692,6 +1734,9 @@ def self_test() -> int:
         "actual_source_version_after": "v2",
         "projection_before_reconcile": 4,
         "projection_after_reconcile": 5,
+        "scan_generation_before": 2,
+        "scan_generation_after": 3,
+        "reconcile_response": {"binding_id": "binding", "scan_generation": 3},
         "observed_reconcile_required_delivery_ids": ["c"],
         "bootstrap_installation_id": 1,
         "bootstrap_app_id": 9,
