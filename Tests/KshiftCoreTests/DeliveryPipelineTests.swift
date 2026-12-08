@@ -274,17 +274,37 @@ final class DeliveryPipelineTests: XCTestCase {
             )
             let provider = PipelineStub(outputs: [.success(projected)])
             #if os(macOS)
-            let rendered = try await capture(
-                DeliveryPipelineHostView(
+            if ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] != nil {
+                let rendered = try await capture(
+                    DeliveryPipelineHostView(
+                        projectID: destination.projectID,
+                        anchorObjectID: destination.anchorObjectID,
+                        anchorTitle: destination.anchorTitle,
+                        provider: provider
+                    ),
+                    size: CGSize(width: 1_180, height: 760),
+                    name: "pipeline-entry-\(kind.rawValue)"
+                )
+                XCTAssertGreaterThan(rendered.count, 10_000)
+            } else {
+                let model = DeliveryPipelineViewModel(
                     projectID: destination.projectID,
                     anchorObjectID: destination.anchorObjectID,
                     anchorTitle: destination.anchorTitle,
                     provider: provider
-                ),
-                size: CGSize(width: 1_180, height: 760),
-                name: "pipeline-entry-\(kind.rawValue)"
+                )
+                await model.load()
+                XCTAssertEqual(model.phase, .loaded)
+            }
+            #else
+            let model = DeliveryPipelineViewModel(
+                projectID: destination.projectID,
+                anchorObjectID: destination.anchorObjectID,
+                anchorTitle: destination.anchorTitle,
+                provider: provider
             )
-            XCTAssertGreaterThan(rendered.count, 10_000)
+            await model.load()
+            XCTAssertEqual(model.phase, .loaded)
             #endif
             let versions = await provider.requestedRulesetVersions
             let projects = await provider.requestedProjectIDs
@@ -393,22 +413,29 @@ final class DeliveryPipelineTests: XCTestCase {
         session.synchronizeWithProject()
         session.select(item.id)
         let peek = WorkItemPeek(model: model, session: session, item: item, onClose: {})
-        let before = try await capture(
-            peek.preferredColorScheme(.light),
-            size: CGSize(width: 350, height: 760),
-            name: "pipeline-before-work-item-peek"
-        )
-        let after = try await capture(
-            peek
-                .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
-                .preferredColorScheme(.light),
-            size: CGSize(width: 350, height: 760),
-            name: "pipeline-after-work-item-peek"
-        )
-        XCTAssertNotEqual(before, after)
+        let destination = try XCTUnwrap(WorkItemPipelineDestination(item: item))
+        XCTAssertEqual(destination.anchorObjectID, snapshot.anchorObjectID)
+        if ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] != nil {
+            let before = try await capture(
+                peek.preferredColorScheme(.light),
+                size: CGSize(width: 350, height: 760),
+                name: "pipeline-before-work-item-peek"
+            )
+            let after = try await capture(
+                peek
+                    .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
+                    .preferredColorScheme(.light),
+                size: CGSize(width: 350, height: 760),
+                name: "pipeline-after-work-item-peek"
+            )
+            XCTAssertNotEqual(before, after)
+        }
     }
 
     func testNativeRegularAndNarrowFixtureRendersWithoutClipping() async throws {
+        guard ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] != nil else {
+            throw XCTSkip("Set KSHIFT_PIPELINE_VISUAL_DIR for native pipeline visual evidence.")
+        }
         let snapshot = try fixture()
         let regular = try await capture(
             DeliveryPipelineView(snapshot: snapshot)

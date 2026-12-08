@@ -55,7 +55,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 
 | 检查 | 结果 |
 | --- | --- |
-| `swift test` | PASS；147 XCTest + 6 adapter XCTest，0 failure，6 skipped |
+| `swift test` | PASS；147 XCTest + 6 adapter XCTest，0 failure，7 skipped（含无视觉环境时的 native render test） |
 | `DeliveryPipelineTests` | PASS；15/15 |
 | `DeliveryPipelineLiveTests` | PASS；1/1，先成功读取，再撤销 project member，刷新得到 typed permissionDenied 并清空 snapshot；生产 HostView 错误视图已截图 |
 | Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；1 window，30 actionable controls，0 issue，refresh/close/filter/rail identifiers 完整，44pt 目标通过 |

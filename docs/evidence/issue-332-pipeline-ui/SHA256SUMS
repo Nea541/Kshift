@@ -1,4 +1,4 @@
-721eff3f8ad52091bfe9bc24fb1880ed89d382749cd63c63205f9a17b6db896c  docs/evidence/issue-332-pipeline-ui/README.md
+f4716424c51279b138a14db1cb1ec80876ea694dbbb40af16ce06c888df2dc7c  docs/evidence/issue-332-pipeline-ui/README.md
 d43d003439889cf047f2cd40dcaa3471980d47ac2a62d39360fec0aa0a9e5c56  docs/evidence/issue-332-pipeline-ui/build-ffi.log
 263fc8fa0b9b6bf1ea84aab45d794ff29c9a0e9b0d2ce31b98a83b7af1203054  docs/evidence/issue-332-pipeline-ui/build-governance.log
 ce62b6bf77f22d41d8a46c98b0e44159f7db9ecc3339cbf6bbdd0d970d8786ad  docs/evidence/issue-332-pipeline-ui/catalog.log
@@ -20,7 +20,7 @@ d6453ea7001817723b8e15950edfc4a782ab51eec951da5e92bc58909ca0fa3a  docs/evidence/
 ecb60aac2e706c0ee33fd40ec3cf5d05ca1cac86748ca542933522899966d627  docs/evidence/issue-332-pipeline-ui/pipeline-permission-denied.png
 d678a453862af313424e489d2c684ef3bdb38892d1cb875b7516ee241d6bf02c  docs/evidence/issue-332-pipeline-ui/pipeline-truncated-unknown.png
 b59ae8b4da4865ca1ba32daa88d54865c9f0b8f63b28872716008020c2d52820  docs/evidence/issue-332-pipeline-ui/reverse-coverage.log
-cb21dc8f0f45856d5feec3399191e7dfbe9b205430bf74c832dbfa393d2d9d9a  docs/evidence/issue-332-pipeline-ui/swift-all-tests.log
-e06cec7301601da9ed6e24f57507490bf534ee5492fd2c52cbcff029d0fae868  docs/evidence/issue-332-pipeline-ui/swift-test.log
+706257a5bf6502052abedd373569839ffc160915778f365488e7e9e6a13d14d1  docs/evidence/issue-332-pipeline-ui/swift-all-tests.log
+38a415a9421c001806f35cbd2d52780c50eecb0b99f39ca6cbdff01d934f2119  docs/evidence/issue-332-pipeline-ui/swift-test.log
 57fee66f7af58757a1b020f410ddf192328d46431fafeee6c7b6ef6ec696d523  docs/evidence/issue-332-pipeline-ui/swift-visual-test.log
 5e54e4e661666e8f9e4f4c7a2086627248a3b95040e1baa12ea66218eabdc34f  docs/evidence/issue-332-pipeline-ui/ui-boundary.log
