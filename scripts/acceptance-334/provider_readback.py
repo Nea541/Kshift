@@ -50,7 +50,7 @@ def main() -> int:
     fixture = json.load(open(args.fixture, encoding="utf-8"))
     if fixture.get("repository", {}).get("full_name") != REPO or not fixture.get("run_id"):
         raise SystemExit("provider fixture repository mismatch")
-    repo = gh(f"repos/{REPO}")
+    repo = gh("api", f"repos/{REPO}")
     if repo.get("full_name") != REPO or repo.get("private") is not True:
         raise SystemExit("provider readback requires the fixed private sandbox")
     main_number = fixture["main_issue"]["number"]
@@ -61,15 +61,15 @@ def main() -> int:
         "query($id:ID!){node(id:$id){... on Discussion{id number title}}}",
         {"id": fixture["discussion"]["id"]},
     )["node"]
-    main = gh(f"repos/{REPO}/issues/{main_number}")
-    child = gh(f"repos/{REPO}/issues/{child_number}")
-    pull = gh(f"repos/{REPO}/pulls/{pr_number}")
+    main = gh("api", f"repos/{REPO}/issues/{main_number}")
+    child = gh("api", f"repos/{REPO}/issues/{child_number}")
+    pull = gh("api", f"repos/{REPO}/pulls/{pr_number}")
     sub = graphql(
         "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){number subIssues(first:50){nodes{number}}}}}",
         {"owner": REPO.split("/")[0], "name": REPO.split("/")[1], "number": main_number},
     )["repository"]["issue"]
-    checks = gh(f"repos/{REPO}/commits/{head_sha}/check-runs?per_page=100").get("check_runs", [])
-    reviews = gh(f"repos/{REPO}/pulls/{pr_number}/reviews?per_page=100")
+    checks = gh("api", f"repos/{REPO}/commits/{head_sha}/check-runs?per_page=100").get("check_runs", [])
+    reviews = gh("api", f"repos/{REPO}/pulls/{pr_number}/reviews?per_page=100")
     payload = {
         "schema": "kshift.acceptance-334.provider-readback.v1",
         "run_id": fixture["run_id"],

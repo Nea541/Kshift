@@ -49,7 +49,7 @@ KSHIFT_GITHUB_WRITE_ENABLED=false \
 KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED=true \
 KSHIFT_GITHUB_WEBHOOK_BIND_ADDR="127.0.0.1:$WEBHOOK_PORT" \
 KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
-KSHIFT_GITHUB_POLL_INTERVAL_SECONDS=5 \
+  KSHIFT_GITHUB_POLL_INTERVAL_SECONDS=3600 \
 KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS=60 \
 KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS=900 \
 RUST_LOG="kshift_server=info" \
@@ -105,7 +105,8 @@ swift "$ROOT/scripts/audit-pipeline-accessibility.swift" "$GUI_PID" "$SCRATCH/pi
 swiftc "$ROOT/scripts/acceptance-334/capture-macos-window.swift" -o "$SCRATCH/capture-window"
 "$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-regular.png" 1280 800 >"$SCRATCH/capture-regular.json"
 "$SCRATCH/capture-window" "$GUI_PID" "$SCRATCH/pipeline-narrow.png" 860 580 >"$SCRATCH/capture-narrow.json"
-python3 - "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" "$SCRATCH/screenshots.json" "$KSHIFT_ACCEPTANCE_334_RUN_ID" <<'PY'
+python3 - "$SCRATCH/capture-regular.json" "$SCRATCH/capture-narrow.json" "$SCRATCH/screenshots.json" "$KSHIFT_ACCEPTANCE_334_RUN_ID" \
+  >"$SCRATCH/screenshots.json" <<'PY'
 import json,sys
 print(json.dumps({
   'run_id':sys.argv[4],
@@ -124,9 +125,7 @@ printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\
   "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
 python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
   "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
-kill "$GUI_PID" 2>/dev/null || true
-wait "$GUI_PID" 2>/dev/null || true
-GUI_PID=""
+stop_process "$GUI_PID"; GUI_PID=""
 
 # A second real Debug App run leaves KSHIFT_ACCEPTANCE_MODE unset. This proves the
 # default visible/AX behavior is unchanged while still using live FFI/TLS/Postgres.
@@ -183,9 +182,7 @@ payload={
 }
 with open(sys.argv[3],'w') as handle: json.dump(payload,handle,indent=2,sort_keys=True)
 PY
-kill "$GUI_PID" 2>/dev/null || true
-wait "$GUI_PID" 2>/dev/null || true
-GUI_PID=""
+stop_process "$GUI_PID"; GUI_PID=""
 
 mkdir -p "$ROOT/target/debug"
 ln -sf ../../.build/ffi/macos/libkshift_ffi.a "$ROOT/target/debug/libkshift_ffi.a" 2>/dev/null || true
@@ -230,7 +227,7 @@ if [[ ! -f "$DONE" ]]; then
   SWIFT_PID=""
   exit 1
 fi
-wait "$SWIFT_PID"
+stop_process "$SWIFT_PID"
 SWIFT_PID=""
 [[ -f "$DONE" && -s "$SCRATCH/pipeline-permission-denied-live.png" ]]
 
@@ -243,12 +240,17 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" "$SCRATCH/default-app-evidence.json" \
   "$SCRATCH/macos-app.log" "$SCRATCH/macos-app-default.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
+CHILD_SERVER_PID="$SERVER_PID"
+CHILD_GUI_PID="$GUI_PID"
+CHILD_SWIFT_PID="$SWIFT_PID"
 stop_process "$GUI_PID"; GUI_PID=""
 stop_process "$SERVER_PID"; SERVER_PID=""
-python3 - "$SCRATCH/ui-process-cleanup.json" <<'PY'
+python3 - "$SCRATCH/ui-process-cleanup.json" "$CHILD_SERVER_PID" "$CHILD_GUI_PID" "$CHILD_SWIFT_PID" <<'PY'
 import json,sys
+def alive(pid):
+  return bool(pid) and __import__('subprocess').run(['kill','-0',str(pid)],stdout=__import__('subprocess').DEVNULL,stderr=__import__('subprocess').DEVNULL).returncode == 0
 with open(sys.argv[1],'w') as handle:
-    json.dump({'child_server_alive': False, 'gui_alive': False, 'swift_test_alive': False},handle,indent=2,sort_keys=True)
+    json.dump({'child_server_alive': alive(sys.argv[2]), 'gui_alive': alive(sys.argv[3]), 'swift_test_alive': alive(sys.argv[4]), 'checked_pids': sys.argv[2:]},handle,indent=2,sort_keys=True)
 PY
 cp "$SCRATCH/ui-process-cleanup.json" "$EVIDENCE/"
 printf 'acceptance_334_ui=PASS\n'

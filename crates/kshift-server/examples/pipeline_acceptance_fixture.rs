@@ -752,8 +752,23 @@ async fn seed_local() -> Result<Value, Box<dyn std::error::Error>> {
     };
     sqlx::query("INSERT INTO kshift.workflow_instance(id,project_id,binding_id,discussion_external_id,revision,snapshot) VALUES($1,$2,$3,$4,1,$5) ON CONFLICT (binding_id,discussion_external_id) DO UPDATE SET revision=EXCLUDED.revision,snapshot=EXCLUDED.snapshot")
         .bind(workflow_id).bind(project_id).bind(binding_id).bind(&discussion_external_id).bind(prost::Message::encode_to_vec(&state)).execute(&pool).await?;
+    let attestation_input = v1::RecordWorkflowEvidenceRequest {
+        gate_key: "acceptance-334".to_owned(),
+        conclusion: "Expected Effect Baseline is linked to the provider activity chain".to_owned(),
+        artifact_refs: vec![
+            "baseline:acceptance-334".to_owned(),
+            "ux:acceptance-334".to_owned(),
+        ],
+        source_facts: vec![v1::WorkflowSourceFactRef {
+            binding_id: binding_id.to_string(),
+            kind: v1::GitHubObjectKind::Issue as i32,
+            external_object_id: main_issue_external_id.clone(),
+            source_version: "acceptance-334".to_owned(),
+        }],
+        ..Default::default()
+    };
     sqlx::query("INSERT INTO kshift.workflow_attestation(workflow_id,stage,attempt,gate_key,platform_key,id,actor_id,input,recorded_at) VALUES($1,$2,1,'acceptance-334','macos',$3,$4,$5,now()) ON CONFLICT (workflow_id,stage,attempt,gate_key,platform_key) DO UPDATE SET recorded_at=EXCLUDED.recorded_at")
-        .bind(workflow_id).bind(v1::WorkflowStage::RequirementsIntake as i32).bind(Uuid::new_v4()).bind(owner_id).bind(b"{}".to_vec()).execute(&pool).await?;
+        .bind(workflow_id).bind(v1::WorkflowStage::RequirementsIntake as i32).bind(Uuid::new_v4()).bind(owner_id).bind(prost::Message::encode_to_vec(&attestation_input)).execute(&pool).await?;
     pool.close().await;
     Ok(json!({
         "workflow_id": workflow_id,

@@ -47,21 +47,27 @@ def compliance_name(value: Any) -> str:
     return next((name for name, number in COMPLIANCE.items() if number == value), "UNSPECIFIED")
 
 
-def rule_set(snapshot: dict[str, Any] | None) -> dict[str, int]:
-    if not snapshot:
-        return {}
-    return {
-        rule.get("rule_code", ""): int(rule.get("result", 0))
-        for node in snapshot.get("nodes", [])
+def rule_instances(snapshot: dict[str, Any] | None) -> list[tuple[str, str, Any]]:
+    return [
+        (str(node.get("node_id") or "<missing-node>"), str(rule.get("rule_code") or ""), rule.get("result"))
+        for node in (snapshot or {}).get("nodes", [])
         for rule in node.get("rules", [])
-    }
+    ]
+
+
+def exact_rule_result(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value in SAFE_RULE_RESULTS
+
+
+def rule_values(snapshot: dict[str, Any] | None, code: str) -> list[Any]:
+    return [value for _, rule_code, value in rule_instances(snapshot) if rule_code == code]
 
 
 def unsafe_rule_codes(snapshot: dict[str, Any] | None) -> list[str]:
     return sorted(
-        code
-        for code, value in rule_set(snapshot).items()
-        if value not in SAFE_RULE_RESULTS or value == RESULT["UNSPECIFIED"]
+        f"{node_id}:{code or '<missing-code>'}"
+        for node_id, code, value in rule_instances(snapshot)
+        if not code or not exact_rule_result(value) or value == RESULT["UNSPECIFIED"]
     )
 
 
@@ -71,7 +77,7 @@ def snapshot_compliance_is_safe(snapshot: dict[str, Any] | None) -> bool:
     compliance = snapshot.get("compliance", RESULT["UNSPECIFIED"])
     if compliance not in COMPLIANCE.values() or compliance == COMPLIANCE["UNSPECIFIED"]:
         return False
-    results = {result_name(value) for value in rule_set(snapshot).values()}
+    results = {result_name(value) for _, _, value in rule_instances(snapshot)}
     if results.intersection({"UNKNOWN", "STALE", "UNSPECIFIED"}) or unsafe_rule_codes(snapshot):
         return compliance_name(compliance) != "COMPLIANT"
     return True
@@ -342,6 +348,7 @@ def validate_source_comments(
     final: dict[str, Any] | None,
     source_docs: dict[str, Any] | None,
     bootstrap: dict[str, Any] | None,
+    source_docs_webhook: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     if not provider or not database:
@@ -400,8 +407,19 @@ def validate_source_comments(
         and source_row.get("comments_are_truncated") is False
         and source_row.get("page_count", 0) >= 2
     )
-    text_rules = rule_set(final)
-    checks = {**comment_checks, **document_checks, "duplicate_active_comments": duplicate_ok, "source_reader_pages": source_docs_ok, "TEXT-030": text_rules.get("TEXT-030") == RESULT["PASS"], "TEXT-031": text_rules.get("TEXT-031") == RESULT["PASS"]}
+    webhook_source_row = next(
+        (row for row in (source_docs_webhook or {}).get("sources", []) if str(row.get("object_id")) == str((database or {}).get("main_issue_object_id"))),
+        None,
+    )
+    webhook_refresh_ok = bool(
+        webhook_source_row
+        and webhook_source_row.get("comment_count", 0) >= 2
+        and webhook_source_row.get("comments_are_truncated") is False
+        and webhook_source_row.get("page_count", 0) >= 2
+    )
+    text_030 = rule_values(final, "TEXT-030")
+    text_031 = rule_values(final, "TEXT-031")
+    checks = {**comment_checks, **document_checks, "duplicate_active_comments": duplicate_ok, "source_reader_pages": source_docs_ok, "webhook_reconcile_refresh": webhook_refresh_ok, "TEXT-030": bool(text_030) and all(value == RESULT["PASS"] for value in text_030), "TEXT-031": bool(text_031) and all(value == RESULT["PASS"] for value in text_031)}
     add_row(
         rows,
         "source_reader_comment_persistence",
@@ -470,7 +488,7 @@ def validate_final(
     add_row(rows, "fault_snapshots_have_no_unspecified", "fault snapshots contain no UNSPECIFIED or unknown results", STATUS_PASS if not scenario_unspecified else STATUS_FAIL, "fault snapshots", scenario_unspecified)
 
     def has_result(snapshot: dict[str, Any] | None, result: str) -> bool:
-        return snapshot is not None and result in {result_name(value) for value in rule_set(snapshot).values()}
+        return snapshot is not None and any(exact_rule_result(value) and value == RESULT[result] for _, _, value in rule_instances(snapshot))
 
     required_results = set(invariants.get("required_results") or [])
     scenario_results = {
@@ -483,16 +501,42 @@ def validate_final(
     coverage_ok = required_results.issubset(set(scenario_results)) and all(scenario_results[name] for name in required_results)
     add_row(rows, "required_result_coverage", "each required result is exercised by its independent scenario", STATUS_PASS if coverage_ok else STATUS_FAIL, "scenario-specific snapshots", scenario_results)
     fault_checks = {
-        "fail": fail_snapshot is not None and has_result(fail_snapshot, "FAIL"),
-        "stale": stale_snapshot is not None and has_result(stale_snapshot, "STALE"),
+        "fail": bool(fail_snapshot and has_result(fail_snapshot, "FAIL") and compliance_name(fail_snapshot.get("compliance", 0)) != "COMPLIANT"),
+        "stale": bool(
+            stale_snapshot
+            and has_result(stale_snapshot, "STALE")
+            and (
+                any(row.get("freshness") != FRESHNESS_FRESH for row in (stale_snapshot.get("facts_sources") or []))
+                or any(row.get("freshness") != FRESHNESS_FRESH for object_row in (stale_snapshot.get("graph", {}).get("objects") or []) for row in [object_row])
+            )
+        ),
         "truncated": (
             truncated_snapshot is not None
-            and any(bool(row.get("truncated")) for row in (truncated_snapshot.get("facts_sources") or []))
+            and (
+                any(bool(row.get("truncated")) for row in (truncated_snapshot.get("facts_sources") or []))
+                or any(bool(row.get("is_truncated")) for row in ((truncated_snapshot.get("graph") or {}).get("objects") or []))
+            )
             and compliance_name(truncated_snapshot.get("compliance", 0)) != "COMPLIANT"
             and str(truncated_snapshot.get("surface_state", "")).upper() not in {"PUSH", "PASS"}
         ),
-        "cycle": bool((cycle_snapshot or {}).get("graph", {}).get("quarantined")) and compliance_name((cycle_snapshot or {}).get("compliance", 0)) != "COMPLIANT",
-        "multi": bool((multi_snapshot or {}).get("graph", {}).get("quarantined")) and compliance_name((multi_snapshot or {}).get("compliance", 0)) != "COMPLIANT",
+        "cycle": bool(
+            (cycle_snapshot or {}).get("graph", {}).get("quarantined")
+            and any(
+                int(row.get("reason_kind", 0)) == 6 or "cycle" in str(row.get("reason", "")).lower()
+                for row in ((cycle_snapshot or {}).get("graph", {}).get("quarantined") or [])
+            )
+            and compliance_name((cycle_snapshot or {}).get("compliance", 0)) != "COMPLIANT"
+        ),
+        "multi": bool(
+            (multi_snapshot or {}).get("graph", {}).get("quarantined")
+            and any(
+                int(row.get("reason_kind", 0)) == 2
+                or "multiple" in str(row.get("reason", "")).lower()
+                or "anchor" in str(row.get("reason", "")).lower()
+                for row in ((multi_snapshot or {}).get("graph", {}).get("quarantined") or [])
+            )
+            and compliance_name((multi_snapshot or {}).get("compliance", 0)) != "COMPLIANT"
+        ),
     }
     for scenario, passed in fault_checks.items():
         add_row(rows, f"fault_{scenario}_required", f"{scenario} fault snapshot is independently required", STATUS_PASS if passed else STATUS_FAIL, f"{scenario} live scenario snapshot", {"passed": passed})
@@ -501,7 +545,7 @@ def validate_final(
     for name, snapshot in (("final", final), ("fail", fail_snapshot), ("stale", stale_snapshot), ("truncated", truncated_snapshot), ("cycle", cycle_snapshot), ("multi", multi_snapshot)):
         if not snapshot:
             continue
-        results = {result_name(value) for value in rule_set(snapshot).values()}
+        results = {result_name(value) for _, _, value in rule_instances(snapshot)}
         if (
             results.intersection({"UNKNOWN", "STALE", "UNSPECIFIED"})
             or unsafe_rule_codes(snapshot)
@@ -604,7 +648,10 @@ def validate_final_binding_and_freshness(
         "all_sources_within_budget": bool(facts_sources) and all(within_budget(row.get("last_success_at"), evaluated_at) for row in facts_sources),
         "expected_binding": bool(binding_id) and all(str(row.get("binding_id")) == binding_id for row in facts_sources),
         "graph_untruncated": (final.get("graph") or {}).get("truncated") is False,
-        "compliance_gated": not all(object_checks.values()) or compliance_name(final.get("compliance", 0)) != "COMPLIANT",
+        "no_compliant_with_freshness_failure": not (
+            not all(object_checks.values())
+            and compliance_name(final.get("compliance", 0)) == "COMPLIANT"
+        ),
     }
     freshness_checks = {"objects": object_checks, **source_checks}
     add_row(rows, "final_source_freshness", "fresh, untruncated and identity-bound final graph/source evidence", STATUS_PASS if all(object_checks.values()) and all(source_checks.values()) else STATUS_FAIL, "final graph + facts_sources", freshness_checks)
@@ -636,6 +683,7 @@ def validate_final_consistency(
     baseline = consistency.get("baseline") or {}
     content = baseline.get("content") or {}
     baseline_evidence_ids = {str(value) for value in baseline.get("evidence_ids") or []}
+    active_evidence_ids = {str(value.get("evidence_id")) for value in consistency.get("active_attempt_evidence") or []}
     required_baseline_evidence = {str(value) for value in baseline_expected.get("evidence_ids") or []}
     final_refs = evidence_refs(final)
     final_evidence_ids = {
@@ -662,6 +710,25 @@ def validate_final_consistency(
         "required_evidence": required_baseline_evidence.issubset(baseline_evidence_ids),
         "final_evidence_resolved": required_baseline_evidence.issubset(final_evidence_ids),
         "discussion_bound": consistency.get("discussion_external_id") == (provider.get("discussion") or {}).get("id"),
+    }
+    attestations = consistency.get("attestations") or []
+    attestation_checks = {
+        "acceptance_gate": any(item.get("gate_key") == "acceptance-334" for item in attestations),
+        "artifact_chain": any(
+            item.get("gate_key") == "acceptance-334"
+            and e1_id in (item.get("artifact_refs") or [])
+            and activity_id in (item.get("artifact_refs") or [])
+            for item in attestations
+        ),
+        "source_fact_chain": any(
+            item.get("gate_key") == "acceptance-334"
+            and any(
+                int(fact.get("kind", 0)) == 2
+                and str(fact.get("external_object_id")) == str((provider.get("main_issue") or {}).get("number"))
+                for fact in (item.get("source_facts") or [])
+            )
+            for item in attestations
+        ),
     }
 
     graph = final.get("graph") or {}
@@ -691,6 +758,8 @@ def validate_final_consistency(
         "activity_declared": bool(activity_id and activity_id in baseline_evidence_ids),
         "e1_in_final": bool(e1_id and e1_id in workflow_evidence_ids),
         "activity_in_final": bool(activity_id and activity_id in workflow_evidence_ids),
+        "e1_in_active_attempt": e1_id in active_evidence_ids,
+        "activity_in_active_attempt": activity_id in active_evidence_ids,
         "discussion_to_main": has_edge(discussion_id, main_id, "linked_issue"),
         "pr_to_child": has_edge(pr_id, child_id, "linked_issue"),
         "native_parent_to_child": any(
@@ -702,6 +771,7 @@ def validate_final_consistency(
         ),
         "object_identity_bound": set(object_ids) >= {value for value in (discussion_id, main_id, child_id, pr_id) if value},
     }
+    evidence_chain_checks.update(attestation_checks)
 
     checks = provider.get("check_runs") or []
     reviews = provider.get("approved_reviews") or []
@@ -763,6 +833,17 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
     output_name = Path(str(screenshot.get("output", ""))).name
     output = (evidence / output_name) if evidence and output_name else Path("")
     actual_digest = hashlib.sha256(output.read_bytes()).hexdigest() if output.is_file() else ""
+    def normalized_visible(values: Any) -> list[str]:
+        return sorted({
+            str(value)
+            for value in (values or [])
+            if "project_id=" not in str(value)
+            and "anchor_object_id=" not in str(value)
+            and not str(value).startswith("evaluated_at ")
+            and "same verdict" not in str(value).lower()
+            and not str(value).startswith(("result ", "ruleset ", "template "))
+        })
+    acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
     checks = {
         "acceptance_mode_unset": default.get("acceptance_mode_unset") is True,
         "default_mode": ax.get("mode") == "default",
@@ -773,7 +854,7 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
         "acceptance_identity_absent": default.get("acceptance_identifier_present") is False,
         "default_audit_passed": ax.get("audit_passed") is True and not ax.get("issues"),
         "default_visible_same_verdict": any("same verdict" in str(text).lower() for text in visible_texts),
-        "visible_text_regression_free": (default.get("visible_text_comparison") or {}).get("same") is True,
+        "visible_text_regression_free": normalized_visible(visible_texts) == acceptance_visible,
         "technical_id_not_visible": not any("project_id=" in str(text) or "anchor_object_id=" in str(text) for text in visible_texts),
         "window_size_matches_acceptance": actual_size == expected_size,
         "png_present": bool(screenshot.get("png_width")) and bool(screenshot.get("png_height")),
@@ -803,6 +884,7 @@ def validate_cleanup(cleanup: dict[str, Any] | None) -> list[dict[str, Any]]:
         "actions_restored": cleanup.get("actions_permissions_restored") is True,
         "next_run_unblocked": cleanup.get("next_run_unblocked") is True,
         "no_live_processes": cleanup.get("live_processes_remaining") == [],
+        "parent_processes_terminated": cleanup.get("parent_processes_alive") == [],
         "cleanup_errors": cleanup.get("cleanup_errors") == [],
     }
     return [{
@@ -934,6 +1016,17 @@ def validate_webhook(
     for name, expected in sorted(expected_deliveries.items()):
         actual = actual_deliveries.get(name) or {}
         required = expected.get("required") is not False
+        if name == "invalid_hmac":
+            delivery_checks[name] = bool(
+                actual.get("delivery_id") == expected.get("delivery_id")
+                and actual.get("forwarder_hmac_valid") is False
+                and actual.get("delivery_present") is False
+                and actual.get("bridge_disposition") == "rejected"
+                and actual.get("status") == 401
+                and actual.get("bridge_audit_present") is False
+                and actual.get("delivery_ledger_present") is False
+            )
+            continue
         fields_ok = all(actual.get(field) == expected.get(field) for field in common_fields)
         disposition_ok = (
             actual.get("bridge_disposition") == expected.get("expected_bridge_disposition")
@@ -983,6 +1076,17 @@ def validate_webhook(
         and scope_required_events.issubset(scope_coverage)
         and check_run_scope_ok
     )
+    expected_installations = {row.get("installation_id") for row in expected_deliveries.values() if row.get("installation_id") is not None}
+    expected_repositories = {row.get("repository_id") for row in expected_deliveries.values() if row.get("repository_id") is not None}
+    provenance_ok = bool(
+        summary.get("bootstrap_installation_id")
+        and summary.get("bootstrap_app_id")
+        and summary.get("bootstrap_connection_id")
+        and expected_installations == {summary.get("bootstrap_installation_id")}
+        and expected_repositories == {summary.get("bootstrap_repository_id")}
+    )
+    issue_comment_id = (expected_deliveries.get("issue_comment") or {}).get("delivery_id")
+    reconcile_required_ok = bool(issue_comment_id and issue_comment_id in (summary.get("reconcile_required_delivery_ids") or []))
     checks_ok = set(checks) >= {
         "applied", "duplicate", "stale", "dropped", "invalid_hmac_rejected",
         "forwarder_hmac_valid", "reconcile_caught_up",
@@ -1004,8 +1108,9 @@ def validate_webhook(
         "expected_events": sorted(value for value in expected_events if value),
         "actual_events": sorted(event_types),
         "reconcile": reconcile_ok,
+        "bootstrap_provenance": provenance_ok,
     }
-    add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook bridge has immutable per-delivery expectations", STATUS_PASS if scope_ok and checks_ok and delivery_ok else STATUS_FAIL, "webhook-expectations.json + bridge audit + PostgreSQL", detail)
+    add_row(rows, "repository_webhook_bridge_hmac_and_forwarding", "repository webhook bridge has immutable per-delivery expectations", STATUS_PASS if scope_ok and checks_ok and delivery_ok and provenance_ok and reconcile_required_ok else STATUS_FAIL, "webhook-expectations.json + bridge audit + PostgreSQL", detail)
     add_row(rows, "webhook_duplicate_stale_drop_reconcile", "duplicate/stale/drop/reconcile bind to exact deliveries", STATUS_PASS if delivery_ok and events_ok and reconcile_ok else STATUS_FAIL, "per-delivery bridge + PostgreSQL evidence", detail)
     return rows
 
@@ -1045,6 +1150,7 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "github-fixture.json",
         "provider-readback.json",
         "source-docs-after-tombstone.json",
+        "source-docs-after-webhook.json",
         "snapshot-final-backend.json",
         "postgres-summary.json",
         "webhook-summary.json",
@@ -1117,6 +1223,7 @@ def main() -> int:
     parser.add_argument("--provider-readback", type=Path)
     parser.add_argument("--bootstrap", type=Path)
     parser.add_argument("--source-docs", type=Path)
+    parser.add_argument("--source-docs-webhook", type=Path)
     parser.add_argument("--final", type=Path)
     parser.add_argument("--fail", dest="fail_snapshot", type=Path)
     parser.add_argument("--stale", type=Path)
@@ -1165,7 +1272,7 @@ def main() -> int:
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
     matrix.extend(validate_provider(provider, bootstrap, database))
     matrix.extend(validate_provider_readback(provider, provider_readback))
-    matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap))
+    matrix.extend(validate_source_comments(provider, database, final, load(args.source_docs), bootstrap, load(args.source_docs_webhook)))
     matrix.extend(validate_final(final, load(args.fail_snapshot), load(args.stale), load(args.truncated), load(args.cycle), load(args.multi_snapshot), mcp, expected))
     matrix.extend(validate_final_binding_and_freshness(final, provider, bootstrap, database, mcp, ax))
     matrix.extend(validate_final_consistency(final, consistency, provider, database, preflight, expected))
@@ -1183,7 +1290,9 @@ def main() -> int:
     # evidence when provided and are otherwise explicit NOT_RUN failures.
     if args.orphan_unit and args.orphan_unit.exists():
         log = args.orphan_unit.read_text(encoding="utf-8")
-        add_row(matrix, "orphan_unit_contract", "orphan isolation unit contract", STATUS_PASS if "test graph_cycle_and_orphan_are_isolated ... ok" in log else STATUS_FAIL, "orphan unit log")
+        marker = "workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated ... ok"
+        passed = log.count(marker) == 1 and "0 failed" in log
+        add_row(matrix, "orphan_unit_contract", "orphan isolation unit contract", STATUS_PASS if passed else STATUS_FAIL, "orphan unit log", {"exact_test_passes": log.count(marker)})
     else:
         add_row(matrix, "orphan_unit_contract", "orphan isolation unit contract", STATUS_NOT_RUN, "orphan unit log missing")
 
@@ -1312,10 +1421,17 @@ def self_test() -> int:
     assert snapshot_compliance_is_safe(compliant_unspecified) is False
     compliant_unknown_number = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-999", "result": 99}]}]}
     assert snapshot_compliance_is_safe(compliant_unknown_number) is False
+    duplicate_unspecified = {"compliance": 1, "nodes": [{"rules": [
+        {"rule_code": "FIELD-000", "result": 0},
+        {"rule_code": "FIELD-000", "result": 1},
+    ]}]}
+    assert snapshot_compliance_is_safe(duplicate_unspecified) is False
+    malformed_result = {"compliance": 1, "nodes": [{"rules": [{"rule_code": "FIELD-001", "result": True}]}]}
+    assert snapshot_compliance_is_safe(malformed_result) is False
     final = {"nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}]}
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2}]}
     database["main_issue_object_id"] = "main"
-    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap))
+    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs))
     assert all(row["status"] == STATUS_PASS for row in validate_no_write(database, {"rejected": True, "code": "failed_precondition"}))
     preflight = {
         "run_id": "run-1",
@@ -1344,6 +1460,15 @@ def self_test() -> int:
             },
             "evidence_ids": ["baseline:acceptance-334", "ux:acceptance-334"],
         },
+        "active_attempt_evidence": [
+            {"evidence_id": "ux:acceptance-334"},
+            {"evidence_id": "baseline:acceptance-334"},
+        ],
+        "attestations": [{
+            "gate_key": "acceptance-334",
+            "artifact_refs": ["baseline:acceptance-334", "ux:acceptance-334"],
+            "source_facts": [{"kind": 2, "external_object_id": "19"}],
+        }],
     }
     final_consistency_expected = {
         "delivery_prerequisites": [336, 337, 338, 339],
@@ -1388,6 +1513,12 @@ def self_test() -> int:
     unsafe_consistency_snapshot = copy.deepcopy(final_consistency_snapshot)
     unsafe_consistency_snapshot["nodes"][0]["rules"][0]["result"] = 0
     assert validate_final_consistency(unsafe_consistency_snapshot, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    missing_attestation = copy.deepcopy(consistency)
+    missing_attestation["attestations"] = []
+    assert validate_final_consistency(final_consistency_snapshot, missing_attestation, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
+    missing_activity_edge = copy.deepcopy(final_consistency_snapshot)
+    missing_activity_edge["graph"]["edges"] = []
+    assert validate_final_consistency(missing_activity_edge, consistency, provider, database, consistency_preflight, final_consistency_expected)[0]["status"] == STATUS_FAIL
     identity = {
         "project_id": "p",
         "anchor_object_id": "a",
@@ -1416,6 +1547,27 @@ def self_test() -> int:
         "identity": identity,
         "pipeline_view_size": {"width": 860, "height": 580},
     }
+    fresh_bootstrap = copy.deepcopy(bootstrap)
+    fresh_bootstrap["project"] = {"id": "project"}
+    fresh_final = {
+        "project_id": "project",
+        "anchor_object_id": "discussion",
+        "evaluated_at": "2026-12-09T00:00:00Z",
+        "compliance": 1,
+        "facts_sources": [{"binding_id": "binding", "projection_revision": 4, "freshness": 2, "truncated": False, "last_success_at": "2026-12-09T00:00:00Z"}],
+        "graph": {
+            "truncated": False,
+            "objects": [
+                {"object_id": "discussion", "kind": 3, "external_object_id": "D1", "freshness": 2, "visibility": 1, "is_truncated": False, "last_synced_at": "2026-12-09T00:00:00Z"},
+                {"object_id": "main", "kind": 2, "external_object_id": "19", "freshness": 2, "visibility": 1, "is_truncated": False, "last_synced_at": "2026-12-09T00:00:00Z"},
+                {"object_id": "child", "kind": 2, "external_object_id": "20", "freshness": 2, "visibility": 1, "is_truncated": False, "last_synced_at": "2026-12-09T00:00:00Z"},
+                {"object_id": "pr", "kind": 4, "external_object_id": "21", "freshness": 2, "visibility": 1, "is_truncated": False, "last_synced_at": "2026-12-09T00:00:00Z"},
+            ],
+        },
+    }
+    fresh_ax = {"identity": {"project_id": "project", "anchor_object_id": "discussion"}}
+    fresh_mcp = {"project_id": "project", "anchor_object_id": "discussion"}
+    assert all(row["status"] == STATUS_PASS for row in validate_final_binding_and_freshness(fresh_final, provider, fresh_bootstrap, {"relations": []}, fresh_mcp, fresh_ax))
     parity = {
         "status": "PASS",
         "same": True,
@@ -1479,13 +1631,13 @@ def self_test() -> int:
         "run_id": "run-1",
         "installation_identity_source": "local-verified-app-config",
         "deliveries": {
-            "source_a": expectation("a0", "issues", 19, "edited", "v0", "accepted_by_kshift", "applied"),
+            "source_a": expectation("a0", "issues", 19, "edited", "v0", "held_for_ordering_test", None, present=False),
             "applied": expectation("a", "issues", 19, "edited", "v1", "accepted_by_kshift", "applied"),
             "duplicate": expectation("d", "issues", 19, "edited", "v1", "accepted_by_kshift", "duplicate"),
             "stale": expectation("s", "issues", 19, "edited", "v0", "accepted_by_kshift", "stale"),
             "dropped": expectation("x", "issues", 19, "edited", "v2", "dropped_for_reconcile_test", None, present=False),
             "invalid_hmac": expectation("i", "issues", 19, "edited", "v1", "rejected", None, hmac=False, present=False, status=401),
-            "issue_comment": expectation("c", "issue_comment", 19, "created", "v1", "accepted_by_kshift", "applied"),
+            "issue_comment": expectation("c", "issue_comment", 19, "created", "v1", "accepted_by_kshift", "reconcile_required"),
             "discussion": expectation("q", "discussion", 19, "edited", "v1", "accepted_by_kshift", "applied"),
             "pull_request": expectation("p", "pull_request", 21, "edited", "v1", "accepted_by_kshift", "applied"),
             "pull_request_review": expectation("r", "pull_request_review", 21, "submitted", "v1", "accepted_by_kshift", "applied"),
@@ -1494,12 +1646,15 @@ def self_test() -> int:
         "reconcile": {"delivery_id": "x", "source_version_before": "v1", "source_version_after": "v2"},
     }
     def actual(expected):
-        return {
+        row = {
             **{key: expected[key] for key in ("delivery_id", "event", "issue_number", "action", "source_version", "repository_id", "installation_id", "forwarder_hmac_valid", "delivery_present")},
             "bridge_disposition": expected["expected_bridge_disposition"],
             "kshift_disposition": expected["expected_kshift_disposition"],
             "status": expected.get("expected_http_status", 200),
         }
+        if expected.get("expected_bridge_disposition") == "rejected":
+            row.update({"bridge_audit_present": False, "delivery_ledger_present": False})
+        return row
     webhook = {
         "run_id": "run-1",
         "installation_identity_source": "local-verified-app-config",
@@ -1513,6 +1668,11 @@ def self_test() -> int:
         "actual_source_version_after": "v2",
         "projection_before_reconcile": 4,
         "projection_after_reconcile": 5,
+        "reconcile_required_delivery_ids": ["c"],
+        "bootstrap_installation_id": 1,
+        "bootstrap_app_id": 9,
+        "bootstrap_connection_id": "connection",
+        "bootstrap_repository_id": 2,
     }
     scope = {"repository_webhook_bridge": {"classification": "required_limited", "coverage": ["issues", "issue_comment", "pull_request", "discussion", "pull_request_review"], "check_run_delivery": {"classification": "limited_out_of_scope"}, "approved_by": "@wyz541", "approved_at": "2026-12-09"}}
     assert all(row["status"] == STATUS_PASS for row in validate_webhook(expectations, webhook, scope, "run-1"))

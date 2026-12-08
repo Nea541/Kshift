@@ -194,6 +194,7 @@ cp "$ROOT/docs/evidence/acceptance-334/README.md" \
 SERVER_PID=""
 BRIDGE_PID=""
 FWD_PID=""
+OWNED_PROCESS_PIDS=""
 DB_CREATED=0
 DATABASE=""
 DATABASE_URL=""
@@ -223,16 +224,22 @@ cleanup_provider() {
   local extra_comment="" extra_review=""
   [[ -s "$SCRATCH/webhook-issue-comment.json" ]] && extra_comment=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("id", ""))' "$SCRATCH/webhook-issue-comment.json")
   [[ -s "$SCRATCH/pull-review-probe.json" ]] && extra_review=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("id", ""))' "$SCRATCH/pull-review-probe.json")
-  python3 scripts/acceptance-334/cleanup_github_fixture.py \
-    --fixture "$SCRATCH/github-fixture.json" \
-    --output "$PROVIDER_CLEANUP_PATH" \
-    --run-id "$RUN_ID" \
-    --extra-issue-comment-id "$extra_comment" \
-    --extra-review-id "$extra_review" \
-    --original-main-body "$FIXTURE_ORIGINAL_MAIN_BODY" \
-    --original-pr-title "$FIXTURE_ORIGINAL_PR_TITLE" \
-    >"$SCRATCH/provider-cleanup.stdout" 2>"$SCRATCH/provider-cleanup.stderr" || true
-  PROVIDER_CLEANUP_DONE=1
+  for _ in 1 2; do
+    if python3 scripts/acceptance-334/cleanup_github_fixture.py \
+      --fixture "$SCRATCH/github-fixture.json" \
+      --output "$PROVIDER_CLEANUP_PATH" \
+      --run-id "$RUN_ID" \
+      --extra-issue-comment-id "$extra_comment" \
+      --extra-review-id "$extra_review" \
+      --original-main-body "$FIXTURE_ORIGINAL_MAIN_BODY" \
+      --original-pr-title "$FIXTURE_ORIGINAL_PR_TITLE" \
+      >"$SCRATCH/provider-cleanup.stdout" 2>"$SCRATCH/provider-cleanup.stderr"
+    then
+      PROVIDER_CLEANUP_DONE=1
+      break
+    fi
+    sleep 1
+  done
 }
 cleanup() {
   stop_process "$FWD_PID"; FWD_PID=""
@@ -240,12 +247,18 @@ cleanup() {
   stop_process "$SERVER_PID"; SERVER_PID=""
   cleanup_provider
   if [[ -s "$PROVIDER_CLEANUP_PATH" ]]; then
-    python3 - "$PROVIDER_CLEANUP_PATH" "$SCRATCH/ui-process-cleanup.json" "$([[ -z "$FWD_PID$BRIDGE_PID$SERVER_PID" ]] && echo true || echo false)" <<'PY'
-import json,sys
+    python3 - "$PROVIDER_CLEANUP_PATH" "$SCRATCH/ui-process-cleanup.json" "$OWNED_PROCESS_PIDS" <<'PY'
+import json,os,sys
 path=sys.argv[1]; value=json.load(open(path))
 try: ui=json.load(open(sys.argv[2]))
 except Exception: ui=None
-alive=[] if ui and not any(ui.values()) and sys.argv[3] == 'true' else ['parent or UI process cleanup missing or alive']
+def alive(pid):
+    try: os.kill(int(pid),0); return True
+    except (OSError,ValueError): return False
+parent_alive=[pid for pid in sys.argv[3].split() if alive(pid)]
+value['parent_processes_alive']=parent_alive
+value['parent_process_pids_checked']=sys.argv[3].split()
+alive=[] if ui and not any(value for key,value in ui.items() if key.endswith('_alive')) and not parent_alive else ['parent or UI process cleanup missing or alive']
 value['live_processes_remaining']=alive
 value['process_termination']='SIGTERM with bounded wait and local escalation if required'
 with open(path,'w') as handle: json.dump(value,handle,indent=2,sort_keys=True)
@@ -286,7 +299,7 @@ copy_common_evidence() {
   cp "$SCRATCH/preflight.json" "$SCRATCH/github-fixture.json" "$SCRATCH/provider-readback.json" \
     "$SCRATCH/github-fixture.stdout" "$SCRATCH/github-fixture.stderr" \
     "$SCRATCH/provider-readback.stdout" "$SCRATCH/provider-readback.stderr" "$SCRATCH/bootstrap.json" \
-    "$SCRATCH/source-docs.json" "$SCRATCH/source-docs-after-tombstone.json" \
+    "$SCRATCH/source-docs.json" "$SCRATCH/source-docs-after-tombstone.json" "$SCRATCH/source-docs-after-webhook.json" \
     "$SCRATCH/source-docs-fail.json" "$SCRATCH/source-docs-restored.json" \
     "$SCRATCH/snapshot-fail.json" "$SCRATCH/snapshot-stale.json" "$SCRATCH/snapshot-truncated.json" \
     "$SCRATCH/snapshot-cycle.json" "$SCRATCH/snapshot-multi.json" "$SCRATCH/snapshot-final-backend.json" \
@@ -368,7 +381,7 @@ wait_tcp() {
 }
 
 start_server() {
-  local log="$1" attempt
+  local log="$1" poll_interval="${2:-5}" attempt
   for attempt in 1 2 3; do
     KSHIFT_DATABASE_URL="$DATABASE_URL" \
     KSHIFT_BIND_ADDR="127.0.0.1:$GRPC_PORT" \
@@ -380,12 +393,13 @@ start_server() {
     KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED=true \
     KSHIFT_GITHUB_WEBHOOK_BIND_ADDR="127.0.0.1:$WEBHOOK_PORT" \
     KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
-    KSHIFT_GITHUB_POLL_INTERVAL_SECONDS=5 \
+  KSHIFT_GITHUB_POLL_INTERVAL_SECONDS="$poll_interval" \
     KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS=60 \
     KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS=900 \
     RUST_LOG="kshift_server=info" \
       "$ROOT/target/debug/kshift-server" serve >"$log" 2>&1 &
     SERVER_PID=$!
+    OWNED_PROCESS_PIDS="$OWNED_PROCESS_PIDS $SERVER_PID"
     if wait_tcp "$GRPC_PORT" && wait_tcp "$WEBHOOK_PORT" && kill -0 "$SERVER_PID" 2>/dev/null; then
       return 0
     fi
@@ -400,7 +414,7 @@ start_server() {
   done
 }
 
-env | sort | sed -E 's/(TOKEN|SECRET|KEY|PASSWORD)=.*/\1=<redacted>/' >"$SCRATCH/environment.txt"
+env | sort | sed -E 's/(TOKEN|SECRET|KEY|PASSWORD|ADMIN_URL)=.*/\1=<redacted>/' >"$SCRATCH/environment.txt"
 git rev-parse HEAD >"$SCRATCH/git-head.txt"
 git status --short >"$SCRATCH/git-status.txt"
 sw_vers >"$SCRATCH/sw_vers.txt"
@@ -427,7 +441,8 @@ psql "$ADMIN_URL" -Atc 'select version()' >"$SCRATCH/postgres-version.txt"
 export CARGO_HOME="$ROOT/.build/cargo-home"
 mkdir -p "$CARGO_HOME"
 [[ -e "$CARGO_HOME/registry" ]] || ln -s "$HOME/.cargo/registry" "$CARGO_HOME/registry"
-./scripts/rust-toolchain.sh run cargo build -p kshift-server -p kshift-mcp --example pipeline_acceptance_fixture >"$SCRATCH/build.log" 2>&1
+./scripts/rust-toolchain.sh run cargo build -p kshift-server -p kshift-mcp \
+  --bins --example pipeline_acceptance_fixture >"$SCRATCH/build.log" 2>&1
 
 DATABASE="kshift_acceptance334_$(date +%s)_$$"
 psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE \"$DATABASE\""
@@ -492,9 +507,7 @@ env \
   KSHIFT_ACCEPTANCE_SCRATCH="$SCRATCH/secrets" KSHIFT_ACCEPTANCE_PROJECT_ID="$PROJECT_ID" \
   KSHIFT_ACCEPTANCE_PROJECT_NAME="Kshift Acceptance 334" KSHIFT_ACCEPTANCE_REPOSITORY_ID=1487824413 \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" bootstrap >"$SCRATCH/bootstrap.json"
-kill "$SERVER_PID" 2>/dev/null || true
-wait "$SERVER_PID" 2>/dev/null || true
-SERVER_PID=""
+stop_process "$SERVER_PID"; SERVER_PID=""
 
 python3 - "$SCRATCH/github-fixture.json" "$SCRATCH/bootstrap.json" "$SCRATCH/local.env" <<'PY'
 import json,sys
@@ -526,7 +539,7 @@ source "$SCRATCH/local.env"
 set +a
 "$ROOT/target/debug/examples/pipeline_acceptance_fixture" seed-local >"$SCRATCH/seed-local.json"
 
-start_server "$SCRATCH/server-evidence.log"
+start_server "$SCRATCH/server-evidence.log" 3600
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" write-disabled-probe >"$SCRATCH/write-probe.json"
@@ -567,6 +580,7 @@ for attempt in 1 2 3; do
     --events-dir "$SCRATCH/webhook-events" \
     >"$SCRATCH/webhook-bridge.log" 2>&1 &
   BRIDGE_PID=$!
+  OWNED_PROCESS_PIDS="$OWNED_PROCESS_PIDS $BRIDGE_PID"
   for _ in {1..60}; do
     if curl -fsS "http://127.0.0.1:$BRIDGE_PORT/health" >"$SCRATCH/webhook-bridge-health.json" 2>/dev/null; then
       if python3 - "$SCRATCH/webhook-bridge-health.json" "$RUN_ID" <<'PY'
@@ -596,6 +610,7 @@ gh webhook forward -E "$WEBHOOK_EVENTS" -R "$SANDBOX_REPO" \
   -U "http://127.0.0.1:$BRIDGE_PORT/hooks" -S "$(cat "$SCRATCH/forward.secret")" \
   >"$SCRATCH/webhook-forward.log" 2>&1 &
 FWD_PID=$!
+OWNED_PROCESS_PIDS="$OWNED_PROCESS_PIDS $FWD_PID"
 FWD_READY=0
 for _ in {1..80}; do
   if grep -Fq 'Forwarding Webhook events from GitHub' "$SCRATCH/webhook-forward.log"; then
@@ -659,8 +674,8 @@ PY
   return 1
 }
 arm_bridge() {
-  local scenario="$1" delivery="$2" event="$3" issue_number="$4" action="$5" drop="$6"
-  python3 - "$scenario" "$delivery" "$event" "$issue_number" "$action" "$drop" >"$SCRATCH/bridge-arm.json" <<'PY'
+  local scenario="$1" delivery="$2" event="$3" issue_number="$4" action="$5" drop="$6" hold="${7:-0}"
+  python3 - "$scenario" "$delivery" "$event" "$issue_number" "$action" "$drop" "$hold" >"$SCRATCH/bridge-arm.json" <<'PY'
 import json,sys
 print(json.dumps({'arm': {
     'scenario': sys.argv[1],
@@ -669,6 +684,7 @@ print(json.dumps({'arm': {
     'issue_number': int(sys.argv[4]),
     'action': sys.argv[5],
     'drop': sys.argv[6] == '1',
+    'hold': sys.argv[7] == '1',
 }}))
 PY
   curl -fsS -X POST "http://127.0.0.1:$BRIDGE_PORT/control" -H 'Content-Type: application/json' --data-binary "@$SCRATCH/bridge-arm.json" >/dev/null
@@ -733,7 +749,7 @@ if [[ "$CHECK_RUN_PROBE_RC" == 0 ]]; then
 fi
 
 # Create source A, then source B. Replaying A after B exercises the exact stale path.
-arm_bridge source_a "$SOURCE_A_DELIVERY_ID" issues "$MAIN_ISSUE_NUMBER" edited 0
+arm_bridge source_a "$SOURCE_A_DELIVERY_ID" issues "$MAIN_ISSUE_NUMBER" edited 0 1
 edit_main_issue "$ORIGINAL_MAIN_BODY"$'\n\nacceptance-ordering=A'
 wait_delivery "$SOURCE_A_DELIVERY_ID" "$RUN_ID"
 SOURCE_VERSION_A=$(gh api "repos/$SANDBOX_REPO/issues/$MAIN_ISSUE_NUMBER" --jq .updated_at)
@@ -791,11 +807,11 @@ def row(delivery_id, event, number, action, source_version, bridge, kshift, **ex
             'source_version': source_version, 'expected_bridge_disposition': bridge,
             'expected_kshift_disposition': kshift, **extra}
 deliveries = {
-    'issue_comment': row(issue_comment_id, 'issue_comment', issue_number, 'created', issue_comment_version, 'accepted_by_kshift', 'applied'),
+    'issue_comment': row(issue_comment_id, 'issue_comment', issue_number, 'created', issue_comment_version, 'accepted_by_kshift', 'reconcile_required'),
     'pull_request': row(pull_request_id, 'pull_request', pr_number, 'edited', pull_request_version, 'accepted_by_kshift', 'applied'),
     'discussion': row(discussion_id, 'discussion', discussion_number, 'edited', discussion_version, 'accepted_by_kshift', 'applied'),
     'pull_request_review': row(review_id, 'pull_request_review', pr_number, 'submitted', review_version, 'accepted_by_kshift', 'applied'),
-    'source_a': row(source_a_id, 'issues', issue_number, 'edited', source_a_version, 'accepted_by_kshift', 'applied'),
+    'source_a': row(source_a_id, 'issues', issue_number, 'edited', source_a_version, 'held_for_ordering_test', None, delivery_present=False),
     'applied': row(applied_id, 'issues', issue_number, 'edited', applied_version, 'accepted_by_kshift', 'applied'),
     'stale': row(stale_id, 'issues', issue_number, 'edited', stale_version, 'accepted_by_kshift', 'stale'),
     'duplicate': row(duplicate_id, 'issues', issue_number, 'edited', duplicate_version, 'accepted_by_kshift', 'duplicate'),
@@ -810,6 +826,7 @@ payload = {
     'run_id': run_id,
     'installation_identity_source': 'local-verified-app-config',
     'deliveries': deliveries,
+    'reconcile_required_delivery_ids': sorted(str(row.get('delivery_id')) for row in deliveries if row.get('disposition') == 'reconcile_required'),
     'reconcile': {'delivery_id': dropped_id, 'source_version_before': source_before, 'source_version_after': dropped_version},
 }
 with open(out, 'w') as handle:
@@ -828,11 +845,12 @@ AFTER_PROJECTION_REVISION=$(psql "$DATABASE_URL" -Atc 'select projection_revisio
 # Build the actual result strictly by joining immutable expectations to audit and PostgreSQL rows.
 python3 - "$DATABASE_URL" "$SCRATCH/reconcile.json" "$BEFORE_PROJECTION_REVISION" "$AFTER_PROJECTION_REVISION" "$BEFORE_SOURCE_VERSION" "$AFTER_SOURCE_VERSION" \
   "$SCRATCH/webhook-bridge-audit.jsonl" "$SCRATCH/replay-invalid-hmac.json" "$SCRATCH/webhook-expectations.json" \
-  "$SCRATCH/check-run-probe.json" "$RUN_ID" "$SCRATCH/webhook-summary.json" <<'PY'
+  "$SCRATCH/check-run-probe.json" "$SCRATCH/bootstrap.json" "$RUN_ID" "$SCRATCH/webhook-summary.json" <<'PY'
 import json,subprocess,sys
 (url, reconcile, before_rev, after_rev, before_ver, after_ver, bridge_audit, invalid_hmac_path, expectations_path,
- check_run_path, run_id, out) = sys.argv[1:]
+ check_run_path, bootstrap_path, run_id, out) = sys.argv[1:]
 expectations = json.load(open(expectations_path))
+bootstrap = json.load(open(bootstrap_path))
 def optional_json(path):
     try:
         return json.load(open(path))
@@ -859,8 +877,15 @@ for name, expected in expectations['deliveries'].items():
             'installation_id': expected['installation_id'], 'forwarder_hmac_valid': False,
             'bridge_disposition': 'rejected', 'kshift_disposition': None,
             'delivery_present': False, 'status': invalid_hmac.get('status'),
+            'bridge_audit_present': bool(bridge_by_id.get(expected['delivery_id'])),
+            'delivery_ledger_present': expected['delivery_id'] in delivery_by_id,
         }
-        checks[name] = invalid_hmac.get('status') == 401 and invalid_hmac.get('accepted') is False
+        checks[name] = (
+            invalid_hmac.get('status') == 401
+            and invalid_hmac.get('accepted') is False
+            and not actual['bridge_audit_present']
+            and not actual['delivery_ledger_present']
+        )
     else:
         matches = [row for row in bridge_by_id.get(expected['delivery_id'], []) if row.get('run_id') == run_id]
         bridge = matches[0] if len(matches) == 1 else {}
@@ -923,6 +948,10 @@ summary = {
     'actual_source_version_after': after_ver,
     'deliveries': deliveries,
     'reconcile_response': json.load(open(reconcile)),
+    'bootstrap_installation_id': (bootstrap.get('connection') or {}).get('installation_id'),
+    'bootstrap_app_id': (bootstrap.get('connection') or {}).get('app_id'),
+    'bootstrap_connection_id': (bootstrap.get('connection') or {}).get('connection_id'),
+    'bootstrap_repository_id': ((bootstrap.get('binding') or {}).get('repository') or {}).get('repository_id'),
     'projection_before_reconcile': int(before_rev),
     'projection_after_reconcile': int(after_rev),
 }
@@ -934,6 +963,13 @@ PY
 
 stop_process "$FWD_PID"; FWD_PID=""
 stop_process "$BRIDGE_PID"; BRIDGE_PID=""
+
+# Prove the issue_comment reconciliation request was followed by a readable
+# Source Reader refresh rather than only accepting the delivery disposition.
+env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-after-webhook.json"
 
 # FAIL: mutate the real Discussion body, re-read the provider, then restore it.
 ORIGINAL_DISCUSSION_BODY=$(psql "$DATABASE_URL" -Atc "select body_markdown from kshift.github_source_document where object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'")
@@ -993,6 +1029,26 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-multi.json"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "DELETE FROM kshift.github_external_object WHERE id='$MULTI_PR_ID'"
+
+# Live project permission and wrong-project isolation.
+set +e
+env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OUTSIDER_TOKEN" \
+  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/isolation-outsider.json" 2>"$SCRATCH/isolation-outsider.stderr"
+OUTSIDER_RC=$?
+set -e
+WRONG_PROJECT=$(python3 -c 'import uuid; print(uuid.uuid4())')
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES('$WRONG_PROJECT','Wrong Project','UTC',1,'$OWNER_ID',now(),now())"
+set +e
+env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+  KSHIFT_ACCEPTANCE_PROJECT_ID="$WRONG_PROJECT" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/isolation-wrong-project.json" 2>"$SCRATCH/isolation-wrong-project.stderr"
+WRONG_RC=$?
+set -e
+python3 - "$OUTSIDER_RC" "$WRONG_RC" <<'PY' >"$SCRATCH/isolation.json"
+import json,sys
+print(json.dumps({'permission_denied':int(sys.argv[1])!=0,'permission_exit':int(sys.argv[1]),'wrong_project_not_found':int(sys.argv[2])!=0,'wrong_project_exit':int(sys.argv[2])},indent=2))
+PY
 
 # MCP reads the same selected anchor.
 printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
@@ -1091,9 +1147,7 @@ PY
 psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select delivery_id,event_name,disposition,projection_revision,received_at from kshift.github_delivery order by received_at) x" >"$SCRATCH/webhook-deliveries.json"
 psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select * from kshift.github_webhook_audit order by batch_start) x" >"$SCRATCH/webhook-audit.json"
 
-kill "$SERVER_PID" 2>/dev/null || true
-wait "$SERVER_PID" 2>/dev/null || true
-SERVER_PID=""
+stop_process "$SERVER_PID"; SERVER_PID=""
 
 ./scripts/rust-toolchain.sh run cargo test -p kshift-server workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated -- --exact --nocapture >"$SCRATCH/orphan-unit.log" 2>&1
 
@@ -1117,12 +1171,18 @@ stop_process "$SERVER_PID"
 SERVER_PID=""
 psql "$DATABASE_URL" -Atc 'SELECT 1' >/dev/null
 if [[ -s "$PROVIDER_CLEANUP_PATH" ]]; then
-  python3 - "$PROVIDER_CLEANUP_PATH" "$SCRATCH/ui-process-cleanup.json" "$([[ -z "$FWD_PID$BRIDGE_PID$SERVER_PID" ]] && echo true || echo false)" <<'PY'
-import json,sys
+  python3 - "$PROVIDER_CLEANUP_PATH" "$SCRATCH/ui-process-cleanup.json" "$OWNED_PROCESS_PIDS" <<'PY'
+import json,os,sys
 path=sys.argv[1]; value=json.load(open(path))
 try: ui=json.load(open(sys.argv[2]))
 except Exception: ui=None
-alive=[] if ui and not any(ui.values()) and sys.argv[3] == 'true' else ['parent or UI process cleanup missing or alive']
+def alive(pid):
+    try: os.kill(int(pid),0); return True
+    except (OSError,ValueError): return False
+parent_alive=[pid for pid in sys.argv[3].split() if alive(pid)]
+value['parent_processes_alive']=parent_alive
+value['parent_process_pids_checked']=sys.argv[3].split()
+alive=[] if ui and not any(value for key,value in ui.items() if key.endswith('_alive')) and not parent_alive else ['parent or UI process cleanup missing or alive']
 value['live_processes_remaining']=alive
 value['process_termination']='SIGTERM with bounded wait and local escalation if required'
 with open(path,'w') as handle: json.dump(value,handle,indent=2,sort_keys=True)
@@ -1140,6 +1200,7 @@ VALIDATION_ARGS=(
   --provider-readback "$SCRATCH/provider-readback.json"
   --bootstrap "$SCRATCH/bootstrap.json"
   --source-docs "$SCRATCH/source-docs-after-tombstone.json"
+  --source-docs-webhook "$SCRATCH/source-docs-after-webhook.json"
   --final "$SCRATCH/snapshot-final-backend.json"
   --fail "$SCRATCH/snapshot-fail.json"
   --stale "$SCRATCH/snapshot-stale.json"

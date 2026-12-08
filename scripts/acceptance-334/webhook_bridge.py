@@ -18,6 +18,7 @@ import json
 import os
 import ssl
 import sys
+import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 
 def utc_now() -> str:
@@ -222,47 +224,51 @@ class Handler(BaseHTTPRequestHandler):
             or source_object.get("started_at")
             or source_object.get("created_at")
         )
+        drop = False
+        hold = False
+        armed = None
         with self.server.state.lock:
-            armed = self.server.state.armed
+            candidate = self.server.state.armed
             matches = bool(
-                armed
-                and armed.get("event") == event_name
-                and (armed.get("issue_number") is None or str(armed.get("issue_number")) == str(event_issue_number))
-                and (armed.get("action") is None or armed.get("action") == parsed.get("action"))
-                and (armed.get("source_version") is None or armed.get("source_version") == source_version)
+                candidate
+                and candidate.get("event") == event_name
+                and (candidate.get("issue_number") is None or str(candidate.get("issue_number")) == str(event_issue_number))
+                and (candidate.get("action") is None or candidate.get("action") == parsed.get("action"))
+                and (candidate.get("source_version") is None or candidate.get("source_version") == source_version)
             )
             if matches:
+                armed = candidate
                 self.server.state.armed = None
-                delivery = str(armed["delivery_id"])
-                drop = bool(armed.get("drop"))
-                hold = bool(armed.get("hold"))
-            else:
-                if event_name == "ping":
-                    self.server.state.append_audit({
-                        "run_id": self.server.state.run_id,
-                        "at": utc_now(),
-                        "delivery_id": delivery,
-                        "event": event_name,
-                        "action": parsed.get("action"),
-                        "disposition": "ignored_ping",
-                        "forwarder_signature_valid": True,
-                    })
-                    self._json(204, {})
-                    return
+                delivery = str(candidate["delivery_id"])
+                drop = bool(candidate.get("drop"))
+                hold = bool(candidate.get("hold"))
+        if not matches:
+            if event_name == "ping":
                 self.server.state.append_audit({
                     "run_id": self.server.state.run_id,
                     "at": utc_now(),
                     "delivery_id": delivery,
                     "event": event_name,
                     "action": parsed.get("action"),
-                    "issue_number": event_issue_number,
-                    "source_version": source_version,
-                    "disposition": "rejected_unmatched_delivery",
+                    "disposition": "ignored_ping",
                     "forwarder_signature_valid": True,
-                    "installation_identity_source": self.server.state.installation_source,
                 })
-                self._json(409, {"error": "delivery does not match the armed expectation"})
+                self._json(204, {})
                 return
+            self.server.state.append_audit({
+                "run_id": self.server.state.run_id,
+                "at": utc_now(),
+                "delivery_id": delivery,
+                "event": event_name,
+                "action": parsed.get("action"),
+                "issue_number": event_issue_number,
+                "source_version": source_version,
+                "disposition": "rejected_unmatched_delivery",
+                "forwarder_signature_valid": True,
+                "installation_identity_source": self.server.state.installation_source,
+            })
+            self._json(409, {"error": "delivery does not match the armed expectation"})
+            return
 
         captured = self.server.state.events_dir / f"{delivery}.json"
         captured.write_text(
@@ -291,7 +297,9 @@ class Handler(BaseHTTPRequestHandler):
             "received_sha256": hashlib.sha256(body).hexdigest(),
             "forwarder_signature_valid": True,
             "repository_id": parsed.get("repository", {}).get("id"),
-            "installation_id": (parsed.get("installation") or {}).get("id"),
+            "incoming_installation_id": (parsed.get("installation") or {}).get("id"),
+            "installation_id": self.server.state.installation_id,
+            "effective_installation_id": self.server.state.installation_id,
             "source_version": source_version,
             "injected_installation": "installation" not in parsed,
             "disposition": "forwarded",
@@ -334,7 +342,72 @@ class BridgeServer(ThreadingHTTPServer):
         self.state = state
 
 
+def self_test() -> int:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "forward.secret").write_text("forward-secret")
+        (root / "kshift.secret").write_text("kshift-secret")
+        args = argparse.Namespace(
+            forward_secret_file=root / "forward.secret",
+            kshift_secret_file=root / "kshift.secret",
+            installation_id=123,
+            installation_source="local-verified-app-config",
+            repository_id=456,
+            connection_id="connection",
+            run_id="self-test",
+            target_url="http://127.0.0.1:1",
+            ca_file="",
+            audit_file=root / "audit.jsonl",
+            events_dir=root / "events",
+        )
+        server = BridgeServer(("127.0.0.1", 0), BridgeState(args))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def hook(event: str, payload: dict[str, Any]) -> int:
+            body = json.dumps(payload).encode()
+            request = Request(
+                base + "/hooks",
+                data=body,
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "X-GitHub-Delivery": str(uuid.uuid4()),
+                    "X-GitHub-Event": event,
+                    "X-GitHub-Hook-Installation-Target-Type": "repository",
+                    "X-GitHub-Hook-Installation-Target-Id": str(args.repository_id),
+                    "X-Hub-Signature-256": signature(server.state.forward_secret, body),
+                },
+            )
+            try:
+                with urlopen(request, timeout=2) as response:
+                    return response.status
+            except __import__("urllib.error").error.HTTPError as error:
+                return error.code
+
+        try:
+            assert hook("ping", {"repository": {"id": args.repository_id}}) == 204
+            assert hook("issues", {"repository": {"id": args.repository_id}, "action": "edited", "issue": {"number": 9}}) == 409
+            control = Request(
+                base + "/control",
+                data=json.dumps({"arm": {"scenario": "t", "delivery_id": "d", "event": "issues", "issue_number": 9, "action": "edited"}}).encode(),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(control, timeout=2) as response:
+                assert response.status == 200
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+    print("webhook_bridge.py self-test: PASS")
+    return 0
+
+
 def main() -> int:
+    if "--self-test" in sys.argv:
+        return self_test()
     parser = argparse.ArgumentParser()
     parser.add_argument("--listen", default="127.0.0.1:7445")
     parser.add_argument("--target-url", required=True)
