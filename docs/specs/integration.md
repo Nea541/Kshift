@@ -120,6 +120,10 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-SYNC-009`：对象只有在完整对账确认 repository identity 可读且目标确实消失，或 GitHub 对同一 repository/object identity 返回可归因的 404/410 时，才可写 tombstone 并从 active list 移除；installation/private-repo 的通用 404 必须按权限或配置错误处理。审计和必要 identity 保留到绑定清理，禁止静默当作从未存在。
 - `INT-SYNC-010`：同步中断、进程重启、漏投 Webhook 或乱序 Webhook 都不得造成永久错误；下一次成功完整对账必须能收敛到 GitHub 当前状态。
 - `INT-SYNC-011`：同步 outbox event 只能携带 bounded metadata、identity、freshness 和读取引用，不得内嵌超过既有 event 上限的正文或评论；大 payload 必须通过分页读取获取。
+- `INT-PIPE-001`：统一交付流水线只消费已授权、已导入的 GitHub 事实。每个规则结果必须引用 provider identity、source version、freshness、visibility 和 observed_at；不得从摘要猜原文、从本地标题猜关系或跨 binding 拼接。
+- `INT-PIPE-002`：GitHub surface state、source freshness 与 Kshift effective stage 必须分开保存/输出。GitHub CLOSED/MERGED/SUCCESS 只能作为事实，不得直接写 workflow 完成或绕过 ruleset。
+- `INT-PIPE-003`：图锚点优先使用主 Issue；Discussion 孵化、子 Issue、PR、Review、Check 和 Commit 必须通过 provider-native 或显式 Kshift-local relation 解析。无权限、不可见、stale、缺失或越界的实体必须 GAP/UNKNOWN/quarantine。
+- `INT-PIPE-004`：Webhook 与巡检共同维护 fact revision；事件重复、乱序、漏投和 reconcile 只能更新事实或触发重算，不得推进有效阶段。UI/MCP 读取必须在同一 fact revision 上生成同一结果 digest。
 
 ## 7. 首版读取范围
 
@@ -168,6 +172,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-CTR-002`：`kshift.v1` 内只允许添加可忽略的字段、RPC 和 enum value；删除、复用 field number 或改变既有语义必须升级 package major version。
 - `INT-CTR-003`：共享类型必须先由 Core API 定义稳定的 external identity、source version、freshness、permission decision 和 write result，再由 gRPC、FFI 和 UI 做适配；外壳不得各自实现 GitHub 状态机。
 - `INT-CTR-004`：integration 实施必须更新 `protocol-v0.1.md` 的 RPC、错误和快照描述，并在生成代码、FFI 和客户端测试中证明旧客户端可忽略新增字段。
+- `INT-CTR-005`：统一交付流水线的只读 wire、节点、规则、图隔离和 UI/MCP 同源边界由 [Delivery Pipeline Contract](../contracts/pipeline-v1.md) 定义；不得把该 projection 混入 GitHub 写 mutation。
 
 ## 11. 验收入口
 

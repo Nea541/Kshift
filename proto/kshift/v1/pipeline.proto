@@ -1,0 +1,321 @@
+syntax = "proto3";
+
+package kshift.v1;
+
+import "google/protobuf/timestamp.proto";
+import "kshift/v1/github.proto";
+
+option go_package = "github.com/wyz541/Kshift/gen/go/kshift/v1;kshiftv1";
+
+// Read-only effective state for one external work-item graph.
+enum PipelineCompliance {
+  PIPELINE_COMPLIANCE_UNSPECIFIED = 0;
+  PIPELINE_COMPLIANCE_COMPLIANT = 1;
+  PIPELINE_COMPLIANCE_BLOCKED = 2;
+  PIPELINE_COMPLIANCE_UNKNOWN = 3;
+  PIPELINE_COMPLIANCE_STALE = 4;
+}
+
+// State of one fixed delivery node after fact adjudication.
+enum PipelineNodeState {
+  PIPELINE_NODE_STATE_UNSPECIFIED = 0;
+  PIPELINE_NODE_STATE_COMPLETED = 1;
+  PIPELINE_NODE_STATE_CURRENT = 2;
+  PIPELINE_NODE_STATE_WAITING = 3;
+  PIPELINE_NODE_STATE_BLOCKED = 4;
+}
+
+// State of one macro lifecycle stage.
+enum PipelineStageState {
+  PIPELINE_STAGE_STATE_UNSPECIFIED = 0;
+  PIPELINE_STAGE_STATE_COMPLETED = 1;
+  PIPELINE_STAGE_STATE_CURRENT = 2;
+  PIPELINE_STAGE_STATE_WAITING = 3;
+  PIPELINE_STAGE_STATE_BLOCKED = 4;
+}
+
+// Allowed direction of one frozen pipeline transition.
+enum PipelineTransitionKind {
+  PIPELINE_TRANSITION_KIND_UNSPECIFIED = 0;
+  PIPELINE_TRANSITION_KIND_FORWARD = 1;
+  PIPELINE_TRANSITION_KIND_ROLLBACK = 2;
+  PIPELINE_TRANSITION_KIND_CLOSE = 3;
+}
+
+// Method used to evaluate one contract rule.
+enum PipelineRuleKind {
+  PIPELINE_RULE_KIND_UNSPECIFIED = 0;
+  PIPELINE_RULE_KIND_FIELD = 1;
+  PIPELINE_RULE_KIND_TEXT = 2;
+  PIPELINE_RULE_KIND_CROSS_ENTITY = 3;
+  PIPELINE_RULE_KIND_TEMPORAL = 4;
+  PIPELINE_RULE_KIND_FRESHNESS = 5;
+  PIPELINE_RULE_KIND_GRAPH = 6;
+}
+
+// Whether a failed rule blocks effective progress.
+enum PipelineRuleSeverity {
+  PIPELINE_RULE_SEVERITY_UNSPECIFIED = 0;
+  PIPELINE_RULE_SEVERITY_BLOCKER = 1;
+  PIPELINE_RULE_SEVERITY_WARNING = 2;
+}
+
+// Deterministic result of one contract rule.
+enum PipelineRuleResult {
+  PIPELINE_RULE_RESULT_UNSPECIFIED = 0;
+  PIPELINE_RULE_RESULT_PASS = 1;
+  PIPELINE_RULE_RESULT_FAIL = 2;
+  PIPELINE_RULE_RESULT_UNKNOWN = 3;
+  PIPELINE_RULE_RESULT_STALE = 4;
+  PIPELINE_RULE_RESULT_WAITING = 5;
+}
+
+// Provenance of a fact used by a rule.
+enum PipelineSourceAuthority {
+  PIPELINE_SOURCE_AUTHORITY_UNSPECIFIED = 0;
+  PIPELINE_SOURCE_AUTHORITY_GITHUB_FACT = 1;
+  PIPELINE_SOURCE_AUTHORITY_KSHIFT_FACT = 2;
+  PIPELINE_SOURCE_AUTHORITY_EXTERNAL_CAPABILITY_GAP = 3;
+}
+
+// Classification used to guide the next Agent or developer action.
+enum PipelineConditionKind {
+  PIPELINE_CONDITION_KIND_UNSPECIFIED = 0;
+  PIPELINE_CONDITION_KIND_FACT_GAP = 1;
+  PIPELINE_CONDITION_KIND_PREREQUISITE_GAP = 2;
+  PIPELINE_CONDITION_KIND_FLOW_VIOLATION = 3;
+  PIPELINE_CONDITION_KIND_STATE_CONFLICT = 4;
+  PIPELINE_CONDITION_KIND_REFRESH_REQUIRED = 5;
+  PIPELINE_CONDITION_KIND_GRAPH_ISOLATION = 6;
+}
+
+// Why a graph component cannot participate in the active adjudication.
+enum PipelineGraphIsolationReason {
+  PIPELINE_GRAPH_ISOLATION_REASON_UNSPECIFIED = 0;
+  PIPELINE_GRAPH_ISOLATION_REASON_ORPHAN = 1;
+  PIPELINE_GRAPH_ISOLATION_REASON_MULTIPLE_ANCHORS = 2;
+  PIPELINE_GRAPH_ISOLATION_REASON_DUPLICATE_RELATION = 3;
+  PIPELINE_GRAPH_ISOLATION_REASON_CROSS_BINDING = 4;
+  PIPELINE_GRAPH_ISOLATION_REASON_MISSING_TARGET = 5;
+  PIPELINE_GRAPH_ISOLATION_REASON_CYCLE = 6;
+  PIPELINE_GRAPH_ISOLATION_REASON_DEPTH_OR_NODE_LIMIT = 7;
+  PIPELINE_GRAPH_ISOLATION_REASON_INACCESSIBLE = 8;
+  PIPELINE_GRAPH_ISOLATION_REASON_TRUNCATED_SOURCE = 9;
+}
+
+message GetDeliveryPipelineRequest {
+  string project_id = 1;
+  string anchor_object_id = 2;
+  // Omit to use the server's active ruleset. A requested older ruleset must be
+  // supported explicitly or returned as a failed precondition.
+  optional string ruleset_version = 3;
+}
+
+message GetDeliveryPipelineResponse {
+  DeliveryPipelineSnapshot snapshot = 1;
+}
+
+message DeliveryPipelineTemplatePin {
+  string key = 1;
+  uint32 version = 2;
+  bytes content_sha256 = 3;
+}
+
+message DeliveryPipelineRulesetPin {
+  string key = 1;
+  uint32 version = 2;
+  bytes content_sha256 = 3;
+}
+
+message PipelineRuleDefinition {
+  string rule_code = 1;
+  string node_id = 2;
+  PipelineRuleKind kind = 3;
+  PipelineRuleSeverity severity = 4;
+  string requirement = 5;
+  string source = 6;
+  string next_action = 7;
+  PipelineSourceAuthority source_authority = 8;
+}
+
+message PipelineNodeDefinition {
+  string node_id = 1;
+  uint32 ordinal = 2;
+  string stage_id = 3;
+  string title = 4;
+  string description = 5;
+  repeated PipelineRuleDefinition rules = 6;
+}
+
+// Frozen macro-stage boundary. Rule codes refer to criteria in this template.
+message PipelineStageDefinition {
+  string stage_id = 1;
+  uint32 ordinal = 2;
+  string title = 3;
+  repeated string node_ids = 4;
+  repeated string entry_rule_codes = 5;
+  repeated string exit_rule_codes = 6;
+  repeated string invariant_rule_codes = 7;
+}
+
+// One permitted state-machine edge. Required rules are satisfied by the source
+// node before the transition can be effective.
+message PipelineTransitionDefinition {
+  string transition_id = 1;
+  string from_node_id = 2;
+  string to_node_id = 3;
+  PipelineTransitionKind kind = 4;
+  repeated string required_rule_codes = 5;
+}
+
+message DeliveryPipelineTemplate {
+  DeliveryPipelineTemplatePin pin = 1;
+  repeated PipelineNodeDefinition nodes = 2;
+  repeated PipelineStageDefinition stages = 3;
+  repeated PipelineTransitionDefinition transitions = 4;
+}
+
+message PipelineWaiver {
+  string reason = 1;
+  string approver = 2;
+  google.protobuf.Timestamp issued_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  string ruleset_version = 5;
+}
+
+message PipelineFactsSource {
+  string binding_id = 1;
+  uint64 projection_revision = 2;
+  GitHubFreshness freshness = 3;
+  google.protobuf.Timestamp last_success_at = 4;
+  bool truncated = 5;
+}
+
+message PipelineRuleRef {
+  string node_id = 1;
+  string rule_code = 2;
+}
+
+message PipelineNextCondition {
+  string condition_id = 1;
+  string node_id = 2;
+  string rule_code = 3;
+  PipelineConditionKind kind = 4;
+  string description = 5;
+}
+
+message PipelineEvidenceRef {
+  string object_id = 1;
+  string binding_id = 2;
+  GitHubObjectKind kind = 3;
+  string external_object_id = 4;
+  string source_version = 5;
+  string web_url = 6;
+  GitHubFreshness freshness = 7;
+  GitHubObjectVisibility visibility = 8;
+  google.protobuf.Timestamp observed_at = 9;
+  PipelineSourceAuthority source_authority = 10;
+}
+
+message PipelineRuleResultRecord {
+  string rule_code = 1;
+  string node_id = 2;
+  PipelineRuleKind kind = 3;
+  PipelineRuleSeverity severity = 4;
+  PipelineRuleResult result = 5;
+  string requirement = 6;
+  string observed_value = 7;
+  repeated PipelineEvidenceRef evidence = 8;
+  string next_action = 9;
+  PipelineWaiver waiver = 10;
+  string source = 11;
+  PipelineSourceAuthority source_authority = 12;
+}
+
+message PipelineNodeSnapshot {
+  string node_id = 1;
+  uint32 ordinal = 2;
+  string stage_id = 3;
+  string title = 4;
+  string description = 5;
+  PipelineNodeState state = 6;
+  repeated PipelineRuleResultRecord rules = 7;
+}
+
+message PipelineStageSnapshot {
+  string stage_id = 1;
+  uint32 ordinal = 2;
+  string title = 3;
+  PipelineStageState state = 4;
+  repeated string node_ids = 5;
+}
+
+message PipelineGraphObject {
+  string object_id = 1;
+  string binding_id = 2;
+  GitHubObjectKind kind = 3;
+  string external_object_id = 4;
+  string title = 5;
+  string source_version = 6;
+  string web_url = 7;
+  GitHubFreshness freshness = 8;
+  GitHubObjectVisibility visibility = 9;
+  bool is_truncated = 10;
+  google.protobuf.Timestamp last_synced_at = 11;
+  google.protobuf.Timestamp tombstoned_at = 12;
+}
+
+message PipelineGraphEdge {
+  string edge_id = 1;
+  string source_object_id = 2;
+  string target_object_id = 3;
+  string relation_kind = 4;
+  string authority = 5;
+}
+
+message PipelineQuarantinedObject {
+  string object_id = 1;
+  string external_object_id = 2;
+  string reason = 3;
+  PipelineGraphIsolationReason reason_kind = 4;
+}
+
+message PipelineGraphSnapshot {
+  string anchor_object_id = 1;
+  repeated PipelineGraphObject objects = 2;
+  repeated PipelineGraphEdge edges = 3;
+  repeated PipelineQuarantinedObject quarantined = 4;
+  bool truncated = 5;
+}
+
+message DeliveryPipelineSnapshot {
+  string project_id = 1;
+  string anchor_object_id = 2;
+  DeliveryPipelineTemplate template = 3;
+  DeliveryPipelineRulesetPin ruleset = 4;
+  uint64 facts_revision = 5;
+  string result_version = 6;
+  bytes result_sha256 = 7;
+  string surface_state = 8;
+  string inferred_node_id = 9;
+  string effective_node_id = 10;
+  string effective_stage_id = 11;
+  PipelineCompliance compliance = 12;
+  repeated PipelineStageSnapshot stages = 13;
+  repeated PipelineNodeSnapshot nodes = 14;
+  PipelineGraphSnapshot graph = 15;
+  repeated PipelineFactsSource facts_sources = 16;
+  repeated PipelineRuleRef blockers = 17;
+  repeated PipelineRuleRef warnings = 18;
+  repeated PipelineNextCondition next_conditions = 19;
+  google.protobuf.Timestamp evaluated_at = 20;
+  // Set only when surface-inferred progress is ahead of the effective prefix.
+  // Identifies the first blocked Forward/Close edge out of effective_node_id.
+  string blocked_transition_id = 21;
+}
+
+// Read-only pipeline adjudication. This service never writes GitHub, workflow
+// state, rules, waivers, or repository configuration.
+service DeliveryPipelineService {
+  rpc GetDeliveryPipeline(GetDeliveryPipelineRequest) returns (GetDeliveryPipelineResponse);
+}

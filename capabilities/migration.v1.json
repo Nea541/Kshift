@@ -828,6 +828,18 @@
       ]
     },
     {
+      "capability": "workflow.pipeline.get",
+      "state": "active",
+      "next_step": "Wire and criteria are frozen; Core/MCP/FFI/UI implementations are tracked by #331 and #332.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-31",
+      "sources": [
+        "proto:proto/kshift/v1/pipeline.proto",
+        "contract:docs/contracts/pipeline-v1.md",
+        "contract:crates/kshift-contract/src/pipeline.rs"
+      ]
+    },
+    {
       "capability": "workflow.template.get",
       "state": "active",
       "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",
