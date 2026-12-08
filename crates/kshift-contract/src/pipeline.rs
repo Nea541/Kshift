@@ -1712,12 +1712,10 @@ mod tests {
             .expect("template contains warnings");
         snapshot.compliance = PipelineCompliance::Compliant as i32;
         refresh_projection(&mut snapshot);
-        assert!(
-            snapshot
-                .warnings
-                .iter()
-                .any(|warning| { warning.node_id == node_id && warning.rule_code == rule_code })
-        );
+        assert!(snapshot
+            .warnings
+            .iter()
+            .any(|warning| { warning.node_id == node_id && warning.rule_code == rule_code }));
         snapshot = finalize_delivery_pipeline_snapshot(snapshot, evaluated_at());
         assert_eq!(validate_delivery_pipeline_snapshot(&snapshot), Ok(()));
 
