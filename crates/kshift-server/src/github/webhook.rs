@@ -1723,6 +1723,83 @@ mod tests {
     }
 
     #[test]
+    fn discussion_repository_webhook_uses_node_id_and_matches_graphql_fact() {
+        let payload: Value = serde_json::from_str(include_str!(
+            "../../../../fixtures/github/discussion-edited-repository-webhook.json"
+        ))
+        .unwrap();
+        let parsed = parse_webhook("discussion", &payload).unwrap();
+        assert_eq!(parsed.object_kind.as_deref(), Some("discussion"));
+        assert_eq!(
+            parsed.object_external_id.as_deref(),
+            Some("D_kwDOWK5mHc4Ar5RW")
+        );
+
+        let discussion = payload.get("discussion").unwrap();
+        let webhook_fact = parsed.fact.unwrap().object;
+        assert_eq!(
+            webhook_fact.source_url,
+            "https://github.com/wyz541/Kshift-288-sandbox/discussions/30"
+        );
+        let graphql_discussion = json!({
+            "id": discussion["node_id"],
+            "number": discussion["number"],
+            "title": discussion["title"],
+            "body": discussion["body"],
+            "url": discussion["html_url"],
+            "closed": false,
+            "closedAt": null,
+            "isAnswered": false,
+            "answerChosenAt": null,
+            "answer": null,
+            "updatedAt": discussion["updated_at"],
+            "createdAt": discussion["created_at"],
+            "category": discussion["category"],
+            "author": discussion["user"],
+        });
+        let polling_fact = discussion_fact(&graphql_discussion).unwrap();
+        assert_eq!(webhook_fact, polling_fact);
+        assert_eq!(
+            Sha256::digest(serde_json::to_vec(&webhook_fact).unwrap()),
+            Sha256::digest(serde_json::to_vec(&polling_fact).unwrap())
+        );
+    }
+
+    #[test]
+    fn discussion_identity_prefers_strings_then_uses_numeric_id() {
+        let required = json!({
+            "updatedAt": "2026-12-08T09:00:00Z",
+            "url": "https://github.com/wyz541/Kshift/discussions/1"
+        });
+        let string_id = json!({
+            "id": "D_string", "node_id": "D_node",
+            "updatedAt": required["updatedAt"], "url": required["url"]
+        });
+        assert_eq!(
+            discussion_fact(&string_id).unwrap().external_object_id,
+            "D_string"
+        );
+
+        let node_id = json!({
+            "id": 11506774_u64, "node_id": "D_node",
+            "updatedAt": required["updatedAt"], "url": required["url"]
+        });
+        assert_eq!(
+            discussion_fact(&node_id).unwrap().external_object_id,
+            "D_node"
+        );
+
+        let numeric_id = json!({
+            "id": 11506774_u64,
+            "updatedAt": required["updatedAt"], "url": required["url"]
+        });
+        assert_eq!(
+            discussion_fact(&numeric_id).unwrap().external_object_id,
+            "11506774"
+        );
+    }
+
+    #[test]
     fn webhook_normalization_matches_polling_for_shared_rest_shapes() {
         let issue = json!({
             "id": 9001,
