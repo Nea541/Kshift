@@ -1240,6 +1240,15 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "gui-pid-acceptance.json",
         "gui-pid-default.json",
         "run-ui-self-test.log",
+        "server-polling.json",
+        "rate-before-fixture.json",
+        "rate-before-bootstrap-server.json",
+        "rate-after-bootstrap.json",
+        "rate-before-evidence-server.json",
+        "rate-after-source-docs.json",
+        "rate-after-webhook.json",
+        "rate-before-ui.json",
+        "rate-after-ui.json",
     }
     names = {name for _, name in entries}
     missing = sorted(required - names)
@@ -1278,6 +1287,88 @@ def validate_scope(expected: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
         missing.append("acceptance_scope")
     add_row(rows, "acceptance_scope_contract", "out-of-scope items have explicit approval metadata", STATUS_PASS if not missing else STATUS_FAIL, "expected-effect.json", {"missing": missing, "out_of_scope": sorted(out)})
     return rows, out
+
+
+def validate_rate_and_polling(evidence: Path, webhook: dict[str, Any] | None) -> list[dict[str, Any]]:
+    stages = (
+        "before-fixture",
+        "before-bootstrap-server",
+        "after-bootstrap",
+        "before-evidence-server",
+        "after-source-docs",
+        "after-webhook",
+        "before-ui",
+        "after-ui",
+    )
+    rate_checks: dict[str, Any] = {}
+    installation_ids: set[int] = set()
+    for stage in stages:
+        path = evidence / f"rate-{stage}.json"
+        value = load(path) or {}
+        available = value.get("available") is True
+        remaining = value.get("remaining")
+        minimum = value.get("minimum_required")
+        reset = value.get("reset")
+        passed = (
+            available
+            and value.get("stage") == stage
+            and isinstance(remaining, int)
+            and not isinstance(remaining, bool)
+            and isinstance(minimum, int)
+            and not isinstance(minimum, bool)
+            and remaining >= minimum
+            and value.get("passed") is True
+            and isinstance(reset, int)
+            and not isinstance(reset, bool)
+            and reset > 0
+        )
+        if isinstance(value.get("installation_id"), int) and not isinstance(value.get("installation_id"), bool):
+            installation_ids.add(value["installation_id"])
+        rate_checks[stage] = {
+            "available": available,
+            "remaining": remaining,
+            "minimum": minimum,
+            "passed": passed,
+        }
+
+    def integer(value: Any) -> int:
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+    polling = load(evidence / "server-polling.json") or {}
+    servers = polling.get("servers") or {}
+    polling_checks = {
+        stage: (
+            integer((servers.get(stage) or {}).get("poll_interval_seconds")) >= 3600
+            and integer((servers.get(stage) or {}).get("reconcile_interval_seconds")) >= 3600
+        )
+        for stage in ("bootstrap", "evidence", "ui")
+    }
+    reconcile_checks = {
+        "explicit_reconcile_passed": (webhook or {}).get("checks", {}).get("reconcile_caught_up") is True,
+        "reconcile_delivery_bound": bool((webhook or {}).get("reconcile_delivery_id")),
+        "reconcile_request_observed": bool((webhook or {}).get("observed_reconcile_required_delivery_ids")),
+        "source_version_advanced": (webhook or {}).get("actual_source_version_before")
+        != (webhook or {}).get("actual_source_version_after"),
+    }
+    checks = {
+        "all_rate_stages_passed": all(item["passed"] for item in rate_checks.values()),
+        "single_installation_identity": len(installation_ids) == 1,
+        "all_server_intervals_long": all(polling_checks.values()) and set(polling_checks) == {"bootstrap", "evidence", "ui"},
+        "explicit_reconcile_path": all(reconcile_checks.values()),
+    }
+    return [{
+        "key": "installation_rate_and_polling_policy",
+        "item": "installation rate gate, long server intervals and explicit reconcile",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "rate-*.json + server-polling.json + webhook-summary.json",
+        "detail": {
+            "checks": checks,
+            "rates": rate_checks,
+            "polling": polling_checks,
+            "reconcile": reconcile_checks,
+        },
+        "required": True,
+    }]
 
 
 def main() -> int:
@@ -1353,6 +1444,7 @@ def main() -> int:
     matrix.extend(validate_actual_app(ax, parity, screenshots, mcp, args.evidence))
     matrix.extend(validate_default_app(default_app, ax, screenshots, args.evidence, args.run_id, final, mcp))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
+    matrix.extend(validate_rate_and_polling(args.evidence, webhook))
     matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
     matrix.extend(validate_sha256(args.sha256))
@@ -1775,6 +1867,41 @@ def self_test() -> int:
     }
     scope = {"repository_webhook_bridge": {"classification": "required_limited", "coverage": ["issues", "issue_comment", "pull_request", "discussion", "pull_request_review"], "check_run_delivery": {"classification": "limited_out_of_scope"}, "approved_by": "@wyz541", "approved_at": "2026-12-09"}}
     assert all(row["status"] == STATUS_PASS for row in validate_webhook(expectations, webhook, scope, "run-1"))
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for stage in (
+            "before-fixture",
+            "before-bootstrap-server",
+            "after-bootstrap",
+            "before-evidence-server",
+            "after-source-docs",
+            "after-webhook",
+            "before-ui",
+            "after-ui",
+        ):
+            (root / f"rate-{stage}.json").write_text(
+                json.dumps({
+                    "stage": stage,
+                    "available": True,
+                    "passed": True,
+                    "installation_id": 1,
+                    "remaining": 4000,
+                    "minimum_required": 1000,
+                    "reset": 1796766704,
+                }),
+                encoding="utf-8",
+            )
+        polling = {
+            "servers": {
+                stage: {"poll_interval_seconds": 3600, "reconcile_interval_seconds": 3600}
+                for stage in ("bootstrap", "evidence", "ui")
+            }
+        }
+        (root / "server-polling.json").write_text(json.dumps(polling), encoding="utf-8")
+        assert validate_rate_and_polling(root, webhook)[0]["status"] == STATUS_PASS
+        polling["servers"]["ui"]["poll_interval_seconds"] = 5
+        (root / "server-polling.json").write_text(json.dumps(polling), encoding="utf-8")
+        assert validate_rate_and_polling(root, webhook)[0]["status"] == STATUS_FAIL
     expected_scope = {"acceptance_scope": {"mode": "macos", "out_of_scope": {"ios": {"reason": "r", "approved_by": "@wyz541", "approved_at": "2026-12-09"}}}}
     assert validate_scope(expected_scope)[0][0]["status"] == STATUS_PASS
     print("validate.py self-test: PASS")

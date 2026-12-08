@@ -15,6 +15,7 @@ SWIFT_PID=""
 APP_PROCESS_NAME="${DEBUG_APP_PROCESS_NAME:-Kshift-macOS}"
 GUI_PID_POLL_ATTEMPTS="${GUI_PID_POLL_ATTEMPTS:-100}"
 GUI_PID_POLL_INTERVAL_SECONDS="${GUI_PID_POLL_INTERVAL_SECONDS:-0.1}"
+ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS=3600
 stop_process() {
   local pid="$1"
   [[ -n "$pid" ]] || return 0
@@ -361,6 +362,24 @@ SCRATCH="${KSHIFT_ACCEPTANCE_334_SCRATCH:?}"
 ENDPOINT="https://localhost:$GRPC_PORT"
 trap cleanup EXIT INT TERM
 
+if (( ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS < 3600 )); then
+  echo "acceptance UI server requires at least 3600s polling/reconcile" >&2
+  exit 1
+fi
+python3 - "$SCRATCH/server-polling.json" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" <<'PY'
+import json, sys
+path, interval = sys.argv[1:]
+try:
+    value = json.load(open(path))
+except Exception:
+    value = {"schema": "kshift.acceptance-334.server-polling.v1", "servers": {}}
+value["servers"]["ui"] = {
+    "poll_interval_seconds": int(interval),
+    "reconcile_interval_seconds": int(interval),
+}
+json.dump(value, open(path, "w"), indent=2, sort_keys=True)
+PY
+
 KSHIFT_DATABASE_URL="$KSHIFT_DATABASE_URL" \
 KSHIFT_BIND_ADDR="127.0.0.1:$GRPC_PORT" \
 KSHIFT_TLS_CERT_PATH="$ROOT/fixtures/tls/server.pem" \
@@ -371,8 +390,8 @@ KSHIFT_GITHUB_WRITE_ENABLED=false \
 KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED=true \
 KSHIFT_GITHUB_WEBHOOK_BIND_ADDR="127.0.0.1:$WEBHOOK_PORT" \
 KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
-  KSHIFT_GITHUB_POLL_INTERVAL_SECONDS=3600 \
-  KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS=3600 \
+  KSHIFT_GITHUB_POLL_INTERVAL_SECONDS="$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" \
+  KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS="$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" \
 KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS=900 \
 RUST_LOG="kshift_server=info" \
   "$ROOT/target/debug/kshift-server" serve >"$SCRATCH/server-ui.log" 2>&1 &

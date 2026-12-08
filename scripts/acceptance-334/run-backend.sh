@@ -8,6 +8,8 @@ umask 077
 EXPECTED_MAIN="3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
 EXPECTED_EFFECT_DIGEST="5079c85b042bd241f31fea5ced508a923ffde16a73ba54a5309f3728ae9fada7"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
+ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS=3600
+MIN_INSTALLATION_RATE_REMAINING="${KSHIFT_ACCEPTANCE_334_MIN_RATE_REMAINING:-1000}"
 RUN_ID="${KSHIFT_ACCEPTANCE_334_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 if [[ ! "$RUN_ID" =~ ^[A-Za-z0-9._-]{1,128}$ || "$RUN_ID" == "." || "$RUN_ID" == ".." || "$RUN_ID" == *..* || "$RUN_ID" == *. ]]; then
   echo "run id must match ^[A-Za-z0-9._-]{1,128}$ and must not contain '..'" >&2
@@ -324,6 +326,11 @@ copy_common_evidence() {
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/run-ui-self-test.log" \
+    "$SCRATCH/server-polling.json" \
+    "$SCRATCH/rate-before-fixture.json" \
+    "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
+    "$SCRATCH/rate-before-evidence-server.json" "$SCRATCH/rate-after-source-docs.json" \
+    "$SCRATCH/rate-after-webhook.json" "$SCRATCH/rate-before-ui.json" "$SCRATCH/rate-after-ui.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \
@@ -393,8 +400,36 @@ wait_tcp() {
   return 1
 }
 
+record_installation_rate() {
+  local stage="$1"
+  python3 scripts/acceptance-334/installation_rate.py \
+    --state "$APP_STATE" \
+    --stage "$stage" \
+    --output "$SCRATCH/rate-$stage.json" \
+    --minimum "$MIN_INSTALLATION_RATE_REMAINING"
+}
+
 start_server() {
-  local log="$1" poll_interval="${2:-5}" attempt
+  local log="$1" poll_interval="${2:-$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS}" stage="${3:-server}" attempt
+  if (( poll_interval < ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS )); then
+    echo "acceptance servers require ${ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS}s polling/reconcile; got ${poll_interval}s for $stage" >&2
+    return 1
+  fi
+  record_installation_rate "before-$stage-server"
+  python3 - "$SCRATCH/server-polling.json" "$stage" "$poll_interval" "$MIN_INSTALLATION_RATE_REMAINING" <<'PY'
+import json, sys
+path, stage, interval, minimum = sys.argv[1:]
+try:
+    value = json.load(open(path))
+except Exception:
+    value = {"schema": "kshift.acceptance-334.server-polling.v1", "servers": {}}
+value["servers"][stage] = {
+    "poll_interval_seconds": int(interval),
+    "reconcile_interval_seconds": int(interval),
+    "minimum_installation_rate_remaining": int(minimum),
+}
+json.dump(value, open(path, "w"), indent=2, sort_keys=True)
+PY
   for attempt in 1 2 3; do
     KSHIFT_DATABASE_URL="$DATABASE_URL" \
     KSHIFT_BIND_ADDR="127.0.0.1:$GRPC_PORT" \
@@ -406,7 +441,7 @@ start_server() {
     KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED=true \
     KSHIFT_GITHUB_WEBHOOK_BIND_ADDR="127.0.0.1:$WEBHOOK_PORT" \
     KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
-  KSHIFT_GITHUB_POLL_INTERVAL_SECONDS="$poll_interval" \
+    KSHIFT_GITHUB_POLL_INTERVAL_SECONDS="$poll_interval" \
     KSHIFT_GITHUB_RECONCILE_INTERVAL_SECONDS="$poll_interval" \
     KSHIFT_GITHUB_FRESHNESS_BUDGET_SECONDS=900 \
     RUST_LOG="kshift_server=info" \
@@ -496,6 +531,7 @@ KEK="$SECRET_ROOT/user-token-kek.hex"
 USER_ACCESS="$SECRET_ROOT/user-access-token"
 USER_REFRESH="$SECRET_ROOT/user-refresh-token"
 GH_USER_TOKEN=$(gh auth token)
+record_installation_rate before-fixture
 
 python3 scripts/acceptance-334/github_fixture.py --repo "$SANDBOX_REPO" --run-id "$RUN_ID" --output "$SCRATCH/github-fixture.json" --timeout 900 >"$SCRATCH/github-fixture.stdout" 2>"$SCRATCH/github-fixture.stderr"
 FIXTURE_MAIN_ISSUE_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue"]["number"])' "$SCRATCH/github-fixture.json")
@@ -505,7 +541,7 @@ FIXTURE_ACTIONS_BEFORE=$(python3 -c 'import json,sys;print(json.dumps(json.load(
 python3 scripts/acceptance-334/provider_readback.py --fixture "$SCRATCH/github-fixture.json" --output "$SCRATCH/provider-readback.json" \
   >"$SCRATCH/provider-readback.stdout" 2>"$SCRATCH/provider-readback.stderr"
 
-start_server "$SCRATCH/server-bootstrap.log"
+start_server "$SCRATCH/server-bootstrap.log" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" bootstrap
 PROJECT_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
 env \
   KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
@@ -521,6 +557,7 @@ env \
   KSHIFT_ACCEPTANCE_PROJECT_NAME="Kshift Acceptance 334" KSHIFT_ACCEPTANCE_REPOSITORY_ID=1487824413 \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" bootstrap >"$SCRATCH/bootstrap.json"
 stop_process "$SERVER_PID"; SERVER_PID=""
+record_installation_rate after-bootstrap
 
 python3 - "$SCRATCH/github-fixture.json" "$SCRATCH/bootstrap.json" "$SCRATCH/local.env" <<'PY'
 import json,sys
@@ -552,7 +589,7 @@ source "$SCRATCH/local.env"
 set +a
 "$ROOT/target/debug/examples/pipeline_acceptance_fixture" seed-local >"$SCRATCH/seed-local.json"
 
-start_server "$SCRATCH/server-evidence.log" 3600
+start_server "$SCRATCH/server-evidence.log" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" evidence
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" write-disabled-probe >"$SCRATCH/write-probe.json"
@@ -560,6 +597,7 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs.json"
+record_installation_rate after-source-docs
 TOMBSTONE_COMMENT_ID=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue_tombstone_comment"]["id"])' "$SCRATCH/github-fixture.json")
 gh api --method DELETE "repos/$SANDBOX_REPO/issues/comments/$TOMBSTONE_COMMENT_ID" >/dev/null
 sleep 1
@@ -1000,6 +1038,7 @@ PY
 
 stop_process "$FWD_PID"; FWD_PID=""
 stop_process "$BRIDGE_PID"; BRIDGE_PID=""
+record_installation_rate after-webhook
 
 # Prove the issue_comment reconciliation request was followed by a readable
 # Source Reader refresh rather than only accepting the delivery disposition.
@@ -1211,6 +1250,7 @@ psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select delivery
 psql "$DATABASE_URL" -Atc "select json_agg(row_to_json(x)) from (select * from kshift.github_webhook_audit order by batch_start) x" >"$SCRATCH/webhook-audit.json"
 
 stop_process "$SERVER_PID"; SERVER_PID=""
+record_installation_rate before-ui
 
 ./scripts/rust-toolchain.sh run cargo test -p kshift-server workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated -- --exact --nocapture >"$SCRATCH/orphan-unit.log" 2>&1
 
@@ -1226,6 +1266,7 @@ KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" \
 KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
   KSHIFT_ACCEPTANCE_334_RUN_ID="$RUN_ID" \
   scripts/acceptance-334/run-ui.sh
+record_installation_rate after-ui
 
 # Provider and local process cleanup is part of the acceptance result, not a
 # postscript: the validator consumes its readback before the matrix can pass.
