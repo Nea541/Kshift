@@ -494,12 +494,12 @@ USER_REFRESH="$SECRET_ROOT/user-refresh-token"
 GH_USER_TOKEN=$(gh auth token)
 
 python3 scripts/acceptance-334/github_fixture.py --repo "$SANDBOX_REPO" --run-id "$RUN_ID" --output "$SCRATCH/github-fixture.json" --timeout 900 >"$SCRATCH/github-fixture.stdout" 2>"$SCRATCH/github-fixture.stderr"
-python3 scripts/acceptance-334/provider_readback.py --fixture "$SCRATCH/github-fixture.json" --output "$SCRATCH/provider-readback.json" \
-  >"$SCRATCH/provider-readback.stdout" 2>"$SCRATCH/provider-readback.stderr"
 FIXTURE_MAIN_ISSUE_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue"]["number"])' "$SCRATCH/github-fixture.json")
 FIXTURE_PR_NUMBER=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["pull_request"]["number"])' "$SCRATCH/github-fixture.json")
 FIXTURE_DISCUSSION_ID=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["discussion"]["id"])' "$SCRATCH/github-fixture.json")
 FIXTURE_ACTIONS_BEFORE=$(python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["actions_permissions_before"],sort_keys=True))' "$SCRATCH/github-fixture.json")
+python3 scripts/acceptance-334/provider_readback.py --fixture "$SCRATCH/github-fixture.json" --output "$SCRATCH/provider-readback.json" \
+  >"$SCRATCH/provider-readback.stdout" 2>"$SCRATCH/provider-readback.stderr"
 
 start_server "$SCRATCH/server-bootstrap.log"
 PROJECT_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')

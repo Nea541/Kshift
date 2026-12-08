@@ -157,7 +157,8 @@ def main() -> int:
     main_state = state_or_missing(f"repos/{REPO}/issues/{main_number}")
     child_state = state_or_missing(f"repos/{REPO}/issues/{child_number}")
     pr_state = state_or_missing(f"repos/{REPO}/pulls/{pr_number}")
-    branch_deleted = branch_result.returncode != 0 and "not found" in branch_result.stderr.lower()
+    branch_error = branch_result.stderr.lower()
+    branch_deleted = branch_result.returncode != 0 and any(token in branch_error for token in ("not found", "reference does not exist"))
     payload = {
         "schema": "kshift.acceptance-334.provider-cleanup.v1",
         "run_id": args.run_id,

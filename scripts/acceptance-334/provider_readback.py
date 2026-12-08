@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import subprocess
+from types import SimpleNamespace
 from typing import Any
 
 REPO = "wyz541/Kshift-288-sandbox"
@@ -42,7 +43,25 @@ def graphql(query: str, variables: dict[str, Any]) -> dict[str, Any]:
     return payload["data"]
 
 
+def self_test() -> int:
+    calls: list[list[str]] = []
+    original = subprocess.run
+    try:
+        def fake_run(command: list[str], **_: Any) -> SimpleNamespace:
+            calls.append(command)
+            return SimpleNamespace(returncode=0, stdout="{}", stderr="")
+        subprocess.run = fake_run  # type: ignore[assignment]
+        assert gh("api", "repos/wyz541/Kshift-288-sandbox") == {}
+    finally:
+        subprocess.run = original  # type: ignore[assignment]
+    assert calls and calls[0][:3] == ["gh", "api", "repos/wyz541/Kshift-288-sandbox"]
+    print("provider_readback.py self-test: PASS")
+    return 0
+
+
 def main() -> int:
+    if "--self-test" in __import__("sys").argv:
+        return self_test()
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--output", required=True)
