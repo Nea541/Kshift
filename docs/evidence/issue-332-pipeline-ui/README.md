@@ -58,6 +58,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | `swift test` | PASS；147 XCTest + 6 adapter XCTest，0 failure，7 skipped（含无视觉环境时的 native render test） |
 | `DeliveryPipelineTests` | PASS；15/15 |
 | `DeliveryPipelineLiveTests` | PASS；1/1，先成功读取，再撤销 project member，刷新得到 typed permissionDenied 并清空 snapshot；生产 HostView 错误视图已截图 |
+| Scroll-wheel AppKit fixture | **PASS 10/10** 连续重复，垂直 outer origin 与 Shift 横向 inner origin 均实际移动；未放宽为只检查 `true` |
 | Dynamic macOS AX audit | `scripts/audit-pipeline-accessibility.swift`：PASS；1 window，30 actionable controls，0 issue，refresh/close/filter/rail identifiers 完整，44pt 目标通过 |
 | `cargo test -p kshift-contract pipeline` | PASS；18/18 |
 | `make mac-build` | PASS；Debug `.app` 构建成功 |
@@ -68,7 +69,7 @@ Work List 的 Discussion、Issue、PR Peek 在注入 `DeliveryPipelineProviding`
 | Issue #332 关系审计 | PASS；0 error / 0 warning |
 | `make check-build-governance` | FAIL；三处既有固定路径问题，见 `build-governance.log`，不属于 #332 改动 |
 
-Swift 测试覆盖模型解码、数值/字符串 enum 兼容、ruleset 首次锁定与升级 fail-closed、result identity 显式变化、Discussion/Issue/PR 参数化 anchor 路由、跨项目错配、权限/空态、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL 的成功读取与权限撤权。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
+Swift 测试覆盖模型解码、原生视觉测试在无 `KSHIFT_PIPELINE_VISUAL_DIR` 时隔离为 skip（避免破坏 AppKit 后续测试）、稳定重复的 scroll-wheel fixture、数值/字符串 enum 兼容、ruleset 首次锁定与升级 fail-closed、result identity 显式变化、Discussion/Issue/PR 参数化 anchor 路由、跨项目错配、权限/空态、瞬时刷新失败缓存、撤权后清除缓存、只读裁决不被客户端重算、常规/窄窗原生渲染、源码级 AX/44pt 契约，以及真实 Swift → FFI → TLS → PostgreSQL 的成功读取与权限撤权。动态 AX 使用 Debug fixture 直接启动受测 App，报告见 `pipeline-ax.json`；live 日志：`pipeline-live-swift-ffi-tls-postgres.log`。
 
 ## 未运行 / 集成缺口
 

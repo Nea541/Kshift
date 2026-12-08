@@ -1,8 +1,8 @@
-f4716424c51279b138a14db1cb1ec80876ea694dbbb40af16ce06c888df2dc7c  docs/evidence/issue-332-pipeline-ui/README.md
+6e9f2fade2b8b9f18bc6b47cb1ad2649dd3fca4a7185f9d1e636457f665a8786  docs/evidence/issue-332-pipeline-ui/README.md
 d43d003439889cf047f2cd40dcaa3471980d47ac2a62d39360fec0aa0a9e5c56  docs/evidence/issue-332-pipeline-ui/build-ffi.log
 263fc8fa0b9b6bf1ea84aab45d794ff29c9a0e9b0d2ce31b98a83b7af1203054  docs/evidence/issue-332-pipeline-ui/build-governance.log
 ce62b6bf77f22d41d8a46c98b0e44159f7db9ecc3339cbf6bbdd0d970d8786ad  docs/evidence/issue-332-pipeline-ui/catalog.log
-21cfff5107503a4c39f684bc12751cef8f43c8c8084e6af4f7e77d45435b9b05  docs/evidence/issue-332-pipeline-ui/check-r0.log
+c04b0a55608e8b9ecb7ae790ce87495a9d1429aef6fc1dce94394e29be352fc9  docs/evidence/issue-332-pipeline-ui/check-r0.log
 17f6e5fc59ee1d26c9a721cd880f9d62e8848d2858da6e8b2f8634bc760fc73e  docs/evidence/issue-332-pipeline-ui/contract-tests.log
 296866c91d691ba8476694c2185ae55ed056b1842a82ac67399328dba308a0a5  docs/evidence/issue-332-pipeline-ui/fixture.json
 f69e46509074139f4a06a5a6571201b2df459f3e94880406ede381a187383c16  docs/evidence/issue-332-pipeline-ui/issue-relations.log
@@ -20,7 +20,8 @@ d6453ea7001817723b8e15950edfc4a782ab51eec951da5e92bc58909ca0fa3a  docs/evidence/
 ecb60aac2e706c0ee33fd40ec3cf5d05ca1cac86748ca542933522899966d627  docs/evidence/issue-332-pipeline-ui/pipeline-permission-denied.png
 d678a453862af313424e489d2c684ef3bdb38892d1cb875b7516ee241d6bf02c  docs/evidence/issue-332-pipeline-ui/pipeline-truncated-unknown.png
 b59ae8b4da4865ca1ba32daa88d54865c9f0b8f63b28872716008020c2d52820  docs/evidence/issue-332-pipeline-ui/reverse-coverage.log
-706257a5bf6502052abedd373569839ffc160915778f365488e7e9e6a13d14d1  docs/evidence/issue-332-pipeline-ui/swift-all-tests.log
+3bc2aa3e57474a480a9eee2eb9913880c914c085be6b66e0d12a8118700b6342  docs/evidence/issue-332-pipeline-ui/scroll-wheel-reliability.log
+3fe7f62ee677762186b20014baa8476c296ece91cf3de8d7dfe221188341ccc9  docs/evidence/issue-332-pipeline-ui/swift-all-tests.log
 38a415a9421c001806f35cbd2d52780c50eecb0b99f39ca6cbdff01d934f2119  docs/evidence/issue-332-pipeline-ui/swift-test.log
 57fee66f7af58757a1b020f410ddf192328d46431fafeee6c7b6ef6ec696d523  docs/evidence/issue-332-pipeline-ui/swift-visual-test.log
 5e54e4e661666e8f9e4f4c7a2086627248a3b95040e1baa12ea66218eabdc34f  docs/evidence/issue-332-pipeline-ui/ui-boundary.log
