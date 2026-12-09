@@ -1646,6 +1646,13 @@ impl GitHubService for GitHubApi {
         let comment_sync_id = requested_page
             .as_ref()
             .map_or_else(Uuid::new_v4, |page| page.sync_id);
+        let previous_document = if requested_page.is_some() {
+            repository::load_source_document(&self.pool, object.id)
+                .await
+                .map_err(|e| e.to_status())?
+        } else {
+            None
+        };
         let previous_comment_ids = if requested_page.is_some() {
             repository::load_comment_sync_snapshot(&self.pool, object.id, comment_sync_id)
                 .await
@@ -1690,8 +1697,22 @@ impl GitHubService for GitHubApi {
         let mut object = object;
         let (document, response_comments, source_fresh) = match fetch {
             Ok(GitHubFetchResponse::SourceDocument(document)) => {
-                let response_comments =
-                    unseen_page_comments(&previous_comment_ids, &document.comments);
+                let page_is_exact_retry = requested_page.as_ref().is_some_and(|page| {
+                    previous_document.as_ref().is_some_and(|previous| {
+                        previous.comments_sync_id == Some(page.sync_id)
+                            && previous.comments_snapshot_version.as_deref()
+                                == Some(document.object.source_version.as_str())
+                            && previous.comments_page_size
+                                == i32::try_from(effective_page_size).unwrap_or(i32::MAX)
+                            && previous.comments_last_cursor.as_deref()
+                                == Some(page.provider_cursor.as_str())
+                    })
+                });
+                let response_comments = if page_is_exact_retry {
+                    document.comments.clone()
+                } else {
+                    unseen_page_comments(&previous_comment_ids, &document.comments)
+                };
                 if document.object.kind != kind
                     || document.object.external_object_id != object.external_object_id
                 {

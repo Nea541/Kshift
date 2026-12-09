@@ -166,6 +166,10 @@ pub struct SourceDocumentRecord {
     pub comments_are_truncated: bool,
     pub comments_complete: bool,
     pub fetched_at: DateTime<Utc>,
+    pub comments_sync_id: Option<Uuid>,
+    pub comments_snapshot_version: Option<String>,
+    pub comments_last_cursor: Option<String>,
+    pub comments_page_size: i32,
 }
 
 /// Comment row returned in provider order.
@@ -2307,7 +2311,7 @@ pub async fn load_source_document(
     object_id: Uuid,
 ) -> Result<Option<SourceDocumentRecord>, ApiError> {
     sqlx::query_as::<_, SourceDocumentDbRow>(
-        "SELECT body_markdown, is_truncated, comments_are_truncated, comments_complete, fetched_at FROM kshift.github_source_document WHERE object_id = $1",
+        "SELECT body_markdown, is_truncated, comments_are_truncated, comments_complete, fetched_at, comments_sync_id, comments_snapshot_version, comments_last_cursor, comments_page_size FROM kshift.github_source_document WHERE object_id = $1",
     )
     .bind(object_id)
     .fetch_optional(pool)
@@ -2320,6 +2324,10 @@ pub async fn load_source_document(
             comments_are_truncated: row.comments_are_truncated,
             comments_complete: row.comments_complete,
             fetched_at: row.fetched_at,
+            comments_sync_id: row.comments_sync_id,
+            comments_snapshot_version: row.comments_snapshot_version,
+            comments_last_cursor: row.comments_last_cursor,
+            comments_page_size: row.comments_page_size,
         })
     })
 }
@@ -3519,6 +3527,10 @@ struct SourceDocumentDbRow {
     comments_are_truncated: bool,
     comments_complete: bool,
     fetched_at: DateTime<Utc>,
+    comments_sync_id: Option<Uuid>,
+    comments_snapshot_version: Option<String>,
+    comments_last_cursor: Option<String>,
+    comments_page_size: i32,
 }
 
 #[derive(sqlx::FromRow)]
