@@ -331,14 +331,14 @@ copy_common_evidence() {
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/run-ui-self-test.log" "$SCRATCH/fixture-retry-self-test.log" \
-    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-baseline.json" "$SCRATCH/freshness-restored.json" "$SCRATCH/freshness-final.json" \
+    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-baseline.json" "$SCRATCH/freshness-fail-fault.json" "$SCRATCH/freshness-restored.json" "$SCRATCH/freshness-final.json" \
     "$SCRATCH/server-polling.json" \
     "$SCRATCH/rate-before-fixture.json" \
     "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
     "$SCRATCH/rate-before-evidence-server.json" "$SCRATCH/rate-after-source-docs.json" \
     "$SCRATCH/rate-after-webhook.json" "$SCRATCH/rate-before-ui.json" "$SCRATCH/rate-after-ui.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
-    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-baseline.json" "$SCRATCH/reconcile-restored.json" "$SCRATCH/reconcile-final-freshness.json" \
+    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-baseline.json" "$SCRATCH/reconcile-fail-fault.json" "$SCRATCH/reconcile-restored.json" "$SCRATCH/reconcile-final-freshness.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \
     "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/replay-invalid-hmac.json" \
@@ -1117,6 +1117,13 @@ rows=(json.load(open(sys.argv[1])).get('sources') or [])
 expected=hashlib.sha256(sys.argv[3].encode()).hexdigest()
 raise SystemExit(0 if any(row.get('object_id') == sys.argv[2] and row.get('body_sha256') == expected for row in rows) else 1)
 PY
+# Keep the FAIL body in the provider while settling the Source Reader's queued
+# reconcile; otherwise backfill truncation would mask the independent FAIL fault.
+retry_transient_command reconcile-fail-fault "$SCRATCH/reconcile-fail-fault.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile
+wait_for_fixture_freshness fail-fault
 retry_transient_command snapshot-fail "$SCRATCH/snapshot-fail.json" 3 \
   env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
     KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
