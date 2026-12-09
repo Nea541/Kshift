@@ -1,0 +1,14 @@
+{
+  "available": true,
+  "checked_at": "2026-12-09T13:40:13.773872+00:00",
+  "installation_id": 190311698,
+  "limit": 5000,
+  "minimum_required": 1000,
+  "passed": true,
+  "remaining": 2669,
+  "reset": 1796825054,
+  "reset_at": "2026-12-09T14:04:14+00:00",
+  "schema": "kshift.acceptance-334.installation-rate.v1",
+  "stage": "after-webhook",
+  "used": 2331
+}

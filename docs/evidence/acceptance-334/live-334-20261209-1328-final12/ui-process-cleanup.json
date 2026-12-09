@@ -1,0 +1,16 @@
+{
+  "acceptance_gui_alive": false,
+  "acceptance_gui_pid": "9751",
+  "checked_pids": [
+    "7629",
+    "9751",
+    "10167",
+    "11092"
+  ],
+  "child_server_alive": false,
+  "child_server_pid": "7629",
+  "default_gui_alive": false,
+  "default_gui_pid": "10167",
+  "swift_test_alive": false,
+  "swift_test_pid": "11092"
+}

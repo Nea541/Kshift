@@ -388,6 +388,33 @@ final class DeliveryPipelineTests: XCTestCase {
         }
     }
 
+    func testAcceptanceIdentityAccessibilityIsOptInOnly() throws {
+        XCTAssertFalse(
+            DeliveryPipelineIdentityAccessibility.acceptanceMode(for: [:])
+        )
+        XCTAssertFalse(
+            DeliveryPipelineIdentityAccessibility.acceptanceMode(
+                for: ["KSHIFT_ACCEPTANCE_MODE": "0"]
+            )
+        )
+        XCTAssertTrue(
+            DeliveryPipelineIdentityAccessibility.acceptanceMode(
+                for: ["KSHIFT_ACCEPTANCE_MODE": "1"]
+            )
+        )
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(source.contains("delivery-pipeline-acceptance-identity"))
+        XCTAssertTrue(source.contains("KSHIFT_ACCEPTANCE_MODE"))
+        XCTAssertTrue(source.contains("delivery-pipeline-identity"))
+    }
+
     func testWorkListPeekAddsOneReadOnlyPipelineEntry() async throws {
         let snapshot = try fixture()
         let client = Fixture.client()

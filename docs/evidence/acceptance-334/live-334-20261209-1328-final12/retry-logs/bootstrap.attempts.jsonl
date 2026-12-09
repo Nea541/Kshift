@@ -1,0 +1,2 @@
+{"attempt": 1, "exit_code": 1, "exit_code_file": "bootstrap.attempt-1.exit-code.txt", "stderr": "bootstrap.attempt-1.stderr", "stdout": "bootstrap.attempt-1.stdout", "transient": true}
+{"attempt": 2, "exit_code": 0, "exit_code_file": "bootstrap.attempt-2.exit-code.txt", "stderr": "bootstrap.attempt-2.stderr", "stdout": "bootstrap.attempt-2.stdout", "transient": false}

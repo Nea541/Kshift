@@ -1,4 +1,5 @@
 import KshiftPresentation
+import Foundation
 import SwiftUI
 
 public extension EnvironmentValues {
@@ -680,7 +681,17 @@ struct DeliveryPipelineView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("delivery-pipeline-identity")
+        .modifier(
+            DeliveryPipelineIdentityAccessibility(
+                acceptanceMode: DeliveryPipelineIdentityAccessibility.acceptanceMode(
+                    for: ProcessInfo.processInfo.environment
+                ),
+                acceptanceLabel: "project_id=\(snapshot.projectID) " +
+                    "anchor_object_id=\(snapshot.anchorObjectID) " +
+                    "facts_revision=\(snapshot.factsRevision) result=\(snapshot.resultVersion) " +
+                    "ruleset=\(rulesetIdentity) template=\(templateIdentity)"
+            )
+        )
     }
 
     private func ensureSelection() {
@@ -816,6 +827,26 @@ private struct SummaryValue: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+struct DeliveryPipelineIdentityAccessibility: ViewModifier {
+    let acceptanceMode: Bool
+    let acceptanceLabel: String
+
+    static func acceptanceMode(for environment: [String: String]) -> Bool {
+        environment["KSHIFT_ACCEPTANCE_MODE"] == "1"
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if acceptanceMode {
+            content
+                .accessibilityLabel(acceptanceLabel)
+                .accessibilityIdentifier("delivery-pipeline-acceptance-identity")
+        } else {
+            content.accessibilityIdentifier("delivery-pipeline-identity")
+        }
     }
 }
 

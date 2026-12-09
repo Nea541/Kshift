@@ -209,6 +209,7 @@ open -n \
   --env KSHIFT_RESET_PLANNER_VIEW_STATE="1" \
   --env KSHIFT_UI_TEST_DEFAULTS_SUITE="kshift.pipeline.ax.$database_name" \
   --env KSHIFT_WORK_LIST_INITIAL_ITEM="$discussion_id" \
+  --env KSHIFT_ACCEPTANCE_MODE=1 \
   "$macos_app"
 gui_pid=""
 for _ in {1..100}; do
@@ -225,6 +226,8 @@ fi
 if ! swift "$root/scripts/audit-pipeline-accessibility.swift" \
   "$gui_pid" \
   "$root/docs/evidence/issue-332-pipeline-ui/pipeline-ax-live.json" \
+  "$project_id" \
+  "$discussion_id" \
   >"$scratch/pipeline-ax-live.log" 2>&1; then
   cat "$scratch/pipeline-ax-live.log" >&2
   exit 1

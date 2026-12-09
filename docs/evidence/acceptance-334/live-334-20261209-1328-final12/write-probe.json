@@ -1,0 +1,5 @@
+{
+  "code": "failed_precondition",
+  "message": "failed precondition: GitHub write actions are disabled by server configuration",
+  "rejected": true
+}

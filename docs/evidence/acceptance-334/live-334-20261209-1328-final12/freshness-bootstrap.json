@@ -1,0 +1,25 @@
+{
+  "attempts": [
+    {
+      "at": "2026-12-09T13:38:03.119792+00:00",
+      "attempt": 1,
+      "bindings": {
+        "0f743e3b-6fd9-448c-83c3-da1eedb21488": true
+      },
+      "elapsed_seconds": 0.035,
+      "objects": {
+        "2d48af77-bb1a-5dfd-85f0-dffd1f60576f": true,
+        "3ba95353-77c3-57b7-b14f-aba8711e6b54": true,
+        "77232cf3-e968-5b66-928f-656dbfbfd4ef": true,
+        "d7096d19-41e1-533a-ac0a-257239f6a71e": true
+      },
+      "passed": true
+    }
+  ],
+  "error": null,
+  "interval_seconds": 2.0,
+  "label": "bootstrap",
+  "passed": true,
+  "schema": "kshift.acceptance-334.freshness-wait.v1",
+  "timeout_seconds": 300
+}
