@@ -114,7 +114,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-SYNC-003`：增量同步必须使用 GitHub 支持的 `since`、cursor、ETag 或条件请求；完整对账必须按 repository metadata、Issue、comment、Discussion、PR/review/check、Commit 等独立 stream 分页枚举，每个 stream 每次运行最多 100 页并保存可恢复 checkpoint。未耗尽全部 stream cursor 时，本轮保持 `backfilling` 或 `stale`，下一轮从 checkpoint 继续；不得标记完整对账成功，也不得把“未出现在增量页”解释为删除。
 - `INT-SYNC-004`：同一 repository binding 同时最多有一个主动同步 writer。调度器必须避免重入；重复触发必须合并、排队或跳过，禁止并发覆盖同一 cursor。
 - `INT-SYNC-005`：backfill 和完整对账必须可恢复并保存 checkpoint。完成前不得把 binding 标记为 `fresh`，也不得因为部分页成功而删除未扫描对象。只有完整、成功且未截断的 reconcile/backfill 才能把逻辑扫描实际观察到的对象提升为 `fresh`；续跑必须使用同一 scan generation 的持久观察标记（`last_seen_generation = scan_generation`），不能只依赖最后一次 worker 调用看到的页面。partial/failed run、未观察对象、`source_document_dirty`、`source_conflict_pending` 或截断对象必须保持 `backfilling`/`stale` 等 fail-closed 状态；关系、review 或 check 分页不完整必须映射为对象截断。freshness 提升不得伪造 revision、digest 变更或删除未观察对象。
-- `INT-SYNC-006`：外部对象 application 必须按稳定 identity 和 payload digest 幂等 upsert，并在同一 Core 事务内推进 projection、freshness、cursor、审计和 change event；摘要未变化时不得产生伪业务变更。
+- `INT-SYNC-006`：外部对象 application 必须按稳定 identity 和 payload digest 幂等 upsert，并在同一 Core 事务内推进 projection、freshness、cursor、审计和 change event；摘要未变化时不得产生伪业务变更。同一 source version 下若权威 polling 更新了关系/review/check 完整性或对象 truncation，metadata 与 payload digest 必须同步更新；digest 实际变化时推进 projection revision 并写入 change event，重复相同观测不得重复推进。
 - `INT-SYNC-007`：GitHub 请求必须检查 primary 和 secondary rate limits、`Retry-After` 和 reset time。限流预算必须按 `(host, credential kind, installation/user identity, rate-limit resource)` 全局协调，不能按 binding 各自消费 70%；transient 重试使用带 jitter 的指数退避，初始 1 秒、上限 5 分钟，最多 6 次；进入低配额时等待 reset 而不是持续请求。默认最多 4 个并发 GitHub 请求，同一 binding 仍只能有一个同步 writer。
 - `INT-SYNC-008`：绑定 freshness 预算固定为 10 分钟，以最近一次成功增量同步为起点。超过预算标记 `stale`；6 次 transient 重试耗尽或不可重试错误标记 `error`；认证或仓库权限失败立即标记 `unauthorized`。stale 数据只能带最后成功时间和错误类别展示，写入必须禁用；是否可读还受 `INT-PERM-004` / `INT-PERM-007` 的逐用户权限验证约束。
 - `INT-SYNC-009`：对象只有在完整对账确认 repository identity 可读且目标确实消失，或 GitHub 对同一 repository/object identity 返回可归因的 404/410 时，才可写 tombstone 并从 active list 移除；installation/private-repo 的通用 404 必须按权限或配置错误处理。审计和必要 identity 保留到绑定清理，禁止静默当作从未存在。
@@ -130,6 +130,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-PIPE-002`：GitHub surface state、source freshness 与 Kshift effective stage 必须分开保存/输出。GitHub CLOSED/MERGED/SUCCESS 只能作为事实，不得直接写 workflow 完成或绕过 ruleset。
 - `INT-PIPE-003`：图锚点优先使用主 Issue；Discussion 孵化、子 Issue、PR、Review、Check 和 Commit 必须通过 provider-native 或显式 Kshift-local relation 解析。无权限、不可见、stale、缺失或越界的实体必须 GAP/UNKNOWN/quarantine。
 - `INT-PIPE-004`：Webhook 与巡检共同维护 fact revision；事件重复、乱序、漏投和 reconcile 只能更新事实或触发重算，不得推进有效阶段。UI/MCP 读取必须在同一 fact revision 上生成同一结果 digest。
+- `INT-PIPE-005`：Review 与 CI 规则必须先检查父 PR 是否未截断，并分别要求 `reviews_complete=true`、`checks_complete=true`。父 PR 不完整时，即使已取到的部分 Review/Check 子对象成功，规则也只能返回 `UNKNOWN`/`STALE`，不得 `PASS` 或 `FAIL`。
 
 ## 7. 首版读取范围
 

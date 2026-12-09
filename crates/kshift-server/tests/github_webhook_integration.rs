@@ -1040,10 +1040,7 @@ async fn webhook_edits_reconcile_freshness_only_after_complete_worker_success() 
     assert_eq!(reconciled[2].0, "pull_request");
     assert_eq!(reconciled[2].1, "fresh");
     assert_eq!(reconciled[2].2, "2026-12-09T10:02:00Z");
-    assert_eq!(
-        revision(&db.pool, binding_id).await,
-        revision_before_reconcile
-    );
+    assert!(revision(&db.pool, binding_id).await > revision_before_reconcile);
 
     sqlx::query(
         "UPDATE kshift.github_external_object SET freshness='backfilling' WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request')",

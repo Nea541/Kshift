@@ -1483,6 +1483,26 @@ impl<'a> FactIndex<'a> {
             .collect()
     }
 
+    fn reviews_complete(&self, pull_request: &PipelineFactObject) -> bool {
+        !pull_request.is_truncated
+            && !self.source_truncated(pull_request)
+            && pull_request
+                .metadata
+                .get("reviews_complete")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+    }
+
+    fn checks_complete(&self, pull_request: &PipelineFactObject) -> bool {
+        !pull_request.is_truncated
+            && !self.source_truncated(pull_request)
+            && pull_request
+                .metadata
+                .get("checks_complete")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+    }
+
     fn of_kind(&self, kind: GitHubObjectKind) -> Vec<&PipelineFactObject> {
         self.graph
             .accepted_objects
@@ -1774,6 +1794,15 @@ impl<'a> FactIndex<'a> {
     }
 
     fn approved_review_rule(&self, label: &str) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if !self.reviews_complete(pull_request) {
+            return Observation::unknown(
+                "pull request review evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let reviews = self.reviews();
         if reviews.is_empty() {
             return Observation::unknown("approval review missing", vec![]);
@@ -1902,6 +1931,15 @@ impl<'a> FactIndex<'a> {
     }
 
     fn ci_rule(&self) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if !self.checks_complete(pull_request) {
+            return Observation::unknown(
+                "pull request CI evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let checks = self.checks();
         if checks.is_empty() {
             return Observation::unknown("CI checks missing", vec![]);
@@ -2664,6 +2702,8 @@ mod tests {
             "head_ref":"issue/2-pipeline",
             "head_sha":"sha-1",
             "base_ref":"main",
+            "reviews_complete":true,
+            "checks_complete":true,
             "merged":false,
             "merge_commit_sha":null,
             "merged_at":null
@@ -2721,6 +2761,19 @@ mod tests {
         }
     }
 
+    fn evaluate_rule(facts: &PipelineFactBundle, code: &str) -> Observation {
+        let normalized = normalize_pipeline_graph(facts).unwrap();
+        let index = FactIndex::new(&normalized, facts);
+        let template = delivery_pipeline_template();
+        let rule = template
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == code)
+            .unwrap_or_else(|| panic!("missing pipeline rule {code}"));
+        index.evaluate(rule)
+    }
+
     #[test]
     fn same_facts_and_rules_produce_same_result_digest() {
         let first = build_delivery_pipeline_snapshot(
@@ -2742,6 +2795,70 @@ mod tests {
         assert_eq!(first.result_sha256, second.result_sha256);
         assert_eq!(first.result_version, second.result_version);
         assert_ne!(first.evaluated_at, second.evaluated_at);
+    }
+
+    #[test]
+    fn incomplete_review_pagination_blocks_approval_rules() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.metadata["reviews_complete"] = serde_json::json!(false);
+        pull_request.metadata["checks_complete"] = serde_json::json!(true);
+        for code in ["CROSS-071", "CROSS-083"] {
+            let observation = evaluate_rule(&facts, code);
+            assert_eq!(observation.result, PipelineRuleResult::Unknown, "{code}");
+            assert!(observation
+                .evidence
+                .iter()
+                .any(|evidence| evidence.object_id == "pr-1"));
+        }
+        assert_eq!(
+            evaluate_rule(&facts, "FRESH-082").result,
+            PipelineRuleResult::Pass
+        );
+    }
+
+    #[test]
+    fn incomplete_check_pagination_blocks_ci_rule() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.metadata["reviews_complete"] = serde_json::json!(true);
+        pull_request.metadata["checks_complete"] = serde_json::json!(false);
+        let ci = evaluate_rule(&facts, "FRESH-082");
+        assert_eq!(ci.result, PipelineRuleResult::Unknown);
+        assert!(ci
+            .evidence
+            .iter()
+            .any(|evidence| evidence.object_id == "pr-1"));
+        for code in ["CROSS-071", "CROSS-083"] {
+            assert_eq!(evaluate_rule(&facts, code).result, PipelineRuleResult::Pass);
+        }
+    }
+
+    #[test]
+    fn truncated_parent_pr_blocks_review_and_ci_rules() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.is_truncated = true;
+        pull_request.freshness = GitHubFreshness::Stale as i32;
+        for code in ["CROSS-071", "CROSS-083", "FRESH-082"] {
+            assert_eq!(
+                evaluate_rule(&facts, code).result,
+                PipelineRuleResult::Unknown,
+                "{code}"
+            );
+        }
     }
 
     #[test]

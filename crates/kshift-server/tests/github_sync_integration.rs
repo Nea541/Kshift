@@ -38,6 +38,8 @@ use kshift_server::{
     },
     workflow::pipeline::PipelineApi,
 };
+use prost::Message;
+use sha2::{Digest, Sha256};
 
 mod common;
 use common::*;
@@ -90,7 +92,7 @@ impl GitHubSource for FixtureSource {
                 })
             }
             GitHubFetchRequest::Repository { .. } => {
-                GitHubFetchResponse::Repository(repository_data())
+                GitHubFetchResponse::Repository(stable_repository_data())
             }
             GitHubFetchRequest::Issues { cursor: None, .. } => {
                 GitHubFetchResponse::Objects(GitHubObjectPage {
@@ -326,6 +328,59 @@ async fn pipeline_text_results(
         .collect()
 }
 
+async fn stored_object_digest_and_revision(
+    db: &TestDatabase,
+    project_id: uuid::Uuid,
+    binding_id: uuid::Uuid,
+    kind: GitHubObjectKind,
+    external_object_id: &str,
+) -> (repository::ObjectRecord, i64) {
+    let object_id = sqlx::query_scalar::<_, uuid::Uuid>(
+        "SELECT id FROM kshift.github_external_object WHERE binding_id=$1 AND kind=$2 AND external_object_id=$3",
+    )
+    .bind(binding_id)
+    .bind(kind.as_str())
+    .bind(external_object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let object = repository::load_object(&db.pool, project_id, object_id)
+        .await
+        .unwrap();
+    let stored_digest: Vec<u8> =
+        sqlx::query_scalar("SELECT payload_digest FROM kshift.github_external_object WHERE id=$1")
+            .bind(object_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    let canonical = GitHubObjectData {
+        kind,
+        external_object_id: object.external_object_id.clone(),
+        parent_external_object_id: object.parent_external_object_id.clone(),
+        source_version: object.source_version.clone(),
+        title: object.title.clone(),
+        workflow_state: object.workflow_state.clone(),
+        author_login: object.author_login.clone(),
+        source_url: object.source_url.clone(),
+        external_updated_at: object.external_updated_at,
+        metadata: object.metadata.clone(),
+        is_truncated: object.is_truncated,
+    };
+    let expected_digest = Sha256::digest(serde_json::to_vec(&canonical).unwrap()).to_vec();
+    assert_eq!(
+        stored_digest, expected_digest,
+        "{kind:?} {external_object_id}"
+    );
+    let revision = sqlx::query_scalar::<_, i64>(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    (object, revision)
+}
+
 #[derive(Debug, sqlx::FromRow)]
 struct StoredCommentFixture {
     binding_id: uuid::Uuid,
@@ -371,9 +426,23 @@ fn repository_data() -> GitHubRepositoryData {
         default_branch: "main".to_owned(),
         archived: false,
         source_url: "https://github.com/wyz541/Kshift".to_owned(),
-        external_updated_at: Some(Utc::now()),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339("2026-12-08T08:00:00Z")
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
         source_version: "repo-v1".to_owned(),
     }
+}
+
+fn stable_repository_data() -> GitHubRepositoryData {
+    let mut repository = repository_data();
+    repository.external_updated_at = Some(
+        chrono::DateTime::parse_from_rfc3339("2026-12-08T08:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc),
+    );
+    repository
 }
 
 fn object(
@@ -395,7 +464,11 @@ fn object(
         workflow_state: Some("open".to_owned()),
         author_login: Some("octocat".to_owned()),
         source_url: format!("https://github.com/wyz541/Kshift/{number}"),
-        external_updated_at: Some(Utc::now()),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339("2026-12-08T08:00:00Z")
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
         metadata,
         is_truncated: false,
     }
@@ -1192,7 +1265,7 @@ async fn nested_relation_review_and_check_truncation_never_promotes_fresh() {
         let admin_id = uuid::Uuid::new_v4();
         db.seed_user(admin_id, &format!("{label} Admin"), true)
             .await;
-        let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+        let (project_id, _, binding_id) = setup_binding(&db, admin_id).await;
         let source = fixture_source(GitHubEffectiveAccess::Read);
         let worker = GitHubSyncWorker::new(
             db.pool.clone(),
@@ -1206,44 +1279,305 @@ async fn nested_relation_review_and_check_truncation_never_promotes_fresh() {
             tokio_util::sync::CancellationToken::new(),
         );
         assert!(worker.run_once().await.unwrap(), "{label}");
+        let (_, revision_before) = stored_object_digest_and_revision(
+            &db,
+            project_id,
+            binding_id,
+            GitHubObjectKind::PullRequest,
+            "2",
+        )
+        .await;
         {
             let mut state = source.state.lock().unwrap();
             state.relation_page_incomplete = relation_incomplete;
             state.review_page_incomplete = review_incomplete;
             state.check_page_incomplete = check_incomplete;
         }
-        repository::queue_reconcile(&db.pool, binding_id)
-            .await
-            .unwrap();
+        sqlx::query(
+            "UPDATE kshift.github_sync_state SET next_poll_at=now(),lease_owner=NULL,lease_expires_at=NULL,reconcile_requested=false WHERE binding_id=$1",
+        )
+        .bind(binding_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
         assert!(worker.run_once().await.unwrap(), "{label}");
 
-        let issue: (String, bool) = sqlx::query_as(
-            "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+        let run_mode: String = sqlx::query_scalar(
+            "SELECT mode FROM kshift.github_sync_run WHERE binding_id=$1 ORDER BY started_at DESC LIMIT 1",
         )
         .bind(binding_id)
         .fetch_one(&db.pool)
         .await
         .unwrap();
-        let pull: (String, bool) = sqlx::query_as(
-            "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='pull_request' AND external_object_id='2'",
+        assert_eq!(run_mode, "incremental", "{label}");
+
+        let (issue, revision_after) = stored_object_digest_and_revision(
+            &db,
+            project_id,
+            binding_id,
+            GitHubObjectKind::Issue,
+            "1",
         )
-        .bind(binding_id)
-        .fetch_one(&db.pool)
-        .await
-        .unwrap();
+        .await;
+        let (pull, _) = stored_object_digest_and_revision(
+            &db,
+            project_id,
+            binding_id,
+            GitHubObjectKind::PullRequest,
+            "2",
+        )
+        .await;
 
         if relation_incomplete {
-            assert_eq!(issue.0, "backfilling", "{label}");
-            assert!(issue.1, "{label}");
-            assert_eq!(pull.0, "fresh", "{label}");
+            assert_eq!(issue.freshness, "stale", "{label}");
+            assert!(issue.is_truncated, "{label}");
+            assert_eq!(
+                issue.metadata["native_relations_truncated"],
+                serde_json::json!(true),
+                "{label}"
+            );
+            assert_eq!(pull.freshness, "fresh", "{label}");
         } else {
-            assert_eq!(issue.0, "fresh", "{label}");
-            assert!(!issue.1, "{label}");
-            assert_eq!(pull.0, "backfilling", "{label}");
-            assert!(pull.1, "{label}");
+            assert_eq!(issue.freshness, "fresh", "{label}");
+            assert!(!issue.is_truncated, "{label}");
+            assert_eq!(pull.freshness, "stale", "{label}");
+            assert!(pull.is_truncated, "{label}");
         }
+        if review_incomplete {
+            assert_eq!(
+                pull.metadata["reviews_complete"],
+                serde_json::json!(false),
+                "{label}"
+            );
+        }
+        if check_incomplete {
+            assert_eq!(
+                pull.metadata["checks_complete"],
+                serde_json::json!(false),
+                "{label}"
+            );
+        }
+        assert!(revision_after > revision_before, "{label}");
+        let changed_object_id = if relation_incomplete {
+            issue.id
+        } else {
+            pull.id
+        };
+        let event_payload: Vec<u8> = sqlx::query_scalar(
+            "SELECT payload FROM kshift.github_projection_event WHERE binding_id=$1 AND revision=$2",
+        )
+        .bind(binding_id)
+        .bind(revision_after)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        let event = v1::GitHubProjectionEvent::decode(event_payload.as_slice()).unwrap();
+        assert!(event.changes.iter().any(|change| matches!(
+            change.change.as_ref(),
+            Some(v1::git_hub_projection_change::Change::ObjectId(id))
+                if id == &changed_object_id.to_string()
+        )));
+
+        sqlx::query(
+            "UPDATE kshift.github_sync_state SET next_poll_at=now(),lease_owner=NULL,lease_expires_at=NULL,reconcile_requested=false WHERE binding_id=$1",
+        )
+        .bind(binding_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        assert!(worker.run_once().await.unwrap(), "{label}");
+        let (_, revision_after_repeat) = stored_object_digest_and_revision(
+            &db,
+            project_id,
+            binding_id,
+            GitHubObjectKind::PullRequest,
+            "2",
+        )
+        .await;
+        assert_eq!(revision_after_repeat, revision_after, "{label}");
         db.cleanup().await;
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn truncated_incremental_observations_are_stale_on_insert_and_version_change() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Incremental Truncation Admin", true)
+        .await;
+    let (project_id, _, binding_id) = setup_binding(&db, admin_id).await;
+    let run_id = uuid::Uuid::new_v4();
+    let mut observation = object(
+        GitHubObjectKind::Issue,
+        "77",
+        "Truncated insertion",
+        serde_json::json!({"number": 77, "sub_issue_count": 0, "blocked_by_count": 0}),
+    );
+    observation.is_truncated = true;
+    observation.source_version = "v1".to_owned();
+    observation.external_updated_at = Some(
+        chrono::DateTime::parse_from_rfc3339("2026-12-09T10:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc),
+    );
+    let page = GitHubObjectPage {
+        objects: vec![observation.clone()],
+        exhausted: true,
+        ..GitHubObjectPage::default()
+    };
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let inserted: (String, bool) = sqlx::query_as(
+        "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='77'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(inserted, ("stale".to_owned(), true));
+
+    observation.title = Some("Truncated version change".to_owned());
+    observation.source_version = "v2".to_owned();
+    observation.external_updated_at = Some(
+        chrono::DateTime::parse_from_rfc3339("2026-12-09T10:01:00Z")
+            .unwrap()
+            .with_timezone(&Utc),
+    );
+    let page = GitHubObjectPage {
+        objects: vec![observation.clone()],
+        exhausted: true,
+        ..GitHubObjectPage::default()
+    };
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let version_changed: (String, bool) = sqlx::query_as(
+        "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='77'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(version_changed, ("stale".to_owned(), true));
+
+    observation.title = Some("Complete version change".to_owned());
+    observation.source_version = "v3".to_owned();
+    observation.external_updated_at = Some(
+        chrono::DateTime::parse_from_rfc3339("2026-12-09T10:02:00Z")
+            .unwrap()
+            .with_timezone(&Utc),
+    );
+    observation.is_truncated = false;
+    let page = GitHubObjectPage {
+        objects: vec![observation.clone()],
+        exhausted: true,
+        ..GitHubObjectPage::default()
+    };
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let recovered: (String, bool) = sqlx::query_as(
+        "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='77'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(recovered, ("fresh".to_owned(), false));
+
+    let (_, revision_before_conflict) = stored_object_digest_and_revision(
+        &db,
+        project_id,
+        binding_id,
+        GitHubObjectKind::Issue,
+        "77",
+    )
+    .await;
+    let mut same_version_conflict = observation;
+    same_version_conflict.title = Some("Conflicting truncated observation".to_owned());
+    same_version_conflict.is_truncated = true;
+    let page = GitHubObjectPage {
+        objects: vec![same_version_conflict],
+        exhausted: true,
+        ..GitHubObjectPage::default()
+    };
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let conflict: (String, bool) = sqlx::query_as(
+        "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='77'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(conflict, ("stale".to_owned(), false));
+    let (_, revision_after_conflict) = stored_object_digest_and_revision(
+        &db,
+        project_id,
+        binding_id,
+        GitHubObjectKind::Issue,
+        "77",
+    )
+    .await;
+    assert_eq!(revision_after_conflict, revision_before_conflict);
+
+    db.cleanup().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -38,12 +38,15 @@ After every expected stream in the logical scan is complete, `finalize_stream_ru
 - current freshness is `backfilling` or `stale`;
 - `source_document_dirty`, `source_conflict_pending`, and `is_truncated` are all false.
 
-Relation pagination truncation and incomplete PR review/check pagination are merged into the object's `is_truncated` state, including when the object source version is unchanged. Partial and failed runs return before promotion. Freshness-only changes do not alter payload digest or projection revision. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
+Relation pagination truncation and incomplete PR review/check pagination are merged into the object's `is_truncated` state, including when the object source version is unchanged. Incremental INSERT, version-change upsert, and same-version update all keep truncated observations non-fresh. Same-version managed-completeness changes update metadata and payload digest together; a real digest change advances projection revision and emits a change event, while an identical repeat does not. Partial and failed runs return before promotion. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
+
+Pipeline Review/CI rules now require the parent PR to be untruncated and to have `reviews_complete=true` / `checks_complete=true`. Partial successful child objects remain `UNKNOWN` rather than becoming a false PASS/FAIL.
 
 ## Regression coverage
 
-- `github_sync_integration`: 10/10 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, plus relation/review/check pagination truncation and dirty/conflict/unobserved fail-closed cases.
+- `github_sync_integration`: 11/11 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, incremental relation/review/check pagination truncation, metadata/digest/revision consistency, and truncated INSERT/version-change fail-closed cases.
 - `github_webhook_integration`: 9/9 passed against real PostgreSQL/TLS with synthetic provider payloads sent through the HTTPS webhook ingress. The test covers Issue/Discussion/PR payloads followed by a complete worker reconcile, then partial and failed runs that remain `backfilling`; it is not a live GitHub edit.
+- Pipeline rule tests: 26/26 passed, including incomplete/truncated parent PRs producing UNKNOWN for approved-review and CI rules. PostgreSQL/TLS gRPC pipeline integration also passes with incomplete PR evidence remaining non-compliant.
 - `cargo test --workspace --all-targets`: passed; one pre-existing interactive fixture ignored.
 - `cargo fmt --check`, strict Clippy, R0, catalog, UI boundary, reverse coverage, Issue relation audit, and worktree audit passed.
 

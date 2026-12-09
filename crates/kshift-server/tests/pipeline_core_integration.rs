@@ -180,7 +180,7 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         json!({"body":"目标 执行\n验收 acceptance Given When Then"}),
     )
     .await;
-    seed_object(&db, pull_request, binding, "pull_request", "10", Some("Fixture author"), "open", json!({"body":"Summary 摘要\nChanges 变更\nVerification 验证\nRisk 风险\nPart of #2","head_ref":"issue/2-pipeline","head_sha":"sha-1","base_ref":"main","merged":false,"merge_commit_sha":null,"merged_at":null})).await;
+    seed_object(&db, pull_request, binding, "pull_request", "10", Some("Fixture author"), "open", json!({"body":"Summary 摘要\nChanges 变更\nVerification 验证\nRisk 风险\nPart of #2","head_ref":"issue/2-pipeline","head_sha":"sha-1","base_ref":"main","reviews_complete":true,"checks_complete":true,"merged":false,"merge_commit_sha":null,"merged_at":null})).await;
     seed_object(
         &db,
         review,
@@ -576,6 +576,46 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
         .all(|rule| rule.result() == PipelineRuleResult::Waiting));
     assert!(snapshot.template.as_ref().unwrap().stages.len() == 11);
     assert_eq!(snapshot.template.as_ref().unwrap().transitions.len(), 24);
+
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET is_truncated=true,freshness='stale',metadata=metadata || '{\"reviews_complete\":false,\"checks_complete\":false}'::jsonb WHERE id=$1",
+    )
+    .bind(pull_request)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let incomplete_pull_request = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    for rule_code in ["CROSS-071", "CROSS-083", "FRESH-082"] {
+        let rule = incomplete_pull_request
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == rule_code)
+            .unwrap();
+        // FIELD-051 remains an explicit external capability gap, so downstream
+        // node rules are presented as WAITING. Direct rule tests above prove the
+        // same incomplete parent produces UNKNOWN when the node is evaluated.
+        assert_eq!(rule.result(), PipelineRuleResult::Waiting, "{rule_code}");
+        assert_ne!(rule.result(), PipelineRuleResult::Pass, "{rule_code}");
+        assert_ne!(rule.result(), PipelineRuleResult::Fail, "{rule_code}");
+    }
+    assert_ne!(
+        incomplete_pull_request.compliance(),
+        PipelineCompliance::Compliant
+    );
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET is_truncated=false,freshness='fresh',metadata=metadata || '{\"reviews_complete\":true,\"checks_complete\":true}'::jsonb WHERE id=$1",
+    )
+    .bind(pull_request)
+    .execute(&db.pool)
+    .await
+    .unwrap();
 
     // Reproduce the live #334 gap: Source Reader body exists, but comments were
     // never persisted. The text rules must stay UNKNOWN while the comment source
