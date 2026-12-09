@@ -1332,6 +1332,7 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "retry-logs/bootstrap.summary.json",
         "freshness-bootstrap.json",
         "freshness-final.json",
+        "reconcile-final-freshness.json",
         "wait-freshness-self-test.log",
     }
     names = {name for _, name in entries}
@@ -1462,6 +1463,7 @@ def validate_fixture_retries(evidence: Path) -> list[dict[str, Any]]:
         "source-docs-tombstone",
         "snapshot-base",
         "reconcile",
+        "reconcile-final-freshness",
         "source-docs-after-webhook",
         "source-docs-fail",
         "snapshot-fail",
@@ -1507,6 +1509,7 @@ def validate_fixture_retries(evidence: Path) -> list[dict[str, Any]]:
 
 def validate_freshness_waits(evidence: Path) -> list[dict[str, Any]]:
     checks: dict[str, Any] = {}
+    final_reconcile = load(evidence / "reconcile-final-freshness.json") or {}
     for label in ("bootstrap", "final"):
         value = load(evidence / f"freshness-{label}.json") or {}
         attempts = value.get("attempts") or []
@@ -1518,6 +1521,11 @@ def validate_freshness_waits(evidence: Path) -> list[dict[str, Any]]:
             and attempts[-1].get("objects")
             and all(attempts[-1]["objects"].values())
         )
+    checks["final_reconcile"] = bool(
+        final_reconcile.get("binding_id")
+        and int(final_reconcile.get("scan_generation", 0)) >= 0
+        and final_reconcile.get("already_running") in {True, False}
+    )
     return [{
         "key": "freshness_wait_evidence",
         "item": "bootstrap and final snapshots wait for all expected objects to be genuinely fresh",

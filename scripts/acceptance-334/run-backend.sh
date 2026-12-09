@@ -337,6 +337,7 @@ copy_common_evidence() {
     "$SCRATCH/rate-before-evidence-server.json" "$SCRATCH/rate-after-source-docs.json" \
     "$SCRATCH/rate-after-webhook.json" "$SCRATCH/rate-before-ui.json" "$SCRATCH/rate-after-ui.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
+    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-final-freshness.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \
     "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/replay-invalid-hmac.json" \
@@ -1209,6 +1210,10 @@ print(json.dumps({
 },indent=2))
 PY
 
+retry_transient_command reconcile-final-freshness "$SCRATCH/reconcile-final-freshness.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile
 wait_for_fixture_freshness final
 
 # MCP reads the same selected anchor.
