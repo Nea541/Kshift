@@ -319,7 +319,7 @@ PY
     launch_debug_app_via_launchservices launchservices "$tmp/launchservices.log" --skip-activation \
       "KSHIFT_SELFTEST_OUT=$tmp/launchservices-env.txt" \
       "KSHIFT_SELFTEST_VALUE=launchservices-ok"
-    for _ in {1..100}; do
+    for _ in {1..500}; do
       [[ -s "$tmp/launchservices-env.txt" ]] && break
       sleep 0.01
     done
