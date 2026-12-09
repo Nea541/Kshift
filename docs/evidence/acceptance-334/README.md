@@ -34,7 +34,8 @@ diff does not match.
 - Source Reader reads the four accepted fixture objects only; unrelated
   repository objects are not allowed to consume the installation API budget.
 - Real PostgreSQL and TLS.
-- Actual App AX identity and UI/MCP parity.
+- Actual App AX identity and UI/MCP parity after pressing the live refresh
+  control and waiting for the re-read to settle.
 - A second default-mode App run with `KSHIFT_ACCEPTANCE_MODE` unset, proving the
   production-visible text and VoiceOver label do not expose acceptance IDs.
 - Immutable per-delivery webhook expectations. Every applied, stale, duplicate,

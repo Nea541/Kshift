@@ -383,6 +383,29 @@ guard let pipelineRoot = waitForIdentifier("delivery-pipeline-view", timeout: 30
     exit(1)
 }
 
+// Acceptance must verify the user-visible refresh path. The first live read can
+// legitimately observe a binding while its projection is still truncated; the
+// refresh button re-reads the same locked project/anchor after the projection is
+// stable. Capture identity only after this second request has settled.
+Thread.sleep(forTimeInterval: 0.5)
+guard let refresh = waitForIdentifier("delivery-pipeline-refresh", timeout: 30) else {
+    fputs("Pipeline refresh control was not exposed\n", stderr)
+    exit(1)
+}
+guard press(refresh) else {
+    fputs("Pipeline refresh control could not be pressed\n", stderr)
+    exit(1)
+}
+Thread.sleep(forTimeInterval: 0.5)
+let refreshDeadline = Date().addingTimeInterval(30)
+while find(identifier: "delivery-pipeline-refreshing") != nil && Date() < refreshDeadline {
+    Thread.sleep(forTimeInterval: 0.1)
+}
+guard find(identifier: "delivery-pipeline-refreshing") == nil else {
+    fputs("Pipeline refresh did not complete within 30s\n", stderr)
+    exit(1)
+}
+
 let pipelineElements = allElements().filter {
     var cursor: AXUIElement? = $0
     for _ in 0..<30 {
@@ -573,6 +596,7 @@ let payload: [String: Any] = [
     "result_filter_covered": resultsCovered,
     "window_count": windows.count,
     "work_list_opener_covered": true,
+    "refresh_invoked": true,
 ]
 let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
 try data.write(to: URL(fileURLWithPath: CommandLine.arguments[2]), options: .atomic)
