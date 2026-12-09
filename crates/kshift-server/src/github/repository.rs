@@ -1544,7 +1544,8 @@ pub async fn apply_page(
                 r#"
                 UPDATE kshift.github_external_object
                 SET last_seen_generation = CASE WHEN $14 THEN $3 ELSE last_seen_generation END,
-                    last_synced_at = $4,
+                    last_synced_at = CASE WHEN $14 THEN $4 ELSE last_synced_at END,
+                    updated_at = $4,
                     is_truncated = CASE
                         WHEN $11 THEN $10 ELSE is_truncated
                     END,
@@ -1967,7 +1968,7 @@ pub async fn finalize_stream_run(
                 source_document_dirty = false,
                 updated_at = $3
             WHERE binding_id = $1 AND last_seen_generation < $2
-              AND last_synced_at < $4
+              AND updated_at < $4
               AND (
                     visibility = 'visible'
                     OR (visibility = 'deleted' AND source_conflict_pending)

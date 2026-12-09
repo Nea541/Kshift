@@ -13,7 +13,8 @@ use contract::{
     },
 };
 use domain::integration::{
-    GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind, GitHubPermissionReason,
+    compute_freshness, GitHubEffectiveAccess, GitHubFreshness, GitHubObjectKind,
+    GitHubPermissionReason,
 };
 use futures_util::StreamExt;
 use kshift_server::{
@@ -1270,8 +1271,8 @@ async fn older_reconcile_observation_does_not_advance_promotion_generation_or_to
         tokio_util::sync::CancellationToken::new(),
     );
     assert!(worker.run_once().await.unwrap());
-    let before: (String, i64, chrono::DateTime<Utc>) = sqlx::query_as(
-        "SELECT source_version,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    let before: (String, i64) = sqlx::query_as(
+        "SELECT source_version,last_seen_generation FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
     )
     .bind(binding_id)
     .fetch_one(&db.pool)
@@ -1279,7 +1280,6 @@ async fn older_reconcile_observation_does_not_advance_promotion_generation_or_to
     .unwrap();
     let before_source_version = before.0;
     let before_last_seen = before.1;
-    let before_last_synced = before.2;
 
     {
         let mut state = source.state.lock().unwrap();
@@ -1296,10 +1296,17 @@ async fn older_reconcile_observation_does_not_advance_promotion_generation_or_to
         );
     }
     sqlx::query(
-        "UPDATE kshift.github_external_object SET freshness='backfilling',last_synced_at=now()-interval '1 hour' WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+        "UPDATE kshift.github_external_object SET freshness='stale',last_synced_at=now()-interval '1 hour' WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
     )
     .bind(binding_id)
     .execute(&db.pool)
+    .await
+    .unwrap();
+    let stale_last_synced: chrono::DateTime<Utc> = sqlx::query_scalar(
+        "SELECT last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
     .await
     .unwrap();
     repository::queue_reconcile(&db.pool, binding_id)
@@ -1314,19 +1321,36 @@ async fn older_reconcile_observation_does_not_advance_promotion_generation_or_to
     .fetch_one(&db.pool)
     .await
     .unwrap();
-    let after: (String, String, String, i64, chrono::DateTime<Utc>) = sqlx::query_as(
-        "SELECT source_version,freshness,visibility,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    let after: (
+        String,
+        String,
+        String,
+        i64,
+        chrono::DateTime<Utc>,
+        chrono::DateTime<Utc>,
+    ) = sqlx::query_as(
+        "SELECT source_version,freshness,visibility,last_seen_generation,last_synced_at,updated_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
     )
     .bind(binding_id)
     .fetch_one(&db.pool)
     .await
     .unwrap();
     assert_eq!(after.0, before_source_version);
-    assert_eq!(after.1, "backfilling");
+    assert_eq!(after.1, "stale");
     assert_eq!(after.2, "visible");
     assert_eq!(after.3, before_last_seen);
     assert!(after.3 < scan_generation);
-    assert!(after.4 >= before_last_synced);
+    assert_eq!(after.4, stale_last_synced);
+    assert!(after.5 >= stale_last_synced);
+    assert_eq!(
+        compute_freshness(
+            GitHubFreshness::Stale,
+            Some(after.4),
+            Utc::now(),
+            ChronoDuration::minutes(10),
+        ),
+        GitHubFreshness::Stale
+    );
 
     db.cleanup().await;
 }
