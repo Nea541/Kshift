@@ -1059,6 +1059,113 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Freshness Admin", true).await;
+    let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+    sqlx::query(
+        "UPDATE kshift.github_sync_state SET scan_generation=2,backfill_complete=true,last_full_scan_at=now() WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let scan_generation = repository::prepare_scan_generation(&db.pool, binding_id, "reconcile")
+        .await
+        .unwrap();
+    assert_eq!(scan_generation, 3);
+
+    let fixtures = [
+        ("healthy", "issue", false, false, false),
+        ("dirty", "discussion", true, false, false),
+        ("truncated", "pull_request", false, true, false),
+        ("conflicted", "commit", false, false, true),
+        ("unobserved", "review", false, false, false),
+    ];
+    for (external_object_id, kind, dirty, truncated, conflict) in fixtures {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.github_external_object (
+                id,binding_id,kind,external_object_id,source_version,payload_digest,
+                title,source_url,external_updated_at,last_synced_at,freshness,metadata,
+                is_truncated,visibility,last_seen_generation,created_at,updated_at,
+                source_document_dirty,source_conflict_pending
+            )
+            VALUES ($1,$2,$3,$4,'v1',decode(repeat('00',32),'hex'),$4,$5,now(),now(),
+                'backfilling','{}',$6,'visible',$7,now(),now(),$8,$9)
+            "#,
+        )
+        .bind(uuid::Uuid::new_v4())
+        .bind(binding_id)
+        .bind(kind)
+        .bind(external_object_id)
+        .bind(format!(
+            "https://github.com/wyz541/Kshift/{external_object_id}"
+        ))
+        .bind(truncated)
+        .bind(i64::try_from(scan_generation).unwrap())
+        .bind(dirty)
+        .bind(conflict)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    let run_id = repository::begin_sync_run(
+        &db.pool,
+        binding_id,
+        "reconcile",
+        scan_generation,
+        "freshness-regression",
+    )
+    .await
+    .unwrap();
+    let observed = vec![
+        ("issue".to_owned(), "healthy".to_owned()),
+        ("discussion".to_owned(), "dirty".to_owned()),
+        ("pull_request".to_owned(), "truncated".to_owned()),
+        ("commit".to_owned(), "conflicted".to_owned()),
+    ];
+    repository::finalize_stream_run(
+        &db.pool,
+        binding_id,
+        run_id,
+        scan_generation,
+        "reconcile",
+        &[],
+        &observed,
+        7,
+        None,
+        300,
+    )
+    .await
+    .unwrap();
+
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT external_object_id,freshness FROM kshift.github_external_object WHERE binding_id=$1 ORDER BY external_object_id",
+    )
+    .bind(binding_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("conflicted".to_owned(), "backfilling".to_owned()),
+            ("dirty".to_owned(), "backfilling".to_owned()),
+            ("healthy".to_owned(), "fresh".to_owned()),
+            ("truncated".to_owned(), "backfilling".to_owned()),
+            ("unobserved".to_owned(), "backfilling".to_owned()),
+        ]
+    );
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn source_reader_comment_persistence_over_tls_postgres() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let Some(db) = TestDatabase::create().await else {

@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::Duration};
+use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 use chrono::Utc;
 use domain::integration::{GitHubFreshness, GitHubObjectKind, GitHubSyncErrorClass};
@@ -274,6 +274,7 @@ impl GitHubSyncWorker {
             GitHubObjectKind::Commit,
         ];
         let mut expected = vec![("repository", "primary")];
+        let mut observed_objects = BTreeSet::new();
         for kind in streams {
             expected.push((kind.as_str(), "all"));
             let cursor = repository::load_cursor(&self.pool, work.binding.id, kind, "all")
@@ -336,6 +337,12 @@ impl GitHubSyncWorker {
                     &mut page,
                 )
                 .await?;
+                observed_objects.extend(page.objects.iter().map(|object| {
+                    (
+                        object.kind.as_str().to_owned(),
+                        object.external_object_id.clone(),
+                    )
+                }));
                 repository::apply_page(
                     &self.pool,
                     ApplyPage {
@@ -363,6 +370,7 @@ impl GitHubSyncWorker {
                 page_cursor = page.next_cursor;
             }
         }
+        let observed_objects = observed_objects.into_iter().collect::<Vec<_>>();
         repository::finalize_stream_run(
             &self.pool,
             work.binding.id,
@@ -370,6 +378,7 @@ impl GitHubSyncWorker {
             scan_generation,
             mode,
             &expected,
+            &observed_objects,
             self.retention_days(),
             work.reconcile_requested_at,
             self.config

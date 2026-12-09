@@ -1,6 +1,10 @@
 mod common;
 
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use chrono::Utc;
@@ -91,6 +95,129 @@ impl GitHubSource for FixtureSource {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FreshnessFixtureMode {
+    Complete,
+    Partial,
+    Fail,
+}
+
+#[derive(Debug)]
+struct FreshnessFixtureState {
+    latest: bool,
+    mode: FreshnessFixtureMode,
+}
+
+struct FreshnessFixtureSource {
+    state: Mutex<FreshnessFixtureState>,
+}
+
+impl FreshnessFixtureSource {
+    fn new() -> Self {
+        Self {
+            state: Mutex::new(FreshnessFixtureState {
+                latest: false,
+                mode: FreshnessFixtureMode::Complete,
+            }),
+        }
+    }
+
+    fn publish_webhook_versions(&self) {
+        self.state.lock().unwrap().latest = true;
+    }
+
+    fn set_mode(&self, mode: FreshnessFixtureMode) {
+        self.state.lock().unwrap().mode = mode;
+    }
+}
+
+#[async_trait]
+impl GitHubSource for FreshnessFixtureSource {
+    async fn fetch(
+        &self,
+        _config: &kshift_server::github::model::GitHubRemoteConfig,
+        _credentials: &GitHubCredentials,
+        request: GitHubFetchRequest,
+    ) -> Result<GitHubFetchResponse, GitHubFetchError> {
+        let (latest, mode) = {
+            let state = self.state.lock().unwrap();
+            (state.latest, state.mode)
+        };
+        if mode == FreshnessFixtureMode::Fail
+            && matches!(request, GitHubFetchRequest::Repository { .. })
+        {
+            return Err(GitHubFetchError {
+                class: domain::integration::GitHubSyncErrorClass::InvalidResponse,
+                status: None,
+                retry_after_seconds: None,
+                rate_limit_reset_at: None,
+                rate_limit_remaining: None,
+                request_id: None,
+                message: "freshness fixture failure".to_owned(),
+            });
+        }
+
+        match request {
+            GitHubFetchRequest::Repository { .. } => {
+                Ok(GitHubFetchResponse::Repository(freshness_repository_data()))
+            }
+            GitHubFetchRequest::Issues { cursor: None, .. } => {
+                let updated_at = if latest {
+                    "2026-12-09T10:00:00Z"
+                } else {
+                    "2026-12-08T09:00:00Z"
+                };
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![canonical_issue_data("Webhook issue", updated_at)],
+                    next_cursor: (mode == FreshnessFixtureMode::Partial)
+                        .then(|| "partial-issue-page".to_owned()),
+                    exhausted: mode != FreshnessFixtureMode::Partial,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            GitHubFetchRequest::Issues { .. } => {
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            GitHubFetchRequest::Discussions { .. } => {
+                let payload = discussion_webhook_fixture();
+                let mut discussion = canonical_discussion_data(&payload);
+                if !latest {
+                    discussion.source_version = "2026-12-08T18:00:00Z".to_owned();
+                    discussion.external_updated_at = Some(
+                        chrono::DateTime::parse_from_rfc3339("2026-12-08T18:00:00Z")
+                            .unwrap()
+                            .with_timezone(&Utc),
+                    );
+                }
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![discussion],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            GitHubFetchRequest::PullRequests { .. } => {
+                let updated_at = if latest {
+                    "2026-12-09T10:02:00Z"
+                } else {
+                    "2026-12-08T09:02:00Z"
+                };
+                Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                    objects: vec![freshness_pull_request_data("Webhook PR", updated_at)],
+                    exhausted: true,
+                    ..GitHubObjectPage::default()
+                }))
+            }
+            _ => Ok(GitHubFetchResponse::Objects(GitHubObjectPage {
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            })),
+        }
+    }
+}
+
 struct FixtureTokenSource;
 
 #[async_trait]
@@ -115,6 +242,16 @@ fn repository_data() -> GitHubRepositoryData {
         external_updated_at: Some(Utc::now()),
         source_version: "repo-v1".to_owned(),
     }
+}
+
+fn freshness_repository_data() -> GitHubRepositoryData {
+    let mut repository = repository_data();
+    repository.external_updated_at = Some(
+        chrono::DateTime::parse_from_rfc3339("2026-12-08T08:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc),
+    );
+    repository
 }
 
 async fn setup_binding(db: &TestDatabase, admin_id: Uuid) -> (Uuid, Uuid, Uuid) {
@@ -467,6 +604,68 @@ fn canonical_issue_data_for(number: u64, title: &str, updated_at: &str) -> GitHu
     }
 }
 
+fn freshness_pull_request_data(title: &str, updated_at: &str) -> GitHubObjectData {
+    GitHubObjectData {
+        kind: GitHubObjectKind::PullRequest,
+        external_object_id: "8".to_owned(),
+        parent_external_object_id: None,
+        source_version: updated_at.to_owned(),
+        title: Some(title.to_owned()),
+        workflow_state: Some("open".to_owned()),
+        author_login: Some("octocat".to_owned()),
+        source_url: "https://github.com/wyz541/Kshift/pull/8".to_owned(),
+        external_updated_at: Some(
+            chrono::DateTime::parse_from_rfc3339(updated_at)
+                .unwrap()
+                .with_timezone(&Utc),
+        ),
+        metadata: serde_json::json!({
+            "number": 8,
+            "body": "pull request body",
+            "body_is_truncated": false,
+            "draft": false,
+            "merged": false,
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "created_at": "2026-12-08T08:00:00Z",
+            "closed_at": null,
+            "head_ref": "feature/freshness",
+            "head_sha": "abc123",
+            "base_ref": "main",
+            "labels": [],
+            "assignees": []
+        }),
+        is_truncated: false,
+    }
+}
+
+fn freshness_pull_request_payload() -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({
+        "action": "edited",
+        "installation": {"id": INSTALLATION_ID},
+        "repository": {"id": REPOSITORY_ID, "full_name": "wyz541/Kshift"},
+        "pull_request": {
+            "id": 8000,
+            "number": 8,
+            "title": "Webhook PR",
+            "body": "pull request body",
+            "state": "open",
+            "updated_at": "2026-12-09T10:02:00Z",
+            "created_at": "2026-12-08T08:00:00Z",
+            "closed_at": null,
+            "merged_at": null,
+            "html_url": "https://github.com/wyz541/Kshift/pull/8",
+            "user": {"login": "octocat"},
+            "draft": false,
+            "head": {"ref": "feature/freshness", "sha": "abc123"},
+            "base": {"ref": "main"},
+            "labels": [],
+            "assignees": []
+        }
+    }))
+    .unwrap()
+}
+
 fn object_digest(object: &GitHubObjectData) -> Vec<u8> {
     Sha256::digest(serde_json::to_vec(object).unwrap()).to_vec()
 }
@@ -580,6 +779,7 @@ async fn apply_authoritative_reconcile_absence(db: &TestDatabase, binding_id: Uu
         next_generation,
         "reconcile",
         &[("issue", "all")],
+        &[],
         7,
         observed_reconcile_requested_at,
         300,
@@ -728,6 +928,174 @@ async fn discussion_repository_webhook_projects_node_identity_without_poll_churn
     .await
     .unwrap();
     assert_eq!(object_count, 1);
+
+    running.stop().await;
+    db.cleanup().await;
+}
+
+#[tokio::test]
+async fn webhook_edits_reconcile_freshness_only_after_complete_worker_success() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Freshness administrator", true)
+        .await;
+    let (_, connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let source = Arc::new(FreshnessFixtureSource::new());
+    let secrets = Arc::new(
+        InMemorySecretResolver::new([(WEBHOOK_SECRET_REF.to_owned(), WEBHOOK_SECRET.to_owned())])
+            .await,
+    );
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        secrets.clone(),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig {
+            enabled: true,
+            poll_interval: Duration::from_secs(300),
+            reconcile_interval: Duration::from_secs(86_400),
+            max_pages_per_run: 1,
+            retry_max_attempts: 1,
+            ..GitHubIntegrationConfig::default()
+        },
+        tokio_util::sync::CancellationToken::new(),
+    );
+
+    assert!(worker.run_once().await.unwrap());
+    let bootstrap: Vec<(String, String)> = sqlx::query_as(
+        "SELECT kind,freshness FROM kshift.github_external_object WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request') ORDER BY kind",
+    )
+    .bind(binding_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        bootstrap,
+        vec![
+            ("discussion".to_owned(), "fresh".to_owned()),
+            ("issue".to_owned(), "fresh".to_owned()),
+            ("pull_request".to_owned(), "fresh".to_owned()),
+        ]
+    );
+
+    let running = start_webhook(db.pool.clone(), secrets).await;
+    let client = test_client();
+    let discussion_payload = discussion_webhook_fixture();
+    let webhook_bodies = [
+        (
+            "freshness-issue",
+            "issues",
+            issue_payload("2026-12-09T10:00:00Z", "Webhook issue"),
+        ),
+        (
+            "freshness-discussion",
+            "discussion",
+            serde_json::to_vec(&discussion_payload).unwrap(),
+        ),
+        (
+            "freshness-pull-request",
+            "pull_request",
+            freshness_pull_request_payload(),
+        ),
+    ];
+    for (delivery_id, event_name, body) in &webhook_bodies {
+        let response = send_repository_webhook(
+            &client,
+            &running.base,
+            connection_id,
+            delivery_id,
+            event_name,
+            body,
+            WEBHOOK_SECRET,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::ACCEPTED);
+        let result: serde_json::Value = response.json().await.unwrap();
+        assert_eq!(result["disposition"], "applied");
+    }
+
+    source.publish_webhook_versions();
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    let revision_before_reconcile = revision(&db.pool, binding_id).await;
+    assert!(worker.run_once().await.unwrap());
+
+    let reconciled: Vec<(String, String, String, Vec<u8>)> = sqlx::query_as(
+        "SELECT kind,freshness,source_version,payload_digest FROM kshift.github_external_object WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request') ORDER BY kind",
+    )
+    .bind(binding_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(reconciled.len(), 3);
+    assert_eq!(reconciled[0].0, "discussion");
+    assert_eq!(reconciled[0].1, "fresh");
+    assert_eq!(reconciled[0].2, "2026-12-08T19:03:46Z");
+    assert_eq!(reconciled[1].0, "issue");
+    assert_eq!(reconciled[1].1, "fresh");
+    assert_eq!(reconciled[1].2, "2026-12-09T10:00:00Z");
+    assert_eq!(reconciled[2].0, "pull_request");
+    assert_eq!(reconciled[2].1, "fresh");
+    assert_eq!(reconciled[2].2, "2026-12-09T10:02:00Z");
+    assert_eq!(
+        revision(&db.pool, binding_id).await,
+        revision_before_reconcile
+    );
+
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET freshness='backfilling' WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request')",
+    )
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    source.set_mode(FreshnessFixtureMode::Partial);
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    assert!(worker.run_once().await.unwrap());
+    let after_partial: Vec<String> = sqlx::query_scalar(
+        "SELECT freshness FROM kshift.github_external_object WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request') ORDER BY kind",
+    )
+    .bind(binding_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_partial, vec!["backfilling"; 3]);
+    let partial_state: String = sqlx::query_scalar(
+        "SELECT state FROM kshift.github_sync_run WHERE binding_id=$1 ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(partial_state, "partial");
+
+    source.set_mode(FreshnessFixtureMode::Fail);
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    assert!(worker.run_once().await.unwrap());
+    let after_failure: Vec<String> = sqlx::query_scalar(
+        "SELECT freshness FROM kshift.github_external_object WHERE binding_id=$1 AND kind IN ('issue','discussion','pull_request') ORDER BY kind",
+    )
+    .bind(binding_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_failure, vec!["backfilling"; 3]);
+    let failed_state: String = sqlx::query_scalar(
+        "SELECT state FROM kshift.github_sync_run WHERE binding_id=$1 ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(failed_state, "failed");
 
     running.stop().await;
     db.cleanup().await;
@@ -1405,6 +1773,7 @@ async fn reconcile_requested_during_incremental_run_is_preserved() {
         1,
         "incremental",
         &[],
+        &[],
         7,
         None,
         300,
@@ -1788,6 +2157,7 @@ async fn webhook_and_sync_finalize_serialize_on_the_same_projection_locks() {
             run_id,
             1,
             "incremental",
+            &[],
             &[],
             7,
             None,

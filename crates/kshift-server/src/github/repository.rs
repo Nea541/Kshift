@@ -1752,6 +1752,7 @@ pub async fn finalize_stream_run(
     scan_generation: u64,
     mode: &str,
     expected_streams: &[(&str, &str)],
+    observed_objects: &[(String, String)],
     retention_days: i32,
     observed_reconcile_requested_at: Option<DateTime<Utc>>,
     poll_interval_seconds: i64,
@@ -1821,6 +1822,39 @@ pub async fn finalize_stream_run(
     }
 
     if mode == "reconcile" || mode == "backfill" {
+        let observed_kinds = observed_objects
+            .iter()
+            .map(|(kind, _)| kind.as_str())
+            .collect::<Vec<_>>();
+        let observed_ids = observed_objects
+            .iter()
+            .map(|(_, external_object_id)| external_object_id.as_str())
+            .collect::<Vec<_>>();
+        sqlx::query(
+            r#"
+            UPDATE kshift.github_external_object o
+            SET freshness = 'fresh', updated_at = $5
+            FROM unnest($2::text[], $3::text[]) AS observed(kind, external_object_id)
+            WHERE o.binding_id = $1
+              AND o.kind = observed.kind
+              AND o.external_object_id = observed.external_object_id
+              AND o.last_seen_generation = $4
+              AND o.visibility = 'visible'
+              AND o.freshness IN ('backfilling', 'stale')
+              AND NOT o.source_document_dirty
+              AND NOT o.source_conflict_pending
+              AND NOT o.is_truncated
+            "#,
+        )
+        .bind(binding_id)
+        .bind(&observed_kinds)
+        .bind(&observed_ids)
+        .bind(to_i64(scan_generation)?)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "promote observed GitHub objects"))?;
+
         let tombstoned_rows = sqlx::query_scalar::<_, Uuid>(
             r#"
             UPDATE kshift.github_external_object
