@@ -617,6 +617,43 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     .await
     .unwrap();
 
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET freshness='stale',source_conflict_pending=true,last_synced_at=now() WHERE id=$1",
+    )
+    .bind(discussion)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let conflicting_discussion = grpc
+        .get_delivery_pipeline(request())
+        .await
+        .unwrap()
+        .into_inner()
+        .snapshot
+        .unwrap();
+    let conflicting_rule = conflicting_discussion
+        .nodes
+        .iter()
+        .flat_map(|node| &node.rules)
+        .find(|rule| rule.rule_code == "FIELD-001")
+        .unwrap();
+    assert_eq!(conflicting_rule.result(), PipelineRuleResult::Stale);
+    assert!(conflicting_rule
+        .evidence
+        .iter()
+        .all(|evidence| evidence.freshness() == GitHubFreshness::Stale));
+    assert_ne!(
+        conflicting_discussion.compliance(),
+        PipelineCompliance::Compliant
+    );
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET freshness='fresh',source_conflict_pending=false,last_synced_at=to_timestamp(1767225600) WHERE id=$1",
+    )
+    .bind(discussion)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
     // Reproduce the live #334 gap: Source Reader body exists, but comments were
     // never persisted. The text rules must stay UNKNOWN while the comment source
     // is incomplete; persisted provider comments must then become adjudicable.

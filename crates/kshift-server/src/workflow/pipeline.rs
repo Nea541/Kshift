@@ -2774,6 +2774,47 @@ mod tests {
         index.evaluate(rule)
     }
 
+    fn pipeline_row(
+        freshness: GitHubFreshness,
+        source_document_dirty: bool,
+        source_conflict_pending: bool,
+        last_synced_at: DateTime<Utc>,
+    ) -> ObjectPipelineRow {
+        ObjectPipelineRow {
+            id: Uuid::new_v4(),
+            binding_id: Uuid::new_v4(),
+            kind: "issue".into(),
+            external_object_id: "1".into(),
+            parent_external_object_id: None,
+            source_version: "v1".into(),
+            title: Some("Issue".into()),
+            title_truncated: false,
+            workflow_state: Some("open".into()),
+            author_login: Some("fixture".into()),
+            source_url: "https://github.com/example/1".into(),
+            url_truncated: false,
+            external_updated_at: Some(last_synced_at),
+            last_synced_at,
+            freshness: match freshness {
+                GitHubFreshness::Backfilling => "backfilling",
+                GitHubFreshness::Fresh => "fresh",
+                GitHubFreshness::Stale => "stale",
+                GitHubFreshness::Unauthorized => "unauthorized",
+                GitHubFreshness::Error => "error",
+                GitHubFreshness::Disabled => "disabled",
+                GitHubFreshness::Unspecified => "error",
+            }
+            .into(),
+            metadata: serde_json::json!({"body":"body"}),
+            metadata_truncated: false,
+            is_truncated: false,
+            source_document_dirty,
+            source_conflict_pending,
+            visibility: "visible".into(),
+            tombstoned_at: None,
+        }
+    }
+
     #[test]
     fn same_facts_and_rules_produce_same_result_digest() {
         let first = build_delivery_pipeline_snapshot(
@@ -2819,6 +2860,25 @@ mod tests {
             evaluate_rule(&facts, "FRESH-082").result,
             PipelineRuleResult::Pass
         );
+    }
+
+    #[test]
+    fn dirty_or_conflicting_objects_never_upgrade_to_fresh() {
+        let now = Utc::now();
+        for (dirty, conflict) in [(true, false), (false, true)] {
+            let object = object_from_row(
+                pipeline_row(GitHubFreshness::Stale, dirty, conflict, now),
+                now,
+                chrono::Duration::minutes(10),
+            );
+            assert_eq!(object.freshness, GitHubFreshness::Stale as i32);
+        }
+        let clean = object_from_row(
+            pipeline_row(GitHubFreshness::Stale, false, false, now),
+            now,
+            chrono::Duration::minutes(10),
+        );
+        assert_eq!(clean.freshness, GitHubFreshness::Fresh as i32);
     }
 
     #[test]
@@ -3937,6 +3997,8 @@ struct ObjectPipelineRow {
     metadata: serde_json::Value,
     metadata_truncated: bool,
     is_truncated: bool,
+    source_document_dirty: bool,
+    source_conflict_pending: bool,
     visibility: String,
     tombstoned_at: Option<DateTime<Utc>>,
 }
@@ -3972,7 +4034,7 @@ async fn load_pipeline_component(
                     THEN metadata-'body'
                     ELSE '{"is_truncated":true}'::jsonb END AS metadata,
                octet_length((metadata-'body')::text)>$5::int AS metadata_truncated,
-               is_truncated,
+               is_truncated,source_document_dirty,source_conflict_pending,
                visibility,tombstoned_at
         FROM kshift.github_external_object
         WHERE id=$1 AND binding_id=$2
@@ -4057,7 +4119,7 @@ async fn load_pipeline_component(
                         THEN metadata-'body'
                         ELSE '{"is_truncated":true}'::jsonb END AS metadata,
                    octet_length((metadata-'body')::text)>$6::int AS metadata_truncated,
-                   is_truncated,
+                   is_truncated,source_document_dirty,source_conflict_pending,
                    visibility,tombstoned_at
             FROM kshift.github_external_object
             WHERE binding_id=$1 AND id=ANY($2)
@@ -4135,8 +4197,17 @@ fn object_from_row(
 ) -> PipelineFactObject {
     let freshness = domain::integration::GitHubFreshness::parse(&row.freshness)
         .unwrap_or(domain::integration::GitHubFreshness::Error);
-    let freshness =
-        domain::integration::compute_freshness(freshness, Some(row.last_synced_at), now, budget);
+    let freshness = if row.source_document_dirty || row.source_conflict_pending {
+        match freshness {
+            domain::integration::GitHubFreshness::Fresh
+            | domain::integration::GitHubFreshness::Stale => {
+                domain::integration::GitHubFreshness::Stale
+            }
+            other => other,
+        }
+    } else {
+        domain::integration::compute_freshness(freshness, Some(row.last_synced_at), now, budget)
+    };
     let visibility = match row.visibility.as_str() {
         "visible" => domain::integration::GitHubObjectVisibility::Visible,
         "inaccessible" => domain::integration::GitHubObjectVisibility::Inaccessible,

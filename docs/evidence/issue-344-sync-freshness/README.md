@@ -38,7 +38,7 @@ After every expected stream in the logical scan is complete, `finalize_stream_ru
 - current freshness is `backfilling` or `stale`;
 - `source_document_dirty`, `source_conflict_pending`, and `is_truncated` are all false.
 
-Only an incoming provider version/timestamp that is not older than the stored fact may advance the promotion generation. An older payload refreshes the safe observation marker (`updated_at`) but leaves `last_synced_at` and the stored newer fact unchanged, so complete finalization cannot mark it fresh, Pipeline freshness cannot be renewed, or fail to protect it from being tombstoned as unobserved.
+Only an authoritative observation may advance the promotion generation and `last_synced_at`. An older payload refreshes the safe observation marker (`updated_at`) but leaves `last_synced_at` and the stored newer fact unchanged. A same-version different payload sets `source_conflict_pending` and stale without advancing promotion metadata. Complete finalization therefore cannot mark either case fresh, Pipeline freshness cannot be renewed, and the rows are still protected from being tombstoned as unobserved.
 
 Relation pagination truncation and incomplete PR review/check pagination are merged into the object's `is_truncated` state, including when the object source version is unchanged. Incremental INSERT, version-change upsert, and same-version update all keep truncated observations non-fresh. Same-version managed-completeness changes update metadata and payload digest together; a real digest change advances projection revision and emits a change event, while an identical repeat does not. Partial and failed runs return before promotion. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
 
@@ -46,9 +46,9 @@ Pipeline Review/CI rules now require the parent PR to be untruncated and to have
 
 ## Regression coverage
 
-- `github_sync_integration`: 12/12 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, stale/out-of-order reconcile observations with unchanged `last_synced_at` and Pipeline freshness remaining STALE, incremental relation/review/check pagination truncation, metadata/digest/revision consistency, and truncated INSERT/version-change fail-closed cases.
+- `github_sync_integration`: 13/13 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, stale/out-of-order reconcile observations, same-version different payload conflict surviving complete finalize, unchanged `last_synced_at` with Pipeline freshness remaining STALE, incremental relation/review/check pagination truncation, metadata/digest/revision consistency, and truncated INSERT/version-change fail-closed cases.
 - `github_webhook_integration`: 9/9 passed against real PostgreSQL/TLS with synthetic provider payloads sent through the HTTPS webhook ingress. The test covers Issue/Discussion/PR payloads followed by a complete worker reconcile, then partial and failed runs that remain `backfilling`; it is not a live GitHub edit.
-- Pipeline rule tests: 26/26 passed, including incomplete/truncated parent PRs producing UNKNOWN for approved-review and CI rules. PostgreSQL/TLS gRPC pipeline integration also passes with incomplete PR evidence remaining non-compliant.
+- Pipeline rule tests: 27/27 passed, including dirty/conflicting objects refusing budget-based freshness upgrade and incomplete/truncated parent PRs producing UNKNOWN for approved-review and CI rules. PostgreSQL/TLS gRPC pipeline integration also passes with conflicting/incomplete evidence remaining non-compliant.
 - `cargo test --workspace --all-targets`: passed; one pre-existing interactive fixture ignored.
 - `cargo fmt --check`, strict Clippy, R0, catalog, UI boundary, reverse coverage, Issue relation audit, and worktree audit passed.
 

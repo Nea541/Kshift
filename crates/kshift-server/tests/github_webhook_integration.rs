@@ -1920,7 +1920,7 @@ async fn stale_source_reader_response_does_not_clear_newer_invalidation() {
 }
 
 #[tokio::test]
-async fn same_second_non_conflicting_poll_does_not_replace_webhook_fact() {
+async fn same_second_different_poll_payload_requires_authoritative_resolution() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -1969,8 +1969,15 @@ async fn same_second_non_conflicting_poll_does_not_replace_webhook_fact() {
         "webhook".to_owned(),
         "seed".to_owned(),
     );
-    for (label, select_lower) in [("lower", true), ("higher", false)] {
-        let poll = (0..10_000)
+    let baseline_last_synced: chrono::DateTime<Utc> = sqlx::query_scalar(
+        "SELECT last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let poll_candidate = |label: &str, select_lower: bool| {
+        (0..10_000)
             .find_map(|index| {
                 let object = canonical_issue_data(&format!("{label}-poll-{index}"), timestamp);
                 let digest = object_digest(&object);
@@ -1981,18 +1988,46 @@ async fn same_second_non_conflicting_poll_does_not_replace_webhook_fact() {
                 };
                 matches.then_some(object)
             })
-            .expect("same-second poll candidate exists");
-        apply_poll_issue(&db, binding_id, poll).await;
+            .expect("same-second poll candidate exists")
+    };
+    let lower = poll_candidate("lower", true);
+    let higher = poll_candidate("higher", false);
+    let higher_title = higher.title.clone().unwrap();
+    let higher_digest = object_digest(&higher);
+    apply_poll_issue(&db, binding_id, lower).await;
 
-        let actual: (i64, Vec<u8>, String, String) = sqlx::query_as(
-            "SELECT (SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1), payload_digest, fact_source, title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
-        )
-        .bind(binding_id)
-        .fetch_one(&db.pool)
-        .await
-        .unwrap();
-        assert_eq!(actual, baseline);
-    }
+    let after_conflict: (i64, Vec<u8>, String, String) = sqlx::query_as(
+        "SELECT (SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1), payload_digest, fact_source, title FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_conflict, baseline);
+    let (freshness, pending, last_synced): (String, bool, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT freshness,source_conflict_pending,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(freshness, "stale");
+    assert!(pending);
+    assert_eq!(last_synced, baseline_last_synced);
+
+    apply_poll_issue(&db, binding_id, higher).await;
+    let resolved: (i64, Vec<u8>, String, String, bool) = sqlx::query_as(
+        "SELECT (SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1), payload_digest, fact_source, title, source_conflict_pending FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='7'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(resolved.0 > baseline.0);
+    assert_eq!(resolved.1, higher_digest);
+    assert_eq!(resolved.2, "poll");
+    assert_eq!(resolved.3, higher_title);
+    assert!(!resolved.4);
 
     server.stop().await;
     db.cleanup().await;

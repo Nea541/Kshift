@@ -1356,6 +1356,71 @@ async fn older_reconcile_observation_does_not_advance_promotion_generation_or_to
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn same_version_different_payload_conflict_survives_complete_reconcile() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Same Version Conflict Admin", true)
+        .await;
+    let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        Arc::new(InMemorySecretResolver::new(Vec::<(String, String)>::new()).await),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    assert!(worker.run_once().await.unwrap());
+    let before: (String, String, i64, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT source_version,title,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    {
+        let mut state = source.state.lock().unwrap();
+        state
+            .issues
+            .iter_mut()
+            .find(|issue| issue.external_object_id == "1")
+            .unwrap()
+            .title = Some("same-version conflicting title".to_owned());
+    }
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    assert!(worker.run_once().await.unwrap());
+
+    let after: (String, String, String, bool, i64, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT source_version,title,freshness,source_conflict_pending,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after.0, before.0);
+    assert_eq!(after.1, before.1);
+    assert_eq!(after.2, "stale");
+    assert!(after.3);
+    assert_eq!(after.4, before.2);
+    assert_eq!(after.5, before.3);
+    let run_state: String = sqlx::query_scalar(
+        "SELECT state FROM kshift.github_sync_run WHERE binding_id=$1 ORDER BY started_at DESC LIMIT 1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(run_state, "complete");
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn nested_relation_review_and_check_truncation_never_promotes_fresh() {
     for (label, relation_incomplete, review_incomplete, check_incomplete) in [
         ("relation", true, false, false),

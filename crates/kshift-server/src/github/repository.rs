@@ -1543,8 +1543,8 @@ pub async fn apply_page(
             sqlx::query(
                 r#"
                 UPDATE kshift.github_external_object
-                SET last_seen_generation = CASE WHEN $14 THEN $3 ELSE last_seen_generation END,
-                    last_synced_at = CASE WHEN $14 THEN $4 ELSE last_synced_at END,
+                SET last_seen_generation = CASE WHEN $11 THEN $3 ELSE last_seen_generation END,
+                    last_synced_at = CASE WHEN $11 THEN $4 ELSE last_synced_at END,
                     updated_at = $4,
                     is_truncated = CASE
                         WHEN $11 THEN $10 ELSE is_truncated
@@ -1553,6 +1553,7 @@ pub async fn apply_page(
                     payload_digest = CASE WHEN $11 THEN $13 ELSE payload_digest END,
                     freshness = CASE
                         WHEN source_document_dirty OR $7
+                          OR ($14 AND NOT $11)
                           OR ((
                                 COALESCE($8::timestamptz,'epoch'::timestamptz), $9
                               ) >= (
@@ -1563,6 +1564,7 @@ pub async fn apply_page(
                              (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
                         THEN $5 ELSE freshness
                     END,
+                    source_conflict_pending = source_conflict_pending OR ($14 AND NOT $11),
                     source_document_dirty = source_document_dirty OR $7,
                     source_document_generation = source_document_generation
                         + CASE WHEN $7 THEN 1 ELSE 0 END
