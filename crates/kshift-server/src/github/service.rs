@@ -1732,16 +1732,28 @@ impl GitHubService for GitHubApi {
                     })
                 });
                 let response_comments = if page_is_exact_retry {
-                    let response_ids = previous_document
+                    let previous = previous_document
                         .as_ref()
-                        .map(|previous| {
-                            previous
-                                .comments_last_page_ids
-                                .iter()
-                                .cloned()
-                                .collect::<HashSet<_>>()
-                        })
-                        .unwrap_or_default();
+                        .expect("exact retry requires previous document state");
+                    if previous.comments_last_page_ids.is_empty() {
+                        repository::mark_source_document_stale(
+                            &self.pool,
+                            object.id,
+                            expected_source_generation,
+                        )
+                        .await
+                        .map_err(|e| e.to_status())?;
+                        return Err(ApiError::FailedPrecondition(
+                            "GitHub exact page retry lacks a persisted page response; restart reading comments"
+                                .to_owned(),
+                        )
+                        .to_status());
+                    }
+                    let response_ids = previous
+                        .comments_last_page_ids
+                        .iter()
+                        .cloned()
+                        .collect::<HashSet<_>>();
                     let page_ids = document
                         .comments
                         .iter()
