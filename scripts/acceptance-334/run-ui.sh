@@ -12,6 +12,8 @@ SERVER_PID=""
 GUI_PID=""
 GUI_SOURCE_PID=""
 SWIFT_PID=""
+CHILD_ACCEPTANCE_GUI_PID=""
+CHILD_DEFAULT_GUI_PID=""
 APP_PROCESS_NAME="${DEBUG_APP_PROCESS_NAME:-Kshift-macOS}"
 GUI_PID_POLL_ATTEMPTS="${GUI_PID_POLL_ATTEMPTS:-100}"
 GUI_PID_POLL_INTERVAL_SECONDS="${GUI_PID_POLL_INTERVAL_SECONDS:-0.1}"
@@ -545,6 +547,7 @@ printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\
   "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
 python3 "$ROOT/scripts/compare_pipeline_ui_mcp_parity.py" \
   "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/mcp-response.json" "$SCRATCH/ui-mcp-parity.json"
+CHILD_ACCEPTANCE_GUI_PID="$GUI_PID"
 stop_gui_pid "$GUI_PID"; GUI_PID=""
 assert_no_debug_apps_prelaunch default
 
@@ -593,6 +596,7 @@ payload={
 }
 with open(sys.argv[3],'w') as handle: json.dump(payload,handle,indent=2,sort_keys=True)
 PY
+CHILD_DEFAULT_GUI_PID="$GUI_PID"
 stop_gui_pid "$GUI_PID"; GUI_PID=""
 
 mkdir -p "$ROOT/target/debug"
@@ -668,16 +672,25 @@ cp "$SCRATCH/pipeline-ax-live.json" "$SCRATCH/pipeline-ax-live.log" \
   "$SCRATCH/macos-app.log" "$SCRATCH/macos-app-default.log" "$SCRATCH/macos-build-ui.log" "$SCRATCH/build-ffi-ui.log" "$SCRATCH/swift-identity-mode.log" \
   "$SCRATCH/swift-live.log" "$EVIDENCE/"
 CHILD_SERVER_PID="$SERVER_PID"
-CHILD_GUI_PID="$GUI_PID"
 CHILD_SWIFT_PID="${CHILD_SWIFT_PID:-}"
-stop_process "$GUI_PID"; GUI_PID=""
 stop_process "$SERVER_PID"; SERVER_PID=""
-python3 - "$SCRATCH/ui-process-cleanup.json" "$CHILD_SERVER_PID" "$CHILD_GUI_PID" "$CHILD_SWIFT_PID" <<'PY'
+python3 - "$SCRATCH/ui-process-cleanup.json" "$CHILD_SERVER_PID" "$CHILD_ACCEPTANCE_GUI_PID" "$CHILD_DEFAULT_GUI_PID" "$CHILD_SWIFT_PID" <<'PY'
 import json,sys
 def alive(pid):
   return bool(pid) and __import__('subprocess').run(['kill','-0',str(pid)],stdout=__import__('subprocess').DEVNULL,stderr=__import__('subprocess').DEVNULL).returncode == 0
+server_pid, acceptance_gui_pid, default_gui_pid, swift_pid = sys.argv[2:]
 with open(sys.argv[1],'w') as handle:
-    json.dump({'child_server_alive': alive(sys.argv[2]), 'gui_alive': alive(sys.argv[3]), 'swift_test_alive': alive(sys.argv[4]), 'checked_pids': sys.argv[2:]},handle,indent=2,sort_keys=True)
+    json.dump({
+        'child_server_pid': server_pid,
+        'acceptance_gui_pid': acceptance_gui_pid,
+        'default_gui_pid': default_gui_pid,
+        'swift_test_pid': swift_pid,
+        'child_server_alive': alive(server_pid),
+        'acceptance_gui_alive': alive(acceptance_gui_pid),
+        'default_gui_alive': alive(default_gui_pid),
+        'swift_test_alive': alive(swift_pid),
+        'checked_pids': [server_pid, acceptance_gui_pid, default_gui_pid, swift_pid],
+    },handle,indent=2,sort_keys=True)
 PY
 cp "$SCRATCH/ui-process-cleanup.json" "$EVIDENCE/"
 printf 'acceptance_334_ui=PASS\n'

@@ -5,6 +5,7 @@
 //! read-only pipeline RPCs. It is not shipped as a product binary.
 
 use std::{
+    collections::HashSet,
     env, fs,
     io::Write,
     path::PathBuf,
@@ -526,6 +527,7 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
             let mut body_bytes = 0_usize;
             let mut body_markdowns = Vec::new();
             let mut comment_external_ids = Vec::new();
+            let mut seen_comment_ids = HashSet::new();
             loop {
                 let source = client
                     .get_github_source_document(
@@ -540,12 +542,15 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
                     .await?;
                 page_count += 1;
                 comment_count += source.comments.len();
-                comment_external_ids.extend(
-                    source
-                        .comments
-                        .iter()
-                        .map(|comment| comment.external_comment_id.clone()),
-                );
+                for comment in &source.comments {
+                    if !seen_comment_ids.insert(comment.external_comment_id.clone()) {
+                        return Err(
+                            "Source Reader returned a duplicate comment identity across pages"
+                                .into(),
+                        );
+                    }
+                    comment_external_ids.push(comment.external_comment_id.clone());
+                }
                 comments_are_truncated |= source.comments_are_truncated;
                 body_is_truncated |= source.body_is_truncated;
                 body_bytes = body_bytes.max(source.body_markdown.len());

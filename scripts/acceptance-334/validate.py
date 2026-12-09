@@ -431,9 +431,19 @@ def validate_source_comments(
         (row for row in (source_docs or {}).get("sources", []) if str(row.get("object_id")) == str((database or {}).get("main_issue_object_id"))),
         None,
     )
+    active_main_comment_ids = {
+        str(row.get("external_comment_id"))
+        for row in stored_rows
+        if str(row.get("object_id")) == str((database or {}).get("main_issue_object_id"))
+        and row.get("deleted_at") is None
+    }
+    source_ids = [str(value) for value in (source_row or {}).get("comment_external_ids") or []]
+    source_identity_unique = len(source_ids) == len(set(source_ids))
     source_docs_ok = bool(
         source_row
         and source_row.get("comment_count", 0) >= 1
+        and source_identity_unique
+        and set(source_ids) == active_main_comment_ids
         and source_row.get("comments_are_truncated") is False
         and source_row.get("page_count", 0) >= 2
     )
@@ -441,12 +451,16 @@ def validate_source_comments(
         (row for row in (source_docs_webhook or {}).get("sources", []) if str(row.get("object_id")) == str((database or {}).get("main_issue_object_id"))),
         None,
     )
+    webhook_ids = [str(value) for value in (webhook_source_row or {}).get("comment_external_ids") or []]
+    webhook_identity_unique = len(webhook_ids) == len(set(webhook_ids))
     webhook_refresh_ok = bool(
         webhook_source_row
         and webhook_source_row.get("comment_count", 0) >= 2
+        and webhook_identity_unique
+        and set(webhook_ids) == active_main_comment_ids
         and webhook_source_row.get("comments_are_truncated") is False
         and webhook_source_row.get("page_count", 0) >= 2
-        and str((webhook_comment or {}).get("id")) in {str(value) for value in webhook_source_row.get("comment_external_ids") or []}
+        and str((webhook_comment or {}).get("id")) in set(webhook_ids)
     )
     text_030 = rule_values(final, "TEXT-030")
     text_031 = rule_values(final, "TEXT-031")
@@ -469,7 +483,9 @@ def validate_source_comments(
         **document_checks,
         "duplicate_active_comments": duplicate_ok,
         "source_reader_pages": source_docs_ok,
+        "source_reader_identity_unique": source_identity_unique,
         "webhook_reconcile_refresh": webhook_refresh_ok,
+        "webhook_reconcile_identity_unique": webhook_identity_unique,
         "TEXT-030": text_projection(text_030),
         "TEXT-031": text_projection(text_031),
     }
@@ -950,13 +966,17 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
     }]
 
 
-def validate_cleanup(cleanup: dict[str, Any] | None) -> list[dict[str, Any]]:
+def validate_cleanup(
+    cleanup: dict[str, Any] | None,
+    ui_cleanup: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
     if not cleanup:
-        return [{
+        rows = [{
             "key": "provider_cleanup", "item": "sandbox fixture cleanup and next-run readiness", "status": STATUS_NOT_RUN,
             "evidence": "provider-cleanup.json missing", "detail": None, "required": True,
         }]
-    checks = {
+    else:
+        checks = {
         "main_issue_closed": cleanup.get("main_issue_state") == "CLOSED",
         "child_issue_closed": cleanup.get("child_issue_state") == "CLOSED",
         "pull_request_closed": cleanup.get("pull_request_state") == "CLOSED",
@@ -968,12 +988,42 @@ def validate_cleanup(cleanup: dict[str, Any] | None) -> list[dict[str, Any]]:
         "no_live_processes": cleanup.get("live_processes_remaining") == [],
         "parent_processes_terminated": cleanup.get("parent_processes_alive") == [],
         "cleanup_errors": cleanup.get("cleanup_errors") == [],
-    }
-    return [{
-        "key": "provider_cleanup", "item": "sandbox fixture cleanup and next-run readiness",
-        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
-        "evidence": "provider cleanup API readback", "detail": {"checks": checks, "retained": cleanup.get("retained")}, "required": True,
-    }]
+        }
+        rows = [{
+            "key": "provider_cleanup", "item": "sandbox fixture cleanup and next-run readiness",
+            "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+            "evidence": "provider cleanup API readback", "detail": {"checks": checks, "retained": cleanup.get("retained")}, "required": True,
+        }]
+    if not ui_cleanup:
+        rows.append({
+            "key": "ui_process_cleanup", "item": "acceptance and default GUI processes terminated",
+            "status": STATUS_NOT_RUN, "evidence": "ui-process-cleanup.json missing",
+            "detail": None, "required": True,
+        })
+    else:
+        ui_checks = {
+            "server_pid_present": bool(str(ui_cleanup.get("child_server_pid") or "").strip()),
+            "acceptance_gui_pid_present": bool(str(ui_cleanup.get("acceptance_gui_pid") or "").strip()),
+            "default_gui_pid_present": bool(str(ui_cleanup.get("default_gui_pid") or "").strip()),
+            "swift_pid_present": bool(str(ui_cleanup.get("swift_test_pid") or "").strip()),
+            "child_server_terminated": ui_cleanup.get("child_server_alive") is False,
+            "acceptance_gui_terminated": ui_cleanup.get("acceptance_gui_alive") is False,
+            "default_gui_terminated": ui_cleanup.get("default_gui_alive") is False,
+            "swift_test_terminated": ui_cleanup.get("swift_test_alive") is False,
+        }
+        checked = {str(value) for value in (ui_cleanup.get("checked_pids") or []) if str(value)}
+        ui_checks["all_pids_checked"] = {
+            str(ui_cleanup.get("child_server_pid") or "").strip(),
+            str(ui_cleanup.get("acceptance_gui_pid") or "").strip(),
+            str(ui_cleanup.get("default_gui_pid") or "").strip(),
+            str(ui_cleanup.get("swift_test_pid") or "").strip(),
+        } <= checked
+        rows.append({
+            "key": "ui_process_cleanup", "item": "acceptance and default GUI processes terminated",
+            "status": STATUS_PASS if all(ui_checks.values()) else STATUS_FAIL,
+            "evidence": "ui-process-cleanup.json", "detail": ui_checks, "required": True,
+        })
+    return rows
 
 
 def validate_actual_app(
@@ -1570,6 +1620,7 @@ def main() -> int:
     parser.add_argument("--workflow-consistency", type=Path)
     parser.add_argument("--seed-local", type=Path)
     parser.add_argument("--provider-cleanup", type=Path)
+    parser.add_argument("--ui-process-cleanup", type=Path)
     parser.add_argument("--write-probe", type=Path)
     parser.add_argument("--isolation", type=Path)
     parser.add_argument("--orphan-unit", type=Path)
@@ -1597,6 +1648,7 @@ def main() -> int:
     webhook_expectations = load(args.webhook_expectations)
     consistency = load(args.workflow_consistency)
     provider_cleanup = load(args.provider_cleanup)
+    ui_process_cleanup = load(args.ui_process_cleanup)
     scope_expected = expected.get("acceptance_scope") or {}
 
     matrix.extend(validate_preflight(preflight, args.expected_main, expected, args.run_id))
@@ -1613,7 +1665,7 @@ def main() -> int:
     matrix.extend(validate_rate_and_polling(args.evidence, webhook))
     matrix.extend(validate_fixture_retries(args.evidence))
     matrix.extend(validate_freshness_waits(args.evidence))
-    matrix.extend(validate_cleanup(provider_cleanup))
+    matrix.extend(validate_cleanup(provider_cleanup, ui_process_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
     matrix.extend(validate_sha256(args.sha256))
     matrix.extend(validate_expected_digest(args.expected, args.expected_digest))
@@ -1791,6 +1843,8 @@ def self_test() -> int:
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "4"]}]}
     database["main_issue_object_id"] = "main"
     assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs, {"id": "1"}))
+    duplicate_source_docs = {"sources": [{"object_id": "main", "comment_count": 3, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "1", "4"]}]}
+    assert validate_source_comments(provider, database, final, duplicate_source_docs, bootstrap, duplicate_source_docs, {"id": "1"})[0]["status"] == STATUS_FAIL
     upstream_final = copy.deepcopy(final)
     upstream_final["effective_node_id"] = "requirements_intake"
     upstream_final["template"]["nodes"] = [{"node_id": "requirements_intake", "ordinal": 1}, {"node_id": "solution_confirm", "ordinal": 4}]

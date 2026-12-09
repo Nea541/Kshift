@@ -1408,6 +1408,7 @@ VALIDATION_ARGS=(
   --workflow-consistency "$SCRATCH/workflow-consistency.json"
   --seed-local "$SCRATCH/seed-local.json"
   --provider-cleanup "$SCRATCH/provider-cleanup.json"
+  --ui-process-cleanup "$SCRATCH/ui-process-cleanup.json"
   --write-probe "$SCRATCH/write-probe.json"
   --isolation "$SCRATCH/isolation.json"
   --orphan-unit "$SCRATCH/orphan-unit.log"
@@ -1428,6 +1429,23 @@ cp "$SCRATCH/matrix.json" "$SCRATCH/validator.stdout" "$SCRATCH/validator.stderr
   "$SCRATCH/validator-exit-code.txt" "$SCRATCH/orphan-unit.log" "$EVIDENCE/"
 git status --porcelain=v1 --untracked-files=all >"$SCRATCH/worktree-status-after.txt"
 cp "$SCRATCH/worktree-status-after.txt" "$EVIDENCE/"
+manifest_entries=$(find "$EVIDENCE" -type f ! -name SHA256SUMS | wc -l | tr -d ' ')
+python3 - "$EVIDENCE/matrix.json" "$manifest_entries" <<'PY'
+import json
+import sys
+path, entries = sys.argv[1:]
+value = json.load(open(path))
+matrix = value.get("matrix") or []
+summary = value.setdefault("summary", {})
+summary["checks"] = len(matrix)
+summary["unique_keys"] = len({row.get("key") for row in matrix})
+for row in matrix:
+    if row.get("key") == "sha256_manifest":
+        row.setdefault("detail", {})["entries"] = int(entries)
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(value, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+PY
 write_sha256_manifest
 if [[ -s "$SCRATCH/worktree-status-after.txt" ]]; then
   echo "worktree is not clean after acceptance run" >&2
