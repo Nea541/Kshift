@@ -19,8 +19,8 @@ description: Fixed-main live acceptance harness for the unified delivery pipelin
 ## Gate
 
 This harness must run on an acceptance branch based on the final merged `main`
-after Issues #339 and #342. The expected main is fixed in the harness to
-`3a6edb32018b50bdeb15d7346b72ce5ebb318d00`. The harness fetches `origin` before
+after Issues #339, #342, and #344. The expected main is fixed in the harness to
+`77960634b901b796b4016d9c8be29ef41ae87a5e`. The harness fetches `origin` before
 preflight and fails closed when the branch, worktree cleanliness, `origin/main`,
 protected-file hashes, semantic acceptance-hook assertions, or allowed branch
 diff does not match.
