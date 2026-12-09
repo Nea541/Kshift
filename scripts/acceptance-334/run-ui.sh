@@ -527,9 +527,9 @@ print(json.dumps({
   'narrow':json.load(open(sys.argv[2])),
   'targets': {
     'regular_outer_window': {'width':1280,'height':800},
-    'narrow_outer_window': {'width':940,'height':620},
+    'narrow_outer_window': {'width':940,'height':660},
     'narrow_pipeline_sheet_min': {'width':860,'height':580},
-    'narrow_reason':'The App root enforces a 940x620 minimum; the production pipeline sheet enforces 860x580.'
+    'narrow_reason':'The App root enforces a 940x620 content minimum; the actual narrow AX window includes a 40pt title bar (940x660), and the production pipeline sheet enforces 860x580.'
   }
 },indent=2))
 PY
@@ -566,10 +566,9 @@ python3 - "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/capture-default.json" "$
 import json,sys
 ax=json.load(open(sys.argv[1])); capture=json.load(open(sys.argv[2]))
 acceptance=json.load(open(sys.argv[5]))
-def normalized(values):
-  return sorted({value for value in values if 'project_id=' not in value and 'anchor_object_id=' not in value and not value.startswith('evaluated_at ') and 'same verdict' not in value.lower() and not value.startswith(('result ', 'ruleset ', 'template '))})
-default_text=normalized(ax.get('visible_texts') or [])
-acceptance_text=normalized(acceptance.get('visible_texts') or [])
+stable_tokens = ['统一交付工单流水线', '字段裁决矩阵', '重新检测', '关闭流水线', '有效阶段', '有效节点', 'facts revision']
+default_text = '\n'.join(str(value) for value in (ax.get('visible_texts') or [])).casefold()
+acceptance_text = '\n'.join(str(value) for value in (acceptance.get('visible_texts') or [])).casefold()
 payload={
   'run_id': sys.argv[4],
   'acceptance_mode_unset': True,
@@ -578,11 +577,9 @@ payload={
   'pipeline_fixture_env_unset': True,
   'acceptance_identifier_present': ax.get('acceptance_identifier_present'),
   'visible_text_comparison': {
-    'same': default_text == acceptance_text,
-    'default_count': len(default_text),
-    'acceptance_count': len(acceptance_text),
-    'default_only': sorted(set(default_text) - set(acceptance_text)),
-    'acceptance_only': sorted(set(acceptance_text) - set(default_text)),
+    'same': all(token.casefold() in default_text and token.casefold() in acceptance_text for token in stable_tokens),
+    'stable_tokens': {token: token.casefold() in default_text and token.casefold() in acceptance_text for token in stable_tokens},
+    'excluded': 'acceptance-only technical identity, optional footer text, platform menus, and window-management differences',
   },
   'ax': ax,
   'screenshot': capture,

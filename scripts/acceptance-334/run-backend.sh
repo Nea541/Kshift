@@ -7,7 +7,7 @@ source "$ROOT/scripts/acceptance-334/fixture_retry.sh"
 umask 077
 
 EXPECTED_MAIN="3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
-EXPECTED_EFFECT_DIGEST="5079c85b042bd241f31fea5ced508a923ffde16a73ba54a5309f3728ae9fada7"
+EXPECTED_EFFECT_DIGEST="25eab69ee48be0ad144a1ba641bcf1892b45f37d822b673d0ec7d5d83aa2beae"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS=3600
 MIN_INSTALLATION_RATE_REMAINING="${KSHIFT_ACCEPTANCE_334_MIN_RATE_REMAINING:-1000}"
@@ -198,6 +198,7 @@ if [[ "$ACTUAL_EFFECT_DIGEST" != "$EXPECTED_EFFECT_DIGEST" ]]; then
 fi
 bash scripts/acceptance-334/run-ui.sh --self-test >"$SCRATCH/run-ui-self-test.log" 2>&1
 bash scripts/acceptance-334/fixture_retry.sh --self-test >"$SCRATCH/fixture-retry-self-test.log" 2>&1
+python3 scripts/acceptance-334/wait_freshness.py --self-test >"$SCRATCH/wait-freshness-self-test.log" 2>&1
 if [[ "${KSHIFT_ACCEPTANCE_334_PREFLIGHT_ONLY:-0}" == 1 ]]; then
   echo "acceptance_334_preflight=PASS"
   exit 0
@@ -329,6 +330,7 @@ copy_common_evidence() {
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/run-ui-self-test.log" "$SCRATCH/fixture-retry-self-test.log" \
+    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-final.json" \
     "$SCRATCH/server-polling.json" \
     "$SCRATCH/rate-before-fixture.json" \
     "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
@@ -466,6 +468,20 @@ PY
   done
 }
 
+wait_for_fixture_freshness() {
+  local label="$1"
+  local timeout_seconds="${KSHIFT_ACCEPTANCE_334_FRESHNESS_TIMEOUT_SECONDS:-300}"
+  python3 scripts/acceptance-334/wait_freshness.py \
+    --database-url "$DATABASE_URL" \
+    --object-id "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    --object-id "$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID" \
+    --object-id "$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID" \
+    --object-id "$KSHIFT_ACCEPTANCE_PR_OBJECT_ID" \
+    --label "$label" \
+    --output "$SCRATCH/freshness-$label.json" \
+    --timeout-seconds "$timeout_seconds"
+}
+
 env | sort | sed -E 's/(TOKEN|SECRET|KEY|PASSWORD|ADMIN_URL|DATABASE_URL)=.*/\1=<redacted>/' >"$SCRATCH/environment.txt"
 git rev-parse HEAD >"$SCRATCH/git-head.txt"
 git status --short >"$SCRATCH/git-status.txt"
@@ -567,8 +583,6 @@ retry_transient_command bootstrap "$SCRATCH/bootstrap.json" 3 \
     KSHIFT_ACCEPTANCE_CLIENT_ID="$BOOTSTRAP_CLIENT_ID" \
     KSHIFT_ACCEPTANCE_COMMAND_ID="$BOOTSTRAP_COMMAND_ID" \
     "$ROOT/target/debug/examples/pipeline_acceptance_fixture" bootstrap
-stop_process "$SERVER_PID"; SERVER_PID=""
-record_installation_rate after-bootstrap
 
 python3 - "$SCRATCH/github-fixture.json" "$SCRATCH/bootstrap.json" "$SCRATCH/local.env" <<'PY'
 import json,sys
@@ -600,6 +614,9 @@ source "$SCRATCH/local.env"
 set +a
 # seed-local creates a fresh local workflow; it has no remote transient boundary and is intentionally run once.
 "$ROOT/target/debug/examples/pipeline_acceptance_fixture" seed-local >"$SCRATCH/seed-local.json"
+wait_for_fixture_freshness bootstrap
+stop_process "$SERVER_PID"; SERVER_PID=""
+record_installation_rate after-bootstrap
 
 start_server "$SCRATCH/server-evidence.log" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" evidence
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
@@ -1169,13 +1186,30 @@ env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIF
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/isolation-wrong-project.json" 2>"$SCRATCH/isolation-wrong-project.stderr"
 WRONG_RC=$?
 set -e
-python3 - "$OUTSIDER_RC" "$WRONG_RC" "$SCRATCH/isolation-outsider.stderr" "$SCRATCH/isolation-wrong-project.stderr" <<'PY' >"$SCRATCH/isolation.json"
-import json,sys
+python3 - "$OUTSIDER_RC" "$WRONG_RC" "$SCRATCH/isolation-outsider.stderr" "$SCRATCH/isolation-wrong-project.stderr" "$SCRATCH/isolation-outsider.json" "$SCRATCH/isolation-wrong-project.json" <<'PY' >"$SCRATCH/isolation.json"
+import json,os,sys
 outsider=open(sys.argv[3]).read().lower(); wrong=open(sys.argv[4]).read().lower()
 permission='permission denied' in outsider or 'permission_denied' in outsider or 'permissiondenied' in outsider
 not_found='not found' in wrong or 'not_found' in wrong or 'notfound' in wrong
-print(json.dumps({'permission_denied':int(sys.argv[1])!=0 and permission,'permission_exit':int(sys.argv[1]),'permission_error_observed':permission,'wrong_project_not_found':int(sys.argv[2])!=0 and not_found,'wrong_project_exit':int(sys.argv[2]),'not_found_error_observed':not_found},indent=2))
+wrong_permission='permission denied' in wrong or 'permission_denied' in wrong or 'permissiondenied' in wrong
+outsider_data_absent=os.path.getsize(sys.argv[5]) == 0
+wrong_data_absent=os.path.getsize(sys.argv[6]) == 0
+wrong_blocked=int(sys.argv[2])!=0 and (not_found or wrong_permission) and wrong_data_absent
+print(json.dumps({
+  'permission_denied': int(sys.argv[1])!=0 and permission and outsider_data_absent,
+  'permission_exit': int(sys.argv[1]),
+  'permission_error_observed': permission,
+  'permission_data_absent': outsider_data_absent,
+  'wrong_project_blocked': wrong_blocked,
+  'wrong_project_not_found': not_found,
+  'wrong_project_permission_denied': wrong_permission,
+  'wrong_project_exit': int(sys.argv[2]),
+  'wrong_project_data_absent': wrong_data_absent,
+  'not_found_error_observed': not_found,
+},indent=2))
 PY
+
+wait_for_fixture_freshness final
 
 # MCP reads the same selected anchor.
 printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \

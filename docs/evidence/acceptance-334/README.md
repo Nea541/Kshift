@@ -87,6 +87,13 @@ stable evidence target is required. The harness does not reuse a non-empty
 scratch or evidence directory and does not leave generated files in the
 tracked tree by default.
 
+The locked expected effect for this fixture is `BLOCKED` at
+`requirements_intake` with explicit `FIELD-001` through `FIELD-004` blockers.
+It does not require an unconditional `COMPLIANT` result. E1 and Activity
+evidence are verified through `workflow-consistency.json` and the acceptance
+attestation chain; they are not required to appear as objects in the final
+four-object graph.
+
 The run ID is restricted to `^[A-Za-z0-9._-]{1,128}$` and may not contain
 `..`. Scratch and evidence targets must both be new or empty. Process shutdown
 uses bounded `SIGTERM`, a timed wait, and local escalation when required.

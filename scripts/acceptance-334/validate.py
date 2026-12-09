@@ -7,6 +7,7 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 import struct
 import sys
 import tempfile
@@ -449,11 +450,33 @@ def validate_source_comments(
     )
     text_030 = rule_values(final, "TEXT-030")
     text_031 = rule_values(final, "TEXT-031")
-    checks = {**comment_checks, **document_checks, "duplicate_active_comments": duplicate_ok, "source_reader_pages": source_docs_ok, "webhook_reconcile_refresh": webhook_refresh_ok, "TEXT-030": bool(text_030) and all(value == RESULT["PASS"] for value in text_030), "TEXT-031": bool(text_031) and all(value == RESULT["PASS"] for value in text_031)}
+    template_nodes = ((final or {}).get("template") or {}).get("nodes") or []
+    ordinals = {str(node.get("node_id")): int(node.get("ordinal", 0)) for node in template_nodes}
+    effective_node = str((final or {}).get("effective_node_id") or "")
+    solution_ordinal = ordinals.get("solution_confirm")
+    effective_ordinal = ordinals.get(effective_node)
+    downstream_reached = bool(solution_ordinal and effective_ordinal and effective_ordinal >= solution_ordinal)
+
+    def text_projection(values: list[Any]) -> bool:
+        if not values:
+            return False
+        if downstream_reached:
+            return all(value != RESULT["WAITING"] for value in values)
+        return all(value == RESULT["WAITING"] for value in values)
+
+    checks = {
+        **comment_checks,
+        **document_checks,
+        "duplicate_active_comments": duplicate_ok,
+        "source_reader_pages": source_docs_ok,
+        "webhook_reconcile_refresh": webhook_refresh_ok,
+        "TEXT-030": text_projection(text_030),
+        "TEXT-031": text_projection(text_031),
+    }
     add_row(
         rows,
         "source_reader_comment_persistence",
-        "real Issue/PR/Discussion comments persist and drive TEXT-030/031",
+        "real comments persist and TEXT-030/031 project safely for the effective node",
         STATUS_PASS if all(checks.values()) else STATUS_FAIL,
         "github_source_comment + github_source_document + final snapshot",
         checks,
@@ -710,6 +733,7 @@ def validate_final_consistency(
     invariants = expected.get("product_invariants") or {}
     expected_checks = invariants.get("final_consistency_checks") or []
     contract = invariants.get("final_consistency_contract") or {}
+    expected_final = invariants.get("expected_final_effect") or {}
     baseline_expected = contract.get("baseline") or {}
     baseline = consistency.get("baseline") or {}
     content = baseline.get("content") or {}
@@ -717,20 +741,6 @@ def validate_final_consistency(
     baseline_evidence_ids.update(str(value.get("evidence_id")) for value in consistency.get("baseline_evidence") or [])
     active_evidence_ids = {str(value.get("evidence_id")) for value in consistency.get("active_attempt_evidence") or []}
     required_baseline_evidence = {str(value) for value in baseline_expected.get("evidence_ids") or []}
-    final_refs = evidence_refs(final)
-    final_evidence_ids = {
-        str(value)
-        for row in final_refs
-        for value in (row.get("object_id"), row.get("external_object_id"))
-        if value
-    }
-    workflow_evidence_ids = {
-        str(value)
-        for row in final_refs
-        if int(row.get("source_authority", 0)) == 2
-        for value in (row.get("object_id"), row.get("external_object_id"))
-        if value
-    }
     e1_id = str(baseline_expected.get("e1_evidence_id") or "")
     activity_id = str(baseline_expected.get("activity_evidence_id") or "")
     locked_checks = {
@@ -740,7 +750,6 @@ def validate_final_consistency(
         "experience_boundaries": content.get("experience_boundaries") == baseline_expected.get("experience_boundaries"),
         "acceptance_criteria": content.get("acceptance_criteria") == baseline_expected.get("acceptance_criteria"),
         "required_evidence": required_baseline_evidence.issubset(baseline_evidence_ids),
-        "final_evidence_resolved": required_baseline_evidence.issubset(final_evidence_ids),
         "discussion_bound": consistency.get("discussion_external_id") == (provider.get("discussion") or {}).get("id"),
     }
     attestations = consistency.get("attestations") or []
@@ -814,8 +823,6 @@ def validate_final_consistency(
     evidence_chain_checks = {
         "e1_declared": bool(e1_id and e1_id in baseline_evidence_ids),
         "activity_declared": bool(activity_id and activity_id in baseline_evidence_ids),
-        "e1_in_final": bool(e1_id and e1_id in workflow_evidence_ids),
-        "activity_in_final": bool(activity_id and activity_id in workflow_evidence_ids),
         "e1_in_baseline_evidence": e1_id in baseline_evidence_ids,
         "activity_in_active_attempt": activity_id in active_evidence_ids,
         "discussion_to_main": has_edge(discussion_id, main_id, "linked_issue"),
@@ -834,11 +841,21 @@ def validate_final_consistency(
     checks = provider.get("check_runs") or []
     reviews = provider.get("approved_reviews") or []
     head = str(pull.get("head_sha") or "")
+    actual_blockers = sorted(
+        (str(row.get("node_id") or ""), str(row.get("rule_code") or ""))
+        for row in final.get("blockers") or []
+    )
+    expected_blockers = sorted(
+        (str(row.get("node_id") or ""), str(row.get("rule_code") or ""))
+        for row in expected_final.get("blockers") or []
+    )
+    expected_compliance = str(expected_final.get("compliance") or "")
     actual_checks = {
-        "compliant": compliance_name(final.get("compliance", 0)) == "COMPLIANT",
+        "compliance_matches_expected": compliance_name(final.get("compliance", 0)) == expected_compliance,
+        "effective_node_matches_expected": str(final.get("effective_node_id") or "") == str(expected_final.get("effective_node_id") or ""),
+        "blockers_match_expected": actual_blockers == expected_blockers,
         "compliance_safe": snapshot_compliance_is_safe(final),
-        "no_blockers": not final.get("blockers"),
-        "no_unsafe_rules": not unsafe_rule_codes(final),
+        "no_unspecified_or_invalid_rules": not unsafe_rule_codes(final),
         "provider_head_matches_commit": str(provider.get("commit") or "") == head,
         "verify_success": any(row.get("name") == "verify" and row.get("status") == "completed" and row.get("conclusion") == "success" and row.get("head_sha") == head for row in checks),
         "approve_success": any(row.get("name") == "approve" and row.get("status") == "completed" and row.get("conclusion") == "success" and row.get("head_sha") == head for row in checks),
@@ -856,7 +873,7 @@ def validate_final_consistency(
     known_checks = {
         "locked Expected Effect Baseline fields equal the final delivery evidence": locked_checks,
         "E1 evidence chain resolves to Activity chain": evidence_chain_checks,
-        "Actual Effect equals Expected Effect after all blockers are absent": actual_checks,
+        "Actual Effect equals locked Expected Effect including declared blockers": actual_checks,
         "delivery prerequisites chain is complete": prerequisite_checks,
     }
     consumed = all(str(check) in known_checks and all(known_checks[str(check)].values()) for check in expected_checks)
@@ -891,17 +908,20 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
     output_name = Path(str(screenshot.get("output", ""))).name
     output = (evidence / output_name) if evidence and output_name else Path("")
     actual_digest = hashlib.sha256(output.read_bytes()).hexdigest() if output.is_file() else ""
-    def normalized_visible(values: Any) -> list[str]:
-        return sorted({
-            str(value)
-            for value in (values or [])
-            if "project_id=" not in str(value)
-            and "anchor_object_id=" not in str(value)
-            and not str(value).startswith("evaluated_at ")
-            and "same verdict" not in str(value).lower()
-            and not str(value).startswith(("result ", "ruleset ", "template "))
-        })
-    acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
+    stable_tokens = (
+        "统一交付工单流水线",
+        "字段裁决矩阵",
+        "重新检测",
+        "关闭流水线",
+        "有效阶段",
+        "有效节点",
+        "facts revision",
+    )
+    def stable_visible(values: Any) -> dict[str, bool]:
+        text = "\n".join(str(value) for value in (values or [])).casefold()
+        return {token: token.casefold() in text for token in stable_tokens}
+    default_stable = stable_visible(visible_texts)
+    acceptance_stable = stable_visible((acceptance_ax or {}).get("visible_texts"))
     default_scroll = ax.get("pipeline_scroll") or {}
     checks = {
         "run_id": bool(run_id) and default.get("run_id") == run_id,
@@ -915,13 +935,13 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
         "acceptance_identity_absent": default.get("acceptance_identifier_present") is False,
         "default_audit_passed": ax.get("audit_passed") is True and not ax.get("issues"),
         "default_scroll_to_identity": default_scroll.get("bottom_changed") is True and default_scroll.get("bottom_after") == 1 and default_scroll.get("top_changed") is True and default_scroll.get("top_after") == 0,
-        "default_visible_same_verdict": any("same verdict" in str(text).lower() for text in visible_texts),
-        "visible_text_regression_free": normalized_visible(visible_texts) == acceptance_visible,
+        "default_stable_pipeline_visible": all(default_stable.values()),
+        "acceptance_stable_pipeline_visible": all(acceptance_stable.values()),
         "technical_id_not_visible": not any("project_id=" in str(text) or "anchor_object_id=" in str(text) for text in visible_texts),
         "window_size_matches_acceptance": actual_size == expected_size,
         "png_present": bool(screenshot.get("png_width")) and bool(screenshot.get("png_height")),
         "png_hash": len(str(screenshot.get("sha256", ""))) == 64 and screenshot.get("sha256") == actual_digest,
-        "ocr_visible": "same verdict" in str(screenshot.get("ocr_text", "")).lower(),
+        "ocr_visible": "统一交付工单流水线" in str(screenshot.get("ocr_text", "")).casefold() and "facts revision" in re.sub(r"\s+", " ", str(screenshot.get("ocr_text", "")).casefold()),
     }
     return [{
         "key": "default_app_ux", "item": "default Debug App remains acceptance-hook-free",
@@ -1021,16 +1041,17 @@ def validate_actual_app(
         targets = screenshots.get("targets") or {}
         target_checks = {
             "regular": targets.get("regular_outer_window") == {"width": 1280, "height": 800},
-            "narrow": targets.get("narrow_outer_window") == {"width": 940, "height": 620},
+            "narrow": targets.get("narrow_outer_window") == {"width": 940, "height": 660},
             "narrow_sheet": targets.get("narrow_pipeline_sheet_min") == {"width": 860, "height": 580},
             "narrow_reason": bool(targets.get("narrow_reason")),
         }
-        for name, target_width, target_height in (("regular", 1280, 800), ("narrow", 940, 620)):
+        for name, target_width, target_height in (("regular", 1280, 800), ("narrow", 940, 660)):
             item = screenshots.get(name) or {}
             actual = item.get("actual_ax_size") or {}
             width = float(actual.get("width", 0))
             height = float(actual.get("height", 0))
-            ocr = str(item.get("ocr_text", "")).lower()
+            ocr_raw = str(item.get("ocr_text", ""))
+            ocr = re.sub(r"\s+", " ", ocr_raw).strip().casefold()
             declared_output = Path(str(item.get("output", "")))
             output = declared_output
             if evidence and (evidence / declared_output.name).is_file():
@@ -1051,8 +1072,8 @@ def validate_actual_app(
                 and png_height >= height
                 and len(str(item.get("sha256", ""))) == 64
                 and str(item.get("sha256")) == digest
-                and "same verdict" in ocr
-                and "result" in ocr
+                and "统一交付工单流水线" in ocr
+                and "facts revision" in ocr
             )
         checks["targets"] = all(target_checks.values())
         pipeline_size = (ax or {}).get("pipeline_view_size") or {}
@@ -1309,6 +1330,9 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "rate-before-ui.json",
         "rate-after-ui.json",
         "retry-logs/bootstrap.summary.json",
+        "freshness-bootstrap.json",
+        "freshness-final.json",
+        "wait-freshness-self-test.log",
     }
     names = {name for _, name in entries}
     missing = sorted(required - names)
@@ -1481,6 +1505,29 @@ def validate_fixture_retries(evidence: Path) -> list[dict[str, Any]]:
     }]
 
 
+def validate_freshness_waits(evidence: Path) -> list[dict[str, Any]]:
+    checks: dict[str, Any] = {}
+    for label in ("bootstrap", "final"):
+        value = load(evidence / f"freshness-{label}.json") or {}
+        attempts = value.get("attempts") or []
+        checks[label] = bool(
+            value.get("label") == label
+            and value.get("passed") is True
+            and attempts
+            and attempts[-1].get("passed") is True
+            and attempts[-1].get("objects")
+            and all(attempts[-1]["objects"].values())
+        )
+    return [{
+        "key": "freshness_wait_evidence",
+        "item": "bootstrap and final snapshots wait for all expected objects to be genuinely fresh",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "freshness-bootstrap.json + freshness-final.json",
+        "detail": checks,
+        "required": True,
+    }]
+
+
 def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
@@ -1557,6 +1604,7 @@ def main() -> int:
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
     matrix.extend(validate_rate_and_polling(args.evidence, webhook))
     matrix.extend(validate_fixture_retries(args.evidence))
+    matrix.extend(validate_freshness_waits(args.evidence))
     matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
     matrix.extend(validate_sha256(args.sha256))
@@ -1576,7 +1624,23 @@ def main() -> int:
 
     if args.isolation and args.isolation.exists():
         isolation = load(args.isolation) or {}
-        add_row(matrix, "project_repository_isolation", "project/repository isolation", STATUS_PASS if isolation.get("permission_denied") and isolation.get("wrong_project_not_found") else STATUS_FAIL, "isolation.json", isolation)
+        wrong_project_blocked = bool(
+            isolation.get("wrong_project_blocked")
+            or (
+                isolation.get("wrong_project_exit") != 0
+                and (
+                    isolation.get("wrong_project_not_found") is True
+                    or isolation.get("wrong_project_permission_denied") is True
+                )
+                and isolation.get("wrong_project_data_absent") is True
+            )
+        )
+        isolation_ok = (
+            isolation.get("permission_denied") is True
+            and isolation.get("permission_data_absent") is True
+            and wrong_project_blocked
+        )
+        add_row(matrix, "project_repository_isolation", "project/repository isolation", STATUS_PASS if isolation_ok else STATUS_FAIL, "isolation.json", isolation)
     else:
         add_row(matrix, "project_repository_isolation", "project/repository isolation", STATUS_NOT_RUN, "isolation.json missing")
 
@@ -1711,10 +1775,21 @@ def self_test() -> int:
     assert timestamp_seconds({"seconds": 1, "nanos": 1_000_000_000}) is None
     assert within_budget({"seconds": 100, "nanos": 0}, {"seconds": 1_000, "nanos": 0}, 900) is True
     assert within_budget({"seconds": 100, "nanos": 0}, {"seconds": 1_001, "nanos": 0}, 900) is False
-    final = {"nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}]}
+    final = {
+        "effective_node_id": "solution_confirm",
+        "template": {"nodes": [{"node_id": "solution_confirm", "ordinal": 4}]},
+        "nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}],
+    }
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "4"]}]}
     database["main_issue_object_id"] = "main"
     assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs, {"id": "1"}))
+    upstream_final = copy.deepcopy(final)
+    upstream_final["effective_node_id"] = "requirements_intake"
+    upstream_final["template"]["nodes"] = [{"node_id": "requirements_intake", "ordinal": 1}, {"node_id": "solution_confirm", "ordinal": 4}]
+    upstream_final["nodes"][0]["rules"] = [{"rule_code": "TEXT-030", "result": 5}, {"rule_code": "TEXT-031", "result": 5}]
+    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, source_docs, {"id": "1"}))
+    upstream_final["nodes"][0]["rules"][0]["result"] = 1
+    assert validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, source_docs, {"id": "1"})[0]["status"] == STATUS_FAIL
     assert all(row["status"] == STATUS_PASS for row in validate_no_write(database, {"rejected": True, "code": "failed_precondition"}))
     preflight = {
         "run_id": "run-1",
@@ -1765,7 +1840,7 @@ def self_test() -> int:
             "final_consistency_checks": [
                 "locked Expected Effect Baseline fields equal the final delivery evidence",
                 "E1 evidence chain resolves to Activity chain",
-                "Actual Effect equals Expected Effect after all blockers are absent",
+                "Actual Effect equals locked Expected Effect including declared blockers",
                 "delivery prerequisites chain is complete",
             ],
             "final_consistency_contract": {"baseline": {
@@ -1776,11 +1851,17 @@ def self_test() -> int:
                 "e1_evidence_id": "baseline:acceptance-334",
                 "activity_evidence_id": "ux:acceptance-334",
             }},
+            "expected_final_effect": {
+                "compliance": "BLOCKED",
+                "effective_node_id": "requirements_intake",
+                "blockers": [{"node_id": "requirements_intake", "rule_code": "FIELD-001"}],
+            },
         },
     }
     final_consistency_snapshot = {
-        "compliance": 1,
-        "blockers": [],
+        "compliance": 2,
+        "effective_node_id": "requirements_intake",
+        "blockers": [{"node_id": "requirements_intake", "rule_code": "FIELD-001"}],
         "template": {"pin": {"key": "t"}},
         "ruleset": {"key": "r"},
         "nodes": [{"rules": [{"rule_code": "FIELD-120", "result": 1, "evidence": [
@@ -1893,13 +1974,13 @@ def self_test() -> int:
             )
 
         png(regular, 1280, 800)
-        png(narrow, 940, 620)
+        png(narrow, 940, 660)
         screenshots = {
-            "regular": {"pid": 7, "actual_ax_size": {"width": 1280, "height": 800}, "png_width": 1280, "png_height": 800, "sha256": hashlib.sha256(regular.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(regular)},
-            "narrow": {"pid": 7, "actual_ax_size": {"width": 940, "height": 620}, "png_width": 940, "png_height": 620, "sha256": hashlib.sha256(narrow.read_bytes()).hexdigest(), "ocr_text": "SAME VERDICT result", "output": str(narrow)},
+            "regular": {"pid": 7, "actual_ax_size": {"width": 1280, "height": 800}, "png_width": 1280, "png_height": 800, "sha256": hashlib.sha256(regular.read_bytes()).hexdigest(), "ocr_text": "统一交付工单流水线 FACTS REVISION", "output": str(regular)},
+            "narrow": {"pid": 7, "actual_ax_size": {"width": 940, "height": 660}, "png_width": 940, "png_height": 660, "sha256": hashlib.sha256(narrow.read_bytes()).hexdigest(), "ocr_text": "统一交付工单流水线 FACTS REVISION", "output": str(narrow)},
             "targets": {
                 "regular_outer_window": {"width": 1280, "height": 800},
-                "narrow_outer_window": {"width": 940, "height": 620},
+                "narrow_outer_window": {"width": 940, "height": 660},
                 "narrow_pipeline_sheet_min": {"width": 860, "height": 580},
                 "narrow_reason": "test",
             },

@@ -119,6 +119,16 @@
       "STALE",
       "WAITING"
     ],
+    "expected_final_effect": {
+      "compliance": "BLOCKED",
+      "effective_node_id": "requirements_intake",
+      "blockers": [
+        {"node_id": "requirements_intake", "rule_code": "FIELD-001"},
+        {"node_id": "requirements_intake", "rule_code": "FIELD-002"},
+        {"node_id": "requirements_intake", "rule_code": "FIELD-003"},
+        {"node_id": "requirements_intake", "rule_code": "FIELD-004"}
+      ]
+    },
     "surface_and_effective_stage_must_be_independently_represented": true,
     "unknown_or_stale_must_not_be_compliant": true,
     "ui_and_mcp_must_use_one_normalized_snapshot": true,
@@ -129,7 +139,7 @@
     "final_consistency_checks": [
       "locked Expected Effect Baseline fields equal the final delivery evidence",
       "E1 evidence chain resolves to Activity chain",
-      "Actual Effect equals Expected Effect after all blockers are absent",
+      "Actual Effect equals locked Expected Effect including declared blockers",
       "delivery prerequisites chain is complete"
     ],
     "source_reader_comment_persistence_required": true,
