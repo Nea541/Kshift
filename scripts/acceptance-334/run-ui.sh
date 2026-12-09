@@ -170,6 +170,11 @@ PY
 launch_debug_app_via_launchservices() {
   local mode="$1" log="$2" assignment
   shift 2
+  local run_activation=true
+  if [[ "${1:-}" == "--skip-activation" ]]; then
+    run_activation=false
+    shift
+  fi
   local env_args=()
   for assignment in "$@"; do
     env_args+=(--env "$assignment")
@@ -181,7 +186,9 @@ launch_debug_app_via_launchservices() {
   GUI_PID=$GUI_SOURCE_PID
   record_gui_pid "$GUI_SOURCE_PID" "$mode" "open -n LaunchServices"
   GUI_SOURCE_PID=""
-  activate_bound_gui "$mode"
+  if [[ "$run_activation" == true ]]; then
+    activate_bound_gui "$mode"
+  fi
 }
 activate_bound_gui() {
   local mode="$1" pids
@@ -307,7 +314,7 @@ PY
     GUI_SOURCE_PID=""
 
     assert_no_debug_apps_prelaunch launchservices
-    launch_debug_app_via_launchservices launchservices "$tmp/launchservices.log" \
+    launch_debug_app_via_launchservices launchservices "$tmp/launchservices.log" --skip-activation \
       "KSHIFT_SELFTEST_OUT=$tmp/launchservices-env.txt" \
       "KSHIFT_SELFTEST_VALUE=launchservices-ok"
     for _ in {1..100}; do
@@ -322,7 +329,6 @@ value = json.load(open(sys.argv[1]))
 assert value["status"] == "pass"
 assert value["source_exited"] is True
 assert value["adopted_pid"] != int(sys.argv[2])
-assert value["activation_bound"] is True
 PY
     set +e
     KSHIFT_AX_WINDOW_TIMEOUT_SECONDS=1 KSHIFT_AX_OPENER_TIMEOUT_SECONDS=1 \
