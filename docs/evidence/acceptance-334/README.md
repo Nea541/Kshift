@@ -90,8 +90,10 @@ stable evidence target is required. The harness does not reuse a non-empty
 scratch or evidence directory and does not leave generated files in the
 tracked tree by default.
 
-The locked expected effect for this fixture is `BLOCKED` at
-`requirements_intake` with explicit `FIELD-001` through `FIELD-004` blockers.
+The locked expected effect for the complete, untruncated fixture is `UNKNOWN`
+at `permission_plan` with explicit `FIELD-051` blocker. The original Discussion
+body satisfies the requirements-intake fields; omitting those fields remains a
+separate FAIL scenario and does not define the final baseline.
 It does not require an unconditional `COMPLIANT` result. E1 and Activity
 evidence are verified through `workflow-consistency.json` and the acceptance
 attestation chain; they are not required to appear as objects in the final

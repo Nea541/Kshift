@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 
-def evaluate(rows: list[dict[str, Any]], expected_ids: list[str]) -> dict[str, Any]:
+def evaluate(
+    rows: list[dict[str, Any]],
+    expected_ids: list[str],
+    bindings: list[dict[str, Any]],
+) -> dict[str, Any]:
     by_id = {str(row.get("object_id")): row for row in rows}
     objects: dict[str, Any] = {}
     for object_id in expected_ids:
@@ -24,7 +28,22 @@ def evaluate(rows: list[dict[str, Any]], expected_ids: list[str]) -> dict[str, A
             and row.get("tombstoned_at") is None
             and row.get("is_truncated") is False
         )
-    return {"objects": objects, "passed": bool(expected_ids) and all(objects.values())}
+    binding_checks = {
+        str(row.get("binding_id")): bool(
+            row.get("binding_id")
+            and row.get("backfill_complete") is True
+            and row.get("freshness") == "fresh"
+        )
+        for row in bindings
+    }
+    return {
+        "objects": objects,
+        "bindings": binding_checks,
+        "passed": bool(expected_ids)
+        and bool(binding_checks)
+        and all(objects.values())
+        and all(binding_checks.values()),
+    }
 
 
 def selftest() -> int:
@@ -33,11 +52,15 @@ def selftest() -> int:
         {"object_id": "a", "freshness": "fresh", "tombstoned_at": None, "is_truncated": False},
         {"object_id": "b", "freshness": "fresh", "tombstoned_at": None, "is_truncated": False},
     ]
-    assert evaluate(fresh, ids)["passed"] is True
-    assert evaluate([fresh[0], {**fresh[1], "freshness": "backfilling"}], ids)["passed"] is False
-    assert evaluate([fresh[0], {**fresh[1], "is_truncated": True}], ids)["passed"] is False
-    assert evaluate([fresh[0], {**fresh[1], "tombstoned_at": "2026-12-09T00:00:00Z"}], ids)["passed"] is False
-    assert evaluate(fresh[:1], ids)["passed"] is False
+    bindings = [{"binding_id": "binding", "backfill_complete": True, "freshness": "fresh"}]
+    assert evaluate(fresh, ids, bindings)["passed"] is True
+    assert evaluate([fresh[0], {**fresh[1], "freshness": "backfilling"}], ids, bindings)["passed"] is False
+    assert evaluate([fresh[0], {**fresh[1], "is_truncated": True}], ids, bindings)["passed"] is False
+    assert evaluate([fresh[0], {**fresh[1], "tombstoned_at": "2026-12-09T00:00:00Z"}], ids, bindings)["passed"] is False
+    assert evaluate(fresh[:1], ids, bindings)["passed"] is False
+    assert evaluate(fresh, ids, [])["passed"] is False
+    assert evaluate(fresh, ids, [{**bindings[0], "backfill_complete": False}])["passed"] is False
+    assert evaluate(fresh, ids, [{**bindings[0], "freshness": "backfilling"}])["passed"] is False
     print("wait_freshness.py self-test: PASS")
     return 0
 
@@ -59,24 +82,44 @@ def main() -> int:
         raise SystemExit("expected object IDs must be non-empty and unique")
     query_ids = ",".join(f"'{value}'::uuid" for value in expected_ids)
     sql = (
-        "SELECT COALESCE(json_agg(json_build_object("
+        "SELECT json_build_object("
+        "'objects',(SELECT COALESCE(json_agg(json_build_object("
         "'object_id',id::text,'freshness',freshness,'tombstoned_at',tombstoned_at,'is_truncated',is_truncated"
         ")), '[]'::json) FROM kshift.github_external_object "
-        f"WHERE id IN ({query_ids})"
+        f"WHERE id IN ({query_ids})),"
+        "'bindings',(SELECT COALESCE(json_agg(json_build_object("
+        "'binding_id',b.id::text,'backfill_complete',COALESCE(s.backfill_complete,false),"
+        "'freshness',b.freshness)), '[]'::json) "
+        "FROM kshift.github_project_binding b "
+        "LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id "
+        f"WHERE b.id IN (SELECT DISTINCT binding_id FROM kshift.github_external_object WHERE id IN ({query_ids})))"
+        ")::text"
     )
     started = time.monotonic()
     deadline = started + max(0, args.timeout_seconds)
     attempts: list[dict[str, Any]] = []
-    final = {"objects": {value: False for value in expected_ids}, "passed": False}
+    final = {
+        "objects": {value: False for value in expected_ids},
+        "bindings": {},
+        "passed": False,
+    }
     error = None
     while True:
         try:
             raw = subprocess.check_output(["psql", args.database_url, "-Atc", sql], text=True).strip()
-            rows = json.loads(raw or "[]")
-            final = evaluate(rows, expected_ids)
+            payload = json.loads(raw or "{}")
+            final = evaluate(
+                payload.get("objects") or [],
+                expected_ids,
+                payload.get("bindings") or [],
+            )
         except Exception as exception:  # fail closed and preserve timeout/database evidence
             error = str(exception)
-            final = {"objects": {value: False for value in expected_ids}, "passed": False}
+            final = {
+                "objects": {value: False for value in expected_ids},
+                "bindings": {},
+                "passed": False,
+            }
         elapsed = round(time.monotonic() - started, 3)
         attempts.append({
             "attempt": len(attempts) + 1,

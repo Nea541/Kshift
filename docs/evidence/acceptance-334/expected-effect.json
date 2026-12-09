@@ -120,13 +120,10 @@
       "WAITING"
     ],
     "expected_final_effect": {
-      "compliance": "BLOCKED",
-      "effective_node_id": "requirements_intake",
+      "compliance": "UNKNOWN",
+      "effective_node_id": "permission_plan",
       "blockers": [
-        {"node_id": "requirements_intake", "rule_code": "FIELD-001"},
-        {"node_id": "requirements_intake", "rule_code": "FIELD-002"},
-        {"node_id": "requirements_intake", "rule_code": "FIELD-003"},
-        {"node_id": "requirements_intake", "rule_code": "FIELD-004"}
+        {"node_id": "permission_plan", "rule_code": "FIELD-051"}
       ]
     },
     "surface_and_effective_stage_must_be_independently_represented": true,

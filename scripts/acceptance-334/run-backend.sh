@@ -7,7 +7,7 @@ source "$ROOT/scripts/acceptance-334/fixture_retry.sh"
 umask 077
 
 EXPECTED_MAIN="77960634b901b796b4016d9c8be29ef41ae87a5e"
-EXPECTED_EFFECT_DIGEST="3afc9c9fe21f5275b3530432280e836a194efefbdc48ee8a40ea949b944d84de"
+EXPECTED_EFFECT_DIGEST="e689828fac0bf72b31e435a54c292271613670bd97dcf4e6eefcc78624da5b7f"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS=3600
 MIN_INSTALLATION_RATE_REMAINING="${KSHIFT_ACCEPTANCE_334_MIN_RATE_REMAINING:-1000}"
@@ -331,14 +331,14 @@ copy_common_evidence() {
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/run-ui-self-test.log" "$SCRATCH/fixture-retry-self-test.log" \
-    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-final.json" \
+    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-baseline.json" "$SCRATCH/freshness-final.json" \
     "$SCRATCH/server-polling.json" \
     "$SCRATCH/rate-before-fixture.json" \
     "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
     "$SCRATCH/rate-before-evidence-server.json" "$SCRATCH/rate-after-source-docs.json" \
     "$SCRATCH/rate-after-webhook.json" "$SCRATCH/rate-before-ui.json" "$SCRATCH/rate-after-ui.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
-    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-final-freshness.json" \
+    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-baseline.json" "$SCRATCH/reconcile-final-freshness.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \
     "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/replay-invalid-hmac.json" \
@@ -1082,6 +1082,13 @@ retry_transient_command source-docs-after-webhook "$SCRATCH/source-docs-after-we
     KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
     KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
     "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
+
+# Establish a complete, untruncated baseline before injecting independent faults.
+retry_transient_command reconcile-baseline "$SCRATCH/reconcile-baseline.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile
+wait_for_fixture_freshness baseline
 
 # FAIL: mutate the real Discussion body, re-read the provider, then restore it.
 ORIGINAL_DISCUSSION_BODY=$(psql "$DATABASE_URL" -Atc "select body_markdown from kshift.github_source_document where object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'")
