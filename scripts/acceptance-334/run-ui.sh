@@ -374,7 +374,7 @@ PY
 import subprocess, sys, time
 subprocess.Popen([sys.argv[1]], close_fds=True)
 subprocess.Popen([sys.argv[1]], close_fds=True)
-time.sleep(0.30)
+time.sleep(1.0)
 PY
     source_pid=$!
     GUI_PID="$source_pid"
