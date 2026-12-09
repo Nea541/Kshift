@@ -27,6 +27,19 @@ FRESHNESS_FRESH = 2
 VISIBILITY_VISIBLE = 1
 FRESHNESS_BUDGET_SECONDS = 900
 FINAL_MAIN = "3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
+UINT64_MAX = (1 << 64) - 1
+
+
+def parse_uint64(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        parsed = value
+    elif isinstance(value, str) and value.isdecimal():
+        parsed = int(value)
+    else:
+        return None
+    return parsed if 0 <= parsed <= UINT64_MAX else None
 
 
 def load(path: Path | None) -> Any | None:
@@ -977,7 +990,7 @@ def validate_actual_app(
             and bool(identity.get("result_version"))
             and bool(identity.get("project_id"))
             and bool(identity.get("anchor_object_id"))
-            and int(identity.get("facts_revision", 0)) > 0
+            and (parse_uint64(identity.get("facts_revision")) or 0) > 0
         )
         add_row(rows, "macos_dynamic_ax", "actual macOS App dynamic AX and identity", STATUS_PASS if ax_ok else STATUS_FAIL, "pipeline-ax-live.json", {"issues": ax.get("issues", []), "identity": identity, "pipeline_scroll": pipeline_scroll, "pipeline_view_size": ax.get("pipeline_view_size")})
     if not parity:
@@ -1004,7 +1017,8 @@ def validate_actual_app(
             and all(value is True for value in checks.values())
         )
         if mcp:
-            parity_ok = parity_ok and (parity.get("actual_app_identity") or {}).get("result_version") == mcp.get("result_version") and (parity.get("actual_app_identity") or {}).get("facts_revision") == mcp.get("facts_revision")
+            actual_identity = parity.get("actual_app_identity") or {}
+            parity_ok = parity_ok and actual_identity.get("result_version") == mcp.get("result_version") and parse_uint64(actual_identity.get("facts_revision")) == parse_uint64(mcp.get("facts_revision")) and parse_uint64(mcp.get("facts_revision")) is not None
         add_row(rows, "ui_mcp_same_snapshot", "actual App identity and MCP match", STATUS_PASS if parity_ok else STATUS_FAIL, "actual-App AX + MCP", {"checks": checks, "parity": parity})
     if not screenshots:
         add_row(rows, "macos_regular_and_narrow_screenshots", "macOS regular/narrow captures", STATUS_NOT_RUN, "screenshot manifest missing")
@@ -1758,7 +1772,7 @@ def self_test() -> int:
         "project_id": "p",
         "anchor_object_id": "a",
         "result_version": "sha256:" + "1" * 64,
-        "facts_revision": 5,
+        "facts_revision": 12_328_096_674_945_167_526,
         "ruleset_key": "r",
         "ruleset_version": 1,
         "ruleset_hash": "12345678",
@@ -1770,7 +1784,7 @@ def self_test() -> int:
         "project_id": "p",
         "anchor_object_id": "a",
         "result_version": "sha256:" + "1" * 64,
-        "facts_revision": 5,
+        "facts_revision": 12_328_096_674_945_167_526,
         "ruleset": {"key": "r", "version": 1, "content_sha256": "sha256:" + "1" * 64},
         "template": {"pin": {"key": "t", "version": 1, "content_sha256": "sha256:" + "2" * 64}},
     }
@@ -1957,6 +1971,9 @@ def self_test() -> int:
         assert validate_rate_and_polling(root, webhook)[0]["status"] == STATUS_FAIL
     expected_scope = {"acceptance_scope": {"mode": "macos", "out_of_scope": {"ios": {"reason": "r", "approved_by": "@wyz541", "approved_at": "2026-12-09"}}}}
     assert validate_scope(expected_scope)[0][0]["status"] == STATUS_PASS
+    assert parse_uint64(UINT64_MAX) == UINT64_MAX
+    assert parse_uint64(UINT64_MAX + 1) is None
+    assert parse_uint64(True) is None
     print("validate.py self-test: PASS")
     return 0
 

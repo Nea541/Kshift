@@ -212,11 +212,12 @@ func pipelineIdentity(from labels: [String]) -> [String: Any] {
     let templateHash = regexCapture(#"template\s*=?\s*[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: footer)
         ?? regexCapture(#"template\s*=?\s*[^\s]+\s+v[0-9]+\s+·\s+([0-9a-fA-F]{8})"#, in: combined)
     let facts = regexCapture(#"facts[_ ]*revision\s*=?\s*[rR]?([0-9]+)"#, in: combined)
+    let factsRevision = facts.flatMap(UInt64.init)
     return [
         "project_id": projectID,
         "anchor_object_id": anchorObjectID,
         "result_version": result ?? "",
-        "facts_revision": facts.flatMap(Int.init) ?? 0,
+        "facts_revision": factsRevision.map { $0 as Any } ?? NSNull(),
         "ruleset_key": rulesetKey ?? "",
         "ruleset_version": rulesetVersion.flatMap(Int.init) ?? 0,
         "ruleset_hash": rulesetHash ?? "",
@@ -236,6 +237,20 @@ if isSelfTest {
         "project_id=project-1 anchor_object_id=anchor-1 facts_revision=42 result=sha256:" + String(repeating: "a", count: 64) +
         " ruleset=delivery_pipeline_criteria v1 · 12345678 template=delivery_pipeline v1 · 87654321",
     ])
+    let largeIdentity = pipelineIdentity(from: ["facts_revision=12328096674945167526"])
+    let maxIdentity = pipelineIdentity(from: ["facts_revision=18446744073709551615"])
+    let largeJSONPreserved: Bool = {
+        guard let value = largeIdentity["facts_revision"],
+              let data = try? JSONSerialization.data(withJSONObject: ["facts_revision": value], options: [.sortedKeys])
+        else { return false }
+        return String(decoding: data, as: UTF8.self) == "{\"facts_revision\":12328096674945167526}"
+    }()
+    let maxJSONPreserved: Bool = {
+        guard let value = maxIdentity["facts_revision"],
+              let data = try? JSONSerialization.data(withJSONObject: ["facts_revision": value], options: [.sortedKeys])
+        else { return false }
+        return String(decoding: data, as: UTF8.self) == "{\"facts_revision\":18446744073709551615}"
+    }()
     let invocationValid = validInvocation(["audit-pipeline-accessibility", "42", "out.json", "project-1", "anchor-1"])
         && !validInvocation(["audit-pipeline-accessibility", "42", "out.json", "project-1"])
     let valid = (arguments.count == 2 || arguments.count == 5)
@@ -243,11 +258,15 @@ if isSelfTest {
         && validInvocation(["audit-pipeline-accessibility", "42", "out.json", "project-1", "anchor-1", "--default-mode"])
         && identity["project_id"] as? String == "project-1"
         && identity["anchor_object_id"] as? String == "anchor-1"
-        && identity["facts_revision"] as? Int == 42
+        && identity["facts_revision"] as? UInt64 == 42
         && identity["result_version"] as? String == "sha256:" + String(repeating: "a", count: 64)
         && identity["ruleset_key"] as? String == "delivery_pipeline_criteria"
         && identity["ruleset_hash"] as? String == "12345678"
         && identity["template_key"] as? String == "delivery_pipeline"
+        && largeIdentity["facts_revision"] as? UInt64 == 12_328_096_674_945_167_526
+        && maxIdentity["facts_revision"] as? UInt64 == UInt64.max
+        && largeJSONPreserved
+        && maxJSONPreserved
         && !includesAccessibilityWindow(["AXApplication", "AXMenuBar"])
         && includesAccessibilityWindow(["AXApplication", "AXMenuBar", "AXWindow"])
         && scrollValueChanged(before: 0, after: 1, target: 1)
@@ -401,13 +420,13 @@ repeat {
     let identityReady = identity["result_version"] as? String != ""
         && identity["ruleset_key"] as? String != ""
         && identity["template_key"] as? String != ""
-        && (defaultMode || identity["facts_revision"] as? Int ?? 0 > 0)
+        && (defaultMode || ((identity["facts_revision"] as? UInt64) ?? 0) > 0)
     if identityReady {
         break
     }
     Thread.sleep(forTimeInterval: 0.2)
 } while Date() < identityWaitDeadline
-if identity["result_version"] as? String == "" || (!defaultMode && identity["facts_revision"] as? Int ?? 0 <= 0) {
+if identity["result_version"] as? String == "" || (!defaultMode && ((identity["facts_revision"] as? UInt64) ?? 0) == 0) {
     audit.issues.append("delivery-pipeline-identity did not expose result and facts revision")
 }
 if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
