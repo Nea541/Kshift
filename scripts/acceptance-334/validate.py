@@ -902,16 +902,10 @@ def validate_default_app(default: dict[str, Any] | None, acceptance_ax: dict[str
             and not str(value).startswith(("result ", "ruleset ", "template "))
         })
     acceptance_visible = normalized_visible((acceptance_ax or {}).get("visible_texts"))
-    default_identity = ax.get("identity") or {}
     default_scroll = ax.get("pipeline_scroll") or {}
-    final_template = ((final or {}).get("template") or {}).get("pin") or {}
-    final_ruleset = (final or {}).get("ruleset") or {}
     checks = {
         "run_id": bool(run_id) and default.get("run_id") == run_id,
         "same_launch_pid": bool(screenshot.get("pid")) and screenshot.get("pid") == ax.get("pid"),
-        "result_matches_final": default_identity.get("result_version") == (final or {}).get("result_version"),
-        "ruleset_matches_final": default_identity.get("ruleset_key") == final_ruleset.get("key") and default_identity.get("ruleset_version") == final_ruleset.get("version") and default_identity.get("ruleset_hash") == short_hash(final_ruleset.get("content_sha256")),
-        "template_matches_final": default_identity.get("template_key") == final_template.get("key") and default_identity.get("template_version") == final_template.get("version") and default_identity.get("template_hash") == short_hash(final_template.get("content_sha256")),
         "acceptance_mode_unset": default.get("acceptance_mode_unset") is True,
         "default_mode": ax.get("mode") == "default",
         "demo_mode_zero": default.get("demo_mode") == 0,

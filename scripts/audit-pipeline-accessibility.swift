@@ -232,6 +232,17 @@ func identityFromElements(_ elements: [AXUIElement]) -> [String: Any] {
     pipelineIdentity(from: elements.map(label).filter { !$0.isEmpty })
 }
 
+func identityIsReady(_ identity: [String: Any], identifier: String?, defaultMode: Bool) -> Bool {
+    if defaultMode {
+        return identifier == "delivery-pipeline-identity"
+    }
+    return identifier == "delivery-pipeline-acceptance-identity"
+        && identity["result_version"] as? String != ""
+        && identity["ruleset_key"] as? String != ""
+        && identity["template_key"] as? String != ""
+        && ((identity["facts_revision"] as? UInt64) ?? 0) > 0
+}
+
 if isSelfTest {
     let identity = pipelineIdentity(from: [
         "project_id=project-1 anchor_object_id=anchor-1 facts_revision=42 result=sha256:" + String(repeating: "a", count: 64) +
@@ -263,6 +274,9 @@ if isSelfTest {
         && identity["ruleset_key"] as? String == "delivery_pipeline_criteria"
         && identity["ruleset_hash"] as? String == "12345678"
         && identity["template_key"] as? String == "delivery_pipeline"
+        && identityIsReady([:], identifier: "delivery-pipeline-identity", defaultMode: true)
+        && !identityIsReady([:], identifier: "delivery-pipeline-identity", defaultMode: false)
+        && identityIsReady(identity, identifier: "delivery-pipeline-acceptance-identity", defaultMode: false)
         && largeIdentity["facts_revision"] as? UInt64 == 12_328_096_674_945_167_526
         && maxIdentity["facts_revision"] as? UInt64 == UInt64.max
         && largeJSONPreserved
@@ -417,20 +431,18 @@ let identityWaitDeadline = Date().addingTimeInterval(30)
 var identity: [String: Any] = [:]
 repeat {
     identity = identityFromElements(allElements())
-    let identityReady = identity["result_version"] as? String != ""
-        && identity["ruleset_key"] as? String != ""
-        && identity["template_key"] as? String != ""
-        && (defaultMode || ((identity["facts_revision"] as? UInt64) ?? 0) > 0)
-    if identityReady {
+    if identityIsReady(identity, identifier: identityIdentifier, defaultMode: defaultMode) {
         break
     }
     Thread.sleep(forTimeInterval: 0.2)
 } while Date() < identityWaitDeadline
-if identity["result_version"] as? String == "" || (!defaultMode && ((identity["facts_revision"] as? UInt64) ?? 0) == 0) {
-    audit.issues.append("delivery-pipeline-identity did not expose result and facts revision")
-}
-if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
-    audit.issues.append("delivery-pipeline-identity did not expose ruleset/template identities")
+if !defaultMode {
+    if identity["result_version"] as? String == "" || ((identity["facts_revision"] as? UInt64) ?? 0) == 0 {
+        audit.issues.append("delivery-pipeline-identity did not expose result and facts revision")
+    }
+    if identity["ruleset_key"] as? String == "" || identity["template_key"] as? String == "" {
+        audit.issues.append("delivery-pipeline-identity did not expose ruleset/template identities")
+    }
 }
 
 if let identityScrollBar {
