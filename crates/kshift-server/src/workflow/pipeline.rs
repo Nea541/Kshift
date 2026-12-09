@@ -1483,6 +1483,39 @@ impl<'a> FactIndex<'a> {
             .collect()
     }
 
+    fn reviews_complete(&self, pull_request: &PipelineFactObject) -> bool {
+        !pull_request.is_truncated
+            && !self.source_truncated(pull_request)
+            && pull_request
+                .metadata
+                .get("reviews_complete")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+    }
+
+    fn checks_complete(&self, pull_request: &PipelineFactObject) -> bool {
+        !pull_request.is_truncated
+            && !self.source_truncated(pull_request)
+            && pull_request
+                .metadata
+                .get("checks_complete")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+    }
+
+    fn unavailable_parent_observation(
+        &self,
+        pull_request: &PipelineFactObject,
+        reason: &'static str,
+    ) -> Option<Observation> {
+        let evidence_list = vec![evidence(pull_request)];
+        match self.quality(pull_request) {
+            FactQuality::Available => None,
+            FactQuality::Stale => Some(Observation::stale(reason, evidence_list)),
+            FactQuality::Missing => Some(Observation::unknown(reason, evidence_list)),
+        }
+    }
+
     fn of_kind(&self, kind: GitHubObjectKind) -> Vec<&PipelineFactObject> {
         self.graph
             .accepted_objects
@@ -1774,6 +1807,21 @@ impl<'a> FactIndex<'a> {
     }
 
     fn approved_review_rule(&self, label: &str) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if let Some(observation) = self.unavailable_parent_observation(
+            pull_request,
+            "pull request review evidence is unavailable",
+        ) {
+            return observation;
+        }
+        if !self.reviews_complete(pull_request) {
+            return Observation::unknown(
+                "pull request review evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let reviews = self.reviews();
         if reviews.is_empty() {
             return Observation::unknown("approval review missing", vec![]);
@@ -1807,6 +1855,21 @@ impl<'a> FactIndex<'a> {
     }
 
     fn test_evidence_rule(&self) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if let Some(observation) = self.unavailable_parent_observation(
+            pull_request,
+            "pull request test evidence is unavailable",
+        ) {
+            return observation;
+        }
+        if !self.checks_complete(pull_request) {
+            return Observation::unknown(
+                "pull request test evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let checks = self.checks();
         if checks.is_empty() {
             return Observation::unknown("test evidence missing", vec![]);
@@ -1902,6 +1965,20 @@ impl<'a> FactIndex<'a> {
     }
 
     fn ci_rule(&self) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if let Some(observation) = self
+            .unavailable_parent_observation(pull_request, "pull request CI evidence is unavailable")
+        {
+            return observation;
+        }
+        if !self.checks_complete(pull_request) {
+            return Observation::unknown(
+                "pull request CI evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let checks = self.checks();
         if checks.is_empty() {
             return Observation::unknown("CI checks missing", vec![]);
@@ -2664,6 +2741,8 @@ mod tests {
             "head_ref":"issue/2-pipeline",
             "head_sha":"sha-1",
             "base_ref":"main",
+            "reviews_complete":true,
+            "checks_complete":true,
             "merged":false,
             "merge_commit_sha":null,
             "merged_at":null
@@ -2721,6 +2800,60 @@ mod tests {
         }
     }
 
+    fn evaluate_rule(facts: &PipelineFactBundle, code: &str) -> Observation {
+        let normalized = normalize_pipeline_graph(facts).unwrap();
+        let index = FactIndex::new(&normalized, facts);
+        let template = delivery_pipeline_template();
+        let rule = template
+            .nodes
+            .iter()
+            .flat_map(|node| &node.rules)
+            .find(|rule| rule.rule_code == code)
+            .unwrap_or_else(|| panic!("missing pipeline rule {code}"));
+        index.evaluate(rule)
+    }
+
+    fn pipeline_row(
+        freshness: GitHubFreshness,
+        source_document_dirty: bool,
+        source_conflict_pending: bool,
+        last_synced_at: DateTime<Utc>,
+    ) -> ObjectPipelineRow {
+        ObjectPipelineRow {
+            id: Uuid::new_v4(),
+            binding_id: Uuid::new_v4(),
+            kind: "issue".into(),
+            external_object_id: "1".into(),
+            parent_external_object_id: None,
+            source_version: "v1".into(),
+            title: Some("Issue".into()),
+            title_truncated: false,
+            workflow_state: Some("open".into()),
+            author_login: Some("fixture".into()),
+            source_url: "https://github.com/example/1".into(),
+            url_truncated: false,
+            external_updated_at: Some(last_synced_at),
+            last_synced_at,
+            freshness: match freshness {
+                GitHubFreshness::Backfilling => "backfilling",
+                GitHubFreshness::Fresh => "fresh",
+                GitHubFreshness::Stale => "stale",
+                GitHubFreshness::Unauthorized => "unauthorized",
+                GitHubFreshness::Error => "error",
+                GitHubFreshness::Disabled => "disabled",
+                GitHubFreshness::Unspecified => "error",
+            }
+            .into(),
+            metadata: serde_json::json!({"body":"body"}),
+            metadata_truncated: false,
+            is_truncated: false,
+            source_document_dirty,
+            source_conflict_pending,
+            visibility: "visible".into(),
+            tombstoned_at: None,
+        }
+    }
+
     #[test]
     fn same_facts_and_rules_produce_same_result_digest() {
         let first = build_delivery_pipeline_snapshot(
@@ -2742,6 +2875,135 @@ mod tests {
         assert_eq!(first.result_sha256, second.result_sha256);
         assert_eq!(first.result_version, second.result_version);
         assert_ne!(first.evaluated_at, second.evaluated_at);
+    }
+
+    #[test]
+    fn incomplete_review_pagination_blocks_approval_rules() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.metadata["reviews_complete"] = serde_json::json!(false);
+        pull_request.metadata["checks_complete"] = serde_json::json!(true);
+        for code in ["CROSS-071", "CROSS-083"] {
+            let observation = evaluate_rule(&facts, code);
+            assert_eq!(observation.result, PipelineRuleResult::Unknown, "{code}");
+            assert!(observation
+                .evidence
+                .iter()
+                .any(|evidence| evidence.object_id == "pr-1"));
+        }
+        assert_eq!(
+            evaluate_rule(&facts, "FRESH-082").result,
+            PipelineRuleResult::Pass
+        );
+    }
+
+    #[test]
+    fn dirty_or_conflicting_objects_never_upgrade_to_fresh() {
+        let now = Utc::now();
+        for (dirty, conflict) in [(true, false), (false, true)] {
+            let object = object_from_row(
+                pipeline_row(GitHubFreshness::Stale, dirty, conflict, now),
+                now,
+                chrono::Duration::minutes(10),
+            );
+            assert_eq!(object.freshness, GitHubFreshness::Stale as i32);
+        }
+        let clean = object_from_row(
+            pipeline_row(GitHubFreshness::Stale, false, false, now),
+            now,
+            chrono::Duration::minutes(10),
+        );
+        assert_eq!(clean.freshness, GitHubFreshness::Fresh as i32);
+    }
+
+    #[test]
+    fn unavailable_parent_pr_blocks_review_ci_and_test_evidence_rules() {
+        let now = Utc::now();
+        let unavailable_parent_freshness = [
+            GitHubFreshness::Stale as i32,
+            object_from_row(
+                pipeline_row(GitHubFreshness::Fresh, true, false, now),
+                now,
+                chrono::Duration::minutes(10),
+            )
+            .freshness,
+            object_from_row(
+                pipeline_row(GitHubFreshness::Fresh, false, true, now),
+                now,
+                chrono::Duration::minutes(10),
+            )
+            .freshness,
+        ];
+        for parent_freshness in unavailable_parent_freshness {
+            let mut facts = bundle();
+            facts
+                .objects
+                .iter_mut()
+                .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+                .unwrap()
+                .freshness = parent_freshness;
+            for code in ["CROSS-071", "CROSS-083", "FRESH-072", "FRESH-082"] {
+                let observation = evaluate_rule(&facts, code);
+                assert_eq!(observation.result, PipelineRuleResult::Stale, "{code}");
+                assert!(observation
+                    .evidence
+                    .iter()
+                    .any(|evidence| evidence.object_id == "pr-1"));
+            }
+        }
+
+        let facts = bundle();
+        for code in ["CROSS-071", "CROSS-083", "FRESH-072", "FRESH-082"] {
+            assert_eq!(
+                evaluate_rule(&facts, code).result,
+                PipelineRuleResult::Pass,
+                "{code}"
+            );
+        }
+    }
+
+    #[test]
+    fn incomplete_check_pagination_blocks_ci_rule() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.metadata["reviews_complete"] = serde_json::json!(true);
+        pull_request.metadata["checks_complete"] = serde_json::json!(false);
+        let ci = evaluate_rule(&facts, "FRESH-082");
+        assert_eq!(ci.result, PipelineRuleResult::Unknown);
+        assert!(ci
+            .evidence
+            .iter()
+            .any(|evidence| evidence.object_id == "pr-1"));
+        for code in ["CROSS-071", "CROSS-083"] {
+            assert_eq!(evaluate_rule(&facts, code).result, PipelineRuleResult::Pass);
+        }
+    }
+
+    #[test]
+    fn truncated_parent_pr_blocks_review_and_ci_rules() {
+        let mut facts = bundle();
+        let pull_request = facts
+            .objects
+            .iter_mut()
+            .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+            .unwrap();
+        pull_request.is_truncated = true;
+        pull_request.freshness = GitHubFreshness::Stale as i32;
+        for code in ["CROSS-071", "CROSS-083", "FRESH-082"] {
+            assert_eq!(
+                evaluate_rule(&facts, code).result,
+                PipelineRuleResult::Unknown,
+                "{code}"
+            );
+        }
     }
 
     #[test]
@@ -3820,6 +4082,8 @@ struct ObjectPipelineRow {
     metadata: serde_json::Value,
     metadata_truncated: bool,
     is_truncated: bool,
+    source_document_dirty: bool,
+    source_conflict_pending: bool,
     visibility: String,
     tombstoned_at: Option<DateTime<Utc>>,
 }
@@ -3855,7 +4119,7 @@ async fn load_pipeline_component(
                     THEN metadata-'body'
                     ELSE '{"is_truncated":true}'::jsonb END AS metadata,
                octet_length((metadata-'body')::text)>$5::int AS metadata_truncated,
-               is_truncated,
+               is_truncated,source_document_dirty,source_conflict_pending,
                visibility,tombstoned_at
         FROM kshift.github_external_object
         WHERE id=$1 AND binding_id=$2
@@ -3940,7 +4204,7 @@ async fn load_pipeline_component(
                         THEN metadata-'body'
                         ELSE '{"is_truncated":true}'::jsonb END AS metadata,
                    octet_length((metadata-'body')::text)>$6::int AS metadata_truncated,
-                   is_truncated,
+                   is_truncated,source_document_dirty,source_conflict_pending,
                    visibility,tombstoned_at
             FROM kshift.github_external_object
             WHERE binding_id=$1 AND id=ANY($2)
@@ -4018,8 +4282,17 @@ fn object_from_row(
 ) -> PipelineFactObject {
     let freshness = domain::integration::GitHubFreshness::parse(&row.freshness)
         .unwrap_or(domain::integration::GitHubFreshness::Error);
-    let freshness =
-        domain::integration::compute_freshness(freshness, Some(row.last_synced_at), now, budget);
+    let freshness = if row.source_document_dirty || row.source_conflict_pending {
+        match freshness {
+            domain::integration::GitHubFreshness::Fresh
+            | domain::integration::GitHubFreshness::Stale => {
+                domain::integration::GitHubFreshness::Stale
+            }
+            other => other,
+        }
+    } else {
+        domain::integration::compute_freshness(freshness, Some(row.last_synced_at), now, budget)
+    };
     let visibility = match row.visibility.as_str() {
         "visible" => domain::integration::GitHubObjectVisibility::Visible,
         "inaccessible" => domain::integration::GitHubObjectVisibility::Inaccessible,

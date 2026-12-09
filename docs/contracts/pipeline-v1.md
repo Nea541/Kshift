@@ -133,7 +133,7 @@ Transition 图冻结 13 条 Forward、10 条 Rollback 和 1 条 Close 边。客�
 
 规则代码、节点、要求、来源和 next action 由 `crates/kshift-contract/src/pipeline.rs` 冻结。规则数量不得由客户端配置覆盖。
 
-`GITHUB_FACT` / `KSHIFT_FACT` 的 `PASS` 必须携带可解释的 evidence identity、authority、source version、freshness、visibility 和 observed time。GitHub evidence 必须解析到同一 facts source 与图中对象；Kshift evidence 使用本地 evidence identity。对任意 authority，PASS 所绑定的 facts source 必须为 `FRESH` 且未截断；PASS evidence 必须为 `FRESH + VISIBLE` 且 `observed_at <= evaluated_at`。truncated source/object 或 quarantined object 不得作为 PASS evidence；graph truncated 时相关 CROSS_ENTITY/GRAPH 规则不得 PASS。`EXTERNAL_CAPABILITY_GAP` 只能产生 `UNKNOWN`（或尚未到达时的 `WAITING`），不得产生 `PASS/FAIL/STALE`。
+`GITHUB_FACT` / `KSHIFT_FACT` 的 `PASS` 必须携带可解释的 evidence identity、authority、source version、freshness、visibility 和 observed time。GitHub evidence 必须解析到同一 facts source 与图中对象；Kshift evidence 使用本地 evidence identity。对任意 authority，PASS 所绑定的 facts source 必须为 `FRESH` 且未截断；PASS evidence 必须为 `FRESH + VISIBLE` 且 `observed_at <= evaluated_at`。truncated source/object、`source_document_dirty`、`source_conflict_pending` 或 quarantined object 不得作为 PASS evidence；这些状态也不得因 `last_synced_at` 仍在预算内而被重新升级为 fresh。graph truncated 时相关 CROSS_ENTITY/GRAPH 规则不得 PASS。Review、CI 和测试证据规则还必须要求父 PR 自身可用（未截断、未 dirty/conflict、freshness 在预算内），并读取对应的 `reviews_complete` / `checks_complete`；父 PR 不可用或不完整时，已取到的部分成功 Review/Check 只能产生 `UNKNOWN`/`STALE`，不得产生 `PASS/FAIL`。`EXTERNAL_CAPABILITY_GAP` 只能产生 `UNKNOWN`（或尚未到达时的 `WAITING`），不得产生 `PASS/FAIL/STALE`。
 
 每条规则和结果必须声明 `source_authority`：
 

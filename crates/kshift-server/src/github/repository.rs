@@ -12,7 +12,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::{
-    model::{object_id, GitHubObjectPage},
+    model::{object_id, GitHubObjectData, GitHubObjectPage},
     secret::SecretValue,
 };
 use crate::auth::AuthenticatedUser;
@@ -1311,6 +1311,54 @@ async fn lock_binding_for_projection_update(
     Ok(())
 }
 
+#[derive(Debug, sqlx::FromRow)]
+struct ExistingObjectObservation {
+    source_version: String,
+    payload_digest: Vec<u8>,
+    title: Option<String>,
+    workflow_state: Option<String>,
+    author_login: Option<String>,
+    source_url: String,
+    external_updated_at: Option<DateTime<Utc>>,
+    metadata: serde_json::Value,
+}
+
+fn managed_nested_metadata_keys(kind: GitHubObjectKind) -> &'static [&'static str] {
+    match kind {
+        GitHubObjectKind::Issue => &["native_relations", "native_relations_truncated"],
+        GitHubObjectKind::PullRequest => &["reviews_complete", "check_run_ids", "checks_complete"],
+        _ => &[],
+    }
+}
+
+fn metadata_without_managed_keys(
+    metadata: &serde_json::Value,
+    kind: GitHubObjectKind,
+) -> serde_json::Value {
+    let mut metadata = metadata.clone();
+    let Some(metadata) = metadata.as_object_mut() else {
+        return serde_json::json!({});
+    };
+    for key in managed_nested_metadata_keys(kind) {
+        metadata.remove(*key);
+    }
+    serde_json::Value::Object(metadata.clone())
+}
+
+fn same_object_content(existing: &ExistingObjectObservation, incoming: &GitHubObjectData) -> bool {
+    let timestamp_key = |value: Option<&DateTime<Utc>>| {
+        value.map(|timestamp| (timestamp.timestamp(), timestamp.timestamp_subsec_micros()))
+    };
+    existing.title == incoming.title
+        && existing.workflow_state == incoming.workflow_state
+        && existing.author_login == incoming.author_login
+        && existing.source_url == incoming.source_url
+        && timestamp_key(existing.external_updated_at.as_ref())
+            == timestamp_key(incoming.external_updated_at.as_ref())
+        && metadata_without_managed_keys(&existing.metadata, incoming.kind)
+            == metadata_without_managed_keys(&incoming.metadata, incoming.kind)
+}
+
 /// Apply one normalized stream page atomically.
 pub async fn apply_page(
     pool: &PgPool,
@@ -1392,7 +1440,7 @@ pub async fn apply_page(
                 source_document_generation
             )
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
-                CASE WHEN $18 THEN 'stale' ELSE $14 END,$15,$16,'visible',NULL,$17,$13,$13,$18,$19)
+                CASE WHEN $18 OR $16 THEN 'stale' ELSE $14 END,$15,$16,'visible',NULL,$17,$13,$13,$18,$19)
             ON CONFLICT (binding_id, kind, external_object_id) DO UPDATE SET
                 parent_external_object_id = EXCLUDED.parent_external_object_id,
                 source_version = EXCLUDED.source_version,
@@ -1405,6 +1453,7 @@ pub async fn apply_page(
                 last_synced_at = EXCLUDED.last_synced_at,
                 freshness = CASE WHEN kshift.github_external_object.source_document_dirty
                                       OR EXCLUDED.source_document_dirty
+                                      OR EXCLUDED.is_truncated
                                  THEN 'stale' ELSE EXCLUDED.freshness END,
                 source_document_dirty = kshift.github_external_object.source_document_dirty
                                       OR EXCLUDED.source_document_dirty,
@@ -1441,7 +1490,7 @@ pub async fn apply_page(
         .bind(&object.external_object_id)
         .bind(&object.parent_external_object_id)
         .bind(&object.source_version)
-        .bind(digest)
+        .bind(&digest)
         .bind(&object.title)
         .bind(&object.workflow_state)
         .bind(&object.author_login)
@@ -1461,8 +1510,66 @@ pub async fn apply_page(
             changed += 1;
             changed_ids.push(object_id_string(inserted_id));
         } else {
+            let existing = sqlx::query_as::<_, ExistingObjectObservation>(
+                r#"
+                SELECT source_version, payload_digest, title, workflow_state,
+                       author_login, source_url, external_updated_at, metadata
+                FROM kshift.github_external_object
+                WHERE binding_id = $1 AND kind = $2 AND external_object_id = $3
+                FOR UPDATE
+                "#,
+            )
+            .bind(request.binding_id)
+            .bind(object.kind.as_str())
+            .bind(&object.external_object_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| database_error(error, "load GitHub object observation"))?;
+            let incoming_is_current = (
+                object.external_updated_at.as_ref(),
+                object.source_version.as_str(),
+            ) >= (
+                existing.external_updated_at.as_ref(),
+                existing.source_version.as_str(),
+            );
+            let authoritative = incoming_is_current && same_object_content(&existing, object);
+            let digest_changed = authoritative && existing.payload_digest != digest;
+            if digest_changed {
+                changed += 1;
+                changed_ids.push(object_id_string(object_id));
+            }
+            let metadata_update = authoritative.then_some(&object.metadata);
+            let digest_update = authoritative.then_some(digest.as_slice());
             sqlx::query(
-                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = CASE WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $4 ELSE last_synced_at END, freshness = CASE WHEN source_document_dirty OR $7 THEN 'stale' WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $5 ELSE freshness END, source_document_dirty = source_document_dirty OR $7, source_document_generation = source_document_generation + CASE WHEN $7 THEN 1 ELSE 0 END WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
+                r#"
+                UPDATE kshift.github_external_object
+                SET last_seen_generation = CASE WHEN $11 THEN $3 ELSE last_seen_generation END,
+                    last_synced_at = CASE WHEN $11 THEN $4 ELSE last_synced_at END,
+                    updated_at = $4,
+                    is_truncated = CASE
+                        WHEN $11 THEN $10 ELSE is_truncated
+                    END,
+                    metadata = CASE WHEN $11 THEN $12 ELSE metadata END,
+                    payload_digest = CASE WHEN $11 THEN $13 ELSE payload_digest END,
+                    freshness = CASE
+                        WHEN source_document_dirty OR $7
+                          OR ($14 AND NOT $11)
+                          OR ((
+                                COALESCE($8::timestamptz,'epoch'::timestamptz), $9
+                              ) >= (
+                                COALESCE(external_updated_at,'epoch'::timestamptz), source_version
+                              ) AND $10)
+                        THEN 'stale'
+                        WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >=
+                             (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
+                        THEN $5 ELSE freshness
+                    END,
+                    source_conflict_pending = source_conflict_pending OR ($14 AND NOT $11),
+                    source_document_dirty = source_document_dirty OR $7,
+                    source_document_generation = source_document_generation
+                        + CASE WHEN $7 THEN 1 ELSE 0 END
+                WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6
+                "#,
             )
             .bind(request.binding_id)
             .bind(object.kind.as_str())
@@ -1473,6 +1580,11 @@ pub async fn apply_page(
             .bind(pending_invalidation)
             .bind(object.external_updated_at)
             .bind(&object.source_version)
+            .bind(object.is_truncated)
+            .bind(authoritative)
+            .bind(metadata_update)
+            .bind(digest_update)
+            .bind(incoming_is_current)
             .execute(&mut *tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
@@ -1762,6 +1874,13 @@ pub async fn finalize_stream_run(
         .map_err(|error| database_error(error, "begin GitHub finalize"))?;
     lock_projection_state(&mut tx, binding_id, true).await?;
     lock_binding_for_projection_update(&mut tx, binding_id).await?;
+    let run_started_at = sqlx::query_scalar::<_, DateTime<Utc>>(
+        "SELECT started_at FROM kshift.github_sync_run WHERE id = $1",
+    )
+    .bind(run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub sync run start time"))?;
     let now = Utc::now();
     for (kind, scope) in expected_streams {
         let completed = sqlx::query_scalar::<_, bool>(
@@ -1821,6 +1940,26 @@ pub async fn finalize_stream_run(
     }
 
     if mode == "reconcile" || mode == "backfill" {
+        sqlx::query(
+            r#"
+            UPDATE kshift.github_external_object
+            SET freshness = 'fresh', updated_at = $3
+            WHERE binding_id = $1
+              AND last_seen_generation = $2
+              AND visibility = 'visible'
+              AND freshness IN ('backfilling', 'stale')
+              AND NOT source_document_dirty
+              AND NOT source_conflict_pending
+              AND NOT is_truncated
+            "#,
+        )
+        .bind(binding_id)
+        .bind(to_i64(scan_generation)?)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "promote observed GitHub objects"))?;
+
         let tombstoned_rows = sqlx::query_scalar::<_, Uuid>(
             r#"
             UPDATE kshift.github_external_object
@@ -1831,6 +1970,7 @@ pub async fn finalize_stream_run(
                 source_document_dirty = false,
                 updated_at = $3
             WHERE binding_id = $1 AND last_seen_generation < $2
+              AND updated_at < $4
               AND (
                     visibility = 'visible'
                     OR (visibility = 'deleted' AND source_conflict_pending)
@@ -1844,6 +1984,7 @@ pub async fn finalize_stream_run(
         .bind(binding_id)
         .bind(to_i64(scan_generation)?)
         .bind(now)
+        .bind(run_started_at)
         .fetch_all(&mut *tx)
         .await
         .map_err(|error| command_database_error(error, "tombstone unreconciled GitHub objects"))?;
