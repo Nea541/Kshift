@@ -25,7 +25,13 @@ def load_mcp(path: pathlib.Path) -> dict[str, Any]:
 
 
 def short_hash(value: Any) -> str:
-    return str(value or "").removeprefix("sha256:")[:8]
+    if isinstance(value, str):
+        return value.removeprefix("sha256:")[:8]
+    if isinstance(value, list):
+        if not all(isinstance(byte, int) and not isinstance(byte, bool) and 0 <= byte <= 255 for byte in value):
+            return ""
+        return bytes(value).hex()[:8]
+    return ""
 
 
 def parse_uint64(value: Any) -> int | None:
@@ -106,6 +112,34 @@ def main() -> int:
             if compare(app, mcp)["status"] != "PASS":
                 print("compare_pipeline_ui_mcp_parity.py self-test: FAIL", file=sys.stderr)
                 return 1
+
+        byte_identity = {
+            "project_id": "p",
+            "anchor_object_id": "a",
+            "facts_revision": 12_328_096_674_945_167_526,
+            "result_version": "sha256:" + "1" * 64,
+            "ruleset_key": "r",
+            "ruleset_version": 1,
+            "ruleset_hash": "a051b7c4",
+            "template_key": "t",
+            "template_version": 1,
+            "template_hash": "685d6612",
+        }
+        byte_app = {"audit_passed": True, "identity": byte_identity}
+        byte_mcp = {
+            "project_id": "p",
+            "anchor_object_id": "a",
+            "facts_revision": 12_328_096_674_945_167_526,
+            "result_version": "sha256:" + "1" * 64,
+            "ruleset": {"key": "r", "version": 1, "content_sha256": [160, 81, 183, 196] + [0] * 28},
+            "template": {"pin": {"key": "t", "version": 1, "content_sha256": [104, 93, 102, 18] + [0] * 28}},
+        }
+        if compare(byte_app, byte_mcp)["status"] != "PASS":
+            print("compare_pipeline_ui_mcp_parity.py byte-array self-test: FAIL", file=sys.stderr)
+            return 1
+        if short_hash([160, 81, 300, 196]) != "" or short_hash([160, True, 183, 196]) != "":
+            print("compare_pipeline_ui_mcp_parity.py byte-array bounds self-test: FAIL", file=sys.stderr)
+            return 1
         if parse_uint64(UINT64_MAX + 1) is not None or parse_uint64(-1) is not None or parse_uint64(True) is not None:
             print("compare_pipeline_ui_mcp_parity.py uint64 boundary self-test: FAIL", file=sys.stderr)
             return 1
