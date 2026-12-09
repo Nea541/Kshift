@@ -57,7 +57,11 @@ struct FixtureCommentPage {
 
 struct FixtureState {
     issues: Vec<GitHubObjectData>,
+    issue_next_page: Option<Vec<GitHubObjectData>>,
     sub_issue: Option<GitHubObjectData>,
+    relation_page_incomplete: bool,
+    review_page_incomplete: bool,
+    check_page_incomplete: bool,
     access: GitHubEffectiveAccess,
     source_error: Option<domain::integration::GitHubSyncErrorClass>,
     comments: Vec<GitHubSourceCommentData>,
@@ -91,10 +95,22 @@ impl GitHubSource for FixtureSource {
             GitHubFetchRequest::Issues { cursor: None, .. } => {
                 GitHubFetchResponse::Objects(GitHubObjectPage {
                     objects: state.issues.clone(),
-                    exhausted: true,
+                    next_cursor: state
+                        .issue_next_page
+                        .as_ref()
+                        .map(|_| "issue-page-2".to_owned()),
+                    exhausted: state.issue_next_page.is_none(),
                     ..GitHubObjectPage::default()
                 })
             }
+            GitHubFetchRequest::Issues {
+                cursor: Some(cursor),
+                ..
+            } if cursor == "issue-page-2" => GitHubFetchResponse::Objects(GitHubObjectPage {
+                objects: state.issue_next_page.clone().unwrap_or_default(),
+                exhausted: true,
+                ..GitHubObjectPage::default()
+            }),
             GitHubFetchRequest::Issues { .. } => GitHubFetchResponse::Objects(GitHubObjectPage {
                 exhausted: true,
                 ..GitHubObjectPage::default()
@@ -113,7 +129,11 @@ impl GitHubSource for FixtureSource {
                         })
                         .collect(),
                     objects: child,
-                    exhausted: true,
+                    next_cursor: state
+                        .relation_page_incomplete
+                        .then(|| "sub-issue-page-2".to_owned()),
+                    exhausted: !state.relation_page_incomplete,
+                    relations_truncated: state.relation_page_incomplete,
                     ..GitHubObjectPage::default()
                 })
             }
@@ -170,7 +190,10 @@ impl GitHubSource for FixtureSource {
                         "Review",
                         serde_json::json!({"pull_request_number": 2}),
                     )],
-                    exhausted: true,
+                    next_cursor: state
+                        .review_page_incomplete
+                        .then(|| "review-page-2".to_owned()),
+                    exhausted: !state.review_page_incomplete,
                     ..GitHubObjectPage::default()
                 })
             }
@@ -182,7 +205,10 @@ impl GitHubSource for FixtureSource {
                         "CI",
                         serde_json::json!({"status": "completed"}),
                     )],
-                    exhausted: true,
+                    next_cursor: state
+                        .check_page_incomplete
+                        .then(|| "check-page-2".to_owned()),
+                    exhausted: !state.check_page_incomplete,
                     ..GitHubObjectPage::default()
                 })
             }
@@ -462,12 +488,16 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
                     serde_json::json!({"number": 3, "sub_issue_count": 0, "blocked_by_count": 0}),
                 ),
             ],
+            issue_next_page: None,
             sub_issue: Some(object(
                 GitHubObjectKind::Issue,
                 "3",
                 "Child issue",
                 serde_json::json!({"number": 3}),
             )),
+            relation_page_incomplete: false,
+            review_page_incomplete: false,
+            check_page_incomplete: false,
             access,
             source_error: None,
             comments: vec![
@@ -1059,6 +1089,164 @@ async fn backfill_reconcile_permissions_and_source_reader_work() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn multi_run_backfill_promotes_objects_seen_before_the_final_page() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Backfill Admin", true).await;
+    let (project_id, _, binding_id) = setup_binding(&db, admin_id).await;
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    {
+        let mut state = source.state.lock().unwrap();
+        state.issues = vec![object(
+            GitHubObjectKind::Issue,
+            "101",
+            "Early page A",
+            serde_json::json!({"number": 101, "sub_issue_count": 0, "blocked_by_count": 0}),
+        )];
+        state.issue_next_page = Some(vec![object(
+            GitHubObjectKind::Issue,
+            "102",
+            "Final page B",
+            serde_json::json!({"number": 102, "sub_issue_count": 0, "blocked_by_count": 0}),
+        )]);
+        state.sub_issue = None;
+    }
+    let secrets = Arc::new(InMemorySecretResolver::new(Vec::<(String, String)>::new()).await);
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source,
+        secrets,
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig {
+            max_pages_per_run: 1,
+            ..GitHubIntegrationConfig::default()
+        },
+        tokio_util::sync::CancellationToken::new(),
+    );
+
+    assert!(worker.run_once().await.unwrap());
+    let first_run: (String, bool) = sqlx::query_as(
+        "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='101'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(first_run, ("backfilling".to_owned(), false));
+    let late_on_first_run: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='102'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(late_on_first_run, 0);
+
+    sqlx::query(
+        "UPDATE kshift.github_sync_state SET next_poll_at=now(),lease_owner=NULL,lease_expires_at=NULL WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(worker.run_once().await.unwrap());
+
+    let issues = repository::list_objects(
+        &db.pool,
+        project_id,
+        Some(binding_id),
+        &[GitHubObjectKind::Issue],
+        false,
+        100,
+        0,
+    )
+    .await
+    .unwrap();
+    let early = issues
+        .iter()
+        .find(|object| object.external_object_id == "101")
+        .unwrap();
+    let late = issues
+        .iter()
+        .find(|object| object.external_object_id == "102")
+        .unwrap();
+    assert_eq!(early.freshness, "fresh");
+    assert_eq!(late.freshness, "fresh");
+    assert!(!early.is_truncated && !late.is_truncated);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn nested_relation_review_and_check_truncation_never_promotes_fresh() {
+    for (label, relation_incomplete, review_incomplete, check_incomplete) in [
+        ("relation", true, false, false),
+        ("review", false, true, false),
+        ("check", false, false, true),
+    ] {
+        let Some(db) = TestDatabase::create().await else {
+            return;
+        };
+        let admin_id = uuid::Uuid::new_v4();
+        db.seed_user(admin_id, &format!("{label} Admin"), true)
+            .await;
+        let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+        let source = fixture_source(GitHubEffectiveAccess::Read);
+        let worker = GitHubSyncWorker::new(
+            db.pool.clone(),
+            source.clone(),
+            Arc::new(InMemorySecretResolver::new(Vec::<(String, String)>::new()).await),
+            Arc::new(FixtureTokenSource),
+            GitHubIntegrationConfig {
+                max_pages_per_run: 1,
+                ..GitHubIntegrationConfig::default()
+            },
+            tokio_util::sync::CancellationToken::new(),
+        );
+        assert!(worker.run_once().await.unwrap(), "{label}");
+        {
+            let mut state = source.state.lock().unwrap();
+            state.relation_page_incomplete = relation_incomplete;
+            state.review_page_incomplete = review_incomplete;
+            state.check_page_incomplete = check_incomplete;
+        }
+        repository::queue_reconcile(&db.pool, binding_id)
+            .await
+            .unwrap();
+        assert!(worker.run_once().await.unwrap(), "{label}");
+
+        let issue: (String, bool) = sqlx::query_as(
+            "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+        )
+        .bind(binding_id)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+        let pull: (String, bool) = sqlx::query_as(
+            "SELECT freshness,is_truncated FROM kshift.github_external_object WHERE binding_id=$1 AND kind='pull_request' AND external_object_id='2'",
+        )
+        .bind(binding_id)
+        .fetch_one(&db.pool)
+        .await
+        .unwrap();
+
+        if relation_incomplete {
+            assert_eq!(issue.0, "backfilling", "{label}");
+            assert!(issue.1, "{label}");
+            assert_eq!(pull.0, "fresh", "{label}");
+        } else {
+            assert_eq!(issue.0, "fresh", "{label}");
+            assert!(!issue.1, "{label}");
+            assert_eq!(pull.0, "backfilling", "{label}");
+            assert!(pull.1, "{label}");
+        }
+        db.cleanup().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() {
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -1086,6 +1274,11 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
         ("unobserved", "review", false, false, false),
     ];
     for (external_object_id, kind, dirty, truncated, conflict) in fixtures {
+        let last_seen_generation = if external_object_id == "unobserved" {
+            scan_generation - 1
+        } else {
+            scan_generation
+        };
         sqlx::query(
             r#"
             INSERT INTO kshift.github_external_object (
@@ -1106,7 +1299,7 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
             "https://github.com/wyz541/Kshift/{external_object_id}"
         ))
         .bind(truncated)
-        .bind(i64::try_from(scan_generation).unwrap())
+        .bind(i64::try_from(last_seen_generation).unwrap())
         .bind(dirty)
         .bind(conflict)
         .execute(&db.pool)
@@ -1123,12 +1316,6 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
     )
     .await
     .unwrap();
-    let observed = vec![
-        ("issue".to_owned(), "healthy".to_owned()),
-        ("discussion".to_owned(), "dirty".to_owned()),
-        ("pull_request".to_owned(), "truncated".to_owned()),
-        ("commit".to_owned(), "conflicted".to_owned()),
-    ];
     repository::finalize_stream_run(
         &db.pool,
         binding_id,
@@ -1136,7 +1323,6 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
         scan_generation,
         "reconcile",
         &[],
-        &observed,
         7,
         None,
         300,
@@ -1144,8 +1330,8 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
     .await
     .unwrap();
 
-    let rows: Vec<(String, String)> = sqlx::query_as(
-        "SELECT external_object_id,freshness FROM kshift.github_external_object WHERE binding_id=$1 ORDER BY external_object_id",
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT external_object_id,freshness,visibility FROM kshift.github_external_object WHERE binding_id=$1 ORDER BY external_object_id",
     )
     .bind(binding_id)
     .fetch_all(&db.pool)
@@ -1154,11 +1340,31 @@ async fn complete_finalize_promotes_only_eligible_objects_observed_by_the_run() 
     assert_eq!(
         rows,
         vec![
-            ("conflicted".to_owned(), "backfilling".to_owned()),
-            ("dirty".to_owned(), "backfilling".to_owned()),
-            ("healthy".to_owned(), "fresh".to_owned()),
-            ("truncated".to_owned(), "backfilling".to_owned()),
-            ("unobserved".to_owned(), "backfilling".to_owned()),
+            (
+                "conflicted".to_owned(),
+                "backfilling".to_owned(),
+                "visible".to_owned()
+            ),
+            (
+                "dirty".to_owned(),
+                "backfilling".to_owned(),
+                "visible".to_owned()
+            ),
+            (
+                "healthy".to_owned(),
+                "fresh".to_owned(),
+                "visible".to_owned()
+            ),
+            (
+                "truncated".to_owned(),
+                "backfilling".to_owned(),
+                "visible".to_owned()
+            ),
+            (
+                "unobserved".to_owned(),
+                "backfilling".to_owned(),
+                "visible".to_owned()
+            ),
         ]
     );
 

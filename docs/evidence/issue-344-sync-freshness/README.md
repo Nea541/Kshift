@@ -30,7 +30,7 @@ For non-incremental scans, `GitHubSyncWorker` applied pages with `GitHubFreshnes
 
 ## Fix
 
-`finalize_stream_run` now receives the exact object identities observed by the worker run. After every expected stream is complete, it promotes an observed object to `fresh` only when all of the following remain true:
+After every expected stream in the logical scan is complete, `finalize_stream_run` uses the persisted `last_seen_generation = scan_generation` marker rather than an in-process page list. This preserves observations from earlier checkpointed worker runs. It promotes an object to `fresh` only when all of the following remain true:
 
 - the object belongs to the binding and was observed by this run;
 - `last_seen_generation` matches the run generation;
@@ -38,12 +38,12 @@ For non-incremental scans, `GitHubSyncWorker` applied pages with `GitHubFreshnes
 - current freshness is `backfilling` or `stale`;
 - `source_document_dirty`, `source_conflict_pending`, and `is_truncated` are all false.
 
-Partial and failed runs return before promotion. Freshness-only changes do not alter payload digest or projection revision. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
+Relation pagination truncation and incomplete PR review/check pagination are merged into the object's `is_truncated` state, including when the object source version is unchanged. Partial and failed runs return before promotion. Freshness-only changes do not alter payload digest or projection revision. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
 
 ## Regression coverage
 
-- `github_sync_integration`: 8/8 passed, including complete-run promotion and fail-closed dirty/truncated/conflict/unobserved cases.
-- `github_webhook_integration`: 9/9 passed against PostgreSQL and HTTPS webhook ingress, including real Issue/Discussion/PR edits followed by a complete worker reconcile, then partial and failed runs that remain `backfilling`.
+- `github_sync_integration`: 10/10 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, plus relation/review/check pagination truncation and dirty/conflict/unobserved fail-closed cases.
+- `github_webhook_integration`: 9/9 passed against real PostgreSQL/TLS with synthetic provider payloads sent through the HTTPS webhook ingress. The test covers Issue/Discussion/PR payloads followed by a complete worker reconcile, then partial and failed runs that remain `backfilling`; it is not a live GitHub edit.
 - `cargo test --workspace --all-targets`: passed; one pre-existing interactive fixture ignored.
 - `cargo fmt --check`, strict Clippy, R0, catalog, UI boundary, reverse coverage, Issue relation audit, and worktree audit passed.
 

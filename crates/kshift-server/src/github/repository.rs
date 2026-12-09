@@ -1462,7 +1462,30 @@ pub async fn apply_page(
             changed_ids.push(object_id_string(inserted_id));
         } else {
             sqlx::query(
-                "UPDATE kshift.github_external_object SET last_seen_generation = $3, last_synced_at = CASE WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $4 ELSE last_synced_at END, freshness = CASE WHEN source_document_dirty OR $7 THEN 'stale' WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >= (COALESCE(external_updated_at,'epoch'::timestamptz), source_version) THEN $5 ELSE freshness END, source_document_dirty = source_document_dirty OR $7, source_document_generation = source_document_generation + CASE WHEN $7 THEN 1 ELSE 0 END WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6",
+                r#"
+                UPDATE kshift.github_external_object
+                SET last_seen_generation = $3,
+                    last_synced_at = CASE
+                        WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >=
+                             (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
+                        THEN $4 ELSE last_synced_at
+                    END,
+                    is_truncated = CASE
+                        WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >=
+                             (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
+                        THEN $10 ELSE is_truncated
+                    END,
+                    freshness = CASE
+                        WHEN source_document_dirty OR $7 THEN 'stale'
+                        WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >=
+                             (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
+                        THEN $5 ELSE freshness
+                    END,
+                    source_document_dirty = source_document_dirty OR $7,
+                    source_document_generation = source_document_generation
+                        + CASE WHEN $7 THEN 1 ELSE 0 END
+                WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6
+                "#,
             )
             .bind(request.binding_id)
             .bind(object.kind.as_str())
@@ -1473,6 +1496,7 @@ pub async fn apply_page(
             .bind(pending_invalidation)
             .bind(object.external_updated_at)
             .bind(&object.source_version)
+            .bind(object.is_truncated)
             .execute(&mut *tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
@@ -1752,7 +1776,6 @@ pub async fn finalize_stream_run(
     scan_generation: u64,
     mode: &str,
     expected_streams: &[(&str, &str)],
-    observed_objects: &[(String, String)],
     retention_days: i32,
     observed_reconcile_requested_at: Option<DateTime<Utc>>,
     poll_interval_seconds: i64,
@@ -1822,33 +1845,20 @@ pub async fn finalize_stream_run(
     }
 
     if mode == "reconcile" || mode == "backfill" {
-        let observed_kinds = observed_objects
-            .iter()
-            .map(|(kind, _)| kind.as_str())
-            .collect::<Vec<_>>();
-        let observed_ids = observed_objects
-            .iter()
-            .map(|(_, external_object_id)| external_object_id.as_str())
-            .collect::<Vec<_>>();
         sqlx::query(
             r#"
-            UPDATE kshift.github_external_object o
-            SET freshness = 'fresh', updated_at = $5
-            FROM unnest($2::text[], $3::text[]) AS observed(kind, external_object_id)
-            WHERE o.binding_id = $1
-              AND o.kind = observed.kind
-              AND o.external_object_id = observed.external_object_id
-              AND o.last_seen_generation = $4
-              AND o.visibility = 'visible'
-              AND o.freshness IN ('backfilling', 'stale')
-              AND NOT o.source_document_dirty
-              AND NOT o.source_conflict_pending
-              AND NOT o.is_truncated
+            UPDATE kshift.github_external_object
+            SET freshness = 'fresh', updated_at = $3
+            WHERE binding_id = $1
+              AND last_seen_generation = $2
+              AND visibility = 'visible'
+              AND freshness IN ('backfilling', 'stale')
+              AND NOT source_document_dirty
+              AND NOT source_conflict_pending
+              AND NOT is_truncated
             "#,
         )
         .bind(binding_id)
-        .bind(&observed_kinds)
-        .bind(&observed_ids)
         .bind(to_i64(scan_generation)?)
         .bind(now)
         .execute(&mut *tx)

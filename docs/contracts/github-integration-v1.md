@@ -179,7 +179,7 @@ connection 到 binding 的默认映射如下：
 
 - 空值不得表示“权威为不存在”，只有完整 reconciliation 或明确的 provider 404/410 才能产生 tombstone。
 - 旧 client 不认识新的 freshness enum 时必须保留 unknown/ignore 语义，不得当作 fresh。
-- 完整成功的 backfill/reconcile 只能提升该 run 实际观察到的对象；partial/failed run、未观察对象、截断对象、source conflict 或仍待 Source Reader 刷新的 dirty 对象不得提升为 fresh。freshness 转变本身不得改变 payload digest 或伪造 projection revision。
+- 完整成功的 backfill/reconcile 只能提升逻辑扫描实际观察到的对象；续跑依据同一 scan generation 的 `last_seen_generation`，不得依赖最后一次 worker 调用的内存页面集合。partial/failed run、未观察对象、截断对象、不完整关系/review/check 分页、source conflict 或仍待 Source Reader 刷新的 dirty 对象不得提升为 fresh。freshness 转变本身不得改变 payload digest 或伪造 projection revision。
 
 ### 6.4 Checkpoint 合同
 
