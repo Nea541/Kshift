@@ -1,0 +1,131 @@
+{
+  "actions_permissions_before": {
+    "can_approve_pull_request_reviews": true,
+    "default_workflow_permissions": "read"
+  },
+  "approved_reviews": [
+    {
+      "commit_id": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+      "html_url": "https://github.com/wyz541/Kshift-288-sandbox/pull/149#pullrequestreview-6261085180",
+      "id": 6261085180,
+      "state": "APPROVED",
+      "submitted_at": "2026-12-09T13:29:08Z",
+      "user": "github-actions[bot]"
+    }
+  ],
+  "branch": "acceptance/334-live-334-20261209-1328-final12",
+  "check_runs": [
+    {
+      "completed_at": "2026-12-09T13:29:11Z",
+      "conclusion": "success",
+      "details_url": "https://github.com/wyz541/Kshift-288-sandbox/actions/runs/48312747194/job/148334049853",
+      "head_sha": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+      "id": 148334049853,
+      "name": "approve",
+      "started_at": "2026-12-09T13:29:05Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-09T13:29:03Z",
+      "conclusion": "success",
+      "details_url": "https://github.com/wyz541/Kshift-288-sandbox/actions/runs/48312747194/job/148333959096",
+      "head_sha": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+      "id": 148333959096,
+      "name": "verify",
+      "started_at": "2026-12-09T13:28:57Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-12-09T13:29:00Z",
+      "conclusion": "success",
+      "details_url": "https://github.com/wyz541/Kshift-288-sandbox/actions/runs/48312746969/job/148333957548",
+      "head_sha": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+      "id": 148333957548,
+      "name": "verify",
+      "started_at": "2026-12-09T13:28:56Z",
+      "status": "completed"
+    }
+  ],
+  "child_issue": {
+    "id": 6896469783,
+    "node_id": "I_kwDOWK5mHc8AAAABmw_HFw",
+    "number": 148,
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/issues/148"
+  },
+  "commit": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+  "discussion": {
+    "id": "D_kwDOWK5mHc4Ar69t",
+    "number": 146,
+    "title": "Kshift #334 live acceptance discussion live-334-20261209-1328-final12",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/146"
+  },
+  "discussion_comment": {
+    "author": "wyz541",
+    "body": "Provider comment for the #339 Discussion comment persistence edge.",
+    "id": "DC_kwDOWK5mHc4BNS1O",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/146#discussioncomment-20262222"
+  },
+  "discussion_reply": {
+    "author": "wyz541",
+    "body": "Provider reply for the #339 parent binding edge.",
+    "id": "DC_kwDOWK5mHc4BNS1Q",
+    "parent_id": "DC_kwDOWK5mHc4BNS1O",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/146#discussioncomment-20262224"
+  },
+  "generated_at": "2026-12-09T13:29:17.550345Z",
+  "main_issue": {
+    "id": 6896469435,
+    "node_id": "I_kwDOWK5mHc8AAAABmw_Fuw",
+    "number": 147,
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147"
+  },
+  "main_issue_comment": {
+    "author": "wyz541",
+    "body": "## \u6280\u672f\u65b9\u6848 Solution\n\u4f7f\u7528\u771f\u5b9e GitHub Discussion\u3001Issue\u3001PR\u3001Actions check \u548c Review \u4f5c\u4e3a\u4e8b\u5b9e\u6e90\uff1bKshift \u4ec5\u8bfb\u53d6\u5e76\u88c1\u51b3\u3002\n\n## \u98ce\u9669\u4e0e\u56de\u6eda Risk / Rollback\n\u98ce\u9669\uff1asandbox \u4e34\u65f6\u4e8b\u5b9e\u589e\u591a\uff1b\u56de\u6eda\uff1a\u5173\u95ed Issue\u3001\u5173\u95ed PR\u3001\u5f52\u6863 Discussion\u3002\u4e0d\u4f1a\u4fee\u6539 stable repository\u3002\n",
+    "id": "7552566846",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552566846"
+  },
+  "main_issue_second_comment": {
+    "author": "wyz541",
+    "body": "Pagination probe comment for the #339 continuation path.",
+    "id": "7552567490",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552567490"
+  },
+  "main_issue_tombstone_comment": {
+    "author": "wyz541",
+    "body": "Tombstone probe comment for the #339 deletion path.",
+    "id": "7552567933",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552567933"
+  },
+  "provider_sha256": "9c6d59b21f4aea184a0b188824dfe41e166a9980c5376fa788f6a1e2009a0541",
+  "pull_request": {
+    "base_ref": "main",
+    "head_sha": "244a60fd8828cd4cb5c2c79313442ad72cf162a4",
+    "number": 149,
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/pull/149"
+  },
+  "pull_request_comment": {
+    "author": "wyz541",
+    "body": "Provider comment for the #339 pull request comment persistence edge.",
+    "id": "7552575237",
+    "url": "https://github.com/wyz541/Kshift-288-sandbox/pull/149#issuecomment-7552575237"
+  },
+  "repository": {
+    "default_branch": "main",
+    "full_name": "wyz541/Kshift-288-sandbox",
+    "id": 1487824413
+  },
+  "run_id": "live-334-20261209-1328-final12",
+  "sub_issue": {
+    "issue": {
+      "number": 147
+    },
+    "subIssue": {
+      "number": 148
+    }
+  },
+  "viewer": {
+    "id": 194566164,
+    "login": "wyz541"
+  }
+}

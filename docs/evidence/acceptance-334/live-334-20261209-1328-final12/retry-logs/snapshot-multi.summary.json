@@ -1,0 +1,18 @@
+{
+  "attempts": [
+    {
+      "attempt": 1,
+      "exit_code": 0,
+      "exit_code_file": "snapshot-multi.attempt-1.exit-code.txt",
+      "stderr": "snapshot-multi.attempt-1.stderr",
+      "stdout": "snapshot-multi.attempt-1.stdout",
+      "transient": false
+    }
+  ],
+  "label": "snapshot-multi",
+  "max_attempts": 3,
+  "output": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/acceptance-334/live-334-20261209-1328-final12/snapshot-multi.json",
+  "schema": "kshift.acceptance-334.fixture-retry.v1",
+  "status": "success",
+  "success": true
+}

@@ -1,0 +1,18 @@
+{
+  "attempts": [
+    {
+      "attempt": 1,
+      "exit_code": 0,
+      "exit_code_file": "source-docs-after-webhook.attempt-1.exit-code.txt",
+      "stderr": "source-docs-after-webhook.attempt-1.stderr",
+      "stdout": "source-docs-after-webhook.attempt-1.stdout",
+      "transient": false
+    }
+  ],
+  "label": "source-docs-after-webhook",
+  "max_attempts": 3,
+  "output": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/acceptance-334/live-334-20261209-1328-final12/source-docs-after-webhook.json",
+  "schema": "kshift.acceptance-334.fixture-retry.v1",
+  "status": "success",
+  "success": true
+}

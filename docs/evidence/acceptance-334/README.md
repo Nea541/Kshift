@@ -27,13 +27,14 @@ diff does not match.
 
 ## Accepted run
 
-- Run: `live-334-20261209-1135-final9`
-- Accepted branch head: `2a96a0e89c942ac073402fa0ddd0c105e4628ec3`
+- Run: `live-334-20261209-1328-final12`
+- Accepted branch head: `08dec24eb184b5cfd675f6b5d94d8791b779a821`
 - Fixed main: `7f3226630efa361388ab40fb7dd9e8f078d2313f`
-- Result: 43 PASS / 0 FAIL / 0 NOT_RUN / 9 OUT_OF_SCOPE
-- Evidence: [run directory](live-334-20261209-1135-final9/README.md)
-- Integrity: archived `SHA256SUMS` verified in place.
+- Result: 44 PASS / 0 FAIL / 0 NOT_RUN / 9 OUT_OF_SCOPE (42 unique check keys)
+- Evidence: [run directory](live-334-20261209-1328-final12/README.md)
+- Integrity: archived `SHA256SUMS` verified in place (210 files).
 - Cleanup: no open provider resource or live acceptance process remained.
+- Recheck: the same completed run passed the corrected HTTP/DB/auth/unique-comment validator; no acceptance evidence was synthesized.
 
 ## Scope
 
