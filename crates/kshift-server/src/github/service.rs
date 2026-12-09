@@ -1646,6 +1646,16 @@ impl GitHubService for GitHubApi {
         let comment_sync_id = requested_page
             .as_ref()
             .map_or_else(Uuid::new_v4, |page| page.sync_id);
+        let previous_comment_ids = if requested_page.is_some() {
+            repository::load_comment_sync_snapshot(&self.pool, object.id, comment_sync_id)
+                .await
+                .map_err(|e| e.to_status())?
+                .into_iter()
+                .map(|comment| comment.external_comment_id)
+                .collect::<HashSet<_>>()
+        } else {
+            HashSet::new()
+        };
         let requested_page_size = page_size(input.comment_page_size);
         let effective_page_size = requested_page
             .as_ref()
@@ -1678,8 +1688,10 @@ impl GitHubService for GitHubApi {
             )
             .await;
         let mut object = object;
-        let (document, source_fresh) = match fetch {
+        let (document, response_comments, source_fresh) = match fetch {
             Ok(GitHubFetchResponse::SourceDocument(document)) => {
+                let response_comments =
+                    unseen_page_comments(&previous_comment_ids, &document.comments);
                 if document.object.kind != kind
                     || document.object.external_object_id != object.external_object_id
                 {
@@ -1812,7 +1824,7 @@ impl GitHubService for GitHubApi {
                         .await
                         .map_err(|e| e.to_status())?;
                 }
-                (stored_document, source_fresh)
+                (stored_document, response_comments, source_fresh)
             }
             Ok(_) => {
                 repository::mark_source_document_stale(
@@ -1916,8 +1928,7 @@ impl GitHubService for GitHubApi {
             body_markdown: document.body_markdown,
             body_is_truncated: document.body_is_truncated,
             comments_are_truncated: document.comments_are_truncated,
-            comments: document
-                .comments
+            comments: response_comments
                 .iter()
                 .map(|comment| source_comment_to_proto(object.id, comment))
                 .collect(),
@@ -2990,6 +3001,17 @@ fn permission_to_proto(permission: &GitHubPermissionDecision) -> v1::GitHubPermi
     }
 }
 
+fn unseen_page_comments(
+    previous_comment_ids: &HashSet<String>,
+    comments: &[super::model::GitHubSourceCommentData],
+) -> Vec<super::model::GitHubSourceCommentData> {
+    comments
+        .iter()
+        .filter(|comment| !previous_comment_ids.contains(&comment.external_comment_id))
+        .cloned()
+        .collect()
+}
+
 fn source_comment_record(
     object_id: Uuid,
     comment: &super::model::GitHubSourceCommentData,
@@ -3181,6 +3203,41 @@ mod source_comment_verification_tests {
             second_body: "11",
             provider_count: 2,
         }
+    }
+
+    #[test]
+    fn continuation_response_filters_identity_already_returned() {
+        let comment_10 = GitHubSourceCommentData {
+            external_comment_id: "10".into(),
+            parent_external_comment_id: None,
+            author_login: Some("octocat".into()),
+            body_markdown: "10".into(),
+            is_truncated: false,
+            source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+            source_updated_at: None,
+            provider_position: 0,
+            source_url: None,
+        };
+        let comment_11 = GitHubSourceCommentData {
+            external_comment_id: "11".into(),
+            parent_external_comment_id: None,
+            author_login: Some("octocat".into()),
+            body_markdown: "11".into(),
+            is_truncated: false,
+            source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+            source_updated_at: None,
+            provider_position: 1,
+            source_url: None,
+        };
+        let previous = HashSet::from(["10".to_owned()]);
+        let filtered = unseen_page_comments(&previous, &[comment_10, comment_11]);
+        assert_eq!(
+            filtered
+                .iter()
+                .map(|comment| comment.external_comment_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["11"]
+        );
     }
 
     #[tokio::test]
