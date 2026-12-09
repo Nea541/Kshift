@@ -1735,7 +1735,7 @@ impl GitHubService for GitHubApi {
                     let previous = previous_document
                         .as_ref()
                         .expect("exact retry requires previous document state");
-                    if previous.comments_last_page_ids.is_empty() {
+                    let Some(previous_page_ids) = previous.comments_last_page_ids.as_ref() else {
                         repository::mark_source_document_stale(
                             &self.pool,
                             object.id,
@@ -1748,12 +1748,8 @@ impl GitHubService for GitHubApi {
                                 .to_owned(),
                         )
                         .to_status());
-                    }
-                    let response_ids = previous
-                        .comments_last_page_ids
-                        .iter()
-                        .cloned()
-                        .collect::<HashSet<_>>();
+                    };
+                    let response_ids = previous_page_ids.iter().cloned().collect::<HashSet<_>>();
                     let page_ids = document
                         .comments
                         .iter()

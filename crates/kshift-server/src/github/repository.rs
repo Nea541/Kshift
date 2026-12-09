@@ -170,7 +170,7 @@ pub struct SourceDocumentRecord {
     pub comments_snapshot_version: Option<String>,
     pub comments_last_cursor: Option<String>,
     pub comments_page_size: i32,
-    pub comments_last_page_ids: Vec<String>,
+    pub comments_last_page_ids: Option<Vec<String>>,
 }
 
 /// Comment row returned in provider order.
@@ -3537,7 +3537,7 @@ struct SourceDocumentDbRow {
     comments_snapshot_version: Option<String>,
     comments_last_cursor: Option<String>,
     comments_page_size: i32,
-    comments_last_page_ids: Vec<String>,
+    comments_last_page_ids: Option<Vec<String>>,
 }
 
 #[derive(sqlx::FromRow)]

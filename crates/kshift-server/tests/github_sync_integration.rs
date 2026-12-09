@@ -2428,6 +2428,13 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
                 next_cursor: Some("overlap-page-3".to_owned()),
                 exhausted: false,
             },
+            FixtureCommentPage {
+                cursor: Some("overlap-page-3".to_owned()),
+                comments: vec![overlap_comment("overlap-2", 1)],
+                comments_are_truncated: false,
+                next_cursor: Some("overlap-page-4".to_owned()),
+                exhausted: false,
+            },
         ]);
     }
     let overlap_first = client
@@ -2490,6 +2497,38 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         overlap_ids(),
         "exact retry must return the same filtered page response"
     );
+    let overlap_empty_token = overlap_second
+        .next_comment_page_token
+        .clone()
+        .expect("overlap page 2 must continue to page 3");
+    let overlap_empty = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_empty_token.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(overlap_empty.comments.is_empty());
+    let overlap_empty_retry = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_empty_token.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(overlap_empty_retry.comments.is_empty());
     let revision_before_conflict: i64 = sqlx::query_scalar(
         "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
     )
@@ -2499,10 +2538,8 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
     .unwrap();
     {
         let mut state = source.state.lock().unwrap();
-        state.comment_page_chain.as_mut().unwrap()[1].comments = vec![
-            overlap_comment("overlap-1", 0),
-            overlap_comment("overlap-2 changed", 1),
-        ];
+        state.comment_page_chain.as_mut().unwrap()[2].comments =
+            vec![overlap_comment("overlap-2 changed", 1)];
     }
     let overlap_conflict = overlap_client
         .get_git_hub_source_document(request(
@@ -2510,7 +2547,7 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
                 project_id: project_id.to_string(),
                 object_id: overlap_object_id.to_string(),
                 comment_page_size: 1,
-                comment_page_token: Some(overlap_token),
+                comment_page_token: Some(overlap_empty_token.clone()),
             },
             "source-reader-token",
         ))
@@ -2533,6 +2570,35 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
     .await
     .unwrap();
     assert_eq!(stored_overlap_body, "overlap-2");
+
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comment_page_chain.as_mut().unwrap()[2].comments =
+            vec![overlap_comment("overlap-2", 1)];
+    }
+    sqlx::query(
+        "UPDATE kshift.github_source_document SET comments_last_page_ids=NULL WHERE object_id=$1",
+    )
+    .bind(overlap_object_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let legacy_retry = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_empty_token),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(legacy_retry.code(), tonic::Code::FailedPrecondition);
+    assert!(legacy_retry
+        .message()
+        .contains("lacks a persisted page response"));
 
     shutdown.cancel();
     server.await.unwrap().unwrap();

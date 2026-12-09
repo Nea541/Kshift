@@ -1,5 +1,5 @@
 ALTER TABLE kshift.github_source_document
-    ADD COLUMN comments_last_page_ids text[] NOT NULL DEFAULT ARRAY[]::text[];
+    ADD COLUMN comments_last_page_ids text[];
 
 DO $$ BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'kshift_app') THEN
