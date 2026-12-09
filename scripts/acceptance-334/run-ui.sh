@@ -102,7 +102,7 @@ PY
 record_gui_pid() {
   local source_pid="$1" mode="$2" launch_method="${3:-direct-exec}" adopted_pid="" command="" attempts=0
   local source_exited=false observed="" candidate_count=0 start_ns end_ns elapsed_ms=0 error=""
-  start_ns=$(python3 -c 'import time; print(time.monotonic_ns())')
+  start_ns=$(python3 -c 'import time; print(time.time_ns())')
   while (( attempts < GUI_PID_POLL_ATTEMPTS )); do
     attempts=$((attempts + 1))
     observed=$(debug_app_pid_list)
@@ -135,7 +135,7 @@ record_gui_pid() {
     error="adopted PID $adopted_pid does not match exact binary $BIN"
     adopted_pid=""
   fi
-  end_ns=$(python3 -c 'import time; print(time.monotonic_ns())')
+  end_ns=$(python3 -c 'import time; print(time.time_ns())')
   elapsed_ms=$(( (end_ns - start_ns) / 1000000 ))
   command=$(ps -p "${adopted_pid:-$source_pid}" -o command= 2>/dev/null || true)
   python3 - "$SCRATCH/gui-pid-$mode.json" "$source_pid" "$adopted_pid" "$BIN" "$mode" \
