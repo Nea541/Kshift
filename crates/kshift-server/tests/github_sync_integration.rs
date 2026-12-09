@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use chrono::{Duration as ChronoDuration, Utc};
+use chrono::{Duration as ChronoDuration, TimeZone, Utc};
 use contract::{
     v1,
     v1::{
@@ -2371,6 +2371,169 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
         ],
         "tombstoned old comments must no longer satisfy the text rules"
     );
+    let overlap_object_id = uuid::Uuid::new_v4();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_external_object (
+            id,binding_id,kind,external_object_id,source_version,payload_digest,
+            title,workflow_state,author_login,source_url,last_synced_at,freshness,
+            metadata,is_truncated,visibility,created_at,updated_at
+        )
+        VALUES ($1,$2,'issue','100','issue-100-v1',decode(repeat('00',32),'hex'),
+                'Overlap issue','open','octocat','https://github.com/wyz541/Kshift/issues/100',
+                now(),'fresh',$3,false,'visible',now(),now())
+        "#,
+    )
+    .bind(overlap_object_id)
+    .bind(binding_id)
+    .bind(serde_json::json!({"number": 100, "comments": 3}))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let overlap_comment = |body: &str, position: i64| GitHubSourceCommentData {
+        external_comment_id: if position == 0 {
+            "overlap-comment-1".to_owned()
+        } else {
+            "overlap-comment-2".to_owned()
+        },
+        parent_external_comment_id: None,
+        author_login: Some("octocat".to_owned()),
+        body_markdown: body.to_owned(),
+        is_truncated: false,
+        source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+        source_updated_at: None,
+        provider_position: position,
+        source_url: Some(format!(
+            "https://github.com/wyz541/Kshift/issues/100#issuecomment-{position}"
+        )),
+    };
+    {
+        let mut state = source.state.lock().unwrap();
+        state.provider_comment_count = 3;
+        state.comment_page_chain = Some(vec![
+            FixtureCommentPage {
+                cursor: None,
+                comments: vec![overlap_comment("overlap-1", 0)],
+                comments_are_truncated: false,
+                next_cursor: Some("overlap-page-2".to_owned()),
+                exhausted: false,
+            },
+            FixtureCommentPage {
+                cursor: Some("overlap-page-2".to_owned()),
+                comments: vec![
+                    overlap_comment("overlap-1", 0),
+                    overlap_comment("overlap-2", 1),
+                ],
+                comments_are_truncated: false,
+                next_cursor: Some("overlap-page-3".to_owned()),
+                exhausted: false,
+            },
+        ]);
+    }
+    let overlap_first = client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: None,
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    let overlap_token = overlap_first
+        .next_comment_page_token
+        .expect("overlap page chain must continue");
+    let mut overlap_client = client.clone();
+    let overlap_second = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_token.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    let overlap_ids = || {
+        overlap_second
+            .comments
+            .iter()
+            .map(|comment| comment.external_comment_id.as_str())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(overlap_ids(), vec!["overlap-comment-2"]);
+    let overlap_retry = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_token.clone()),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        overlap_retry
+            .comments
+            .iter()
+            .map(|comment| comment.external_comment_id.as_str())
+            .collect::<Vec<_>>(),
+        overlap_ids(),
+        "exact retry must return the same filtered page response"
+    );
+    let revision_before_conflict: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    {
+        let mut state = source.state.lock().unwrap();
+        state.comment_page_chain.as_mut().unwrap()[1].comments = vec![
+            overlap_comment("overlap-1", 0),
+            overlap_comment("overlap-2 changed", 1),
+        ];
+    }
+    let overlap_conflict = overlap_client
+        .get_git_hub_source_document(request(
+            v1::GetGitHubSourceDocumentRequest {
+                project_id: project_id.to_string(),
+                object_id: overlap_object_id.to_string(),
+                comment_page_size: 1,
+                comment_page_token: Some(overlap_token),
+            },
+            "source-reader-token",
+        ))
+        .await
+        .unwrap_err();
+    assert_eq!(overlap_conflict.code(), tonic::Code::FailedPrecondition);
+    let revision_after_conflict: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(revision_after_conflict, revision_before_conflict);
+    let stored_overlap_body: String = sqlx::query_scalar(
+        "SELECT body_markdown FROM kshift.github_source_comment WHERE object_id=$1 AND external_comment_id='overlap-comment-2'",
+    )
+    .bind(overlap_object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(stored_overlap_body, "overlap-2");
+
     shutdown.cancel();
     server.await.unwrap().unwrap();
     db.cleanup().await;

@@ -28,12 +28,18 @@ persisted active-comment set is unique.
 - Identical repeated boundary identities are filtered from the response.
 - If the same identity repeats with different content, the existing final-page
   authoritative verification rejects the chain with `FailedPrecondition`.
+- Exact retry uses the persisted last-page response identity set, so it returns
+  the same filtered page instead of the raw provider page.
 - Final verification and tombstone completion are unchanged.
 
 ## Evidence
 
 - Unit: `github::service::source_comment_verification_tests` — PASS, 3/3.
 - PostgreSQL/TLS integration:
-  `source_reader_comment_persistence_over_tls_postgres` — PASS.
+  `source_reader_comment_persistence_over_tls_postgres` — PASS; repeated 10/10
+  with overlapping pages, exact retry payload equality and changed-content
+  fail-closed.
+- Migration integrity: `migration_integration` — PASS, 2/2.
+- Webhook worker regression: `github_webhook_integration` — PASS, 9/9.
 - Strict Clippy for `kshift-server --all-targets` — PASS.
 - #334 rebuilt live matrix remains the final cross-adapter/source-reader acceptance.
