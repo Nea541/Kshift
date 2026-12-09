@@ -6,8 +6,8 @@ cd "$ROOT"
 source "$ROOT/scripts/acceptance-334/fixture_retry.sh"
 umask 077
 
-EXPECTED_MAIN="77960634b901b796b4016d9c8be29ef41ae87a5e"
-EXPECTED_EFFECT_DIGEST="e689828fac0bf72b31e435a54c292271613670bd97dcf4e6eefcc78624da5b7f"
+EXPECTED_MAIN="7f3226630efa361388ab40fb7dd9e8f078d2313f"
+EXPECTED_EFFECT_DIGEST="ce896972b327ea51403cc8456aa99953b97fe180f2cfec2c038f7c6ec8e386ec"
 EXPECTED_BRANCH="${KSHIFT_ACCEPTANCE_334_BRANCH:-issue/334-acceptance}"
 ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS=3600
 MIN_INSTALLATION_RATE_REMAINING="${KSHIFT_ACCEPTANCE_334_MIN_RATE_REMAINING:-1000}"
@@ -134,6 +134,7 @@ prerequisites = {
     339: 340,
     342: 343,
     344: 345,
+    346: 347,
 }
 expected_prerequisites = {str(number) for number in expected.get("delivery_prerequisites", [])}
 prerequisite_checks = {}
