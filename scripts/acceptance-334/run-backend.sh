@@ -1257,13 +1257,14 @@ retry_transient_command workflow-consistency "$SCRATCH/workflow-consistency.json
 
 # PostgreSQL evidence snapshot. The validator consumes the selected fixture
 # comment identities and relations, not just aggregate counts.
-python3 - "$DATABASE_URL" "$SCRATCH/github-fixture.json" "$KSHIFT_ACCEPTANCE_BINDING_ID" "$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID" "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID" "$KSHIFT_ACCEPTANCE_PR_OBJECT_ID" "$SCRATCH/postgres-summary.json" <<'PY'
+python3 - "$DATABASE_URL" "$SCRATCH/github-fixture.json" "$SCRATCH/webhook-issue-comment.json" "$KSHIFT_ACCEPTANCE_BINDING_ID" "$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID" "$KSHIFT_ACCEPTANCE_PROJECT_ID" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID" "$KSHIFT_ACCEPTANCE_PR_OBJECT_ID" "$SCRATCH/postgres-summary.json" <<'PY'
 import json
 import subprocess
 import sys
 
-url, fixture_path, binding_id, main_object_id, project_id, discussion_object_id, child_object_id, pr_object_id, output = sys.argv[1:]
+url, fixture_path, webhook_comment_path, binding_id, main_object_id, project_id, discussion_object_id, child_object_id, pr_object_id, output = sys.argv[1:]
 fixture = json.load(open(fixture_path))
+webhook_comment = json.load(open(webhook_comment_path))
 
 def query(sql: str):
     raw = subprocess.check_output(["psql", url, "-Atc", sql], text=True).strip()
@@ -1276,6 +1277,7 @@ comment_ids = [
     str(fixture["pull_request_comment"]["id"]),
     str(fixture["discussion_comment"]["id"]),
     str(fixture["discussion_reply"]["id"]),
+    str(webhook_comment["id"]),
 ]
 comments = query(
     "select coalesce(json_agg(row_to_json(x)),'[]'::json) from ("
