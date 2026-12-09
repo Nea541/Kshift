@@ -1543,12 +1543,8 @@ pub async fn apply_page(
             sqlx::query(
                 r#"
                 UPDATE kshift.github_external_object
-                SET last_seen_generation = $3,
-                    last_synced_at = CASE
-                        WHEN (COALESCE($8::timestamptz,'epoch'::timestamptz), $9) >=
-                             (COALESCE(external_updated_at,'epoch'::timestamptz), source_version)
-                        THEN $4 ELSE last_synced_at
-                    END,
+                SET last_seen_generation = CASE WHEN $14 THEN $3 ELSE last_seen_generation END,
+                    last_synced_at = $4,
                     is_truncated = CASE
                         WHEN $11 THEN $10 ELSE is_truncated
                     END,
@@ -1585,6 +1581,7 @@ pub async fn apply_page(
             .bind(authoritative)
             .bind(metadata_update)
             .bind(digest_update)
+            .bind(incoming_is_current)
             .execute(&mut *tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
@@ -1874,6 +1871,13 @@ pub async fn finalize_stream_run(
         .map_err(|error| database_error(error, "begin GitHub finalize"))?;
     lock_projection_state(&mut tx, binding_id, true).await?;
     lock_binding_for_projection_update(&mut tx, binding_id).await?;
+    let run_started_at = sqlx::query_scalar::<_, DateTime<Utc>>(
+        "SELECT started_at FROM kshift.github_sync_run WHERE id = $1",
+    )
+    .bind(run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub sync run start time"))?;
     let now = Utc::now();
     for (kind, scope) in expected_streams {
         let completed = sqlx::query_scalar::<_, bool>(
@@ -1963,6 +1967,7 @@ pub async fn finalize_stream_run(
                 source_document_dirty = false,
                 updated_at = $3
             WHERE binding_id = $1 AND last_seen_generation < $2
+              AND last_synced_at < $4
               AND (
                     visibility = 'visible'
                     OR (visibility = 'deleted' AND source_conflict_pending)
@@ -1976,6 +1981,7 @@ pub async fn finalize_stream_run(
         .bind(binding_id)
         .bind(to_i64(scan_generation)?)
         .bind(now)
+        .bind(run_started_at)
         .fetch_all(&mut *tx)
         .await
         .map_err(|error| command_database_error(error, "tombstone unreconciled GitHub objects"))?;

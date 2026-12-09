@@ -1253,6 +1253,85 @@ async fn multi_run_backfill_promotes_objects_seen_before_the_final_page() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn older_reconcile_observation_does_not_advance_promotion_generation_or_tombstone() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Old Observation Admin", true).await;
+    let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+    let source = fixture_source(GitHubEffectiveAccess::Read);
+    let worker = GitHubSyncWorker::new(
+        db.pool.clone(),
+        source.clone(),
+        Arc::new(InMemorySecretResolver::new(Vec::<(String, String)>::new()).await),
+        Arc::new(FixtureTokenSource),
+        GitHubIntegrationConfig::default(),
+        tokio_util::sync::CancellationToken::new(),
+    );
+    assert!(worker.run_once().await.unwrap());
+    let before: (String, i64, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT source_version,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let before_source_version = before.0;
+    let before_last_seen = before.1;
+    let before_last_synced = before.2;
+
+    {
+        let mut state = source.state.lock().unwrap();
+        let issue = state
+            .issues
+            .iter_mut()
+            .find(|issue| issue.external_object_id == "1")
+            .unwrap();
+        issue.source_version = "older-v0".to_owned();
+        issue.external_updated_at = Some(
+            chrono::DateTime::parse_from_rfc3339("2026-12-07T08:00:00Z")
+                .unwrap()
+                .with_timezone(&Utc),
+        );
+    }
+    sqlx::query(
+        "UPDATE kshift.github_external_object SET freshness='backfilling',last_synced_at=now()-interval '1 hour' WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    repository::queue_reconcile(&db.pool, binding_id)
+        .await
+        .unwrap();
+    assert!(worker.run_once().await.unwrap());
+
+    let scan_generation: i64 = sqlx::query_scalar(
+        "SELECT scan_generation FROM kshift.github_sync_state WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let after: (String, String, String, i64, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT source_version,freshness,visibility,last_seen_generation,last_synced_at FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after.0, before_source_version);
+    assert_eq!(after.1, "backfilling");
+    assert_eq!(after.2, "visible");
+    assert_eq!(after.3, before_last_seen);
+    assert!(after.3 < scan_generation);
+    assert!(after.4 >= before_last_synced);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn nested_relation_review_and_check_truncation_never_promotes_fresh() {
     for (label, relation_incomplete, review_incomplete, check_incomplete) in [
         ("relation", true, false, false),
