@@ -2605,6 +2605,142 @@ async fn source_reader_comment_persistence_over_tls_postgres() {
     db.cleanup().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn older_source_reader_observation_cannot_resurrect_a_newer_tombstone() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Source ordering administrator", true)
+        .await;
+    let (project_id, _connection_id, binding_id) = setup_binding(&db, admin_id).await;
+    let object_id = uuid::Uuid::new_v4();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_external_object (
+            id,binding_id,kind,external_object_id,source_version,payload_digest,
+            title,workflow_state,author_login,source_url,last_synced_at,freshness,
+            metadata,is_truncated,visibility,created_at,updated_at
+        )
+        VALUES ($1,$2,'issue','348','issue-348-v1',decode(repeat('00',32),'hex'),
+                'Ordering issue','open','octocat','https://github.com/wyz541/Kshift/issues/348',
+                now(),'fresh',$3,false,'visible',now(),now())
+        "#,
+    )
+    .bind(object_id)
+    .bind(binding_id)
+    .bind(serde_json::json!({"number": 348, "comments": 1}))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let object = repository::load_object(&db.pool, project_id, object_id)
+        .await
+        .unwrap();
+    let comment = GitHubSourceCommentData {
+        external_comment_id: "comment-348".to_owned(),
+        parent_external_comment_id: None,
+        author_login: Some("octocat".to_owned()),
+        body_markdown: "keep this comment until the newer snapshot".to_owned(),
+        is_truncated: false,
+        source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+        source_updated_at: Some(Utc.timestamp_opt(2, 0).unwrap()),
+        provider_position: 0,
+        source_url: Some("https://github.com/wyz541/Kshift/issues/348#issuecomment-1".to_owned()),
+    };
+
+    let seed_token = repository::begin_source_document_read(&db.pool, object_id)
+        .await
+        .unwrap();
+    assert!(repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "issue body",
+        false,
+        false,
+        true,
+        uuid::Uuid::new_v4(),
+        &object.source_version,
+        100,
+        Some(1),
+        None,
+        None,
+        &["comment-348".to_owned()],
+        seed_token,
+        std::slice::from_ref(&comment),
+        7,
+    )
+    .await
+    .unwrap());
+
+    let older_token = repository::begin_source_document_read(&db.pool, object_id)
+        .await
+        .unwrap();
+    let newer_token = repository::begin_source_document_read(&db.pool, object_id)
+        .await
+        .unwrap();
+    assert!(repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "issue body",
+        false,
+        false,
+        true,
+        uuid::Uuid::new_v4(),
+        &object.source_version,
+        100,
+        Some(0),
+        None,
+        None,
+        &[],
+        newer_token,
+        &[],
+        7,
+    )
+    .await
+    .unwrap());
+
+    assert!(!repository::store_source_document(
+        &db.pool,
+        project_id,
+        &object,
+        "issue body",
+        false,
+        false,
+        true,
+        uuid::Uuid::new_v4(),
+        &object.source_version,
+        100,
+        Some(1),
+        None,
+        None,
+        &["comment-348".to_owned()],
+        older_token,
+        std::slice::from_ref(&comment),
+        7,
+    )
+    .await
+    .unwrap());
+
+    let active_deleted: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT deleted_at FROM kshift.github_source_comment WHERE object_id=$1 AND external_comment_id='comment-348'",
+    )
+    .bind(object_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(active_deleted.is_some());
+    let freshness: String =
+        sqlx::query_scalar("SELECT freshness FROM kshift.github_external_object WHERE id=$1")
+            .bind(object_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(freshness, "fresh");
+    db.cleanup().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn import_repository_reuses_binding_and_reports_backfill_checkpoint() {
     let Some(db) = TestDatabase::create().await else {

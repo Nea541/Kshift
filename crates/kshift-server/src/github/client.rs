@@ -734,7 +734,10 @@ impl ReqwestGitHubSource {
                     config.rest_base.trim_end_matches('/')
                 );
                 let (object, _) = self.execute(Method::GET, issue_url, token, None).await?;
-                let provider_comment_count = object.get("comments").and_then(Value::as_u64);
+                let provider_comment_count = object
+                    .get("comments")
+                    .and_then(Value::as_u64)
+                    .ok_or_else(|| invalid_response("GitHub issue or PR comment count missing"))?;
                 let page = match cursor {
                     None => 1,
                     Some(value) => value
@@ -758,7 +761,7 @@ impl ReqwestGitHubSource {
                     &comments,
                     next,
                     i64::from(page - 1) * i64::from(limit),
-                    provider_comment_count,
+                    Some(provider_comment_count),
                 )?)
             }
             GitHubObjectKind::Discussion => {
@@ -844,21 +847,26 @@ impl ReqwestGitHubSource {
         let connection = node
             .get("comments")
             .ok_or_else(|| invalid_response("discussion comments missing"))?;
-        let provider_comment_count = connection.get("totalCount").and_then(Value::as_u64);
+        let provider_comment_count = connection
+            .get("totalCount")
+            .and_then(Value::as_u64)
+            .ok_or_else(|| invalid_response("discussion comment totalCount missing"))?;
         let (mut comments, comments_are_truncated) = parse_discussion_comments(connection, offset)?;
         bound_comment_page(&mut comments);
+        let comments_are_truncated =
+            comments_are_truncated || comments.iter().any(|comment| comment.is_truncated);
         let (has_next, cursor) = graphql_page_info(connection)?;
         let next_cursor = cursor.map(|cursor| {
             json!([discussion_id, cursor, offset + comments.len() as i64]).to_string()
         });
-        let body = node.get("body").and_then(Value::as_str).unwrap_or_default();
+        let body = text_field(node, "body")?;
         let (body, truncated) = bounded_text(body, MAX_ISSUE_BODY_BYTES);
         Ok(GitHubSourceDocumentData {
             object,
             body_markdown: body,
             body_is_truncated: truncated,
             comments_are_truncated,
-            provider_comment_count,
+            provider_comment_count: Some(provider_comment_count),
             comments,
             next_cursor,
             exhausted: !has_next,
@@ -1412,12 +1420,7 @@ fn source_document_from_issue(
     offset: i64,
     provider_comment_count: Option<u64>,
 ) -> Result<GitHubSourceDocumentData, GitHubFetchError> {
-    let body = object
-        .metadata
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
+    let body = text_field(&object.metadata, "body")?.to_owned();
     let body_is_truncated = object
         .metadata
         .get("body_is_truncated")
@@ -1432,11 +1435,12 @@ fn source_document_from_issue(
         .map(|(index, value)| comment_from_json(offset + index as i64, value))
         .collect::<Result<Vec<_>, _>>()?;
     bound_comment_page(&mut comments);
+    let comments_are_truncated = comments.iter().any(|comment| comment.is_truncated);
     Ok(GitHubSourceDocumentData {
         object,
         body_markdown: body,
         body_is_truncated,
-        comments_are_truncated: false,
+        comments_are_truncated,
         provider_comment_count,
         exhausted: next_cursor.is_none(),
         next_cursor,
@@ -1448,10 +1452,7 @@ fn comment_from_json(
     position: i64,
     value: &Value,
 ) -> Result<GitHubSourceCommentData, GitHubFetchError> {
-    let body = value
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
+    let body = text_field(value, "body")?;
     let (body, is_truncated) = bounded_text(body, MAX_COMMENT_BODY_BYTES);
     Ok(GitHubSourceCommentData {
         external_comment_id: required_i64(value, "id")?.to_string(),
@@ -1491,19 +1492,24 @@ fn parse_discussion_comments(
         comment.provider_position = position;
         position += 1;
         comments.push(comment);
-        truncated |= node
-            .pointer("/replies/pageInfo/hasNextPage")
+        let replies = node
+            .get("replies")
+            .ok_or_else(|| invalid_response("discussion replies missing"))?;
+        let has_next_reply_page = replies
+            .pointer("/pageInfo/hasNextPage")
             .and_then(Value::as_bool)
-            == Some(true);
-        if let Some(replies) = node.pointer("/replies/nodes").and_then(Value::as_array) {
-            for reply in replies {
-                let mut reply = discussion_comment_from_json(reply)?;
-                reply.parent_external_comment_id =
-                    node.get("id").and_then(Value::as_str).map(str::to_owned);
-                reply.provider_position = position;
-                position += 1;
-                comments.push(reply);
-            }
+            .ok_or_else(|| invalid_response("discussion replies pageInfo missing"))?;
+        truncated |= has_next_reply_page;
+        let reply_nodes = replies
+            .get("nodes")
+            .and_then(Value::as_array)
+            .ok_or_else(|| invalid_response("discussion reply nodes missing"))?;
+        for reply in reply_nodes {
+            let mut reply = discussion_comment_from_json(reply)?;
+            reply.parent_external_comment_id = Some(required_str(node, "id")?.to_owned());
+            reply.provider_position = position;
+            position += 1;
+            comments.push(reply);
         }
     }
     Ok((comments, truncated))
@@ -1512,10 +1518,7 @@ fn parse_discussion_comments(
 fn discussion_comment_from_json(
     value: &Value,
 ) -> Result<GitHubSourceCommentData, GitHubFetchError> {
-    let body = value
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
+    let body = text_field(value, "body")?;
     let (body, is_truncated) = bounded_text(body, MAX_COMMENT_BODY_BYTES);
     Ok(GitHubSourceCommentData {
         external_comment_id: required_str(value, "id")?.to_owned(),
@@ -1562,6 +1565,19 @@ fn required_str<'a>(value: &'a Value, field: &str) -> Result<&'a str, GitHubFetc
         .get(field)
         .and_then(Value::as_str)
         .ok_or_else(|| invalid_response(&format!("GitHub field {field} is missing")))
+}
+
+fn text_field<'a>(value: &'a Value, field: &str) -> Result<&'a str, GitHubFetchError> {
+    match value.get(field) {
+        Some(Value::Null) => Ok(""),
+        Some(Value::String(value)) => Ok(value),
+        Some(_) => Err(invalid_response(&format!(
+            "GitHub field {field} has invalid type"
+        ))),
+        None => Err(invalid_response(&format!(
+            "GitHub field {field} is missing"
+        ))),
+    }
 }
 
 fn required_i64(value: &Value, field: &str) -> Result<i64, GitHubFetchError> {
@@ -1660,5 +1676,76 @@ mod source_document_tests {
         assert!(document.exhausted);
         assert!(document.next_cursor.is_none());
         assert_eq!(document.comments.len(), 1);
+    }
+
+    #[test]
+    fn comment_body_must_be_present_but_null_is_empty() {
+        let missing = serde_json::json!({"id": 10});
+        assert!(comment_from_json(0, &missing).is_err());
+        let wrong_type = serde_json::json!({"id": 10, "body": {"not": "text"}});
+        assert!(comment_from_json(0, &wrong_type).is_err());
+
+        let explicit_null = serde_json::json!({"id": 10, "body": null});
+        let comment = comment_from_json(0, &explicit_null).unwrap();
+        assert!(comment.body_markdown.is_empty());
+        assert!(!comment.is_truncated);
+    }
+
+    #[test]
+    fn discussion_reply_metadata_must_be_present() {
+        let comment = serde_json::json!({
+            "id": "comment-1",
+            "body": "body",
+            "replies": {"nodes": [], "pageInfo": {"hasNextPage": false}}
+        });
+        assert!(discussion_comment_from_json(&comment).is_ok());
+
+        let mut missing_replies = comment.clone();
+        missing_replies.as_object_mut().unwrap().remove("replies");
+        assert!(
+            parse_discussion_comments(&serde_json::json!({"nodes": [missing_replies]}), 0).is_err()
+        );
+
+        let mut missing_nodes = comment.clone();
+        missing_nodes["replies"]
+            .as_object_mut()
+            .unwrap()
+            .remove("nodes");
+        assert!(
+            parse_discussion_comments(&serde_json::json!({"nodes": [missing_nodes]}), 0).is_err()
+        );
+
+        let mut missing_has_next_page = comment;
+        missing_has_next_page["replies"]["pageInfo"]
+            .as_object_mut()
+            .unwrap()
+            .remove("hasNextPage");
+        assert!(parse_discussion_comments(
+            &serde_json::json!({"nodes": [missing_has_next_page]}),
+            0
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn comment_body_truncation_marks_the_thread_incomplete() {
+        let object = issue_from_json(&serde_json::json!({
+            "id": 1,
+            "number": 1,
+            "state": "open",
+            "body": "body",
+            "comments": 1,
+            "html_url": "https://github.com/o/r/issues/1",
+            "updated_at": "2026-12-08T00:00:00Z"
+        }))
+        .unwrap();
+        let comments = serde_json::json!([{
+            "id": 10,
+            "body": "x".repeat(MAX_COMMENT_BODY_BYTES + 1),
+            "user": {"login": "octocat"}
+        }]);
+        let document = source_document_from_issue(object, &comments, None, 0, Some(1)).unwrap();
+        assert!(document.comments[0].is_truncated);
+        assert!(document.comments_are_truncated);
     }
 }
