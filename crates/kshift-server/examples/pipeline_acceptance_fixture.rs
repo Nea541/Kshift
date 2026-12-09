@@ -496,13 +496,22 @@ async fn source_docs() -> Result<Value, Box<dyn std::error::Error>> {
     let project_id = required("KSHIFT_ACCEPTANCE_PROJECT_ID")?;
     let binding_id = required("KSHIFT_ACCEPTANCE_BINDING_ID")?;
     let objects = fetch_all_objects(&client, &project_id, &binding_id).await?;
+    let accepted_object_ids = [
+        required("KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID")?,
+        required("KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID")?,
+        required("KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID")?,
+        required("KSHIFT_ACCEPTANCE_PR_OBJECT_ID")?,
+    ];
     let comment_page_size = env::var("KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE")
         .ok()
         .and_then(|value| value.parse::<u32>().ok())
         .unwrap_or(100)
         .clamp(1, 100);
     let mut sources = Vec::new();
-    for object in &objects {
+    for object in objects
+        .iter()
+        .filter(|object| accepted_object_ids.iter().any(|id| id == &object.object_id))
+    {
         if matches!(
             object.kind(),
             v1::GitHubObjectKind::Discussion

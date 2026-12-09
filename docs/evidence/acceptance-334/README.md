@@ -31,6 +31,8 @@ diff does not match.
 - Real private sandbox `wyz541/Kshift-288-sandbox`.
 - Real GitHub App installation read path.
 - Real repository webhook events forwarded through a local HMAC bridge.
+- Source Reader reads the four accepted fixture objects only; unrelated
+  repository objects are not allowed to consume the installation API budget.
 - Real PostgreSQL and TLS.
 - Actual App AX identity and UI/MCP parity.
 - A second default-mode App run with `KSHIFT_ACCEPTANCE_MODE` unset, proving the
