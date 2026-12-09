@@ -32,6 +32,7 @@ def evaluate(
         str(row.get("binding_id")): bool(
             row.get("binding_id")
             and row.get("backfill_complete") is True
+            and row.get("reconcile_requested") is False
             and row.get("freshness") == "fresh"
         )
         for row in bindings
@@ -52,7 +53,12 @@ def selftest() -> int:
         {"object_id": "a", "freshness": "fresh", "tombstoned_at": None, "is_truncated": False},
         {"object_id": "b", "freshness": "fresh", "tombstoned_at": None, "is_truncated": False},
     ]
-    bindings = [{"binding_id": "binding", "backfill_complete": True, "freshness": "fresh"}]
+    bindings = [{
+        "binding_id": "binding",
+        "backfill_complete": True,
+        "reconcile_requested": False,
+        "freshness": "fresh",
+    }]
     assert evaluate(fresh, ids, bindings)["passed"] is True
     assert evaluate([fresh[0], {**fresh[1], "freshness": "backfilling"}], ids, bindings)["passed"] is False
     assert evaluate([fresh[0], {**fresh[1], "is_truncated": True}], ids, bindings)["passed"] is False
@@ -60,6 +66,7 @@ def selftest() -> int:
     assert evaluate(fresh[:1], ids, bindings)["passed"] is False
     assert evaluate(fresh, ids, [])["passed"] is False
     assert evaluate(fresh, ids, [{**bindings[0], "backfill_complete": False}])["passed"] is False
+    assert evaluate(fresh, ids, [{**bindings[0], "reconcile_requested": True}])["passed"] is False
     assert evaluate(fresh, ids, [{**bindings[0], "freshness": "backfilling"}])["passed"] is False
     print("wait_freshness.py self-test: PASS")
     return 0
@@ -89,6 +96,7 @@ def main() -> int:
         f"WHERE id IN ({query_ids})),"
         "'bindings',(SELECT COALESCE(json_agg(json_build_object("
         "'binding_id',b.id::text,'backfill_complete',COALESCE(s.backfill_complete,false),"
+        "'reconcile_requested',COALESCE(s.reconcile_requested,false),"
         "'freshness',b.freshness)), '[]'::json) "
         "FROM kshift.github_project_binding b "
         "LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id "
