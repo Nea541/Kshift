@@ -242,6 +242,7 @@ run_gui_pid_self_test() {
     trap selftest_cleanup EXIT
     APP="$tmp/KshiftUIProbe.app"
     BIN="$APP/Contents/MacOS/KshiftUIProbe"
+    SELFTEST_BUNDLE_ID="com.kshift.acceptance.selftest.$(uuidgen | tr '[:upper:]' '[:lower:]')"
     mkdir -p "$APP/Contents/MacOS"
     cat >"$tmp/KshiftUIProbe.c" <<'C'
 #include <stdio.h>
@@ -276,7 +277,7 @@ C
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>KshiftUIProbe</string>
-<key>CFBundleIdentifier</key><string>com.kshift.acceptance.selftest.$PPID</string>
+<key>CFBundleIdentifier</key><string>$SELFTEST_BUNDLE_ID</string>
 <key>CFBundleName</key><string>Kshift UI Probe</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><string>false</string>
