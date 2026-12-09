@@ -1308,6 +1308,7 @@ def validate_sha256(manifest: Path | None) -> list[dict[str, Any]]:
         "rate-after-webhook.json",
         "rate-before-ui.json",
         "rate-after-ui.json",
+        "retry-logs/bootstrap.summary.json",
     }
     names = {name for _, name in entries}
     missing = sorted(required - names)
@@ -1430,6 +1431,56 @@ def validate_rate_and_polling(evidence: Path, webhook: dict[str, Any] | None) ->
     }]
 
 
+def validate_fixture_retries(evidence: Path) -> list[dict[str, Any]]:
+    required_labels = {
+        "bootstrap",
+        "source-docs-primary",
+        "source-docs-tombstone",
+        "snapshot-base",
+        "reconcile",
+        "source-docs-after-webhook",
+        "source-docs-fail",
+        "snapshot-fail",
+        "source-docs-restored",
+        "snapshot-stale",
+        "snapshot-truncated",
+        "snapshot-cycle",
+        "snapshot-multi",
+        "snapshot-final-backend",
+        "workflow-consistency",
+    }
+    root = evidence / "retry-logs"
+    checks: dict[str, Any] = {}
+    for label in sorted(required_labels):
+        summary_path = root / f"{label}.summary.json"
+        summary = load(summary_path) or {}
+        attempts = summary.get("attempts") or []
+        attempt_numbers = [item.get("attempt") for item in attempts]
+        files_present = all(
+            (root / str(item.get("stdout", ""))).is_file()
+            and (root / str(item.get("stderr", ""))).is_file()
+            and (root / str(item.get("exit_code_file", ""))).is_file()
+            for item in attempts
+        )
+        checks[label] = bool(
+            summary.get("status") == "success"
+            and summary.get("success") is True
+            and summary.get("label") == label
+            and 1 <= len(attempts) <= 3
+            and attempt_numbers == list(range(1, len(attempts) + 1))
+            and all(isinstance(item.get("transient"), bool) for item in attempts)
+            and files_present
+        )
+    return [{
+        "key": "fixture_transient_retry_evidence",
+        "item": "bounded retry evidence for idempotent fixture commands",
+        "status": STATUS_PASS if all(checks.values()) else STATUS_FAIL,
+        "evidence": "retry-logs/*.summary.json",
+        "detail": checks,
+        "required": True,
+    }]
+
+
 def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
@@ -1505,6 +1556,7 @@ def main() -> int:
     matrix.extend(validate_gui_launch_binding(args.evidence, ax, default_app))
     matrix.extend(validate_webhook(webhook_expectations, webhook, scope_expected, args.run_id))
     matrix.extend(validate_rate_and_polling(args.evidence, webhook))
+    matrix.extend(validate_fixture_retries(args.evidence))
     matrix.extend(validate_cleanup(provider_cleanup))
     matrix.extend(validate_no_write(database, write_probe))
     matrix.extend(validate_sha256(args.sha256))

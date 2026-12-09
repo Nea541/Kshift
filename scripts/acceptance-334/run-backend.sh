@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+source "$ROOT/scripts/acceptance-334/fixture_retry.sh"
 umask 077
 
 EXPECTED_MAIN="3a6edb32018b50bdeb15d7346b72ce5ebb318d00"
@@ -17,6 +18,7 @@ if [[ ! "$RUN_ID" =~ ^[A-Za-z0-9._-]{1,128}$ || "$RUN_ID" == "." || "$RUN_ID" ==
 fi
 EVIDENCE="${KSHIFT_ACCEPTANCE_334_EVIDENCE:-$ROOT/build/acceptance-334/$RUN_ID/evidence}"
 SCRATCH="${KSHIFT_ACCEPTANCE_334_SCRATCH:-$ROOT/build/acceptance-334/$RUN_ID}"
+RETRY_LOG_DIR="$SCRATCH/retry-logs"
 SANDBOX_REPO="${KSHIFT_334_SANDBOX_REPO:-wyz541/Kshift-288-sandbox}"
 ADMIN_URL="${KSHIFT_ACCEPTANCE_334_ADMIN_URL:-postgres://postgres:postgres@127.0.0.1:54329/postgres}"
 APP_STATE="${KSHIFT_GITHUB_APP_STATE_FILE:-$HOME/Library/Application Support/Kshift/live-319/state.json}"
@@ -195,6 +197,7 @@ if [[ "$ACTUAL_EFFECT_DIGEST" != "$EXPECTED_EFFECT_DIGEST" ]]; then
   exit 1
 fi
 bash scripts/acceptance-334/run-ui.sh --self-test >"$SCRATCH/run-ui-self-test.log" 2>&1
+bash scripts/acceptance-334/fixture_retry.sh --self-test >"$SCRATCH/fixture-retry-self-test.log" 2>&1
 if [[ "${KSHIFT_ACCEPTANCE_334_PREFLIGHT_ONLY:-0}" == 1 ]]; then
   echo "acceptance_334_preflight=PASS"
   exit 0
@@ -325,7 +328,7 @@ copy_common_evidence() {
     "$SCRATCH/default-app-evidence.json" "$SCRATCH/pipeline-ax-default.json" "$SCRATCH/pipeline-ax-default.log" \
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
-    "$SCRATCH/run-ui-self-test.log" \
+    "$SCRATCH/run-ui-self-test.log" "$SCRATCH/fixture-retry-self-test.log" \
     "$SCRATCH/server-polling.json" \
     "$SCRATCH/rate-before-fixture.json" \
     "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
@@ -345,6 +348,7 @@ copy_common_evidence() {
     "$SCRATCH/environment.txt" "$SCRATCH/git-head.txt" "$SCRATCH/git-status.txt" \
     "$SCRATCH/sw_vers.txt" "$SCRATCH/xcodebuild-version.txt" "$SCRATCH/postgres-version.txt" \
     "$EVIDENCE/"
+  cp -R "$RETRY_LOG_DIR" "$EVIDENCE/"
 }
 
 write_sha256_manifest() {
@@ -356,10 +360,10 @@ from pathlib import Path
 root = Path(sys.argv[1])
 manifest = root / "SHA256SUMS"
 rows = []
-for path in sorted(root.iterdir()):
+for path in sorted(root.rglob("*")):
     if not path.is_file() or path == manifest:
         continue
-    rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
+    rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(root)}")
 manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 print(f"wrote {manifest} with {len(rows)} entries")
 PY
@@ -543,19 +547,26 @@ python3 scripts/acceptance-334/provider_readback.py --fixture "$SCRATCH/github-f
 
 start_server "$SCRATCH/server-bootstrap.log" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" bootstrap
 PROJECT_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
-env \
-  KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
-  KSHIFT_TOKEN="$OWNER_TOKEN" KSHIFT_ACTOR_ID="$OWNER_ID" \
-  KSHIFT_GITHUB_APP_ID="$APP_ID" KSHIFT_GITHUB_INSTALLATION_ID="$INSTALLATION_ID" \
-  KSHIFT_GITHUB_CLIENT_ID="$CLIENT_ID" KSHIFT_GITHUB_PRIVATE_KEY_PATH="$PRIVATE_KEY" \
-  KSHIFT_GITHUB_CLIENT_SECRET_PATH="$CLIENT_SECRET" KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
-  KSHIFT_GITHUB_USER_ACCESS_TOKEN="$GH_USER_TOKEN" \
-  KSHIFT_GITHUB_USER_ACCESS_TOKEN_PATH="$USER_ACCESS" KSHIFT_GITHUB_USER_REFRESH_TOKEN_PATH="$USER_REFRESH" \
-  KSHIFT_GITHUB_USER_ID=194566164 KSHIFT_GITHUB_LOGIN=wyz541 \
-  KSHIFT_WEBHOOK_SECRET_PATH="$SCRATCH/kshift-webhook.secret" \
-  KSHIFT_ACCEPTANCE_SCRATCH="$SCRATCH/secrets" KSHIFT_ACCEPTANCE_PROJECT_ID="$PROJECT_ID" \
-  KSHIFT_ACCEPTANCE_PROJECT_NAME="Kshift Acceptance 334" KSHIFT_ACCEPTANCE_REPOSITORY_ID=1487824413 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" bootstrap >"$SCRATCH/bootstrap.json"
+BOOTSTRAP_CONNECTION_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
+BOOTSTRAP_CLIENT_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
+BOOTSTRAP_COMMAND_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
+retry_transient_command bootstrap "$SCRATCH/bootstrap.json" 3 \
+  env \
+    KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" \
+    KSHIFT_TOKEN="$OWNER_TOKEN" KSHIFT_ACTOR_ID="$OWNER_ID" \
+    KSHIFT_GITHUB_APP_ID="$APP_ID" KSHIFT_GITHUB_INSTALLATION_ID="$INSTALLATION_ID" \
+    KSHIFT_GITHUB_CLIENT_ID="$CLIENT_ID" KSHIFT_GITHUB_PRIVATE_KEY_PATH="$PRIVATE_KEY" \
+    KSHIFT_GITHUB_CLIENT_SECRET_PATH="$CLIENT_SECRET" KSHIFT_GITHUB_SECRET_KEK_FILE="$KEK" \
+    KSHIFT_GITHUB_USER_ACCESS_TOKEN="$GH_USER_TOKEN" \
+    KSHIFT_GITHUB_USER_ACCESS_TOKEN_PATH="$USER_ACCESS" KSHIFT_GITHUB_USER_REFRESH_TOKEN_PATH="$USER_REFRESH" \
+    KSHIFT_GITHUB_USER_ID=194566164 KSHIFT_GITHUB_LOGIN=wyz541 \
+    KSHIFT_WEBHOOK_SECRET_PATH="$SCRATCH/kshift-webhook.secret" \
+    KSHIFT_ACCEPTANCE_SCRATCH="$SCRATCH/secrets" KSHIFT_ACCEPTANCE_PROJECT_ID="$PROJECT_ID" \
+    KSHIFT_ACCEPTANCE_PROJECT_NAME="Kshift Acceptance 334" KSHIFT_ACCEPTANCE_REPOSITORY_ID=1487824413 \
+    KSHIFT_ACCEPTANCE_CONNECTION_ID="$BOOTSTRAP_CONNECTION_ID" \
+    KSHIFT_ACCEPTANCE_CLIENT_ID="$BOOTSTRAP_CLIENT_ID" \
+    KSHIFT_ACCEPTANCE_COMMAND_ID="$BOOTSTRAP_COMMAND_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" bootstrap
 stop_process "$SERVER_PID"; SERVER_PID=""
 record_installation_rate after-bootstrap
 
@@ -587,27 +598,31 @@ PY
 set -a
 source "$SCRATCH/local.env"
 set +a
+# seed-local creates a fresh local workflow; it has no remote transient boundary and is intentionally run once.
 "$ROOT/target/debug/examples/pipeline_acceptance_fixture" seed-local >"$SCRATCH/seed-local.json"
 
 start_server "$SCRATCH/server-evidence.log" "$ACCEPTANCE_SERVER_POLL_INTERVAL_SECONDS" evidence
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
   "$ROOT/target/debug/examples/pipeline_acceptance_fixture" write-disabled-probe >"$SCRATCH/write-probe.json"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs.json"
+retry_transient_command source-docs-primary "$SCRATCH/source-docs.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
 record_installation_rate after-source-docs
 TOMBSTONE_COMMENT_ID=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["main_issue_tombstone_comment"]["id"])' "$SCRATCH/github-fixture.json")
 gh api --method DELETE "repos/$SANDBOX_REPO/issues/comments/$TOMBSTONE_COMMENT_ID" >/dev/null
 sleep 1
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-after-tombstone.json"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-base.json"
+retry_transient_command source-docs-tombstone "$SCRATCH/source-docs-after-tombstone.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
+retry_transient_command snapshot-base "$SCRATCH/snapshot-base.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 
 # Real repository webhook through cli/gh-webhook to a local HMAC bridge.
 # This is deliberately not presented as the original GitHub App webhook path.
@@ -898,9 +913,10 @@ payload = {
 with open(out, 'w') as handle:
     json.dump(payload, handle, indent=2, sort_keys=True)
 PY
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile >"$SCRATCH/reconcile.json"
+retry_transient_command reconcile "$SCRATCH/reconcile.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile
 for _ in {1..180}; do
   AFTER_SOURCE_VERSION=$(psql "$DATABASE_URL" -Atc "select source_version from kshift.github_external_object where id='$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID'")
   [[ "$AFTER_SOURCE_VERSION" == "$SOURCE_VERSION_DROPPED" ]] && break
@@ -1042,10 +1058,11 @@ record_installation_rate after-webhook
 
 # Prove the issue_comment reconciliation request was followed by a readable
 # Source Reader refresh rather than only accepting the delivery disposition.
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-after-webhook.json"
+retry_transient_command source-docs-after-webhook "$SCRATCH/source-docs-after-webhook.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
 
 # FAIL: mutate the real Discussion body, re-read the provider, then restore it.
 ORIGINAL_DISCUSSION_BODY=$(psql "$DATABASE_URL" -Atc "select body_markdown from kshift.github_source_document where object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'")
@@ -1063,19 +1080,21 @@ body=(json.load(open(sys.argv[1])).get('data') or {}).get('updateDiscussion',{})
 raise SystemExit(0 if body and 'intentionally omits the required problem' in body else 1)
 PY
 sleep 2
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-fail.json"
+retry_transient_command source-docs-fail "$SCRATCH/source-docs-fail.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
 python3 - "$SCRATCH/source-docs-fail.json" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$FAIL_DISCUSSION_BODY" <<'PY'
 import hashlib,json,sys
 rows=(json.load(open(sys.argv[1])).get('sources') or [])
 expected=hashlib.sha256(sys.argv[3].encode()).hexdigest()
 raise SystemExit(0 if any(row.get('object_id') == sys.argv[2] and row.get('body_sha256') == expected for row in rows) else 1)
 PY
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-fail.json"
+retry_transient_command snapshot-fail "$SCRATCH/snapshot-fail.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 python3 - "$SCRATCH/github-fixture.json" "$ORIGINAL_DISCUSSION_BODY" "$SCRATCH/discussion-restore.json" <<'PY'
 import json,sys
 fixture=json.load(open(sys.argv[1]))
@@ -1089,10 +1108,11 @@ body=(json.load(open(sys.argv[1])).get('data') or {}).get('updateDiscussion',{})
 raise SystemExit(0 if body == sys.argv[2] else 1)
 PY
 sleep 2
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs >"$SCRATCH/source-docs-restored.json"
+retry_transient_command source-docs-restored "$SCRATCH/source-docs-restored.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_COMMENT_PAGE_SIZE=1 \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" source-docs
 python3 - "$SCRATCH/source-docs-restored.json" "$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" "$ORIGINAL_DISCUSSION_BODY" <<'PY'
 import hashlib,json,sys
 rows=(json.load(open(sys.argv[1])).get('sources') or [])
@@ -1102,20 +1122,23 @@ PY
 
 # STALE and truncation fault injection, each captured from a fresh RPC read.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "UPDATE kshift.github_source_document SET fetched_at=now()-interval '2 hours' WHERE object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-stale.json"
+retry_transient_command snapshot-stale "$SCRATCH/snapshot-stale.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "UPDATE kshift.github_source_document SET fetched_at=now(),is_truncated=true WHERE object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-truncated.json"
+retry_transient_command snapshot-truncated "$SCRATCH/snapshot-truncated.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "UPDATE kshift.github_source_document SET is_truncated=false,fetched_at=now() WHERE object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'"
 
 # Cycle injection: child -> main reverse parent edge.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES(gen_random_uuid(),'$KSHIFT_ACCEPTANCE_BINDING_ID','$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID','$KSHIFT_ACCEPTANCE_MAIN_ISSUE_EXTERNAL_ID','$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID','parent_of','kshift_local',now())"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-cycle.json"
+retry_transient_command snapshot-cycle "$SCRATCH/snapshot-cycle.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "DELETE FROM kshift.github_object_relation WHERE source_object_id='$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID' AND target_object_id='$KSHIFT_ACCEPTANCE_MAIN_ISSUE_OBJECT_ID' AND relation_kind='parent_of' AND authority='kshift_local'"
 
 # Multi-anchor injection uses one synthetic, clearly labeled DB-only PR object so
@@ -1124,12 +1147,14 @@ MULTI_PR_ID=$(python3 -c 'import uuid;print(uuid.uuid4())')
 MULTI_PR_DIGEST=$(printf '%s' "$RUN_ID-multi-pr" | shasum -a 256 | awk '{print $1}')
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.github_external_object(id,binding_id,kind,external_object_id,source_version,payload_digest,title,workflow_state,author_login,source_url,external_updated_at,last_synced_at,freshness,metadata,is_truncated,visibility,created_at,updated_at) VALUES('$MULTI_PR_ID','$KSHIFT_ACCEPTANCE_BINDING_ID','pull_request','synthetic-multi-pr-$RUN_ID','$RUN_ID',decode('$MULTI_PR_DIGEST','hex'),'Synthetic multiple-PR fault','open','wyz541','https://github.com/wyz541/Kshift-288-sandbox/pull/0',now(),now(),'fresh','{\"number\":999,\"head_sha\":\"synthetic\",\"draft\":false,\"body\":\"synthetic fault\"}',false,'visible',now(),now())"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES(gen_random_uuid(),'$KSHIFT_ACCEPTANCE_BINDING_ID','$MULTI_PR_ID','$KSHIFT_ACCEPTANCE_CHILD_ISSUE_EXTERNAL_ID','$KSHIFT_ACCEPTANCE_CHILD_ISSUE_OBJECT_ID','linked_issue','kshift_local',now())"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-multi.json"
+retry_transient_command snapshot-multi "$SCRATCH/snapshot-multi.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "DELETE FROM kshift.github_external_object WHERE id='$MULTI_PR_ID'"
 
 # Live project permission and wrong-project isolation.
+# These commands are intentionally expected to fail semantically; they are not retried.
 set +e
 env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OUTSIDER_TOKEN" \
   KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
@@ -1156,14 +1181,16 @@ PY
 printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_delivery_pipeline\",\"arguments\":{\"project_id\":\"$KSHIFT_ACCEPTANCE_PROJECT_ID\",\"anchor_object_id\":\"$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID\"}}}" | \
   env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
   "$ROOT/target/debug/kshift-mcp" >"$SCRATCH/mcp-response.json"
-env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline >"$SCRATCH/snapshot-final-backend.json"
-env KSHIFT_DATABASE_URL="$DATABASE_URL" \
-  KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" \
-  KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
-  KSHIFT_ACCEPTANCE_DISCUSSION_EXTERNAL_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_EXTERNAL_ID" \
-  "$ROOT/target/debug/examples/pipeline_acceptance_fixture" workflow-consistency >"$SCRATCH/workflow-consistency.json"
+retry_transient_command snapshot-final-backend "$SCRATCH/snapshot-final-backend.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_ANCHOR_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" pipeline
+retry_transient_command workflow-consistency "$SCRATCH/workflow-consistency.json" 3 \
+  env KSHIFT_DATABASE_URL="$DATABASE_URL" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" \
+    KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    KSHIFT_ACCEPTANCE_DISCUSSION_EXTERNAL_ID="$KSHIFT_ACCEPTANCE_DISCUSSION_EXTERNAL_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" workflow-consistency
 
 # PostgreSQL evidence snapshot. The validator consumes the selected fixture
 # comment identities and relations, not just aggregate counts.

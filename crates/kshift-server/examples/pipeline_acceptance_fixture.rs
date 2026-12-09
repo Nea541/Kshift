@@ -220,13 +220,26 @@ async fn bootstrap() -> Result<Value, Box<dyn std::error::Error>> {
     let login = required("KSHIFT_GITHUB_LOGIN")?;
     let project_id = Uuid::parse_str(&required("KSHIFT_ACCEPTANCE_PROJECT_ID")?)?;
     let repository_id = required("KSHIFT_ACCEPTANCE_REPOSITORY_ID")?.parse::<i64>()?;
+    let retry_connection_id = env::var("KSHIFT_ACCEPTANCE_CONNECTION_ID").ok();
+    let retry_client_id = env::var("KSHIFT_ACCEPTANCE_CLIENT_ID")
+        .ok()
+        .map(|value| Uuid::parse_str(&value))
+        .transpose()?
+        .unwrap_or_else(Uuid::new_v4)
+        .to_string();
+    let retry_command_id = env::var("KSHIFT_ACCEPTANCE_COMMAND_ID")
+        .ok()
+        .map(|value| Uuid::parse_str(&value))
+        .transpose()?
+        .unwrap_or_else(Uuid::new_v4)
+        .to_string();
     let scratch = path("KSHIFT_ACCEPTANCE_SCRATCH")?;
     fs::create_dir_all(&scratch)?;
 
     let connection = client
         .configure_github_connection(
             v1::ConfigureGitHubConnectionRequest {
-                connection_id: None,
+                connection_id: retry_connection_id,
                 host: "github.com".to_owned(),
                 web_base: "https://github.com".to_owned(),
                 rest_base: "https://api.github.com".to_owned(),
@@ -328,8 +341,8 @@ async fn bootstrap() -> Result<Value, Box<dyn std::error::Error>> {
                 project_id: project_id.to_string(),
                 project_name: required("KSHIFT_ACCEPTANCE_PROJECT_NAME")?,
                 time_zone: "Asia/Shanghai".to_owned(),
-                client_id: Uuid::new_v4().to_string(),
-                command_id: Uuid::new_v4().to_string(),
+                client_id: retry_client_id,
+                command_id: retry_command_id,
             },
             None,
         )
