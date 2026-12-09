@@ -331,14 +331,14 @@ copy_common_evidence() {
     "$SCRATCH/default-pipeline.png" "$SCRATCH/capture-default.json" \
     "$SCRATCH/gui-preflight.json" "$SCRATCH/gui-pid-acceptance.json" "$SCRATCH/gui-pid-default.json" \
     "$SCRATCH/run-ui-self-test.log" "$SCRATCH/fixture-retry-self-test.log" \
-    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-baseline.json" "$SCRATCH/freshness-final.json" \
+    "$SCRATCH/wait-freshness-self-test.log" "$SCRATCH/freshness-bootstrap.json" "$SCRATCH/freshness-baseline.json" "$SCRATCH/freshness-restored.json" "$SCRATCH/freshness-final.json" \
     "$SCRATCH/server-polling.json" \
     "$SCRATCH/rate-before-fixture.json" \
     "$SCRATCH/rate-before-bootstrap-server.json" "$SCRATCH/rate-after-bootstrap.json" \
     "$SCRATCH/rate-before-evidence-server.json" "$SCRATCH/rate-after-source-docs.json" \
     "$SCRATCH/rate-after-webhook.json" "$SCRATCH/rate-before-ui.json" "$SCRATCH/rate-after-ui.json" \
     "$SCRATCH/webhook-deliveries.json" "$SCRATCH/webhook-audit.json" \
-    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-baseline.json" "$SCRATCH/reconcile-final-freshness.json" \
+    "$SCRATCH/reconcile.json" "$SCRATCH/reconcile-baseline.json" "$SCRATCH/reconcile-restored.json" "$SCRATCH/reconcile-final-freshness.json" \
     "$SCRATCH/webhook-summary.json" "$SCRATCH/webhook-expectations.json" "$SCRATCH/webhook-bridge-audit.jsonl" \
     "$SCRATCH/provider-cleanup.stdout" "$SCRATCH/provider-cleanup.stderr" "$SCRATCH/webhook-issue-comment.json" \
     "$SCRATCH/replay-stale.json" "$SCRATCH/replay-duplicate.json" "$SCRATCH/replay-invalid-hmac.json" \
@@ -1145,6 +1145,14 @@ rows=(json.load(open(sys.argv[1])).get('sources') or [])
 expected=hashlib.sha256(sys.argv[3].encode()).hexdigest()
 raise SystemExit(0 if any(row.get('object_id') == sys.argv[2] and row.get('body_sha256') == expected for row in rows) else 1)
 PY
+
+# Source Reader can queue reconcile when the provider version changed. Settle it
+# before injecting source-freshness faults so backfill truncation cannot mask them.
+retry_transient_command reconcile-restored "$SCRATCH/reconcile-restored.json" 3 \
+  env KSHIFT_ENDPOINT="$ENDPOINT" KSHIFT_CA_PATH="$ROOT/fixtures/tls/ca.pem" KSHIFT_TOKEN="$OWNER_TOKEN" \
+    KSHIFT_ACCEPTANCE_PROJECT_ID="$KSHIFT_ACCEPTANCE_PROJECT_ID" KSHIFT_ACCEPTANCE_BINDING_ID="$KSHIFT_ACCEPTANCE_BINDING_ID" \
+    "$ROOT/target/debug/examples/pipeline_acceptance_fixture" reconcile
+wait_for_fixture_freshness restored
 
 # STALE and truncation fault injection, each captured from a fresh RPC read.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "UPDATE kshift.github_source_document SET fetched_at=now()-interval '2 hours' WHERE object_id='$KSHIFT_ACCEPTANCE_DISCUSSION_OBJECT_ID'"
