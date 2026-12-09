@@ -1,0 +1,19 @@
+{
+  "schema": "kshift.acceptance-334.server-polling.v1",
+  "servers": {
+    "bootstrap": {
+      "minimum_installation_rate_remaining": 1000,
+      "poll_interval_seconds": 3600,
+      "reconcile_interval_seconds": 3600
+    },
+    "evidence": {
+      "minimum_installation_rate_remaining": 1000,
+      "poll_interval_seconds": 3600,
+      "reconcile_interval_seconds": 3600
+    },
+    "ui": {
+      "poll_interval_seconds": 3600,
+      "reconcile_interval_seconds": 3600
+    }
+  }
+}

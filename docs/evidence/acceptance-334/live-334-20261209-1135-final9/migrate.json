@@ -1,0 +1,8 @@
+{
+  "schema_version": 3,
+  "migration_digest": "2fe4a16491684845469fc70d4a85b1ea1f7b795a0244c8a5fe18a4d3a7b3066a",
+  "migration_count": 14,
+  "postgres_version": "18.6 (Homebrew)",
+  "postgres_version_num": 180006,
+  "applied_at": "2026-12-09T11:34:59.764327Z"
+}

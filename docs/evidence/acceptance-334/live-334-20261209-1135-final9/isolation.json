@@ -1,0 +1,12 @@
+{
+  "permission_denied": true,
+  "permission_exit": 1,
+  "permission_error_observed": true,
+  "permission_data_absent": true,
+  "wrong_project_blocked": true,
+  "wrong_project_not_found": false,
+  "wrong_project_permission_denied": true,
+  "wrong_project_exit": 1,
+  "wrong_project_data_absent": true,
+  "not_found_error_observed": false
+}

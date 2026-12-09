@@ -25,6 +25,16 @@ preflight and fails closed when the branch, worktree cleanliness, `origin/main`,
 protected-file hashes, semantic acceptance-hook assertions, or allowed branch
 diff does not match.
 
+## Accepted run
+
+- Run: `live-334-20261209-1135-final9`
+- Accepted branch head: `2a96a0e89c942ac073402fa0ddd0c105e4628ec3`
+- Fixed main: `77960634b901b796b4016d9c8be29ef41ae87a5e`
+- Result: 43 PASS / 0 FAIL / 0 NOT_RUN / 9 OUT_OF_SCOPE
+- Evidence: [run directory](live-334-20261209-1135-final9/README.md)
+- Integrity: archived `SHA256SUMS` verified in place.
+- Cleanup: no open provider resource or live acceptance process remained.
+
 ## Scope
 
 - macOS local Debug App.

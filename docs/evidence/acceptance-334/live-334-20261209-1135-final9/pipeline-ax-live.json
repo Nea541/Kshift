@@ -1,0 +1,1136 @@
+{
+  "acceptance_identifier_present" : true,
+  "anchor_object_id" : "8973812b-13d4-5aef-9612-404df5708306",
+  "audit_passed" : true,
+  "details" : [
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "work-item-open-pipeline",
+      "label" : "查看统一流水线裁决",
+      "role" : "AXButton",
+      "scope" : "work-list-opener",
+      "width" : 318
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-refresh",
+      "label" : "重新检测",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 93.5
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-close",
+      "label" : "关闭流水线",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 44
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-requirements_intake",
+      "label" : "阶段 1，Requirements intake，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-requirements_review",
+      "label" : "阶段 2，Requirements review，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-development_plan",
+      "label" : "阶段 3，Development plan，阻塞",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-issue_work",
+      "label" : "阶段 4，Issue work，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-pr_acceptance",
+      "label" : "阶段 5，PR acceptance，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-merge",
+      "label" : "阶段 6，Merge，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-build",
+      "label" : "阶段 7，Build，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-build_acceptance",
+      "label" : "阶段 8，Build acceptance，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-delivery",
+      "label" : "阶段 9，Delivery，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-consistency_review",
+      "label" : "阶段 10，Consistency review，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 70,
+      "identifier" : "delivery-stage-archive",
+      "label" : "阶段 11，Archive，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 138
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 393.5
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-requirements_intake",
+      "label" : "节点 1，需求补充，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-auto_group",
+      "label" : "节点 2，自动建群，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-requirements_review",
+      "label" : "节点 3，需求评审，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-solution_confirm",
+      "label" : "节点 4，方案确认，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-responsibility_confirm",
+      "label" : "节点 5，责任确认，已完成",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-permission_plan",
+      "label" : "节点 6，需求单与权限，阻塞",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-issue_ticket",
+      "label" : "节点 7，Issue 工单，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-fix_review",
+      "label" : "节点 8，修复及 Review，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-pr_review",
+      "label" : "节点 9，PR 验收，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-merge",
+      "label" : "节点 10，Merge，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-build",
+      "label" : "节点 11，构建，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-artifact_acceptance",
+      "label" : "节点 12，构建产物验收，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-publish",
+      "label" : "节点 13，发布上传，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-consistency_review",
+      "label" : "节点 14，一致性复核与文档，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 76,
+      "identifier" : "delivery-node-close",
+      "label" : "节点 15，归档关闭，等待",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 164
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 547
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 6,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-node-filter",
+      "label" : "节点筛选：需求补充",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 190
+    },
+    {
+      "actions" : [
+        "AXScrollToVisible",
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "delivery-pipeline-result-filter",
+      "label" : "结果筛选：全部结果",
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 150
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 0
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 385.5,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 6
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 0,
+      "identifier" : "",
+      "label" : "",
+      "native_scroll_control" : true,
+      "role" : "AXButton",
+      "scope" : "pipeline",
+      "width" : 6
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "全部节点",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "1. 需求补充",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "2. 自动建群",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "3. 需求评审",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "4. 方案确认",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "5. 责任确认",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "6. 需求单与权限",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "7. Issue 工单",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "8. 修复及 Review",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "9. PR 验收",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "10. Merge",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "11. 构建",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "12. 构建产物验收",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "13. 发布上传",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "14. 一致性复核与文档",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "15. 归档关闭",
+      "role" : "AXButton",
+      "scope" : "node-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "全部结果",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "PASS",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "FAIL",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "UNKNOWN",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "STALE",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    },
+    {
+      "actions" : [
+        "AXPress"
+      ],
+      "height" : 44,
+      "identifier" : "",
+      "label" : "WAITING",
+      "role" : "AXButton",
+      "scope" : "result-filter-popover",
+      "width" : 216
+    }
+  ],
+  "element_count" : 658,
+  "identity" : {
+    "anchor_object_id" : "8973812b-13d4-5aef-9612-404df5708306",
+    "facts_revision" : 12562398937079009519,
+    "project_id" : "231075ea-2eea-406d-9c20-e92db4d84537",
+    "raw" : "Kshift-macOS\nKshift Dev\nKshift Acceptance 334，wyz541\/Kshift-288-sandbox · 已同步\n关闭 Kshift Acceptance 334 Tab\n新建项目 Tab\n切换项目，当前 Kshift Acceptance 334\nSidebar\n规划视图\n人员排期\n工作列表\nSelected\n看板\n日历\n表格\n团队\nAcceptance Approver, 只读\nAcceptance Owner, 当前用户 · 管理员\nAcceptance Viewer, 只读\n当前快照\nRevision\n1\n今日完成\n0\/0\n今日任务完成进度\nAcceptance Owner\n设置\nKshift Acceptance 334\n计划深度\nTask · Issue · PR · Discussion · Commit\n规划视图\n人员排期\n工作列表\n看板\n日历\n表格\n新建 GitHub 事项\nSearch\nList\nTable\nBoard\nTimeline\n分组与排序\n筛选\n视图\n展开与折叠\n事项\n261\n完成\n181\n阻塞\n0\n逾期\n0\nReview\n61\nStale\n0\n69%\nGitHub Discussion，Kshift #334 live acceptance discussion live-334-20261209-1135-final9，层级 1，状态 Review，编号 138\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n#138\n状态 Review\n优先级 无\n未分配\n—\nGitHub Discussion #138\nGitHub Discussion #138\nGitHub Issue，Kshift #334 live acceptance main live-334-20261209-1135-final9，层级 1，状态 待处理，编号 139，子事项 0 完成，共 1\n折叠子事项\nKshift #334 live acceptance main live-334-20261209-1135-final9\n子事项 1 项，完成 0 项，阻塞 0 项，逾期 0 项，Review 0 项，过期 0 项\n#139\n状态 待处理\n优先级 无\n未分配\n—\nGitHub Issue #139\nGitHub Issue #139\nGitHub Issue，Kshift #334 live acceptance child live-334-20261209-1135-final9，层级 2，状态 待处理，编号 140\nKshift #334 live acceptance child live-334-20261209-1135-final9\n#140\n状态 待处理\n优先级 无\n未分配\n—\nGitHub Issue #140\nGitHub Issue #140\nGitHub Review，Review 6259490180，层级 1，状态 Review\nReview 6259490180\n状态 Review\n优先级 无\n未分配\n—\nGitHub Review\nGitHub Review\nGitHub Pull Request，Kshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9，层级 1，状态 进行中，编号 141\nKshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9\n#141\n状态 进行中\n优先级 无\n未分配\n—\nGitHub Pull Request #141\nGitHub Pull Request #141\nGitHub Check，approve，层级 1，状态 已完成\napprove\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Check\nGitHub Check\nGitHub Review，Review 6259378523，层级 1，状态 Review\nReview 6259378523\n状态 Review\n优先级 无\n未分配\n—\nGitHub Review\nGitHub Review\nGitHub Check，verify，层级 1，状态 已完成\nverify\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Check\nGitHub Check\nGitHub Check，verify，层级 1，状态 已完成\nverify\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Check\nGitHub Check\nGitHub Pull Request，Kshift #334 live acceptance PR live-334-20261209-1117-final8，层级 1，状态 已完成，编号 137\nKshift #334 live acceptance PR live-334-20261209-1117-final8\n#137\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Pull Request #137\nGitHub Pull Request #137\nGitHub Issue，Kshift #334 live acceptance main live-334-20261209-1117-final8，层级 1，状态 已完成，编号 135，子事项 1 完成，共 1\n折叠子事项\nKshift #334 live acceptance main live-334-20261209-1117-final8\n子事项 1 项，完成 1 项，阻塞 0 项，逾期 0 项，Review 0 项，过期 0 项\n#135\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Issue #135\nGitHub Issue #135\nGitHub Issue，Kshift #334 live acceptance child live-334-20261209-1117-final8，层级 2，状态 已完成，编号 136\nKshift #334 live acceptance child live-334-20261209-1117-final8\n#136\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Issue #136\nGitHub Issue #136\nGitHub Review，Review 6259221307，层级 1，状态 Review\nReview 6259221307\n状态 Review\n优先级 无\n未分配\n—\nGitHub Review\nGitHub Review\nGitHub Check，approve，层级 1，状态 已完成\napprove\n状态 已完成\n优先级 无\n未分配\n—\nGitHub Check\nGitHub Check\nGitHub Review，Review 6259109545，层级 1，状态 Review\nReview 6259109545\n状态 Review\n优先级 无\n未分配\n—\nGitHub Review\nGitHub Review\n项目上下文\n关闭 Peek\nConversation\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n状态 Review\n优先级 无\nGitHub Discussion #138\nGitHub Discussion #138\nDiscussion #138\nKSHIFT 项目摘要\n来自 GitHub 的项目投影；原始正文和评论由 Source Reader 提供。\n父子关系\n无直接父事项\n依赖与其他关联\n无依赖或普通关联\n来源与新鲜度\n来源\nGitHub · wyz541\/Kshift-288-sandbox\n来源状态\nopen\n新鲜度\nFresh\nReview\n无 Review\nChecks\n无检查\n来源更新\nDec 9, 2026 at 19:50\n最近同步\nDec 9, 2026 at 19:53\n查看统一流水线裁决\n打开 GitHub 原文\nGitHub 写入…\nPeek 只显示 Kshift 加工后的事实。原始正文、评论和编辑历史不在此处渲染。\nHide Sidebar\n交付链路\n规划视图\nThree People In Sequence, Filled\nBulleted List In A Rectangle\nGroup Of Three Rectangles\nCalendar\nTable\n筛选\n刷新\n审计\n新建任务\nSearch\nKshift Dev\n统一交付工单流水线\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n只读事实裁决 · 8973812b-1…08306\n只读事实裁决 · 8973812b-1…08306\n重新检测\n关闭流水线\n字段裁决矩阵\nRequirement · Source · Observed · Result · Evidence · Waiver · Next action\nFIELD-002，影响范围必须非空，结果 PASS，Blocker\nFIELD-002\n字段\nBlocker\n结果 PASS\n需求补充 · 影响范围必须非空\n需求补充 · 影响范围必须非空\nSource\ngithub.discussion.body · GitHub Fact\nObserved\ndiscussion impact\nEvidence\n1 个来源 · 2026-12-09T11:50:05Z\nWaiver\n无\nNext action\n补充受影响的用户、环境或业务范围\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nFIELD-003，复现步骤必须可执行且非空，结果 PASS，Blocker\nFIELD-003\n字段\nBlocker\n结果 PASS\n需求补充 · 复现步骤必须可执行且非空\n需求补充 · 复现步骤必须可执行且非空\nSource\ngithub.discussion.body · GitHub Fact\nObserved\ndiscussion reproduction\nEvidence\n1 个来源 · 2026-12-09T11:50:05Z\nWaiver\n无\nNext action\n补齐可复现步骤\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nFIELD-004，提出者必须存在，结果 PASS，Blocker\nFIELD-004\n字段\nBlocker\n结果 PASS\n需求补充 · 提出者必须存在\n需求补充 · 提出者必须存在\nSource\ngithub.discussion.author · GitHub Fact\nObserved\nauthor\nEvidence\n1 个来源 · 2026-12-09T11:50:05Z\nWaiver\n无\nNext action\n补充提出者身份\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact\nNext Conditions\n由 Core 输出的下一流转条件；客户端不重新聚合\n信息缺口, 自动建群, FIELD-010\n信息缺口, 自动建群, FIELD-011\n信息缺口, 需求单与权限, FIELD-051\n事实来源\nbinding · projection · freshness · truncation\neb3ff80b-cd5…f11aab\neb3ff80b-cd5…f11aab\nFresh\nprojection r140\nlast success Dec 9, 2026 at 19:53:50\n主锚点图谱\n4 objects · 3 edges\nDiscussion, ANCHOR, Kshift #334 live acceptance discussion live-334-20261209-1135-final9\n查看完整对象与关系\nproject_id=231075ea-2eea-406d-9c20-e92db4d84537 anchor_object_id=8973812b-13d4-5aef-9612-404df5708306 facts_revision=12562398937079009519 result=sha256:45b02872cd06e5a3688a22d2a46df6608a3795484fde68377ccfd3fd33e20079 ruleset=delivery_pipeline_criteria v1 · a051b7c42e38…b47131 template=delivery_pipeline v1 · 685d661218ec…f1e5e5\nApple\nAbout This Mac\nSystem Information\nSystem Settings…, 1 update\nApp Store\nRecent Items\nApplications\nKshift-macOS.app\nShow “Kshift-macOS.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nKshiftUIProbe.app\nShow “KshiftUIProbe.app” in Finder\nDocuments\nkite-advanced-objects-output.xmind\nShow “kite-advanced-objects-output.xmind” in Finder\nkite-advanced-objects-output.xmind\nShow “kite-advanced-objects-output.xmind” in Finder\nkite-capability-output.xmind\nShow “kite-capability-output.xmind” in Finder\nkite-capability-output.xmind\nShow “kite-capability-output.xmind” in Finder\nkite-mindmap-advanced-objects.xmind\nShow “kite-mindmap-advanced-objects.xmind” in Finder\nkite-mindmap-format-v1.xmind\nShow “kite-mindmap-format-v1.xmind” in Finder\nkite-mindmap-format-v1.xmind\nShow “kite-mindmap-format-v1.xmind” in Finder\nkite-rust-gpui-capability.xmind\nShow “kite-rust-gpui-capability.xmind” in Finder\nmulti.md\nShow “multi.md” in Finder\nObsidianVault\nShow “ObsidianVault” in Finder\none.xmind\nShow “one.xmind” in Finder\nPARA方法.md\nShow “PARA方法.md” in Finder\nreadonly.md\nShow “readonly.md” in Finder\nthree.xmind\nShow “three.xmind” in Finder\ntwo.xmind\nShow “two.xmind” in Finder\nServers\nOrbStack\nClear Menu\nForce Quit…\nForce Quit Kshift-macOS\nSleep\nRestart…\nRestart\nShut Down…\nShut Down\nLock Screen\nLog Out wyz…\nLog Out wyz\nKshift-macOS\nAbout Kshift Dev\nServices\nActivity Monitor\nAllocations & Leaks\nFile Activity\nSystem Trace\nTime Profile Active Application\nTime Profile App Under Mouse\nTime Profile Entire System\nToggle Instruments Recording\nServices Settings…\nHide Kshift Dev\nHide Others\nShow All\nQuit Kshift Dev\nFile\n新建任务\n新建项目 Tab\nClose\nClose All\nEdit\nUndo\nRedo\nCut\nCopy\nPaste\nDelete\nSelect All\nAutoFill\nContact…\nPasswords…\nCredit Card…\nStart Dictation…\nEmoji & Symbols\nView\nShow Tab Bar\nShow All Tabs\nEnter Full Screen\n规划\n刷新共享快照\n人员排期\n工作列表\n看板\n日历\n表格\n删除选中任务\n清除选择\n原文\n打开\/聚焦原文窗口\n复制原文窗口\nWindow\nMinimize\nMinimize All\nZoom\nZoom All\nFill\nCenter\nMove & Resize\nHalves\nLeft\nRight\nTop\nBottom\nQuarters\nTop Left\nTop Right\nBottom Left\nBottom Right\nArrange\nLeft & Right\nLeft & Quarters\nRight & Left\nRight & Quarters\nTop & Bottom\nTop & Quarters\nBottom & Top\nBottom & Quarters\nQuarters\nReturn to Previous Size\nFull Screen Tile\n工作流命令确认\nShow Previous Tab\nShow Next Tab\nMove Tab to New Window\nMerge All Windows\nBring All to Front\nArrange in Front\nRemove Window from Set\nKshift Dev\nHelp\nKshift Dev Help",
+    "result_version" : "sha256:45b02872cd06e5a3688a22d2a46df6608a3795484fde68377ccfd3fd33e20079",
+    "ruleset_hash" : "a051b7c4",
+    "ruleset_key" : "delivery_pipeline_criteria",
+    "ruleset_version" : 1,
+    "template_hash" : "685d6612",
+    "template_key" : "delivery_pipeline",
+    "template_version" : 1
+  },
+  "identity_identifier" : "delivery-pipeline-acceptance-identity",
+  "invocation_anchor_object_id" : "8973812b-13d4-5aef-9612-404df5708306",
+  "invocation_project_id" : "231075ea-2eea-406d-9c20-e92db4d84537",
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "mode" : "acceptance",
+  "native_scroll_controls_exempted" : 12,
+  "node_filter_covered" : true,
+  "pid" : 58824,
+  "pipeline_scroll" : {
+    "bottom_after" : 1,
+    "bottom_before" : 0,
+    "bottom_changed" : true,
+    "top_after" : 0,
+    "top_before" : 1,
+    "top_changed" : true
+  },
+  "pipeline_view_size" : {
+    "height" : 580,
+    "width" : 860
+  },
+  "project_id" : "231075ea-2eea-406d-9c20-e92db4d84537",
+  "refresh_invoked" : true,
+  "result_filter_covered" : true,
+  "visible_texts" : [
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#140",
+    "#141",
+    "0",
+    "0\/0",
+    "1",
+    "1 个来源 · 2026-12-09T11:50:05Z",
+    "11 个冻结 Stage",
+    "15 个 Node · 全部由 Core 返回",
+    "181",
+    "261",
+    "4 \/ 43 条",
+    "61",
+    "69%",
+    "About Kshift Dev",
+    "About This Mac",
+    "Acceptance Approver, 只读",
+    "Acceptance Owner",
+    "Acceptance Owner, 当前用户 · 管理员",
+    "Acceptance Viewer, 只读",
+    "Activity Monitor",
+    "Allocations & Leaks",
+    "App Store",
+    "Apple",
+    "Applications",
+    "Arrange in Front",
+    "AutoFill",
+    "Blocker",
+    "Blockers：1",
+    "Board",
+    "Bring All to Front",
+    "Bulleted List In A Rectangle",
+    "Calendar",
+    "Center",
+    "Checks",
+    "Clear Menu",
+    "Close",
+    "Close All",
+    "Compliance：Unknown。缺少可证明事实，不能视为通过。",
+    "Conversation",
+    "Copy",
+    "Criteria：43",
+    "Cut",
+    "Dec 9, 2026 at 19:50",
+    "Dec 9, 2026 at 19:53",
+    "Delete",
+    "Discussion #138",
+    "Discussion D_kwDOWK5mHc4Ar6xx · 2026-12-09T11:50:05Z · Fresh · 可见 · GitHub Fact",
+    "Discussion open",
+    "Documents",
+    "Edit",
+    "Emoji & Symbols",
+    "Enter Full Screen",
+    "Evidence",
+    "FIELD-001",
+    "FIELD-001，问题现象必须包含触发条件与影响，结果 PASS，Blocker",
+    "FIELD-002",
+    "FIELD-002，影响范围必须非空，结果 PASS，Blocker",
+    "FIELD-003",
+    "FIELD-003，复现步骤必须可执行且非空，结果 PASS，Blocker",
+    "Facts revision",
+    "File",
+    "File Activity",
+    "Fill",
+    "Force Quit Kshift-macOS",
+    "Force Quit…",
+    "Fresh",
+    "Full Screen Tile",
+    "GitHub Check",
+    "GitHub Check，approve，层级 1，状态 已完成",
+    "GitHub Check，verify，层级 1，状态 已完成",
+    "GitHub Discussion #138",
+    "GitHub Discussion，Kshift #334 live acceptance discussion live-334-20261209-1135-final9，层级 1，状态 Review，编号 138",
+    "GitHub Issue #135",
+    "GitHub Issue #136",
+    "GitHub Issue #139",
+    "GitHub Issue #140",
+    "GitHub Issue，Kshift #334 live acceptance child live-334-20261209-1117-final8，层级 2，状态 已完成，编号 136",
+    "GitHub Issue，Kshift #334 live acceptance child live-334-20261209-1135-final9，层级 2，状态 待处理，编号 140",
+    "GitHub Issue，Kshift #334 live acceptance main live-334-20261209-1117-final8，层级 1，状态 已完成，编号 135，子事项 1 完成，共 1",
+    "GitHub Issue，Kshift #334 live acceptance main live-334-20261209-1135-final9，层级 1，状态 待处理，编号 139，子事项 0 完成，共 1",
+    "GitHub Pull Request #137",
+    "GitHub Pull Request #141",
+    "GitHub Pull Request，Kshift #334 live acceptance PR live-334-20261209-1117-final8，层级 1，状态 已完成，编号 137",
+    "GitHub Pull Request，Kshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9，层级 1，状态 进行中，编号 141",
+    "GitHub Review",
+    "GitHub Review，Review 6259109545，层级 1，状态 Review",
+    "GitHub Review，Review 6259221307，层级 1，状态 Review",
+    "GitHub Review，Review 6259378523，层级 1，状态 Review",
+    "GitHub Review，Review 6259490180，层级 1，状态 Review",
+    "GitHub · wyz541\/Kshift-288-sandbox",
+    "GitHub 写入…",
+    "Group Of Three Rectangles",
+    "Help",
+    "Hide Kshift Dev",
+    "Hide Others",
+    "Hide Sidebar",
+    "KSHIFT 项目摘要",
+    "Kshift #334 live acceptance PR live-334-20261209-1117-final8",
+    "Kshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9",
+    "Kshift #334 live acceptance child live-334-20261209-1117-final8",
+    "Kshift #334 live acceptance child live-334-20261209-1135-final9",
+    "Kshift #334 live acceptance discussion live-334-20261209-1135-final9",
+    "Kshift #334 live acceptance main live-334-20261209-1117-final8",
+    "Kshift #334 live acceptance main live-334-20261209-1135-final9",
+    "Kshift Acceptance 334",
+    "Kshift Acceptance 334，wyz541\/Kshift-288-sandbox · 已同步",
+    "Kshift Dev",
+    "Kshift Dev Help",
+    "Kshift-macOS",
+    "Kshift-macOS.app",
+    "KshiftUIProbe.app",
+    "List",
+    "Lock Screen",
+    "Log Out wyz",
+    "Log Out wyz…",
+    "Merge All Windows",
+    "Minimize",
+    "Minimize All",
+    "Move & Resize",
+    "Move Tab to New Window",
+    "Next action",
+    "Nodes：15",
+    "Observed",
+    "ObsidianVault",
+    "OrbStack",
+    "PARA方法.md",
+    "Paste",
+    "Peek 只显示 Kshift 加工后的事实。原始正文、评论和编辑历史不在此处渲染。",
+    "Quit Kshift Dev",
+    "Recent Items",
+    "Redo",
+    "Remove Window from Set",
+    "Requirement · Source · Observed · Result · Evidence · Waiver · Next action",
+    "Restart",
+    "Restart…",
+    "Review",
+    "Review 6259109545",
+    "Review 6259221307",
+    "Review 6259378523",
+    "Review 6259490180",
+    "Revision",
+    "Search",
+    "Select All",
+    "Selected",
+    "Servers",
+    "Services",
+    "Services Settings…",
+    "Show All",
+    "Show All Tabs",
+    "Show Next Tab",
+    "Show Previous Tab",
+    "Show Tab Bar",
+    "Show “Kshift-macOS.app” in Finder",
+    "Show “KshiftUIProbe.app” in Finder",
+    "Show “ObsidianVault” in Finder",
+    "Show “PARA方法.md” in Finder",
+    "Show “kite-advanced-objects-output.xmind” in Finder",
+    "Show “kite-capability-output.xmind” in Finder",
+    "Show “kite-mindmap-advanced-objects.xmind” in Finder",
+    "Show “kite-mindmap-format-v1.xmind” in Finder",
+    "Show “kite-rust-gpui-capability.xmind” in Finder",
+    "Show “multi.md” in Finder",
+    "Show “one.xmind” in Finder",
+    "Show “readonly.md” in Finder",
+    "Show “three.xmind” in Finder",
+    "Show “two.xmind” in Finder",
+    "Shut Down",
+    "Shut Down…",
+    "Sidebar",
+    "Sleep",
+    "Source",
+    "Stages：11",
+    "Stale",
+    "Start Dictation…",
+    "System Information",
+    "System Settings…, 1 update",
+    "System Trace",
+    "Table",
+    "Task · Issue · PR · Discussion · Commit",
+    "Three People In Sequence, Filled",
+    "Time Profile Active Application",
+    "Time Profile App Under Mouse",
+    "Time Profile Entire System",
+    "Timeline",
+    "Toggle Instruments Recording",
+    "Undo",
+    "View",
+    "Waiver",
+    "Warnings：2",
+    "Window",
+    "Zoom",
+    "Zoom All",
+    "approve",
+    "discussion body",
+    "discussion impact",
+    "discussion reproduction",
+    "github.discussion.body · GitHub Fact",
+    "kite-advanced-objects-output.xmind",
+    "kite-capability-output.xmind",
+    "kite-mindmap-advanced-objects.xmind",
+    "kite-mindmap-format-v1.xmind",
+    "kite-rust-gpui-capability.xmind",
+    "multi.md",
+    "one.xmind",
+    "open",
+    "readonly.md",
+    "three.xmind",
+    "two.xmind",
+    "verify",
+    "—",
+    "事项",
+    "交付链路",
+    "人员排期",
+    "今日任务完成进度",
+    "今日完成",
+    "优先级 无",
+    "依赖与其他关联",
+    "关闭 Kshift Acceptance 334 Tab",
+    "关闭 Peek",
+    "关闭流水线",
+    "分组与排序",
+    "切换项目，当前 Kshift Acceptance 334",
+    "删除选中任务",
+    "刷新",
+    "刷新共享快照",
+    "原文",
+    "只读事实裁决 · 8973812b-1…08306",
+    "团队",
+    "固定核验节点",
+    "复制原文窗口",
+    "外部事实表现出更前进度，但 需求单与权限 → Issue 工单 · 前进 未满足冻结准出条件。",
+    "子事项 1 项，完成 0 项，阻塞 0 项，逾期 0 项，Review 0 项，过期 0 项",
+    "子事项 1 项，完成 1 项，阻塞 0 项，逾期 0 项，Review 0 项，过期 0 项",
+    "字段",
+    "字段裁决矩阵",
+    "完成",
+    "宏观阶段",
+    "审计",
+    "展开与折叠",
+    "工作列表",
+    "工作流命令确认",
+    "当前快照",
+    "打开 GitHub 原文",
+    "打开\/聚焦原文窗口",
+    "折叠子事项",
+    "推断节点",
+    "新建 GitHub 事项",
+    "新建任务",
+    "新建项目 Tab",
+    "新鲜度",
+    "无",
+    "无 Review",
+    "无依赖或普通关联",
+    "无检查",
+    "无直接父事项",
+    "日历",
+    "最近同步",
+    "有效节点",
+    "有效阶段",
+    "未分配",
+    "来源",
+    "来源与新鲜度",
+    "来源更新",
+    "来源状态",
+    "来自 GitHub 的项目投影；原始正文和评论由 Source Reader 提供。",
+    "查看统一流水线裁决",
+    "模板",
+    "清除选择",
+    "父子关系",
+    "状态 Review",
+    "状态 已完成",
+    "状态 待处理",
+    "状态 进行中",
+    "看板",
+    "筛选",
+    "结果 PASS",
+    "结果筛选：全部结果",
+    "统一交付工单流水线",
+    "缺少可证明事实，不能视为通过。",
+    "节点 10，Merge，等待",
+    "节点 11，构建，等待",
+    "节点 12，构建产物验收，等待",
+    "节点 13，发布上传，等待",
+    "节点 14，一致性复核与文档，等待",
+    "节点 15，归档关闭，等待",
+    "节点 1，需求补充，已完成",
+    "节点 2，自动建群，已完成",
+    "节点 3，需求评审，已完成",
+    "节点 4，方案确认，已完成",
+    "节点 5，责任确认，已完成",
+    "节点 6，需求单与权限，阻塞",
+    "节点 7，Issue 工单，等待",
+    "节点 8，修复及 Review，等待",
+    "节点 9，PR 验收，等待",
+    "节点筛选：需求补充",
+    "补充受影响的用户、环境或业务范围",
+    "补齐可复现步骤",
+    "补齐问题现象和触发条件",
+    "表格",
+    "规划",
+    "规划视图",
+    "视图",
+    "计划深度",
+    "设置",
+    "逾期",
+    "重新检测",
+    "阶段 10，Consistency review，等待",
+    "阶段 11，Archive，等待",
+    "阶段 1，Requirements intake，已完成",
+    "阶段 2，Requirements review，已完成",
+    "阶段 3，Development plan，阻塞",
+    "阶段 4，Issue work，等待",
+    "阶段 5，PR acceptance，等待",
+    "阶段 6，Merge，等待",
+    "阶段 7，Build，等待",
+    "阶段 8，Build acceptance，等待",
+    "阶段 9，Delivery，等待",
+    "阻塞",
+    "阻断转换",
+    "需求补充 · 复现步骤必须可执行且非空",
+    "需求补充 · 影响范围必须非空",
+    "需求补充 · 问题现象必须包含触发条件与影响",
+    "项目上下文"
+  ],
+  "window_count" : 1,
+  "work_list_opener_covered" : true
+}

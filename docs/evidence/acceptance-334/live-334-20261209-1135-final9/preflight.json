@@ -1,0 +1,80 @@
+{
+  "branch": "issue/334-acceptance",
+  "branch_diff_is_harness_only": true,
+  "changed_paths": [
+    ".github/workflows/r1-client-ffi.yml",
+    ".github/workflows/windows-client.yml",
+    "Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift",
+    "Tests/KshiftCoreTests/DeliveryPipelineTests.swift",
+    "crates/kshift-server/examples/pipeline_acceptance_fixture.rs",
+    "docs/evidence/acceptance-334/README.md",
+    "docs/evidence/acceptance-334/expected-effect.json",
+    "scripts/acceptance-334/capture-macos-window.swift",
+    "scripts/acceptance-334/cleanup_github_fixture.py",
+    "scripts/acceptance-334/expected-effect.sha256",
+    "scripts/acceptance-334/fixture_retry.sh",
+    "scripts/acceptance-334/github_fixture.py",
+    "scripts/acceptance-334/installation_rate.py",
+    "scripts/acceptance-334/protected-files.sha256",
+    "scripts/acceptance-334/provider_readback.py",
+    "scripts/acceptance-334/replay_event.py",
+    "scripts/acceptance-334/run-backend.sh",
+    "scripts/acceptance-334/run-ui.sh",
+    "scripts/acceptance-334/validate.py",
+    "scripts/acceptance-334/wait_freshness.py",
+    "scripts/acceptance-334/webhook_bridge.py",
+    "scripts/audit-pipeline-accessibility.swift",
+    "scripts/compare_pipeline_ui_mcp_parity.py",
+    "scripts/run-pipeline-ui-live-e2e.sh"
+  ],
+  "delivery_prerequisites": {
+    "336": {
+      "ancestor": true,
+      "merge_commit": "b4995a4c84a9f2677d4d1ca612deb725e712928e",
+      "pr": 336
+    },
+    "337": {
+      "ancestor": true,
+      "merge_commit": "7a17f5297504313705d0f423858013187a041437",
+      "pr": 337
+    },
+    "338": {
+      "ancestor": true,
+      "merge_commit": "5408ada2706d46ab69ffb3ae9b25b4c3b12320e8",
+      "pr": 338
+    },
+    "339": {
+      "ancestor": true,
+      "merge_commit": "8eca97258513672a7db1857b946dc3ac9f9558c5",
+      "pr": 340
+    },
+    "342": {
+      "ancestor": true,
+      "merge_commit": "3a6edb32018b50bdeb15d7346b72ce5ebb318d00",
+      "pr": 343
+    },
+    "344": {
+      "ancestor": true,
+      "merge_commit": "77960634b901b796b4016d9c8be29ef41ae87a5e",
+      "pr": 345
+    }
+  },
+  "expected_branch": "issue/334-acceptance",
+  "expected_main": "77960634b901b796b4016d9c8be29ef41ae87a5e",
+  "head": "2a96a0e89c942ac073402fa0ddd0c105e4628ec3",
+  "head_is_descendant": true,
+  "origin_main": "77960634b901b796b4016d9c8be29ef41ae87a5e",
+  "protected_files_match": true,
+  "run_id": "live-334-20261209-1135-final9",
+  "schema": "kshift.acceptance-334.preflight.v1",
+  "semantic_locks": {
+    "acceptance_identifier_opt_in": true,
+    "acceptance_mode_exact": true,
+    "default_identifier_preserved": true,
+    "opt_in_test_locked": true,
+    "r1_harness_paths": true,
+    "windows_harness_paths": true
+  },
+  "status": "",
+  "worktree_clean": true
+}

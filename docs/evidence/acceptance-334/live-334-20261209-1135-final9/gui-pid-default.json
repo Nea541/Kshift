@@ -1,0 +1,18 @@
+{
+  "activation_bound": true,
+  "activation_method": "open -a LaunchServices",
+  "adopted_pid": 60682,
+  "attempts": 1,
+  "binary": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS",
+  "command": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS",
+  "elapsed_ms": 117,
+  "error": null,
+  "launch_method": "open -n LaunchServices",
+  "mode": "default",
+  "observed_matching_pids": [
+    60682
+  ],
+  "source_exited": true,
+  "source_pid": 60674,
+  "status": "pass"
+}

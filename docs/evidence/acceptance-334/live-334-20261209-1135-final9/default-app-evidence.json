@@ -1,0 +1,1193 @@
+{
+  "acceptance_identifier_present": false,
+  "acceptance_mode_unset": true,
+  "ax": {
+    "acceptance_identifier_present": false,
+    "anchor_object_id": "",
+    "audit_passed": true,
+    "details": [
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "work-item-open-pipeline",
+        "label": "\u67e5\u770b\u7edf\u4e00\u6d41\u6c34\u7ebf\u88c1\u51b3",
+        "role": "AXButton",
+        "scope": "work-list-opener",
+        "width": 318
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "delivery-pipeline-refresh",
+        "label": "\u91cd\u65b0\u68c0\u6d4b",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 93.5
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "delivery-pipeline-close",
+        "label": "\u5173\u95ed\u6d41\u6c34\u7ebf",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 44
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-requirements_intake",
+        "label": "\u9636\u6bb5 1\uff0cRequirements intake\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-requirements_review",
+        "label": "\u9636\u6bb5 2\uff0cRequirements review\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-development_plan",
+        "label": "\u9636\u6bb5 3\uff0cDevelopment plan\uff0c\u963b\u585e",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-issue_work",
+        "label": "\u9636\u6bb5 4\uff0cIssue work\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-pr_acceptance",
+        "label": "\u9636\u6bb5 5\uff0cPR acceptance\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-merge",
+        "label": "\u9636\u6bb5 6\uff0cMerge\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-build",
+        "label": "\u9636\u6bb5 7\uff0cBuild\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-build_acceptance",
+        "label": "\u9636\u6bb5 8\uff0cBuild acceptance\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-delivery",
+        "label": "\u9636\u6bb5 9\uff0cDelivery\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-consistency_review",
+        "label": "\u9636\u6bb5 10\uff0cConsistency review\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 70,
+        "identifier": "delivery-stage-archive",
+        "label": "\u9636\u6bb5 11\uff0cArchive\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 138
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 6,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 393.5
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 6,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-requirements_intake",
+        "label": "\u8282\u70b9 1\uff0c\u9700\u6c42\u8865\u5145\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-auto_group",
+        "label": "\u8282\u70b9 2\uff0c\u81ea\u52a8\u5efa\u7fa4\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-requirements_review",
+        "label": "\u8282\u70b9 3\uff0c\u9700\u6c42\u8bc4\u5ba1\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-solution_confirm",
+        "label": "\u8282\u70b9 4\uff0c\u65b9\u6848\u786e\u8ba4\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-responsibility_confirm",
+        "label": "\u8282\u70b9 5\uff0c\u8d23\u4efb\u786e\u8ba4\uff0c\u5df2\u5b8c\u6210",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-permission_plan",
+        "label": "\u8282\u70b9 6\uff0c\u9700\u6c42\u5355\u4e0e\u6743\u9650\uff0c\u963b\u585e",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-issue_ticket",
+        "label": "\u8282\u70b9 7\uff0cIssue \u5de5\u5355\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-fix_review",
+        "label": "\u8282\u70b9 8\uff0c\u4fee\u590d\u53ca Review\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-pr_review",
+        "label": "\u8282\u70b9 9\uff0cPR \u9a8c\u6536\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-merge",
+        "label": "\u8282\u70b9 10\uff0cMerge\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-build",
+        "label": "\u8282\u70b9 11\uff0c\u6784\u5efa\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-artifact_acceptance",
+        "label": "\u8282\u70b9 12\uff0c\u6784\u5efa\u4ea7\u7269\u9a8c\u6536\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-publish",
+        "label": "\u8282\u70b9 13\uff0c\u53d1\u5e03\u4e0a\u4f20\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-consistency_review",
+        "label": "\u8282\u70b9 14\uff0c\u4e00\u81f4\u6027\u590d\u6838\u4e0e\u6587\u6863\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 76,
+        "identifier": "delivery-node-close",
+        "label": "\u8282\u70b9 15\uff0c\u5f52\u6863\u5173\u95ed\uff0c\u7b49\u5f85",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 164
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 6,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 547
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 6,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "delivery-pipeline-node-filter",
+        "label": "\u8282\u70b9\u7b5b\u9009\uff1a\u9700\u6c42\u8865\u5145",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 190
+      },
+      {
+        "actions": [
+          "AXScrollToVisible",
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "delivery-pipeline-result-filter",
+        "label": "\u7ed3\u679c\u7b5b\u9009\uff1a\u5168\u90e8\u7ed3\u679c",
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 150
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 0
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 385.5,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 6
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 0,
+        "identifier": "",
+        "label": "",
+        "native_scroll_control": true,
+        "role": "AXButton",
+        "scope": "pipeline",
+        "width": 6
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "\u5168\u90e8\u8282\u70b9",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "1. \u9700\u6c42\u8865\u5145",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "2. \u81ea\u52a8\u5efa\u7fa4",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "3. \u9700\u6c42\u8bc4\u5ba1",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "4. \u65b9\u6848\u786e\u8ba4",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "5. \u8d23\u4efb\u786e\u8ba4",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "6. \u9700\u6c42\u5355\u4e0e\u6743\u9650",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "7. Issue \u5de5\u5355",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "8. \u4fee\u590d\u53ca Review",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "9. PR \u9a8c\u6536",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "10. Merge",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "11. \u6784\u5efa",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "12. \u6784\u5efa\u4ea7\u7269\u9a8c\u6536",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "13. \u53d1\u5e03\u4e0a\u4f20",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "14. \u4e00\u81f4\u6027\u590d\u6838\u4e0e\u6587\u6863",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "15. \u5f52\u6863\u5173\u95ed",
+        "role": "AXButton",
+        "scope": "node-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "\u5168\u90e8\u7ed3\u679c",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "PASS",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "FAIL",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "UNKNOWN",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "STALE",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      },
+      {
+        "actions": [
+          "AXPress"
+        ],
+        "height": 44,
+        "identifier": "",
+        "label": "WAITING",
+        "role": "AXButton",
+        "scope": "result-filter-popover",
+        "width": 216
+      }
+    ],
+    "element_count": 658,
+    "identity": {
+      "anchor_object_id": "",
+      "facts_revision": null,
+      "project_id": "",
+      "raw": "Kshift-macOS\nKshift Dev\nKshift Acceptance 334\uff0cwyz541/Kshift-288-sandbox \u00b7 \u5df2\u540c\u6b65\n\u5173\u95ed Kshift Acceptance 334 Tab\n\u65b0\u5efa\u9879\u76ee Tab\n\u5207\u6362\u9879\u76ee\uff0c\u5f53\u524d Kshift Acceptance 334\nSidebar\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\nSelected\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u56e2\u961f\nAcceptance Approver, \u53ea\u8bfb\nAcceptance Owner, \u5f53\u524d\u7528\u6237 \u00b7 \u7ba1\u7406\u5458\nAcceptance Viewer, \u53ea\u8bfb\n\u5f53\u524d\u5feb\u7167\nRevision\n1\n\u4eca\u65e5\u5b8c\u6210\n0/0\n\u4eca\u65e5\u4efb\u52a1\u5b8c\u6210\u8fdb\u5ea6\nAcceptance Owner\n\u8bbe\u7f6e\nKshift Acceptance 334\n\u8ba1\u5212\u6df1\u5ea6\nTask \u00b7 Issue \u00b7 PR \u00b7 Discussion \u00b7 Commit\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u65b0\u5efa GitHub \u4e8b\u9879\nSearch\nList\nTable\nBoard\nTimeline\n\u5206\u7ec4\u4e0e\u6392\u5e8f\n\u7b5b\u9009\n\u89c6\u56fe\n\u5c55\u5f00\u4e0e\u6298\u53e0\n\u4e8b\u9879\n261\n\u5b8c\u6210\n181\n\u963b\u585e\n0\n\u903e\u671f\n0\nReview\n61\nStale\n0\n69%\nGitHub Discussion\uff0cKshift #334 live acceptance discussion live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\uff0c\u7f16\u53f7 138\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n#138\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Discussion #138\nGitHub Discussion #138\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 139\uff0c\u5b50\u4e8b\u9879 0 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1135-final9\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 0 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#139\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #139\nGitHub Issue #139\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 140\nKshift #334 live acceptance child live-334-20261209-1135-final9\n#140\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #140\nGitHub Issue #140\nGitHub Review\uff0cReview 6259490180\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6259490180\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u8fdb\u884c\u4e2d\uff0c\u7f16\u53f7 141\nKshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9\n#141\n\u72b6\u6001 \u8fdb\u884c\u4e2d\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #141\nGitHub Pull Request #141\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6259378523\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6259378523\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 137\nKshift #334 live acceptance PR live-334-20261209-1117-final8\n#137\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #137\nGitHub Pull Request #137\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 135\uff0c\u5b50\u4e8b\u9879 1 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1117-final8\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 1 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#135\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #135\nGitHub Issue #135\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 136\nKshift #334 live acceptance child live-334-20261209-1117-final8\n#136\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #136\nGitHub Issue #136\nGitHub Review\uff0cReview 6259221307\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6259221307\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6259109545\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6259109545\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\n\u9879\u76ee\u4e0a\u4e0b\u6587\n\u5173\u95ed Peek\nConversation\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\nGitHub Discussion #138\nGitHub Discussion #138\nDiscussion #138\nKSHIFT \u9879\u76ee\u6458\u8981\n\u6765\u81ea GitHub \u7684\u9879\u76ee\u6295\u5f71\uff1b\u539f\u59cb\u6b63\u6587\u548c\u8bc4\u8bba\u7531 Source Reader \u63d0\u4f9b\u3002\n\u7236\u5b50\u5173\u7cfb\n\u65e0\u76f4\u63a5\u7236\u4e8b\u9879\n\u4f9d\u8d56\u4e0e\u5176\u4ed6\u5173\u8054\n\u65e0\u4f9d\u8d56\u6216\u666e\u901a\u5173\u8054\n\u6765\u6e90\u4e0e\u65b0\u9c9c\u5ea6\n\u6765\u6e90\nGitHub \u00b7 wyz541/Kshift-288-sandbox\n\u6765\u6e90\u72b6\u6001\nopen\n\u65b0\u9c9c\u5ea6\nFresh\nReview\n\u65e0 Review\nChecks\n\u65e0\u68c0\u67e5\n\u6765\u6e90\u66f4\u65b0\nDec 9, 2026 at 19:50\n\u6700\u8fd1\u540c\u6b65\nDec 9, 2026 at 19:53\n\u67e5\u770b\u7edf\u4e00\u6d41\u6c34\u7ebf\u88c1\u51b3\n\u6253\u5f00 GitHub \u539f\u6587\nGitHub \u5199\u5165\u2026\nPeek \u53ea\u663e\u793a Kshift \u52a0\u5de5\u540e\u7684\u4e8b\u5b9e\u3002\u539f\u59cb\u6b63\u6587\u3001\u8bc4\u8bba\u548c\u7f16\u8f91\u5386\u53f2\u4e0d\u5728\u6b64\u5904\u6e32\u67d3\u3002\nHide Sidebar\n\u4ea4\u4ed8\u94fe\u8def\n\u89c4\u5212\u89c6\u56fe\nThree People In Sequence, Filled\nBulleted List In A Rectangle\nGroup Of Three Rectangles\nCalendar\nTable\n\u7b5b\u9009\n\u5237\u65b0\n\u5ba1\u8ba1\n\u65b0\u5efa\u4efb\u52a1\nSearch\nKshift Dev\n\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 8973812b-1\u202608306\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 8973812b-1\u202608306\n\u91cd\u65b0\u68c0\u6d4b\n\u5173\u95ed\u6d41\u6c34\u7ebf\n\u5b57\u6bb5\u88c1\u51b3\u77e9\u9635\nRequirement \u00b7 Source \u00b7 Observed \u00b7 Result \u00b7 Evidence \u00b7 Waiver \u00b7 Next action\nFIELD-002\uff0c\u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-002\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion impact\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T11:50:05Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u53d7\u5f71\u54cd\u7684\u7528\u6237\u3001\u73af\u5883\u6216\u4e1a\u52a1\u8303\u56f4\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-003\uff0c\u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-003\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion reproduction\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T11:50:05Z\nWaiver\n\u65e0\nNext action\n\u8865\u9f50\u53ef\u590d\u73b0\u6b65\u9aa4\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-004\uff0c\u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-004\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\nSource\ngithub.discussion.author \u00b7 GitHub Fact\nObserved\nauthor\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T11:50:05Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u63d0\u51fa\u8005\u8eab\u4efd\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nNext Conditions\n\u7531 Core \u8f93\u51fa\u7684\u4e0b\u4e00\u6d41\u8f6c\u6761\u4ef6\uff1b\u5ba2\u6237\u7aef\u4e0d\u91cd\u65b0\u805a\u5408\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-010\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-011\n\u4fe1\u606f\u7f3a\u53e3, \u9700\u6c42\u5355\u4e0e\u6743\u9650, FIELD-051\n\u4e8b\u5b9e\u6765\u6e90\nbinding \u00b7 projection \u00b7 freshness \u00b7 truncation\neb3ff80b-cd5\u2026f11aab\neb3ff80b-cd5\u2026f11aab\nFresh\nprojection r140\nlast success Dec 9, 2026 at 19:53:50\n\u4e3b\u951a\u70b9\u56fe\u8c31\n4 objects \u00b7 3 edges\nDiscussion, ANCHOR, Kshift #334 live acceptance discussion live-334-20261209-1135-final9\n\u67e5\u770b\u5b8c\u6574\u5bf9\u8c61\u4e0e\u5173\u7cfb\nSAME VERDICT \u00b7 UI \u4e0e MCP \u8bfb\u53d6\u540c\u4e00\u4e2a DeliveryPipelineSnapshot, evaluated_at Dec 9, 2026 at 19:55:38\nApple\nAbout This Mac\nSystem Information\nSystem Settings\u2026, 1 update\nApp Store\nRecent Items\nApplications\nKshift-macOS.app\nShow \u201cKshift-macOS.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nDocuments\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-mindmap-advanced-objects.xmind\nShow \u201ckite-mindmap-advanced-objects.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-rust-gpui-capability.xmind\nShow \u201ckite-rust-gpui-capability.xmind\u201d in Finder\nmulti.md\nShow \u201cmulti.md\u201d in Finder\nObsidianVault\nShow \u201cObsidianVault\u201d in Finder\none.xmind\nShow \u201cone.xmind\u201d in Finder\nPARA\u65b9\u6cd5.md\nShow \u201cPARA\u65b9\u6cd5.md\u201d in Finder\nreadonly.md\nShow \u201creadonly.md\u201d in Finder\nthree.xmind\nShow \u201cthree.xmind\u201d in Finder\ntwo.xmind\nShow \u201ctwo.xmind\u201d in Finder\nServers\nOrbStack\nClear Menu\nForce Quit\u2026\nForce Quit Kshift-macOS\nSleep\nRestart\u2026\nRestart\nShut Down\u2026\nShut Down\nLock Screen\nLog Out wyz\u2026\nLog Out wyz\nKshift-macOS\nAbout Kshift Dev\nServices\nActivity Monitor\nAllocations & Leaks\nFile Activity\nSystem Trace\nTime Profile Active Application\nTime Profile App Under Mouse\nTime Profile Entire System\nToggle Instruments Recording\nServices Settings\u2026\nHide Kshift Dev\nHide Others\nShow All\nQuit Kshift Dev\nFile\n\u65b0\u5efa\u4efb\u52a1\n\u65b0\u5efa\u9879\u76ee Tab\nClose\nClose All\nEdit\nUndo\nRedo\nCut\nCopy\nPaste\nDelete\nSelect All\nAutoFill\nContact\u2026\nPasswords\u2026\nCredit Card\u2026\nStart Dictation\u2026\nEmoji & Symbols\nView\nShow Tab Bar\nShow All Tabs\nEnter Full Screen\n\u89c4\u5212\n\u5237\u65b0\u5171\u4eab\u5feb\u7167\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u5220\u9664\u9009\u4e2d\u4efb\u52a1\n\u6e05\u9664\u9009\u62e9\n\u539f\u6587\n\u6253\u5f00/\u805a\u7126\u539f\u6587\u7a97\u53e3\n\u590d\u5236\u539f\u6587\u7a97\u53e3\nWindow\nMinimize\nMinimize All\nZoom\nZoom All\nFill\nCenter\nMove & Resize\nHalves\nLeft\nRight\nTop\nBottom\nQuarters\nTop Left\nTop Right\nBottom Left\nBottom Right\nArrange\nLeft & Right\nLeft & Quarters\nRight & Left\nRight & Quarters\nTop & Bottom\nTop & Quarters\nBottom & Top\nBottom & Quarters\nQuarters\nReturn to Previous Size\nFull Screen Tile\n\u5de5\u4f5c\u6d41\u547d\u4ee4\u786e\u8ba4\nShow Previous Tab\nShow Next Tab\nMove Tab to New Window\nMerge All Windows\nBring All to Front\nArrange in Front\nRemove Window from Set\nKshift Dev\nHelp\nKshift Dev Help",
+      "result_version": "",
+      "ruleset_hash": "",
+      "ruleset_key": "",
+      "ruleset_version": 0,
+      "template_hash": "",
+      "template_key": "",
+      "template_version": 0
+    },
+    "identity_identifier": "delivery-pipeline-identity",
+    "invocation_anchor_object_id": "8973812b-13d4-5aef-9612-404df5708306",
+    "invocation_project_id": "231075ea-2eea-406d-9c20-e92db4d84537",
+    "issues": [],
+    "missing_identifiers": [],
+    "mode": "default",
+    "native_scroll_controls_exempted": 12,
+    "node_filter_covered": true,
+    "pid": 60682,
+    "pipeline_scroll": {
+      "bottom_after": 1,
+      "bottom_before": 0,
+      "bottom_changed": true,
+      "top_after": 0,
+      "top_before": 1,
+      "top_changed": true
+    },
+    "pipeline_view_size": {
+      "height": 580,
+      "width": 860
+    },
+    "project_id": "",
+    "refresh_invoked": true,
+    "result_filter_covered": true,
+    "visible_texts": [
+      "#135",
+      "#136",
+      "#137",
+      "#138",
+      "#139",
+      "#140",
+      "#141",
+      "0",
+      "0/0",
+      "1",
+      "1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T11:50:05Z",
+      "11 \u4e2a\u51bb\u7ed3 Stage",
+      "15 \u4e2a Node \u00b7 \u5168\u90e8\u7531 Core \u8fd4\u56de",
+      "181",
+      "261",
+      "4 / 43 \u6761",
+      "61",
+      "69%",
+      "About Kshift Dev",
+      "About This Mac",
+      "Acceptance Approver, \u53ea\u8bfb",
+      "Acceptance Owner",
+      "Acceptance Owner, \u5f53\u524d\u7528\u6237 \u00b7 \u7ba1\u7406\u5458",
+      "Acceptance Viewer, \u53ea\u8bfb",
+      "Activity Monitor",
+      "Allocations & Leaks",
+      "App Store",
+      "Apple",
+      "Applications",
+      "Arrange",
+      "Arrange in Front",
+      "AutoFill",
+      "Blocker",
+      "Blockers\uff1a1",
+      "Board",
+      "Bottom",
+      "Bottom & Quarters",
+      "Bottom & Top",
+      "Bottom Left",
+      "Bottom Right",
+      "Bring All to Front",
+      "Bulleted List In A Rectangle",
+      "Calendar",
+      "Center",
+      "Checks",
+      "Clear Menu",
+      "Close",
+      "Close All",
+      "Compliance\uff1aUnknown\u3002\u7f3a\u5c11\u53ef\u8bc1\u660e\u4e8b\u5b9e\uff0c\u4e0d\u80fd\u89c6\u4e3a\u901a\u8fc7\u3002",
+      "Contact\u2026",
+      "Conversation",
+      "Copy",
+      "Credit Card\u2026",
+      "Criteria\uff1a43",
+      "Cut",
+      "Dec 9, 2026 at 19:50",
+      "Dec 9, 2026 at 19:53",
+      "Delete",
+      "Discussion #138",
+      "Discussion D_kwDOWK5mHc4Ar6xx \u00b7 2026-12-09T11:50:05Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact",
+      "Discussion open",
+      "Documents",
+      "Edit",
+      "Emoji & Symbols",
+      "Enter Full Screen",
+      "Evidence",
+      "FIELD-001",
+      "FIELD-001\uff0c\u95ee\u9898\u73b0\u8c61\u5fc5\u987b\u5305\u542b\u89e6\u53d1\u6761\u4ef6\u4e0e\u5f71\u54cd\uff0c\u7ed3\u679c PASS\uff0cBlocker",
+      "FIELD-002",
+      "FIELD-002\uff0c\u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker",
+      "FIELD-003",
+      "FIELD-003\uff0c\u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker",
+      "Facts revision",
+      "File",
+      "File Activity",
+      "Fill",
+      "Force Quit Kshift-macOS",
+      "Force Quit\u2026",
+      "Fresh",
+      "Full Screen Tile",
+      "GitHub Check",
+      "GitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210",
+      "GitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210",
+      "GitHub Discussion #138",
+      "GitHub Discussion\uff0cKshift #334 live acceptance discussion live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\uff0c\u7f16\u53f7 138",
+      "GitHub Issue #135",
+      "GitHub Issue #136",
+      "GitHub Issue #139",
+      "GitHub Issue #140",
+      "GitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 136",
+      "GitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 140",
+      "GitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 135\uff0c\u5b50\u4e8b\u9879 1 \u5b8c\u6210\uff0c\u5171 1",
+      "GitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 139\uff0c\u5b50\u4e8b\u9879 0 \u5b8c\u6210\uff0c\u5171 1",
+      "GitHub Pull Request #137",
+      "GitHub Pull Request #141",
+      "GitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1117-final8\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 137",
+      "GitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u8fdb\u884c\u4e2d\uff0c\u7f16\u53f7 141",
+      "GitHub Review",
+      "GitHub Review\uff0cReview 6259109545\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review",
+      "GitHub Review\uff0cReview 6259221307\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review",
+      "GitHub Review\uff0cReview 6259378523\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review",
+      "GitHub Review\uff0cReview 6259490180\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review",
+      "GitHub \u00b7 wyz541/Kshift-288-sandbox",
+      "GitHub \u5199\u5165\u2026",
+      "Group Of Three Rectangles",
+      "Halves",
+      "Help",
+      "Hide Kshift Dev",
+      "Hide Others",
+      "Hide Sidebar",
+      "KSHIFT \u9879\u76ee\u6458\u8981",
+      "Kshift #334 live acceptance PR live-334-20261209-1117-final8",
+      "Kshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9",
+      "Kshift #334 live acceptance child live-334-20261209-1117-final8",
+      "Kshift #334 live acceptance child live-334-20261209-1135-final9",
+      "Kshift #334 live acceptance discussion live-334-20261209-1135-final9",
+      "Kshift #334 live acceptance main live-334-20261209-1117-final8",
+      "Kshift #334 live acceptance main live-334-20261209-1135-final9",
+      "Kshift Acceptance 334",
+      "Kshift Acceptance 334\uff0cwyz541/Kshift-288-sandbox \u00b7 \u5df2\u540c\u6b65",
+      "Kshift Dev",
+      "Kshift Dev Help",
+      "Kshift-macOS",
+      "Kshift-macOS.app",
+      "KshiftUIProbe.app",
+      "Left",
+      "Left & Quarters",
+      "Left & Right",
+      "List",
+      "Lock Screen",
+      "Log Out wyz",
+      "Log Out wyz\u2026",
+      "Merge All Windows",
+      "Minimize",
+      "Minimize All",
+      "Move & Resize",
+      "Move Tab to New Window",
+      "Next action",
+      "Nodes\uff1a15",
+      "Observed",
+      "ObsidianVault",
+      "OrbStack",
+      "PARA\u65b9\u6cd5.md",
+      "Passwords\u2026",
+      "Paste",
+      "Peek \u53ea\u663e\u793a Kshift \u52a0\u5de5\u540e\u7684\u4e8b\u5b9e\u3002\u539f\u59cb\u6b63\u6587\u3001\u8bc4\u8bba\u548c\u7f16\u8f91\u5386\u53f2\u4e0d\u5728\u6b64\u5904\u6e32\u67d3\u3002",
+      "Quarters",
+      "Quit Kshift Dev",
+      "Recent Items",
+      "Redo",
+      "Remove Window from Set",
+      "Requirement \u00b7 Source \u00b7 Observed \u00b7 Result \u00b7 Evidence \u00b7 Waiver \u00b7 Next action",
+      "Restart",
+      "Restart\u2026",
+      "Return to Previous Size",
+      "Review",
+      "Review 6259109545",
+      "Review 6259221307",
+      "Review 6259378523",
+      "Review 6259490180",
+      "Revision",
+      "Right",
+      "Right & Left",
+      "Right & Quarters",
+      "Search",
+      "Select All",
+      "Selected",
+      "Servers",
+      "Services",
+      "Services Settings\u2026",
+      "Show All",
+      "Show All Tabs",
+      "Show Next Tab",
+      "Show Previous Tab",
+      "Show Tab Bar",
+      "Show \u201cKshift-macOS.app\u201d in Finder",
+      "Show \u201cKshiftUIProbe.app\u201d in Finder",
+      "Show \u201cObsidianVault\u201d in Finder",
+      "Show \u201cPARA\u65b9\u6cd5.md\u201d in Finder",
+      "Show \u201ckite-advanced-objects-output.xmind\u201d in Finder",
+      "Show \u201ckite-capability-output.xmind\u201d in Finder",
+      "Show \u201ckite-mindmap-advanced-objects.xmind\u201d in Finder",
+      "Show \u201ckite-mindmap-format-v1.xmind\u201d in Finder",
+      "Show \u201ckite-rust-gpui-capability.xmind\u201d in Finder",
+      "Show \u201cmulti.md\u201d in Finder",
+      "Show \u201cone.xmind\u201d in Finder",
+      "Show \u201creadonly.md\u201d in Finder",
+      "Show \u201cthree.xmind\u201d in Finder",
+      "Show \u201ctwo.xmind\u201d in Finder",
+      "Shut Down",
+      "Shut Down\u2026",
+      "Sidebar",
+      "Sleep",
+      "Source",
+      "Stages\uff1a11",
+      "Stale",
+      "Start Dictation\u2026",
+      "System Information",
+      "System Settings\u2026, 1 update",
+      "System Trace",
+      "Table",
+      "Task \u00b7 Issue \u00b7 PR \u00b7 Discussion \u00b7 Commit",
+      "Three People In Sequence, Filled",
+      "Time Profile Active Application",
+      "Time Profile App Under Mouse",
+      "Time Profile Entire System",
+      "Timeline",
+      "Toggle Instruments Recording",
+      "Top",
+      "Top & Bottom",
+      "Top & Quarters",
+      "Top Left",
+      "Top Right",
+      "Undo",
+      "View",
+      "Waiver",
+      "Warnings\uff1a2",
+      "Window",
+      "Zoom",
+      "Zoom All",
+      "approve",
+      "discussion body",
+      "discussion impact",
+      "discussion reproduction",
+      "github.discussion.body \u00b7 GitHub Fact",
+      "kite-advanced-objects-output.xmind",
+      "kite-capability-output.xmind",
+      "kite-mindmap-advanced-objects.xmind",
+      "kite-mindmap-format-v1.xmind",
+      "kite-rust-gpui-capability.xmind",
+      "multi.md",
+      "one.xmind",
+      "open",
+      "readonly.md",
+      "three.xmind",
+      "two.xmind",
+      "verify",
+      "\u2014",
+      "\u4e8b\u9879",
+      "\u4ea4\u4ed8\u94fe\u8def",
+      "\u4eba\u5458\u6392\u671f",
+      "\u4eca\u65e5\u4efb\u52a1\u5b8c\u6210\u8fdb\u5ea6",
+      "\u4eca\u65e5\u5b8c\u6210",
+      "\u4f18\u5148\u7ea7 \u65e0",
+      "\u4f9d\u8d56\u4e0e\u5176\u4ed6\u5173\u8054",
+      "\u5173\u95ed Kshift Acceptance 334 Tab",
+      "\u5173\u95ed Peek",
+      "\u5173\u95ed\u6d41\u6c34\u7ebf",
+      "\u5206\u7ec4\u4e0e\u6392\u5e8f",
+      "\u5207\u6362\u9879\u76ee\uff0c\u5f53\u524d Kshift Acceptance 334",
+      "\u5220\u9664\u9009\u4e2d\u4efb\u52a1",
+      "\u5237\u65b0",
+      "\u5237\u65b0\u5171\u4eab\u5feb\u7167",
+      "\u539f\u6587",
+      "\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 8973812b-1\u202608306",
+      "\u56e2\u961f",
+      "\u56fa\u5b9a\u6838\u9a8c\u8282\u70b9",
+      "\u590d\u5236\u539f\u6587\u7a97\u53e3",
+      "\u5916\u90e8\u4e8b\u5b9e\u8868\u73b0\u51fa\u66f4\u524d\u8fdb\u5ea6\uff0c\u4f46 \u9700\u6c42\u5355\u4e0e\u6743\u9650 \u2192 Issue \u5de5\u5355 \u00b7 \u524d\u8fdb \u672a\u6ee1\u8db3\u51bb\u7ed3\u51c6\u51fa\u6761\u4ef6\u3002",
+      "\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 0 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879",
+      "\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 1 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879",
+      "\u5b57\u6bb5",
+      "\u5b57\u6bb5\u88c1\u51b3\u77e9\u9635",
+      "\u5b8c\u6210",
+      "\u5b8f\u89c2\u9636\u6bb5",
+      "\u5ba1\u8ba1",
+      "\u5c55\u5f00\u4e0e\u6298\u53e0",
+      "\u5de5\u4f5c\u5217\u8868",
+      "\u5de5\u4f5c\u6d41\u547d\u4ee4\u786e\u8ba4",
+      "\u5f53\u524d\u5feb\u7167",
+      "\u6253\u5f00 GitHub \u539f\u6587",
+      "\u6253\u5f00/\u805a\u7126\u539f\u6587\u7a97\u53e3",
+      "\u6298\u53e0\u5b50\u4e8b\u9879",
+      "\u63a8\u65ad\u8282\u70b9",
+      "\u65b0\u5efa GitHub \u4e8b\u9879",
+      "\u65b0\u5efa\u4efb\u52a1",
+      "\u65b0\u5efa\u9879\u76ee Tab",
+      "\u65b0\u9c9c\u5ea6",
+      "\u65e0",
+      "\u65e0 Review",
+      "\u65e0\u4f9d\u8d56\u6216\u666e\u901a\u5173\u8054",
+      "\u65e0\u68c0\u67e5",
+      "\u65e0\u76f4\u63a5\u7236\u4e8b\u9879",
+      "\u65e5\u5386",
+      "\u6700\u8fd1\u540c\u6b65",
+      "\u6709\u6548\u8282\u70b9",
+      "\u6709\u6548\u9636\u6bb5",
+      "\u672a\u5206\u914d",
+      "\u6765\u6e90",
+      "\u6765\u6e90\u4e0e\u65b0\u9c9c\u5ea6",
+      "\u6765\u6e90\u66f4\u65b0",
+      "\u6765\u6e90\u72b6\u6001",
+      "\u6765\u81ea GitHub \u7684\u9879\u76ee\u6295\u5f71\uff1b\u539f\u59cb\u6b63\u6587\u548c\u8bc4\u8bba\u7531 Source Reader \u63d0\u4f9b\u3002",
+      "\u67e5\u770b\u7edf\u4e00\u6d41\u6c34\u7ebf\u88c1\u51b3",
+      "\u6a21\u677f",
+      "\u6e05\u9664\u9009\u62e9",
+      "\u7236\u5b50\u5173\u7cfb",
+      "\u72b6\u6001 Review",
+      "\u72b6\u6001 \u5df2\u5b8c\u6210",
+      "\u72b6\u6001 \u5f85\u5904\u7406",
+      "\u72b6\u6001 \u8fdb\u884c\u4e2d",
+      "\u770b\u677f",
+      "\u7b5b\u9009",
+      "\u7ed3\u679c PASS",
+      "\u7ed3\u679c\u7b5b\u9009\uff1a\u5168\u90e8\u7ed3\u679c",
+      "\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf",
+      "\u7f3a\u5c11\u53ef\u8bc1\u660e\u4e8b\u5b9e\uff0c\u4e0d\u80fd\u89c6\u4e3a\u901a\u8fc7\u3002",
+      "\u8282\u70b9 10\uff0cMerge\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 11\uff0c\u6784\u5efa\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 12\uff0c\u6784\u5efa\u4ea7\u7269\u9a8c\u6536\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 13\uff0c\u53d1\u5e03\u4e0a\u4f20\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 14\uff0c\u4e00\u81f4\u6027\u590d\u6838\u4e0e\u6587\u6863\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 15\uff0c\u5f52\u6863\u5173\u95ed\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 1\uff0c\u9700\u6c42\u8865\u5145\uff0c\u5df2\u5b8c\u6210",
+      "\u8282\u70b9 2\uff0c\u81ea\u52a8\u5efa\u7fa4\uff0c\u5df2\u5b8c\u6210",
+      "\u8282\u70b9 3\uff0c\u9700\u6c42\u8bc4\u5ba1\uff0c\u5df2\u5b8c\u6210",
+      "\u8282\u70b9 4\uff0c\u65b9\u6848\u786e\u8ba4\uff0c\u5df2\u5b8c\u6210",
+      "\u8282\u70b9 5\uff0c\u8d23\u4efb\u786e\u8ba4\uff0c\u5df2\u5b8c\u6210",
+      "\u8282\u70b9 6\uff0c\u9700\u6c42\u5355\u4e0e\u6743\u9650\uff0c\u963b\u585e",
+      "\u8282\u70b9 7\uff0cIssue \u5de5\u5355\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 8\uff0c\u4fee\u590d\u53ca Review\uff0c\u7b49\u5f85",
+      "\u8282\u70b9 9\uff0cPR \u9a8c\u6536\uff0c\u7b49\u5f85",
+      "\u8282\u70b9\u7b5b\u9009\uff1a\u9700\u6c42\u8865\u5145",
+      "\u8865\u5145\u53d7\u5f71\u54cd\u7684\u7528\u6237\u3001\u73af\u5883\u6216\u4e1a\u52a1\u8303\u56f4",
+      "\u8865\u9f50\u53ef\u590d\u73b0\u6b65\u9aa4",
+      "\u8865\u9f50\u95ee\u9898\u73b0\u8c61\u548c\u89e6\u53d1\u6761\u4ef6",
+      "\u8868\u683c",
+      "\u89c4\u5212",
+      "\u89c4\u5212\u89c6\u56fe",
+      "\u89c6\u56fe",
+      "\u8ba1\u5212\u6df1\u5ea6",
+      "\u8bbe\u7f6e",
+      "\u903e\u671f",
+      "\u91cd\u65b0\u68c0\u6d4b",
+      "\u9636\u6bb5 10\uff0cConsistency review\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 11\uff0cArchive\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 1\uff0cRequirements intake\uff0c\u5df2\u5b8c\u6210",
+      "\u9636\u6bb5 2\uff0cRequirements review\uff0c\u5df2\u5b8c\u6210",
+      "\u9636\u6bb5 3\uff0cDevelopment plan\uff0c\u963b\u585e",
+      "\u9636\u6bb5 4\uff0cIssue work\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 5\uff0cPR acceptance\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 6\uff0cMerge\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 7\uff0cBuild\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 8\uff0cBuild acceptance\uff0c\u7b49\u5f85",
+      "\u9636\u6bb5 9\uff0cDelivery\uff0c\u7b49\u5f85",
+      "\u963b\u585e",
+      "\u963b\u65ad\u8f6c\u6362",
+      "\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a",
+      "\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a",
+      "\u9700\u6c42\u8865\u5145 \u00b7 \u95ee\u9898\u73b0\u8c61\u5fc5\u987b\u5305\u542b\u89e6\u53d1\u6761\u4ef6\u4e0e\u5f71\u54cd",
+      "\u9879\u76ee\u4e0a\u4e0b\u6587"
+    ],
+    "window_count": 1,
+    "work_list_opener_covered": true
+  },
+  "demo_mode": 0,
+  "pipeline_fixture_env_unset": true,
+  "run_id": "live-334-20261209-1135-final9",
+  "screenshot": {
+    "actual_ax_size": {
+      "height": 800,
+      "width": 1280
+    },
+    "ocr_text": "\u76ee\nKshift Dev\nKshift Acceptance 334\nwyz541/Kshift-288-sandbox\u30fb\u5df2\u540c\u6b65\nKshift Acceptance 334\nKSHIFT ACCEP\u3001\u672c\u5730\u9879\u76ee\n\u3002\u3002\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3\u20228973812b-1..08306\n\u89c4\u5212\u89c6\u56fe\n\u3001\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u5415\u53e3 \u770b\u677f\n\u65e5\u5386\n\u7530\u8868\u683c\n\u56e2\u961f\nAcceptance Approver\n\uff09\u30fb\n\u53ea\u8bfb\nAcceptance Owner\n\u5f53\u524d\u7528\u6237\u3002\u7ba1\u7406\u5458\nAcceptance Viewer\n\u53ea\u8bfb\n\u2460\nRevision\n\u5f53\u524d\u5feb\u7167\n\u4eca\u65e5\u5b8c\u6210\nAcceptance Owner\n\u6709\u6548\u9636\u6bb5\nDevelopment plan\nFACTS REVISION\nr12562398937079009519\n\u5f53\n\u6709\u6548\u8282\u70b9\n\u9700\u6c42\u5355\u4e0e\u6743\u9650\n\u6a21\u677f\ndelivery_pipeline v1\u30fb\n685d661218ec..f1e5e5\n\u2460\u63a8\u65ad\u8282\u70b9\nPR \u9a8c\u6536\n\u5916\u90e8\u4e8b\u5b9e\u8868\u73b0\u51fa\u66f4\u524d\u8fdb\u5ea6\uff0c\u4f46 \u9700\u6c42\u5355\u4e0e\u6743\u9650\u2192 Issue \u5de5\u5355\u2022\u524d\u8fdb \u672a\u6ee1\u8db3\u51bb\u7ed3\u51c6\u51fa\u6761\u4ef6\u3002\n\u54c10 11 Stages\n%\u300215 Nodes\n43 Criteria\n1 Blockers\nA 2 Warnings\n\u54c10 \u5b8f\u89c2\u9636\u6bb5 11 \u4e2a\u51bb\u7ed3 Stage\n01\nRequirements intake\n\u5df2\u5b8c\u6210\n02\nRequirements review\n\u5df2\u5b8c\u6210\n03\nDevelopment plan\n\u963b\u585e\n04 0\nIssue work\n\u7b49\u5f85\n\u56fa\u5b9a\u6838\u9a8c\u8282\u70b9 15\u4e2a Node\u30fb\u5168\u90e8\u7531 core \u8fd4\u56de\n#1\n\u5df2\u5b8c\u6210\n\u9700\u6c42\u8865\u5145\n4 criteria\n#2 \u5df2\u5b8c\u6210\n\u81ea\u52a8\u5efa\u7fa4\n2 criteria\n#3 \u5df2\u5b8c\u6210\n\u9700\u6c42\u8bc4\u5ba1\n3 criteria\n#4 \u5df2\u5b8c\u6210\n\u65b9\u6848\u786e\u8ba4\n2 criteria\n\u9700\u6c42\u8865\u5145\n\u304f\n0| \u5168\u90e8\u7ed3\u679c\n\u672a\u5206\u914d\n\u25ce\nR...\n\u25ce\nReview\n- \u672a\u5206\u914d\n\u91cd\u65b0\u68c0\u6d4b\n\u963b\u65ad\u8f6c\u6362\n\u9700\u6c42\u5355\u4e0e\u6743\u9650 \u2192 Issue\u5de5\u5355\u30fb\u524d\u8fdb\n050\nPR acceptance\n\u7b49\u5f85\nCheck\n\u25ce Review\n06 0\nMerge\n\u7b49\u5f85\n#5 \u5df2\u5b8c\u6210\n\u8d23\u4efb\u786e\u8ba4\n2 criteria\n\u65b0\u9c9c\u5ea6\nReview\nChecks\n\u6765\u6e90\u66f4\u65b0\n\u6700\u6c82\u540c\u6b65\n4/43\u6761\nive acceptance discussion\n61209-1135-final9\nDiscussion #138\n\uff1b\u539f\u59cb\u6b63\u6587\u548c\u8bc4\u8bba\u7531 Source\nGitHub\u2022wyz541/Kshift-288-sandbox\nopen\nFresh\n\u65e0 Review\n\u65e0\u68c0\u67e5\nDec 9, 2026 at 19:50\nDec 9. 2026 at 19:53",
+    "output": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/acceptance-334/live-334-20261209-1135-final9/default-pipeline.png",
+    "pid": 60682,
+    "png_height": 1824,
+    "png_width": 2784,
+    "requested": {
+      "height": 800,
+      "width": 1280
+    },
+    "sha256": "efd63c778435641849f2c0396582fcd3d1bb6d52df6df909e78105f3f5b8732b",
+    "window_number": 20023
+  },
+  "use_ffi": 1,
+  "visible_text_comparison": {
+    "excluded": "acceptance-only technical identity, optional footer text, platform menus, and window-management differences",
+    "same": true,
+    "stable_tokens": {
+      "facts revision": true,
+      "\u5173\u95ed\u6d41\u6c34\u7ebf": true,
+      "\u5b57\u6bb5\u88c1\u51b3\u77e9\u9635": true,
+      "\u6709\u6548\u8282\u70b9": true,
+      "\u6709\u6548\u9636\u6bb5": true,
+      "\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf": true,
+      "\u91cd\u65b0\u68c0\u6d4b": true
+    }
+  }
+}

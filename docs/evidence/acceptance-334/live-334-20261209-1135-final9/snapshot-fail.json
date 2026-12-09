@@ -1,0 +1,2238 @@
+{
+  "anchor_object_id": "8973812b-13d4-5aef-9612-404df5708306",
+  "blocked_transition_id": "T-requirements_intake-TO-auto_group",
+  "blockers": [
+    {
+      "node_id": "requirements_intake",
+      "rule_code": "FIELD-001"
+    },
+    {
+      "node_id": "requirements_intake",
+      "rule_code": "FIELD-003"
+    }
+  ],
+  "compliance": 2,
+  "effective_node_id": "requirements_intake",
+  "effective_stage_id": "requirements_intake",
+  "evaluated_at": {
+    "nanos": 971858000,
+    "seconds": 1796817004
+  },
+  "facts_revision": 12952270149004025691,
+  "facts_sources": [
+    {
+      "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+      "freshness": 2,
+      "last_success_at": {
+        "nanos": 374911000,
+        "seconds": 1796817003
+      },
+      "projection_revision": 136,
+      "truncated": false
+    }
+  ],
+  "graph": {
+    "anchor_object_id": "8973812b-13d4-5aef-9612-404df5708306",
+    "edges": [
+      {
+        "authority": "kshift_local",
+        "edge_id": "063ad226-3238-42c8-9992-0a1267f8a418",
+        "relation_kind": "linked_issue",
+        "source_object_id": "b6b2f995-401c-5fe5-87f4-b77ce4efd4fa",
+        "target_object_id": "a23122ef-2237-5bf9-8840-c04fa9403e89"
+      },
+      {
+        "authority": "github_native",
+        "edge_id": "bd874d51-49b5-458a-906d-87c7bfa1e2e0",
+        "relation_kind": "parent_of",
+        "source_object_id": "9e9bbacc-f236-598a-9863-d38a4e4142df",
+        "target_object_id": "a23122ef-2237-5bf9-8840-c04fa9403e89"
+      },
+      {
+        "authority": "kshift_local",
+        "edge_id": "bfea21ab-d3e3-4ad6-9626-1bf7d645a409",
+        "relation_kind": "linked_issue",
+        "source_object_id": "8973812b-13d4-5aef-9612-404df5708306",
+        "target_object_id": "9e9bbacc-f236-598a-9863-d38a4e4142df"
+      }
+    ],
+    "objects": [
+      {
+        "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+        "external_object_id": "D_kwDOWK5mHc4Ar6xx",
+        "freshness": 2,
+        "is_truncated": false,
+        "kind": 3,
+        "last_synced_at": {
+          "nanos": 344067000,
+          "seconds": 1796816957
+        },
+        "object_id": "8973812b-13d4-5aef-9612-404df5708306",
+        "source_version": "2026-12-09T11:47:22Z",
+        "title": "Kshift #334 live acceptance discussion live-334-20261209-1135-final9",
+        "tombstoned_at": null,
+        "visibility": 1,
+        "web_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/138"
+      },
+      {
+        "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+        "external_object_id": "139",
+        "freshness": 2,
+        "is_truncated": false,
+        "kind": 2,
+        "last_synced_at": {
+          "nanos": 958687000,
+          "seconds": 1796816944
+        },
+        "object_id": "9e9bbacc-f236-598a-9863-d38a4e4142df",
+        "source_version": "2026-12-09T11:44:24Z",
+        "title": "Kshift #334 live acceptance main live-334-20261209-1135-final9",
+        "tombstoned_at": null,
+        "visibility": 1,
+        "web_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/139"
+      },
+      {
+        "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+        "external_object_id": "140",
+        "freshness": 2,
+        "is_truncated": false,
+        "kind": 2,
+        "last_synced_at": {
+          "nanos": 958687000,
+          "seconds": 1796816944
+        },
+        "object_id": "a23122ef-2237-5bf9-8840-c04fa9403e89",
+        "source_version": "2026-12-09T11:35:12Z",
+        "title": "Kshift #334 live acceptance child live-334-20261209-1135-final9",
+        "tombstoned_at": null,
+        "visibility": 1,
+        "web_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/140"
+      },
+      {
+        "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+        "external_object_id": "141",
+        "freshness": 2,
+        "is_truncated": false,
+        "kind": 4,
+        "last_synced_at": {
+          "nanos": 641300000,
+          "seconds": 1796817001
+        },
+        "object_id": "b6b2f995-401c-5fe5-87f4-b77ce4efd4fa",
+        "source_version": "2026-12-09T11:44:01Z",
+        "title": "Kshift #334 live acceptance PR live-334-20261209-1135-final9 acceptance-webhook-probe-live-334-20261209-1135-final9",
+        "tombstoned_at": null,
+        "visibility": 1,
+        "web_url": "https://github.com/wyz541/Kshift-288-sandbox/pull/141"
+      }
+    ],
+    "quarantined": [],
+    "truncated": false
+  },
+  "inferred_node_id": "pr_review",
+  "next_conditions": [
+    {
+      "condition_id": "requirements_intake:FIELD-001",
+      "description": "补齐问题现象和触发条件",
+      "kind": 1,
+      "node_id": "requirements_intake",
+      "rule_code": "FIELD-001"
+    },
+    {
+      "condition_id": "requirements_intake:FIELD-003",
+      "description": "补齐可复现步骤",
+      "kind": 1,
+      "node_id": "requirements_intake",
+      "rule_code": "FIELD-003"
+    }
+  ],
+  "nodes": [
+    {
+      "description": "补齐问题现象、影响范围、复现步骤和提出者信息。",
+      "node_id": "requirements_intake",
+      "ordinal": 1,
+      "rules": [
+        {
+          "evidence": [
+            {
+              "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+              "external_object_id": "D_kwDOWK5mHc4Ar6xx",
+              "freshness": 2,
+              "kind": 3,
+              "object_id": "8973812b-13d4-5aef-9612-404df5708306",
+              "observed_at": {
+                "nanos": 50861000,
+                "seconds": 1796816859
+              },
+              "source_authority": 1,
+              "source_version": "2026-12-09T11:47:22Z",
+              "visibility": 1,
+              "web_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/138"
+            }
+          ],
+          "kind": 1,
+          "next_action": "补齐问题现象和触发条件",
+          "node_id": "requirements_intake",
+          "observed_value": "discussion body missing required content; transition violation: surface inferred pr_review beyond blocked effective requirements_intake",
+          "requirement": "问题现象必须包含触发条件与影响",
+          "result": 2,
+          "rule_code": "FIELD-001",
+          "severity": 1,
+          "source": "github.discussion.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [
+            {
+              "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+              "external_object_id": "D_kwDOWK5mHc4Ar6xx",
+              "freshness": 2,
+              "kind": 3,
+              "object_id": "8973812b-13d4-5aef-9612-404df5708306",
+              "observed_at": {
+                "nanos": 50861000,
+                "seconds": 1796816859
+              },
+              "source_authority": 1,
+              "source_version": "2026-12-09T11:47:22Z",
+              "visibility": 1,
+              "web_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/138"
+            }
+          ],
+          "kind": 1,
+          "next_action": "补充受影响的用户、环境或业务范围",
+          "node_id": "requirements_intake",
+          "observed_value": "discussion impact",
+          "requirement": "影响范围必须非空",
+          "result": 1,
+          "rule_code": "FIELD-002",
+          "severity": 1,
+          "source": "github.discussion.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [
+            {
+              "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+              "external_object_id": "D_kwDOWK5mHc4Ar6xx",
+              "freshness": 2,
+              "kind": 3,
+              "object_id": "8973812b-13d4-5aef-9612-404df5708306",
+              "observed_at": {
+                "nanos": 50861000,
+                "seconds": 1796816859
+              },
+              "source_authority": 1,
+              "source_version": "2026-12-09T11:47:22Z",
+              "visibility": 1,
+              "web_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/138"
+            }
+          ],
+          "kind": 1,
+          "next_action": "补齐可复现步骤",
+          "node_id": "requirements_intake",
+          "observed_value": "discussion reproduction missing required content",
+          "requirement": "复现步骤必须可执行且非空",
+          "result": 2,
+          "rule_code": "FIELD-003",
+          "severity": 1,
+          "source": "github.discussion.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [
+            {
+              "binding_id": "eb3ff80b-cd50-4cdd-8239-8d8326f11aab",
+              "external_object_id": "D_kwDOWK5mHc4Ar6xx",
+              "freshness": 2,
+              "kind": 3,
+              "object_id": "8973812b-13d4-5aef-9612-404df5708306",
+              "observed_at": {
+                "nanos": 50861000,
+                "seconds": 1796816859
+              },
+              "source_authority": 1,
+              "source_version": "2026-12-09T11:47:22Z",
+              "visibility": 1,
+              "web_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/138"
+            }
+          ],
+          "kind": 1,
+          "next_action": "补充提出者身份",
+          "node_id": "requirements_intake",
+          "observed_value": "author",
+          "requirement": "提出者必须存在",
+          "result": 1,
+          "rule_code": "FIELD-004",
+          "severity": 1,
+          "source": "github.discussion.author",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "requirements_intake",
+      "state": 4,
+      "title": "需求补充"
+    },
+    {
+      "description": "检查协作群、值班成员和通知模板。",
+      "node_id": "auto_group",
+      "ordinal": 2,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "完成协作群创建或绑定",
+          "node_id": "auto_group",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "协作群标识必须存在",
+          "result": 5,
+          "rule_code": "FIELD-010",
+          "severity": 2,
+          "source": "provider.group",
+          "source_authority": 3,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补充值班成员",
+          "node_id": "auto_group",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "值班成员至少 2 名",
+          "result": 5,
+          "rule_code": "FIELD-011",
+          "severity": 2,
+          "source": "provider.group.members",
+          "source_authority": 3,
+          "waiver": null
+        }
+      ],
+      "stage_id": "requirements_intake",
+      "state": 3,
+      "title": "自动建群"
+    },
+    {
+      "description": "检查目标、范围、非目标和验收标准。",
+      "node_id": "requirements_review",
+      "ordinal": 3,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补充目标",
+          "node_id": "requirements_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "目标必须非空",
+          "result": 5,
+          "rule_code": "FIELD-020",
+          "severity": 1,
+          "source": "github.issue.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补充非目标",
+          "node_id": "requirements_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "非目标必须存在",
+          "result": 5,
+          "rule_code": "FIELD-021",
+          "severity": 2,
+          "source": "github.issue.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补齐 GWT 或等价验收矩阵",
+          "node_id": "requirements_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "验收标准必须可测试",
+          "result": 5,
+          "rule_code": "FIELD-022",
+          "severity": 1,
+          "source": "github.issue.body",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "requirements_review",
+      "state": 3,
+      "title": "需求评审"
+    },
+    {
+      "description": "检查方案、风险、回滚和批准结论。",
+      "node_id": "solution_confirm",
+      "ordinal": 4,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 2,
+          "next_action": "补充技术方案与边界",
+          "node_id": "solution_confirm",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "技术方案必须包含架构与边界",
+          "result": 5,
+          "rule_code": "TEXT-030",
+          "severity": 1,
+          "source": "github.issue.comment",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 2,
+          "next_action": "补充风险、监控和回滚",
+          "node_id": "solution_confirm",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "风险与回滚必须同时存在",
+          "result": 5,
+          "rule_code": "TEXT-031",
+          "severity": 1,
+          "source": "github.issue.comment",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "development_plan",
+      "state": 3,
+      "title": "方案确认"
+    },
+    {
+      "description": "检查 DRI、协作者和最终批准人。",
+      "node_id": "responsibility_confirm",
+      "ordinal": 5,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "指定唯一 DRI",
+          "node_id": "responsibility_confirm",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "DRI 必须唯一",
+          "result": 5,
+          "rule_code": "FIELD-040",
+          "severity": 1,
+          "source": "kshift.member",
+          "source_authority": 2,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "指定最终批准人",
+          "node_id": "responsibility_confirm",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "批准人必须存在",
+          "result": 5,
+          "rule_code": "FIELD-041",
+          "severity": 1,
+          "source": "kshift.member",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "development_plan",
+      "state": 3,
+      "title": "责任确认"
+    },
+    {
+      "description": "检查权限清单、数据范围与授权证明。",
+      "node_id": "permission_plan",
+      "ordinal": 6,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "列出最小权限",
+          "node_id": "permission_plan",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "权限清单必须最小化且非空",
+          "result": 5,
+          "rule_code": "FIELD-050",
+          "severity": 1,
+          "source": "github.issue.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补充数据范围和授权证明",
+          "node_id": "permission_plan",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "数据范围必须限定项目或仓库",
+          "result": 5,
+          "rule_code": "FIELD-051",
+          "severity": 1,
+          "source": "kshift.permission",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "development_plan",
+      "state": 3,
+      "title": "需求单与权限"
+    },
+    {
+      "description": "检查主/子 Issue、标签、依赖和验收字段。",
+      "node_id": "issue_ticket",
+      "ordinal": 7,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "创建或关联交付子 Issue",
+          "node_id": "issue_ticket",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "交付子 Issue 必须存在",
+          "result": 5,
+          "rule_code": "CROSS-060",
+          "severity": 1,
+          "source": "github.issue",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "修正父工单锚点",
+          "node_id": "issue_ticket",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "父工单锚点必须一致",
+          "result": 5,
+          "rule_code": "CROSS-061",
+          "severity": 1,
+          "source": "github.sub_issues",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "关闭或解除未完成依赖",
+          "node_id": "issue_ticket",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "未完成依赖必须为 0",
+          "result": 5,
+          "rule_code": "CROSS-062",
+          "severity": 1,
+          "source": "github.dependencies",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 2,
+          "next_action": "补齐 Acceptance",
+          "node_id": "issue_ticket",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Acceptance 字段必须可测试",
+          "result": 5,
+          "rule_code": "TEXT-063",
+          "severity": 1,
+          "source": "github.issue.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 6,
+          "next_action": "隔离或修正异常关系",
+          "node_id": "issue_ticket",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "图谱不得包含孤立、多主或循环实体",
+          "result": 5,
+          "rule_code": "GRAPH-064",
+          "severity": 1,
+          "source": "kshift.graph",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "issue_work",
+      "state": 3,
+      "title": "Issue 工单"
+    },
+    {
+      "description": "检查 branch、测试、Review 与修复证据。",
+      "node_id": "fix_review",
+      "ordinal": 8,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "修正 branch 关联",
+          "node_id": "fix_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Branch 必须属于子 Issue",
+          "result": 5,
+          "rule_code": "CROSS-070",
+          "severity": 1,
+          "source": "github.branch",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "取得 Code Review",
+          "node_id": "fix_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Code Review 至少 1 个批准",
+          "result": 5,
+          "rule_code": "CROSS-071",
+          "severity": 1,
+          "source": "github.reviews",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 5,
+          "next_action": "刷新测试证据",
+          "node_id": "fix_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "测试证据必须 fresh",
+          "result": 5,
+          "rule_code": "FRESH-072",
+          "severity": 1,
+          "source": "kshift.evidence",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "issue_work",
+      "state": 3,
+      "title": "修复及 Review"
+    },
+    {
+      "description": "检查 PR 关联、正文、CI 和 Review。",
+      "node_id": "pr_review",
+      "ordinal": 9,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "修正 PR 关联",
+          "node_id": "pr_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "PR 必须关联正确子 Issue",
+          "result": 5,
+          "rule_code": "CROSS-080",
+          "severity": 1,
+          "source": "github.pr.timeline",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 2,
+          "next_action": "补齐 PR 必需段落",
+          "node_id": "pr_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "PR 必须包含 Summary、Changes、Verification、Risk",
+          "result": 5,
+          "rule_code": "TEXT-081",
+          "severity": 1,
+          "source": "github.pr.body",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 5,
+          "next_action": "刷新或修复 CI",
+          "node_id": "pr_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "所有必需 CI 必须 SUCCESS 且 fresh",
+          "result": 5,
+          "rule_code": "FRESH-082",
+          "severity": 1,
+          "source": "github.check_runs",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "取得 PR Review",
+          "node_id": "pr_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "PR 至少 1 个批准 Review",
+          "result": 5,
+          "rule_code": "CROSS-083",
+          "severity": 1,
+          "source": "github.reviews",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "pr_acceptance",
+      "state": 3,
+      "title": "PR 验收"
+    },
+    {
+      "description": "检查合并提交、目标分支和关联引用。",
+      "node_id": "merge",
+      "ordinal": 10,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 4,
+          "next_action": "完成 Merge",
+          "node_id": "merge",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Merge commit 必须存在",
+          "result": 5,
+          "rule_code": "TEMPORAL-090",
+          "severity": 1,
+          "source": "git.commit",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "修正目标分支",
+          "node_id": "merge",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "目标分支必须为 main",
+          "result": 5,
+          "rule_code": "CROSS-091",
+          "severity": 1,
+          "source": "github.pr.base",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 4,
+          "next_action": "核对并修正事件顺序",
+          "node_id": "merge",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Merge 必须晚于批准事件",
+          "result": 5,
+          "rule_code": "TEMPORAL-092",
+          "severity": 1,
+          "source": "github.timeline",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "merge",
+      "state": 3,
+      "title": "Merge"
+    },
+    {
+      "description": "检查 CD Build、digest 和 provenance。",
+      "node_id": "build",
+      "ordinal": 11,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 5,
+          "next_action": "重新构建",
+          "node_id": "build",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "CD Build 必须 SUCCESS 且 fresh",
+          "result": 5,
+          "rule_code": "FRESH-100",
+          "severity": 1,
+          "source": "ci.build",
+          "source_authority": 3,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "生成或补齐 digest",
+          "node_id": "build",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "产物 digest 必须完整",
+          "result": 5,
+          "rule_code": "FIELD-101",
+          "severity": 1,
+          "source": "release.artifact",
+          "source_authority": 3,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "生成 provenance",
+          "node_id": "build",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "provenance 必须存在",
+          "result": 5,
+          "rule_code": "FIELD-102",
+          "severity": 1,
+          "source": "release.artifact",
+          "source_authority": 3,
+          "waiver": null
+        }
+      ],
+      "stage_id": "build",
+      "state": 3,
+      "title": "构建"
+    },
+    {
+      "description": "检查验收矩阵、UX 证据和阻断项。",
+      "node_id": "artifact_acceptance",
+      "ordinal": 12,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "完成验收",
+          "node_id": "artifact_acceptance",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "验收结论必须通过",
+          "result": 5,
+          "rule_code": "FIELD-110",
+          "severity": 1,
+          "source": "kshift.acceptance",
+          "source_authority": 2,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "归档 Before/After 或替代证据",
+          "node_id": "artifact_acceptance",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "UX 证据必须存在",
+          "result": 5,
+          "rule_code": "FIELD-111",
+          "severity": 1,
+          "source": "kshift.evidence",
+          "source_authority": 2,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 5,
+          "next_action": "刷新验收证据",
+          "node_id": "artifact_acceptance",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "验收证据必须 fresh",
+          "result": 5,
+          "rule_code": "FRESH-112",
+          "severity": 1,
+          "source": "kshift.evidence",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "build_acceptance",
+      "state": 3,
+      "title": "构建产物验收"
+    },
+    {
+      "description": "检查产物上传、签名和发布状态。",
+      "node_id": "publish",
+      "ordinal": 13,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "上传产物",
+          "node_id": "publish",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "上传状态必须 complete",
+          "result": 5,
+          "rule_code": "FIELD-130",
+          "severity": 1,
+          "source": "release.upload",
+          "source_authority": 3,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "验证签名",
+          "node_id": "publish",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "签名必须 verified",
+          "result": 5,
+          "rule_code": "FIELD-131",
+          "severity": 1,
+          "source": "release.signature",
+          "source_authority": 3,
+          "waiver": null
+        }
+      ],
+      "stage_id": "delivery",
+      "state": 3,
+      "title": "发布上传"
+    },
+    {
+      "description": "检查 Expected Effect Baseline 偏差、交付文档和知识沉淀。",
+      "node_id": "consistency_review",
+      "ordinal": 14,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "完成一致性复核",
+          "node_id": "consistency_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "Expected Effect Baseline 必须完成逐项一致性结论",
+          "result": 5,
+          "rule_code": "FIELD-120",
+          "severity": 1,
+          "source": "kshift.consistency",
+          "source_authority": 2,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "补充交付文档和 Release note",
+          "node_id": "consistency_review",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "交付文档与 Release note 必须存在",
+          "result": 5,
+          "rule_code": "FIELD-121",
+          "severity": 2,
+          "source": "docs.delivery",
+          "source_authority": 2,
+          "waiver": null
+        }
+      ],
+      "stage_id": "consistency_review",
+      "state": 3,
+      "title": "一致性复核与文档"
+    },
+    {
+      "description": "检查关联事项关闭、证据归档与最终结论。",
+      "node_id": "close",
+      "ordinal": 15,
+      "rules": [
+        {
+          "evidence": [],
+          "kind": 3,
+          "next_action": "关闭或记录例外",
+          "node_id": "close",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "关联 Issue/PR 必须全部关闭",
+          "result": 5,
+          "rule_code": "CROSS-140",
+          "severity": 2,
+          "source": "github.issue",
+          "source_authority": 1,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 1,
+          "next_action": "迁移证据",
+          "node_id": "close",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "证据归档路径必须存在",
+          "result": 5,
+          "rule_code": "FIELD-141",
+          "severity": 1,
+          "source": "kshift.evidence",
+          "source_authority": 2,
+          "waiver": null
+        },
+        {
+          "evidence": [],
+          "kind": 4,
+          "next_action": "核对并修正事件顺序",
+          "node_id": "close",
+          "observed_value": "waiting: effective node is upstream",
+          "requirement": "关闭必须晚于发布",
+          "result": 5,
+          "rule_code": "TEMPORAL-142",
+          "severity": 1,
+          "source": "github.timeline",
+          "source_authority": 1,
+          "waiver": null
+        }
+      ],
+      "stage_id": "archive",
+      "state": 3,
+      "title": "归档关闭"
+    }
+  ],
+  "project_id": "231075ea-2eea-406d-9c20-e92db4d84537",
+  "result_sha256": [
+    241,
+    183,
+    124,
+    132,
+    46,
+    102,
+    96,
+    103,
+    243,
+    233,
+    251,
+    162,
+    60,
+    216,
+    175,
+    8,
+    81,
+    176,
+    253,
+    104,
+    36,
+    182,
+    62,
+    12,
+    62,
+    113,
+    139,
+    213,
+    234,
+    26,
+    79,
+    65
+  ],
+  "result_version": "sha256:f1b77c842e666067f3e9fba23cd8af0851b0fd6824b63e0c3e718bd5ea1a4f41",
+  "ruleset": {
+    "content_sha256": [
+      160,
+      81,
+      183,
+      196,
+      46,
+      56,
+      34,
+      124,
+      107,
+      59,
+      41,
+      173,
+      201,
+      24,
+      250,
+      35,
+      201,
+      116,
+      117,
+      117,
+      20,
+      11,
+      20,
+      91,
+      244,
+      88,
+      75,
+      29,
+      221,
+      180,
+      113,
+      49
+    ],
+    "key": "delivery_pipeline_criteria",
+    "version": 1
+  },
+  "stages": [
+    {
+      "node_ids": [
+        "requirements_intake",
+        "auto_group"
+      ],
+      "ordinal": 1,
+      "stage_id": "requirements_intake",
+      "state": 4,
+      "title": "Requirements intake"
+    },
+    {
+      "node_ids": [
+        "requirements_review"
+      ],
+      "ordinal": 2,
+      "stage_id": "requirements_review",
+      "state": 3,
+      "title": "Requirements review"
+    },
+    {
+      "node_ids": [
+        "solution_confirm",
+        "responsibility_confirm",
+        "permission_plan"
+      ],
+      "ordinal": 3,
+      "stage_id": "development_plan",
+      "state": 3,
+      "title": "Development plan"
+    },
+    {
+      "node_ids": [
+        "issue_ticket",
+        "fix_review"
+      ],
+      "ordinal": 4,
+      "stage_id": "issue_work",
+      "state": 3,
+      "title": "Issue work"
+    },
+    {
+      "node_ids": [
+        "pr_review"
+      ],
+      "ordinal": 5,
+      "stage_id": "pr_acceptance",
+      "state": 3,
+      "title": "PR acceptance"
+    },
+    {
+      "node_ids": [
+        "merge"
+      ],
+      "ordinal": 6,
+      "stage_id": "merge",
+      "state": 3,
+      "title": "Merge"
+    },
+    {
+      "node_ids": [
+        "build"
+      ],
+      "ordinal": 7,
+      "stage_id": "build",
+      "state": 3,
+      "title": "Build"
+    },
+    {
+      "node_ids": [
+        "artifact_acceptance"
+      ],
+      "ordinal": 8,
+      "stage_id": "build_acceptance",
+      "state": 3,
+      "title": "Build acceptance"
+    },
+    {
+      "node_ids": [
+        "publish"
+      ],
+      "ordinal": 9,
+      "stage_id": "delivery",
+      "state": 3,
+      "title": "Delivery"
+    },
+    {
+      "node_ids": [
+        "consistency_review"
+      ],
+      "ordinal": 10,
+      "stage_id": "consistency_review",
+      "state": 3,
+      "title": "Consistency review"
+    },
+    {
+      "node_ids": [
+        "close"
+      ],
+      "ordinal": 11,
+      "stage_id": "archive",
+      "state": 3,
+      "title": "Archive"
+    }
+  ],
+  "surface_state": "Discussion open",
+  "template": {
+    "nodes": [
+      {
+        "description": "补齐问题现象、影响范围、复现步骤和提出者信息。",
+        "node_id": "requirements_intake",
+        "ordinal": 1,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "补齐问题现象和触发条件",
+            "node_id": "requirements_intake",
+            "requirement": "问题现象必须包含触发条件与影响",
+            "rule_code": "FIELD-001",
+            "severity": 1,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补充受影响的用户、环境或业务范围",
+            "node_id": "requirements_intake",
+            "requirement": "影响范围必须非空",
+            "rule_code": "FIELD-002",
+            "severity": 1,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补齐可复现步骤",
+            "node_id": "requirements_intake",
+            "requirement": "复现步骤必须可执行且非空",
+            "rule_code": "FIELD-003",
+            "severity": 1,
+            "source": "github.discussion.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补充提出者身份",
+            "node_id": "requirements_intake",
+            "requirement": "提出者必须存在",
+            "rule_code": "FIELD-004",
+            "severity": 1,
+            "source": "github.discussion.author",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "requirements_intake",
+        "title": "需求补充"
+      },
+      {
+        "description": "检查协作群、值班成员和通知模板。",
+        "node_id": "auto_group",
+        "ordinal": 2,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "完成协作群创建或绑定",
+            "node_id": "auto_group",
+            "requirement": "协作群标识必须存在",
+            "rule_code": "FIELD-010",
+            "severity": 2,
+            "source": "provider.group",
+            "source_authority": 3
+          },
+          {
+            "kind": 1,
+            "next_action": "补充值班成员",
+            "node_id": "auto_group",
+            "requirement": "值班成员至少 2 名",
+            "rule_code": "FIELD-011",
+            "severity": 2,
+            "source": "provider.group.members",
+            "source_authority": 3
+          }
+        ],
+        "stage_id": "requirements_intake",
+        "title": "自动建群"
+      },
+      {
+        "description": "检查目标、范围、非目标和验收标准。",
+        "node_id": "requirements_review",
+        "ordinal": 3,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "补充目标",
+            "node_id": "requirements_review",
+            "requirement": "目标必须非空",
+            "rule_code": "FIELD-020",
+            "severity": 1,
+            "source": "github.issue.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补充非目标",
+            "node_id": "requirements_review",
+            "requirement": "非目标必须存在",
+            "rule_code": "FIELD-021",
+            "severity": 2,
+            "source": "github.issue.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补齐 GWT 或等价验收矩阵",
+            "node_id": "requirements_review",
+            "requirement": "验收标准必须可测试",
+            "rule_code": "FIELD-022",
+            "severity": 1,
+            "source": "github.issue.body",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "requirements_review",
+        "title": "需求评审"
+      },
+      {
+        "description": "检查方案、风险、回滚和批准结论。",
+        "node_id": "solution_confirm",
+        "ordinal": 4,
+        "rules": [
+          {
+            "kind": 2,
+            "next_action": "补充技术方案与边界",
+            "node_id": "solution_confirm",
+            "requirement": "技术方案必须包含架构与边界",
+            "rule_code": "TEXT-030",
+            "severity": 1,
+            "source": "github.issue.comment",
+            "source_authority": 1
+          },
+          {
+            "kind": 2,
+            "next_action": "补充风险、监控和回滚",
+            "node_id": "solution_confirm",
+            "requirement": "风险与回滚必须同时存在",
+            "rule_code": "TEXT-031",
+            "severity": 1,
+            "source": "github.issue.comment",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "development_plan",
+        "title": "方案确认"
+      },
+      {
+        "description": "检查 DRI、协作者和最终批准人。",
+        "node_id": "responsibility_confirm",
+        "ordinal": 5,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "指定唯一 DRI",
+            "node_id": "responsibility_confirm",
+            "requirement": "DRI 必须唯一",
+            "rule_code": "FIELD-040",
+            "severity": 1,
+            "source": "kshift.member",
+            "source_authority": 2
+          },
+          {
+            "kind": 1,
+            "next_action": "指定最终批准人",
+            "node_id": "responsibility_confirm",
+            "requirement": "批准人必须存在",
+            "rule_code": "FIELD-041",
+            "severity": 1,
+            "source": "kshift.member",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "development_plan",
+        "title": "责任确认"
+      },
+      {
+        "description": "检查权限清单、数据范围与授权证明。",
+        "node_id": "permission_plan",
+        "ordinal": 6,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "列出最小权限",
+            "node_id": "permission_plan",
+            "requirement": "权限清单必须最小化且非空",
+            "rule_code": "FIELD-050",
+            "severity": 1,
+            "source": "github.issue.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "补充数据范围和授权证明",
+            "node_id": "permission_plan",
+            "requirement": "数据范围必须限定项目或仓库",
+            "rule_code": "FIELD-051",
+            "severity": 1,
+            "source": "kshift.permission",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "development_plan",
+        "title": "需求单与权限"
+      },
+      {
+        "description": "检查主/子 Issue、标签、依赖和验收字段。",
+        "node_id": "issue_ticket",
+        "ordinal": 7,
+        "rules": [
+          {
+            "kind": 3,
+            "next_action": "创建或关联交付子 Issue",
+            "node_id": "issue_ticket",
+            "requirement": "交付子 Issue 必须存在",
+            "rule_code": "CROSS-060",
+            "severity": 1,
+            "source": "github.issue",
+            "source_authority": 1
+          },
+          {
+            "kind": 3,
+            "next_action": "修正父工单锚点",
+            "node_id": "issue_ticket",
+            "requirement": "父工单锚点必须一致",
+            "rule_code": "CROSS-061",
+            "severity": 1,
+            "source": "github.sub_issues",
+            "source_authority": 1
+          },
+          {
+            "kind": 3,
+            "next_action": "关闭或解除未完成依赖",
+            "node_id": "issue_ticket",
+            "requirement": "未完成依赖必须为 0",
+            "rule_code": "CROSS-062",
+            "severity": 1,
+            "source": "github.dependencies",
+            "source_authority": 1
+          },
+          {
+            "kind": 2,
+            "next_action": "补齐 Acceptance",
+            "node_id": "issue_ticket",
+            "requirement": "Acceptance 字段必须可测试",
+            "rule_code": "TEXT-063",
+            "severity": 1,
+            "source": "github.issue.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 6,
+            "next_action": "隔离或修正异常关系",
+            "node_id": "issue_ticket",
+            "requirement": "图谱不得包含孤立、多主或循环实体",
+            "rule_code": "GRAPH-064",
+            "severity": 1,
+            "source": "kshift.graph",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "issue_work",
+        "title": "Issue 工单"
+      },
+      {
+        "description": "检查 branch、测试、Review 与修复证据。",
+        "node_id": "fix_review",
+        "ordinal": 8,
+        "rules": [
+          {
+            "kind": 3,
+            "next_action": "修正 branch 关联",
+            "node_id": "fix_review",
+            "requirement": "Branch 必须属于子 Issue",
+            "rule_code": "CROSS-070",
+            "severity": 1,
+            "source": "github.branch",
+            "source_authority": 1
+          },
+          {
+            "kind": 3,
+            "next_action": "取得 Code Review",
+            "node_id": "fix_review",
+            "requirement": "Code Review 至少 1 个批准",
+            "rule_code": "CROSS-071",
+            "severity": 1,
+            "source": "github.reviews",
+            "source_authority": 1
+          },
+          {
+            "kind": 5,
+            "next_action": "刷新测试证据",
+            "node_id": "fix_review",
+            "requirement": "测试证据必须 fresh",
+            "rule_code": "FRESH-072",
+            "severity": 1,
+            "source": "kshift.evidence",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "issue_work",
+        "title": "修复及 Review"
+      },
+      {
+        "description": "检查 PR 关联、正文、CI 和 Review。",
+        "node_id": "pr_review",
+        "ordinal": 9,
+        "rules": [
+          {
+            "kind": 3,
+            "next_action": "修正 PR 关联",
+            "node_id": "pr_review",
+            "requirement": "PR 必须关联正确子 Issue",
+            "rule_code": "CROSS-080",
+            "severity": 1,
+            "source": "github.pr.timeline",
+            "source_authority": 1
+          },
+          {
+            "kind": 2,
+            "next_action": "补齐 PR 必需段落",
+            "node_id": "pr_review",
+            "requirement": "PR 必须包含 Summary、Changes、Verification、Risk",
+            "rule_code": "TEXT-081",
+            "severity": 1,
+            "source": "github.pr.body",
+            "source_authority": 1
+          },
+          {
+            "kind": 5,
+            "next_action": "刷新或修复 CI",
+            "node_id": "pr_review",
+            "requirement": "所有必需 CI 必须 SUCCESS 且 fresh",
+            "rule_code": "FRESH-082",
+            "severity": 1,
+            "source": "github.check_runs",
+            "source_authority": 1
+          },
+          {
+            "kind": 3,
+            "next_action": "取得 PR Review",
+            "node_id": "pr_review",
+            "requirement": "PR 至少 1 个批准 Review",
+            "rule_code": "CROSS-083",
+            "severity": 1,
+            "source": "github.reviews",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "pr_acceptance",
+        "title": "PR 验收"
+      },
+      {
+        "description": "检查合并提交、目标分支和关联引用。",
+        "node_id": "merge",
+        "ordinal": 10,
+        "rules": [
+          {
+            "kind": 4,
+            "next_action": "完成 Merge",
+            "node_id": "merge",
+            "requirement": "Merge commit 必须存在",
+            "rule_code": "TEMPORAL-090",
+            "severity": 1,
+            "source": "git.commit",
+            "source_authority": 1
+          },
+          {
+            "kind": 3,
+            "next_action": "修正目标分支",
+            "node_id": "merge",
+            "requirement": "目标分支必须为 main",
+            "rule_code": "CROSS-091",
+            "severity": 1,
+            "source": "github.pr.base",
+            "source_authority": 1
+          },
+          {
+            "kind": 4,
+            "next_action": "核对并修正事件顺序",
+            "node_id": "merge",
+            "requirement": "Merge 必须晚于批准事件",
+            "rule_code": "TEMPORAL-092",
+            "severity": 1,
+            "source": "github.timeline",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "merge",
+        "title": "Merge"
+      },
+      {
+        "description": "检查 CD Build、digest 和 provenance。",
+        "node_id": "build",
+        "ordinal": 11,
+        "rules": [
+          {
+            "kind": 5,
+            "next_action": "重新构建",
+            "node_id": "build",
+            "requirement": "CD Build 必须 SUCCESS 且 fresh",
+            "rule_code": "FRESH-100",
+            "severity": 1,
+            "source": "ci.build",
+            "source_authority": 3
+          },
+          {
+            "kind": 1,
+            "next_action": "生成或补齐 digest",
+            "node_id": "build",
+            "requirement": "产物 digest 必须完整",
+            "rule_code": "FIELD-101",
+            "severity": 1,
+            "source": "release.artifact",
+            "source_authority": 3
+          },
+          {
+            "kind": 1,
+            "next_action": "生成 provenance",
+            "node_id": "build",
+            "requirement": "provenance 必须存在",
+            "rule_code": "FIELD-102",
+            "severity": 1,
+            "source": "release.artifact",
+            "source_authority": 3
+          }
+        ],
+        "stage_id": "build",
+        "title": "构建"
+      },
+      {
+        "description": "检查验收矩阵、UX 证据和阻断项。",
+        "node_id": "artifact_acceptance",
+        "ordinal": 12,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "完成验收",
+            "node_id": "artifact_acceptance",
+            "requirement": "验收结论必须通过",
+            "rule_code": "FIELD-110",
+            "severity": 1,
+            "source": "kshift.acceptance",
+            "source_authority": 2
+          },
+          {
+            "kind": 1,
+            "next_action": "归档 Before/After 或替代证据",
+            "node_id": "artifact_acceptance",
+            "requirement": "UX 证据必须存在",
+            "rule_code": "FIELD-111",
+            "severity": 1,
+            "source": "kshift.evidence",
+            "source_authority": 2
+          },
+          {
+            "kind": 5,
+            "next_action": "刷新验收证据",
+            "node_id": "artifact_acceptance",
+            "requirement": "验收证据必须 fresh",
+            "rule_code": "FRESH-112",
+            "severity": 1,
+            "source": "kshift.evidence",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "build_acceptance",
+        "title": "构建产物验收"
+      },
+      {
+        "description": "检查产物上传、签名和发布状态。",
+        "node_id": "publish",
+        "ordinal": 13,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "上传产物",
+            "node_id": "publish",
+            "requirement": "上传状态必须 complete",
+            "rule_code": "FIELD-130",
+            "severity": 1,
+            "source": "release.upload",
+            "source_authority": 3
+          },
+          {
+            "kind": 1,
+            "next_action": "验证签名",
+            "node_id": "publish",
+            "requirement": "签名必须 verified",
+            "rule_code": "FIELD-131",
+            "severity": 1,
+            "source": "release.signature",
+            "source_authority": 3
+          }
+        ],
+        "stage_id": "delivery",
+        "title": "发布上传"
+      },
+      {
+        "description": "检查 Expected Effect Baseline 偏差、交付文档和知识沉淀。",
+        "node_id": "consistency_review",
+        "ordinal": 14,
+        "rules": [
+          {
+            "kind": 1,
+            "next_action": "完成一致性复核",
+            "node_id": "consistency_review",
+            "requirement": "Expected Effect Baseline 必须完成逐项一致性结论",
+            "rule_code": "FIELD-120",
+            "severity": 1,
+            "source": "kshift.consistency",
+            "source_authority": 2
+          },
+          {
+            "kind": 1,
+            "next_action": "补充交付文档和 Release note",
+            "node_id": "consistency_review",
+            "requirement": "交付文档与 Release note 必须存在",
+            "rule_code": "FIELD-121",
+            "severity": 2,
+            "source": "docs.delivery",
+            "source_authority": 2
+          }
+        ],
+        "stage_id": "consistency_review",
+        "title": "一致性复核与文档"
+      },
+      {
+        "description": "检查关联事项关闭、证据归档与最终结论。",
+        "node_id": "close",
+        "ordinal": 15,
+        "rules": [
+          {
+            "kind": 3,
+            "next_action": "关闭或记录例外",
+            "node_id": "close",
+            "requirement": "关联 Issue/PR 必须全部关闭",
+            "rule_code": "CROSS-140",
+            "severity": 2,
+            "source": "github.issue",
+            "source_authority": 1
+          },
+          {
+            "kind": 1,
+            "next_action": "迁移证据",
+            "node_id": "close",
+            "requirement": "证据归档路径必须存在",
+            "rule_code": "FIELD-141",
+            "severity": 1,
+            "source": "kshift.evidence",
+            "source_authority": 2
+          },
+          {
+            "kind": 4,
+            "next_action": "核对并修正事件顺序",
+            "node_id": "close",
+            "requirement": "关闭必须晚于发布",
+            "rule_code": "TEMPORAL-142",
+            "severity": 1,
+            "source": "github.timeline",
+            "source_authority": 1
+          }
+        ],
+        "stage_id": "archive",
+        "title": "归档关闭"
+      }
+    ],
+    "pin": {
+      "content_sha256": [
+        104,
+        93,
+        102,
+        18,
+        24,
+        236,
+        175,
+        56,
+        66,
+        170,
+        218,
+        225,
+        243,
+        162,
+        123,
+        16,
+        235,
+        126,
+        93,
+        80,
+        184,
+        57,
+        171,
+        116,
+        254,
+        69,
+        162,
+        177,
+        164,
+        241,
+        229,
+        229
+      ],
+      "key": "delivery_pipeline",
+      "version": 1
+    },
+    "stages": [
+      {
+        "entry_rule_codes": [
+          "FIELD-001",
+          "FIELD-002",
+          "FIELD-003",
+          "FIELD-004"
+        ],
+        "exit_rule_codes": [
+          "FIELD-001",
+          "FIELD-002",
+          "FIELD-003",
+          "FIELD-004"
+        ],
+        "invariant_rule_codes": [
+          "FIELD-010",
+          "FIELD-011"
+        ],
+        "node_ids": [
+          "requirements_intake",
+          "auto_group"
+        ],
+        "ordinal": 1,
+        "stage_id": "requirements_intake",
+        "title": "Requirements intake"
+      },
+      {
+        "entry_rule_codes": [
+          "FIELD-020",
+          "FIELD-022"
+        ],
+        "exit_rule_codes": [
+          "FIELD-020",
+          "FIELD-022"
+        ],
+        "invariant_rule_codes": [
+          "FIELD-021"
+        ],
+        "node_ids": [
+          "requirements_review"
+        ],
+        "ordinal": 2,
+        "stage_id": "requirements_review",
+        "title": "Requirements review"
+      },
+      {
+        "entry_rule_codes": [
+          "TEXT-030",
+          "TEXT-031"
+        ],
+        "exit_rule_codes": [
+          "TEXT-030",
+          "TEXT-031",
+          "FIELD-040",
+          "FIELD-041",
+          "FIELD-050",
+          "FIELD-051"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "solution_confirm",
+          "responsibility_confirm",
+          "permission_plan"
+        ],
+        "ordinal": 3,
+        "stage_id": "development_plan",
+        "title": "Development plan"
+      },
+      {
+        "entry_rule_codes": [
+          "CROSS-060",
+          "CROSS-061",
+          "CROSS-062",
+          "TEXT-063",
+          "GRAPH-064"
+        ],
+        "exit_rule_codes": [
+          "CROSS-060",
+          "CROSS-061",
+          "CROSS-062",
+          "TEXT-063",
+          "GRAPH-064",
+          "CROSS-070",
+          "CROSS-071",
+          "FRESH-072"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "issue_ticket",
+          "fix_review"
+        ],
+        "ordinal": 4,
+        "stage_id": "issue_work",
+        "title": "Issue work"
+      },
+      {
+        "entry_rule_codes": [
+          "CROSS-080",
+          "TEXT-081",
+          "FRESH-082",
+          "CROSS-083"
+        ],
+        "exit_rule_codes": [
+          "CROSS-080",
+          "TEXT-081",
+          "FRESH-082",
+          "CROSS-083"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "pr_review"
+        ],
+        "ordinal": 5,
+        "stage_id": "pr_acceptance",
+        "title": "PR acceptance"
+      },
+      {
+        "entry_rule_codes": [
+          "TEMPORAL-090",
+          "CROSS-091",
+          "TEMPORAL-092"
+        ],
+        "exit_rule_codes": [
+          "TEMPORAL-090",
+          "CROSS-091",
+          "TEMPORAL-092"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "merge"
+        ],
+        "ordinal": 6,
+        "stage_id": "merge",
+        "title": "Merge"
+      },
+      {
+        "entry_rule_codes": [
+          "FRESH-100",
+          "FIELD-101",
+          "FIELD-102"
+        ],
+        "exit_rule_codes": [
+          "FRESH-100",
+          "FIELD-101",
+          "FIELD-102"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "build"
+        ],
+        "ordinal": 7,
+        "stage_id": "build",
+        "title": "Build"
+      },
+      {
+        "entry_rule_codes": [
+          "FIELD-110",
+          "FIELD-111",
+          "FRESH-112"
+        ],
+        "exit_rule_codes": [
+          "FIELD-110",
+          "FIELD-111",
+          "FRESH-112"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "artifact_acceptance"
+        ],
+        "ordinal": 8,
+        "stage_id": "build_acceptance",
+        "title": "Build acceptance"
+      },
+      {
+        "entry_rule_codes": [
+          "FIELD-130",
+          "FIELD-131"
+        ],
+        "exit_rule_codes": [
+          "FIELD-130",
+          "FIELD-131"
+        ],
+        "invariant_rule_codes": [],
+        "node_ids": [
+          "publish"
+        ],
+        "ordinal": 9,
+        "stage_id": "delivery",
+        "title": "Delivery"
+      },
+      {
+        "entry_rule_codes": [
+          "FIELD-120"
+        ],
+        "exit_rule_codes": [
+          "FIELD-120"
+        ],
+        "invariant_rule_codes": [
+          "FIELD-121"
+        ],
+        "node_ids": [
+          "consistency_review"
+        ],
+        "ordinal": 10,
+        "stage_id": "consistency_review",
+        "title": "Consistency review"
+      },
+      {
+        "entry_rule_codes": [
+          "FIELD-141",
+          "TEMPORAL-142"
+        ],
+        "exit_rule_codes": [
+          "FIELD-141",
+          "TEMPORAL-142"
+        ],
+        "invariant_rule_codes": [
+          "CROSS-140"
+        ],
+        "node_ids": [
+          "close"
+        ],
+        "ordinal": 11,
+        "stage_id": "archive",
+        "title": "Archive"
+      }
+    ],
+    "transitions": [
+      {
+        "from_node_id": "requirements_intake",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-001",
+          "FIELD-002",
+          "FIELD-003",
+          "FIELD-004"
+        ],
+        "to_node_id": "auto_group",
+        "transition_id": "T-requirements_intake-TO-auto_group"
+      },
+      {
+        "from_node_id": "auto_group",
+        "kind": 1,
+        "required_rule_codes": [],
+        "to_node_id": "requirements_review",
+        "transition_id": "T-auto_group-TO-requirements_review"
+      },
+      {
+        "from_node_id": "requirements_review",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-020",
+          "FIELD-022"
+        ],
+        "to_node_id": "solution_confirm",
+        "transition_id": "T-requirements_review-TO-solution_confirm"
+      },
+      {
+        "from_node_id": "solution_confirm",
+        "kind": 1,
+        "required_rule_codes": [
+          "TEXT-030",
+          "TEXT-031"
+        ],
+        "to_node_id": "responsibility_confirm",
+        "transition_id": "T-solution_confirm-TO-responsibility_confirm"
+      },
+      {
+        "from_node_id": "responsibility_confirm",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-040",
+          "FIELD-041"
+        ],
+        "to_node_id": "permission_plan",
+        "transition_id": "T-responsibility_confirm-TO-permission_plan"
+      },
+      {
+        "from_node_id": "permission_plan",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-050",
+          "FIELD-051"
+        ],
+        "to_node_id": "issue_ticket",
+        "transition_id": "T-permission_plan-TO-issue_ticket"
+      },
+      {
+        "from_node_id": "issue_ticket",
+        "kind": 1,
+        "required_rule_codes": [
+          "CROSS-060",
+          "CROSS-061",
+          "CROSS-062",
+          "TEXT-063",
+          "GRAPH-064"
+        ],
+        "to_node_id": "fix_review",
+        "transition_id": "T-issue_ticket-TO-fix_review"
+      },
+      {
+        "from_node_id": "fix_review",
+        "kind": 1,
+        "required_rule_codes": [
+          "CROSS-070",
+          "CROSS-071",
+          "FRESH-072"
+        ],
+        "to_node_id": "pr_review",
+        "transition_id": "T-fix_review-TO-pr_review"
+      },
+      {
+        "from_node_id": "pr_review",
+        "kind": 1,
+        "required_rule_codes": [
+          "CROSS-080",
+          "TEXT-081",
+          "FRESH-082",
+          "CROSS-083"
+        ],
+        "to_node_id": "merge",
+        "transition_id": "T-pr_review-TO-merge"
+      },
+      {
+        "from_node_id": "merge",
+        "kind": 1,
+        "required_rule_codes": [
+          "TEMPORAL-090",
+          "CROSS-091",
+          "TEMPORAL-092"
+        ],
+        "to_node_id": "build",
+        "transition_id": "T-merge-TO-build"
+      },
+      {
+        "from_node_id": "build",
+        "kind": 1,
+        "required_rule_codes": [
+          "FRESH-100",
+          "FIELD-101",
+          "FIELD-102"
+        ],
+        "to_node_id": "artifact_acceptance",
+        "transition_id": "T-build-TO-artifact_acceptance"
+      },
+      {
+        "from_node_id": "artifact_acceptance",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-110",
+          "FIELD-111",
+          "FRESH-112"
+        ],
+        "to_node_id": "publish",
+        "transition_id": "T-artifact_acceptance-TO-publish"
+      },
+      {
+        "from_node_id": "publish",
+        "kind": 1,
+        "required_rule_codes": [
+          "FIELD-130",
+          "FIELD-131"
+        ],
+        "to_node_id": "consistency_review",
+        "transition_id": "T-publish-TO-consistency_review"
+      },
+      {
+        "from_node_id": "consistency_review",
+        "kind": 3,
+        "required_rule_codes": [
+          "FIELD-120"
+        ],
+        "to_node_id": "close",
+        "transition_id": "T-consistency_review-TO-close"
+      },
+      {
+        "from_node_id": "requirements_review",
+        "kind": 2,
+        "required_rule_codes": [
+          "FIELD-020",
+          "FIELD-022"
+        ],
+        "to_node_id": "requirements_intake",
+        "transition_id": "R-requirements_review-TO-requirements_intake"
+      },
+      {
+        "from_node_id": "solution_confirm",
+        "kind": 2,
+        "required_rule_codes": [
+          "TEXT-030",
+          "TEXT-031"
+        ],
+        "to_node_id": "requirements_review",
+        "transition_id": "R-solution_confirm-TO-requirements_review"
+      },
+      {
+        "from_node_id": "issue_ticket",
+        "kind": 2,
+        "required_rule_codes": [
+          "CROSS-060",
+          "CROSS-061",
+          "CROSS-062",
+          "TEXT-063",
+          "GRAPH-064"
+        ],
+        "to_node_id": "solution_confirm",
+        "transition_id": "R-issue_ticket-TO-solution_confirm"
+      },
+      {
+        "from_node_id": "pr_review",
+        "kind": 2,
+        "required_rule_codes": [
+          "CROSS-080",
+          "TEXT-081",
+          "FRESH-082",
+          "CROSS-083"
+        ],
+        "to_node_id": "issue_ticket",
+        "transition_id": "R-pr_review-TO-issue_ticket"
+      },
+      {
+        "from_node_id": "merge",
+        "kind": 2,
+        "required_rule_codes": [
+          "TEMPORAL-090",
+          "CROSS-091",
+          "TEMPORAL-092"
+        ],
+        "to_node_id": "pr_review",
+        "transition_id": "R-merge-TO-pr_review"
+      },
+      {
+        "from_node_id": "build",
+        "kind": 2,
+        "required_rule_codes": [
+          "FRESH-100",
+          "FIELD-101",
+          "FIELD-102"
+        ],
+        "to_node_id": "pr_review",
+        "transition_id": "R-build-TO-pr_review"
+      },
+      {
+        "from_node_id": "artifact_acceptance",
+        "kind": 2,
+        "required_rule_codes": [
+          "FIELD-110",
+          "FIELD-111",
+          "FRESH-112"
+        ],
+        "to_node_id": "build",
+        "transition_id": "R-artifact_acceptance-TO-build"
+      },
+      {
+        "from_node_id": "publish",
+        "kind": 2,
+        "required_rule_codes": [
+          "FIELD-130",
+          "FIELD-131"
+        ],
+        "to_node_id": "artifact_acceptance",
+        "transition_id": "R-publish-TO-artifact_acceptance"
+      },
+      {
+        "from_node_id": "consistency_review",
+        "kind": 2,
+        "required_rule_codes": [
+          "FIELD-120"
+        ],
+        "to_node_id": "artifact_acceptance",
+        "transition_id": "R-consistency_review-TO-artifact_acceptance"
+      },
+      {
+        "from_node_id": "close",
+        "kind": 2,
+        "required_rule_codes": [
+          "FIELD-141",
+          "TEMPORAL-142"
+        ],
+        "to_node_id": "consistency_review",
+        "transition_id": "R-close-TO-consistency_review"
+      }
+    ]
+  },
+  "warnings": []
+}

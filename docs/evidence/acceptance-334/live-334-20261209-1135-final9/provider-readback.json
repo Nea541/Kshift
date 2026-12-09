@@ -1,0 +1,70 @@
+{
+  "approved_reviews": [
+    {
+      "commit_id": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+      "id": 6259378523,
+      "state": "APPROVED",
+      "user": "github-actions[bot]"
+    }
+  ],
+  "check_runs": [
+    {
+      "conclusion": "success",
+      "head_sha": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+      "id": 148264937542,
+      "name": "approve",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+      "id": 148264863145,
+      "name": "verify",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+      "id": 148264863011,
+      "name": "verify",
+      "status": "completed"
+    }
+  ],
+  "child_issue": {
+    "node_id": "I_kwDOWK5mHc8AAAABmu6klA",
+    "number": 140,
+    "state": "open"
+  },
+  "commit": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+  "discussion": {
+    "id": "D_kwDOWK5mHc4Ar6xx",
+    "number": 138
+  },
+  "main_issue": {
+    "node_id": "I_kwDOWK5mHc8AAAABmu6jCg",
+    "number": 139,
+    "state": "open"
+  },
+  "provider_fixture_sha256": "6bf974b664dc78023627ffbf39ec5142b0f8872d155830f1fda10145af240bb1",
+  "pull_request": {
+    "head_sha": "df412214809dd561b1781d2bbdf5aedb83ef1583",
+    "number": 141,
+    "state": "open"
+  },
+  "readback_sha256": "bae50698961a2def7af370a8835682589878cc0ce66bfdb6ba4b8b24f8df6cf0",
+  "repository": {
+    "full_name": "wyz541/Kshift-288-sandbox",
+    "id": 1487824413,
+    "private": true
+  },
+  "run_id": "live-334-20261209-1135-final9",
+  "schema": "kshift.acceptance-334.provider-readback.v1",
+  "sub_issue": {
+    "issue": {
+      "number": 139
+    },
+    "subIssue": {
+      "number": 140
+    }
+  }
+}

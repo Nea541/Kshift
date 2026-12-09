@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 800,
+    "width" : 1280
+  },
+  "ocr_text" : "目\nKshift Dev\nKshift Acceptance 334\nwyz541\/Kshift-288-sandbox・已同步\nKshift Acceptance 334\nKSHIFT ACCEP、本地项目\n。。统一交付工单流水线\nKshift #334 live acceptance discussion live-334-20261209-1135-final9\n只读事实裁决•8973812b-1..08306\n规划视图\n、人员排期\n工作列表\n吕口 看板\n日历\n田表格\n团队\nAcceptance Approver\n）・\n只读\nAcceptance Owner\n当前用户。管理员\nAcceptance Viewer\n只读\n①\nRevision\n当前快照\n今日完成\nAcceptance Owner\n有效阶段\nDevelopment plan\nFACTS REVISION\nr12562398937079009519\n当\n有效节点\n需求单与权限\n模板\ndelivery_pipeline v1・\n685d661218ec..f1e5e5\n①推断节点\nPR 验收\n外部事实表现出更前进度，但 需求单与权限→ Issue 工单•前进 未满足冻结准出条件。\n品0 11 Stages\n%。15 Nodes\n43 Criteria\n1 Blockers\nA 2 Warnings\n品0 宏观阶段 11 个冻结 Stage\n01\nRequirements intake\n已完成\n02\nRequirements review\n已完成\n03\nDevelopment plan\n阻塞\n04 0\nIssue work\n等待\n固定核验节点 15个 Node・全部由 core 返回\n#1\n已完成\n需求补充\n4 criteria\n#2 已完成\n自动建群\n2 criteria\n#3 已完成\n需求评审\n3 criteria\n#4 已完成\n方案确认\n2 criteria\n需求补充\nく\n0| 全部结果\n未分配\n◎\nR...\n◎\nReview\n- 未分配\n重新检测\n阻断转换\n需求单与权限 → Issue工单・前进\n050\nPR acceptance\n等待\nCheck\n◎ Review\n06 0\nMerge\n等待\n#5 已完成\n责任确认\n2 criteria\n新鲜度\nReview\nChecks\n来源更新\n最沂同步\n4\/43条\nive acceptance discussion\n61209-1135-final9\nDiscussion #138\n；原始正文和评论由 Source\nGitHub•wyz541\/Kshift-288-sandbox\nopen\nFresh\n无 Review\n无检查\nDec 9, 2026 at 19:50\nDec 9. 2026 at 19:53",
+  "output" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-334-acceptance\/build\/acceptance-334\/live-334-20261209-1135-final9\/default-pipeline.png",
+  "pid" : 60682,
+  "png_height" : 1824,
+  "png_width" : 2784,
+  "requested" : {
+    "height" : 800,
+    "width" : 1280
+  },
+  "sha256" : "efd63c778435641849f2c0396582fcd3d1bb6d52df6df909e78105f3f5b8732b",
+  "window_number" : 20023
+}

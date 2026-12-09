@@ -1,0 +1,19 @@
+{
+  "binary": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS",
+  "phases": {
+    "acceptance": {
+      "before_launch_pids": [],
+      "binary": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS",
+      "checked_at": "2026-12-09T11:54:45.235186+00:00",
+      "passed": true
+    },
+    "default": {
+      "before_launch_pids": [],
+      "binary": "/Users/wyz/repo/_worktrees/Kshift/issue-334-acceptance/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS",
+      "checked_at": "2026-12-09T11:55:32.165188+00:00",
+      "passed": true
+    }
+  },
+  "remaining_pids": [],
+  "terminated_pids": []
+}
