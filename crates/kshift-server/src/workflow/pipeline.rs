@@ -1503,6 +1503,19 @@ impl<'a> FactIndex<'a> {
                 == Some(true)
     }
 
+    fn unavailable_parent_observation(
+        &self,
+        pull_request: &PipelineFactObject,
+        reason: &'static str,
+    ) -> Option<Observation> {
+        let evidence_list = vec![evidence(pull_request)];
+        match self.quality(pull_request) {
+            FactQuality::Available => None,
+            FactQuality::Stale => Some(Observation::stale(reason, evidence_list)),
+            FactQuality::Missing => Some(Observation::unknown(reason, evidence_list)),
+        }
+    }
+
     fn of_kind(&self, kind: GitHubObjectKind) -> Vec<&PipelineFactObject> {
         self.graph
             .accepted_objects
@@ -1797,6 +1810,12 @@ impl<'a> FactIndex<'a> {
         let Some(pull_request) = self.pull_request() else {
             return Observation::unknown("pull request missing", vec![]);
         };
+        if let Some(observation) = self.unavailable_parent_observation(
+            pull_request,
+            "pull request review evidence is unavailable",
+        ) {
+            return observation;
+        }
         if !self.reviews_complete(pull_request) {
             return Observation::unknown(
                 "pull request review evidence is incomplete",
@@ -1836,6 +1855,21 @@ impl<'a> FactIndex<'a> {
     }
 
     fn test_evidence_rule(&self) -> Observation {
+        let Some(pull_request) = self.pull_request() else {
+            return Observation::unknown("pull request missing", vec![]);
+        };
+        if let Some(observation) = self.unavailable_parent_observation(
+            pull_request,
+            "pull request test evidence is unavailable",
+        ) {
+            return observation;
+        }
+        if !self.checks_complete(pull_request) {
+            return Observation::unknown(
+                "pull request test evidence is incomplete",
+                vec![evidence(pull_request)],
+            );
+        }
         let checks = self.checks();
         if checks.is_empty() {
             return Observation::unknown("test evidence missing", vec![]);
@@ -1934,6 +1968,11 @@ impl<'a> FactIndex<'a> {
         let Some(pull_request) = self.pull_request() else {
             return Observation::unknown("pull request missing", vec![]);
         };
+        if let Some(observation) = self
+            .unavailable_parent_observation(pull_request, "pull request CI evidence is unavailable")
+        {
+            return observation;
+        }
         if !self.checks_complete(pull_request) {
             return Observation::unknown(
                 "pull request CI evidence is incomplete",
@@ -2879,6 +2918,52 @@ mod tests {
             chrono::Duration::minutes(10),
         );
         assert_eq!(clean.freshness, GitHubFreshness::Fresh as i32);
+    }
+
+    #[test]
+    fn unavailable_parent_pr_blocks_review_ci_and_test_evidence_rules() {
+        let now = Utc::now();
+        let unavailable_parent_freshness = [
+            GitHubFreshness::Stale as i32,
+            object_from_row(
+                pipeline_row(GitHubFreshness::Fresh, true, false, now),
+                now,
+                chrono::Duration::minutes(10),
+            )
+            .freshness,
+            object_from_row(
+                pipeline_row(GitHubFreshness::Fresh, false, true, now),
+                now,
+                chrono::Duration::minutes(10),
+            )
+            .freshness,
+        ];
+        for parent_freshness in unavailable_parent_freshness {
+            let mut facts = bundle();
+            facts
+                .objects
+                .iter_mut()
+                .find(|object| object.kind() == GitHubObjectKind::PullRequest)
+                .unwrap()
+                .freshness = parent_freshness;
+            for code in ["CROSS-071", "CROSS-083", "FRESH-072", "FRESH-082"] {
+                let observation = evaluate_rule(&facts, code);
+                assert_eq!(observation.result, PipelineRuleResult::Stale, "{code}");
+                assert!(observation
+                    .evidence
+                    .iter()
+                    .any(|evidence| evidence.object_id == "pr-1"));
+            }
+        }
+
+        let facts = bundle();
+        for code in ["CROSS-071", "CROSS-083", "FRESH-072", "FRESH-082"] {
+            assert_eq!(
+                evaluate_rule(&facts, code).result,
+                PipelineRuleResult::Pass,
+                "{code}"
+            );
+        }
     }
 
     #[test]

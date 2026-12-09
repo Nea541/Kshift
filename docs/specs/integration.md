@@ -130,7 +130,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-PIPE-002`：GitHub surface state、source freshness 与 Kshift effective stage 必须分开保存/输出。GitHub CLOSED/MERGED/SUCCESS 只能作为事实，不得直接写 workflow 完成或绕过 ruleset。
 - `INT-PIPE-003`：图锚点优先使用主 Issue；Discussion 孵化、子 Issue、PR、Review、Check 和 Commit 必须通过 provider-native 或显式 Kshift-local relation 解析。无权限、不可见、stale、缺失或越界的实体必须 GAP/UNKNOWN/quarantine。
 - `INT-PIPE-004`：Webhook 与巡检共同维护 fact revision；事件重复、乱序、漏投和 reconcile 只能更新事实或触发重算，不得推进有效阶段。UI/MCP 读取必须在同一 fact revision 上生成同一结果 digest。
-- `INT-PIPE-005`：Review 与 CI 规则必须先检查父 PR 是否未截断，并分别要求 `reviews_complete=true`、`checks_complete=true`。父 PR 不完整时，即使已取到的部分 Review/Check 子对象成功，规则也只能返回 `UNKNOWN`/`STALE`，不得 `PASS` 或 `FAIL`。
+- `INT-PIPE-005`：Review、CI 与测试证据规则必须先检查父 PR 自身可用于裁决：未截断、未 dirty/conflict，且 freshness 在预算内；随后分别要求 `reviews_complete=true` 或 `checks_complete=true`。父 PR stale/dirty/conflict 或分页不完整时，即使已取到的部分成功 Review/Check 子对象存在，规则也只能返回 `UNKNOWN`/`STALE`，不得 `PASS` 或 `FAIL`。
 
 ## 7. 首版读取范围
 

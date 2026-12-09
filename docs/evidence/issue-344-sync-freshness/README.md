@@ -42,13 +42,13 @@ Only an authoritative observation may advance the promotion generation and `last
 
 Relation pagination truncation and incomplete PR review/check pagination are merged into the object's `is_truncated` state, including when the object source version is unchanged. Incremental INSERT, version-change upsert, and same-version update all keep truncated observations non-fresh. Same-version managed-completeness changes update metadata and payload digest together; a real digest change advances projection revision and emits a change event, while an identical repeat does not. Partial and failed runs return before promotion. Existing Source Reader CAS, dirty-generation, tombstone, and binding transitions are unchanged.
 
-Pipeline Review/CI rules now require the parent PR to be untruncated and to have `reviews_complete=true` / `checks_complete=true`. Partial successful child objects remain `UNKNOWN` rather than becoming a false PASS/FAIL.
+Pipeline Review, CI, and test-evidence rules now require the parent PR itself to be adjudicable (untruncated, non-dirty/conflict, and within the freshness budget) as well as `reviews_complete=true` / `checks_complete=true`. Partial successful child objects remain `UNKNOWN`/`STALE` rather than becoming a false PASS/FAIL.
 
 ## Regression coverage
 
 - `github_sync_integration`: 13/13 passed, including multi-run backfill where page 1 is observed in one run and page 2 completes the scan in the next, stale/out-of-order reconcile observations, same-version different payload conflict surviving complete finalize, unchanged `last_synced_at` with Pipeline freshness remaining STALE, incremental relation/review/check pagination truncation, metadata/digest/revision consistency, and truncated INSERT/version-change fail-closed cases.
 - `github_webhook_integration`: 9/9 passed against real PostgreSQL/TLS with synthetic provider payloads sent through the HTTPS webhook ingress. The test covers Issue/Discussion/PR payloads followed by a complete worker reconcile, then partial and failed runs that remain `backfilling`; it is not a live GitHub edit.
-- Pipeline rule tests: 27/27 passed, including dirty/conflicting objects refusing budget-based freshness upgrade and incomplete/truncated parent PRs producing UNKNOWN for approved-review and CI rules. PostgreSQL/TLS gRPC pipeline integration also passes with conflicting/incomplete evidence remaining non-compliant.
+- Pipeline rule tests: 28/28 passed, including dirty/conflicting objects refusing budget-based freshness upgrade, stale/dirty/conflicting parent PRs blocking approved-review, CI, and test-evidence rules, and restoration to a fresh parent restoring PASS. PostgreSQL/TLS gRPC pipeline integration also passes with conflicting/incomplete evidence remaining non-compliant.
 - `cargo test --workspace --all-targets`: passed; one pre-existing interactive fixture ignored.
 - `cargo fmt --check`, strict Clippy, R0, catalog, UI boundary, reverse coverage, Issue relation audit, and worktree audit passed.
 
