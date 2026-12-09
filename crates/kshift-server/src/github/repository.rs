@@ -166,6 +166,11 @@ pub struct SourceDocumentRecord {
     pub comments_are_truncated: bool,
     pub comments_complete: bool,
     pub fetched_at: DateTime<Utc>,
+    pub comments_sync_id: Option<Uuid>,
+    pub comments_snapshot_version: Option<String>,
+    pub comments_last_cursor: Option<String>,
+    pub comments_page_size: i32,
+    pub comments_last_page_ids: Option<Vec<String>>,
 }
 
 /// Comment row returned in provider order.
@@ -2307,7 +2312,7 @@ pub async fn load_source_document(
     object_id: Uuid,
 ) -> Result<Option<SourceDocumentRecord>, ApiError> {
     sqlx::query_as::<_, SourceDocumentDbRow>(
-        "SELECT body_markdown, is_truncated, comments_are_truncated, comments_complete, fetched_at FROM kshift.github_source_document WHERE object_id = $1",
+        "SELECT body_markdown, is_truncated, comments_are_truncated, comments_complete, fetched_at, comments_sync_id, comments_snapshot_version, comments_last_cursor, comments_page_size, comments_last_page_ids FROM kshift.github_source_document WHERE object_id = $1",
     )
     .bind(object_id)
     .fetch_optional(pool)
@@ -2320,6 +2325,11 @@ pub async fn load_source_document(
             comments_are_truncated: row.comments_are_truncated,
             comments_complete: row.comments_complete,
             fetched_at: row.fetched_at,
+            comments_sync_id: row.comments_sync_id,
+            comments_snapshot_version: row.comments_snapshot_version,
+            comments_last_cursor: row.comments_last_cursor,
+            comments_page_size: row.comments_page_size,
+            comments_last_page_ids: row.comments_last_page_ids,
         })
     })
 }
@@ -2404,6 +2414,7 @@ pub async fn store_source_document(
     provider_comment_count: Option<u64>,
     incoming_cursor: Option<&str>,
     next_cursor: Option<&str>,
+    page_comment_ids: &[String],
     expected_source_generation: u64,
     comments: &[super::model::GitHubSourceCommentData],
     retention_days: i32,
@@ -2563,9 +2574,10 @@ pub async fn store_source_document(
             object_id, body_markdown, body_sha256, is_truncated, fetched_at,
             comments_are_truncated, comments_complete, comments_sync_id,
             comments_snapshot_version, comments_next_cursor, comments_last_cursor,
-            comments_pages_fetched, comments_page_size, comments_provider_count
+            comments_pages_fetched, comments_page_size, comments_provider_count,
+            comments_last_page_ids
         )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
         ON CONFLICT (object_id) DO UPDATE SET
             body_markdown = EXCLUDED.body_markdown,
             body_sha256 = EXCLUDED.body_sha256,
@@ -2579,7 +2591,8 @@ pub async fn store_source_document(
             comments_last_cursor = EXCLUDED.comments_last_cursor,
             comments_pages_fetched = EXCLUDED.comments_pages_fetched,
             comments_page_size = EXCLUDED.comments_page_size,
-            comments_provider_count = EXCLUDED.comments_provider_count
+            comments_provider_count = EXCLUDED.comments_provider_count,
+            comments_last_page_ids = EXCLUDED.comments_last_page_ids
         "#,
     )
     .bind(object.id)
@@ -2596,6 +2609,7 @@ pub async fn store_source_document(
     .bind(comments_pages_fetched)
     .bind(i32::try_from(comment_page_size).unwrap_or(i32::MAX))
     .bind(provider_comment_count.and_then(|count| i64::try_from(count).ok()))
+    .bind(page_comment_ids)
     .execute(&mut *tx)
     .await
     .map_err(|error| command_database_error(error, "store GitHub source document"))?;
@@ -3519,6 +3533,11 @@ struct SourceDocumentDbRow {
     comments_are_truncated: bool,
     comments_complete: bool,
     fetched_at: DateTime<Utc>,
+    comments_sync_id: Option<Uuid>,
+    comments_snapshot_version: Option<String>,
+    comments_last_cursor: Option<String>,
+    comments_page_size: i32,
+    comments_last_page_ids: Option<Vec<String>>,
 }
 
 #[derive(sqlx::FromRow)]

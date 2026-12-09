@@ -1646,6 +1646,28 @@ impl GitHubService for GitHubApi {
         let comment_sync_id = requested_page
             .as_ref()
             .map_or_else(Uuid::new_v4, |page| page.sync_id);
+        let previous_document = if requested_page.is_some() {
+            repository::load_source_document(&self.pool, object.id)
+                .await
+                .map_err(|e| e.to_status())?
+        } else {
+            None
+        };
+        let previous_comments = if requested_page.is_some() {
+            repository::load_comment_sync_snapshot(&self.pool, object.id, comment_sync_id)
+                .await
+                .map_err(|e| e.to_status())?
+        } else {
+            Vec::new()
+        };
+        let previous_by_id = previous_comments
+            .iter()
+            .map(|comment| (comment.external_comment_id.as_str(), comment))
+            .collect::<HashMap<_, _>>();
+        let previous_comment_ids = previous_by_id
+            .keys()
+            .map(|identifier| (*identifier).to_owned())
+            .collect::<HashSet<_>>();
         let requested_page_size = page_size(input.comment_page_size);
         let effective_page_size = requested_page
             .as_ref()
@@ -1678,8 +1700,86 @@ impl GitHubService for GitHubApi {
             )
             .await;
         let mut object = object;
-        let (document, source_fresh) = match fetch {
+        let (document, response_comments, source_fresh) = match fetch {
             Ok(GitHubFetchResponse::SourceDocument(document)) => {
+                for comment in &document.comments {
+                    if let Some(previous) = previous_by_id.get(comment.external_comment_id.as_str())
+                    {
+                        if !source_comment_matches(previous, comment) {
+                            repository::mark_source_document_stale(
+                                &self.pool,
+                                object.id,
+                                expected_source_generation,
+                            )
+                            .await
+                            .map_err(|e| e.to_status())?;
+                            return Err(ApiError::FailedPrecondition(
+                                "GitHub comment identity changed during pagination".to_owned(),
+                            )
+                            .to_status());
+                        }
+                    }
+                }
+                let page_is_exact_retry = requested_page.as_ref().is_some_and(|page| {
+                    previous_document.as_ref().is_some_and(|previous| {
+                        previous.comments_sync_id == Some(page.sync_id)
+                            && previous.comments_snapshot_version.as_deref()
+                                == Some(document.object.source_version.as_str())
+                            && previous.comments_page_size
+                                == i32::try_from(effective_page_size).unwrap_or(i32::MAX)
+                            && previous.comments_last_cursor.as_deref()
+                                == Some(page.provider_cursor.as_str())
+                    })
+                });
+                let response_comments = if page_is_exact_retry {
+                    let previous = previous_document
+                        .as_ref()
+                        .expect("exact retry requires previous document state");
+                    let Some(previous_page_ids) = previous.comments_last_page_ids.as_ref() else {
+                        repository::mark_source_document_stale(
+                            &self.pool,
+                            object.id,
+                            expected_source_generation,
+                        )
+                        .await
+                        .map_err(|e| e.to_status())?;
+                        return Err(ApiError::FailedPrecondition(
+                            "GitHub exact page retry lacks a persisted page response; restart reading comments"
+                                .to_owned(),
+                        )
+                        .to_status());
+                    };
+                    let response_ids = previous_page_ids.iter().cloned().collect::<HashSet<_>>();
+                    let page_ids = document
+                        .comments
+                        .iter()
+                        .map(|comment| comment.external_comment_id.as_str())
+                        .collect::<HashSet<_>>();
+                    if response_ids
+                        .iter()
+                        .any(|identifier| !page_ids.contains(identifier.as_str()))
+                    {
+                        repository::mark_source_document_stale(
+                            &self.pool,
+                            object.id,
+                            expected_source_generation,
+                        )
+                        .await
+                        .map_err(|e| e.to_status())?;
+                        return Err(ApiError::FailedPrecondition(
+                            "GitHub exact page retry returned a different comment page".to_owned(),
+                        )
+                        .to_status());
+                    }
+                    document
+                        .comments
+                        .iter()
+                        .filter(|comment| response_ids.contains(&comment.external_comment_id))
+                        .cloned()
+                        .collect::<Vec<_>>()
+                } else {
+                    unseen_page_comments(&previous_comment_ids, &document.comments)
+                };
                 if document.object.kind != kind
                     || document.object.external_object_id != object.external_object_id
                 {
@@ -1773,6 +1873,15 @@ impl GitHubService for GitHubApi {
                     document
                 };
                 let comments_final = source_page_final;
+                let response_comment_ids = response_comments
+                    .iter()
+                    .map(|comment| comment.external_comment_id.clone())
+                    .collect::<Vec<_>>();
+                let stored_comments = if source_page_final {
+                    stored_document.comments.as_slice()
+                } else {
+                    response_comments.as_slice()
+                };
                 let source_fresh = match repository::store_source_document(
                     &self.pool,
                     project_id,
@@ -1789,8 +1898,9 @@ impl GitHubService for GitHubApi {
                         .as_ref()
                         .map(|page| page.provider_cursor.as_str()),
                     provider_next_cursor.as_deref(),
+                    &response_comment_ids,
                     expected_source_generation,
-                    &stored_document.comments,
+                    stored_comments,
                     self.retention_days(),
                 )
                 .await
@@ -1812,7 +1922,7 @@ impl GitHubService for GitHubApi {
                         .await
                         .map_err(|e| e.to_status())?;
                 }
-                (stored_document, source_fresh)
+                (stored_document, response_comments, source_fresh)
             }
             Ok(_) => {
                 repository::mark_source_document_stale(
@@ -1916,8 +2026,7 @@ impl GitHubService for GitHubApi {
             body_markdown: document.body_markdown,
             body_is_truncated: document.body_is_truncated,
             comments_are_truncated: document.comments_are_truncated,
-            comments: document
-                .comments
+            comments: response_comments
                 .iter()
                 .map(|comment| source_comment_to_proto(object.id, comment))
                 .collect(),
@@ -2990,6 +3099,17 @@ fn permission_to_proto(permission: &GitHubPermissionDecision) -> v1::GitHubPermi
     }
 }
 
+fn unseen_page_comments(
+    previous_comment_ids: &HashSet<String>,
+    comments: &[super::model::GitHubSourceCommentData],
+) -> Vec<super::model::GitHubSourceCommentData> {
+    comments
+        .iter()
+        .filter(|comment| !previous_comment_ids.contains(&comment.external_comment_id))
+        .cloned()
+        .collect()
+}
+
 fn source_comment_record(
     object_id: Uuid,
     comment: &super::model::GitHubSourceCommentData,
@@ -3181,6 +3301,41 @@ mod source_comment_verification_tests {
             second_body: "11",
             provider_count: 2,
         }
+    }
+
+    #[test]
+    fn continuation_response_filters_identity_already_returned() {
+        let comment_10 = GitHubSourceCommentData {
+            external_comment_id: "10".into(),
+            parent_external_comment_id: None,
+            author_login: Some("octocat".into()),
+            body_markdown: "10".into(),
+            is_truncated: false,
+            source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+            source_updated_at: None,
+            provider_position: 0,
+            source_url: None,
+        };
+        let comment_11 = GitHubSourceCommentData {
+            external_comment_id: "11".into(),
+            parent_external_comment_id: None,
+            author_login: Some("octocat".into()),
+            body_markdown: "11".into(),
+            is_truncated: false,
+            source_created_at: Some(Utc.timestamp_opt(1, 0).unwrap()),
+            source_updated_at: None,
+            provider_position: 1,
+            source_url: None,
+        };
+        let previous = HashSet::from(["10".to_owned()]);
+        let filtered = unseen_page_comments(&previous, &[comment_10, comment_11]);
+        assert_eq!(
+            filtered
+                .iter()
+                .map(|comment| comment.external_comment_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["11"]
+        );
     }
 
     #[tokio::test]

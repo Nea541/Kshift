@@ -43,7 +43,7 @@ async fn migration_digest_mismatch_blocks_startup() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn source_reader_0014_grants_support_kshift_app_upsert() {
+async fn source_reader_0015_supports_complete_page_response_upsert() {
     let Some(db) = common::TestDatabase::create_unmigrated(4).await else {
         return;
     };
@@ -156,9 +156,10 @@ async fn source_reader_0014_grants_support_kshift_app_upsert() {
                 object_id,body_markdown,body_sha256,is_truncated,fetched_at,
                 comments_are_truncated,comments_complete,comments_sync_id,
                 comments_snapshot_version,comments_next_cursor,comments_last_cursor,
-                comments_pages_fetched,comments_page_size,comments_provider_count
+                comments_pages_fetched,comments_page_size,comments_provider_count,
+                comments_last_page_ids
             ) VALUES($1,$2,decode(repeat('11',32),'hex'),false,now(),false,true,$3,
-                     'v1',NULL,NULL,1,1,2)
+                     'v1',NULL,NULL,1,1,2,$4)
             ON CONFLICT(object_id) DO UPDATE SET
                 body_markdown=EXCLUDED.body_markdown,
                 body_sha256=EXCLUDED.body_sha256,
@@ -172,12 +173,14 @@ async fn source_reader_0014_grants_support_kshift_app_upsert() {
                 comments_last_cursor=EXCLUDED.comments_last_cursor,
                 comments_pages_fetched=EXCLUDED.comments_pages_fetched,
                 comments_page_size=EXCLUDED.comments_page_size,
-                comments_provider_count=EXCLUDED.comments_provider_count
+                comments_provider_count=EXCLUDED.comments_provider_count,
+                comments_last_page_ids=EXCLUDED.comments_last_page_ids
             "#,
         )
         .bind(object)
         .bind(body)
         .bind(uuid::Uuid::new_v4())
+        .bind(vec!["comment-page-response".to_owned()])
         .execute(&mut *tx)
         .await
         .unwrap();
