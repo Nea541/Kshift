@@ -439,11 +439,13 @@ def validate_source_comments(
     }
     source_ids = [str(value) for value in (source_row or {}).get("comment_external_ids") or []]
     source_identity_unique = len(source_ids) == len(set(source_ids))
+    webhook_comment_id = str((webhook_comment or {}).get("id") or "")
+    primary_expected_ids = active_main_comment_ids - ({webhook_comment_id} if webhook_comment_id else set())
     source_docs_ok = bool(
         source_row
         and source_row.get("comment_count", 0) >= 1
         and source_identity_unique
-        and set(source_ids) == active_main_comment_ids
+        and set(source_ids) == primary_expected_ids
         and source_row.get("comments_are_truncated") is False
         and source_row.get("page_count", 0) >= 2
     )
@@ -1789,6 +1791,7 @@ def self_test() -> int:
             {"external_comment_id": "2", "object_id": "pr", "parent_external_comment_id": None, "deleted_at": None, "body_markdown": "pr", "author_login": "wyz541", "source_url": "u2", "provider_position": 0, "fetched_at": "t", "is_truncated": False},
             {"external_comment_id": "3", "object_id": "discussion", "parent_external_comment_id": None, "deleted_at": None, "body_markdown": "discussion", "author_login": "wyz541", "source_url": "u3", "provider_position": 0, "fetched_at": "t", "is_truncated": False},
             {"external_comment_id": "6", "object_id": "discussion", "parent_external_comment_id": "3", "deleted_at": None, "body_markdown": "reply", "author_login": "wyz541", "source_url": "u6", "provider_position": 1, "fetched_at": "t", "is_truncated": False},
+            {"external_comment_id": "7", "object_id": "main", "parent_external_comment_id": None, "deleted_at": None, "body_markdown": "webhook", "author_login": "wyz541", "source_url": "u7", "provider_position": 2, "fetched_at": "t", "is_truncated": False},
         ],
         "duplicate_active_comments": [],
         "outbound_operations": 0,
@@ -1841,17 +1844,18 @@ def self_test() -> int:
         "nodes": [{"rules": [{"rule_code": "TEXT-030", "result": 1}, {"rule_code": "TEXT-031", "result": 1}]}],
     }
     source_docs = {"sources": [{"object_id": "main", "comment_count": 2, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "4"]}]}
+    webhook_source_docs = {"sources": [{"object_id": "main", "comment_count": 3, "comments_are_truncated": False, "page_count": 3, "comment_external_ids": ["1", "4", "7"]}]}
     database["main_issue_object_id"] = "main"
-    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, source_docs, {"id": "1"}))
+    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, final, source_docs, bootstrap, webhook_source_docs, {"id": "7"}))
     duplicate_source_docs = {"sources": [{"object_id": "main", "comment_count": 3, "comments_are_truncated": False, "page_count": 2, "comment_external_ids": ["1", "1", "4"]}]}
     assert validate_source_comments(provider, database, final, duplicate_source_docs, bootstrap, duplicate_source_docs, {"id": "1"})[0]["status"] == STATUS_FAIL
     upstream_final = copy.deepcopy(final)
     upstream_final["effective_node_id"] = "requirements_intake"
     upstream_final["template"]["nodes"] = [{"node_id": "requirements_intake", "ordinal": 1}, {"node_id": "solution_confirm", "ordinal": 4}]
     upstream_final["nodes"][0]["rules"] = [{"rule_code": "TEXT-030", "result": 5}, {"rule_code": "TEXT-031", "result": 5}]
-    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, source_docs, {"id": "1"}))
+    assert all(row["status"] == STATUS_PASS for row in validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, webhook_source_docs, {"id": "7"}))
     upstream_final["nodes"][0]["rules"][0]["result"] = 1
-    assert validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, source_docs, {"id": "1"})[0]["status"] == STATUS_FAIL
+    assert validate_source_comments(provider, database, upstream_final, source_docs, bootstrap, webhook_source_docs, {"id": "7"})[0]["status"] == STATUS_FAIL
     assert all(row["status"] == STATUS_PASS for row in validate_no_write(database, {"rejected": True, "code": "failed_precondition"}))
     preflight = {
         "run_id": "run-1",
