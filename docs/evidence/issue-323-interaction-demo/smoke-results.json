@@ -1,0 +1,464 @@
+{
+  "generated_at": "2026-12-10T12:40:44Z",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifact_sha256": "5172ca3bbfa60b3ab1de3d6a2479eba05b40c070eaa0e050014197cbe64562fa",
+  "environment": {
+    "os": "macOS 27.0.1 (26A434)",
+    "browser": "Google Chrome 158.0.8127.109",
+    "http": "python3 -m http.server 8775 --bind 127.0.0.1",
+    "tool": "Chrome DevTools Protocol + Paseo browser automation"
+  },
+  "checks": [
+    {
+      "id": "project-launch-room",
+      "result": "PASS",
+      "detail": "Launch Room：12 项、Revision 8、首行 LR-211"
+    },
+    {
+      "id": "project-customer-follow-up",
+      "result": "PASS",
+      "detail": "Customer Follow-up：5 项、Revision 5、首行 CF-012、窗口标题与项目上下文同步"
+    },
+    {
+      "id": "project-github-hub",
+      "result": "PASS",
+      "detail": "GitHub 项目中枢：7 项、Revision 12、首行 GH-211、窗口标题与项目上下文同步"
+    },
+    {
+      "id": "project-state-persistence",
+      "result": "PASS",
+      "detail": "Customer Follow-up 的拖拽结果在切换 GitHub 项目再返回后保留"
+    },
+    {
+      "id": "object-layer-default",
+      "result": "PASS",
+      "detail": "默认业务对象为需求工单，Sidebar 只显示业务对象和上下文"
+    },
+    {
+      "id": "mode-layer-issues",
+      "result": "PASS",
+      "detail": "需求工单顶部动态提供列表/看板/日历/表格"
+    },
+    {
+      "id": "metric-summary-redesign",
+      "result": "PASS",
+      "detail": "单一摘要条在 macOS 亮/暗和 iPhone 深色预览无溢出；搜索 GitHub 后总量 13→6、完成率 23%→33%、完成/评审/受阻计数同步更新"
+    },
+    {
+      "id": "mode-layer-people",
+      "result": "PASS",
+      "detail": "人员排期顶部动态提供负荷矩阵/时间轴"
+    },
+    {
+      "id": "people-timeline",
+      "result": "PASS",
+      "detail": "人员排期时间轴 panel 可打开"
+    },
+    {
+      "id": "team-canvas-filter",
+      "result": "PASS",
+      "detail": "点击成员后显示可清除过滤 chip，成员按钮 aria-pressed=true"
+    },
+    {
+      "id": "collapsed-fallback",
+      "result": "PASS",
+      "detail": "Sidebar 收起后顶部对象下拉可见，并可切换对象及其形态"
+    },
+    {
+      "id": "new-menu",
+      "result": "PASS",
+      "detail": "全局新建菜单打开并显示需求工单/排期任务两个入口"
+    },
+    {
+      "id": "schedule-create",
+      "result": "PASS",
+      "detail": "新增排期任务保存后关闭 modal，并出现在人员排期 fixture"
+    },
+    {
+      "id": "schedule-to-demand",
+      "result": "PASS",
+      "detail": "待排池事项拖到 Mia Chen / 2026-12-10 后，需求工单列表同步显示 12-10"
+    },
+    {
+      "id": "empty-state-recovery",
+      "result": "PASS",
+      "detail": "无匹配搜索显示空状态，清除条件后恢复"
+    },
+    {
+      "id": "source-reader",
+      "result": "PASS",
+      "detail": "Source Reader 打开、来源过期 warning、刷新和关闭均生效"
+    },
+    {
+      "id": "workflow-unknown-recovery",
+      "result": "PASS",
+      "detail": "Preview、确认、未知结果、查询原回执和成功恢复均生效"
+    },
+    {
+      "id": "pipeline-stage-count",
+      "result": "PASS",
+      "detail": "统一流水线显示 15 个阶段节点"
+    },
+    {
+      "id": "pipeline-shared-entry",
+      "result": "PASS",
+      "detail": "Discussion #321、Issue #323、PR #325 打开同一流水线并定位到不同节点"
+    },
+    {
+      "id": "pipeline-stage-state",
+      "result": "PASS",
+      "detail": "阶段显示已完成、当前、等待和阻塞；当前等待与右侧卡片同步"
+    },
+    {
+      "id": "pipeline-node-tasks",
+      "result": "PASS",
+      "detail": "每个节点显示自己的待办清单、负责人和任务状态"
+    },
+    {
+      "id": "pipeline-field-matrix",
+      "result": "PASS",
+      "detail": "字段矩阵显示判断要求、数据来源、实际值、自动状态和证据/下一步"
+    },
+    {
+      "id": "pipeline-baseline",
+      "result": "PASS",
+      "detail": "Issue 工单现状为 PASS/PASS/FAIL/PASS，节点汇总 FAIL"
+    },
+    {
+      "id": "pipeline-remediated",
+      "result": "PASS",
+      "detail": "补齐后快照下 PR 验收矩阵全部 PASS，节点 PASS"
+    },
+    {
+      "id": "pipeline-stale",
+      "result": "PASS",
+      "detail": "证据过期快照下 PR 验收矩阵全部 STALE，节点 STALE"
+    },
+    {
+      "id": "pipeline-waiting-node",
+      "result": "PASS",
+      "detail": "选择当前阶段之后的构建节点时字段状态为 WAITING"
+    },
+    {
+      "id": "pipeline-no-manual-pass",
+      "result": "PASS",
+      "detail": "字段矩阵内没有手工改通过按钮"
+    },
+    {
+      "id": "pipeline-recheck",
+      "result": "PASS",
+      "detail": "重新检测后 facts revision 增加"
+    },
+    {
+      "id": "pipeline-editor",
+      "result": "PASS",
+      "detail": "编排模式显示 15 个节点并支持上下移动、必选切换、移除和新增"
+    },
+    {
+      "id": "pipeline-template-publish",
+      "result": "PASS",
+      "detail": "新增节点、保存草稿并发布后模板版本更新，返回节点详情"
+    },
+    {
+      "id": "acceptance-record",
+      "result": "PASS",
+      "detail": "验收清单 21 项，记录 1/21 和备注成功"
+    },
+    {
+      "id": "offline-write-block",
+      "result": "PASS",
+      "detail": "离线 banner 可见、新建主按钮 disabled、新建动作被阻止"
+    },
+    {
+      "id": "accessible-names",
+      "result": "PASS",
+      "detail": "未命名按钮 0、未命名输入 0"
+    },
+    {
+      "id": "duplicate-ids",
+      "result": "PASS",
+      "detail": "重复 ID 0"
+    },
+    {
+      "id": "html-parse",
+      "result": "PASS",
+      "detail": "Python HTMLParser 解析成功"
+    },
+    {
+      "id": "javascript-syntax",
+      "result": "PASS",
+      "detail": "node --check 成功"
+    },
+    {
+      "id": "r0",
+      "result": "PASS",
+      "detail": "./scripts/check-r0.sh 成功"
+    },
+    {
+      "id": "pages-workflow",
+      "result": "PASS",
+      "detail": "GitHub Actions run 48034991955 完成紧凑外围工具栏版本的 Pages 部署"
+    },
+    {
+      "id": "pages-index",
+      "result": "PASS",
+      "detail": "https://wyz541.github.io/Kshift/ 返回 HTTP/2 200"
+    },
+    {
+      "id": "pages-pipeline",
+      "result": "PASS",
+      "detail": "https://wyz541.github.io/Kshift/kshift-interaction-demo.html?overlay=pipeline 返回 HTTP/2 200，远端 HTML 含 46px lab-header、calc(100vh - 100px) device-frame、流水线、节点清单和字段矩阵"
+    },
+    {
+      "id": "compact-header-1280",
+      "result": "PASS",
+      "detail": "1280×800：lab-header 47px + scenario-strip 36px = 83px，≤90px"
+    },
+    {
+      "id": "compact-header-1440",
+      "result": "PASS",
+      "detail": "1440×900：lab-header 47px + scenario-strip 36px = 83px，≤90px"
+    },
+    {
+      "id": "compact-header-narrow",
+      "result": "PASS",
+      "detail": "900×800 与 640×800：header + strip 均为 83px，单行且没有文档横向溢出"
+    },
+    {
+      "id": "compact-brand-controls",
+      "result": "PASS",
+      "detail": "品牌 mark 26×26，标题单行；桌面控件高度 28px；≤1180px 隐藏元信息，≤640px 隐藏标题副本"
+    },
+    {
+      "id": "scenario-single-row",
+      "result": "PASS",
+      "detail": "场景入口保持 nowrap，窄屏使用横向滚动，不换行"
+    },
+    {
+      "id": "canvas-utilization",
+      "result": "PASS",
+      "detail": "device-frame 在 1280×800 为 1260×700（86.1% 视口面积），在 1440×900 为 1368×800（84.4%），桌面不再受 650px min-height 挤出空白"
+    },
+    {
+      "id": "no-document-overflow",
+      "result": "PASS",
+      "detail": "1280×800、1440×900、900×800、640×800、390×844 与 1280×800 XXXL 均无文档横/纵向溢出"
+    },
+    {
+      "id": "xxxl-no-clipping",
+      "result": "PASS",
+      "detail": "1280×800、900×800、640×800 XXXL 与 390×844 iPhone XXXL 流水线均保持 83px 外围工具栏、视口内画布和无文档溢出"
+    },
+    {
+      "id": "iphone-touch-targets",
+      "result": "PASS",
+      "detail": "iPhone + XXXL + 深色流水线：48 个可见控件，最小 44×44，低于 44px 的目标为 0"
+    },
+    {
+      "id": "layout-before-after",
+      "result": "PASS",
+      "detail": "已保存 1280×800、1440×900、900×800 Before/After，以及 640×800、XXXL 和流水线 After 截图"
+    }
+  ],
+  "not_run": [
+    {
+      "check": "Local App 功能验收",
+      "reason": "静态设计 Demo 不进入生产 App；由后续产品交互改动 PR 提供"
+    },
+    {
+      "check": "Windows 真机 1280×800 / 150%",
+      "reason": "当前主机为 macOS；仅完成静态预览和布局检查"
+    },
+    {
+      "check": "iPhone 真机 / VoiceOver",
+      "reason": "当前无真机执行环境；静态 Demo 只提供布局和语义检查"
+    },
+    {
+      "check": "Increase Contrast / Reduce Transparency 系统设置",
+      "reason": "静态 Demo 只覆盖亮色、深色、减少动态和大字号；系统级设置需要真机证据"
+    },
+    {
+      "check": "真实 data extraction 与节点矩阵判定",
+      "reason": "静态 Demo 使用 fixture 模拟 provider 数据、字段提取、关系检测和自动状态；真实实现仍需 Local App/Core 验收"
+    },
+    {
+      "check": "生产流水线模板迁移",
+      "reason": "编排保存/发布仅更新静态模板版本；真实已运行工单迁移和兼容性由生产实现验收"
+    }
+  ],
+  "boundary": "Demo evidence does not replace Local App, real-device, VoiceOver, GitHub provider, workflow engine, or production service evidence.",
+  "layout_metrics": {
+    "method": "Chrome DevTools Protocol getBoundingClientRect at fixed viewports",
+    "targets": [
+      {
+        "viewport": [
+          1280,
+          800
+        ],
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          1260,
+          700
+        ],
+        "frame_viewport_area_pct": 86.1,
+        "document_overflow": false,
+        "brand_meta_visible": true,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          1440,
+          900
+        ],
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          1368,
+          800
+        ],
+        "frame_viewport_area_pct": 84.4,
+        "document_overflow": false,
+        "brand_meta_visible": true,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          900,
+          800
+        ],
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          884,
+          700
+        ],
+        "frame_viewport_area_pct": 85.9,
+        "document_overflow": false,
+        "brand_meta_visible": false,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          640,
+          800
+        ],
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          624,
+          700
+        ],
+        "frame_viewport_area_pct": 85.3,
+        "document_overflow": false,
+        "brand_meta_visible": false,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          374,
+          744
+        ],
+        "frame_viewport_area_pct": 84.5,
+        "document_overflow": false,
+        "brand_meta_visible": false,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          1280,
+          800
+        ],
+        "text": "XXXL",
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          1260,
+          700
+        ],
+        "frame_viewport_area_pct": 86.1,
+        "document_overflow": false,
+        "brand_meta_visible": true,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          900,
+          800
+        ],
+        "text": "XXXL",
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          884,
+          700
+        ],
+        "document_overflow": false,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          640,
+          800
+        ],
+        "text": "XXXL",
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          624,
+          700
+        ],
+        "document_overflow": false,
+        "min_control_height_px": 28
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "platform": "iPhone",
+        "text": "XXXL",
+        "overlay": "pipeline",
+        "header_px": 47,
+        "scenario_strip_px": 36,
+        "header_strip_total_px": 83,
+        "device_frame": [
+          374,
+          744
+        ],
+        "document_overflow": false,
+        "min_control_height_px": 28
+      }
+    ],
+    "scenario_strip": {
+      "flex_wrap": "nowrap",
+      "horizontal_scroll_at_narrow_widths": true
+    },
+    "iphone": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "text": "XXXL",
+      "platform": "iPhone",
+      "visible_control_count": 48,
+      "min_width_px": 44,
+      "min_height_px": 44,
+      "below_44_count": 0
+    }
+  }
+}

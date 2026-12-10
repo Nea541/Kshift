@@ -1,0 +1,133 @@
+---
+slug: /evidence/issue-323-interaction-demo
+title: 全局交互 Demo 验收证据
+type: evidence
+status: active
+updated: "2026-12-10"
+owner: "@wyz541"
+keywords:
+  - Interaction Demo
+  - Acceptance
+  - Screenshot
+  - Accessibility
+description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、无障碍语义和未运行边界。
+---
+
+# 全局交互 Demo 验收证据
+
+结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、统一工单流水线状态机、节点属性矩阵、流水线编排、紧凑外围工具栏以及新版需求摘要条验收。桌面 1280×800 / 1440×900、窄屏、640px、390px 与 XXXL 均无文档溢出；主画布约占视口面积 84%–86%。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
+
+## 证据对象
+
+- Demo：[`docs/design/kshift-interaction-demo.html`](../../design/kshift-interaction-demo.html)
+- GitHub Pages 验收入口：<https://nea541.github.io/Kshift/>
+- GitHub Pages Demo 直达：<https://nea541.github.io/Kshift/kshift-interaction-demo.html>
+- Pages workflow：`.github/workflows/interaction-demo-pages.yml`
+- 使用说明：[`docs/design/interaction-demo.md`](../../design/interaction-demo.md)
+- SHA-256 清单：[`SHA256SUMS`](SHA256SUMS)
+- 浏览器 smoke：[`smoke-results.json`](smoke-results.json)
+
+## 外围工具栏 Before / After
+
+| 视口 | Before | After |
+| --- | --- | --- |
+| 1280×800 | [`header-before-1280x800.png`](header-before-1280x800.png) | [`header-after-1280x800.png`](header-after-1280x800.png) |
+| 1440×900 | [`header-before-1440x900.png`](header-before-1440x900.png) | [`header-after-1440x900.png`](header-after-1440x900.png) |
+| 窄屏 900×800 | [`header-before-narrow.png`](header-before-narrow.png) | [`header-after-narrow.png`](header-after-narrow.png) |
+| 窄屏 640×800 | 不适用 | [`header-after-narrow-640x800.png`](header-after-narrow-640x800.png) |
+| 1280×800 XXXL | 不适用 | [`header-after-xxxl-1280x800.png`](header-after-xxxl-1280x800.png) |
+| 流水线画布占位 | 不适用 | [`header-after-pipeline-1280x800.png`](header-after-pipeline-1280x800.png) |
+
+实测外围工具栏（`lab-header` + `scenario-strip`）在所有验收视口均为 47px + 36px = 83px，满足 ≤90px；控件高度为 28px。`device-frame` 在 1280×800 为 1260×700，在 1440×900 为 1368×800，桌面不再被旧 650px `min-height` 挤出无意义空白。
+
+## 需求摘要条 Before / After
+
+旧版使用四个等权卡片，数量、图标和标签彼此竞争。新版合并为单一摘要条：
+
+- 左侧集中显示当前范围总量与完成率进度。
+- 右侧仅保留已完成、待评审、受阻三个可执行状态计数。
+- 使用状态色点与数字建立层级，不再为每个统计重复装饰图标。
+- 搜索/筛选后总量、进度和三个状态计数同步更新。
+- iPhone 预览自动变为上下两部分；桌面保持单行。
+
+| Before | After（亮色） | After（深色） |
+| --- | --- | --- |
+| [`macos-work-list-light.png`](macos-work-list-light.png) | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) | [`macos-work-list-dark-after.png`](macos-work-list-dark-after.png) |
+
+## 截图
+
+| 场景 | 证据 |
+| --- | --- |
+| macOS Launch Room 需求工单，亮色（新版摘要条） | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) |
+| macOS Customer Follow-up 项目切换 | [`macos-customer-follow-up.png`](macos-customer-follow-up.png) |
+| macOS GitHub 项目中枢切换 | [`macos-github-project-hub.png`](macos-github-project-hub.png) |
+| macOS 人员排期负荷矩阵，深色 | [`macos-people-dark.png`](macos-people-dark.png) |
+| macOS 人员排期时间轴 | [`macos-people-timeline-light.png`](macos-people-timeline-light.png) |
+| macOS 侧边栏折叠 + 顶部对象兜底 | [`macos-sidebar-collapsed-board.png`](macos-sidebar-collapsed-board.png) |
+| iPhone 需求工单，XXXL + 深色 | [`iphone-work-list-xxxl-dark.png`](iphone-work-list-xxxl-dark.png) |
+| Windows 需求工单看板，大字号 | [`windows-board-large.png`](windows-board-large.png) |
+| 工作流 Preview，深色 | [`workflow-preview-dark.png`](workflow-preview-dark.png) |
+| 验收清单 | [`acceptance-drawer-light.png`](acceptance-drawer-light.png) |
+| 统一工单流水线与节点属性矩阵 | [`pipeline-management-light.png`](pipeline-management-light.png) |
+| 整体阶段节点流水线编排 | [`pipeline-editor-light.png`](pipeline-editor-light.png) |
+| iPhone 工单流水线，XXXL + 深色 | [`iphone-pipeline-xxxl-dark.png`](iphone-pipeline-xxxl-dark.png) |
+
+本 Task 新增持久化 Demo。Before 状态为仓库中没有统一的交互验收参照物；After 状态为上表截图。
+
+## 实际命令与结果
+
+```text
+./scripts/check-r0.sh
+PASS — R0 checks passed
+
+Python HTMLParser
+PASS — html_parse=PASS
+
+node --check /tmp/kshift-interaction-demo.js
+PASS — javascript_syntax=PASS
+
+python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
+PASS — 3 subjects, 0 errors, 0 warnings
+
+gh run watch 48034991955 --repo wyz541/Kshift --exit-status
+PASS — 紧凑外围工具栏版本 Interaction demo Pages 部署成功
+
+curl -sSIL https://nea541.github.io/Kshift/
+HTTP/2 200
+
+curl -sSIL https://nea541.github.io/Kshift/kshift-interaction-demo.html
+HTTP/2 200
+
+curl -sS https://nea541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
+PASS — 远端 HTML 包含紧凑工具栏规则
+
+Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
+PASS — 摘要条无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新
+```
+
+浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、15 阶段统一工单流水线、Discussion/Issue/PR 节点定位、节点待办清单、字段数据矩阵、阶段状态、整体流水线编排、Source Reader、工作流未知结果恢复和离线写保护均通过。外围工具栏压缩到 83px，场景入口保持单行横向滚动；1280×800、1440×900、900×800、640×800、390×844，以及 900×800 / 640×800 / 1280×800 XXXL 和 390×844 iPhone XXXL 流水线均无文档溢出。iPhone XXXL 深色流水线中 48 个可见控件最小为 `44×44`，没有低于 `44×44` 的目标。
+
+## 未运行
+
+- Windows 真机 1280×800、150% 缩放。
+- iPhone 真机、VoiceOver 和系统 Increase Contrast / Reduce Transparency。
+- Local App 中实际存在的 Sidebar 折叠、业务对象切换和需求/排期同事务写入。
+- Local App 中的真实交互保存、冲突、Source Reader 和工作流执行。
+- 真实 App 窗口和 iPhone / Windows 真机上的外围工具栏尺寸；当前结论仅来自静态 Demo 的浏览器布局。
+
+这些未运行项不能用静态 Demo 替代。产品交互实现 PR 必须提供对应 Before/After、Local App 测试和真机证据。
+
+## 复现截图
+
+```bash
+python3 -m http.server 8766 --bind 127.0.0.1
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new \
+  --disable-gpu \
+  --hide-scrollbars \
+  --window-size=1440,1000 \
+  --screenshot=/tmp/kshift-demo.png \
+  "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?view=workList"
+```
+
+系统状态、浏览器版本、实际检查与未运行原因记录在 `smoke-results.json`。
