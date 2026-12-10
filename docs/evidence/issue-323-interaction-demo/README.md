@@ -20,8 +20,8 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 ## 证据对象
 
 - Demo：[`docs/design/kshift-interaction-demo.html`](../../design/kshift-interaction-demo.html)
-- GitHub Pages 验收入口：<https://wyz541.github.io/Kshift/>
-- GitHub Pages Demo 直达：<https://wyz541.github.io/Kshift/kshift-interaction-demo.html>
+- GitHub Pages 验收入口：<https://nea541.github.io/Kshift/>
+- GitHub Pages Demo 直达：<https://nea541.github.io/Kshift/kshift-interaction-demo.html>
 - Pages workflow：`.github/workflows/interaction-demo-pages.yml`
 - 使用说明：[`docs/design/interaction-demo.md`](../../design/interaction-demo.md)
 - SHA-256 清单：[`SHA256SUMS`](SHA256SUMS)
@@ -92,13 +92,13 @@ PASS — 3 subjects, 0 errors, 0 warnings
 gh run watch 48034991955 --repo wyz541/Kshift --exit-status
 PASS — 紧凑外围工具栏版本 Interaction demo Pages 部署成功
 
-curl -sSIL https://wyz541.github.io/Kshift/
+curl -sSIL https://nea541.github.io/Kshift/
 HTTP/2 200
 
-curl -sSIL https://wyz541.github.io/Kshift/kshift-interaction-demo.html
+curl -sSIL https://nea541.github.io/Kshift/kshift-interaction-demo.html
 HTTP/2 200
 
-curl -sS https://wyz541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
+curl -sS https://nea541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
 PASS — 远端 HTML 包含紧凑工具栏规则
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）

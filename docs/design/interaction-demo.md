@@ -50,8 +50,8 @@ http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html
 
 静态 Demo 同时托管到 GitHub Pages，作为整体视觉交互架构与功能验收的统一入口：
 
-- 验收入口：<https://wyz541.github.io/Kshift/>
-- Demo 直达：<https://wyz541.github.io/Kshift/kshift-interaction-demo.html>
+- 验收入口：<https://nea541.github.io/Kshift/>
+- Demo 直达：<https://nea541.github.io/Kshift/kshift-interaction-demo.html>
 - 发布工作流：`.github/workflows/interaction-demo-pages.yml`
 
 根路径 `index.html` 会自动跳转到交互 Demo。`main` 上 `docs/design/**` 变化后自动发布；需要验证未合并分支时，可手动运行 `Interaction demo Pages` workflow 并从指定分支部署。
