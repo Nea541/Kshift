@@ -260,19 +260,19 @@ struct ProjectWorkspaceContentView: View {
         searchableRootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if !usesPlannerWorkflowEntry, let workflowEntryTitle {
-                    Button {
-                        isShowingWorkflowCockpit = true
-                    } label: {
-                        Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+            if model.viewMode != .workList {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if !usesPlannerWorkflowEntry, let workflowEntryTitle {
+                        Button {
+                            isShowingWorkflowCockpit = true
+                        } label: {
+                            Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                        }
+                        .help(workflowEntryTitle)
+                        .keyboardShortcut("w", modifiers: [.command, .option])
+                        .accessibilityIdentifier("workflow-open")
                     }
-                    .help(workflowEntryTitle)
-                    .keyboardShortcut("w", modifiers: [.command, .option])
-                    .accessibilityIdentifier("workflow-open")
-                }
 
-                if model.viewMode != .workList {
                     Picker("视图", selection: $model.viewMode) {
                         ForEach(PlannerViewMode.allCases) { mode in
                             Label(mode.title, systemImage: mode.symbol)
@@ -300,18 +300,16 @@ struct ProjectWorkspaceContentView: View {
                     }
                     .labelStyle(.iconOnly)
                     .help("刷新共享快照")
-                }
 
-                Button {
-                    isShowingProjectAudit = true
-                } label: {
-                    Label("审计", systemImage: "clock.arrow.circlepath")
-                }
-                .labelStyle(.iconOnly)
-                .help("查看项目审计")
-                .accessibilityIdentifier("project-audit")
+                    Button {
+                        isShowingProjectAudit = true
+                    } label: {
+                        Label("审计", systemImage: "clock.arrow.circlepath")
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("查看项目审计")
+                    .accessibilityIdentifier("project-audit")
 
-                if model.viewMode != .workList {
                     Button {
                         model.presentNewTask(assigneeIDs: [])
                     } label: {
@@ -538,7 +536,9 @@ struct ProjectWorkspaceContentView: View {
             workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
             onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil,
+            onOpenWorkListAudit: { isShowingProjectAudit = true },
             workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
+            workListWorkflowTitle: workflowEntryTitle,
             onOpenWorkflow: { isShowingWorkflowCockpit = true }
         )
     }

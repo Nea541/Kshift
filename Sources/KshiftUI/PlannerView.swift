@@ -8,7 +8,9 @@ struct PlannerView: View {
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
+    private let onOpenWorkListAudit: (() -> Void)?
     private let workflowEntryTitle: String?
+    private let workListWorkflowTitle: String?
     private let onOpenWorkflow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -21,7 +23,9 @@ struct PlannerView: View {
         workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil,
+        onOpenWorkListAudit: (() -> Void)? = nil,
         workflowEntryTitle: String? = nil,
+        workListWorkflowTitle: String? = nil,
         onOpenWorkflow: @escaping () -> Void = {}
     ) {
         self.model = model
@@ -30,7 +34,9 @@ struct PlannerView: View {
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
+        self.onOpenWorkListAudit = onOpenWorkListAudit
         self.workflowEntryTitle = workflowEntryTitle
+        self.workListWorkflowTitle = workListWorkflowTitle
         self.onOpenWorkflow = onOpenWorkflow
     }
 
@@ -104,7 +110,13 @@ struct PlannerView: View {
                 case .peopleSchedule:
                     PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
                 case .workList:
-                    WorkListView(model: model, session: workListSession)
+                    WorkListView(
+                        model: model,
+                        session: workListSession,
+                        workflowActionTitle: workListWorkflowTitle,
+                        onOpenWorkflow: onOpenWorkflow,
+                        onOpenProjectAudit: onOpenWorkListAudit
+                    )
                 case .board:
                     BoardView(model: model)
                 case .calendar:

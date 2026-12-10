@@ -257,17 +257,35 @@ struct DeliveryPipelineView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        GeometryReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     summary
                     pipelinePath
-                    currentBlockers
-                    filters
-                    fieldMatrix
-                    nextConditions
-                    factsAndGraph
-                    identityFooter
+                    if proxy.size.width >= 860 {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                currentBlockers
+                                filters
+                                fieldMatrix
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                            VStack(alignment: .leading, spacing: 12) {
+                                nextConditions
+                                factsAndGraph
+                                identityFooter
+                            }
+                            .frame(width: 286, alignment: .topLeading)
+                        }
+                    } else {
+                        currentBlockers
+                        filters
+                        fieldMatrix
+                        nextConditions
+                        factsAndGraph
+                        identityFooter
+                    }
                 }
                 .padding(14)
             }

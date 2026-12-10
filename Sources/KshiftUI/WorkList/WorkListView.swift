@@ -29,14 +29,23 @@ struct WorkListView: View {
 
     private let initialLayout: WorkListLayout?
     private let initialSelectedObjectID: String?
+    private let workflowActionTitle: String?
+    private let onOpenWorkflow: (() -> Void)?
+    private let onOpenProjectAudit: (() -> Void)?
 
     init(
         model: AppModel,
         session: WorkListSession,
+        workflowActionTitle: String? = nil,
+        onOpenWorkflow: (() -> Void)? = nil,
+        onOpenProjectAudit: (() -> Void)? = nil,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) {
         self.model = model
         self.session = session
+        self.workflowActionTitle = workflowActionTitle
+        self.onOpenWorkflow = onOpenWorkflow
+        self.onOpenProjectAudit = onOpenProjectAudit
         self.initialLayout = environment["KSHIFT_WORK_LIST_LAYOUT"].flatMap(WorkListLayout.init(rawValue:))
         self.initialSelectedObjectID = environment["KSHIFT_WORK_LIST_INITIAL_ITEM"]
     }
@@ -99,30 +108,104 @@ struct WorkListView: View {
 
     private var toolbar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    githubCreateButton
-                    searchField
-                    sourceScopePicker
-                    layoutPicker
-                    groupingMenu
-                    filterButton
-                    savedViewsMenu
-                    if session.query.layout == .table {
-                        columnsMenu
-                    }
-                    expandCollapseMenu
-                    Spacer(minLength: 12)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("需求工单")
+                        .font(.title2.weight(.bold))
+                    Text("统一事项 · 当前以\(selectedLayoutTitle)查看")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+                Spacer(minLength: 8)
+                toolbarActions
+            }
+
+            HStack(spacing: 8) {
+                layoutPicker
+                Spacer(minLength: 8)
+                savedViewsMenu
+                groupingMenu
+                if session.query.layout == .table {
+                    columnsMenu
+                }
+                expandCollapseMenu
+            }
+
+            HStack(spacing: 8) {
+                searchField
+                sourceScopePicker
+                filterButton
+                Text("\(session.presentation.flatRows.count) 项")
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 26)
+                    .background(Color.secondary.opacity(0.07), in: Capsule())
+                Text("Revision \(model.snapshot?.project.revision ?? 0)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 26)
+                    .background(Color.secondary.opacity(0.05), in: Capsule())
             }
 
             WorkListSummaryBar(aggregate: session.aggregate, demandMode: sourceScope == .demand)
-                .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         }
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
         .background(.bar)
+    }
+
+    private var selectedLayoutTitle: String {
+        workListLayoutTitle(session.query.layout)
+    }
+
+    private var toolbarActions: some View {
+        HStack(spacing: 6) {
+            if let workflowActionTitle, let onOpenWorkflow {
+                toolbarIconButton(
+                    title: workflowActionTitle,
+                    symbol: "point.3.connected.trianglepath.dotted",
+                    identifier: "workflow-open",
+                    action: onOpenWorkflow
+                )
+            }
+            toolbarIconButton(
+                title: "刷新",
+                symbol: "arrow.clockwise",
+                identifier: "work-list-refresh",
+                action: { Swift.Task { await model.refresh() } }
+            )
+            if let onOpenProjectAudit {
+                toolbarIconButton(
+                    title: "项目审计",
+                    symbol: "clock.arrow.circlepath",
+                    identifier: "project-audit",
+                    action: onOpenProjectAudit
+                )
+            }
+            githubCreateButton
+        }
+    }
+
+    private func toolbarIconButton(
+        title: String,
+        symbol: String,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.callout.weight(.semibold))
+                .frame(width: 34, height: 34)
+                .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
     }
 
     private var searchField: some View {
@@ -137,11 +220,15 @@ struct WorkListView: View {
                 )
             )
             .textFieldStyle(.plain)
-            .frame(width: horizontalSizeClass == .compact ? 150 : 220)
         }
         .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+        .frame(minWidth: horizontalSizeClass == .compact ? 150 : 210, maxWidth: 430)
+        .frame(height: 34)
+        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1)
+        }
         .accessibilityIdentifier("work-list-search")
     }
 
@@ -176,27 +263,43 @@ struct WorkListView: View {
     }
 
     private var layoutPicker: some View {
-        HStack(spacing: 2) {
-            ForEach(WorkListLayout.allCases) { layout in
+        HStack(spacing: 3) {
+            ForEach(orderedLayouts, id: \.self) { layout in
                 Button {
                     session.query.layout = layout
                 } label: {
-                    Image(systemName: layout.symbol)
-                        .frame(width: 28, height: 28)
+                    Label(workListLayoutTitle(layout), systemImage: layout.symbol)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 30)
+                        .foregroundStyle(session.query.layout == layout ? Color.white : Color.secondary)
                         .background(
-                            session.query.layout == layout ? Color.accentColor.opacity(0.16) : .clear,
+                            session.query.layout == layout ? Color.accentColor : Color.clear,
                             in: RoundedRectangle(cornerRadius: 7)
                         )
                 }
                 .buttonStyle(.plain)
-                .help(layout.title)
-                .accessibilityLabel(layout.title)
+                .help(workListLayoutTitle(layout))
+                .accessibilityLabel(workListLayoutTitle(layout))
                 .accessibilityAddTraits(session.query.layout == layout ? .isSelected : [])
                 .accessibilityIdentifier("work-layout-\(layout.rawValue)")
             }
         }
-        .padding(2)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 9))
+        .padding(3)
+        .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    private var orderedLayouts: [WorkListLayout] {
+        [.list, .board, .timeline, .table]
+    }
+
+    private func workListLayoutTitle(_ layout: WorkListLayout) -> String {
+        switch layout {
+        case .list: return "列表"
+        case .table: return "表格"
+        case .board: return "看板"
+        case .timeline: return "时间线"
+        }
     }
 
     private var groupingMenu: some View {
@@ -317,17 +420,18 @@ struct WorkListView: View {
             isShowingGitHubCreate = true
         } label: {
             if horizontalSizeClass == .compact {
-                Image(systemName: "plus.bubble")
-                    .frame(width: 18, height: 18)
+                Image(systemName: "plus")
+                    .frame(width: 34, height: 34)
             } else {
-                Label("新建 GitHub 事项", systemImage: "plus.bubble")
+                Label("新建", systemImage: "plus")
                     .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 34)
             }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, horizontalSizeClass == .compact ? 8 : 9)
-        .frame(minWidth: 44, minHeight: 32)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .foregroundStyle(.white)
+        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityLabel("新建 GitHub 事项")
         .accessibilityIdentifier("work-list-create-github-item")
         .accessibilityValue(canCreateGitHubItem ? "可用" : "等待 GitHub binding 或写权限")
@@ -558,9 +662,9 @@ private struct WorkListSummaryBar: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 if demandMode {
-                    metric("需求单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"))
+                    metric("需求工单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"))
                     metric("待评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
                     metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
                     metric("待同步", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
@@ -571,36 +675,41 @@ private struct WorkListSummaryBar: View {
                     metric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red)
                     metric("评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
                     metric("已过期", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
-                    HStack(spacing: 6) {
-                        ProgressView(value: aggregate.progress)
-                            .frame(width: 86)
-                            .tint(.green)
-                        Text("\(Int((aggregate.progress * 100).rounded()))%")
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                    }
-                    .padding(.horizontal, 9)
-                    .frame(height: 28)
-                    .background(.quaternary.opacity(0.35), in: Capsule())
+                    metric(
+                        "完成率",
+                        value: "\(Int((aggregate.progress * 100).rounded()))%",
+                        symbol: "chart.line.uptrend.xyaxis",
+                        tint: .green
+                    )
                 }
             }
         }
     }
 
     private func metric(_ title: String, value: String, symbol: String, tint: Color) -> some View {
-        Label {
-            HStack(spacing: 4) {
-                Text(title)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(value)
+                    .font(.title3.weight(.bold))
                     .monospacedDigit()
-                    .fontWeight(.bold)
+                    .foregroundStyle(.primary)
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-        } icon: {
+            Spacer(minLength: 8)
             Image(systemName: symbol)
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(tint)
         }
-        .font(.caption)
-        .padding(.horizontal, 9)
-        .frame(height: 28)
-        .background(.quaternary.opacity(0.35), in: Capsule())
+        .padding(.horizontal, 12)
+        .frame(width: 142)
+        .frame(minHeight: 58, alignment: .leading)
+        .background(Color.secondary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
