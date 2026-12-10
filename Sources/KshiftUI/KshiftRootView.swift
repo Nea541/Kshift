@@ -257,12 +257,11 @@ struct ProjectWorkspaceContentView: View {
     private var usesPlannerWorkflowEntry: Bool { model.platformCapabilities.platform == .iOS }
 
     var body: some View {
-        rootContent
+        searchableRootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
         .toolbar {
-            if !usesPlannerWorkflowEntry, let workflowEntryTitle {
-                ToolbarItem(placement: .secondaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if !usesPlannerWorkflowEntry, let workflowEntryTitle {
                     Button {
                         isShowingWorkflowCockpit = true
                     } label: {
@@ -272,35 +271,36 @@ struct ProjectWorkspaceContentView: View {
                     .keyboardShortcut("w", modifiers: [.command, .option])
                     .accessibilityIdentifier("workflow-open")
                 }
-            }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Picker("视图", selection: $model.viewMode) {
-                    ForEach(PlannerViewMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.symbol)
-                            .tag(mode)
+
+                if model.viewMode != .workList {
+                    Picker("视图", selection: $model.viewMode) {
+                        ForEach(PlannerViewMode.allCases) { mode in
+                            Label(mode.title, systemImage: mode.symbol)
+                                .tag(mode)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel("规划视图")
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel("规划视图")
 
-                Button {
-                    isShowingFilters.toggle()
-                } label: {
-                    Label("筛选", systemImage: model.filter.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                }
-                .labelStyle(.iconOnly)
-                .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
-                    FilterPopover(model: model)
-                }
-                .help("筛选任务")
+                    Button {
+                        isShowingFilters.toggle()
+                    } label: {
+                        Label("筛选", systemImage: model.filter.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                        FilterPopover(model: model)
+                    }
+                    .help("筛选任务")
 
-                Button {
-                    Swift.Task { await model.refresh() }
-                } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
+                    Button {
+                        Swift.Task { await model.refresh() }
+                    } label: {
+                        Label("刷新", systemImage: "arrow.clockwise")
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("刷新共享快照")
                 }
-                .labelStyle(.iconOnly)
-                .help("刷新共享快照")
 
                 Button {
                     isShowingProjectAudit = true
@@ -311,29 +311,30 @@ struct ProjectWorkspaceContentView: View {
                 .help("查看项目审计")
                 .accessibilityIdentifier("project-audit")
 
-
-                Button {
-                    model.presentNewTask(assigneeIDs: [])
-                } label: {
-                    Label("新建任务", systemImage: "plus")
-                        .foregroundStyle(Color.accentColor)
-                }
-                .labelStyle(.iconOnly)
-                .tint(Color.accentColor)
-                .popover(
-                    item: newTaskDraftBinding,
-                    attachmentAnchor: .rect(.bounds),
-                    arrowEdge: .top
-                ) { draft in
-                    TaskEditorView(
-                        model: model,
-                        initialDraft: draft,
-                        presentation: .popover
+                if model.viewMode != .workList {
+                    Button {
+                        model.presentNewTask(assigneeIDs: [])
+                    } label: {
+                        Label("新建任务", systemImage: "plus")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(Color.accentColor)
+                    .popover(
+                        item: newTaskDraftBinding,
+                        attachmentAnchor: .rect(.bounds),
+                        arrowEdge: .top
+                    ) { draft in
+                        TaskEditorView(
+                            model: model,
+                            initialDraft: draft,
+                            presentation: .popover
+                        )
+                    }
+                    .accessibilityIdentifier(
+                        dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
                     )
                 }
-                .accessibilityIdentifier(
-                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-                )
             }
         }
         .sheet(item: Binding(
@@ -412,6 +413,15 @@ struct ProjectWorkspaceContentView: View {
             if newPhase == .active, model.hasLoaded {
                 Swift.Task { await model.refresh() }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var searchableRootContent: some View {
+        if model.viewMode == .workList {
+            rootContent
+        } else {
+            rootContent.searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
         }
     }
 

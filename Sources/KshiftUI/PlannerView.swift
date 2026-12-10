@@ -49,7 +49,7 @@ struct PlannerView: View {
 
     private var selectedDateTitle: String {
         if model.viewMode == .workList {
-            return "Task · Issue · PR · Discussion · Commit"
+            return "需求工作台"
         }
         return model.selectedDate.formatted(
             Date.FormatStyle(timeZone: model.projectTimeZone)
@@ -156,10 +156,16 @@ struct PlannerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     projectHeading
                     Text(selectedDateTitle)
-                        .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))
+                        .font(horizontalSizeClass == .compact ? .body.weight(.semibold) : .title3.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("selected-date")
+                    if model.viewMode == .workList {
+                        Text("以 Discussion 为需求入口，逐项推进到交付验收")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer()
                 if model.viewMode != .peopleSchedule {
@@ -230,7 +236,9 @@ struct PlannerView: View {
     @ViewBuilder
     private var plannerControls: some View {
         if model.viewMode == .workList {
-            viewModePicker
+            if horizontalSizeClass != .regular {
+                viewModePicker
+            }
         } else if model.viewMode == .peopleSchedule {
             // Compact People Schedule carries sort, filter, refresh and
             // settings in its own single toolbar row (UI-PPL-021), so the

@@ -163,15 +163,11 @@ private struct ProjectTabChip: View {
     }
 
     private var githubLine: String? {
-        guard let repository = tab.repositoryFullName else { return nil }
-        let health = tab.githubHealthTitle ?? "GitHub"
-        let pending = tab.githubPendingCount > 0 ? " · \(tab.githubPendingCount) pending" : ""
-        return "\(repository) · \(health)\(pending)"
+        tab.repositoryFullName
     }
 
     private var githubLineColor: Color {
-        guard let freshness = effectiveGitHubFreshness else { return .secondary }
-        return githubStatusColor(freshness)
+        .secondary
     }
 
     private func githubStatusColor(_ freshness: GitHubSyncFreshness) -> Color {

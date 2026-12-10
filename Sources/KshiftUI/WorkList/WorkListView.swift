@@ -114,7 +114,7 @@ struct WorkListView: View {
                 .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
             }
 
-            WorkListSummaryBar(aggregate: session.aggregate)
+            WorkListSummaryBar(aggregate: session.aggregate, demandMode: sourceScope == .demand)
                 .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         }
         .padding(.top, 10)
@@ -541,26 +541,34 @@ struct WorkListView: View {
 
 private struct WorkListSummaryBar: View {
     let aggregate: WorkItemAggregate
+    let demandMode: Bool
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                metric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue)
-                metric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green)
-                metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
-                metric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red)
-                metric("Review", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
-                metric("Stale", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
-                HStack(spacing: 6) {
-                    ProgressView(value: aggregate.progress)
-                        .frame(width: 86)
-                        .tint(.green)
-                    Text("\(Int((aggregate.progress * 100).rounded()))%")
-                        .font(.caption.monospacedDigit().weight(.semibold))
+                if demandMode {
+                    metric("需求单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"))
+                    metric("待评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
+                    metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
+                    metric("待同步", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
+                } else {
+                    metric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue)
+                    metric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green)
+                    metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
+                    metric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red)
+                    metric("评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
+                    metric("已过期", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
+                    HStack(spacing: 6) {
+                        ProgressView(value: aggregate.progress)
+                            .frame(width: 86)
+                            .tint(.green)
+                        Text("\(Int((aggregate.progress * 100).rounded()))%")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                    }
+                    .padding(.horizontal, 9)
+                    .frame(height: 28)
+                    .background(.quaternary.opacity(0.35), in: Capsule())
                 }
-                .padding(.horizontal, 9)
-                .frame(height: 28)
-                .background(.quaternary.opacity(0.35), in: Capsule())
             }
         }
     }

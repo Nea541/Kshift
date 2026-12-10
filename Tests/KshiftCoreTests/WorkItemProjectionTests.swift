@@ -136,7 +136,7 @@ final class WorkItemProjectionTests: XCTestCase {
         let presentation = projection.presentation(query: query, expandedItemIDs: [], today: today)
 
         XCTAssertEqual(presentation.flatRows.map(\.item.title), ["Task", "Issue", "Stale commit"])
-        XCTAssertEqual(presentation.groups.map(\.title), ["待处理", "Review", "已完成"])
+        XCTAssertEqual(presentation.groups.map(\.title), ["待处理", "评审中", "已完成"])
     }
 
     func testReviewOverdueAndStaleAggregatesAreDerivedOnly() {

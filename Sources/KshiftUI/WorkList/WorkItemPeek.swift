@@ -10,7 +10,7 @@ private enum WorkItemPeekMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pipeline: "流水线"
+        case .pipeline: "交付链路"
         case .details: "事项详情"
         }
     }
@@ -89,12 +89,9 @@ struct WorkItemPeek: View {
 
     private var peekModeControl: some View {
         HStack(spacing: 10) {
-            Label(
-                item.kind == .discussion ? "需求单流水线" : "交付流水线",
-                systemImage: "point.3.connected.trianglepath.dotted"
-            )
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            Label("流程视图", systemImage: "point.3.connected.trianglepath.dotted")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Picker("详情模式", selection: $mode) {
                 ForEach(WorkItemPeekMode.allCases) { value in
@@ -112,30 +109,49 @@ struct WorkItemPeek: View {
     }
 
     private var peekHeader: some View {
-        HStack {
-            HStack(spacing: 8) {
-                Label("项目上下文", systemImage: "sidebar.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                if item.kind == .discussion {
-                    WorkItemDemandBadge()
-                }
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(item.kind.tint.opacity(0.13))
+                Image(systemName: item.kind.symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(item.kind.tint)
             }
-            Spacer()
+            .frame(width: 36, height: 36)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 7) {
+                    Text(item.kind == .discussion ? "需求单" : item.kind.title)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(item.kind.tint)
+                    if let number = item.source.metadata.number {
+                        Text("#\(number)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    WorkItemFreshnessBadge(source: item.source)
+                }
+                Text(item.title)
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
             Button {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
+                    .frame(width: 32, height: 32)
+                    .background(Color.secondary.opacity(0.08), in: Circle())
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("关闭 Peek")
             .accessibilityIdentifier("work-item-peek-close")
         }
         .padding(.horizontal, 14)
-        .frame(height: 46)
+        .padding(.vertical, 10)
     }
 
     private var titleSection: some View {

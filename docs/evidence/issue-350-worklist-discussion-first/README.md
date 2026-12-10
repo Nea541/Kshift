@@ -29,21 +29,27 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 
 - Fresh Work Lists use a `需求单` source scope containing Discussions only.
 - `全部事项` exposes Issue, PR, Check, Commit and other facts for existing source filters and grouping.
-- Discussion rows carry a visible `需求单` badge and demand-tinted background.
-- Selecting a Discussion, Issue or PR opens the delivery pipeline by default in the right pane.
-- The pipeline pane defaults to `流水线`; `事项详情` preserves the generic summary, relations, source and actions.
+- Discussion rows render as the primary demand surface: orange demand anchor, two-line title, `需求单 #N`, review state, ownership and freshness are visible without competing execution-fact columns.
+- The default page is now `需求工作台`, with duplicate toolbar navigation/search removed and the project tab reduced to one repository line plus a status dot.
+- Selecting a Discussion, Issue or PR opens `交付链路` by default in the right pane.
+- `交付链路` renders two connected, horizontally scrollable rails: a macro stage path and a detailed verification-step path, with completed/current/blocked/waiting states and a legend.
+- The top summary is action-oriented: compliance state, current stage, flow status, next action, blocker/risk/pending-condition counts; backend revision, template and ruleset identities are collapsed under `技术信息`.
+- `需要先解决` prioritizes the exact blocker rules and next actions before the detailed verification matrix.
+- `事项详情` preserves the generic summary, relations, source and actions.
 - The detail pane is resizable with a readable 440–720pt range, and the list switches to compact rows while the pane is open.
 - The macOS sidebar spans the full workspace height; project tabs and GitHub status are owned by the detail column.
+- Shared Work List labels use Chinese product language (`已过期`, `评审中`, `最新`) while keeping raw provider values available in technical/evidence sections.
 
 ## Screenshots
 
 | Before | After |
 | --- | --- |
-| [Mixed execution-fact list](before-worklist-mixed.png) | [Discussion-first pipeline detail](after-demand-pipeline.png) |
-| [Cross-column tab and banner boundary](before-boundary.png) | [Sidebar/detail boundary](after-demand-pipeline.png) |
+| [Mixed execution-fact list](before-worklist-mixed.png) | [Discussion-first demand list](after-demand-list.png) |
+| [Cross-column tab and banner boundary](before-boundary.png) | [Connected delivery-chain detail](after-demand-pipeline.png) |
+|  | [Connected stage and verification-step paths with blocker actions](after-pipeline-chain.png) |
 |  | [All facts remain filterable/grouped through `全部事项`](after-all-scope.png) |
 
-The screenshots use the local PostgreSQL snapshot containing the real imported `wyz541/Kshift` repository. The snapshot is stale; the UI correctly preserves the stale badge and does not present it as fresh.
+The screenshots use the local PostgreSQL snapshot containing the real imported `wyz541/Kshift` repository. The snapshot is stale; the UI correctly preserves `已过期` and does not present it as fresh.
 
 ## Actual results
 
@@ -56,7 +62,7 @@ The screenshots use the local PostgreSQL snapshot containing the real imported `
 | Full Swift test suite | PASS — all XCTest and Swift Testing suites | `swift-tests.log` |
 | macOS Debug build | PASS | `make mac-build` |
 | R0 governance and UI boundary checks | PASS | terminal output, 556 unique rules, 69 capabilities / 47 RPCs |
-| Local live import visual run | PASS — `wyz541/Kshift`, 4 Discussion demand tickets, pipeline visible | screenshots above |
+| Local live import visual run | PASS — `wyz541/Kshift`, 4 Discussion demand tickets, connected stage/step paths and blocker actions visible | screenshots above |
 
 ## Not run in this evidence pass
 
