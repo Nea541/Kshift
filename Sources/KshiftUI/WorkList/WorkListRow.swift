@@ -9,6 +9,7 @@ struct WorkListRowView: View {
     var compact = false
 
     @Environment(\.kshiftOpenSourceAction) private var openSource
+    @State private var isHovering = false
 
     var body: some View {
         Group {
@@ -34,8 +35,16 @@ struct WorkListRowView: View {
             }
         }
         .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
         .onTapGesture {
             session.select(row.id)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(.separator)
+                .frame(height: 0.5)
+                .opacity(session.selectedItemID == row.id ? 0 : 0.55)
+                .accessibilityHidden(true)
         }
         .contextMenu {
             if let taskID = model.localTaskID(for: row.id), let task = model.task(withID: taskID) {
@@ -230,23 +239,25 @@ struct WorkListRowView: View {
     }
 
     private var selectionBackground: some View {
-        RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
-        .fill(
-            session.selectedItemID == row.id
-                ? AnyShapeStyle(Color.accentColor.opacity(0.12))
-                : row.item.kind == .discussion
-                    ? AnyShapeStyle(Color(hex: "#FF9F0A").opacity(0.045))
-                    : (compact ? AnyShapeStyle(Color.secondary.opacity(0.065)) : AnyShapeStyle(Color.clear))
-        )
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(selectionFill)
             .overlay {
-                RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .stroke(
-                        session.selectedItemID == row.id
-                            ? Color.accentColor.opacity(0.35)
-                            : (compact ? Color.secondary.opacity(0.10) : .clear),
-                        lineWidth: 0.5
+                        session.selectedItemID == row.id ? Color.accentColor.opacity(0.38) : Color.clear,
+                        lineWidth: 1
                     )
             }
+    }
+
+    private var selectionFill: AnyShapeStyle {
+        if session.selectedItemID == row.id {
+            return AnyShapeStyle(Color.accentColor.opacity(0.12))
+        }
+        if isHovering {
+            return AnyShapeStyle(Color.secondary.opacity(0.055))
+        }
+        return AnyShapeStyle(Color.clear)
     }
 
     private var dueLabel: String {
@@ -307,7 +318,7 @@ struct WorkListHierarchyList: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 3) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 diagnostics
                 if session.presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
                     emptyState

@@ -349,17 +349,10 @@ struct DeliveryPipelineView: View {
             .foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(
-            LinearGradient(
-                colors: [Color.accentColor.opacity(0.055), Color.secondary.opacity(0.035)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-        )
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(Color.accentColor.opacity(0.16), lineWidth: contrast == .increased ? 2 : 1)
+                .strokeBorder(.separator, lineWidth: contrast == .increased ? 2 : 1)
         }
         .accessibilityIdentifier("delivery-pipeline-summary")
     }
@@ -1018,9 +1011,9 @@ private struct PipelineSection<Content: View>: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 11)
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(.separator, lineWidth: contrast == .increased ? 2 : 1)
         }
     }
@@ -1198,14 +1191,18 @@ private struct StageTile: View {
             .padding(9)
             .frame(width: width)
             .frame(minHeight: 68, alignment: .topLeading)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.035),
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(.thinMaterial)
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.10))
+                }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(
-                        isSelected ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.12),
+                        isSelected ? Color.accentColor.opacity(0.75) : Color.secondary.opacity(0.14),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             }
@@ -1286,14 +1283,18 @@ private struct NodeTile: View {
             .padding(9)
             .frame(width: width)
             .frame(minHeight: 72, alignment: .topLeading)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.035),
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(.thinMaterial)
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.accentColor.opacity(0.10))
+                }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(
-                        isSelected ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.12),
+                        isSelected ? Color.accentColor.opacity(0.75) : Color.secondary.opacity(0.14),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             }

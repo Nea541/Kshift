@@ -140,13 +140,13 @@ struct WorkListView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
                     .frame(minHeight: 26)
-                    .background(Color.secondary.opacity(0.07), in: Capsule())
+                    .background(.regularMaterial, in: Capsule())
                 Text("Revision \(model.snapshot?.project.revision ?? 0)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 8)
                     .frame(minHeight: 26)
-                    .background(Color.secondary.opacity(0.05), in: Capsule())
+                    .background(.regularMaterial, in: Capsule())
             }
 
             WorkListSummaryBar(aggregate: session.aggregate, demandMode: sourceScope == .demand)
@@ -162,30 +162,32 @@ struct WorkListView: View {
     }
 
     private var toolbarActions: some View {
-        HStack(spacing: 6) {
-            if let workflowActionTitle, let onOpenWorkflow {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 6) {
+                if let workflowActionTitle, let onOpenWorkflow {
+                    toolbarIconButton(
+                        title: workflowActionTitle,
+                        symbol: "point.3.connected.trianglepath.dotted",
+                        identifier: "workflow-open",
+                        action: onOpenWorkflow
+                    )
+                }
                 toolbarIconButton(
-                    title: workflowActionTitle,
-                    symbol: "point.3.connected.trianglepath.dotted",
-                    identifier: "workflow-open",
-                    action: onOpenWorkflow
+                    title: "刷新",
+                    symbol: "arrow.clockwise",
+                    identifier: "work-list-refresh",
+                    action: { Swift.Task { await model.refresh() } }
                 )
+                if let onOpenProjectAudit {
+                    toolbarIconButton(
+                        title: "项目审计",
+                        symbol: "clock.arrow.circlepath",
+                        identifier: "project-audit",
+                        action: onOpenProjectAudit
+                    )
+                }
+                githubCreateButton
             }
-            toolbarIconButton(
-                title: "刷新",
-                symbol: "arrow.clockwise",
-                identifier: "work-list-refresh",
-                action: { Swift.Task { await model.refresh() } }
-            )
-            if let onOpenProjectAudit {
-                toolbarIconButton(
-                    title: "项目审计",
-                    symbol: "clock.arrow.circlepath",
-                    identifier: "project-audit",
-                    action: onOpenProjectAudit
-                )
-            }
-            githubCreateButton
         }
     }
 
@@ -197,12 +199,10 @@ struct WorkListView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.callout.weight(.semibold))
-                .frame(width: 34, height: 34)
-                .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-                .contentShape(RoundedRectangle(cornerRadius: 8))
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 20, height: 20)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
         .help(title)
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)
@@ -224,10 +224,10 @@ struct WorkListView: View {
         .padding(.horizontal, 10)
         .frame(minWidth: horizontalSizeClass == .compact ? 150 : 210, maxWidth: 430)
         .frame(height: 34)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1)
+                .strokeBorder(.separator, lineWidth: 1)
         }
         .accessibilityIdentifier("work-list-search")
     }
@@ -263,30 +263,19 @@ struct WorkListView: View {
     }
 
     private var layoutPicker: some View {
-        HStack(spacing: 3) {
+        Picker("展示形态", selection: $session.query.layout) {
             ForEach(orderedLayouts, id: \.self) { layout in
-                Button {
-                    session.query.layout = layout
-                } label: {
-                    Label(workListLayoutTitle(layout), systemImage: layout.symbol)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 30)
-                        .foregroundStyle(session.query.layout == layout ? Color.white : Color.secondary)
-                        .background(
-                            session.query.layout == layout ? Color.accentColor : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 7)
-                        )
-                }
-                .buttonStyle(.plain)
-                .help(workListLayoutTitle(layout))
-                .accessibilityLabel(workListLayoutTitle(layout))
-                .accessibilityAddTraits(session.query.layout == layout ? .isSelected : [])
-                .accessibilityIdentifier("work-layout-\(layout.rawValue)")
+                Label(workListLayoutTitle(layout), systemImage: layout.symbol)
+                    .tag(layout)
             }
         }
-        .padding(3)
-        .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.large)
+        .fixedSize()
+        .help("切换当前业务对象的展示形态")
+        .accessibilityLabel("展示形态")
+        .accessibilityValue(selectedLayoutTitle)
     }
 
     private var orderedLayouts: [WorkListLayout] {
@@ -364,10 +353,7 @@ struct WorkListView: View {
             )
             .font(.caption.weight(.semibold))
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 9)
-        .frame(height: 32)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .buttonStyle(KshiftCompactGlassButtonStyle())
         .popover(isPresented: $isShowingFilter, arrowEdge: .bottom) {
             WorkListFilterPopover(model: model, session: session)
         }
@@ -424,14 +410,12 @@ struct WorkListView: View {
                     .frame(width: 34, height: 34)
             } else {
                 Label("新建", systemImage: "plus")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 34)
+                    .font(.callout.weight(.semibold))
+                    .padding(.horizontal, 4)
             }
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
         .accessibilityLabel("新建 GitHub 事项")
         .accessibilityIdentifier("work-list-create-github-item")
         .accessibilityValue(canCreateGitHubItem ? "可用" : "等待 GitHub binding 或写权限")
@@ -661,28 +645,42 @@ private struct WorkListSummaryBar: View {
     let demandMode: Bool
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        if demandMode {
             HStack(spacing: 10) {
-                if demandMode {
-                    metric("需求工单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"))
-                    metric("待评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
-                    metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
-                    metric("待同步", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
-                } else {
-                    metric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue)
-                    metric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green)
-                    metric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange)
-                    metric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red)
-                    metric("评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple)
-                    metric("已过期", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange)
-                    metric(
-                        "完成率",
-                        value: "\(Int((aggregate.progress * 100).rounded()))%",
-                        symbol: "chart.line.uptrend.xyaxis",
-                        tint: .green
-                    )
+                sizedMetric("需求工单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"), expands: true)
+                sizedMetric("待评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple, expands: true)
+                sizedMetric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange, expands: true)
+                sizedMetric("待同步", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange, expands: true)
+            }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    sizedMetric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue, expands: false)
+                    sizedMetric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green, expands: false)
+                    sizedMetric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange, expands: false)
+                    sizedMetric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red, expands: false)
+                    sizedMetric("评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple, expands: false)
+                    sizedMetric("已过期", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange, expands: false)
+                    sizedMetric("完成率", value: "\(Int((aggregate.progress * 100).rounded()))%", symbol: "chart.line.uptrend.xyaxis", tint: .green, expands: false)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func sizedMetric(
+        _ title: String,
+        value: String,
+        symbol: String,
+        tint: Color,
+        expands: Bool
+    ) -> some View {
+        if expands {
+            metric(title, value: value, symbol: symbol, tint: tint)
+                .frame(maxWidth: .infinity)
+        } else {
+            metric(title, value: value, symbol: symbol, tint: tint)
+                .frame(width: 142)
         }
     }
 
@@ -690,7 +688,7 @@ private struct WorkListSummaryBar: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(value)
-                    .font(.title3.weight(.bold))
+                    .font(.title2.weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(.primary)
                 Text(title)
@@ -702,13 +700,12 @@ private struct WorkListSummaryBar: View {
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(tint)
         }
-        .padding(.horizontal, 12)
-        .frame(width: 142)
-        .frame(minHeight: 58, alignment: .leading)
-        .background(Color.secondary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 64, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.separator, lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
     }

@@ -157,7 +157,7 @@ flowchart TB
 - `UI-WORK-012`：Fresh Work List 默认进入“需求单”范围，只显示 Discussion；Discussion 是需求与决策的来源事项，必须以独立“需求单”标识、来源分组和更高视觉层级突出，不得与 Check、PR 等执行事实默认混排。`全部事项` 入口必须允许通过来源筛选和来源分组查看 Issue、PR、Check、Commit 等事实。
 - `UI-WORK-013`：选择 Discussion、Issue 或 PR 后，独立 Peek 弹窗默认展示只读交付流水线链路图，并定位该事项的初始节点；宏观 Stage、固定 Node、当前/推断节点、blocker、next condition 和字段矩阵必须来自同一个 `DeliveryPipelineSnapshot`。通用事项摘要、关系和来源信息作为次级“事项详情”模式保留，不得替代默认流水线视图。
 - `UI-WORK-014`：macOS regular-width 项目工作区必须保持侧边栏独立占满窗口高度；项目 Tab 栏和 GitHub 同步 Banner 属于内容区顶部，不得跨越或侵占侧边栏。Work List 在 Peek 打开时仍保持全宽和当前布局密度；独立 Peek 弹窗必须提供足够宽高展示链路与规则矩阵，禁止把详情挤进固定窄侧栏。
-- `UI-WORK-015`：Work List 必须使用单一整合工具栏：同一区域承载页标题、状态摘要、刷新/筛选/审计/新建等动作、展示形态切换、搜索、事项范围、结果计数和 Revision；不得在窗口 toolbar 或其他标题区重复同一动作或标题。独立 Peek 内的流水线在宽屏必须使用主内容 + 状态侧栏的双栏布局，在窄屏回退为单栏。
+- `UI-WORK-015`：Work List 必须使用单一整合工具栏：同一区域承载页标题、状态摘要、刷新/筛选/审计/新建等动作、展示形态切换、搜索、事项范围、结果计数和 Revision；不得在窗口 toolbar 或其他标题区重复同一动作或标题。交互 Demo 只定义信息层级和空间结构，落地必须使用 macOS SwiftUI 原生控件、材质、焦点/hover/selection 与可访问效果；不得照搬 Web 的卡片、按钮或阴影外观。独立 Peek 内的流水线在宽屏必须使用主内容 + 状态侧栏的双栏布局，在窄屏回退为单栏。
 
 ## 5. Liquid Glass 边界
 

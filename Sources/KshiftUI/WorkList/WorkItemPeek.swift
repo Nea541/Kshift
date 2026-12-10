@@ -142,11 +142,9 @@ struct WorkItemPeek: View {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .frame(width: 32, height: 32)
-                    .background(Color.secondary.opacity(0.08), in: Circle())
-                    .contentShape(Circle())
+                    .frame(width: 20, height: 20)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KshiftCompactGlassButtonStyle())
             .accessibilityLabel("关闭 Peek")
             .accessibilityIdentifier("work-item-peek-close")
         }

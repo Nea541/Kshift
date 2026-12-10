@@ -30,7 +30,7 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 - Fresh Work Lists use a `需求单` source scope containing Discussions only.
 - `全部事项` exposes Issue, PR, Check, Commit and other facts for existing source filters and grouping.
 - Discussion rows render as the primary demand surface: orange demand anchor, two-line title, `需求单 #N`, review state, ownership and freshness are visible without competing execution-fact columns.
-- Work List now uses one integrated toolbar aligned with the interaction demo: page heading, workflow/refresh/audit/new actions, Chinese view tabs, search/scope/filter/count controls, Revision, and four metric cards. Duplicate window-toolbar/search/title blocks are removed.
+- The interaction demo supplies information hierarchy and layout only. The implementation uses native macOS SwiftUI controls and materials: a segmented presentation picker, glass action controls, a material search field, native menus, material metric cards, and native hover/selection treatment. Duplicate window-toolbar/search/title blocks are removed.
 - Selecting a Discussion, Issue or PR opens an independent Peek dialog with `交付链路` selected by default; the Work List remains full-width and keeps its current layout density.
 - `交付链路` renders two connected, horizontally scrollable rails: a macro stage path and a detailed verification-step path, with completed/current/blocked/waiting states and a legend.
 - The wide detail dialog uses the demo-inspired main-column + status-aside layout: blockers, filters and rule matrix on the left; next conditions, facts/graph and identity on the right. Narrow widths fall back to one column.
