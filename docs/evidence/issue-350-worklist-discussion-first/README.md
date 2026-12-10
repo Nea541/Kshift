@@ -22,7 +22,7 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 
 1. Check and PR execution facts dominated the default Work List, hiding the four Discussion demand tickets.
 2. The selected item opened a fixed-width generic Peek instead of the delivery pipeline chain.
-3. The fixed 350pt detail pane squeezed the list and hid item titles.
+3. The split detail pane squeezed the list and hid item titles; details needed to open independently.
 4. Project tabs and the GitHub freshness banner crossed the sidebar boundary.
 
 ## Implemented behavior
@@ -31,12 +31,12 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 - `全部事项` exposes Issue, PR, Check, Commit and other facts for existing source filters and grouping.
 - Discussion rows render as the primary demand surface: orange demand anchor, two-line title, `需求单 #N`, review state, ownership and freshness are visible without competing execution-fact columns.
 - Work List now opens directly under the project chrome: the redundant `Kshift` / page-title / description block, duplicate navigation/search, and repeated sync-health line were removed.
-- Selecting a Discussion, Issue or PR opens `交付链路` by default in the right pane.
+- Selecting a Discussion, Issue or PR opens an independent Peek dialog with `交付链路` selected by default; the Work List remains full-width and keeps its current layout density.
 - `交付链路` renders two connected, horizontally scrollable rails: a macro stage path and a detailed verification-step path, with completed/current/blocked/waiting states and a legend.
 - The top summary is action-oriented: compliance state, current stage, flow status, next action, blocker/risk/pending-condition counts; backend revision, template and ruleset identities are collapsed under `技术信息`.
 - `需要先解决` prioritizes the exact blocker rules and next actions before the detailed verification matrix.
 - `事项详情` preserves the generic summary, relations, source and actions.
-- The detail pane is resizable with a readable 440–720pt range, and the list switches to compact rows while the pane is open.
+- The macOS Peek dialog opens at a readable 960×720pt minimum/ideal size instead of sharing width with the Work List.
 - The macOS sidebar spans the full workspace height; project tabs and GitHub status are owned by the detail column.
 - Shared Work List labels use Chinese product language (`已过期`, `评审中`, `最新`) while keeping raw provider values available in technical/evidence sections.
 
@@ -45,8 +45,7 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 | Before | After |
 | --- | --- |
 | [Mixed execution-fact list](before-worklist-mixed.png) | [Discussion-first demand list](after-demand-list.png) |
-| [Cross-column tab and banner boundary](before-boundary.png) | [Connected delivery-chain detail](after-demand-pipeline.png) |
-|  | [Connected stage and verification-step paths with blocker actions](after-pipeline-chain.png) |
+| [Cross-column tab and banner boundary](before-boundary.png) | [Independent delivery-chain dialog](after-detail-dialog.png) |
 |  | [All facts remain filterable/grouped through `全部事项`](after-all-scope.png) |
 
 The screenshots use the local PostgreSQL snapshot containing the real imported `wyz541/Kshift` repository. The snapshot is stale; the UI correctly preserves `已过期` and does not present it as fresh.

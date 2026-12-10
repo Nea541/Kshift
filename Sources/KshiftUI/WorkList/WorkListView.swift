@@ -57,6 +57,9 @@ struct WorkListView: View {
             }
         }
         .background(.clear)
+        .sheet(isPresented: peekPresentationBinding) {
+            peekSheet
+        }
         .onAppear {
             session.synchronizeWithProject()
             session.applyInitialConfiguration(
@@ -379,19 +382,41 @@ struct WorkListView: View {
     private var content: some View {
         if horizontalSizeClass == .compact {
             compactContent
-        } else if session.isPeekPresented, let item = session.selectedItem {
-            HStack(spacing: 0) {
-                interactiveLayoutContent
-                    .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
+        } else {
+            interactiveLayoutContent
+        }
+    }
+
+    private var peekPresentationBinding: Binding<Bool> {
+        Binding(
+            get: { session.isPeekPresented && session.selectedItem != nil },
+            set: { if !$0 { session.closePeek() } }
+        )
+    }
+
+    @ViewBuilder
+    private var peekSheet: some View {
+        if let item = session.selectedItem {
+            if horizontalSizeClass == .regular {
                 WorkItemPeek(model: model, session: session, item: item) {
                     session.closePeek()
                 }
-                .frame(minWidth: 440, idealWidth: 540, maxWidth: 720, maxHeight: .infinity)
+                .frame(
+                    minWidth: 960,
+                    idealWidth: 1120,
+                    maxWidth: 1280,
+                    minHeight: 680,
+                    idealHeight: 800,
+                    maxHeight: 900
+                )
+                .presentationBackground(.regularMaterial)
+            } else {
+                WorkItemPeek(model: model, session: session, item: item) {
+                    session.closePeek()
+                }
+                .presentationDetents([.large])
+                .presentationCompactAdaptation(.fullScreenCover)
             }
-            .animation(.snappy(duration: 0.22), value: session.isPeekPresented)
-        } else {
-            interactiveLayoutContent
         }
     }
 
@@ -440,18 +465,6 @@ struct WorkListView: View {
                 return .handled
             }
             .onTapGesture { listHasFocus = true }
-            .sheet(isPresented: Binding(
-                get: { session.isPeekPresented && session.selectedItem != nil },
-                set: { if !$0 { session.closePeek() } }
-            )) {
-                if let item = session.selectedItem {
-                    WorkItemPeek(model: model, session: session, item: item) {
-                        session.closePeek()
-                    }
-                    .presentationDetents([.large])
-                    .presentationCompactAdaptation(.fullScreenCover)
-                }
-            }
     }
 
     @ViewBuilder
@@ -461,7 +474,7 @@ struct WorkListView: View {
             WorkListHierarchyList(
                 model: model,
                 session: session,
-                compact: horizontalSizeClass == .compact || session.isPeekPresented
+                compact: horizontalSizeClass == .compact
             )
         case .table:
             if horizontalSizeClass == .compact {

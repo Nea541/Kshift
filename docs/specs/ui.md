@@ -150,13 +150,13 @@ flowchart TB
 - `UI-WORK-005`：Work List 的 Board 必须按状态分列。既有人员排期看板继续按负责人分列，不得被 Work List Board 改写语义。
 - `UI-WORK-006`：Table 必须支持列配置、保存视图、批量选择、筛选、排序和稳定排序提示；保存视图必须按项目持久化。
 - `UI-WORK-007`：Timeline 必须显示父项/子项跨度、自然日期网格与 Today 标记；缺日期事项仍以行存在，不得伪造日期。
-- `UI-WORK-008`：选择行必须打开右侧 Peek；Peek 打开状态和选中事项必须独立保存。Peek 关闭后不得清空选中事项，也不得重置筛选、分组、排序或滚动位置。选中对象消失或不可访问时必须清除 Peek 并显示可解释降级；有效对象被筛选排除时不得删除恢复状态。Peek 只显示 Kshift 加工后的事项摘要、关系、进度、来源和 freshness。
+- `UI-WORK-008`：选择行必须打开独立 Peek 弹窗，不得挤压或拆分 Work List；Peek 打开状态和选中事项必须独立保存。Peek 关闭后不得清空选中事项，也不得重置筛选、分组、排序或滚动位置。选中对象消失或不可访问时必须清除 Peek 并显示可解释降级；有效对象被筛选排除时不得删除恢复状态。Peek 只显示 Kshift 加工后的事项摘要、关系、进度、来源和 freshness。
 - `UI-WORK-009`：Peek 必须通过稳定 `KshiftOpenSourceRequest` 环境 callback 移交 provider identity，不得自行请求或渲染 provider 原文。Source Reader 消费该 request 并打开独立原文窗口/sheet。
 - `UI-WORK-010`：Compact 宽度必须使用层级卡片 List，不得横向压缩完整 Table；Table 布局在 compact 宽度必须明确回退到卡片 List。
 - `UI-WORK-011`：Work List 的键盘选择、展开/折叠、Peek 关闭和无障碍标签必须覆盖层级、状态、来源、父子进度、逾期和 stale 信息。
 - `UI-WORK-012`：Fresh Work List 默认进入“需求单”范围，只显示 Discussion；Discussion 是需求与决策的来源事项，必须以独立“需求单”标识、来源分组和更高视觉层级突出，不得与 Check、PR 等执行事实默认混排。`全部事项` 入口必须允许通过来源筛选和来源分组查看 Issue、PR、Check、Commit 等事实。
-- `UI-WORK-013`：选择 Discussion、Issue 或 PR 后，右侧详情默认展示只读交付流水线链路图，并定位该事项的初始节点；宏观 Stage、固定 Node、当前/推断节点、blocker、next condition 和字段矩阵必须来自同一个 `DeliveryPipelineSnapshot`。通用事项摘要、关系和来源信息作为次级“事项详情”模式保留，不得替代默认流水线视图。
-- `UI-WORK-014`：macOS regular-width 项目工作区必须保持侧边栏独立占满窗口高度；项目 Tab 栏和 GitHub 同步 Banner 属于详情区顶部，不得跨越或侵占侧边栏。Work List 详情区必须使用可调整或自适应宽度，在打开详情时列表回退到紧凑行布局，禁止用固定窄 Peek 压缩列表标题与状态。
+- `UI-WORK-013`：选择 Discussion、Issue 或 PR 后，独立 Peek 弹窗默认展示只读交付流水线链路图，并定位该事项的初始节点；宏观 Stage、固定 Node、当前/推断节点、blocker、next condition 和字段矩阵必须来自同一个 `DeliveryPipelineSnapshot`。通用事项摘要、关系和来源信息作为次级“事项详情”模式保留，不得替代默认流水线视图。
+- `UI-WORK-014`：macOS regular-width 项目工作区必须保持侧边栏独立占满窗口高度；项目 Tab 栏和 GitHub 同步 Banner 属于内容区顶部，不得跨越或侵占侧边栏。Work List 在 Peek 打开时仍保持全宽和当前布局密度；独立 Peek 弹窗必须提供足够宽高展示链路与规则矩阵，禁止把详情挤进固定窄侧栏。
 
 ## 5. Liquid Glass 边界
 
