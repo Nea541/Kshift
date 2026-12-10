@@ -1136,36 +1136,39 @@
     }
 
     .metric-row {
-      display: grid;
-      grid-template-columns: minmax(240px, 1.1fr) minmax(360px, 1.9fr);
-      overflow: hidden;
-      margin-bottom: 14px;
-      border: 1px solid var(--app-border);
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--app-surface) 88%, var(--app-bg));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      min-height: 36px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0;
+      margin: 0 0 10px;
+      padding: 0 2px;
+      color: var(--app-muted);
     }
 
     .metric-lead {
-      display: grid;
-      gap: 6px;
-      padding: 12px 14px;
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 9px;
+      padding-right: 14px;
       border-right: 1px solid var(--app-border);
     }
 
     .metric-heading {
       display: flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
     }
 
     .metric-total {
-      font-size: 24px;
+      color: var(--app-text);
+      font-size: 19px;
       line-height: 1;
       font-weight: 760;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.02em;
     }
 
     .metric-object {
@@ -1178,7 +1181,8 @@
     }
 
     .metric-progress {
-      height: 6px;
+      width: 96px;
+      height: 5px;
       overflow: hidden;
       border-radius: 999px;
       background: var(--app-surface-3);
@@ -1194,31 +1198,30 @@
 
     .metric-progress-copy {
       display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      color: var(--app-muted);
+      align-items: baseline;
+      gap: 4px;
       font-size: 9px;
+      white-space: nowrap;
     }
 
     .metric-progress-copy strong {
       color: var(--app-text);
+      font-size: 11px;
       font-variant-numeric: tabular-nums;
     }
 
     .metric-breakdown {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(104px, 1fr);
+      display: flex;
       min-width: 0;
+      flex-wrap: wrap;
     }
 
     .metric-stat {
       display: flex;
       min-width: 0;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-      padding: 10px 14px;
+      align-items: center;
+      gap: 5px;
+      padding: 0 14px;
       border-left: 1px solid var(--app-border);
     }
 
@@ -1227,7 +1230,7 @@
     .metric-stat-label {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       overflow: hidden;
       color: var(--app-muted);
       font-size: 9px;
@@ -1238,8 +1241,8 @@
 
     .metric-stat-value {
       color: var(--app-text);
-      font-size: 19px;
-      line-height: 1.1;
+      font-size: 14px;
+      line-height: 1;
       font-weight: 730;
       font-variant-numeric: tabular-nums;
     }
@@ -3266,16 +3269,22 @@
       display: flex;
       align-items: center;
     }
-    [data-platform="iphone"] .metric-row { grid-template-columns: 1fr; }
+    [data-platform="iphone"] .metric-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px 0;
+      padding: 0;
+    }
     [data-platform="iphone"] .metric-lead {
+      grid-column: 1 / -1;
+      padding: 0 0 6px;
       border-right: 0;
       border-bottom: 1px solid var(--app-border);
     }
-    [data-platform="iphone"] .metric-breakdown {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    [data-platform="iphone"] .metric-stat { padding: 9px 10px; }
+    [data-platform="iphone"] .metric-progress { flex: 1; }
+    [data-platform="iphone"] .metric-breakdown { grid-column: 1 / -1; }
+    [data-platform="iphone"] .metric-stat { flex: 1 1 0; padding: 6px 8px; }
+    [data-platform="iphone"] .metric-stat:first-child { border-left: 0; }
     [data-platform="iphone"] .work-list { background: transparent; border: 0; }
     [data-platform="iphone"] .work-list-header { display: none; }
     [data-platform="iphone"] .work-row {
@@ -3376,7 +3385,6 @@
       .device-frame { width: calc(100vw - 16px); height: calc(100vh - 100px); min-height: 0; }
       [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); height: calc(100vh - 100px); min-height: 0; }
       .global-banner { flex-wrap: wrap; }
-      .metric-row { grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.5fr); }
       .work-list-header,
       .work-row { grid-template-columns: minmax(230px, 1.7fr) 92px 76px 108px 96px; }
     }
@@ -3390,9 +3398,9 @@
       .window-titlebar { grid-template-columns: 72px 1fr 72px; }
       .device-frame { min-height: 0; height: calc(100vh - 100px); }
       [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); }
-      .metric-row { grid-template-columns: 1fr; }
-      .metric-lead { border-right: 0; border-bottom: 1px solid var(--app-border); }
-      .metric-breakdown { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metric-row { display: flex; }
+      .metric-lead { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--app-border); padding-bottom: 6px; }
+      .metric-breakdown { flex: 1 1 100%; padding-top: 6px; }
     }
 
     @media print {

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-10T12:40:44Z",
+  "generated_at": "2026-12-10T13:01:51Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "5172ca3bbfa60b3ab1de3d6a2479eba05b40c070eaa0e050014197cbe64562fa",
+  "artifact_sha256": "bba60d85e09d053a06abc21de8021e9e6de1682c2afb8e7b1450cf50ecdc4f88",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -42,7 +42,7 @@
     {
       "id": "metric-summary-redesign",
       "result": "PASS",
-      "detail": "单一摘要条在 macOS 亮/暗和 iPhone 深色预览无溢出；搜索 GitHub 后总量 13→6、完成率 23%→33%、完成/评审/受阻计数同步更新"
+      "detail": "紧凑单行摘要条在 macOS 亮/暗和 iPhone 深色预览无溢出；搜索 GitHub 后总量 13→6、完成率 23%→33%、完成/评审/受阻计数同步更新"
     },
     {
       "id": "mode-layer-people",
