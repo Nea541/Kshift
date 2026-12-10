@@ -30,7 +30,7 @@ Using the locally imported `wyz541/Kshift` repository exposed four UX problems:
 - Fresh Work Lists use a `需求单` source scope containing Discussions only.
 - `全部事项` exposes Issue, PR, Check, Commit and other facts for existing source filters and grouping.
 - Discussion rows render as the primary demand surface: orange demand anchor, two-line title, `需求单 #N`, review state, ownership and freshness are visible without competing execution-fact columns.
-- The default page is now `需求工作台`, with duplicate toolbar navigation/search removed and the project tab reduced to one repository line plus a status dot.
+- Work List now opens directly under the project chrome: the redundant `Kshift` / page-title / description block, duplicate navigation/search, and repeated sync-health line were removed.
 - Selecting a Discussion, Issue or PR opens `交付链路` by default in the right pane.
 - `交付链路` renders two connected, horizontally scrollable rails: a macro stage path and a detailed verification-step path, with completed/current/blocked/waiting states and a legend.
 - The top summary is action-oriented: compliance state, current stage, flow status, next action, blocker/risk/pending-condition counts; backend revision, template and ruleset identities are collapsed under `技术信息`.

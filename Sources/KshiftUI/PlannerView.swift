@@ -74,21 +74,24 @@ struct PlannerView: View {
         }
     }
 
+    @ViewBuilder
     private var plannerHeader: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
-                .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
-                .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
+        if model.viewMode != .workList {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                    .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
+                    .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
+                    .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
 
-            if model.viewMode != .peopleSchedule && model.viewMode != .workList {
-                SummaryStrip(model: model)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 10)
+                if model.viewMode != .peopleSchedule {
+                    SummaryStrip(model: model)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                }
+
+                Divider()
+                    .opacity(0.5)
             }
-
-            Divider()
-                .opacity(0.5)
         }
     }
 
@@ -160,12 +163,6 @@ struct PlannerView: View {
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("selected-date")
-                    if model.viewMode == .workList {
-                        Text("以 Discussion 为需求入口，逐项推进到交付验收")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 }
                 Spacer()
                 if model.viewMode != .peopleSchedule {
