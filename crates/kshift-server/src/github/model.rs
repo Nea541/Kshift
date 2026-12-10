@@ -177,6 +177,7 @@ pub struct GitHubSourceDocumentData {
     pub body_markdown: String,
     pub body_is_truncated: bool,
     pub comments_are_truncated: bool,
+    pub provider_comment_count: Option<u64>,
     pub comments: Vec<GitHubSourceCommentData>,
     pub next_cursor: Option<String>,
     pub exhausted: bool,

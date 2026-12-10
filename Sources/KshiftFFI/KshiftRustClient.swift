@@ -416,6 +416,25 @@ public final class KshiftClient: @unchecked Sendable {
         return try readBuffer(status, &buffer)
     }
 
+    public func getDeliveryPipeline(
+        requestJSON: Data,
+        deadlineMilliseconds: UInt64,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(requestJSON) { slice in
+            kshift_client_get_delivery_pipeline(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
     public enum WorkflowOperation: Sendable {
         case template, instance, gates, preview, execute, s3Preview, s3Challenge, s3Commit
     }

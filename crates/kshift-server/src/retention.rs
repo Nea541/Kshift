@@ -78,8 +78,14 @@ async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
             .execute(&mut *tx)
             .await?
             .rows_affected();
-    let github_deliveries = sqlx::query(
-        "DELETE FROM kshift.github_delivery WHERE processed_at < now() - interval '30 days' OR (processed_at IS NULL AND received_at < now() - interval '30 days')",
+    let mut github_deliveries = sqlx::query(
+        "DELETE FROM kshift.github_delivery WHERE processed_at < now() - interval '365 days' OR (processed_at IS NULL AND received_at < now() - interval '365 days')",
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    github_deliveries += sqlx::query(
+        "DELETE FROM kshift.github_fact_invalidation WHERE invalidated_at < now() - interval '365 days'",
     )
     .execute(&mut *tx)
     .await?

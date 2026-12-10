@@ -1,0 +1,5 @@
+PASS #339 [Task] 持久化 GitHub Source Reader 评论并恢复文本契约求值
+  INFO  type=Task
+  INFO  blocking=#334
+  URL   https://github.com/wyz541/Kshift/issues/339
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

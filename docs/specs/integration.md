@@ -3,7 +3,7 @@ slug: /specs/integration
 title: KS-INT Kshift GitHub 集成规范
 type: standard
 status: active
-updated: "2026-12-07"
+updated: "2026-12-08"
 owner: "@wyz541"
 keywords:
   - GitHub
@@ -17,7 +17,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 # KS-INT Kshift GitHub 集成规范
 
-> 结论：首版只集成 GitHub。GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。服务端以 GitHub App 安装身份执行出站轮询并周期对账，用户 GitHub 授权用于计算仓库权限交集和用户归因写入。首版先完成只读闭环，Webhook 只作为后续可选的低延迟触发器。
+> 结论：首版只集成 GitHub。GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。服务端以 GitHub App 安装身份接收经签名验证的 Webhook 事实，并以 outbound polling 和周期完整对账兜底；用户 GitHub 授权用于计算仓库权限交集和用户归因写入。Webhook 只推进事实 revision，不直接推进流水线有效阶段，也不增加 GitHub 写权限。
 
 ## 1. 适用范围
 
@@ -113,13 +113,24 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-SYNC-002`：每个外部对象必须保存 GitHub identity、`external_updated_at`、`last_synced_at`、source cursor 或 etag、payload digest 和 freshness 状态。时间戳不得替代 identity 和 digest。
 - `INT-SYNC-003`：增量同步必须使用 GitHub 支持的 `since`、cursor、ETag 或条件请求；完整对账必须按 repository metadata、Issue、comment、Discussion、PR/review/check、Commit 等独立 stream 分页枚举，每个 stream 每次运行最多 100 页并保存可恢复 checkpoint。未耗尽全部 stream cursor 时，本轮保持 `backfilling` 或 `stale`，下一轮从 checkpoint 继续；不得标记完整对账成功，也不得把“未出现在增量页”解释为删除。
 - `INT-SYNC-004`：同一 repository binding 同时最多有一个主动同步 writer。调度器必须避免重入；重复触发必须合并、排队或跳过，禁止并发覆盖同一 cursor。
-- `INT-SYNC-005`：backfill 和完整对账必须可恢复并保存 checkpoint。完成前不得把 binding 标记为 `fresh`，也不得因为部分页成功而删除未扫描对象。
-- `INT-SYNC-006`：外部对象 application 必须按稳定 identity 和 payload digest 幂等 upsert，并在同一 Core 事务内推进 projection、freshness、cursor、审计和 change event；摘要未变化时不得产生伪业务变更。
+- `INT-SYNC-005`：backfill 和完整对账必须可恢复并保存 checkpoint。完成前不得把 binding 标记为 `fresh`，也不得因为部分页成功而删除未扫描对象。只有完整、成功且未截断的 reconcile/backfill 才能把逻辑扫描实际观察到的对象提升为 `fresh`；续跑必须使用同一 scan generation 的持久观察标记（`last_seen_generation = scan_generation`），不能只依赖最后一次 worker 调用看到的页面。只有 incoming observation 的 provider version/timestamp 不旧于数据库当前事实时才可推进用于 promotion 的 generation；旧 payload 可以记录安全 observation，但不得获得可提升 generation，也不得因此 tombstone 已保存的较新事实。partial/failed run、未观察对象、`source_document_dirty`、`source_conflict_pending` 或截断对象必须保持 `backfilling`/`stale` 等 fail-closed 状态；关系、review 或 check 分页不完整必须映射为对象截断。freshness 提升不得伪造 revision、digest 变更或删除未观察对象。
+- `INT-SYNC-006`：外部对象 application 必须按稳定 identity 和 payload digest 幂等 upsert，并在同一 Core 事务内推进 projection、freshness、cursor、审计和 change event；摘要未变化时不得产生伪业务变更。同一 source version 下若权威 polling 更新了关系/review/check 完整性或对象 truncation，metadata 与 payload digest 必须同步更新；digest 实际变化时推进 projection revision 并写入 change event，重复相同观测不得重复推进。same-version different payload 必须设置 `source_conflict_pending`/stale，且不得推进 `last_seen_generation` 或 `last_synced_at`；旧 observation 同样不得刷新 freshness 时间。
 - `INT-SYNC-007`：GitHub 请求必须检查 primary 和 secondary rate limits、`Retry-After` 和 reset time。限流预算必须按 `(host, credential kind, installation/user identity, rate-limit resource)` 全局协调，不能按 binding 各自消费 70%；transient 重试使用带 jitter 的指数退避，初始 1 秒、上限 5 分钟，最多 6 次；进入低配额时等待 reset 而不是持续请求。默认最多 4 个并发 GitHub 请求，同一 binding 仍只能有一个同步 writer。
 - `INT-SYNC-008`：绑定 freshness 预算固定为 10 分钟，以最近一次成功增量同步为起点。超过预算标记 `stale`；6 次 transient 重试耗尽或不可重试错误标记 `error`；认证或仓库权限失败立即标记 `unauthorized`。stale 数据只能带最后成功时间和错误类别展示，写入必须禁用；是否可读还受 `INT-PERM-004` / `INT-PERM-007` 的逐用户权限验证约束。
 - `INT-SYNC-009`：对象只有在完整对账确认 repository identity 可读且目标确实消失，或 GitHub 对同一 repository/object identity 返回可归因的 404/410 时，才可写 tombstone 并从 active list 移除；installation/private-repo 的通用 404 必须按权限或配置错误处理。审计和必要 identity 保留到绑定清理，禁止静默当作从未存在。
 - `INT-SYNC-010`：同步中断、进程重启、漏投 Webhook 或乱序 Webhook 都不得造成永久错误；下一次成功完整对账必须能收敛到 GitHub 当前状态。
 - `INT-SYNC-011`：同步 outbox event 只能携带 bounded metadata、identity、freshness 和读取引用，不得内嵌超过既有 event 上限的正文或评论；大 payload 必须通过分页读取获取。
+- `INT-SYNC-012`：GitHub Webhook listener 必须使用配置的 TLS 终结、active connection、独立 `webhook_secret_ref`、`X-Hub-Signature-256` HMAC-SHA256、`X-GitHub-Delivery`、事件类型、installation/target identity、`Content-Type=application/json` 和 1 MiB 默认可配置上限共同准入。缺 secret、签名错误、身份错配、超大或缺失必需 header 必须在写入事实前拒绝。
+- `INT-SYNC-013`：Webhook delivery receipt 以 `(connection_id, delivery_id)` 为第一幂等键，并额外保存 provider identity、event/action、object identity、provider version、`occurred_at`、payload SHA-256、接收/处理时间、处理 disposition 和 projection revision。审计 ledger 可以按保留期清理，但必须保留不可自动删除的 compact replay guard（delivery ID + payload digest）以继续拒绝旧重放。不得持久化 raw webhook body；同一 provider event 换 delivery ID 重投时也必须幂等。
+- `INT-SYNC-014`：`issues`、`discussion`、`pull_request`、`pull_request_review`、`check_run` 和 `push` 的可解析快照可经版本和 `occurred_at` 有序 upsert 进入既有 `github_external_object`；comment、label、milestone、status、merge group、未知事件或无法完整归一化的事实只能登记 receipt、把相关对象或 binding 标为 stale 并触发巡检。Comment 事件必须设置 `source_document_dirty`，直到 Source Reader 刷新正文后才可恢复 fresh。只有 provider 明确删除事件或完整对账确认消失时才可 tombstone，Webhook 未到达本身不得解释为删除。
+- `INT-SYNC-015`：Webhook upsert、对象 freshness、delivery disposition 和 binding `projection_revision` 必须在同一 PostgreSQL 事务内提交。重复、相同 payload、旧 version 或旧 `occurred_at` 不得推进 revision；有实质变化时写入与 polling 相同的 `github_projection_event`，供只读流水线重算。
+- `INT-SYNC-016`：Webhook 审计必须可查询批次（按连接和分钟聚合）、delivery 数、applied、duplicate、stale、reconcile-required、failed、最大处理延迟、最大事件滞后和降级原因。Webhook 失败、身份/secret 不可用或处理预算耗尽时必须保留 polling/reconcile 兜底，不得把错误状态投影为 `COMPLIANT`。
+- `INT-SYNC-017`：同一 provider identity 和同一 `(external_updated_at, source_version)` 下出现不同 payload 或 visibility 时，Webhook 或 polling 的到达顺序不是因果顺序。系统必须保留当前事实、标记 `source_conflict_pending`/stale、请求权威 polling/reconcile；只有 provider 快照可以消除冲突。冲突 observation 不得推进 promotion generation 或 freshness timestamp。visible→deleted 和 deleted→visible 两个方向必须使用相同规则，禁止后到事件直接覆盖。
+- `INT-PIPE-001`：统一交付流水线只消费已授权、已导入的 GitHub 事实。每个规则结果必须引用 provider identity、source version、freshness、visibility 和 observed_at；不得从摘要猜原文、从本地标题猜关系或跨 binding 拼接。
+- `INT-PIPE-002`：GitHub surface state、source freshness 与 Kshift effective stage 必须分开保存/输出。GitHub CLOSED/MERGED/SUCCESS 只能作为事实，不得直接写 workflow 完成或绕过 ruleset。
+- `INT-PIPE-003`：图锚点优先使用主 Issue；Discussion 孵化、子 Issue、PR、Review、Check 和 Commit 必须通过 provider-native 或显式 Kshift-local relation 解析。无权限、不可见、stale、缺失或越界的实体必须 GAP/UNKNOWN/quarantine。
+- `INT-PIPE-004`：Webhook 与巡检共同维护 fact revision；事件重复、乱序、漏投和 reconcile 只能更新事实或触发重算，不得推进有效阶段。UI/MCP 读取必须在同一 fact revision 上生成同一结果 digest。
+- `INT-PIPE-005`：Review、CI 与测试证据规则必须先检查父 PR 自身可用于裁决：未截断、未 dirty/conflict，且 freshness 在预算内；随后分别要求 `reviews_complete=true` 或 `checks_complete=true`。父 PR stale/dirty/conflict 或分页不完整时，即使已取到的部分成功 Review/Check 子对象存在，规则也只能返回 `UNKNOWN`/`STALE`，不得 `PASS` 或 `FAIL`。
 
 ## 7. 首版读取范围
 
@@ -130,6 +141,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-READ-005`：首版只读闭环包括导入、项目切换、父子事项列表、peek、原文 Source Reader、commit/PR/check 状态和 stale/unauthorized/deleted 呈现。
 
 - `INT-READ-006`：生命周期投影区分 provider Issue 分类、原生 `parent_of` / `blocked_by`、PR 当前 head 的 Checks 及确认的 Merge 时间与 commit；这些事实不得自动推进 Kshift workflow。未观察或超出仓库授权范围的关系不得推断为不存在。
+- `INT-READ-007`：Source Reader 成功读取正文与 comments 时，必须在同一事务中持久化 binding/object identity、comment external identity、author、provider position、reply parent、provider timestamps、source URL、truncation 和 fetched-at freshness。分页页只能 upsert 已知 comment，不得把未返回项解释为删除；continuation token 必须绑定同一 sync id、provider source version 与首次有效 page size，只允许连续 first→last 页链。最终页必须重新权威读取完整页链并核对同一 source version 与 comment identity/count 集合；continuation 响应只返回该 sync 中尚未返回的 comment identity，provider 边界重复且内容一致时必须过滤，重复但内容变化时必须 fail closed。只有验证通过并可证明完整、未截断时，才可把本轮未观察到的 comment 标记为 tombstone。成功空线程是确定空，读取失败、未拉取和截断线程必须保持 UNKNOWN/stale，不得伪造确定空事实。评论正文规则消费该持久化事实，UI/MCP 不得自行补猜。
 
 ## 8. 写入范围
 
@@ -168,6 +180,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-CTR-002`：`kshift.v1` 内只允许添加可忽略的字段、RPC 和 enum value；删除、复用 field number 或改变既有语义必须升级 package major version。
 - `INT-CTR-003`：共享类型必须先由 Core API 定义稳定的 external identity、source version、freshness、permission decision 和 write result，再由 gRPC、FFI 和 UI 做适配；外壳不得各自实现 GitHub 状态机。
 - `INT-CTR-004`：integration 实施必须更新 `protocol-v0.1.md` 的 RPC、错误和快照描述，并在生成代码、FFI 和客户端测试中证明旧客户端可忽略新增字段。
+- `INT-CTR-005`：统一交付流水线的只读 wire、节点、规则、图隔离和 UI/MCP 同源边界由 [Delivery Pipeline Contract](../contracts/pipeline-v1.md) 定义；不得把该 projection 混入 GitHub 写 mutation。
 
 ## 11. 验收入口
 

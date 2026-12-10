@@ -1,0 +1,5 @@
+ERROR: docs/evidence/project-tabs/README.md:75: xcodebuild command has no -derivedDataPath
+ERROR: docs/evidence/source-reader/README.md:78: xcodebuild command has no -derivedDataPath
+ERROR: scripts/live-ui-mcp-scenario.sh:93: xcodebuild command has no -derivedDataPath
+make: *** [check-build-governance] Error 1
+exit=2

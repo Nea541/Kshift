@@ -9,6 +9,8 @@ license.workspace = true
 anyhow.workspace = true
 aes-gcm.workspace = true
 async-trait.workspace = true
+axum.workspace = true
+axum-server.workspace = true
 base64.workspace = true
 chrono.workspace = true
 chrono-tz.workspace = true
@@ -56,4 +58,5 @@ kshift-client = { path = "../kshift-client" }
 futures-util.workspace = true
 kshift-cli = { path = "../kshift-cli" }
 kshift-ffi = { path = "../kshift-ffi" }
+kshift-mcp = { path = "../kshift-mcp" }
 tempfile = "3.27.0"

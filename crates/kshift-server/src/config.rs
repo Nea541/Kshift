@@ -1,4 +1,4 @@
-use std::{env, fmt, path::PathBuf, time::Duration};
+use std::{env, fmt, net::SocketAddr, path::PathBuf, str::FromStr, time::Duration};
 
 use anyhow::{bail, Context};
 
@@ -227,10 +227,40 @@ impl ServerConfig {
             bail!("KSHIFT_RETENTION_DAYS must be at least 1");
         }
         self.github.validate()?;
+        if self.github.webhook_relay_enabled {
+            let grpc_address = SocketAddr::from_str(&self.bind_address)
+                .context("KSHIFT_BIND_ADDR must be an IP address and port")?;
+            let webhook_address = SocketAddr::from_str(&self.github.webhook_bind_address)
+                .context("KSHIFT_GITHUB_WEBHOOK_BIND_ADDR must be an IP address and port")?;
+            if grpc_address == webhook_address {
+                bail!("GitHub webhook and gRPC listeners must use different addresses");
+            }
+            validate_webhook_transport(
+                self.tls.is_some(),
+                self.allow_insecure,
+                grpc_address,
+                webhook_address,
+            )?;
+        }
         self.limits.validate()?;
         self.timeouts.validate()?;
         Ok(())
     }
+}
+
+fn validate_webhook_transport(
+    tls_present: bool,
+    allow_insecure: bool,
+    grpc_address: SocketAddr,
+    webhook_address: SocketAddr,
+) -> anyhow::Result<()> {
+    if tls_present {
+        return Ok(());
+    }
+    if !allow_insecure || !grpc_address.ip().is_loopback() || !webhook_address.ip().is_loopback() {
+        bail!("GitHub webhook listener requires TLS unless both listeners are explicitly insecure loopback endpoints");
+    }
+    Ok(())
 }
 
 /// GitHub outbound integration worker configuration.
@@ -239,6 +269,8 @@ pub struct GitHubIntegrationConfig {
     pub enabled: bool,
     pub writes_enabled: bool,
     pub webhook_relay_enabled: bool,
+    pub webhook_bind_address: String,
+    pub webhook_max_payload_bytes: usize,
     pub poll_interval: Duration,
     pub reconcile_interval: Duration,
     pub freshness_budget: Duration,
@@ -258,6 +290,8 @@ impl Default for GitHubIntegrationConfig {
             enabled: false,
             writes_enabled: false,
             webhook_relay_enabled: false,
+            webhook_bind_address: "127.0.0.1:7444".to_owned(),
+            webhook_max_payload_bytes: 1024 * 1024,
             poll_interval: Duration::from_secs(300),
             reconcile_interval: Duration::from_secs(86_400),
             freshness_budget: Duration::from_secs(600),
@@ -279,6 +313,12 @@ impl GitHubIntegrationConfig {
             enabled: env_bool("KSHIFT_GITHUB_ENABLED", false)?,
             writes_enabled: env_bool("KSHIFT_GITHUB_WRITE_ENABLED", false)?,
             webhook_relay_enabled: env_bool("KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED", false)?,
+            webhook_bind_address: env::var("KSHIFT_GITHUB_WEBHOOK_BIND_ADDR")
+                .unwrap_or_else(|_| "127.0.0.1:7444".to_owned()),
+            webhook_max_payload_bytes: env_usize(
+                "KSHIFT_GITHUB_WEBHOOK_MAX_PAYLOAD_BYTES",
+                1024 * 1024,
+            )?,
             poll_interval: Duration::from_secs(env_u64(
                 "KSHIFT_GITHUB_POLL_INTERVAL_SECONDS",
                 300,
@@ -343,10 +383,14 @@ impl GitHubIntegrationConfig {
         if self.user_agent.trim().is_empty() || self.user_agent.len() > 256 {
             bail!("KSHIFT_GITHUB_USER_AGENT must contain 1 to 256 bytes");
         }
-        if self.webhook_relay_enabled {
-            bail!(
-                "GitHub webhook relay is not enabled by #228 and requires a separate approved Task"
-            );
+        if self.webhook_relay_enabled && !self.enabled {
+            bail!("KSHIFT_GITHUB_WEBHOOK_RELAY_ENABLED requires KSHIFT_GITHUB_ENABLED=true");
+        }
+        if self.webhook_bind_address.parse::<SocketAddr>().is_err() {
+            bail!("KSHIFT_GITHUB_WEBHOOK_BIND_ADDR must be an IP address and port");
+        }
+        if !(1_024..=26_214_400).contains(&self.webhook_max_payload_bytes) {
+            bail!("KSHIFT_GITHUB_WEBHOOK_MAX_PAYLOAD_BYTES must be between 1024 and 26214400");
         }
         if self.writes_enabled && !self.enabled {
             bail!("KSHIFT_GITHUB_WRITE_ENABLED requires KSHIFT_GITHUB_ENABLED=true");
@@ -459,4 +503,44 @@ fn env_i32(name: &str, default: i32) -> anyhow::Result<i32> {
 fn env_usize(name: &str, default: usize) -> anyhow::Result<usize> {
     let value = env_u64(name, default as u64)?;
     usize::try_from(value).with_context(|| format!("{name} is too large"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GitHubIntegrationConfig;
+
+    #[test]
+    fn insecure_webhook_transport_is_loopback_and_explicit_only() {
+        use std::net::SocketAddr;
+
+        let local: SocketAddr = "127.0.0.1:7443".parse().unwrap();
+        let other_local: SocketAddr = "127.0.0.1:7444".parse().unwrap();
+        let public: SocketAddr = "0.0.0.0:7444".parse().unwrap();
+        assert!(super::validate_webhook_transport(false, true, local, other_local).is_ok());
+        assert!(super::validate_webhook_transport(false, false, local, other_local).is_err());
+        assert!(super::validate_webhook_transport(false, true, local, public).is_err());
+        assert!(super::validate_webhook_transport(true, false, local, public).is_ok());
+    }
+
+    #[test]
+    fn webhook_configuration_is_bounded_and_requires_github_integration() {
+        let mut config = GitHubIntegrationConfig {
+            webhook_relay_enabled: true,
+            ..GitHubIntegrationConfig::default()
+        };
+        assert!(config.validate().is_err());
+
+        config.enabled = true;
+        assert!(config.validate().is_ok());
+
+        config.webhook_bind_address = "not-an-address".to_owned();
+        assert!(config.validate().is_err());
+
+        config.webhook_bind_address = "127.0.0.1:7444".to_owned();
+        config.webhook_max_payload_bytes = 1;
+        assert!(config.validate().is_err());
+
+        config.webhook_max_payload_bytes = 25 * 1024 * 1024 + 1;
+        assert!(config.validate().is_err());
+    }
 }

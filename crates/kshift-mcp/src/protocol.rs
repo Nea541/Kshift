@@ -11,10 +11,12 @@ use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use uuid::Uuid;
 
-use crate::{workflow, McpBackend, McpError};
+use crate::{pipeline, workflow, McpBackend, McpError};
 
 const PROTOCOL_VERSION: &str = "2025-06-18";
 const MAX_LIST_PROJECTS: usize = 100;
+const MCP_ENVELOPE_BYTES: usize = contract::MAX_UNARY_RESPONSE_BYTES;
+const MCP_TEXT_MIRROR_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Debug, Deserialize)]
 struct JsonRpcRequest {
@@ -185,6 +187,9 @@ where
             .cloned()
             .unwrap_or_else(|| json!({}));
         match name {
+            "get_delivery_pipeline" => Ok(workflow_result(
+                pipeline::get_delivery_pipeline(&self.backend, arguments).await,
+            )),
             "get_workflow_template" => Ok(workflow_result(
                 workflow::get_template(&self.backend, arguments).await,
             )),
@@ -385,11 +390,29 @@ fn tool_definitions() -> Vec<Value> {
 }
 
 fn tool_ok(value: Value) -> Value {
-    json!({
-        "content": [{"type": "text", "text": value.to_string()}],
+    let value_bytes = serde_json::to_vec(&value)
+        .map(|bytes| bytes.len())
+        .unwrap_or(usize::MAX);
+    let value_text = if value_bytes <= MCP_TEXT_MIRROR_BYTES {
+        Value::String(value.to_string())
+    } else {
+        Value::String("Structured result is available in structuredContent; text mirror omitted to preserve the MCP envelope budget.".into())
+    };
+    let result = json!({
+        "content": [{"type": "text", "text": value_text}],
         "structuredContent": value,
         "isError": false
-    })
+    });
+    if serde_json::to_vec(&result)
+        .map(|bytes| bytes.len() <= MCP_ENVELOPE_BYTES)
+        .unwrap_or(false)
+    {
+        result
+    } else {
+        tool_error(McpError::ResourceExhausted(
+            "MCP tool result exceeds the 16 MiB envelope budget".into(),
+        ))
+    }
 }
 
 fn tool_error(error: McpError) -> Value {
@@ -461,6 +484,7 @@ fn mcp_error_to_rpc(error: McpError) -> JsonRpcError {
         McpError::PermissionDenied => JsonRpcError::invalid_params("permission denied"),
         McpError::NotFound(message) => JsonRpcError::invalid_params(message),
         McpError::ReadOnly(message) => JsonRpcError::invalid_params(message),
+        McpError::ResourceExhausted(message) => JsonRpcError::internal(message),
         McpError::Unavailable(message) => JsonRpcError::internal(message),
         McpError::FailedPrecondition(message) => JsonRpcError::invalid_params(message),
         McpError::DeadlineExceeded => JsonRpcError::internal("request deadline exceeded"),
@@ -545,5 +569,18 @@ mod tests {
         };
         let value = serde_json::to_value(project).unwrap();
         assert_eq!(value["current_revision"], 4);
+    }
+
+    #[test]
+    fn large_tool_results_do_not_duplicate_text_and_structured_content() {
+        let value = json!({"payload": "x".repeat(MCP_TEXT_MIRROR_BYTES + 1)});
+        let result = tool_ok(value);
+        assert_eq!(result["isError"], false);
+        assert!(result["structuredContent"]["payload"].is_string());
+        assert!(result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("text mirror omitted"));
+        assert!(serde_json::to_vec(&result).unwrap().len() <= MCP_ENVELOPE_BYTES);
     }
 }

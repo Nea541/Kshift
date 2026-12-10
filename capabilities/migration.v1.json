@@ -828,6 +828,23 @@
       ]
     },
     {
+      "capability": "workflow.pipeline.get",
+      "state": "active",
+      "next_step": "Read-only runtime is implemented through Core, gRPC, shared client, FFI and MCP; UI consumption remains #332 and real GitHub sandbox acceptance remains #334.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-31",
+      "sources": [
+        "grpc:GetDeliveryPipeline",
+        "core:get_delivery_pipeline",
+        "client:get_delivery_pipeline",
+        "ffi:kshift_client_get_delivery_pipeline",
+        "mcp:get_delivery_pipeline",
+        "proto:proto/kshift/v1/pipeline.proto",
+        "contract:docs/contracts/pipeline-v1.md",
+        "contract:crates/kshift-contract/src/pipeline.rs"
+      ]
+    },
+    {
       "capability": "workflow.template.get",
       "state": "active",
       "next_step": "Verify the read-only MCP tool through the shared WorkflowService client; UI integration is separate.",

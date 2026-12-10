@@ -1,0 +1,2121 @@
+{
+  "blockers": [],
+  "expected_effect_sha256": "ce896972b327ea51403cc8456aa99953b97fe180f2cfec2c038f7c6ec8e386ec",
+  "issue": 334,
+  "matrix": [
+    {
+      "detail": {
+        "branch": true,
+        "branch_diff_is_harness_only": true,
+        "delivery_prerequisites": true,
+        "expected_main_matches_origin": true,
+        "fixed_final_main": true,
+        "head_is_descendant": true,
+        "origin_main_matches": true,
+        "protected_files_match": true,
+        "run_id": true,
+        "semantic_locks": true,
+        "worktree_clean": true
+      },
+      "evidence": "preflight.json",
+      "item": "fixed main, branch, HEAD, clean worktree and origin/main preflight",
+      "key": "fixed_main_preflight",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "approve_check": true,
+        "approved_review_matches_head": true,
+        "child_issue_imported": true,
+        "discussion_imported": true,
+        "main_issue_imported": true,
+        "native_relation": true,
+        "provider_commit_matches_pr": true,
+        "provider_digest": true,
+        "provider_digest_bound": true,
+        "pull_request_imported": true,
+        "repository_full_name": true,
+        "repository_id": true,
+        "review_author_exact": true,
+        "sub_issue_identity": true,
+        "verify_check": true
+      },
+      "evidence": "github-fixture.json + bootstrap.json + PostgreSQL relations",
+      "item": "provider graph identity",
+      "key": "provider_graph_identity",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "approve_check": true,
+        "approved_review_matches_head": true,
+        "child_issue_imported": true,
+        "discussion_imported": true,
+        "main_issue_imported": true,
+        "native_relation": true,
+        "provider_commit_matches_pr": true,
+        "provider_digest": true,
+        "provider_digest_bound": true,
+        "pull_request_imported": true,
+        "repository_full_name": true,
+        "repository_id": true,
+        "review_author_exact": true,
+        "sub_issue_identity": true,
+        "verify_check": true
+      },
+      "evidence": "github-fixture.json + bootstrap.json + PostgreSQL relations",
+      "item": "native sub issue relation",
+      "key": "native_sub_issue_relation",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "approve_check": true,
+        "approved_review_matches_head": true,
+        "child_issue_imported": true,
+        "discussion_imported": true,
+        "main_issue_imported": true,
+        "native_relation": true,
+        "provider_commit_matches_pr": true,
+        "provider_digest": true,
+        "provider_digest_bound": true,
+        "pull_request_imported": true,
+        "repository_full_name": true,
+        "repository_id": true,
+        "review_author_exact": true,
+        "sub_issue_identity": true,
+        "verify_check": true
+      },
+      "evidence": "github-fixture.json + bootstrap.json + PostgreSQL relations",
+      "item": "actions verify and approve",
+      "key": "actions_verify_and_approve",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "approve_check": true,
+        "approved_review_matches_head": true,
+        "child_issue_imported": true,
+        "discussion_imported": true,
+        "main_issue_imported": true,
+        "native_relation": true,
+        "provider_commit_matches_pr": true,
+        "provider_digest": true,
+        "provider_digest_bound": true,
+        "pull_request_imported": true,
+        "repository_full_name": true,
+        "repository_id": true,
+        "review_author_exact": true,
+        "sub_issue_identity": true,
+        "verify_check": true
+      },
+      "evidence": "github-fixture.json + bootstrap.json + PostgreSQL relations",
+      "item": "approved review matches head",
+      "key": "approved_review_matches_head",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "checks": true,
+        "child_issue": true,
+        "commit": true,
+        "discussion": true,
+        "main_issue": true,
+        "provider_fixture_digest": true,
+        "pull_request": true,
+        "readback_digest": true,
+        "repository": true,
+        "reviews": true,
+        "run_id": true,
+        "sub_issue": true
+      },
+      "evidence": "provider-readback.json + github-fixture.json",
+      "item": "fixture is independently bound to live GitHub readback",
+      "key": "provider_live_readback",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "TEXT-030": true,
+        "TEXT-031": true,
+        "discussion": true,
+        "discussion_reply": true,
+        "duplicate_active_comments": true,
+        "main": true,
+        "main_issue": true,
+        "main_issue_second": true,
+        "main_issue_tombstone": true,
+        "pull_request": true,
+        "source_reader_identity_unique": true,
+        "source_reader_pages": true,
+        "webhook_reconcile_identity_unique": true,
+        "webhook_reconcile_refresh": true
+      },
+      "evidence": "github_source_comment + github_source_document + final snapshot",
+      "item": "real comments persist and TEXT-030/031 project safely for the effective node",
+      "key": "source_reader_comment_persistence",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "ruleset": {
+          "content_sha256": [
+            160,
+            81,
+            183,
+            196,
+            46,
+            56,
+            34,
+            124,
+            107,
+            59,
+            41,
+            173,
+            201,
+            24,
+            250,
+            35,
+            201,
+            116,
+            117,
+            117,
+            20,
+            11,
+            20,
+            91,
+            244,
+            88,
+            75,
+            29,
+            221,
+            180,
+            113,
+            49
+          ],
+          "key": "delivery_pipeline_criteria",
+          "version": 1
+        },
+        "template_pin": {
+          "content_sha256": [
+            104,
+            93,
+            102,
+            18,
+            24,
+            236,
+            175,
+            56,
+            66,
+            170,
+            218,
+            225,
+            243,
+            162,
+            123,
+            16,
+            235,
+            126,
+            93,
+            80,
+            184,
+            57,
+            171,
+            116,
+            254,
+            69,
+            162,
+            177,
+            164,
+            241,
+            229,
+            229
+          ],
+          "key": "delivery_pipeline",
+          "version": 1
+        },
+        "transitions": 24
+      },
+      "evidence": "snapshot-final-backend.json",
+      "item": "final snapshot template/ruleset identity",
+      "key": "final_snapshot_identity",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "blocked_transition_id": "T-permission_plan-TO-issue_ticket",
+        "effective_node_id": "permission_plan",
+        "inferred_node_id": "pr_review",
+        "surface_state": "Discussion open"
+      },
+      "evidence": "snapshot-final-backend.json",
+      "item": "surface/inferred/effective stage are independently represented",
+      "key": "surface_effective_separation",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "compliance": "UNKNOWN",
+        "unsafe_rules": []
+      },
+      "evidence": "final live snapshot",
+      "item": "UNSPECIFIED, UNKNOWN and unknown rule/compliance values are unsafe",
+      "key": "unspecified_is_unsafe",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {},
+      "evidence": "fault snapshots",
+      "item": "fault snapshots contain no UNSPECIFIED or unknown results",
+      "key": "fault_snapshots_have_no_unspecified",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "FAIL": true,
+        "PASS": true,
+        "STALE": true,
+        "UNKNOWN": true,
+        "WAITING": true
+      },
+      "evidence": "scenario-specific snapshots",
+      "item": "each required result is exercised by its independent scenario",
+      "key": "required_result_coverage",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "passed": true
+      },
+      "evidence": "fail live scenario snapshot",
+      "item": "fail fault snapshot is independently required",
+      "key": "fault_fail_required",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "passed": true
+      },
+      "evidence": "stale live scenario snapshot",
+      "item": "stale fault snapshot is independently required",
+      "key": "fault_stale_required",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "passed": true
+      },
+      "evidence": "truncated live scenario snapshot",
+      "item": "truncated fault snapshot is independently required",
+      "key": "fault_truncated_required",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "passed": true
+      },
+      "evidence": "cycle live scenario snapshot",
+      "item": "cycle fault snapshot is independently required",
+      "key": "fault_cycle_required",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "passed": true
+      },
+      "evidence": "multi live scenario snapshot",
+      "item": "multi fault snapshot is independently required",
+      "key": "fault_multi_required",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "unsafe": []
+      },
+      "evidence": "live scenario snapshots",
+      "item": "UNKNOWN/STALE/UNSPECIFIED never project as COMPLIANT",
+      "key": "unknown_stale_not_compliant",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "blockers": 1,
+        "observed_results": [
+          "FAIL",
+          "PASS",
+          "STALE",
+          "UNKNOWN",
+          "WAITING"
+        ]
+      },
+      "evidence": "final live snapshot",
+      "item": "WAITING future nodes do not pollute blockers",
+      "key": "waiting_future_nodes",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": [
+        {
+          "binding_id": "0f743e3b-6fd9-448c-83c3-da1eedb21488",
+          "freshness": 2,
+          "last_success_at": {
+            "nanos": 517209000,
+            "seconds": 1796824177
+          },
+          "projection_revision": 147,
+          "truncated": false
+        }
+      ],
+      "evidence": "final facts_sources",
+      "item": "live PostgreSQL/TLS fact source",
+      "key": "postgresql_tls_runtime",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "result_version": "sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e"
+      },
+      "evidence": "final live snapshot",
+      "item": "service-side result identity",
+      "key": "service_result_identity",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "same": true
+      },
+      "evidence": "snapshot-final-backend.json + MCP structuredContent.snapshot",
+      "item": "final backend and MCP use the same normalized snapshot",
+      "key": "ui_mcp_same_snapshot",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "all_expected_object_ids_present": true,
+        "ax_anchor_matches_final": true,
+        "ax_project_matches_final": true,
+        "bootstrap_project_id": true,
+        "final_anchor_matches_fixture": true,
+        "final_project_matches_bootstrap": true,
+        "fixture_discussion_external_id": true,
+        "fixture_discussion_object": true,
+        "mcp_anchor_matches_final": true,
+        "mcp_project_matches_final": true
+      },
+      "evidence": "bootstrap.json + github-fixture.json + final snapshot + MCP + AX",
+      "item": "expected bootstrap project and fixture Discussion equal final/MCP/AX identities",
+      "key": "final_project_anchor_binding",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "all_sources_fresh": true,
+        "all_sources_untruncated": true,
+        "all_sources_within_budget": true,
+        "expected_binding": true,
+        "facts_sources_present": true,
+        "graph_untruncated": true,
+        "no_compliant_with_freshness_failure": true,
+        "objects": {
+          "child_issue": true,
+          "discussion": true,
+          "main_issue": true,
+          "pull_request": true
+        }
+      },
+      "evidence": "final graph + facts_sources",
+      "item": "fresh, untruncated and identity-bound final graph/source evidence",
+      "key": "final_source_freshness",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "complete_set": true,
+        "consumed_checks": {
+          "Actual Effect equals locked Expected Effect including declared blockers": {
+            "approve_success": true,
+            "approved_review_at_head": true,
+            "blockers_match_expected": true,
+            "compliance_matches_expected": true,
+            "compliance_safe": true,
+            "effective_node_matches_expected": true,
+            "expected_ruleset": true,
+            "expected_template": true,
+            "no_unspecified_or_invalid_rules": true,
+            "provider_head_matches_commit": true,
+            "verify_success": true
+          },
+          "E1 evidence chain resolves to Activity chain": {
+            "acceptance_gate": true,
+            "activity_declared": true,
+            "activity_in_active_attempt": true,
+            "artifact_chain": true,
+            "discussion_to_main": true,
+            "e1_declared": true,
+            "e1_in_baseline_evidence": true,
+            "exact_attempt": true,
+            "native_parent_to_child": true,
+            "object_identity_bound": true,
+            "pr_to_child": true,
+            "same_attestation_chain": true,
+            "source_fact_chain": true
+          },
+          "delivery prerequisites chain is complete": {
+            "all_merged_and_ancestors": true,
+            "entries_present": true,
+            "exact_set": true
+          },
+          "locked Expected Effect Baseline fields equal the final delivery evidence": {
+            "acceptance_criteria": true,
+            "discussion_bound": true,
+            "experience_boundaries": true,
+            "required_evidence": true,
+            "status_locked": true,
+            "target_metrics": true,
+            "version_locked": true
+          }
+        },
+        "declared_checks": [
+          "locked Expected Effect Baseline fields equal the final delivery evidence",
+          "E1 evidence chain resolves to Activity chain",
+          "Actual Effect equals locked Expected Effect including declared blockers",
+          "delivery prerequisites chain is complete"
+        ]
+      },
+      "evidence": "workflow-consistency.json + final snapshot + provider + PostgreSQL + preflight",
+      "item": "Expected Effect Baseline, E1/Activity, Actual/Expected and prerequisite consistency",
+      "key": "expected_effect_final_consistency",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "identity": {
+          "anchor_object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f",
+          "facts_revision": 877352656140738492,
+          "project_id": "370d8cd5-dc80-4f2f-aabc-71e0b7192a4f",
+          "raw": "Kshift-macOS\nKshift Dev\nKshift Acceptance 334\uff0cwyz541/Kshift-288-sandbox \u00b7 \u5df2\u540c\u6b65\n\u5173\u95ed Kshift Acceptance 334 Tab\n\u65b0\u5efa\u9879\u76ee Tab\n\u5207\u6362\u9879\u76ee\uff0c\u5f53\u524d Kshift Acceptance 334\nSidebar\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\nSelected\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u56e2\u961f\nAcceptance Approver, \u53ea\u8bfb\nAcceptance Owner, \u5f53\u524d\u7528\u6237 \u00b7 \u7ba1\u7406\u5458\nAcceptance Viewer, \u53ea\u8bfb\n\u5f53\u524d\u5feb\u7167\nRevision\n1\n\u4eca\u65e5\u5b8c\u6210\n0/0\n\u4eca\u65e5\u4efb\u52a1\u5b8c\u6210\u8fdb\u5ea6\nAcceptance Owner\n\u8bbe\u7f6e\nKshift Acceptance 334\n\u8ba1\u5212\u6df1\u5ea6\nTask \u00b7 Issue \u00b7 PR \u00b7 Discussion \u00b7 Commit\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u65b0\u5efa GitHub \u4e8b\u9879\nSearch\nList\nTable\nBoard\nTimeline\n\u5206\u7ec4\u4e0e\u6392\u5e8f\n\u7b5b\u9009\n\u89c6\u56fe\n\u5c55\u5f00\u4e0e\u6298\u53e0\n\u4e8b\u9879\n277\n\u5b8c\u6210\n193\n\u963b\u585e\n0\n\u903e\u671f\n0\nReview\n65\nStale\n0\n70%\nGitHub Discussion\uff0cKshift #334 live acceptance discussion live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\uff0c\u7f16\u53f7 146\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n#146\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Discussion #146\nGitHub Discussion #146\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 147\uff0c\u5b50\u4e8b\u9879 0 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1328-final12\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 0 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#147\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #147\nGitHub Issue #147\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 148\nKshift #334 live acceptance child live-334-20261209-1328-final12\n#148\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #148\nGitHub Issue #148\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1328-final12 acceptance-webhook-probe-live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u8fdb\u884c\u4e2d\uff0c\u7f16\u53f7 149\nKshift #334 live acceptance PR live-334-20261209-1328-final12 acceptance-webhook-probe-live-334-20261209-1328-final12\n#149\n\u72b6\u6001 \u8fdb\u884c\u4e2d\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #149\nGitHub Pull Request #149\nGitHub Review\uff0cReview 6261254163\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6261254163\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6261085180\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6261085180\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 145\nKshift #334 live acceptance PR live-334-20261209-1302-final11\n#145\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #145\nGitHub Pull Request #145\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 143\uff0c\u5b50\u4e8b\u9879 1 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1302-final11\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 1 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#143\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #143\nGitHub Issue #143\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 144\nKshift #334 live acceptance child live-334-20261209-1302-final11\n#144\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #144\nGitHub Issue #144\nGitHub Review\uff0cReview 6260826519\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6260826519\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6260688658\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6260688658\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\n\u9879\u76ee\u4e0a\u4e0b\u6587\n\u5173\u95ed Peek\nConversation\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\nGitHub Discussion #146\nGitHub Discussion #146\nDiscussion #146\nKSHIFT \u9879\u76ee\u6458\u8981\n\u6765\u81ea GitHub \u7684\u9879\u76ee\u6295\u5f71\uff1b\u539f\u59cb\u6b63\u6587\u548c\u8bc4\u8bba\u7531 Source Reader \u63d0\u4f9b\u3002\n\u7236\u5b50\u5173\u7cfb\n\u65e0\u76f4\u63a5\u7236\u4e8b\u9879\n\u4f9d\u8d56\u4e0e\u5176\u4ed6\u5173\u8054\n\u65e0\u4f9d\u8d56\u6216\u666e\u901a\u5173\u8054\n\u6765\u6e90\u4e0e\u65b0\u9c9c\u5ea6\n\u6765\u6e90\nGitHub \u00b7 wyz541/Kshift-288-sandbox\n\u6765\u6e90\u72b6\u6001\nopen\n\u65b0\u9c9c\u5ea6\nFresh\nReview\n\u65e0 Review\nChecks\n\u65e0\u68c0\u67e5\n\u6765\u6e90\u66f4\u65b0\nDec 9, 2026 at 21:45\n\u6700\u8fd1\u540c\u6b65\nDec 9, 2026 at 21:48\n\u67e5\u770b\u7edf\u4e00\u6d41\u6c34\u7ebf\u88c1\u51b3\n\u6253\u5f00 GitHub \u539f\u6587\nGitHub \u5199\u5165\u2026\nPeek \u53ea\u663e\u793a Kshift \u52a0\u5de5\u540e\u7684\u4e8b\u5b9e\u3002\u539f\u59cb\u6b63\u6587\u3001\u8bc4\u8bba\u548c\u7f16\u8f91\u5386\u53f2\u4e0d\u5728\u6b64\u5904\u6e32\u67d3\u3002\nHide Sidebar\n\u4ea4\u4ed8\u94fe\u8def\n\u89c4\u5212\u89c6\u56fe\nThree People In Sequence, Filled\nBulleted List In A Rectangle\nGroup Of Three Rectangles\nCalendar\nTable\n\u7b5b\u9009\n\u5237\u65b0\n\u5ba1\u8ba1\n\u65b0\u5efa\u4efb\u52a1\nSearch\nKshift Dev\n\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 2d48af77-b\u20260576f\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 2d48af77-b\u20260576f\n\u91cd\u65b0\u68c0\u6d4b\n\u5173\u95ed\u6d41\u6c34\u7ebf\n\u5b57\u6bb5\u88c1\u51b3\u77e9\u9635\nRequirement \u00b7 Source \u00b7 Observed \u00b7 Result \u00b7 Evidence \u00b7 Waiver \u00b7 Next action\nFIELD-002\uff0c\u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-002\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion impact\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u53d7\u5f71\u54cd\u7684\u7528\u6237\u3001\u73af\u5883\u6216\u4e1a\u52a1\u8303\u56f4\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-003\uff0c\u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-003\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion reproduction\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u9f50\u53ef\u590d\u73b0\u6b65\u9aa4\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-004\uff0c\u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-004\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\nSource\ngithub.discussion.author \u00b7 GitHub Fact\nObserved\nauthor\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u63d0\u51fa\u8005\u8eab\u4efd\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nNext Conditions\n\u7531 Core \u8f93\u51fa\u7684\u4e0b\u4e00\u6d41\u8f6c\u6761\u4ef6\uff1b\u5ba2\u6237\u7aef\u4e0d\u91cd\u65b0\u805a\u5408\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-010\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-011\n\u4fe1\u606f\u7f3a\u53e3, \u9700\u6c42\u5355\u4e0e\u6743\u9650, FIELD-051\n\u4e8b\u5b9e\u6765\u6e90\nbinding \u00b7 projection \u00b7 freshness \u00b7 truncation\n0f743e3b-6fd\u2026b21488\n0f743e3b-6fd\u2026b21488\nFresh\nprojection r147\nlast success Dec 9, 2026 at 21:49:37\n\u4e3b\u951a\u70b9\u56fe\u8c31\n4 objects \u00b7 3 edges\nDiscussion, ANCHOR, Kshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u67e5\u770b\u5b8c\u6574\u5bf9\u8c61\u4e0e\u5173\u7cfb\nproject_id=370d8cd5-dc80-4f2f-aabc-71e0b7192a4f anchor_object_id=2d48af77-bb1a-5dfd-85f0-dffd1f60576f facts_revision=877352656140738492 result=sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e ruleset=delivery_pipeline_criteria v1 \u00b7 a051b7c42e38\u2026b47131 template=delivery_pipeline v1 \u00b7 685d661218ec\u2026f1e5e5\nApple\nAbout This Mac\nSystem Information\nSystem Settings\u2026, 1 update\nApp Store\nRecent Items\nApplications\nContacts.app\nShow \u201cContacts.app\u201d in Finder\nKshift-macOS.app\nShow \u201cKshift-macOS.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nPreview.app\nShow \u201cPreview.app\u201d in Finder\nDocuments\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-mindmap-advanced-objects.xmind\nShow \u201ckite-mindmap-advanced-objects.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-rust-gpui-capability.xmind\nShow \u201ckite-rust-gpui-capability.xmind\u201d in Finder\nkocus - #547.png\nShow \u201ckocus - #547.png\u201d in Finder\nObsidianVault\nShow \u201cObsidianVault\u201d in Finder\none.xmind\nShow \u201cone.xmind\u201d in Finder\nPARA\u65b9\u6cd5.md\nShow \u201cPARA\u65b9\u6cd5.md\u201d in Finder\nreadonly.md\nShow \u201creadonly.md\u201d in Finder\nthree.xmind\nShow \u201cthree.xmind\u201d in Finder\ntwo.xmind\nShow \u201ctwo.xmind\u201d in Finder\nServers\nOrbStack\nClear Menu\nForce Quit\u2026\nForce Quit Kshift-macOS\nSleep\nRestart\u2026\nRestart\nShut Down\u2026\nShut Down\nLock Screen\nLog Out wyz\u2026\nLog Out wyz\nKshift-macOS\nAbout Kshift Dev\nServices\nActivity Monitor\nAllocations & Leaks\nFile Activity\nSystem Trace\nTime Profile Active Application\nTime Profile App Under Mouse\nTime Profile Entire System\nToggle Instruments Recording\nServices Settings\u2026\nHide Kshift Dev\nHide Others\nShow All\nQuit Kshift Dev\nFile\n\u65b0\u5efa\u4efb\u52a1\n\u65b0\u5efa\u9879\u76ee Tab\nClose\nClose All\nEdit\nUndo\nRedo\nCut\nCopy\nPaste\nDelete\nSelect All\nAutoFill\nContact\u2026\nPasswords\u2026\nCredit Card\u2026\nStart Dictation\u2026\nEmoji & Symbols\nView\nShow Tab Bar\nShow All Tabs\nEnter Full Screen\n\u89c4\u5212\n\u5237\u65b0\u5171\u4eab\u5feb\u7167\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u5220\u9664\u9009\u4e2d\u4efb\u52a1\n\u6e05\u9664\u9009\u62e9\n\u539f\u6587\n\u6253\u5f00/\u805a\u7126\u539f\u6587\u7a97\u53e3\n\u590d\u5236\u539f\u6587\u7a97\u53e3\nWindow\nMinimize\nMinimize All\nZoom\nZoom All\nFill\nCenter\nMove & Resize\nHalves\nLeft\nRight\nTop\nBottom\nQuarters\nTop Left\nTop Right\nBottom Left\nBottom Right\nArrange\nLeft & Right\nLeft & Quarters\nRight & Left\nRight & Quarters\nTop & Bottom\nTop & Quarters\nBottom & Top\nBottom & Quarters\nQuarters\nReturn to Previous Size\nFull Screen Tile\n\u5de5\u4f5c\u6d41\u547d\u4ee4\u786e\u8ba4\nShow Previous Tab\nShow Next Tab\nMove Tab to New Window\nMerge All Windows\nBring All to Front\nArrange in Front\nRemove Window from Set\nKshift Dev\nHelp\nKshift Dev Help",
+          "result_version": "sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e",
+          "ruleset_hash": "a051b7c4",
+          "ruleset_key": "delivery_pipeline_criteria",
+          "ruleset_version": 1,
+          "template_hash": "685d6612",
+          "template_key": "delivery_pipeline",
+          "template_version": 1
+        },
+        "issues": [],
+        "pipeline_scroll": {
+          "bottom_after": 1,
+          "bottom_before": 0,
+          "bottom_changed": true,
+          "top_after": 0,
+          "top_before": 1,
+          "top_changed": true
+        },
+        "pipeline_view_size": {
+          "height": 580,
+          "width": 860
+        }
+      },
+      "evidence": "pipeline-ax-live.json",
+      "item": "actual macOS App dynamic AX and identity",
+      "key": "macos_dynamic_ax",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "checks": {
+          "anchor_object_id": true,
+          "app_audit_passed": true,
+          "facts_revision": true,
+          "project_id": true,
+          "result_version": true,
+          "ruleset_hash": true,
+          "ruleset_key": true,
+          "ruleset_version": true,
+          "template_hash": true,
+          "template_key": true,
+          "template_version": true
+        },
+        "parity": {
+          "actual_app_identity": {
+            "anchor_object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f",
+            "facts_revision": 877352656140738492,
+            "project_id": "370d8cd5-dc80-4f2f-aabc-71e0b7192a4f",
+            "raw": "Kshift-macOS\nKshift Dev\nKshift Acceptance 334\uff0cwyz541/Kshift-288-sandbox \u00b7 \u5df2\u540c\u6b65\n\u5173\u95ed Kshift Acceptance 334 Tab\n\u65b0\u5efa\u9879\u76ee Tab\n\u5207\u6362\u9879\u76ee\uff0c\u5f53\u524d Kshift Acceptance 334\nSidebar\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\nSelected\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u56e2\u961f\nAcceptance Approver, \u53ea\u8bfb\nAcceptance Owner, \u5f53\u524d\u7528\u6237 \u00b7 \u7ba1\u7406\u5458\nAcceptance Viewer, \u53ea\u8bfb\n\u5f53\u524d\u5feb\u7167\nRevision\n1\n\u4eca\u65e5\u5b8c\u6210\n0/0\n\u4eca\u65e5\u4efb\u52a1\u5b8c\u6210\u8fdb\u5ea6\nAcceptance Owner\n\u8bbe\u7f6e\nKshift Acceptance 334\n\u8ba1\u5212\u6df1\u5ea6\nTask \u00b7 Issue \u00b7 PR \u00b7 Discussion \u00b7 Commit\n\u89c4\u5212\u89c6\u56fe\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u65b0\u5efa GitHub \u4e8b\u9879\nSearch\nList\nTable\nBoard\nTimeline\n\u5206\u7ec4\u4e0e\u6392\u5e8f\n\u7b5b\u9009\n\u89c6\u56fe\n\u5c55\u5f00\u4e0e\u6298\u53e0\n\u4e8b\u9879\n277\n\u5b8c\u6210\n193\n\u963b\u585e\n0\n\u903e\u671f\n0\nReview\n65\nStale\n0\n70%\nGitHub Discussion\uff0cKshift #334 live acceptance discussion live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\uff0c\u7f16\u53f7 146\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n#146\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Discussion #146\nGitHub Discussion #146\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 147\uff0c\u5b50\u4e8b\u9879 0 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1328-final12\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 0 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#147\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #147\nGitHub Issue #147\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5f85\u5904\u7406\uff0c\u7f16\u53f7 148\nKshift #334 live acceptance child live-334-20261209-1328-final12\n#148\n\u72b6\u6001 \u5f85\u5904\u7406\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #148\nGitHub Issue #148\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1328-final12 acceptance-webhook-probe-live-334-20261209-1328-final12\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u8fdb\u884c\u4e2d\uff0c\u7f16\u53f7 149\nKshift #334 live acceptance PR live-334-20261209-1328-final12 acceptance-webhook-probe-live-334-20261209-1328-final12\n#149\n\u72b6\u6001 \u8fdb\u884c\u4e2d\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #149\nGitHub Pull Request #149\nGitHub Review\uff0cReview 6261254163\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6261254163\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6261085180\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6261085180\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Check\uff0cverify\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\nverify\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Pull Request\uff0cKshift #334 live acceptance PR live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 145\nKshift #334 live acceptance PR live-334-20261209-1302-final11\n#145\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Pull Request #145\nGitHub Pull Request #145\nGitHub Issue\uff0cKshift #334 live acceptance main live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 143\uff0c\u5b50\u4e8b\u9879 1 \u5b8c\u6210\uff0c\u5171 1\n\u6298\u53e0\u5b50\u4e8b\u9879\nKshift #334 live acceptance main live-334-20261209-1302-final11\n\u5b50\u4e8b\u9879 1 \u9879\uff0c\u5b8c\u6210 1 \u9879\uff0c\u963b\u585e 0 \u9879\uff0c\u903e\u671f 0 \u9879\uff0cReview 0 \u9879\uff0c\u8fc7\u671f 0 \u9879\n#143\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #143\nGitHub Issue #143\nGitHub Issue\uff0cKshift #334 live acceptance child live-334-20261209-1302-final11\uff0c\u5c42\u7ea7 2\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\uff0c\u7f16\u53f7 144\nKshift #334 live acceptance child live-334-20261209-1302-final11\n#144\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Issue #144\nGitHub Issue #144\nGitHub Review\uff0cReview 6260826519\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6260826519\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\nGitHub Check\uff0capprove\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 \u5df2\u5b8c\u6210\napprove\n\u72b6\u6001 \u5df2\u5b8c\u6210\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Check\nGitHub Check\nGitHub Review\uff0cReview 6260688658\uff0c\u5c42\u7ea7 1\uff0c\u72b6\u6001 Review\nReview 6260688658\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\n\u672a\u5206\u914d\n\u2014\nGitHub Review\nGitHub Review\n\u9879\u76ee\u4e0a\u4e0b\u6587\n\u5173\u95ed Peek\nConversation\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u72b6\u6001 Review\n\u4f18\u5148\u7ea7 \u65e0\nGitHub Discussion #146\nGitHub Discussion #146\nDiscussion #146\nKSHIFT \u9879\u76ee\u6458\u8981\n\u6765\u81ea GitHub \u7684\u9879\u76ee\u6295\u5f71\uff1b\u539f\u59cb\u6b63\u6587\u548c\u8bc4\u8bba\u7531 Source Reader \u63d0\u4f9b\u3002\n\u7236\u5b50\u5173\u7cfb\n\u65e0\u76f4\u63a5\u7236\u4e8b\u9879\n\u4f9d\u8d56\u4e0e\u5176\u4ed6\u5173\u8054\n\u65e0\u4f9d\u8d56\u6216\u666e\u901a\u5173\u8054\n\u6765\u6e90\u4e0e\u65b0\u9c9c\u5ea6\n\u6765\u6e90\nGitHub \u00b7 wyz541/Kshift-288-sandbox\n\u6765\u6e90\u72b6\u6001\nopen\n\u65b0\u9c9c\u5ea6\nFresh\nReview\n\u65e0 Review\nChecks\n\u65e0\u68c0\u67e5\n\u6765\u6e90\u66f4\u65b0\nDec 9, 2026 at 21:45\n\u6700\u8fd1\u540c\u6b65\nDec 9, 2026 at 21:48\n\u67e5\u770b\u7edf\u4e00\u6d41\u6c34\u7ebf\u88c1\u51b3\n\u6253\u5f00 GitHub \u539f\u6587\nGitHub \u5199\u5165\u2026\nPeek \u53ea\u663e\u793a Kshift \u52a0\u5de5\u540e\u7684\u4e8b\u5b9e\u3002\u539f\u59cb\u6b63\u6587\u3001\u8bc4\u8bba\u548c\u7f16\u8f91\u5386\u53f2\u4e0d\u5728\u6b64\u5904\u6e32\u67d3\u3002\nHide Sidebar\n\u4ea4\u4ed8\u94fe\u8def\n\u89c4\u5212\u89c6\u56fe\nThree People In Sequence, Filled\nBulleted List In A Rectangle\nGroup Of Three Rectangles\nCalendar\nTable\n\u7b5b\u9009\n\u5237\u65b0\n\u5ba1\u8ba1\n\u65b0\u5efa\u4efb\u52a1\nSearch\nKshift Dev\n\u7edf\u4e00\u4ea4\u4ed8\u5de5\u5355\u6d41\u6c34\u7ebf\nKshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 2d48af77-b\u20260576f\n\u53ea\u8bfb\u4e8b\u5b9e\u88c1\u51b3 \u00b7 2d48af77-b\u20260576f\n\u91cd\u65b0\u68c0\u6d4b\n\u5173\u95ed\u6d41\u6c34\u7ebf\n\u5b57\u6bb5\u88c1\u51b3\u77e9\u9635\nRequirement \u00b7 Source \u00b7 Observed \u00b7 Result \u00b7 Evidence \u00b7 Waiver \u00b7 Next action\nFIELD-002\uff0c\u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-002\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u5f71\u54cd\u8303\u56f4\u5fc5\u987b\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion impact\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u53d7\u5f71\u54cd\u7684\u7528\u6237\u3001\u73af\u5883\u6216\u4e1a\u52a1\u8303\u56f4\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-003\uff0c\u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-003\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\n\u9700\u6c42\u8865\u5145 \u00b7 \u590d\u73b0\u6b65\u9aa4\u5fc5\u987b\u53ef\u6267\u884c\u4e14\u975e\u7a7a\nSource\ngithub.discussion.body \u00b7 GitHub Fact\nObserved\ndiscussion reproduction\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u9f50\u53ef\u590d\u73b0\u6b65\u9aa4\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nFIELD-004\uff0c\u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\uff0c\u7ed3\u679c PASS\uff0cBlocker\nFIELD-004\n\u5b57\u6bb5\nBlocker\n\u7ed3\u679c PASS\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\n\u9700\u6c42\u8865\u5145 \u00b7 \u63d0\u51fa\u8005\u5fc5\u987b\u5b58\u5728\nSource\ngithub.discussion.author \u00b7 GitHub Fact\nObserved\nauthor\nEvidence\n1 \u4e2a\u6765\u6e90 \u00b7 2026-12-09T13:45:34Z\nWaiver\n\u65e0\nNext action\n\u8865\u5145\u63d0\u51fa\u8005\u8eab\u4efd\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nDiscussion D_kwDOWK5mHc4Ar69t \u00b7 2026-12-09T13:45:34Z \u00b7 Fresh \u00b7 \u53ef\u89c1 \u00b7 GitHub Fact\nNext Conditions\n\u7531 Core \u8f93\u51fa\u7684\u4e0b\u4e00\u6d41\u8f6c\u6761\u4ef6\uff1b\u5ba2\u6237\u7aef\u4e0d\u91cd\u65b0\u805a\u5408\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-010\n\u4fe1\u606f\u7f3a\u53e3, \u81ea\u52a8\u5efa\u7fa4, FIELD-011\n\u4fe1\u606f\u7f3a\u53e3, \u9700\u6c42\u5355\u4e0e\u6743\u9650, FIELD-051\n\u4e8b\u5b9e\u6765\u6e90\nbinding \u00b7 projection \u00b7 freshness \u00b7 truncation\n0f743e3b-6fd\u2026b21488\n0f743e3b-6fd\u2026b21488\nFresh\nprojection r147\nlast success Dec 9, 2026 at 21:49:37\n\u4e3b\u951a\u70b9\u56fe\u8c31\n4 objects \u00b7 3 edges\nDiscussion, ANCHOR, Kshift #334 live acceptance discussion live-334-20261209-1328-final12\n\u67e5\u770b\u5b8c\u6574\u5bf9\u8c61\u4e0e\u5173\u7cfb\nproject_id=370d8cd5-dc80-4f2f-aabc-71e0b7192a4f anchor_object_id=2d48af77-bb1a-5dfd-85f0-dffd1f60576f facts_revision=877352656140738492 result=sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e ruleset=delivery_pipeline_criteria v1 \u00b7 a051b7c42e38\u2026b47131 template=delivery_pipeline v1 \u00b7 685d661218ec\u2026f1e5e5\nApple\nAbout This Mac\nSystem Information\nSystem Settings\u2026, 1 update\nApp Store\nRecent Items\nApplications\nContacts.app\nShow \u201cContacts.app\u201d in Finder\nKshift-macOS.app\nShow \u201cKshift-macOS.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nKshiftUIProbe.app\nShow \u201cKshiftUIProbe.app\u201d in Finder\nPreview.app\nShow \u201cPreview.app\u201d in Finder\nDocuments\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-advanced-objects-output.xmind\nShow \u201ckite-advanced-objects-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-capability-output.xmind\nShow \u201ckite-capability-output.xmind\u201d in Finder\nkite-mindmap-advanced-objects.xmind\nShow \u201ckite-mindmap-advanced-objects.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-mindmap-format-v1.xmind\nShow \u201ckite-mindmap-format-v1.xmind\u201d in Finder\nkite-rust-gpui-capability.xmind\nShow \u201ckite-rust-gpui-capability.xmind\u201d in Finder\nkocus - #547.png\nShow \u201ckocus - #547.png\u201d in Finder\nObsidianVault\nShow \u201cObsidianVault\u201d in Finder\none.xmind\nShow \u201cone.xmind\u201d in Finder\nPARA\u65b9\u6cd5.md\nShow \u201cPARA\u65b9\u6cd5.md\u201d in Finder\nreadonly.md\nShow \u201creadonly.md\u201d in Finder\nthree.xmind\nShow \u201cthree.xmind\u201d in Finder\ntwo.xmind\nShow \u201ctwo.xmind\u201d in Finder\nServers\nOrbStack\nClear Menu\nForce Quit\u2026\nForce Quit Kshift-macOS\nSleep\nRestart\u2026\nRestart\nShut Down\u2026\nShut Down\nLock Screen\nLog Out wyz\u2026\nLog Out wyz\nKshift-macOS\nAbout Kshift Dev\nServices\nActivity Monitor\nAllocations & Leaks\nFile Activity\nSystem Trace\nTime Profile Active Application\nTime Profile App Under Mouse\nTime Profile Entire System\nToggle Instruments Recording\nServices Settings\u2026\nHide Kshift Dev\nHide Others\nShow All\nQuit Kshift Dev\nFile\n\u65b0\u5efa\u4efb\u52a1\n\u65b0\u5efa\u9879\u76ee Tab\nClose\nClose All\nEdit\nUndo\nRedo\nCut\nCopy\nPaste\nDelete\nSelect All\nAutoFill\nContact\u2026\nPasswords\u2026\nCredit Card\u2026\nStart Dictation\u2026\nEmoji & Symbols\nView\nShow Tab Bar\nShow All Tabs\nEnter Full Screen\n\u89c4\u5212\n\u5237\u65b0\u5171\u4eab\u5feb\u7167\n\u4eba\u5458\u6392\u671f\n\u5de5\u4f5c\u5217\u8868\n\u770b\u677f\n\u65e5\u5386\n\u8868\u683c\n\u5220\u9664\u9009\u4e2d\u4efb\u52a1\n\u6e05\u9664\u9009\u62e9\n\u539f\u6587\n\u6253\u5f00/\u805a\u7126\u539f\u6587\u7a97\u53e3\n\u590d\u5236\u539f\u6587\u7a97\u53e3\nWindow\nMinimize\nMinimize All\nZoom\nZoom All\nFill\nCenter\nMove & Resize\nHalves\nLeft\nRight\nTop\nBottom\nQuarters\nTop Left\nTop Right\nBottom Left\nBottom Right\nArrange\nLeft & Right\nLeft & Quarters\nRight & Left\nRight & Quarters\nTop & Bottom\nTop & Quarters\nBottom & Top\nBottom & Quarters\nQuarters\nReturn to Previous Size\nFull Screen Tile\n\u5de5\u4f5c\u6d41\u547d\u4ee4\u786e\u8ba4\nShow Previous Tab\nShow Next Tab\nMove Tab to New Window\nMerge All Windows\nBring All to Front\nArrange in Front\nRemove Window from Set\nKshift Dev\nHelp\nKshift Dev Help",
+            "result_version": "sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e",
+            "ruleset_hash": "a051b7c4",
+            "ruleset_key": "delivery_pipeline_criteria",
+            "ruleset_version": 1,
+            "template_hash": "685d6612",
+            "template_key": "delivery_pipeline",
+            "template_version": 1
+          },
+          "checks": {
+            "anchor_object_id": true,
+            "app_audit_passed": true,
+            "facts_revision": true,
+            "project_id": true,
+            "result_version": true,
+            "ruleset_hash": true,
+            "ruleset_key": true,
+            "ruleset_version": true,
+            "template_hash": true,
+            "template_key": true,
+            "template_version": true
+          },
+          "mcp": {
+            "anchor_object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f",
+            "facts_revision": 877352656140738492,
+            "project_id": "370d8cd5-dc80-4f2f-aabc-71e0b7192a4f",
+            "result_version": "sha256:e3fb6fb692de699996e45a6db38e92e22cd290798cb834080f8c24970842f88e",
+            "ruleset": {
+              "content_sha256": [
+                160,
+                81,
+                183,
+                196,
+                46,
+                56,
+                34,
+                124,
+                107,
+                59,
+                41,
+                173,
+                201,
+                24,
+                250,
+                35,
+                201,
+                116,
+                117,
+                117,
+                20,
+                11,
+                20,
+                91,
+                244,
+                88,
+                75,
+                29,
+                221,
+                180,
+                113,
+                49
+              ],
+              "key": "delivery_pipeline_criteria",
+              "version": 1
+            },
+            "template_pin": {
+              "content_sha256": [
+                104,
+                93,
+                102,
+                18,
+                24,
+                236,
+                175,
+                56,
+                66,
+                170,
+                218,
+                225,
+                243,
+                162,
+                123,
+                16,
+                235,
+                126,
+                93,
+                80,
+                184,
+                57,
+                171,
+                116,
+                254,
+                69,
+                162,
+                177,
+                164,
+                241,
+                229,
+                229
+              ],
+              "key": "delivery_pipeline",
+              "version": 1
+            }
+          },
+          "same": true,
+          "status": "PASS"
+        }
+      },
+      "evidence": "actual-App AX + MCP",
+      "item": "actual App identity and MCP match",
+      "key": "ui_mcp_same_snapshot",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "narrow": true,
+        "pid_consistency": true,
+        "pipeline_sheet_minimum": true,
+        "regular": true,
+        "targets": true
+      },
+      "evidence": "screenshots.json + pipeline-ax-live.json",
+      "item": "actual regular/narrow AX sizes, PNG pixels, hash and OCR",
+      "key": "macos_regular_and_narrow_screenshots",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "acceptance_identity_absent": true,
+        "acceptance_mode_unset": true,
+        "acceptance_stable_pipeline_visible": true,
+        "default_audit_passed": true,
+        "default_identity_present": true,
+        "default_mode": true,
+        "default_scroll_to_identity": true,
+        "default_stable_pipeline_visible": true,
+        "demo_mode_zero": true,
+        "ffi_enabled": true,
+        "fixture_env_unset": true,
+        "ocr_visible": true,
+        "png_hash": true,
+        "png_present": true,
+        "run_id": true,
+        "same_launch_pid": true,
+        "technical_id_not_visible": true,
+        "window_size_matches_acceptance": true
+      },
+      "evidence": "default AX + screenshot + SHA-256",
+      "item": "default Debug App remains acceptance-hook-free",
+      "key": "default_app_ux",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "acceptance_launchservices": true,
+        "default_launchservices": true
+      },
+      "evidence": "gui-pid-acceptance.json + gui-pid-default.json + AX reports",
+      "item": "Debug App launched through LaunchServices and bound to the observed AX PID",
+      "key": "gui_launchservices_binding",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "actual_deliveries": {
+          "applied": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 202
+          },
+          "discussion": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+            "delivery_present": true,
+            "event": "discussion",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 146,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:00Z",
+            "status": 202
+          },
+          "dropped": {
+            "action": "edited",
+            "bridge_disposition": "dropped_for_reconcile_test",
+            "delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:26Z",
+            "status": null
+          },
+          "duplicate": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "duplicate",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 202
+          },
+          "invalid_hmac": {
+            "action": "edited",
+            "bridge_audit_present": false,
+            "bridge_disposition": "rejected",
+            "delivery_id": "9e38bc93-b166-48b2-9be8-7f5e3db2af75",
+            "delivery_ledger_present": false,
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": false,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 401
+          },
+          "issue_comment": {
+            "action": "created",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+            "delivery_present": true,
+            "event": "issue_comment",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "reconcile_required",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:49Z",
+            "status": 202
+          },
+          "pull_request": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+            "delivery_present": true,
+            "event": "pull_request",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 149,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:54Z",
+            "status": 202
+          },
+          "pull_request_review": {
+            "action": "submitted",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+            "delivery_present": true,
+            "event": "pull_request_review",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 149,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:05Z",
+            "status": 202
+          },
+          "source_a": {
+            "action": "edited",
+            "bridge_disposition": "held_for_ordering_test",
+            "delivery_id": "3188ce2e-29f3-4e5f-b2f6-b5e8e8311308",
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z",
+            "status": null
+          },
+          "stale": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "stale",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z",
+            "status": 202
+          }
+        },
+        "actual_events": [
+          "discussion",
+          "issue_comment",
+          "issues",
+          "pull_request",
+          "pull_request_review"
+        ],
+        "bootstrap_provenance": true,
+        "delivery_checks": {
+          "applied": true,
+          "check_run": true,
+          "discussion": true,
+          "dropped": true,
+          "duplicate": true,
+          "invalid_hmac": true,
+          "issue_comment": true,
+          "pull_request": true,
+          "pull_request_review": true,
+          "source_a": true,
+          "stale": true
+        },
+        "expected_deliveries": {
+          "applied": {
+            "action": "edited",
+            "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "check_run": {
+            "action": "completed",
+            "delivery_id": "30167c9b-d50c-42b1-85db-48959fd6ff16",
+            "delivery_present": false,
+            "event": "check_run",
+            "expected_bridge_disposition": "limited_out_of_scope",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "required": false,
+            "source_version": ""
+          },
+          "discussion": {
+            "action": "edited",
+            "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+            "delivery_present": true,
+            "event": "discussion",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 146,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:00Z"
+          },
+          "dropped": {
+            "action": "edited",
+            "delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "dropped_for_reconcile_test",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:26Z"
+          },
+          "duplicate": {
+            "action": "edited",
+            "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "duplicate",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "invalid_hmac": {
+            "action": "edited",
+            "delivery_id": "9e38bc93-b166-48b2-9be8-7f5e3db2af75",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "rejected",
+            "expected_http_status": 401,
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": false,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "issue_comment": {
+            "action": "created",
+            "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+            "delivery_present": true,
+            "event": "issue_comment",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "reconcile_required",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:49Z"
+          },
+          "pull_request": {
+            "action": "edited",
+            "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+            "delivery_present": true,
+            "event": "pull_request",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:54Z"
+          },
+          "pull_request_review": {
+            "action": "submitted",
+            "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+            "delivery_present": true,
+            "event": "pull_request_review",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:05Z"
+          },
+          "source_a": {
+            "action": "edited",
+            "delivery_id": "3188ce2e-29f3-4e5f-b2f6-b5e8e8311308",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "held_for_ordering_test",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z"
+          },
+          "stale": {
+            "action": "edited",
+            "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "stale",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z"
+          }
+        },
+        "expected_events": [
+          "discussion",
+          "issue_comment",
+          "issues",
+          "pull_request",
+          "pull_request_review"
+        ],
+        "reconcile": true,
+        "scope": {
+          "approved_at": "2026-12-09",
+          "approved_by": "@wyz541",
+          "check_run_delivery": {
+            "classification": "limited_out_of_scope",
+            "reason": "The local repository webhook bridge does not claim check_run delivery coverage; check facts are verified through the App polling/import path."
+          },
+          "classification": "required_limited",
+          "coverage": [
+            "issues",
+            "issue_comment",
+            "discussion",
+            "pull_request",
+            "pull_request_review"
+          ],
+          "installation_identity_source": "local-verified-app-config",
+          "reason": "Real GitHub repository webhook events are forwarded through a local HMAC bridge. The bridge injects the already verified App installation identity before re-signing the provider-neutral payload."
+        }
+      },
+      "evidence": "webhook-expectations.json + bridge audit + PostgreSQL",
+      "item": "repository webhook bridge has immutable per-delivery expectations",
+      "key": "repository_webhook_bridge_hmac_and_forwarding",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "actual_deliveries": {
+          "applied": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 202
+          },
+          "discussion": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+            "delivery_present": true,
+            "event": "discussion",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 146,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:00Z",
+            "status": 202
+          },
+          "dropped": {
+            "action": "edited",
+            "bridge_disposition": "dropped_for_reconcile_test",
+            "delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:26Z",
+            "status": null
+          },
+          "duplicate": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "duplicate",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 202
+          },
+          "invalid_hmac": {
+            "action": "edited",
+            "bridge_audit_present": false,
+            "bridge_disposition": "rejected",
+            "delivery_id": "9e38bc93-b166-48b2-9be8-7f5e3db2af75",
+            "delivery_ledger_present": false,
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": false,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z",
+            "status": 401
+          },
+          "issue_comment": {
+            "action": "created",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+            "delivery_present": true,
+            "event": "issue_comment",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "reconcile_required",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:49Z",
+            "status": 202
+          },
+          "pull_request": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+            "delivery_present": true,
+            "event": "pull_request",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 149,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:54Z",
+            "status": 202
+          },
+          "pull_request_review": {
+            "action": "submitted",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+            "delivery_present": true,
+            "event": "pull_request_review",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 149,
+            "kshift_disposition": "applied",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:05Z",
+            "status": 202
+          },
+          "source_a": {
+            "action": "edited",
+            "bridge_disposition": "held_for_ordering_test",
+            "delivery_id": "3188ce2e-29f3-4e5f-b2f6-b5e8e8311308",
+            "delivery_present": false,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": null,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z",
+            "status": null
+          },
+          "stale": {
+            "action": "edited",
+            "bridge_disposition": "accepted_by_kshift",
+            "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+            "delivery_present": true,
+            "event": "issues",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "installation_identity_source": "local-verified-app-config",
+            "issue_number": 147,
+            "kshift_disposition": "stale",
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z",
+            "status": 202
+          }
+        },
+        "actual_events": [
+          "discussion",
+          "issue_comment",
+          "issues",
+          "pull_request",
+          "pull_request_review"
+        ],
+        "bootstrap_provenance": true,
+        "delivery_checks": {
+          "applied": true,
+          "check_run": true,
+          "discussion": true,
+          "dropped": true,
+          "duplicate": true,
+          "invalid_hmac": true,
+          "issue_comment": true,
+          "pull_request": true,
+          "pull_request_review": true,
+          "source_a": true,
+          "stale": true
+        },
+        "expected_deliveries": {
+          "applied": {
+            "action": "edited",
+            "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "check_run": {
+            "action": "completed",
+            "delivery_id": "30167c9b-d50c-42b1-85db-48959fd6ff16",
+            "delivery_present": false,
+            "event": "check_run",
+            "expected_bridge_disposition": "limited_out_of_scope",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "required": false,
+            "source_version": ""
+          },
+          "discussion": {
+            "action": "edited",
+            "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+            "delivery_present": true,
+            "event": "discussion",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 146,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:00Z"
+          },
+          "dropped": {
+            "action": "edited",
+            "delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "dropped_for_reconcile_test",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:26Z"
+          },
+          "duplicate": {
+            "action": "edited",
+            "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "duplicate",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "invalid_hmac": {
+            "action": "edited",
+            "delivery_id": "9e38bc93-b166-48b2-9be8-7f5e3db2af75",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "rejected",
+            "expected_http_status": 401,
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": false,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:21Z"
+          },
+          "issue_comment": {
+            "action": "created",
+            "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+            "delivery_present": true,
+            "event": "issue_comment",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "reconcile_required",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:49Z"
+          },
+          "pull_request": {
+            "action": "edited",
+            "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+            "delivery_present": true,
+            "event": "pull_request",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:38:54Z"
+          },
+          "pull_request_review": {
+            "action": "submitted",
+            "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+            "delivery_present": true,
+            "event": "pull_request_review",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "applied",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 149,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:05Z"
+          },
+          "source_a": {
+            "action": "edited",
+            "delivery_id": "3188ce2e-29f3-4e5f-b2f6-b5e8e8311308",
+            "delivery_present": false,
+            "event": "issues",
+            "expected_bridge_disposition": "held_for_ordering_test",
+            "expected_kshift_disposition": null,
+            "forwarder_hmac_valid": true,
+            "installation_id": null,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z"
+          },
+          "stale": {
+            "action": "edited",
+            "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+            "delivery_present": true,
+            "event": "issues",
+            "expected_bridge_disposition": "accepted_by_kshift",
+            "expected_kshift_disposition": "stale",
+            "forwarder_hmac_valid": true,
+            "installation_id": 190311698,
+            "issue_number": 147,
+            "repository_id": 1487824413,
+            "source_version": "2026-12-09T13:39:12Z"
+          }
+        },
+        "expected_events": [
+          "discussion",
+          "issue_comment",
+          "issues",
+          "pull_request",
+          "pull_request_review"
+        ],
+        "reconcile": true,
+        "scope": {
+          "approved_at": "2026-12-09",
+          "approved_by": "@wyz541",
+          "check_run_delivery": {
+            "classification": "limited_out_of_scope",
+            "reason": "The local repository webhook bridge does not claim check_run delivery coverage; check facts are verified through the App polling/import path."
+          },
+          "classification": "required_limited",
+          "coverage": [
+            "issues",
+            "issue_comment",
+            "discussion",
+            "pull_request",
+            "pull_request_review"
+          ],
+          "installation_identity_source": "local-verified-app-config",
+          "reason": "Real GitHub repository webhook events are forwarded through a local HMAC bridge. The bridge injects the already verified App installation identity before re-signing the provider-neutral payload."
+        }
+      },
+      "evidence": "per-delivery bridge + PostgreSQL evidence",
+      "item": "duplicate/stale/drop/reconcile bind to exact deliveries",
+      "key": "webhook_duplicate_stale_drop_reconcile",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "checks": {
+          "all_rate_stages_passed": true,
+          "all_server_intervals_long": true,
+          "explicit_reconcile_path": true,
+          "single_installation_identity": true
+        },
+        "polling": {
+          "bootstrap": true,
+          "evidence": true,
+          "ui": true
+        },
+        "rates": {
+          "after-bootstrap": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 2841
+          },
+          "after-source-docs": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 2821
+          },
+          "after-ui": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 1842
+          },
+          "after-webhook": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 2669
+          },
+          "before-bootstrap-server": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 3496
+          },
+          "before-evidence-server": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 2841
+          },
+          "before-fixture": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 3496
+          },
+          "before-ui": {
+            "available": true,
+            "minimum": 1000,
+            "passed": true,
+            "remaining": 1842
+          }
+        },
+        "reconcile": {
+          "explicit_reconcile_passed": true,
+          "reconcile_delivery_bound": true,
+          "reconcile_request_observed": true,
+          "source_version_advanced": true
+        }
+      },
+      "evidence": "rate-*.json + server-polling.json + webhook-summary.json",
+      "item": "installation rate gate, long server intervals and explicit reconcile",
+      "key": "installation_rate_and_polling_policy",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "bootstrap": true,
+        "reconcile": true,
+        "reconcile-final-freshness": true,
+        "snapshot-base": true,
+        "snapshot-cycle": true,
+        "snapshot-fail": true,
+        "snapshot-final-backend": true,
+        "snapshot-multi": true,
+        "snapshot-stale": true,
+        "snapshot-truncated": true,
+        "source-docs-after-webhook": true,
+        "source-docs-fail": true,
+        "source-docs-primary": true,
+        "source-docs-restored": true,
+        "source-docs-tombstone": true,
+        "workflow-consistency": true
+      },
+      "evidence": "retry-logs/*.summary.json",
+      "item": "bounded retry evidence for idempotent fixture commands",
+      "key": "fixture_transient_retry_evidence",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "bootstrap": true,
+        "final": true,
+        "final_reconcile": true
+      },
+      "evidence": "freshness-bootstrap.json + freshness-final.json",
+      "item": "bootstrap and final snapshots wait for all expected objects to be genuinely fresh",
+      "key": "freshness_wait_evidence",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "checks": {
+          "actions_restored": true,
+          "branch_deleted": true,
+          "child_issue_closed": true,
+          "cleanup_errors": true,
+          "discussion_absent_or_closed": true,
+          "main_issue_closed": true,
+          "next_run_unblocked": true,
+          "no_live_processes": true,
+          "open_run_resources": true,
+          "parent_processes_terminated": true,
+          "pull_request_closed": true
+        },
+        "retained": {
+          "check_runs": "GitHub check runs remain bound to the closed fixture commit and deleted branch; no open provider resource remains.",
+          "closed_issue_and_pr_rows": [
+            147,
+            148,
+            149
+          ]
+        }
+      },
+      "evidence": "provider cleanup API readback",
+      "item": "sandbox fixture cleanup and next-run readiness",
+      "key": "provider_cleanup",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "acceptance_gui_pid_present": true,
+        "acceptance_gui_terminated": true,
+        "all_pids_checked": true,
+        "child_server_terminated": true,
+        "default_gui_pid_present": true,
+        "default_gui_terminated": true,
+        "server_pid_present": true,
+        "swift_pid_present": true,
+        "swift_test_terminated": true
+      },
+      "evidence": "ui-process-cleanup.json",
+      "item": "acceptance and default GUI processes terminated",
+      "key": "ui_process_cleanup",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "database": {
+          "binding_id": "0f743e3b-6fd9-448c-83c3-da1eedb21488",
+          "counts": {
+            "bindings": 1,
+            "objects": 277,
+            "relations": 35,
+            "source_comments": 16,
+            "source_documents": 116,
+            "webhook_deliveries": 7,
+            "workflow_attestations": 1,
+            "workflow_instances": 1
+          },
+          "duplicate_active_comments": [],
+          "github_audit_events": 0,
+          "main_issue_object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e",
+          "operation_events": 0,
+          "outbound_operations": 0,
+          "relations": [
+            {
+              "authority": "kshift_local",
+              "relation_kind": "linked_issue",
+              "source_external_object_id": "D_kwDOWK5mHc4Ar69t",
+              "target_external_object_id": "147"
+            },
+            {
+              "authority": "kshift_local",
+              "relation_kind": "linked_issue",
+              "source_external_object_id": "149",
+              "target_external_object_id": "148"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "107",
+              "target_external_object_id": "108"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "103",
+              "target_external_object_id": "104"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "99",
+              "target_external_object_id": "100"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "119",
+              "target_external_object_id": "120"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "143",
+              "target_external_object_id": "144"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "139",
+              "target_external_object_id": "140"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "135",
+              "target_external_object_id": "136"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "115",
+              "target_external_object_id": "116"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "147",
+              "target_external_object_id": "148"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "91",
+              "target_external_object_id": "92"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "127",
+              "target_external_object_id": "128"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "87",
+              "target_external_object_id": "88"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "95",
+              "target_external_object_id": "96"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "111",
+              "target_external_object_id": "112"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "131",
+              "target_external_object_id": "132"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "123",
+              "target_external_object_id": "124"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "51",
+              "target_external_object_id": "52"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "43",
+              "target_external_object_id": "44"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "63",
+              "target_external_object_id": "64"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "19",
+              "target_external_object_id": "20"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "55",
+              "target_external_object_id": "56"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "79",
+              "target_external_object_id": "80"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "75",
+              "target_external_object_id": "76"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "71",
+              "target_external_object_id": "72"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "47",
+              "target_external_object_id": "48"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "67",
+              "target_external_object_id": "68"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "83",
+              "target_external_object_id": "84"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "59",
+              "target_external_object_id": "60"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "39",
+              "target_external_object_id": "40"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "31",
+              "target_external_object_id": "32"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "23",
+              "target_external_object_id": "24"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "35",
+              "target_external_object_id": "36"
+            },
+            {
+              "authority": "github_native",
+              "relation_kind": "parent_of",
+              "source_external_object_id": "27",
+              "target_external_object_id": "28"
+            }
+          ],
+          "source_comments": [
+            {
+              "author_login": "wyz541",
+              "body_markdown": "## \u6280\u672f\u65b9\u6848 Solution\n\u4f7f\u7528\u771f\u5b9e GitHub Discussion\u3001Issue\u3001PR\u3001Actions check \u548c Review \u4f5c\u4e3a\u4e8b\u5b9e\u6e90\uff1bKshift \u4ec5\u8bfb\u53d6\u5e76\u88c1\u51b3\u3002\n\n## \u98ce\u9669\u4e0e\u56de\u6eda Risk / Rollback\n\u98ce\u9669\uff1asandbox \u4e34\u65f6\u4e8b\u5b9e\u589e\u591a\uff1b\u56de\u6eda\uff1a\u5173\u95ed Issue\u3001\u5173\u95ed PR\u3001\u5f52\u6863 Discussion\u3002\u4e0d\u4f1a\u4fee\u6539 stable repository\u3002\n",
+              "deleted_at": null,
+              "external_comment_id": "7552566846",
+              "fetched_at": "2026-12-09T21:45:49.198293+08:00",
+              "is_truncated": false,
+              "object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e",
+              "parent_external_comment_id": null,
+              "provider_position": 0,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552566846"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Pagination probe comment for the #339 continuation path.",
+              "deleted_at": null,
+              "external_comment_id": "7552567490",
+              "fetched_at": "2026-12-09T21:45:49.198293+08:00",
+              "is_truncated": false,
+              "object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e",
+              "parent_external_comment_id": null,
+              "provider_position": 1,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552567490"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Tombstone probe comment for the #339 deletion path.",
+              "deleted_at": "2026-12-09T21:38:40.240897+08:00",
+              "external_comment_id": "7552567933",
+              "fetched_at": "2026-12-09T21:38:40.240897+08:00",
+              "is_truncated": false,
+              "object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e",
+              "parent_external_comment_id": null,
+              "provider_position": 2,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552567933"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Provider comment for the #339 pull request comment persistence edge.",
+              "deleted_at": null,
+              "external_comment_id": "7552575237",
+              "fetched_at": "2026-12-09T21:45:52.328254+08:00",
+              "is_truncated": false,
+              "object_id": "3ba95353-77c3-57b7-b14f-aba8711e6b54",
+              "parent_external_comment_id": null,
+              "provider_position": 0,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/pull/149#issuecomment-7552575237"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Kshift #334 webhook issue_comment probe live-334-20261209-1328-final12",
+              "deleted_at": null,
+              "external_comment_id": "7552860952",
+              "fetched_at": "2026-12-09T21:45:49.198293+08:00",
+              "is_truncated": false,
+              "object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e",
+              "parent_external_comment_id": null,
+              "provider_position": 2,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/issues/147#issuecomment-7552860952"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Provider comment for the #339 Discussion comment persistence edge.",
+              "deleted_at": null,
+              "external_comment_id": "DC_kwDOWK5mHc4BNS1O",
+              "fetched_at": "2026-12-09T21:45:40.406884+08:00",
+              "is_truncated": false,
+              "object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f",
+              "parent_external_comment_id": null,
+              "provider_position": 0,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/146#discussioncomment-20262222"
+            },
+            {
+              "author_login": "wyz541",
+              "body_markdown": "Provider reply for the #339 parent binding edge.",
+              "deleted_at": null,
+              "external_comment_id": "DC_kwDOWK5mHc4BNS1Q",
+              "fetched_at": "2026-12-09T21:45:40.406884+08:00",
+              "is_truncated": false,
+              "object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f",
+              "parent_external_comment_id": "DC_kwDOWK5mHc4BNS1O",
+              "provider_position": 1,
+              "source_url": "https://github.com/wyz541/Kshift-288-sandbox/discussions/146#discussioncomment-20262224"
+            }
+          ],
+          "source_documents": [
+            {
+              "comments_are_truncated": false,
+              "comments_complete": true,
+              "fetched_at": "2026-12-09T21:45:49.198293+08:00",
+              "is_truncated": false,
+              "object_id": "d7096d19-41e1-533a-ac0a-257239f6a71e"
+            },
+            {
+              "comments_are_truncated": false,
+              "comments_complete": true,
+              "fetched_at": "2026-12-09T21:45:55.111563+08:00",
+              "is_truncated": false,
+              "object_id": "77232cf3-e968-5b66-928f-656dbfbfd4ef"
+            },
+            {
+              "comments_are_truncated": false,
+              "comments_complete": true,
+              "fetched_at": "2026-12-09T21:48:16.519066+08:00",
+              "is_truncated": false,
+              "object_id": "2d48af77-bb1a-5dfd-85f0-dffd1f60576f"
+            },
+            {
+              "comments_are_truncated": false,
+              "comments_complete": true,
+              "fetched_at": "2026-12-09T21:45:52.328254+08:00",
+              "is_truncated": false,
+              "object_id": "3ba95353-77c3-57b7-b14f-aba8711e6b54"
+            }
+          ]
+        },
+        "probe": {
+          "code": "failed_precondition",
+          "message": "failed precondition: GitHub write actions are disabled by server configuration",
+          "rejected": true
+        }
+      },
+      "evidence": "write-disabled-probe.json + PostgreSQL write tables/audit",
+      "item": "Kshift GitHub write is disabled",
+      "key": "no_kshift_github_write",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "entries": 210,
+        "invalid": [],
+        "missing": []
+      },
+      "evidence": "SHA256SUMS",
+      "item": "SHA-256 evidence manifest",
+      "key": "sha256_manifest",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "actual": "ce896972b327ea51403cc8456aa99953b97fe180f2cfec2c038f7c6ec8e386ec",
+        "expected": "ce896972b327ea51403cc8456aa99953b97fe180f2cfec2c038f7c6ec8e386ec"
+      },
+      "evidence": "expected-effect.sha256",
+      "item": "expected-effect digest is locked",
+      "key": "expected_effect_digest",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "missing": [],
+        "out_of_scope": [
+          "app_webhook_original_delivery",
+          "developer_id",
+          "human_voiceover",
+          "ios_physical_device",
+          "launchd_systemd",
+          "orphan_live_provider",
+          "persistent_waiver_provider",
+          "production_keychain",
+          "root_downgrade"
+        ]
+      },
+      "evidence": "expected-effect.json",
+      "item": "out-of-scope items have explicit approval metadata",
+      "key": "acceptance_scope_contract",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "exact_test_passes": 1
+      },
+      "evidence": "orphan unit log",
+      "item": "orphan isolation unit contract",
+      "key": "orphan_unit_contract",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "not_found_error_observed": false,
+        "permission_data_absent": true,
+        "permission_denied": true,
+        "permission_error_observed": true,
+        "permission_exit": 1,
+        "wrong_project_blocked": true,
+        "wrong_project_data_absent": true,
+        "wrong_project_exit": 1,
+        "wrong_project_not_found": false,
+        "wrong_project_permission_denied": true
+      },
+      "evidence": "isolation.json",
+      "item": "project/repository isolation",
+      "key": "project_repository_isolation",
+      "required": true,
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "out_of_scope": [
+          "app_webhook_original_delivery",
+          "developer_id",
+          "human_voiceover",
+          "ios_physical_device",
+          "launchd_systemd",
+          "orphan_live_provider",
+          "persistent_waiver_provider",
+          "production_keychain",
+          "root_downgrade"
+        ]
+      },
+      "evidence": "expected-effect.json",
+      "item": "expected scope includes approved out-of-scope decisions",
+      "key": "acceptance_scope_contract",
+      "required": true,
+      "status": "PASS"
+    }
+  ],
+  "out_of_scope": {
+    "app_webhook_original_delivery": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "A public GitHub App webhook endpoint and production App webhook secret are not part of the local Debug-only acceptance. The repository webhook bridge remains required and explicitly classified."
+    },
+    "developer_id": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "The project is Debug-only for local use; Developer ID notarization is excluded."
+    },
+    "human_voiceover": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "Automated dynamic AX is the acceptance evidence; human VoiceOver review is excluded."
+    },
+    "ios_physical_device": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "Mobile validation is temporarily excluded; macOS Debug is the primary acceptance target."
+    },
+    "launchd_systemd": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "Persistent host service installation is not part of the local Debug acceptance."
+    },
+    "orphan_live_provider": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "The root-scoped live loader cannot expose a disconnected orphan; orphan behavior is covered by the automated unit contract."
+    },
+    "persistent_waiver_provider": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "The delivered runtime has no persistent waiver provider; waiver behavior is not fabricated for this acceptance."
+    },
+    "production_keychain": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "Production managed signing and Keychain are excluded from the local Debug acceptance."
+    },
+    "root_downgrade": {
+      "approved_at": "2026-12-09",
+      "approved_by": "@wyz541",
+      "reason": "Root privilege dropping is not part of the local Debug acceptance."
+    }
+  },
+  "required_not_run": [],
+  "schema": "kshift.acceptance-334.matrix.v2",
+  "summary": {
+    "checks": 44,
+    "fail": 0,
+    "not_run": 0,
+    "out_of_scope": 9,
+    "pass": 44,
+    "required_not_run": 0,
+    "unique_keys": 42
+  }
+}

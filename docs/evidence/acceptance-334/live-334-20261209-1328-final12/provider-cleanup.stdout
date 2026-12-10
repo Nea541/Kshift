@@ -1,0 +1,21 @@
+{
+  "actions_permissions_restored": true,
+  "branch_deleted": true,
+  "child_issue_state": "CLOSED",
+  "cleanup_errors": [],
+  "discussion_absent_or_closed": true,
+  "main_issue_state": "CLOSED",
+  "next_run_unblocked": true,
+  "open_run_resources": 0,
+  "pull_request_state": "CLOSED",
+  "retained": {
+    "check_runs": "GitHub check runs remain bound to the closed fixture commit and deleted branch; no open provider resource remains.",
+    "closed_issue_and_pr_rows": [
+      147,
+      148,
+      149
+    ]
+  },
+  "run_id": "live-334-20261209-1328-final12",
+  "schema": "kshift.acceptance-334.provider-cleanup.v1"
+}

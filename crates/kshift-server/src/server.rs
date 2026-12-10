@@ -3,6 +3,7 @@ use std::{fs, str::FromStr, time::Duration};
 use anyhow::{bail, Context};
 use contract::{
     v1::{
+        delivery_pipeline_service_server::DeliveryPipelineServiceServer,
         git_hub_service_server::GitHubServiceServer, kshift_service_server::KshiftServiceServer,
         workflow_automation_service_server::WorkflowAutomationServiceServer,
         workflow_service_server::WorkflowServiceServer,
@@ -97,6 +98,15 @@ pub async fn serve(
         &config.github.user_agent,
     )?);
     let github_secrets = github::secret::server_secret_resolver()?;
+    let webhook_task = config.github.webhook_relay_enabled.then(|| {
+        tokio::spawn(github::webhook::serve(
+            pool.clone(),
+            github_secrets.clone(),
+            config.github.clone(),
+            config.tls.clone(),
+            shutdown.clone(),
+        ))
+    });
     let github_api = GitHubApi::new(
         pool.clone(),
         auth.clone(),
@@ -107,6 +117,14 @@ pub async fn serve(
         shutdown.clone(),
     )
     .with_retention_days(config.retention_days);
+    let pipeline_service =
+        DeliveryPipelineServiceServer::new(crate::workflow::pipeline::PipelineApi::new(
+            pool.clone(),
+            auth.clone(),
+            config.github.freshness_budget,
+        ))
+        .max_decoding_message_size(MAX_UNARY_REQUEST_BYTES)
+        .max_encoding_message_size(MAX_UNARY_RESPONSE_BYTES);
     let workflow_api =
         crate::workflow::WorkflowApi::new(pool.clone(), auth, config.github.freshness_budget);
     // Never accept the separate binding credential over a plaintext listener.
@@ -194,6 +212,7 @@ pub async fn serve(
         .add_service(health_service)
         .add_service(github_service)
         .add_service(workflow_service)
+        .add_service(pipeline_service)
         .add_service(service);
     if let Some(automation_service) = automation_service {
         router = router.add_service(automation_service);
@@ -208,12 +227,48 @@ pub async fn serve(
         "Kshift server is listening"
     );
 
-    router
-        .serve_with_shutdown(address, async move {
-            shutdown_for_serve.cancelled().await;
-        })
-        .await
-        .map_err(|error| anyhow::anyhow!("gRPC server stopped unexpectedly: {error}"))?;
+    let grpc_result = async move {
+        router
+            .serve_with_shutdown(address, async move {
+                shutdown_for_serve.cancelled().await;
+            })
+            .await
+            .map_err(|error| anyhow::anyhow!("gRPC server stopped unexpectedly: {error}"))
+    };
+    tokio::pin!(grpc_result);
+
+    if let Some(task) = webhook_task {
+        tokio::pin!(task);
+        tokio::select! {
+            biased;
+            result = &mut grpc_result => {
+                shutdown.cancel();
+                result?;
+                let webhook_result = task.await;
+                match webhook_result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return Err(anyhow::anyhow!("GitHub webhook listener stopped unexpectedly: {error:#}")),
+                    Err(error) => return Err(anyhow::anyhow!("GitHub webhook task join failed: {error}")),
+                }
+            }
+            webhook_result = &mut task => {
+                let graceful = shutdown.is_cancelled();
+                shutdown.cancel();
+                match webhook_result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => return Err(anyhow::anyhow!("GitHub webhook listener stopped unexpectedly: {error:#}")),
+                    Err(error) => return Err(anyhow::anyhow!("GitHub webhook task join failed: {error}")),
+                }
+                let grpc_result = grpc_result.await;
+                if !graceful {
+                    bail!("GitHub webhook listener stopped while gRPC was running");
+                }
+                grpc_result?;
+            }
+        }
+    } else {
+        grpc_result.await?;
+    }
 
     shutdown.cancel();
     let _ = probe_task.await;

@@ -4,6 +4,7 @@
 //! including WorkflowService queries and transition previews.
 
 mod backend;
+mod pipeline;
 mod protocol;
 mod workflow;
 

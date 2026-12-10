@@ -152,8 +152,13 @@ impl GitHubSyncWorker {
         };
         let scan_generation =
             repository::prepare_scan_generation(&self.pool, work.binding.id, mode).await?;
+        let trigger = if work.reconcile_requested {
+            work.reconcile_reason.as_deref().unwrap_or("reconcile")
+        } else {
+            "poll"
+        };
         let run_id =
-            repository::begin_sync_run(&self.pool, work.binding.id, mode, scan_generation, "poll")
+            repository::begin_sync_run(&self.pool, work.binding.id, mode, scan_generation, trigger)
                 .await?;
         let remote = GitHubRemoteConfig {
             host: work.connection.host.clone(),
@@ -366,6 +371,7 @@ impl GitHubSyncWorker {
             mode,
             &expected,
             self.retention_days(),
+            work.reconcile_requested_at,
             self.config
                 .poll_interval
                 .as_secs()
@@ -461,6 +467,9 @@ impl GitHubSyncWorker {
                     }).collect());
                     issue.metadata["native_relations_truncated"] =
                         serde_json::Value::Bool(truncated);
+                    if truncated {
+                        issue.is_truncated = true;
+                    }
                     page.relations.extend(relations);
                 }
             }
@@ -503,6 +512,9 @@ impl GitHubSyncWorker {
                         review_cursor = review_page.next_cursor;
                     }
                     pull.metadata["reviews_complete"] = serde_json::Value::Bool(reviews_complete);
+                    if !reviews_complete {
+                        pull.is_truncated = true;
+                    }
                     if let Some(head_sha) = pull
                         .metadata
                         .get("head_sha")
@@ -546,6 +558,9 @@ impl GitHubSyncWorker {
                         ids.sort_unstable();
                         ids.dedup();
                         checks_complete &= ids.len() <= 500;
+                        if !checks_complete {
+                            pull.is_truncated = true;
+                        }
                         ids.truncate(500);
                         pull.metadata["check_run_ids"] = serde_json::json!(ids);
                         pull.metadata["checks_complete"] = serde_json::Value::Bool(checks_complete);

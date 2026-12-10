@@ -282,12 +282,18 @@ flowchart TB
 
 - `UI-WF-008`：iOS 在已加载项目中提供驾驶舱入口；紧凑布局从项目标题同一行打开；入口的触控区域至少为 44pt，不因按钮改变日期行的基线。iOS Debug 的驾驶舱样例须额外设置 `KSHIFT_WORKFLOW_COCKPIT_DEMO=1`，普通 Planner 样例不显示此入口。读取仅限当前项目内已经注册的 Workflow ID；切换项目不复用之前的选择或结果。读取失败显式报错，不回退到样例。
 - `UI-WF-009`：iOS live 只显示模板、实例、继承平台、需求评审矩阵、锁定节点、门禁、Baseline、来源和写回状态。复用 Core 来源读取与权限校验；不提供工作流动作预览、确认、提交（包括 S3）或仓库绑定入口。
+- `UI-PIPE-001`：macOS 可从 Work List 的 Discussion、Issue 或 PR 打开统一交付流水线；三者在同一模板上只改变初始定位节点，不得复制三套状态机。
+- `UI-PIPE-002`：UI 只渲染 Core 返回的 Stage、Node、规则矩阵、Blocker、Warning、Next Conditions、facts/template/ruleset/result revision 和图隔离。不得在 Swift 层计算 PASS、Compliant、有效阶段或手工改结果。
+- `UI-PIPE-003`：节点视图必须同时展示 GitHub surface state 与 Kshift effective state；unknown/stale/truncated 必须明显降级。没有生产能力来源的规则显示 GAP/UNKNOWN，不得隐藏。
+- `UI-PIPE-004`：同一 `DeliveryPipelineSnapshot` 的 MCP 只读投影必须与 macOS 显示绑定相同事实、规则和结果版本。UI 和 MCP 的 Blocker/Warning 集合必须一致。
+- `UI-PIPE-005`：首版统一流水线不提供规则编辑、豁免批准、节点推进、Merge、发布或 GitHub 写入；Agent 在外部完成写入后，通过新的 fact revision 回到同一视图复算。
 
 ## 8. 关联合同
 
 UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snapshot/event 和稳定错误。
 
 - [Protocol Contract](../contracts/protocol-v0.1.md)
+- [Delivery Pipeline Contract](../contracts/pipeline-v1.md)
 - [`kshift.proto`](../../proto/kshift/v1/kshift.proto)
 
 ## 9. 验收入口

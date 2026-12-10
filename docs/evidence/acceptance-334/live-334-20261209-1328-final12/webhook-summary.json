@@ -1,0 +1,248 @@
+{
+  "actual_source_version_after": "2026-12-09T13:39:26Z",
+  "actual_source_version_before": "2026-12-09T13:39:21Z",
+  "bootstrap_app_id": 6110159,
+  "bootstrap_connection_id": "891e1e61-3022-438e-bd6f-194a9a7f4ce8",
+  "bootstrap_installation_id": 190311698,
+  "bootstrap_repository_id": 1487824413,
+  "bridge_classification": "repository_webhook_bridge",
+  "check_run_probe_created": false,
+  "checks": {
+    "applied": true,
+    "dropped": true,
+    "duplicate": true,
+    "forwarder_hmac_valid": true,
+    "invalid_hmac_rejected": true,
+    "reconcile_caught_up": true,
+    "stale": true
+  },
+  "deliveries": [
+    {
+      "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+      "disposition": "reconcile_required",
+      "event_name": "issue_comment",
+      "projection_revision": 130,
+      "received_at": "2026-12-09T21:38:53.482968+08:00"
+    },
+    {
+      "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+      "disposition": "applied",
+      "event_name": "pull_request",
+      "projection_revision": 131,
+      "received_at": "2026-12-09T21:38:58.654259+08:00"
+    },
+    {
+      "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+      "disposition": "applied",
+      "event_name": "discussion",
+      "projection_revision": 132,
+      "received_at": "2026-12-09T21:39:03.742158+08:00"
+    },
+    {
+      "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+      "disposition": "applied",
+      "event_name": "pull_request_review",
+      "projection_revision": 133,
+      "received_at": "2026-12-09T21:39:10.996636+08:00"
+    },
+    {
+      "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+      "disposition": "applied",
+      "event_name": "issues",
+      "projection_revision": 134,
+      "received_at": "2026-12-09T21:39:24.525576+08:00"
+    },
+    {
+      "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+      "disposition": "stale",
+      "event_name": "issues",
+      "projection_revision": null,
+      "received_at": "2026-12-09T21:39:25.545134+08:00"
+    },
+    {
+      "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+      "disposition": "duplicate",
+      "event_name": "issues",
+      "projection_revision": null,
+      "received_at": "2026-12-09T21:39:25.7219+08:00"
+    }
+  ],
+  "delivery_bindings": {
+    "applied": {
+      "action": "edited",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "114be564-48e0-40de-9c7f-d880af514259",
+      "delivery_present": true,
+      "event": "issues",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": "applied",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:21Z",
+      "status": 202
+    },
+    "discussion": {
+      "action": "edited",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "96f57834-2786-4dd3-9d88-780344822c27",
+      "delivery_present": true,
+      "event": "discussion",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 146,
+      "kshift_disposition": "applied",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:00Z",
+      "status": 202
+    },
+    "dropped": {
+      "action": "edited",
+      "bridge_disposition": "dropped_for_reconcile_test",
+      "delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+      "delivery_present": false,
+      "event": "issues",
+      "forwarder_hmac_valid": true,
+      "installation_id": null,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": null,
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:26Z",
+      "status": null
+    },
+    "duplicate": {
+      "action": "edited",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "6e06922d-2d2d-42d5-9727-86ad993bcb06",
+      "delivery_present": true,
+      "event": "issues",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": "duplicate",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:21Z",
+      "status": 202
+    },
+    "invalid_hmac": {
+      "action": "edited",
+      "bridge_audit_present": false,
+      "bridge_disposition": "rejected",
+      "delivery_id": "9e38bc93-b166-48b2-9be8-7f5e3db2af75",
+      "delivery_ledger_present": false,
+      "delivery_present": false,
+      "event": "issues",
+      "forwarder_hmac_valid": false,
+      "installation_id": 190311698,
+      "issue_number": 147,
+      "kshift_disposition": null,
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:21Z",
+      "status": 401
+    },
+    "issue_comment": {
+      "action": "created",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "72a39b83-7f7f-415c-8a76-44198654f4f6",
+      "delivery_present": true,
+      "event": "issue_comment",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": "reconcile_required",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:38:49Z",
+      "status": 202
+    },
+    "pull_request": {
+      "action": "edited",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "123f5892-3cd9-464d-b072-48d8ff906999",
+      "delivery_present": true,
+      "event": "pull_request",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 149,
+      "kshift_disposition": "applied",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:38:54Z",
+      "status": 202
+    },
+    "pull_request_review": {
+      "action": "submitted",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "9c53a6c6-613d-44ed-8225-4380fb091e31",
+      "delivery_present": true,
+      "event": "pull_request_review",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 149,
+      "kshift_disposition": "applied",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:05Z",
+      "status": 202
+    },
+    "source_a": {
+      "action": "edited",
+      "bridge_disposition": "held_for_ordering_test",
+      "delivery_id": "3188ce2e-29f3-4e5f-b2f6-b5e8e8311308",
+      "delivery_present": false,
+      "event": "issues",
+      "forwarder_hmac_valid": true,
+      "installation_id": null,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": null,
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:12Z",
+      "status": null
+    },
+    "stale": {
+      "action": "edited",
+      "bridge_disposition": "accepted_by_kshift",
+      "delivery_id": "11e7f83a-553f-44bf-b8a7-54dff4397d1d",
+      "delivery_present": true,
+      "event": "issues",
+      "forwarder_hmac_valid": true,
+      "installation_id": 190311698,
+      "installation_identity_source": "local-verified-app-config",
+      "issue_number": 147,
+      "kshift_disposition": "stale",
+      "repository_id": 1487824413,
+      "source_version": "2026-12-09T13:39:12Z",
+      "status": 202
+    }
+  },
+  "event_types": [
+    "discussion",
+    "issue_comment",
+    "issues",
+    "pull_request",
+    "pull_request_review"
+  ],
+  "installation_identity_source": "local-verified-app-config",
+  "observed_reconcile_required_delivery_ids": [
+    "72a39b83-7f7f-415c-8a76-44198654f4f6"
+  ],
+  "projection_after_reconcile": 136,
+  "projection_before_reconcile": 134,
+  "reconcile_delivery_id": "38a1d2fa-d233-445a-ade1-70a2aec6752e",
+  "reconcile_response": {
+    "already_running": false,
+    "binding_id": "0f743e3b-6fd9-448c-83c3-da1eedb21488",
+    "scan_generation": 2
+  },
+  "run_id": "live-334-20261209-1328-final12",
+  "scan_generation_after": 3,
+  "scan_generation_before": 2,
+  "schema": "kshift.acceptance-334.webhook-summary.v2",
+  "source_version_after": "2026-12-09T13:39:26Z",
+  "source_version_before": "2026-12-09T13:39:21Z"
+}

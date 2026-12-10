@@ -13,6 +13,7 @@ mod client;
 mod config;
 mod error;
 mod github;
+mod pipeline;
 mod retry;
 mod secret;
 mod workflow;
