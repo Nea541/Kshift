@@ -2,6 +2,20 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
+private enum WorkItemSourceScope: String, CaseIterable, Identifiable {
+    case demand
+    case all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .demand: "需求单"
+        case .all: "全部事项"
+        }
+    }
+}
+
 struct WorkListView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var session: WorkListSession
@@ -86,6 +100,7 @@ struct WorkListView: View {
                 HStack(spacing: 8) {
                     githubCreateButton
                     searchField
+                    sourceScopePicker
                     layoutPicker
                     groupingMenu
                     filterButton
@@ -125,6 +140,36 @@ struct WorkListView: View {
         .frame(height: 32)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("work-list-search")
+    }
+
+    private var sourceScopePicker: some View {
+        Picker("事项范围", selection: sourceScopeBinding) {
+            ForEach(WorkItemSourceScope.allCases) { scope in
+                Text(scope.title).tag(scope)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: horizontalSizeClass == .compact ? 150 : 176)
+        .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
+        .accessibilityLabel("事项范围")
+        .accessibilityValue(sourceScope.title)
+        .accessibilityIdentifier("work-list-source-scope")
+    }
+
+    private var sourceScope: WorkItemSourceScope {
+        session.query.filter.sourceKinds == [.discussion] ? .demand : .all
+    }
+
+    private var sourceScopeBinding: Binding<WorkItemSourceScope> {
+        Binding(
+            get: { sourceScope },
+            set: { scope in
+                var filter = session.query.filter
+                filter.sourceKinds = scope == .demand ? [.discussion] : []
+                session.applyFilter(filter)
+            }
+        )
     }
 
     private var layoutPicker: some View {
@@ -334,49 +379,52 @@ struct WorkListView: View {
     private var content: some View {
         if horizontalSizeClass == .compact {
             compactContent
-        } else {
+        } else if session.isPeekPresented, let item = session.selectedItem {
             HStack(spacing: 0) {
-                layoutContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .focusable()
-                    .focused($listHasFocus)
-                    .onKeyPress(.downArrow) {
-                        session.selectNext(1)
-                        return .handled
-                    }
-                    .onKeyPress(.upArrow) {
-                        session.selectNext(-1)
-                        return .handled
-                    }
-                    .onKeyPress(.rightArrow) {
-                        if let id = session.selectedItemID, session.projection.childIDs(of: id).isEmpty == false {
-                            session.expandedItemIDs.insert(id)
-                        }
-                        return .handled
-                    }
-                    .onKeyPress(.leftArrow) {
-                        if let id = session.selectedItemID, session.expandedItemIDs.contains(id) {
-                            session.expandedItemIDs.remove(id)
-                        }
-                        return .handled
-                    }
-                    .onKeyPress(.escape) {
-                        session.clearSelection()
-                        return .handled
-                    }
-                    .onTapGesture { listHasFocus = true }
-
-                if session.isPeekPresented, let item = session.selectedItem {
-                    Divider()
-                    WorkItemPeek(model: model, session: session, item: item) {
-                        session.closePeek()
-                    }
-                    .frame(width: 350)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                interactiveLayoutContent
+                    .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                WorkItemPeek(model: model, session: session, item: item) {
+                    session.closePeek()
                 }
+                .frame(minWidth: 440, idealWidth: 540, maxWidth: 720, maxHeight: .infinity)
             }
             .animation(.snappy(duration: 0.22), value: session.isPeekPresented)
+        } else {
+            interactiveLayoutContent
         }
+    }
+
+    private var interactiveLayoutContent: some View {
+        layoutContent
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .focusable()
+            .focused($listHasFocus)
+            .onKeyPress(.downArrow) {
+                session.selectNext(1)
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                session.selectNext(-1)
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                if let id = session.selectedItemID, session.projection.childIDs(of: id).isEmpty == false {
+                    session.expandedItemIDs.insert(id)
+                }
+                return .handled
+            }
+            .onKeyPress(.leftArrow) {
+                if let id = session.selectedItemID, session.expandedItemIDs.contains(id) {
+                    session.expandedItemIDs.remove(id)
+                }
+                return .handled
+            }
+            .onKeyPress(.escape) {
+                session.clearSelection()
+                return .handled
+            }
+            .onTapGesture { listHasFocus = true }
     }
 
     private var compactContent: some View {
@@ -410,7 +458,11 @@ struct WorkListView: View {
     private var layoutContent: some View {
         switch session.query.layout {
         case .list:
-            WorkListHierarchyList(model: model, session: session, compact: horizontalSizeClass == .compact)
+            WorkListHierarchyList(
+                model: model,
+                session: session,
+                compact: horizontalSizeClass == .compact || session.isPeekPresented
+            )
         case .table:
             if horizontalSizeClass == .compact {
                 VStack(spacing: 0) {

@@ -2,6 +2,17 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
+private func shouldShowGitHubBanner(
+    binding: GitHubBindingSummary,
+    sync: GitHubSyncSnapshot?
+) -> Bool {
+    if !binding.permissionAllowed { return true }
+    switch sync?.binding.freshness ?? binding.freshness {
+    case .backfilling, .stale, .unauthorized, .error: return true
+    case .fresh, .disabled, .unknown: return false
+    }
+}
+
 public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
 
@@ -11,24 +22,32 @@ public struct KshiftRootView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            ProjectTabBar(workspace: workspace)
-            if let tab = workspace.activeTab,
-               let binding = tab.githubBinding,
-               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
-                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
-            }
-
             if workspace.isBootstrapping, workspace.activeTab == nil {
                 ProgressView("正在加载项目…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let tab = workspace.activeTab {
-                WorkspaceTabContentView(workspace: workspace, tab: tab)
+                switch tab.state {
+                case .ready:
+                    WorkspaceTabContentView(workspace: workspace, tab: tab)
+                default:
+                    VStack(spacing: 0) {
+                        ProjectTabBar(workspace: workspace)
+                        if let binding = tab.githubBinding,
+                           shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                            GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+                        }
+                        WorkspaceTabContentView(workspace: workspace, tab: tab)
+                    }
+                }
             } else {
-                ContentUnavailableView(
-                    "没有可打开的项目",
-                    systemImage: "rectangle.stack.badge.plus",
-                    description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
-                )
+                VStack(spacing: 0) {
+                    ProjectTabBar(workspace: workspace)
+                    ContentUnavailableView(
+                        "没有可打开的项目",
+                        systemImage: "rectangle.stack.badge.plus",
+                        description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
+                    )
+                }
             }
         }
         .task { await workspace.bootstrap() }
@@ -42,16 +61,6 @@ public struct KshiftRootView: View {
         }
     }
 
-    private func shouldShowGitHubBanner(
-        binding: GitHubBindingSummary,
-        sync: GitHubSyncSnapshot?
-    ) -> Bool {
-        if !binding.permissionAllowed { return true }
-        switch sync?.binding.freshness ?? binding.freshness {
-        case .backfilling, .stale, .unauthorized, .error: return true
-        case .fresh, .disabled, .unknown: return false
-        }
-    }
 }
 
 private struct GitHubSyncStatusBanner: View {
@@ -166,6 +175,7 @@ private struct WorkspaceTabContentView: View {
                 ProjectWorkspaceContentView(
                     model: model,
                     workspace: workspace,
+                    tab: tab,
                     workListSession: workListSession
                 )
             } else {
@@ -198,6 +208,7 @@ private struct WorkspaceTabContentView: View {
 struct ProjectWorkspaceContentView: View {
     @ObservedObject private var model: AppModel
     @ObservedObject private var workspace: WorkspaceModel
+    @ObservedObject private var tab: ProjectTabSession
     @ObservedObject private var workListSession: WorkListSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -212,9 +223,15 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
 
-    init(model: AppModel, workspace: WorkspaceModel, workListSession: WorkListSession) {
+    init(
+        model: AppModel,
+        workspace: WorkspaceModel,
+        tab: ProjectTabSession,
+        workListSession: WorkListSession
+    ) {
         self.model = model
         self.workspace = workspace
+        self.tab = tab
         self.workListSession = workListSession
     }
 
@@ -430,26 +447,47 @@ struct ProjectWorkspaceContentView: View {
     private var rootContent: some View {
         if horizontalSizeClass == .compact {
             NavigationStack {
-                // PlannerView draws its own project title, and the toolbar
-                // items above are attached outside this stack, so the compact
-                // navigation bar is an empty band. `.automatic` is the
-                // navigation bar on iOS; search lives in the bottom toolbar
-                // and stays visible with the bar hidden.
-                planner
-                    .toolbarVisibility(.hidden, for: .automatic)
+                VStack(spacing: 0) {
+                    ProjectTabBar(workspace: workspace)
+                    if let binding = tab.githubBinding,
+                       shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                        GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+                    }
+                    // PlannerView draws its own project title, and the toolbar
+                    // items are attached above this stack, so the compact
+                    // navigation bar stays hidden.
+                    planner
+                        .toolbarVisibility(.hidden, for: .automatic)
+                }
             }
         } else {
-            NavigationSplitView {
-                SidebarView(
-                    model: model,
-                    workspace: workspace,
-                    project: model.selectedProject
-                )
-                    .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
-            } detail: {
-                planner
+            HStack(spacing: 0) {
+                projectSidebar
+                    .frame(width: 250)
+                    .frame(maxHeight: .infinity)
+                Divider()
+                projectDetail
+                    .frame(minWidth: 720, maxWidth: .infinity, maxHeight: .infinity)
             }
-            .navigationSplitViewStyle(.balanced)
+        }
+    }
+
+    private var projectSidebar: some View {
+        SidebarView(
+            model: model,
+            workspace: workspace,
+            project: model.selectedProject
+        )
+    }
+
+    private var projectDetail: some View {
+        VStack(spacing: 0) {
+            ProjectTabBar(workspace: workspace)
+            if let binding = tab.githubBinding,
+               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+            }
+            planner
         }
     }
 

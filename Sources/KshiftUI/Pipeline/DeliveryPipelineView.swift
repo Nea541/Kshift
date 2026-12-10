@@ -12,6 +12,8 @@ public struct DeliveryPipelineHostView: View {
     @StateObject private var model: DeliveryPipelineViewModel
     private let initialNodeID: String?
     private let loadOnAppear: Bool
+    private let showsHeader: Bool
+    private let onClose: (() -> Void)?
 
     public init(
         projectID: String,
@@ -19,7 +21,9 @@ public struct DeliveryPipelineHostView: View {
         anchorTitle: String,
         rulesetVersion: String? = nil,
         initialNodeID: String? = nil,
-        provider: any DeliveryPipelineProviding
+        provider: any DeliveryPipelineProviding,
+        showsHeader: Bool = true,
+        onClose: (() -> Void)? = nil
     ) {
         _model = StateObject(wrappedValue: DeliveryPipelineViewModel(
             projectID: projectID,
@@ -30,22 +34,30 @@ public struct DeliveryPipelineHostView: View {
         ))
         self.initialNodeID = initialNodeID
         loadOnAppear = true
+        self.showsHeader = showsHeader
+        self.onClose = onClose
     }
 
     init(
         model: DeliveryPipelineViewModel,
         initialNodeID: String? = nil,
-        loadOnAppear: Bool = false
+        loadOnAppear: Bool = false,
+        showsHeader: Bool = true,
+        onClose: (() -> Void)? = nil
     ) {
         _model = StateObject(wrappedValue: model)
         self.initialNodeID = initialNodeID
         self.loadOnAppear = loadOnAppear
+        self.showsHeader = showsHeader
+        self.onClose = onClose
     }
 
     public var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
+            if showsHeader {
+                header
+                Divider()
+            }
             content
         }
         .background(.background)
@@ -81,7 +93,13 @@ public struct DeliveryPipelineHostView: View {
             .buttonStyle(.plain)
             .disabled(!model.canRefresh)
             .accessibilityIdentifier("delivery-pipeline-refresh")
-            Button { dismiss() } label: {
+            Button {
+                if let onClose {
+                    onClose()
+                } else {
+                    dismiss()
+                }
+            } label: {
                 Image(systemName: "xmark")
                     .frame(width: 44, height: 44)
                     .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))

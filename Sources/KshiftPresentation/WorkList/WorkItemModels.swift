@@ -778,6 +778,18 @@ public struct WorkItemQueryState: Codable, Hashable, Sendable {
         self.layout = layout
         self.visibleColumns = visibleColumns
     }
+
+    /// Discussions are the canonical demand ticket in a GitHub-first project.
+    /// Keep the generic default available for saved views, but start a fresh
+    /// Work List with the demand source selected and no execution noise.
+    public static var discussionFirst: WorkItemQueryState {
+        WorkItemQueryState(
+            filter: WorkItemFilter(sourceKinds: [.discussion]),
+            groupingMode: .field,
+            groupField: .source,
+            sort: .recentlyUpdated
+        )
+    }
 }
 
 public struct WorkListSavedView: Codable, Identifiable, Hashable, Sendable {

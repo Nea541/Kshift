@@ -67,6 +67,9 @@ struct WorkListRowView: View {
                         .font(.body.weight(row.depth == 0 ? .semibold : .medium))
                         .lineLimit(1)
                         .foregroundStyle(row.isContextOnly ? .secondary : .primary)
+                    if row.item.kind == .discussion {
+                        WorkItemDemandBadge()
+                    }
                     if row.item.source.metadata.isDraft {
                         Text("Draft")
                             .font(.caption2.weight(.semibold))
@@ -124,6 +127,9 @@ struct WorkListRowView: View {
                             .font(.body.weight(.semibold))
                             .lineLimit(2)
                             .foregroundStyle(row.isContextOnly ? .secondary : .primary)
+                        if row.item.kind == .discussion {
+                            WorkItemDemandBadge()
+                        }
                         Spacer(minLength: 4)
                         WorkItemFreshnessBadge(source: row.item.source)
                     }
@@ -174,11 +180,13 @@ struct WorkListRowView: View {
 
     private var selectionBackground: some View {
         RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
-            .fill(
-                session.selectedItemID == row.id
-                    ? AnyShapeStyle(Color.accentColor.opacity(0.12))
+        .fill(
+            session.selectedItemID == row.id
+                ? AnyShapeStyle(Color.accentColor.opacity(0.12))
+                : row.item.kind == .discussion
+                    ? AnyShapeStyle(Color(hex: "#FF9F0A").opacity(0.045))
                     : (compact ? AnyShapeStyle(Color.secondary.opacity(0.065)) : AnyShapeStyle(Color.clear))
-            )
+        )
             .overlay {
                 RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
                     .stroke(
@@ -318,10 +326,18 @@ struct WorkListHierarchyList: View {
 
     private var emptyState: some View {
         ContentUnavailableView(
-            "没有匹配事项",
+            isDemandScope ? "当前没有需求单" : "没有匹配事项",
             systemImage: "line.3.horizontal.decrease.circle",
-            description: Text("调整搜索、来源或状态筛选。")
+            description: Text(
+                isDemandScope
+                    ? "切换到「全部事项」查看 Issue、PR、Check 和 Commit 事实。"
+                    : "调整搜索、来源或状态筛选。"
+            )
         )
         .frame(maxWidth: .infinity, minHeight: 240)
+    }
+
+    private var isDemandScope: Bool {
+        session.query.filter.sourceKinds == [.discussion]
     }
 }

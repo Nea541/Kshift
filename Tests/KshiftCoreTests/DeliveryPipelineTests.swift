@@ -462,14 +462,14 @@ final class DeliveryPipelineTests: XCTestCase {
         if ProcessInfo.processInfo.environment["KSHIFT_PIPELINE_VISUAL_DIR"] != nil {
             let before = try await capture(
                 peek.preferredColorScheme(.light),
-                size: CGSize(width: 350, height: 760),
+                size: CGSize(width: 540, height: 760),
                 name: "pipeline-before-work-item-peek"
             )
             let after = try await capture(
                 peek
                     .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
                     .preferredColorScheme(.light),
-                size: CGSize(width: 350, height: 760),
+                size: CGSize(width: 540, height: 760),
                 name: "pipeline-after-work-item-peek"
             )
             XCTAssertNotEqual(before, after)

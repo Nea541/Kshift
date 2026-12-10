@@ -249,6 +249,29 @@ final class WorkListSessionTests: XCTestCase {
         })
     }
 
+    func testFreshWorkListStartsWithDiscussionDemandScope() async {
+        let suite = "WorkListSessionTests.\(UUID().uuidString)"
+        let defaults = try! XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let model = AppModel(
+            client: DemoKshiftClient(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        let session = WorkListSession(
+            model: model,
+            preferencesStore: WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        )
+        session.synchronizeWithProject()
+
+        XCTAssertEqual(session.query.filter.sourceKinds, [.discussion])
+        XCTAssertEqual(session.query.groupingMode, .field)
+        XCTAssertEqual(session.query.groupField, .source)
+        XCTAssertEqual(session.query.sort, .recentlyUpdated)
+        XCTAssertTrue(session.presentation.flatRows.allSatisfy { $0.item.kind == .discussion })
+    }
+
     func testDemoCreatePreservesParentAndDependencyFields() async throws {
         let client = DemoKshiftClient()
         let before = try await client.snapshot(projectID: "project-focus")
@@ -344,6 +367,7 @@ final class WorkListSessionTests: XCTestCase {
         let otherTabID = UUID()
         let first = WorkListSession(model: model, tabID: tabID, preferencesStore: store)
         first.synchronizeWithProject()
+        first.applyFilter(WorkItemFilter())
         let selected = try XCTUnwrap(
             first.projection.items.first(where: { $0.id.objectID == "issue-233" })
         )
@@ -414,6 +438,7 @@ final class WorkListSessionTests: XCTestCase {
         XCTAssertEqual(migrated.schemaVersion, WorkListPreferences.currentSchemaVersion)
         XCTAssertEqual(migrated.query.layout, .timeline)
         XCTAssertTrue(migrated.query.filter.onlyStale)
+        XCTAssertEqual(migrated.query.filter.sourceKinds, [.discussion])
         XCTAssertEqual(migrated.savedViews.map(\.name), ["Legacy"])
         XCTAssertTrue(store.hasStoredPreferences(tabID: tabID, projectID: projectID))
     }

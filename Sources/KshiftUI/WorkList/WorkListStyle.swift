@@ -172,6 +172,18 @@ struct WorkItemSourceBadge: View {
     }
 }
 
+struct WorkItemDemandBadge: View {
+    var body: some View {
+        Label("需求单", systemImage: "bubble.left.and.text.bubble.right")
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(Color(hex: "#FF9F0A"))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Color(hex: "#FF9F0A").opacity(0.13), in: Capsule())
+            .accessibilityLabel("需求单")
+    }
+}
+
 struct WorkItemAggregateChips: View {
     let aggregate: WorkItemAggregate
     var showsWhenEmpty = false

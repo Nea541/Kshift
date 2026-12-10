@@ -310,7 +310,7 @@ final class WorkListSession: ObservableObject {
             boardColumnAnchors = preferences.boardColumnAnchors
             boardVisibleStatus = preferences.boardVisibleStatus
         } else {
-            query = WorkItemQueryState()
+            query = .discussionFirst
             savedViews = []
             activeSavedViewID = nil
             expandedItemIDs = []
