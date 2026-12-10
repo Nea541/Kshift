@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-08T10:00:14Z",
+  "generated_at": "2026-12-10T12:40:44Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "8abc180121a08ef2d81fa38565fe7c7d373ff54686c7fd2b56c49c8d065297c9",
+  "artifact_sha256": "5172ca3bbfa60b3ab1de3d6a2479eba05b40c070eaa0e050014197cbe64562fa",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -38,6 +38,11 @@
       "id": "mode-layer-issues",
       "result": "PASS",
       "detail": "需求工单顶部动态提供列表/看板/日历/表格"
+    },
+    {
+      "id": "metric-summary-redesign",
+      "result": "PASS",
+      "detail": "单一摘要条在 macOS 亮/暗和 iPhone 深色预览无溢出；搜索 GitHub 后总量 13→6、完成率 23%→33%、完成/评审/受阻计数同步更新"
     },
     {
       "id": "mode-layer-people",

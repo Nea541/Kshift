@@ -3,7 +3,7 @@ slug: /evidence/issue-323-interaction-demo
 title: 全局交互 Demo 验收证据
 type: evidence
 status: active
-updated: "2026-12-08"
+updated: "2026-12-10"
 owner: "@wyz541"
 keywords:
   - Interaction Demo
@@ -15,7 +15,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 # 全局交互 Demo 验收证据
 
-结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、统一工单流水线状态机、节点属性矩阵、流水线编排和紧凑外围工具栏验收。桌面 1280×800 / 1440×900、窄屏、640px、390px 与 XXXL 均无文档溢出；主画布约占视口面积 84%–86%。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
+结论：静态 Demo 已在 macOS Chrome 完成多项目切换、正交导航、折叠兜底、团队成员联动、需求/排期双向同步、统一工单流水线状态机、节点属性矩阵、流水线编排、紧凑外围工具栏以及新版需求摘要条验收。桌面 1280×800 / 1440×900、窄屏、640px、390px 与 XXXL 均无文档溢出；主画布约占视口面积 84%–86%。Windows 真机、iPhone 真机、VoiceOver 与 Local App 证据未运行，后续产品交互改动仍需单独补证。
 
 ## 证据对象
 
@@ -40,11 +40,25 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 实测外围工具栏（`lab-header` + `scenario-strip`）在所有验收视口均为 47px + 36px = 83px，满足 ≤90px；控件高度为 28px。`device-frame` 在 1280×800 为 1260×700，在 1440×900 为 1368×800，桌面不再被旧 650px `min-height` 挤出无意义空白。
 
+## 需求摘要条 Before / After
+
+旧版使用四个等权卡片，数量、图标和标签彼此竞争。新版合并为单一摘要条：
+
+- 左侧集中显示当前范围总量与完成率进度。
+- 右侧仅保留已完成、待评审、受阻三个可执行状态计数。
+- 使用状态色点与数字建立层级，不再为每个统计重复装饰图标。
+- 搜索/筛选后总量、进度和三个状态计数同步更新。
+- iPhone 预览自动变为上下两部分；桌面保持单行。
+
+| Before | After（亮色） | After（深色） |
+| --- | --- | --- |
+| [`macos-work-list-light.png`](macos-work-list-light.png) | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) | [`macos-work-list-dark-after.png`](macos-work-list-dark-after.png) |
+
 ## 截图
 
 | 场景 | 证据 |
 | --- | --- |
-| macOS Launch Room 需求工单，亮色 | [`macos-work-list-light.png`](macos-work-list-light.png) |
+| macOS Launch Room 需求工单，亮色（新版摘要条） | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) |
 | macOS Customer Follow-up 项目切换 | [`macos-customer-follow-up.png`](macos-customer-follow-up.png) |
 | macOS GitHub 项目中枢切换 | [`macos-github-project-hub.png`](macos-github-project-hub.png) |
 | macOS 人员排期负荷矩阵，深色 | [`macos-people-dark.png`](macos-people-dark.png) |
@@ -86,6 +100,9 @@ HTTP/2 200
 
 curl -sS https://wyz541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
 PASS — 远端 HTML 包含紧凑工具栏规则
+
+Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
+PASS — 摘要条无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新
 ```
 
 浏览器 smoke 逐项结果见 [`smoke-results.json`](smoke-results.json)。其中三个项目 Tab 切换及状态保留、正交导航、折叠兜底、成员联动、待排池拖拽、需求/排期双向可见、15 阶段统一工单流水线、Discussion/Issue/PR 节点定位、节点待办清单、字段数据矩阵、阶段状态、整体流水线编排、Source Reader、工作流未知结果恢复和离线写保护均通过。外围工具栏压缩到 83px，场景入口保持单行横向滚动；1280×800、1440×900、900×800、640×800、390×844，以及 900×800 / 640×800 / 1280×800 XXXL 和 390×844 iPhone XXXL 流水线均无文档溢出。iPhone XXXL 深色流水线中 48 个可见控件最小为 `44×44`，没有低于 `44×44` 的目标。

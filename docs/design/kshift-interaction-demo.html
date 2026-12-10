@@ -1136,33 +1136,112 @@
     }
 
     .metric-row {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      margin-bottom: 13px;
-    }
-
-    .metric {
-      min-width: 102px;
-      flex: 0 1 auto;
-      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: minmax(240px, 1.1fr) minmax(360px, 1.9fr);
+      overflow: hidden;
+      margin-bottom: 14px;
       border: 1px solid var(--app-border);
-      border-radius: var(--app-radius-sm);
-      background: var(--app-surface);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--app-surface) 88%, var(--app-bg));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
-    .metric-value {
+    .metric-lead {
+      display: grid;
+      gap: 6px;
+      padding: 12px 14px;
+      border-right: 1px solid var(--app-border);
+    }
+
+    .metric-heading {
       display: flex;
       align-items: baseline;
-      gap: 4px;
-      font-size: var(--app-font-lg);
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .metric-total {
+      font-size: 24px;
+      line-height: 1;
       font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-object {
+      overflow: hidden;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .metric-progress {
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--app-surface-3);
+    }
+
+    .metric-progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--app-green);
+      transition: width var(--ease);
+    }
+
+    .metric-progress-copy {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+
+    .metric-progress-copy strong {
+      color: var(--app-text);
       font-variant-numeric: tabular-nums;
     }
 
-    .metric-label {
+    .metric-breakdown {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(104px, 1fr);
+      min-width: 0;
+    }
+
+    .metric-stat {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 14px;
+      border-left: 1px solid var(--app-border);
+    }
+
+    .metric-stat:first-child { border-left: 0; }
+
+    .metric-stat-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
       color: var(--app-muted);
-      font-size: 10px;
+      font-size: 9px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .metric-stat-value {
+      color: var(--app-text);
+      font-size: 19px;
+      line-height: 1.1;
+      font-weight: 730;
+      font-variant-numeric: tabular-nums;
     }
 
     .badge {
@@ -3187,8 +3266,16 @@
       display: flex;
       align-items: center;
     }
-    [data-platform="iphone"] .metric { flex: 1 1 86px; min-width: 84px; padding: 7px 8px; }
-    [data-platform="iphone"] .metric-value { font-size: 16px; }
+    [data-platform="iphone"] .metric-row { grid-template-columns: 1fr; }
+    [data-platform="iphone"] .metric-lead {
+      border-right: 0;
+      border-bottom: 1px solid var(--app-border);
+    }
+    [data-platform="iphone"] .metric-breakdown {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    [data-platform="iphone"] .metric-stat { padding: 9px 10px; }
     [data-platform="iphone"] .work-list { background: transparent; border: 0; }
     [data-platform="iphone"] .work-list-header { display: none; }
     [data-platform="iphone"] .work-row {
@@ -3247,7 +3334,7 @@
     }
     [data-platform="windows"] .app-sidebar,
     [data-platform="windows"] .main-toolbar,
-    [data-platform="windows"] .metric,
+    [data-platform="windows"] .metric-row,
     [data-platform="windows"] .work-list,
     [data-platform="windows"] .board-column,
     [data-platform="windows"] .calendar-shell,
@@ -3289,6 +3376,7 @@
       .device-frame { width: calc(100vw - 16px); height: calc(100vh - 100px); min-height: 0; }
       [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); height: calc(100vh - 100px); min-height: 0; }
       .global-banner { flex-wrap: wrap; }
+      .metric-row { grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.5fr); }
       .work-list-header,
       .work-row { grid-template-columns: minmax(230px, 1.7fr) 92px 76px 108px 96px; }
     }
@@ -3302,6 +3390,9 @@
       .window-titlebar { grid-template-columns: 72px 1fr 72px; }
       .device-frame { min-height: 0; height: calc(100vh - 100px); }
       [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); }
+      .metric-row { grid-template-columns: 1fr; }
+      .metric-lead { border-right: 0; border-bottom: 1px solid var(--app-border); }
+      .metric-breakdown { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     @media print {
@@ -3528,11 +3619,17 @@
             </header>
 
             <div class="content-scroll" data-content-scroll>
-              <div class="metric-row" data-metric-row>
-                <div class="metric"><div class="metric-value">18</div><div class="metric-label">事项</div></div>
-                <div class="metric"><div class="metric-value">5 <span class="badge done">完成</span></div><div class="metric-label">本周完成</div></div>
-                <div class="metric"><div class="metric-value">2 <span class="badge blocked">受阻</span></div><div class="metric-label">需要关注</div></div>
-                <div class="metric"><div class="metric-value">28%</div><div class="metric-label">项目完成率</div></div>
+              <div class="metric-row" data-metric-row aria-label="当前范围摘要">
+                <div class="metric-lead">
+                  <div class="metric-heading"><span class="metric-total">18</span><span class="metric-object">事项</span></div>
+                  <div class="metric-progress" role="progressbar" aria-label="当前范围完成率" aria-valuenow="28" aria-valuemin="0" aria-valuemax="100"><span style="width:28%"></span></div>
+                  <div class="metric-progress-copy"><span>当前范围完成率</span><strong>28%</strong></div>
+                </div>
+                <div class="metric-breakdown">
+                  <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot done"></span>已完成</span><strong class="metric-stat-value">5</strong></div>
+                  <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot review"></span>待评审</span><strong class="metric-stat-value">4</strong></div>
+                  <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot blocked"></span>受阻</span><strong class="metric-stat-value">2</strong></div>
+                </div>
               </div>
 
               <section class="view-panel" data-view-panel="people" hidden aria-label="人员排期负荷矩阵">
@@ -4774,14 +4871,22 @@
       function renderMetrics() {
         const filtered = getFilteredTasks();
         const completed = filtered.filter((task) => task.status === "done").length;
+        const review = filtered.filter((task) => task.status === "review").length;
         const blocked = filtered.filter((task) => task.status === "blocked").length;
         const progress = filtered.length ? Math.round((completed / filtered.length) * 100) : 0;
+        const objectLabel = state.businessObject === "people" ? "排期事项" : "需求工单";
         const metricRow = document.querySelector("[data-metric-row]");
         metricRow.innerHTML = `
-          <div class="metric"><div class="metric-value">${filtered.length}</div><div class="metric-label">${state.businessObject === "people" ? "排期事项" : "需求工单"}</div></div>
-          <div class="metric"><div class="metric-value">${completed} <span class="badge done">完成</span></div><div class="metric-label">当前范围完成</div></div>
-          <div class="metric"><div class="metric-value">${blocked} <span class="badge blocked">受阻</span></div><div class="metric-label">需要关注</div></div>
-          <div class="metric"><div class="metric-value">${progress}%</div><div class="metric-label">完成率</div></div>
+          <div class="metric-lead">
+            <div class="metric-heading"><span class="metric-total">${filtered.length}</span><span class="metric-object">${objectLabel}</span></div>
+            <div class="metric-progress" role="progressbar" aria-label="当前范围完成率" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>
+            <div class="metric-progress-copy"><span>当前范围完成率</span><strong>${progress}%</strong></div>
+          </div>
+          <div class="metric-breakdown">
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot done"></span>已完成</span><strong class="metric-stat-value">${completed}</strong></div>
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot review"></span>待评审</span><strong class="metric-stat-value">${review}</strong></div>
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot blocked"></span>受阻</span><strong class="metric-stat-value">${blocked}</strong></div>
+          </div>
         `;
       }
 
