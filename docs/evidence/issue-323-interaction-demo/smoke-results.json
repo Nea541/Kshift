@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-11T02:24:40Z",
+  "generated_at": "2026-12-11T03:51:13Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "90bd7fbf3ff954e950909a6440046d954221ef23c899158c5cb5b2f8ead8aef9",
+  "artifact_sha256": "f9da17e42ae8d5e06149f69856e94cc18ea7fa7bd6a24ad252bb4cb5cd8babca",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
-    "http": "python3 -m http.server 8775 --bind 127.0.0.1",
-    "tool": "Chrome DevTools Protocol + Paseo browser automation"
+    "http": "python3 -m http.server 8766 --bind 127.0.0.1",
+    "tool": "Chrome DevTools Protocol"
   },
   "checks": [
     {
@@ -42,7 +42,7 @@
     {
       "id": "metric-summary-redesign",
       "result": "PASS",
-      "detail": "mode-first 单行工具栏在 macOS 亮/暗和 iPhone 深色预览无溢出；工作区重复标题已删除；视图模式占据 leading title 位置；新建固定在右上；同步时间与 Revision 不在工具栏"
+      "detail": "mode-first 单行工具栏在 macOS 亮/暗和 iPhone XXXL 预览无溢出；工作区重复标题已删除；视图模式占据 leading title 位置；新建固定在右上；同步时间与 Revision 不在工具栏；搜索框收敛到 280×30，普通操作统一为 28×28 单色图标，只有新建使用 accent"
     },
     {
       "id": "mode-layer-people",
@@ -258,6 +258,11 @@
       "id": "layout-before-after",
       "result": "PASS",
       "detail": "已保存 1280×800、1440×900、900×800 Before/After，以及 640×800、XXXL 和流水线 After 截图"
+    },
+    {
+      "id": "work-list-toolbar-apple-craft",
+      "result": "PASS",
+      "detail": "1180×800 桌面视口 toolbar 高 32px、无横向溢出；view tabs 为 text-only segmented control；搜索框 280×30px；filter/refresh/display 为 28×28px、1.5px stroke 单色图标；新建为唯一 accent 主操作。iPhone XXXL 可见控件最小高度 44px，页面无文档级横向溢出。"
     }
   ],
   "not_run": [
@@ -459,6 +464,44 @@
       "min_width_px": 44,
       "min_height_px": 44,
       "below_44_count": 0
+    },
+    "work_list_toolbar": {
+      "method": "Chrome DevTools Protocol getBoundingClientRect",
+      "desktop": {
+        "viewport": [
+          1180,
+          800
+        ],
+        "toolbar_height_px": 32,
+        "toolbar_overflow": false,
+        "document_overflow": false,
+        "search_width_px": 280,
+        "search_height_px": 30,
+        "view_tabs_text_only": true,
+        "secondary_icon_target_px": [
+          28,
+          28
+        ],
+        "icon_stroke_px": 1.5,
+        "new_action_height_px": 30
+      },
+      "iphone_xxxl": {
+        "viewport": [
+          430,
+          900
+        ],
+        "toolbar_height_px": 160,
+        "toolbar_overflow": false,
+        "document_overflow": false,
+        "visible_control_min_height_px": 44,
+        "search_height_px": 44,
+        "new_action_height_px": 44
+      },
+      "interactions": {
+        "board_tab_selected": true,
+        "filter_popover_opened": true,
+        "search_filtered_visible_rows": 1
+      }
     }
   }
 }
