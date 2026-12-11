@@ -1,8 +1,8 @@
 {
   "pass": true,
-  "demoUrl": "http://127.0.0.1:8877/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
   "viewport": "1440x1000",
-  "generatedAt": "2026-12-11T06:55:58.614Z",
+  "generatedAt": "2026-12-11T08:30:08.594151Z",
   "checks": [
     {
       "name": "personal default view",
@@ -219,7 +219,60 @@
       "pass": true,
       "actual": [],
       "expected": []
+    },
+    {
+      "name": "personal header has no framed hero container",
+      "pass": true,
+      "actual": {
+        "borderTopWidth": 0,
+        "borderBottomWidth": 1,
+        "borderRadius": 0,
+        "backgroundImage": "none",
+        "titleFontSize": "18px",
+        "badgeColor": "secondary"
+      },
+      "expected": {
+        "borderTopWidth": 0,
+        "borderBottomWidth": 1,
+        "borderRadius": 0,
+        "backgroundImage": "none",
+        "titleFontSize": "18px",
+        "badgeColor": "secondary"
+      }
     }
   ],
-  "exceptions": []
+  "exceptions": [],
+  "artifact_sha256": "b7a87e7ecdb162a4da202c569b9645bf6eccf3fd4d75a29895d245ff3aec96c3",
+  "layoutMetrics": {
+    "desktop_1440x1000": {
+      "heroHeight": 76.390625,
+      "heroWidth": 1107,
+      "titleFontSize": "18px",
+      "borderTopWidth": 0,
+      "borderBottomWidth": 1,
+      "borderRadius": 0,
+      "backgroundImage": "none",
+      "documentOverflow": false
+    },
+    "desktop_1180x800": {
+      "heroHeight": 76.390625,
+      "heroWidth": 915,
+      "titleFontSize": "18px",
+      "borderTopWidth": 0,
+      "borderBottomWidth": 1,
+      "borderRadius": 0,
+      "backgroundImage": "none",
+      "documentOverflow": false
+    },
+    "iphone_430x900_xxxl": {
+      "heroHeight": 215.984375,
+      "heroWidth": 369,
+      "titleFontSize": "23.76px",
+      "borderTopWidth": 0,
+      "borderBottomWidth": 1,
+      "borderRadius": 0,
+      "backgroundImage": "none",
+      "documentOverflow": false
+    }
+  }
 }
