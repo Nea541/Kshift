@@ -89,7 +89,9 @@ Kshift 的产品界面按 Apple 平台的高标准表达，而不是照搬 Web d
 - 内容优先：首屏不放置 KPI 卡片墙，不在工具栏和内容区重复同一数字；同步时间与 Revision 只保留在侧边栏快照上下文中。
 - 单一层级：业务对象身份由左侧选中项承担，工作区不再重复标题；列表、看板、日历、表格的 segmented control 占据 leading title 位置。
 - 单一工具栏：桌面端展示形态、搜索/筛选与右上角全局操作必须处于同一行；侧边栏切换在 leading edge，新建固定在 trailing edge，不再保留重复工作区标题。
-- 克制装饰：只有主操作使用 accent-filled button，普通工具栏操作使用无边框 icon button 与 hover 反馈。
+- 紧凑密度：macOS 工具栏视觉高度保持 32px，常规控件 28–30px；iPhone 触控目标仍保持至少 44×44px。搜索框宽度限制在 220–280px，使用低对比填充，不得重新扩张为页面中心的大胶囊。
+- 控件语法统一：列表/看板/日历/表格使用 text-only segmented control；筛选、刷新和显示选项统一为 14px、1.5 stroke 的单色图标；只有 `新建` 使用 accent-filled primary action。
+- 克制装饰：普通工具栏操作使用无边框 icon button，仅在 hover / focus / pressed 时显示系统反馈；不得为单个 secondary action 添加独立描边按钮或多套胶囊容器。
 - 原生结构：主内容使用扁平列表、分隔线和 hover/selection，不使用层层嵌套的卡片容器。
 - 材质与颜色来自系统语义：侧边栏、工具栏和底部状态栏使用半透明材质；状态只使用系统绿、橙、红、紫。
 - 状态信息遵循 Finder 习惯：总量、完成率和状态计数固定在底部状态栏，不占据内容首屏。

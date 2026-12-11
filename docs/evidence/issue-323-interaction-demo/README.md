@@ -3,7 +3,7 @@ slug: /evidence/issue-323-interaction-demo
 title: 全局交互 Demo 验收证据
 type: evidence
 status: active
-updated: "2026-12-10"
+updated: "2026-12-11"
 owner: "@wyz541"
 keywords:
   - Interaction Demo
@@ -61,6 +61,23 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 | --- | --- | --- |
 | [`macos-work-list-light.png`](macos-work-list-light.png) | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) | [`macos-work-list-dark-after.png`](macos-work-list-dark-after.png) |
 
+## Apple 密度与控件语法复审
+
+上一版已经删除重复标题并把展示形态放到 leading title 位置，但搜索框、分段控件和主按钮体量过大，筛选仍使用描边文字按钮，刷新和设置使用另一种图标语法，整体仍带有 Web toolbar 感。本轮只收紧密度和统一控件语言，不增加装饰：
+
+- macOS Work List toolbar 高度为 32px；搜索框为 280×30px，使用低对比填充而不是页面中心的大胶囊。
+- 列表/看板/日历/表格改为 text-only segmented control；selected segment 使用系统式轻描边，不使用多层胶囊。
+- 筛选、刷新和显示选项统一为 28×28px、14px/1.5px stroke 的单色图标；hover / focus 才出现反馈。
+- 只有 `新建` 使用 accent-filled primary action，桌面高度 30px。
+- iPhone XXXL 下可见控件保持至少 44px 高，工具栏自动分成对象/操作、视图、搜索三行，文档无横向溢出。
+- 交互 smoke 验证了看板切换、筛选 popover 打开和搜索过滤。
+
+| macOS 亮色 1440×1000 | macOS 深色 1440×1000 | iPhone XXXL |
+| --- | --- | --- |
+| [`worklist-toolbar-dense-light-1440x1000.png`](worklist-toolbar-dense-light-1440x1000.png) | [`worklist-toolbar-dense-dark-1440x1000.png`](worklist-toolbar-dense-dark-1440x1000.png) | [`worklist-toolbar-dense-iphone-xxxl.png`](worklist-toolbar-dense-iphone-xxxl.png) |
+
+实测 1180×800 视口：toolbar 32px、搜索 280×30px、secondary icon 28×28px、`新建` 30px；`toolbar-line.scrollWidth === clientWidth`，文档无横向溢出。
+
 ## 截图
 
 | 场景 | 证据 |
@@ -93,7 +110,7 @@ PASS — html_parse=PASS
 node --check /tmp/kshift-interaction-demo.js
 PASS — javascript_syntax=PASS
 
-python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
+python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 322 --issue 323 --issue 324
 PASS — 3 subjects, 0 errors, 0 warnings
 
 gh run watch 48034991955 --repo wyz541/Kshift --exit-status
@@ -107,6 +124,15 @@ HTTP/2 200
 
 curl -sS https://nea541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
 PASS — 远端 HTML 包含紧凑工具栏规则
+
+Chrome DevTools Protocol（1180×800 / macOS light）
+PASS — toolbar 32px；搜索 280×30px；secondary icon 28×28px；view tabs text-only；toolbar/document 均无横向溢出
+
+Chrome DevTools Protocol（430×900 / iPhone XXXL）
+PASS — 可见控件最小高度 44px；toolbar/document 均无横向溢出
+
+Chrome DevTools Protocol 交互
+PASS — 看板 tab 选中、筛选 popover 打开、搜索后仅保留 1 条匹配行
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
 PASS — 紧凑单行摘要无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新
