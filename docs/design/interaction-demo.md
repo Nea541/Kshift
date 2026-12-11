@@ -89,10 +89,10 @@ Demo 的外围工具栏需要为主界面让出空间：
 Kshift 的产品界面按 Apple 平台的高标准表达，而不是照搬 Web dashboard：
 
 - 内容优先：首屏不放置 KPI 卡片墙，不在工具栏和内容区重复同一数字；同步时间与 Revision 只保留在侧边栏快照上下文中。
-- 左右布局：整个 Workspace 分为左侧导航栏和右侧导航项内容，不再设置第三列 inspector。
-- 左侧导航纵序：顶部是窗口栏，中部是导航 item content，底部固定 personal profile row。项目 Tabs 位于窗口栏，不再单独占用一条跨栏行。
-- 窗口导航：侧边栏折叠按钮固定在窗口标题栏左上角、traffic lights 之后；侧边栏 header 和内容工具栏不得重复该按钮。
-- 单一工具栏：工具区只属于右侧导航项内容，承载展示形态、搜索/筛选、低频菜单和全局动作；`新建` 固定在工具区 trailing edge。工具栏不得占用或复制窗口导航职责。
+- Finder 式窗口框架：顶部为满宽 window bar，左侧固定 traffic lights 与唯一折叠按钮，中部为项目 Tabs，右侧为窗口级动作。
+- 左右布局：window bar 下方分为左侧导航栏和右侧导航项内容，不设置第三列 inspector。
+- 左侧导航纵序：中部是 navigation item content，底部固定 personal profile row；sidebar 只承载项目导航和用户身份，不重复内容工具栏。
+- 单一工具栏：工具区只属于右侧导航项内容，承载展示形态、搜索/筛选、低频菜单和全局动作；`新建` 固定在工具区 trailing edge。折叠侧栏后 window bar 与折叠按钮保持可见。
 - 紧凑密度：macOS 工具栏视觉高度保持 32px，常规控件 28–30px；iPhone 触控目标仍保持至少 44×44px。搜索框宽度限制在 220–280px，使用低对比填充，不得重新扩张为页面中心的大胶囊。
 - 控件语法统一：列表/看板/日历/表格使用 text-only segmented control；筛选、刷新和显示选项统一为 14px、1.5 stroke 的单色图标；只有 `新建` 使用 accent-filled primary action。
 - 克制装饰：普通工具栏操作使用无边框 icon button，仅在 hover / focus / pressed 时显示系统反馈；不得为单个 secondary action 添加独立描边按钮或多套胶囊容器。

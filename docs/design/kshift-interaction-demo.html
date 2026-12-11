@@ -375,6 +375,7 @@
 
     .window-leading { min-width: 0; }
     .window-leading .titlebar-icon { margin-left: 3px; }
+    .window-center { min-width: 0; }
 
     .traffic-light {
       width: 12px;
@@ -417,8 +418,6 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-
-    .window-center { min-width: 0; }
 
     .window-title {
       overflow: hidden;
@@ -508,10 +507,7 @@
     .window-titlebar .project-tab .tab-close { font-size: 13px; }
     .window-titlebar .tab-add { width: 26px; height: 26px; border-radius: 7px; font-size: 15px; }
 
-    .desktop-titlebar-tabs { display: flex; }
     .mobile-project-tabs { display: none; }
-    [data-platform="windows"] .desktop-titlebar-tabs,
-    [data-platform="iphone"] .desktop-titlebar-tabs { display: none; }
     [data-platform="windows"] .mobile-project-tabs,
     [data-platform="iphone"] .mobile-project-tabs { display: flex; }
 
@@ -884,8 +880,22 @@
       font-size: 10px;
     }
 
+    .sidebar-profile-row {
+      flex: 0 0 auto;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-top: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface) 78%, transparent);
+    }
+
+    .sidebar-profile-row .person-copy { min-width: 0; flex: 1; }
+    .sidebar-profile-row .icon-button { margin-left: auto; }
+
     .sidebar-snapshot {
-      margin: auto 8px 9px;
+      margin: auto 8px 8px;
       padding: 10px;
       border: 1px solid var(--app-border);
       border-radius: 10px;
@@ -4303,7 +4313,7 @@
           </div>
           <div class="window-center">
             <div class="window-title sr-only" data-window-title>Kshift Dev · Launch Room</div>
-            <nav class="project-tabs desktop-titlebar-tabs" role="tablist" aria-label="打开的项目">
+            <nav class="project-tabs titlebar-project-tabs" role="tablist" aria-label="打开的项目">
               <button class="project-tab" type="button" role="tab" aria-selected="true" data-project="Launch Room">
                 <span class="project-dot"></span>Launch Room <span class="tab-close" aria-hidden="true">×</span>
               </button>
@@ -4326,18 +4336,7 @@
           <span>▮▮▮</span>
         </div>
 
-        <nav class="project-tabs mobile-project-tabs" role="tablist" aria-label="打开的项目">
-          <button class="project-tab" type="button" role="tab" aria-selected="true" data-project="Launch Room">
-            <span class="project-dot"></span>Launch Room <span class="tab-close" aria-hidden="true">×</span>
-          </button>
-          <button class="project-tab" type="button" role="tab" aria-selected="false" data-project="Customer Follow-up">
-            <span class="project-dot orange"></span>Customer Follow-up <span class="tab-close" aria-hidden="true">×</span>
-          </button>
-          <button class="project-tab" type="button" role="tab" aria-selected="false" data-project="GitHub 项目中枢">
-            <span class="project-dot green"></span>GitHub 项目中枢 <span class="tab-close" aria-hidden="true">×</span>
-          </button>
-          <button class="tab-add" type="button" aria-label="新建项目 Tab" title="新建项目 Tab">＋</button>
-        </nav>
+
 
         <div class="app-body">
           <aside class="app-sidebar" aria-label="业务对象与项目上下文">
@@ -4408,9 +4407,29 @@
               <div class="snapshot-row"><span>今日完成</span><strong data-today-summary>1 / 3</strong></div>
               <div class="progress-track" role="progressbar" aria-label="今日任务完成进度" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100" data-progress-track><span class="progress-value" data-progress-value></span></div>
             </div>
+            <div class="sidebar-profile-row">
+              <span class="avatar" aria-hidden="true">MC</span>
+              <div class="person-copy"><div class="person-name">Mia Chen</div><div class="person-role">当前用户 · 编辑者</div></div>
+              <button class="icon-button" type="button" data-action="open-settings" aria-label="个人设置">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10"/><circle cx="6" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="7" cy="11.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+              </button>
+            </div>
           </aside>
 
           <section class="main-workspace" aria-label="项目工作区">
+            <nav class="project-tabs mobile-project-tabs" role="tablist" aria-label="打开的项目">
+              <button class="project-tab" type="button" role="tab" aria-selected="true" data-project="Launch Room">
+                <span class="project-dot"></span>Launch Room <span class="tab-close" aria-hidden="true">×</span>
+              </button>
+              <button class="project-tab" type="button" role="tab" aria-selected="false" data-project="Customer Follow-up">
+                <span class="project-dot orange"></span>Customer Follow-up <span class="tab-close" aria-hidden="true">×</span>
+              </button>
+              <button class="project-tab" type="button" role="tab" aria-selected="false" data-project="GitHub 项目中枢">
+                <span class="project-dot green"></span>GitHub 项目中枢 <span class="tab-close" aria-hidden="true">×</span>
+              </button>
+              <button class="tab-add" type="button" aria-label="新建项目 Tab" title="新建项目 Tab">＋</button>
+            </nav>
+
             <div class="global-banner" data-offline-banner hidden role="status">
               <strong>当前离线</strong>
               <span>可继续查看内存快照，但创建、编辑和写回已禁用。</span>
@@ -4608,8 +4627,21 @@
                 </div>
               </div>
             </div>
+          <footer class="workspace-statusbar" role="status" aria-live="polite">
+            <div class="metric-row" data-metric-row aria-label="当前范围摘要">
+              <div class="metric-lead">
+                <div class="metric-heading"><span class="metric-total">18</span><span class="metric-object">事项</span></div>
+                <div class="metric-progress" role="progressbar" aria-label="当前范围完成率" aria-valuenow="28" aria-valuemin="0" aria-valuemax="100"><span style="width:28%"></span></div>
+                <div class="metric-progress-copy"><span>完成率</span><strong>28%</strong></div>
+              </div>
+              <div class="metric-breakdown">
+                <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot done"></span>已完成</span><strong class="metric-stat-value">5</strong></div>
+                <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot review"></span>待评审</span><strong class="metric-stat-value">4</strong></div>
+                <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot blocked"></span>受阻</span><strong class="metric-stat-value">2</strong></div>
+              </div>
+            </div>
+          </footer>
           </section>
-
 
         </div>
 
@@ -4941,20 +4973,7 @@
 
         </div>
 
-        <footer class="workspace-statusbar" role="status" aria-live="polite">
-          <div class="metric-row" data-metric-row aria-label="当前范围摘要">
-            <div class="metric-lead">
-              <div class="metric-heading"><span class="metric-total">18</span><span class="metric-object">事项</span></div>
-              <div class="metric-progress" role="progressbar" aria-label="当前范围完成率" aria-valuenow="28" aria-valuemin="0" aria-valuemax="100"><span style="width:28%"></span></div>
-              <div class="metric-progress-copy"><span>完成率</span><strong>28%</strong></div>
-            </div>
-            <div class="metric-breakdown">
-              <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot done"></span>已完成</span><strong class="metric-stat-value">5</strong></div>
-              <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot review"></span>待评审</span><strong class="metric-stat-value">4</strong></div>
-              <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot blocked"></span>受阻</span><strong class="metric-stat-value">2</strong></div>
-            </div>
-          </div>
-        </footer>
+
 
         <div class="toast-stack" data-toast-stack aria-live="polite" aria-atomic="true"></div>
       </div>
