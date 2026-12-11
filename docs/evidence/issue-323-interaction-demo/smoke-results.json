@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-10T13:57:37Z",
+  "generated_at": "2026-12-11T01:55:54Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "7ec14a11afb068fe19a74dc7abfc4d16a171148fa2abec06f0c1d686a1deed23",
+  "artifact_sha256": "eb4bdaaae62ae63231952f4f97178cd56076f9313286c102ccac252ed5f7abfd",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -42,7 +42,7 @@
     {
       "id": "metric-summary-redesign",
       "result": "PASS",
-      "detail": "Apple/Finder 风格底部状态栏在 macOS 亮/暗和 iPhone 深色预览无溢出；工具栏不重复结果数；大标题仅显示业务对象；搜索 GitHub 后总量 13→6、完成率 23%→33%、状态计数同步更新"
+      "detail": "Apple/Finder 布局在 macOS 亮/暗与 iPhone 深色预览无溢出；工具栏已移除结果数、同步时间和 Revision；搜索 GitHub 后底部状态栏总量 13→6、完成率 23%→33%、状态计数同步更新"
     },
     {
       "id": "mode-layer-people",

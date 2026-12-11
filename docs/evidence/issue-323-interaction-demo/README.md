@@ -44,7 +44,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 旧版在内容顶部使用四个等权卡片，数量、图标和标签彼此竞争，并与工具栏结果数重复。新版改为 Finder 式底部状态栏：
 
-- 主工具栏移除重复结果数，只保留搜索、筛选、同步和 Revision。
+- 主工具栏移除结果数、同步时间与 Revision 调试字段，只保留搜索和筛选；Revision 留在侧边栏快照上下文。
 - 状态栏左侧显示当前范围总量、完成率进度和百分比。
 - 状态栏右侧显示已完成、待评审、受阻三个状态计数。
 - 页面只保留业务对象大标题，展示形态由中性 segmented control 表达。
@@ -62,7 +62,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 | 场景 | 证据 |
 | --- | --- |
-| macOS Launch Room 需求工单，亮色（新版摘要条） | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) |
+| macOS Launch Room 需求工单，亮色（Apple/Finder 布局） | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) |
 | macOS Customer Follow-up 项目切换 | [`macos-customer-follow-up.png`](macos-customer-follow-up.png) |
 | macOS GitHub 项目中枢切换 | [`macos-github-project-hub.png`](macos-github-project-hub.png) |
 | macOS 人员排期负荷矩阵，深色 | [`macos-people-dark.png`](macos-people-dark.png) |
