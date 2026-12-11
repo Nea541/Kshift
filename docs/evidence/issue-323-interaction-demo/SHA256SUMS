@@ -1,5 +1,5 @@
-1b521a484cb2c3691a8d93fff40dbf51d7de4a0a8e8ee49ab09563254a03cd48  docs/design/kshift-interaction-demo.html
-626b7485f63fb84d1218bb37f6fc07325159647d36bd14945b4f7746f8426724  docs/evidence/issue-323-interaction-demo/README.md
+90bd7fbf3ff954e950909a6440046d954221ef23c899158c5cb5b2f8ead8aef9  docs/design/kshift-interaction-demo.html
+f3eb5218eda9c81792c11bd5bd3f3e99c469d2b69e81a0049342ff4e3b69f543  docs/evidence/issue-323-interaction-demo/README.md
 c6e246f17dff30c3d99db2e3d0de9df636dbce5b382880346340f71be1546272  docs/evidence/issue-323-interaction-demo/acceptance-drawer-light.png
 8ac4a3e033624a7fdcc064966ff1304a5ff14087e78184550b1b1b9d5c42548e  docs/evidence/issue-323-interaction-demo/header-after-1280x800.png
 c460a7475b64a980579e2dd6ea1b755f9872360e146fde208fa19080e474f061  docs/evidence/issue-323-interaction-demo/header-after-1440x900.png
@@ -17,11 +17,11 @@ c9eac4c6fef781de5ffd8aeeb0f001694b29809e65f5722ab1f13b49b7156e8b  docs/evidence/
 a0a3d161cc7f14ddc442d811110cf7bbdd1b51db0203ff93c9736e4f603d9c94  docs/evidence/issue-323-interaction-demo/macos-people-dark.png
 893e77044044fb14d1e7524e31626acb738570366ae5d2541197388ffe03640e  docs/evidence/issue-323-interaction-demo/macos-people-timeline-light.png
 d7a596ddd6d28925c0f5de22fd77ce2c0236934691260101407019fb88b0fa88  docs/evidence/issue-323-interaction-demo/macos-sidebar-collapsed-board.png
-64c371715d5d835b718495a3530f8384d7f307386700189881c80c9a9188f01d  docs/evidence/issue-323-interaction-demo/macos-work-list-dark-after.png
-59d8684808053c1cb017e99ee123bc863bef06b6574d8acfe87e7ff7e917ca21  docs/evidence/issue-323-interaction-demo/macos-work-list-light-after.png
+da125734e11114af9a90656c6438a641e209735c8380bfc9050f72a0296b6dd1  docs/evidence/issue-323-interaction-demo/macos-work-list-dark-after.png
+7b1db3732803a3fd7d7f7f7126c54763dbe0832bc257c63c605adeccf52e5105  docs/evidence/issue-323-interaction-demo/macos-work-list-light-after.png
 bc80ee20aa6842341848dc0937db98048b647fcc3ed3fd5eb6f91f6c86cdcfa9  docs/evidence/issue-323-interaction-demo/macos-work-list-light.png
 07273103b2448032c8fdde9b9880590770b01b626f4f879be57fc07b29b1e0d9  docs/evidence/issue-323-interaction-demo/pipeline-editor-light.png
 799987f82b3665ea9b1ed5d57c0296ccd19bb6bb32d97862c7ab68f4ea954f67  docs/evidence/issue-323-interaction-demo/pipeline-management-light.png
-fe100856e55ad19bd3d617f6ad1b29d6b1e7b9530b027cdcd9e6082165fe3ab0  docs/evidence/issue-323-interaction-demo/smoke-results.json
+56532dc0a769503b6dc1f0fb08d12bf5252162bd012a1061996c7e217a4a7857  docs/evidence/issue-323-interaction-demo/smoke-results.json
 45b66348c4109dc69346b38ccddcfa08e8d3bb854a5748a1b12adf2559764797  docs/evidence/issue-323-interaction-demo/windows-board-large.png
 a2a955b1eda099ff54a01444dc326f17b441ba3b79b2df0f8aa86b8ee9dbc722  docs/evidence/issue-323-interaction-demo/workflow-preview-dark.png

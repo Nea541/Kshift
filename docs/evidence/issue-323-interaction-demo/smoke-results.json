@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T02:10:34Z",
+  "generated_at": "2026-12-11T02:24:40Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "1b521a484cb2c3691a8d93fff40dbf51d7de4a0a8e8ee49ab09563254a03cd48",
+  "artifact_sha256": "90bd7fbf3ff954e950909a6440046d954221ef23c899158c5cb5b2f8ead8aef9",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -42,7 +42,7 @@
     {
       "id": "metric-summary-redesign",
       "result": "PASS",
-      "detail": "桌面工具栏统一为一行，标题、segmented control、搜索、筛选和右上角刷新/设置/新建职责分组清晰；同步时间与 Revision 已移除；macOS 亮/暗与 iPhone 深色无溢出"
+      "detail": "mode-first 单行工具栏在 macOS 亮/暗和 iPhone 深色预览无溢出；工作区重复标题已删除；视图模式占据 leading title 位置；新建固定在右上；同步时间与 Revision 不在工具栏"
     },
     {
       "id": "mode-layer-people",
