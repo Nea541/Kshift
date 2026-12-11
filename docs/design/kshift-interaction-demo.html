@@ -3265,7 +3265,6 @@
     [data-platform="iphone"] .content-scroll { padding: 11px; }
     [data-platform="iphone"] .utility-row { flex-wrap: wrap; }
     [data-platform="iphone"] .search-box { flex: 1 0 100%; max-width: none; min-width: 0; }
-    [data-platform="iphone"] .utility-row > [data-sync-chip] { display: none; }
     [data-platform="iphone"] .toolbar-actions .button.primary { min-height: 44px; padding-inline: 10px; }
     [data-platform="iphone"] .device-frame .button,
     [data-platform="iphone"] .device-frame .icon-button,
@@ -3623,8 +3622,6 @@
                 <button class="button desktop-action" type="button" data-action="toggle-filter" aria-expanded="false" aria-label="筛选当前业务对象">筛选 <span data-filter-count hidden>1</span></button>
                 <button class="icon-button compact-only" type="button" data-action="toggle-filter" aria-label="筛选当前业务对象">≡</button>
                 <span class="active-assignee-chip" data-assignee-filter hidden><span data-assignee-filter-label></span><button type="button" data-action="clear-assignee-filter" aria-label="清除成员过滤">×</button></span>
-                <span class="badge" data-sync-chip>● 已同步 14:55</span>
-                <span class="badge soft" data-revision-chip>Revision 8</span>
               </div>
 
               <div class="filter-popover" data-filter-popover hidden role="dialog" aria-label="筛选任务">
@@ -5151,12 +5148,8 @@
         document.querySelector("[data-page-title]").textContent = businessObjects[state.businessObject].title;
         document.querySelector("[data-page-eyebrow]").textContent = `${state.project} · ${meta.eyebrow}`;
         document.querySelector("[data-page-subtitle]").textContent = meta.subtitle;
-        document.querySelector("[data-revision-chip]").textContent = `Revision ${projectMeta.revision}`;
         document.querySelector("[data-snapshot-revision]").textContent = `Revision ${projectMeta.revision}`;
         document.querySelector("[data-today-summary]").textContent = `${todayDone} / ${todayTasks.length}`;
-        document.querySelector("[data-sync-chip]").textContent = state.offline
-          ? "● 离线快照"
-          : `● 已同步 ${projectMeta.sync}`;
         const progressTrack = document.querySelector("[data-progress-track]");
         progressTrack.setAttribute("aria-valuenow", String(todayPercent));
         document.querySelector("[data-progress-value]").style.width = `${todayPercent}%`;
@@ -5538,7 +5531,6 @@
         const button = document.querySelector('[data-action="toggle-offline"]');
         button.textContent = state.offline ? "⇅ 离线" : "⇅ 在线";
         button.setAttribute("aria-pressed", String(state.offline));
-        document.querySelector("[data-sync-chip]").textContent = state.offline ? "● 离线快照" : "● 已同步 14:55";
         for (const el of document.querySelectorAll(".write-action")) el.disabled = state.offline;
         for (const el of document.querySelectorAll(".new-task-action")) el.disabled = state.offline;
       }
