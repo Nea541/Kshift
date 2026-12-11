@@ -1535,6 +1535,624 @@
     .schedule-task.done { background: var(--app-green-soft); border-color: color-mix(in srgb, var(--app-green) 30%, var(--app-border)); }
     .schedule-task.review { background: var(--app-purple-soft); border-color: color-mix(in srgb, var(--app-purple) 30%, var(--app-border)); }
 
+    /* Personal planner */
+    .space-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin: 10px 10px 8px;
+      padding: 3px;
+      border: 1px solid var(--app-border);
+      border-radius: 10px;
+      background: var(--app-surface-2);
+    }
+    .space-switcher button {
+      min-height: 30px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: var(--app-font-xs);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .space-switcher button[aria-selected="true"] {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
+    .personal-pinned-entry {
+      margin-bottom: 5px;
+      border-color: color-mix(in srgb, var(--app-accent) 22%, var(--app-border)) !important;
+      background: color-mix(in srgb, var(--app-accent-soft) 65%, var(--app-surface)) !important;
+    }
+    .personal-pinned-entry .sidebar-glyph { color: var(--app-accent); }
+    .personal-pinned-entry small::after { content: " · 始终置顶"; color: var(--app-accent); }
+
+    .personal-planner {
+      --personal-focus-bg: #dcecff;
+      --personal-focus-accent: #2478d4;
+      --personal-meeting-bg: #dff2e7;
+      --personal-meeting-accent: #19875a;
+      --personal-health-bg: #ffedcf;
+      --personal-health-accent: #bc6a06;
+      --personal-personal-bg: #eee5ff;
+      --personal-personal-accent: #7850c8;
+      --personal-admin-bg: #e9edf2;
+      --personal-admin-accent: #637083;
+      --personal-hour: 56px;
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    html[data-theme="dark"] .personal-planner {
+      --personal-focus-bg: #193a59;
+      --personal-focus-accent: #6ab2ff;
+      --personal-meeting-bg: #183b2b;
+      --personal-meeting-accent: #66d49a;
+      --personal-health-bg: #4a3519;
+      --personal-health-accent: #ffbd68;
+      --personal-personal-bg: #392b53;
+      --personal-personal-accent: #c3a6ff;
+      --personal-admin-bg: #313843;
+      --personal-admin-accent: #b2bdcc;
+    }
+    .personal-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border: 1px solid color-mix(in srgb, var(--app-accent) 22%, var(--app-border));
+      border-radius: var(--app-radius);
+      background:
+        linear-gradient(115deg, color-mix(in srgb, var(--app-accent-soft) 78%, var(--app-surface)) 0%, var(--app-surface) 54%),
+        var(--app-surface);
+    }
+    .personal-hero-copy { min-width: 0; }
+    .personal-space-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      color: var(--app-accent);
+      font-size: var(--app-font-xs);
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+    .personal-space-badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--app-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 18%, transparent);
+    }
+    .personal-hero h2 {
+      margin: 0;
+      color: var(--app-text);
+      font-size: calc(20px * var(--app-scale));
+      line-height: 1.2;
+    }
+    .personal-hero p {
+      max-width: 620px;
+      margin: 6px 0 0;
+      color: var(--app-muted);
+      font-size: var(--app-font-sm);
+      line-height: 1.45;
+    }
+    .personal-hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .personal-granularity {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border: 1px solid var(--app-border);
+      border-radius: 9px;
+      background: var(--app-surface-2);
+    }
+    .personal-granularity button {
+      min-width: 38px;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: var(--app-font-xs);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .personal-granularity button[aria-pressed="true"] {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
+    .personal-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 12px;
+      min-width: 0;
+    }
+    .personal-canvas-card,
+    .personal-inspector-card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--app-border);
+      border-radius: var(--app-radius);
+      background: var(--app-surface);
+    }
+    .personal-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 43px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface-2) 44%, var(--app-surface));
+    }
+    .personal-card-head strong {
+      color: var(--app-text);
+      font-size: var(--app-font-sm);
+    }
+    .personal-card-head span {
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+    .personal-inspector {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      min-width: 0;
+    }
+    .personal-type-legend {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-type-chip,
+    .personal-urgency-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 24px;
+      padding: 3px 7px;
+      border: 1px solid var(--app-border);
+      border-radius: 999px;
+      color: var(--app-muted);
+      background: var(--app-surface);
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .personal-type-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      background: var(--personal-focus-accent);
+    }
+    .personal-type-chip[data-type="meeting"] .personal-type-swatch { background: var(--personal-meeting-accent); }
+    .personal-type-chip[data-type="health"] .personal-type-swatch { background: var(--personal-health-accent); }
+    .personal-type-chip[data-type="personal"] .personal-type-swatch { background: var(--personal-personal-accent); }
+    .personal-type-chip[data-type="admin"] .personal-type-swatch { background: var(--personal-admin-accent); }
+    .personal-matrix-wrap { padding: 9px 11px 12px; }
+    .personal-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 5px;
+      table-layout: fixed;
+    }
+    .personal-matrix th {
+      padding: 2px 0;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 650;
+      text-align: center;
+    }
+    .personal-matrix th:first-child { width: 34%; text-align: left; }
+    .personal-matrix td:first-child {
+      color: var(--app-text);
+      font-size: var(--app-font-xs);
+      font-weight: 650;
+    }
+    .personal-matrix-cell {
+      width: 100%;
+      min-height: 31px;
+      border: 1px solid var(--app-border);
+      border-radius: 7px;
+      background: var(--app-surface-2);
+      color: var(--app-muted);
+      font: inherit;
+      font-size: var(--app-font-xs);
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .personal-matrix-cell[data-count="0"] { opacity: .48; }
+    .personal-matrix-cell[aria-pressed="true"] {
+      border-color: var(--app-accent);
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 28%, transparent);
+    }
+    .personal-filter-state {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      color: var(--app-muted);
+      font-size: 10px;
+    }
+    .personal-filter-state button {
+      min-height: 26px;
+      padding: 3px 8px;
+      border: 1px solid var(--app-border);
+      border-radius: 7px;
+      background: var(--app-surface);
+      color: var(--app-text);
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .personal-list-scroll {
+      max-height: 265px;
+      overflow: auto;
+      padding: 7px 10px 10px;
+    }
+    .personal-list-group + .personal-list-group { margin-top: 9px; }
+    .personal-list-group-title {
+      position: sticky;
+      top: -7px;
+      z-index: 2;
+      padding: 5px 2px;
+      background: var(--app-surface);
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .personal-list-row {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 38px;
+      padding: 5px 6px;
+      border: 0;
+      border-bottom: 1px solid var(--app-border);
+      background: transparent;
+      color: var(--app-text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .personal-list-row:hover,
+    .personal-list-row:focus-visible { background: var(--app-surface-2); }
+    .personal-list-time {
+      color: var(--app-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .personal-list-copy {
+      display: grid;
+      min-width: 0;
+      gap: 2px;
+    }
+    .personal-list-copy strong {
+      overflow: hidden;
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .personal-list-copy small { color: var(--app-muted); font-size: 9px; }
+    .personal-urgency-mark {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 20px;
+      padding: 0 5px;
+      border: 1px solid var(--app-border);
+      border-radius: 6px;
+      background: var(--app-surface-2);
+      color: var(--app-muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .personal-urgency-mark.urgent {
+      border-color: color-mix(in srgb, var(--app-red) 42%, var(--app-border));
+      background: var(--app-red-soft);
+      color: var(--app-red);
+    }
+    .personal-urgency-mark.important {
+      border-color: color-mix(in srgb, var(--app-orange) 42%, var(--app-border));
+      background: var(--app-orange-soft);
+      color: var(--app-orange);
+    }
+    .personal-detail-body {
+      display: grid;
+      gap: 8px;
+      padding: 11px;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+      line-height: 1.45;
+    }
+    .personal-detail-body strong {
+      display: block;
+      color: var(--app-text);
+      font-size: var(--app-font-sm);
+    }
+    .personal-detail-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .personal-detail-empty {
+      padding: 13px;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+    .personal-timeline-scroll {
+      max-height: 590px;
+      overflow: auto;
+      padding: 9px;
+    }
+    .personal-time-grid {
+      display: grid;
+      grid-template-columns: 52px repeat(var(--personal-days), minmax(92px, 1fr));
+      grid-template-rows: 42px repeat(18, var(--personal-hour));
+      min-width: max(100%, calc(52px + var(--personal-days) * 92px));
+      border: 1px solid var(--app-border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--app-surface);
+    }
+    .personal-time-grid[data-day-count="1"] {
+      grid-template-columns: 58px minmax(240px, 1fr);
+      min-width: 320px;
+    }
+    .personal-day-head,
+    .personal-time-corner {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 5px;
+      border-right: 1px solid var(--app-border);
+      border-bottom: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface-2) 78%, var(--app-surface));
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .personal-day-head.is-today,
+    .personal-day-head[aria-current="date"] {
+      color: var(--app-accent);
+      background: var(--app-accent-soft);
+    }
+    .personal-time-corner { grid-column: 1; grid-row: 1; }
+    .personal-hour-label {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 4px 6px 0 0;
+      border-right: 1px solid var(--app-border);
+      border-bottom: 1px solid var(--app-border);
+      color: var(--app-muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+    }
+    .personal-hour-slot {
+      position: relative;
+      border: 0;
+      border-right: 1px solid var(--app-border);
+      border-bottom: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+      color: transparent;
+      cursor: crosshair;
+    }
+    .personal-hour-slot:hover,
+    .personal-hour-slot:focus-visible {
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+    }
+    .personal-hour-slot::after {
+      content: "+";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .personal-hour-slot:hover::after,
+    .personal-hour-slot:focus-visible::after { opacity: 1; }
+    .personal-block {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 2px;
+      min-width: 0;
+      margin: 3px;
+      padding: 5px 6px 5px 8px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--personal-focus-accent) 26%, var(--app-border));
+      border-left: 4px solid var(--personal-focus-accent);
+      border-radius: 7px;
+      background: var(--personal-focus-bg);
+      color: var(--app-text);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .08);
+    }
+    .personal-block[data-type="meeting"] { border-color: color-mix(in srgb, var(--personal-meeting-accent) 26%, var(--app-border)); border-left-color: var(--personal-meeting-accent); background: var(--personal-meeting-bg); }
+    .personal-block[data-type="health"] { border-color: color-mix(in srgb, var(--personal-health-accent) 26%, var(--app-border)); border-left-color: var(--personal-health-accent); background: var(--personal-health-bg); }
+    .personal-block[data-type="personal"] { border-color: color-mix(in srgb, var(--personal-personal-accent) 26%, var(--app-border)); border-left-color: var(--personal-personal-accent); background: var(--personal-personal-bg); }
+    .personal-block[data-type="admin"] { border-color: color-mix(in srgb, var(--personal-admin-accent) 26%, var(--app-border)); border-left-color: var(--personal-admin-accent); background: var(--personal-admin-bg); }
+    .personal-block[aria-pressed="true"] {
+      outline: 2px solid var(--app-accent);
+      outline-offset: 1px;
+    }
+    .personal-block-title {
+      width: 100%;
+      overflow: hidden;
+      font-size: 10px;
+      font-weight: 750;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .personal-block-time {
+      color: color-mix(in srgb, var(--app-text) 72%, var(--app-muted));
+      font-family: var(--font-mono);
+      font-size: 8px;
+      white-space: nowrap;
+    }
+    .personal-block .personal-urgency-mark {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-width: 20px;
+      height: 17px;
+      padding: 0 4px;
+      font-size: 8px;
+      background: color-mix(in srgb, var(--app-surface) 74%, transparent);
+    }
+    .personal-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(86px, 1fr));
+      min-width: 660px;
+      padding: 8px;
+      gap: 5px;
+    }
+    .personal-month-weekday {
+      padding: 4px;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .personal-month-day {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      min-height: 91px;
+      padding: 6px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+      color: var(--app-text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .personal-month-day:hover,
+    .personal-month-day:focus-visible { border-color: var(--app-accent); background: var(--app-accent-soft); }
+    .personal-month-day.is-outside { opacity: .36; }
+    .personal-month-day.is-today { box-shadow: inset 0 0 0 1px var(--app-accent); }
+    .personal-month-day-open {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .personal-month-day-open:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 1px; }
+    .personal-month-number {
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 750;
+    }
+    .personal-month-day.is-today .personal-month-number { color: var(--app-accent); }
+    .personal-month-event {
+      display: block;
+      width: 100%;
+      padding: 2px 4px;
+      overflow: hidden;
+      border: 0;
+      border-left: 3px solid var(--personal-focus-accent);
+      border-radius: 3px;
+      background: var(--personal-focus-bg);
+      color: var(--app-text);
+      font-size: 8px;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .personal-month-event[data-type="meeting"] { border-left-color: var(--personal-meeting-accent); background: var(--personal-meeting-bg); }
+    .personal-month-event[data-type="health"] { border-left-color: var(--personal-health-accent); background: var(--personal-health-bg); }
+    .personal-month-event[data-type="personal"] { border-left-color: var(--personal-personal-accent); background: var(--personal-personal-bg); }
+    .personal-month-event[data-type="admin"] { border-left-color: var(--personal-admin-accent); background: var(--personal-admin-bg); }
+    .personal-month-more { color: var(--app-muted); font-size: 8px; }
+    .personal-day-callout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-top: 1px solid var(--app-border);
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+    .personal-day-callout button {
+      min-height: 27px;
+      padding: 4px 9px;
+      border: 1px solid var(--app-border);
+      border-radius: 7px;
+      background: var(--app-surface);
+      color: var(--app-text);
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .personal-block-modal { max-width: 560px; }
+    .personal-modal-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 15px;
+    }
+    .personal-modal-fields .field:first-child { grid-column: 1 / -1; }
+    .personal-modal-note {
+      margin: 0 15px 13px;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, var(--app-accent) 22%, var(--app-border));
+      border-radius: 8px;
+      background: var(--app-accent-soft);
+      color: var(--app-text);
+      font-size: var(--app-font-xs);
+      line-height: 1.45;
+    }
+    .device-frame[data-space="personal"] .toolbar-line .search-box,
+    .device-frame[data-space="personal"] .toolbar-line > [data-action="toggle-filter"],
+    .device-frame[data-space="personal"] [data-assignee-filter] { display: none; }
+    .device-frame[data-space="personal"] .main-toolbar { min-height: 48px; }
+
     /* Work list */
     .work-list {
       overflow: hidden;
@@ -3550,6 +4168,38 @@
       .app-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
     }
 
+    @media (max-width: 1180px) {
+      .personal-body { grid-template-columns: minmax(0, 1fr) 292px; }
+    }
+
+    @media (max-width: 900px) {
+      .personal-hero { align-items: flex-start; flex-direction: column; }
+      .personal-hero-actions { width: 100%; justify-content: flex-start; }
+      .personal-body { grid-template-columns: 1fr; }
+      .personal-inspector { grid-template-columns: 1fr 1fr; }
+      .personal-inspector-card:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 640px) {
+      .personal-hero { padding: 13px; }
+      .personal-hero-actions { gap: 5px; }
+      .personal-granularity { flex: 1 1 100%; }
+      .personal-granularity button { flex: 1; min-height: 44px; }
+      .personal-inspector { grid-template-columns: 1fr; }
+      .personal-inspector-card:last-child { grid-column: auto; }
+      .personal-timeline-scroll { padding: 6px; }
+      .personal-month-grid { min-width: 640px; }
+      .personal-modal-fields { grid-template-columns: 1fr; }
+      .personal-modal-fields .field:first-child { grid-column: auto; }
+      [data-platform="iphone"] .space-switcher button,
+      [data-platform="iphone"] .personal-block,
+      [data-platform="iphone"] .personal-list-row,
+      [data-platform="iphone"] .personal-matrix-cell,
+      [data-platform="iphone"] .personal-month-day-open,
+      [data-platform="iphone"] .personal-day-callout button,
+      [data-platform="iphone"] .personal-planner button { min-height: 44px; }
+    }
+
     @media (max-width: 900px) {
       .lab-header { padding: 6px 10px; }
       .app-body { grid-template-columns: 200px minmax(0, 1fr); }
@@ -3597,7 +4247,7 @@
         <div class="lab-mark" aria-hidden="true">KS</div>
         <div class="lab-brand-copy">
           <h1 class="lab-brand-title">Kshift Interaction Lab</h1>
-          <p class="lab-brand-meta">Discussion #321 · Feature #322 · 静态可行性 Demo</p>
+          <p class="lab-brand-meta">Discussion #362 · Research #363 · 个人时间块原型</p>
         </div>
       </div>
 
@@ -3612,13 +4262,14 @@
         <button class="lab-control subtle" type="button" data-action="toggle-motion" aria-pressed="false" title="切换减少动态">◌ 动态</button>
         <button class="lab-control subtle" type="button" data-action="toggle-offline" aria-pressed="false" title="模拟离线状态">⇅ 在线</button>
         <button class="lab-control subtle" type="button" data-action="toggle-acceptance" aria-haspopup="dialog" aria-expanded="false">
-          验收清单 <span class="notification-count" data-acceptance-count>0/21</span>
+          验收清单 <span class="notification-count" data-acceptance-count>0/27</span>
         </button>
       </div>
     </header>
 
     <nav class="scenario-strip" aria-label="交互场景快捷入口">
       <span class="scenario-label">Demo 场景</span>
+      <button class="scenario-button" type="button" data-scenario="personalDay" aria-pressed="true">个人空间 · 时间块</button>
       <button class="scenario-button" type="button" data-scenario="peopleMatrix" aria-pressed="false">人员排期 · 负荷矩阵</button>
       <button class="scenario-button" type="button" data-scenario="peopleTimeline" aria-pressed="false">人员排期 · 时间轴</button>
       <button class="scenario-button" type="button" data-scenario="workList" aria-pressed="true">需求工单 · 列表</button>
@@ -3691,11 +4342,23 @@
         <div class="app-body">
           <aside class="app-sidebar" aria-label="业务对象与项目上下文">
             <div class="sidebar-topline">
-              <strong>业务对象</strong>
+              <strong>空间</strong>
+            </div>
+            <div class="space-switcher" role="tablist" aria-label="个人与团队空间">
+              <button type="button" role="tab" data-space="personal" aria-selected="true">个人空间</button>
+              <button type="button" role="tab" data-space="team" aria-selected="false">团队空间</button>
             </div>
 
             <div class="sidebar-scroll">
-              <div class="sidebar-heading">选择数据域</div>
+              <div class="sidebar-heading">个人 · 始终置顶</div>
+              <div class="sidebar-nav">
+                <button class="sidebar-button object-entry personal-pinned-entry" type="button" data-object="personal" aria-current="page">
+                  <span class="sidebar-glyph" aria-hidden="true">◐</span>
+                  <span class="object-entry-copy"><span>个人时间块</span><small>日 / 周 / 月 · 类型 × 紧急度</small></span>
+                  <span class="sidebar-count" data-personal-count>8</span>
+                </button>
+              </div>
+              <div class="sidebar-heading">团队 · 选择数据域</div>
               <div class="sidebar-nav">
                 <button class="sidebar-button object-entry" type="button" data-object="people" aria-current="false">
                   <span class="sidebar-glyph" aria-hidden="true">♟</span>
@@ -3759,6 +4422,7 @@
                 <label class="collapsed-object-switcher" data-collapsed-object-switcher>
                   <span>业务对象</span>
                   <select data-object-select aria-label="切换业务对象">
+                    <option value="personal">个人时间块</option>
                     <option value="people">人员排期</option>
                     <option value="issues" selected>需求工单</option>
                   </select>
@@ -3783,7 +4447,7 @@
                   </button>
                   <span class="toolbar-separator" aria-hidden="true"></span>
                   <div class="new-menu-wrap">
-                    <button class="button primary new-task-action" type="button" data-action="toggle-new-menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>新建</span><svg class="new-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+                    <button class="button primary new-task-action" type="button" data-action="toggle-new-menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-new-label>新建</span><svg class="new-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
                     <div class="new-menu" data-new-menu hidden role="menu" aria-label="新建">
                       <button type="button" role="menuitem" data-new-kind="workItem"><strong>新建需求工单</strong><small>录入事项、负责人、起止日期和流转字段</small></button>
                       <button type="button" role="menuitem" data-new-kind="schedule"><strong>新增排期任务</strong><small>直接放入人员排期并联动工单日期</small></button>
@@ -3814,6 +4478,62 @@
             </header>
 
             <div class="content-scroll" data-content-scroll>
+              <section class="view-panel personal-planner" data-view-panel="personalDay" aria-label="个人时间块计划">
+                <div class="personal-hero">
+                  <div class="personal-hero-copy">
+                    <div class="personal-space-badge">个人空间 · 默认置顶 · 不进入团队项目</div>
+                    <h2>把今天变成可以执行的时间块</h2>
+                    <p>活动类型决定背景色，紧急度使用独立角标；通过“类型 × 紧急度”矩阵筛选后，时间块与排期列表同步变化。</p>
+                  </div>
+                  <div class="personal-hero-actions">
+                    <div class="personal-granularity" role="group" aria-label="排期粒度">
+                      <button type="button" data-personal-granularity="day" aria-pressed="true">日</button>
+                      <button type="button" data-personal-granularity="week" aria-pressed="false">周</button>
+                      <button type="button" data-personal-granularity="month" aria-pressed="false">月</button>
+                    </div>
+                    <button class="icon-button" type="button" data-action="personal-previous" aria-label="上一个时间范围">‹</button>
+                    <button class="button ghost" type="button" data-action="personal-today">今天</button>
+                    <button class="icon-button" type="button" data-action="personal-next" aria-label="下一个时间范围">›</button>
+                  </div>
+                </div>
+                <div class="personal-body">
+                  <section class="personal-canvas-card" aria-labelledby="personal-range-title">
+                    <div class="personal-card-head">
+                      <strong id="personal-range-title" data-personal-range-title>12 月 8 日 · 周二</strong>
+                      <span>点击空白小时创建时间块</span>
+                    </div>
+                    <div class="personal-timeline-scroll">
+                      <div data-personal-canvas></div>
+                    </div>
+                    <div class="personal-day-callout" data-personal-day-callout hidden>
+                      <span>在月视图中选择某一天，可回到该日小时轴继续编辑。</span>
+                      <button type="button" data-action="personal-open-selected-day">打开所选日期</button>
+                    </div>
+                  </section>
+                  <aside class="personal-inspector" aria-label="个人计划筛选与列表">
+                    <section class="personal-inspector-card" aria-labelledby="personal-matrix-title">
+                      <div class="personal-card-head"><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击矩阵筛选</span></div>
+                      <div class="personal-type-legend" aria-label="活动类型图例">
+                        <span class="personal-type-chip" data-type="focus"><span class="personal-type-swatch"></span>专注</span>
+                        <span class="personal-type-chip" data-type="meeting"><span class="personal-type-swatch"></span>沟通</span>
+                        <span class="personal-type-chip" data-type="health"><span class="personal-type-swatch"></span>恢复</span>
+                        <span class="personal-type-chip" data-type="personal"><span class="personal-type-swatch"></span>个人</span>
+                        <span class="personal-type-chip" data-type="admin"><span class="personal-type-swatch"></span>整理</span>
+                      </div>
+                      <div class="personal-matrix-wrap" data-personal-matrix></div>
+                    </section>
+                    <section class="personal-inspector-card" aria-labelledby="personal-list-title">
+                      <div class="personal-card-head"><strong id="personal-list-title">排期列表</strong><span data-personal-list-count>0 项</span></div>
+                      <div class="personal-list-scroll" data-personal-list></div>
+                    </section>
+                    <section class="personal-inspector-card" aria-labelledby="personal-detail-title">
+                      <div class="personal-card-head"><strong id="personal-detail-title">时间块详情</strong><span>不与团队任务共享</span></div>
+                      <div data-personal-detail></div>
+                    </section>
+                  </aside>
+                </div>
+              </section>
+
               <section class="view-panel" data-view-panel="people" hidden aria-label="人员排期负荷矩阵">
                 <div class="linkage-banner"><strong>需求 ↔ 排期：</strong>拖拽任务到人员/日期，或点击任务编辑起止日期；同一事项会立即反映到需求工单。</div>
                 <div class="schedule-pool" data-schedule-pool>
@@ -3891,6 +4611,38 @@
           </section>
 
 
+        </div>
+
+        <div class="modal-backdrop" data-personal-modal hidden>
+          <section class="modal-window personal-block-modal" role="dialog" aria-modal="true" aria-labelledby="personal-modal-title" tabindex="-1">
+            <div class="modal-head">
+              <div>
+                <h2 class="modal-title" id="personal-modal-title">新建个人时间块</h2>
+                <p class="modal-subtitle">个人时间块只写入当前静态 fixture，不进入团队项目、工作列表或 GitHub。</p>
+              </div>
+              <button class="icon-button modal-close" type="button" data-action="close-personal-modal" aria-label="关闭时间块编辑器">×</button>
+            </div>
+            <p class="personal-modal-note"><strong>矩阵规则：</strong>类型使用背景色；紧急度使用独立标记与文字。颜色不承担双重语义。</p>
+            <div class="personal-modal-fields">
+              <label class="field"><span>标题</span><input data-personal-field="title" autocomplete="off" placeholder="例如：完成季度复盘"></label>
+              <label class="field"><span>日期</span><input type="date" data-personal-field="date"></label>
+              <label class="field"><span>开始</span><select data-personal-field="start"></select></label>
+              <label class="field"><span>时长</span><select data-personal-field="duration">
+                <option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option>
+              </select></label>
+              <label class="field"><span>活动类型</span><select data-personal-field="type">
+                <option value="focus">专注</option><option value="meeting">沟通</option><option value="health">恢复</option><option value="personal">个人</option><option value="admin">整理</option>
+              </select></label>
+              <label class="field"><span>紧急度</span><select data-personal-field="urgency">
+                <option value="urgent">紧急 · !!</option><option value="important">重要 · !</option><option value="normal">常规 · ·</option>
+              </select></label>
+            </div>
+            <div class="modal-foot">
+              <span class="note">只保存到当前页面内存 · 不连接真实个人数据</span>
+              <button class="button ghost" type="button" data-action="close-personal-modal">取消</button>
+              <button class="button primary write-action" type="button" data-action="save-personal-block">添加时间块</button>
+            </div>
+          </section>
         </div>
 
         <div class="modal-backdrop" data-task-modal hidden>
@@ -4215,8 +4967,8 @@
       <button class="icon-button drawer-close" type="button" data-action="toggle-acceptance" aria-label="关闭验收清单">×</button>
     </div>
     <div class="drawer-summary">
-      <div class="drawer-summary-line"><span>已记录</span><strong data-acceptance-summary>0 / 21</strong></div>
-      <div class="drawer-progress" role="progressbar" aria-label="验收清单完成度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="21"><span></span></div>
+      <div class="drawer-summary-line"><span>已记录</span><strong data-acceptance-summary>0 / 27</strong></div>
+      <div class="drawer-progress" role="progressbar" aria-label="验收清单完成度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="27"><span></span></div>
     </div>
     <div class="drawer-body" data-acceptance-body></div>
     <div class="drawer-foot">
@@ -4245,7 +4997,26 @@
         medium: "中",
         low: "低"
       };
+      const personalTypes = {
+        focus: { label: "专注", description: "需要连续注意力的深度工作" },
+        meeting: { label: "沟通", description: "同步、评审或客户协作" },
+        health: { label: "恢复", description: "运动、用餐、休息和恢复" },
+        personal: { label: "个人", description: "私人事务与家庭安排" },
+        admin: { label: "整理", description: "收件箱、行政和低认知负担事项" }
+      };
+      const personalUrgencies = {
+        urgent: { label: "紧急", mark: "!!" },
+        important: { label: "重要", mark: "!" },
+        normal: { label: "常规", mark: "·" }
+      };
       const businessObjects = {
+        personal: {
+          title: "个人时间块",
+          subtitle: "日 / 周 / 月 · 类型 × 紧急度",
+          modes: [
+            { view: "personalDay", label: "排期", symbol: "◐" }
+          ]
+        },
         people: {
           title: "人员排期",
           subtitle: "成员 × 时间",
@@ -4267,6 +5038,11 @@
       };
 
       const viewMeta = {
+        personalDay: {
+          title: "个人时间块",
+          eyebrow: "个人空间",
+          subtitle: "日 / 周 / 月时间块 · 类型 × 紧急度矩阵"
+        },
         people: {
           title: "人员排期 · 负荷矩阵",
           eyebrow: "人员排期 · 业务对象",
@@ -4300,6 +5076,7 @@
       };
 
       const viewBusinessObject = {
+        personalDay: "personal",
         people: "people",
         peopleTimeline: "people",
         workList: "issues",
@@ -4466,6 +5243,36 @@
         unscheduledTask.notes = "待排入人员排期；排期后同步更新工单字段。";
       }
 
+      let personalBlocks = [
+        { id: "PB-001", date: "2026-12-01", start: 9, duration: 2, type: "focus", urgency: "important", title: "月度方向梳理" },
+        { id: "PB-002", date: "2026-12-02", start: 10, duration: 1, type: "meeting", urgency: "normal", title: "设计同步" },
+        { id: "PB-003", date: "2026-12-03", start: 8, duration: 2, type: "focus", urgency: "urgent", title: "发布说明定稿" },
+        { id: "PB-004", date: "2026-12-04", start: 15, duration: 1, type: "admin", urgency: "normal", title: "整理本周收件箱" },
+        { id: "PB-005", date: "2026-12-07", start: 7, duration: 1, type: "health", urgency: "normal", title: "晨间散步与晒太阳" },
+        { id: "PB-006", date: "2026-12-07", start: 9, duration: 2, type: "focus", urgency: "important", title: "周计划与关键结果" },
+        { id: "PB-007", date: "2026-12-07", start: 14, duration: 1, type: "meeting", urgency: "important", title: "团队周会" },
+        { id: "PB-008", date: "2026-12-08", start: 7, duration: 1, type: "personal", urgency: "normal", title: "早餐与日程确认" },
+        { id: "PB-009", date: "2026-12-08", start: 9, duration: 2, type: "focus", urgency: "urgent", title: "完成个人时间块交互" },
+        { id: "PB-010", date: "2026-12-08", start: 11, duration: 1, type: "meeting", urgency: "important", title: "原型评审" },
+        { id: "PB-011", date: "2026-12-08", start: 15, duration: 1, type: "admin", urgency: "normal", title: "处理待回复消息" },
+        { id: "PB-012", date: "2026-12-08", start: 18, duration: 1, type: "health", urgency: "normal", title: "力量训练" },
+        { id: "PB-013", date: "2026-12-09", start: 8, duration: 2, type: "focus", urgency: "important", title: "无会议深度工作" },
+        { id: "PB-014", date: "2026-12-09", start: 12, duration: 1, type: "health", urgency: "normal", title: "午餐与午休" },
+        { id: "PB-015", date: "2026-12-09", start: 14, duration: 1, type: "meeting", urgency: "urgent", title: "客户风险沟通" },
+        { id: "PB-016", date: "2026-12-10", start: 9, duration: 2, type: "focus", urgency: "urgent", title: "交付材料收口" },
+        { id: "PB-017", date: "2026-12-10", start: 16, duration: 1, type: "admin", urgency: "normal", title: "归档与发票" },
+        { id: "PB-018", date: "2026-12-11", start: 8, duration: 2, type: "focus", urgency: "important", title: "下周方案预研" },
+        { id: "PB-019", date: "2026-12-11", start: 11, duration: 1, type: "meeting", urgency: "important", title: "产品周会" },
+        { id: "PB-020", date: "2026-12-11", start: 18, duration: 1, type: "personal", urgency: "normal", title: "家庭晚餐" },
+        { id: "PB-021", date: "2026-12-12", start: 9, duration: 1, type: "health", urgency: "normal", title: "长距离慢跑" },
+        { id: "PB-022", date: "2026-12-12", start: 14, duration: 2, type: "personal", urgency: "important", title: "处理家庭事务" },
+        { id: "PB-023", date: "2026-12-13", start: 10, duration: 1, type: "admin", urgency: "normal", title: "复盘与下周准备" },
+        { id: "PB-024", date: "2026-12-13", start: 16, duration: 1, type: "health", urgency: "normal", title: "轻松散步" },
+        { id: "PB-025", date: "2026-12-15", start: 9, duration: 2, type: "focus", urgency: "important", title: "季度复盘初稿" },
+        { id: "PB-026", date: "2026-12-16", start: 14, duration: 1, type: "meeting", urgency: "normal", title: "跨团队同步" },
+        { id: "PB-027", date: "2026-12-18", start: 15, duration: 2, type: "personal", urgency: "important", title: "年末行程规划" }
+      ];
+
       const projectStores = {
         "Launch Room": tasks,
         "Customer Follow-up": [
@@ -4513,6 +5320,12 @@
         { id: "node-checklist-matrix", group: "工单流水线", label: "每个节点有待办清单和字段数据矩阵，字段含判断要求、来源、实际值和状态。" },
         { id: "pipeline-orchestration", group: "工单流水线", label: "可编排整体阶段节点：新增、移动、必选、移除并保存/发布模板。" },
         { id: "pipeline-auto-result", group: "工单流水线", label: "字段状态由数据源自动比对生成，节点结果和流水线结论由字段汇总。" },
+        { id: "personal-space-pinned", group: "个人空间", label: "个人空间始终置顶，并作为个人用户的默认入口；团队空间可随时切换。" },
+        { id: "personal-team-isolation", group: "个人空间", label: "个人时间块使用独立 fixture，不进入团队工作列表或团队统计。" },
+        { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
+        { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号，并可用类型 × 紧急度矩阵筛选。" },
+        { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度与排期列表分组。" },
+        { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
 
@@ -4524,9 +5337,15 @@
         reduceMotion: false,
         offline: false,
         project: "Launch Room",
-        businessObject: "issues",
-        objectModes: { people: "people", issues: "workList" },
-        view: "workList",
+        space: "personal",
+        businessObject: "personal",
+        objectModes: { personal: "personalDay", people: "people", issues: "workList" },
+        view: "personalDay",
+        personalDate: "2026-12-08",
+        personalGranularity: "day",
+        personalTypeFilter: "all",
+        personalUrgencyFilter: "all",
+        personalSelectedBlock: "PB-009",
         sidebarCollapsed: false,
         query: "",
         statusFilter: "all",
@@ -5068,6 +5887,10 @@
       }
 
       function renderMetrics() {
+        if (state.businessObject === "personal") {
+          renderPersonalMetrics();
+          return;
+        }
         const filtered = getFilteredTasks();
         const completed = filtered.filter((task) => task.status === "done").length;
         const review = filtered.filter((task) => task.status === "review").length;
@@ -5254,6 +6077,286 @@
         `).join("");
       }
 
+      function parseISODate(value) {
+        const [year, month, day] = value.split("-").map(Number);
+        return new Date(Date.UTC(year, month - 1, day));
+      }
+
+      function toISODate(date) {
+        return date.toISOString().slice(0, 10);
+      }
+
+      function addDaysISO(value, days) {
+        const date = parseISODate(value);
+        date.setUTCDate(date.getUTCDate() + days);
+        return toISODate(date);
+      }
+
+      function addMonthsISO(value, months) {
+        const date = parseISODate(value);
+        const day = date.getUTCDate();
+        date.setUTCDate(1);
+        date.setUTCMonth(date.getUTCMonth() + months);
+        const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+        date.setUTCDate(Math.min(day, lastDay));
+        return toISODate(date);
+      }
+
+      function startOfWeekISO(value) {
+        const date = parseISODate(value);
+        const offset = (date.getUTCDay() + 6) % 7;
+        date.setUTCDate(date.getUTCDate() - offset);
+        return toISODate(date);
+      }
+
+      function weekdayLabel(value) {
+        return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][parseISODate(value).getUTCDay()];
+      }
+
+      function shortDateLabel(value) {
+        const date = parseISODate(value);
+        return `${date.getUTCMonth() + 1} 月 ${date.getUTCDate()} 日`;
+      }
+
+      function personalRange() {
+        if (state.personalGranularity === "month") {
+          const month = state.personalDate.slice(0, 7);
+          return { start: `${month}-01`, end: `${month}-31`, month };
+        }
+        if (state.personalGranularity === "week") {
+          const start = startOfWeekISO(state.personalDate);
+          return { start, end: addDaysISO(start, 6) };
+        }
+        return { start: state.personalDate, end: state.personalDate };
+      }
+
+      function personalRangeTitle() {
+        const range = personalRange();
+        if (state.personalGranularity === "month") {
+          const date = parseISODate(range.start);
+          return `${date.getUTCFullYear()} 年 ${date.getUTCMonth() + 1} 月`;
+        }
+        if (state.personalGranularity === "week") {
+          return `${shortDateLabel(range.start)} – ${shortDateLabel(range.end)} · 本周`;
+        }
+        return `${shortDateLabel(state.personalDate)} · ${weekdayLabel(state.personalDate)}`;
+      }
+
+      function personalBlocksInRange() {
+        const range = personalRange();
+        return personalBlocks
+          .filter((block) => block.date >= range.start && block.date <= range.end)
+          .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+      }
+
+      function visiblePersonalBlocks() {
+        return personalBlocksInRange().filter((block) => {
+          const typeMatches = state.personalTypeFilter === "all" || block.type === state.personalTypeFilter;
+          const urgencyMatches = state.personalUrgencyFilter === "all" || block.urgency === state.personalUrgencyFilter;
+          return typeMatches && urgencyMatches;
+        });
+      }
+
+      function personalTimeRange(block) {
+        const end = block.start + block.duration;
+        return `${String(block.start).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`;
+      }
+
+      function personalUrgencyMarkup(urgency) {
+        const meta = personalUrgencies[urgency] || personalUrgencies.normal;
+        return `<span class="personal-urgency-mark ${escapeHTML(urgency)}" aria-label="${escapeHTML(meta.label)}">${escapeHTML(meta.mark)}</span>`;
+      }
+
+      function renderPersonalMatrix() {
+        const blocks = personalBlocksInRange();
+        const count = (type, urgency) => blocks.filter((block) => block.type === type && block.urgency === urgency).length;
+        const matrix = document.querySelector("[data-personal-matrix]");
+        if (!matrix) return;
+        matrix.innerHTML = `
+          <table class="personal-matrix" aria-label="活动类型与紧急度矩阵">
+            <thead><tr><th>类型</th>${Object.entries(personalUrgencies).map(([, meta]) => `<th>${escapeHTML(meta.label)}<br><span aria-hidden="true">${escapeHTML(meta.mark)}</span></th>`).join("")}</tr></thead>
+            <tbody>
+              ${Object.entries(personalTypes).map(([type, meta]) => `
+                <tr>
+                  <td>${escapeHTML(meta.label)}</td>
+                  ${Object.keys(personalUrgencies).map((urgency) => {
+                    const value = count(type, urgency);
+                    const active = state.personalTypeFilter === type && state.personalUrgencyFilter === urgency;
+                    return `<td><button class="personal-matrix-cell" type="button" data-personal-matrix-type="${escapeHTML(type)}" data-personal-matrix-urgency="${escapeHTML(urgency)}" data-count="${value}" aria-pressed="${active}" aria-label="${escapeHTML(meta.label)} × ${escapeHTML(personalUrgencies[urgency].label)}，${value} 项">${value}</button></td>`;
+                  }).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <div class="personal-filter-state">
+            <span data-personal-filter-state>${state.personalTypeFilter === "all" ? "全部类型 × 全部紧急度" : `${escapeHTML(personalTypes[state.personalTypeFilter].label)} × ${escapeHTML(personalUrgencies[state.personalUrgencyFilter].label)}`}</span>
+            <button type="button" data-action="reset-personal-filters">清除筛选</button>
+          </div>
+        `;
+      }
+
+      function renderPersonalList() {
+        const blocks = visiblePersonalBlocks();
+        const container = document.querySelector("[data-personal-list]");
+        const count = document.querySelector("[data-personal-list-count]");
+        if (!container || !count) return;
+        count.textContent = `${blocks.length} 项`;
+        if (!blocks.length) {
+          container.innerHTML = `<div class="personal-detail-empty">当前筛选下没有时间块。清除矩阵筛选或切换粒度查看其他范围。</div>`;
+          return;
+        }
+        const groups = new Map();
+        for (const block of blocks) {
+          const groupKey = state.personalGranularity === "month" ? startOfWeekISO(block.date) : block.date;
+          if (!groups.has(groupKey)) groups.set(groupKey, []);
+          groups.get(groupKey).push(block);
+        }
+        container.innerHTML = [...groups.entries()].map(([groupKey, groupBlocks]) => {
+          const title = state.personalGranularity === "month"
+            ? `${shortDateLabel(groupKey)} – ${shortDateLabel(addDaysISO(groupKey, 6))}`
+            : `${shortDateLabel(groupKey)} · ${weekdayLabel(groupKey)}`;
+          return `
+            <section class="personal-list-group">
+              <div class="personal-list-group-title">${escapeHTML(title)}</div>
+              ${groupBlocks.map((block) => `
+                <button class="personal-list-row" type="button" data-personal-block="${escapeHTML(block.id)}" aria-pressed="${state.personalSelectedBlock === block.id}">
+                  <span class="personal-list-time">${escapeHTML(personalTimeRange(block))}</span>
+                  <span class="personal-list-copy"><strong>${escapeHTML(block.title)}</strong><small>${escapeHTML(personalTypes[block.type].label)} · ${escapeHTML(block.date)}</small></span>
+                  ${personalUrgencyMarkup(block.urgency)}
+                </button>
+              `).join("")}
+            </section>
+          `;
+        }).join("");
+      }
+
+      function renderPersonalDetail() {
+        const container = document.querySelector("[data-personal-detail]");
+        if (!container) return;
+        const block = personalBlocks.find((item) => item.id === state.personalSelectedBlock);
+        if (!block) {
+          container.innerHTML = `<div class="personal-detail-empty">选择时间块查看类型、紧急度和团队可见性。</div>`;
+          return;
+        }
+        container.innerHTML = `
+          <div class="personal-detail-body">
+            <strong>${escapeHTML(block.title)}</strong>
+            <div class="personal-detail-meta">
+              <span class="personal-type-chip" data-type="${escapeHTML(block.type)}"><span class="personal-type-swatch"></span>${escapeHTML(personalTypes[block.type].label)}</span>
+              ${personalUrgencyMarkup(block.urgency)}
+              <span class="badge soft">${escapeHTML(personalTimeRange(block))}</span>
+            </div>
+            <span>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(weekdayLabel(block.date))}</span>
+            <span>团队可见性：仅个人空间。此块不会出现在需求工单、人员排期或项目统计中。</span>
+          </div>
+        `;
+      }
+
+      function renderHourTimeline() {
+        const canvas = document.querySelector("[data-personal-canvas]");
+        if (!canvas) return;
+        const days = state.personalGranularity === "day"
+          ? [state.personalDate]
+          : Array.from({ length: 7 }, (_, index) => addDaysISO(startOfWeekISO(state.personalDate), index));
+        const blocks = visiblePersonalBlocks();
+        const today = "2026-12-08";
+        const gridCells = [];
+        gridCells.push(`<div class="personal-time-corner">时间</div>`);
+        days.forEach((day) => {
+          gridCells.push(`<div class="personal-day-head${day === today ? " is-today" : ""}" ${day === today ? 'aria-current="date"' : ""}>${shortDateLabel(day)}<br><span>${weekdayLabel(day)}</span></div>`);
+        });
+        for (let hour = 6; hour < 24; hour += 1) {
+          gridCells.push(`<div class="personal-hour-label">${String(hour).padStart(2, "0")}:00</div>`);
+          days.forEach((day) => {
+            gridCells.push(`<button class="personal-hour-slot" type="button" data-personal-slot data-date="${escapeHTML(day)}" data-start="${hour}" aria-label="${escapeHTML(shortDateLabel(day))} ${String(hour).padStart(2, "0")}:00，新建时间块"></button>`);
+          });
+        }
+        const blockCells = blocks.map((block) => {
+          const dayIndex = days.indexOf(block.date);
+          if (dayIndex < 0) return "";
+          const row = block.start - 6 + 2;
+          return `<button class="personal-block" type="button" data-personal-block="${escapeHTML(block.id)}" data-type="${escapeHTML(block.type)}" aria-pressed="${state.personalSelectedBlock === block.id}" aria-label="${escapeHTML(block.title)}，${escapeHTML(personalTypes[block.type].label)}，${escapeHTML(personalUrgencies[block.urgency].label)}，${escapeHTML(personalTimeRange(block))}" style="grid-column:${dayIndex + 2};grid-row:${row} / span ${block.duration}">
+            <span class="personal-block-title">${escapeHTML(block.title)}</span>
+            <span class="personal-block-time">${escapeHTML(personalTimeRange(block))}</span>
+            ${personalUrgencyMarkup(block.urgency)}
+          </button>`;
+        }).join("");
+        canvas.innerHTML = `<div class="personal-time-grid" data-day-count="${days.length}" style="--personal-days:${days.length}">${gridCells.join("")}${blockCells}</div>`;
+      }
+
+      function renderPersonalMonth() {
+        const canvas = document.querySelector("[data-personal-canvas]");
+        if (!canvas) return;
+        const month = state.personalDate.slice(0, 7);
+        const monthStart = `${month}-01`;
+        const monthDate = parseISODate(monthStart);
+        const leadingDays = (monthDate.getUTCDay() + 6) % 7;
+        const gridStart = addDaysISO(monthStart, -leadingDays);
+        const blocks = visiblePersonalBlocks();
+        const weekdayHeaders = ["一", "二", "三", "四", "五", "六", "日"].map((day) => `<div class="personal-month-weekday">${day}</div>`).join("");
+        const cells = Array.from({ length: 42 }, (_, index) => {
+          const date = addDaysISO(gridStart, index);
+          const dateBlocks = blocks.filter((block) => block.date === date);
+          const outside = date.slice(0, 7) !== month;
+          const today = date === "2026-12-08";
+          return `
+            <div class="personal-month-day${outside ? " is-outside" : ""}${today ? " is-today" : ""}">
+              <button class="personal-month-day-open" type="button" data-personal-month-day="${escapeHTML(date)}" aria-label="${escapeHTML(shortDateLabel(date))}，${dateBlocks.length} 个时间块，选择该日"><span class="personal-month-number">${parseISODate(date).getUTCDate()}</span></button>
+              ${dateBlocks.slice(0, 3).map((block) => `<button class="personal-month-event" type="button" data-personal-block="${escapeHTML(block.id)}" data-type="${escapeHTML(block.type)}" title="${escapeHTML(block.title)} · ${escapeHTML(personalTimeRange(block))}">${escapeHTML(personalTypes[block.type].label)} · ${escapeHTML(block.title)}</button>`).join("")}
+              ${dateBlocks.length > 3 ? `<span class="personal-month-more">+${dateBlocks.length - 3} 项</span>` : ""}
+            </div>
+          `;
+        }).join("");
+        canvas.innerHTML = `<div class="personal-month-grid">${weekdayHeaders}${cells}</div>`;
+      }
+
+      function renderPersonalPlanner() {
+        const rangeTitle = document.querySelector("[data-personal-range-title]");
+        if (!rangeTitle) return;
+        rangeTitle.textContent = personalRangeTitle();
+        for (const button of document.querySelectorAll("[data-personal-granularity]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.personalGranularity === state.personalGranularity));
+        }
+        document.querySelector("[data-personal-day-callout]").hidden = state.personalGranularity !== "month";
+        renderPersonalMatrix();
+        if (state.personalGranularity === "month") renderPersonalMonth();
+        else renderHourTimeline();
+        renderPersonalList();
+        renderPersonalDetail();
+        document.querySelector("[data-personal-count]").textContent = String(personalBlocksInRange().length);
+      }
+
+      function renderPersonalMetrics() {
+        const blocks = visiblePersonalBlocks();
+        const urgent = blocks.filter((block) => block.urgency === "urgent").length;
+        const important = blocks.filter((block) => block.urgency === "important").length;
+        const normal = blocks.filter((block) => block.urgency === "normal").length;
+        const targetHours = state.personalGranularity === "day" ? 8 : state.personalGranularity === "week" ? 40 : 160;
+        const plannedHours = blocks.reduce((sum, block) => sum + block.duration, 0);
+        const progress = Math.min(100, Math.round((plannedHours / targetHours) * 100));
+        const metricRow = document.querySelector("[data-metric-row]");
+        metricRow.innerHTML = `
+          <div class="metric-lead">
+            <div class="metric-heading"><span class="metric-total">${blocks.length}</span><span class="metric-object">时间块</span></div>
+            <div class="metric-progress" role="progressbar" aria-label="当前范围已规划时长" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>
+            <div class="metric-progress-copy"><span>已规划 ${plannedHours}h</span><strong>${progress}%</strong></div>
+          </div>
+          <div class="metric-breakdown">
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot blocked"></span>紧急</span><strong class="metric-stat-value">${urgent}</strong></div>
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot review"></span>重要</span><strong class="metric-stat-value">${important}</strong></div>
+            <div class="metric-stat"><span class="metric-stat-label"><span class="status-dot done"></span>常规</span><strong class="metric-stat-value">${normal}</strong></div>
+          </div>
+        `;
+      }
+
+      function movePersonalPeriod(direction) {
+        if (state.personalGranularity === "day") state.personalDate = addDaysISO(state.personalDate, direction);
+        else if (state.personalGranularity === "week") state.personalDate = addDaysISO(state.personalDate, direction * 7);
+        else state.personalDate = addMonthsISO(state.personalDate, direction);
+        renderPersonalPlanner();
+        renderNavigation();
+      }
+
       function renderViewTabs() {
         const object = businessObjects[state.businessObject];
         document.querySelector("[data-view-tabs]").innerHTML = object.modes.map((mode) => `
@@ -5265,10 +6368,11 @@
 
       function renderPanels() {
         const filtered = getFilteredTasks();
+        const personal = state.businessObject === "personal";
         const empty = filtered.length === 0;
-        document.querySelector("[data-empty-state]").hidden = !empty;
+        document.querySelector("[data-empty-state]").hidden = personal || !empty;
         for (const panel of document.querySelectorAll("[data-view-panel]")) {
-          panel.hidden = empty || panel.dataset.viewPanel !== state.view;
+          panel.hidden = (!personal && empty) || panel.dataset.viewPanel !== state.view;
         }
         renderMetrics();
         renderWorkList(filtered);
@@ -5277,7 +6381,8 @@
         renderBoard(filtered);
         renderCalendar(filtered);
         renderTable(filtered);
-        const conditions = [state.statusFilter !== "all", state.sourceFilter !== "all", Boolean(state.selectedPerson)].filter(Boolean).length;
+        renderPersonalPlanner();
+        const conditions = personal ? 0 : [state.statusFilter !== "all", state.sourceFilter !== "all", Boolean(state.selectedPerson)].filter(Boolean).length;
         document.querySelector("[data-filter-count]").hidden = conditions === 0;
         document.querySelector("[data-filter-count]").textContent = conditions;
         document.querySelector("[data-issue-count]").textContent = String(tasks.length);
@@ -5293,6 +6398,9 @@
           const active = button.dataset.view === state.view;
           button.setAttribute("aria-selected", String(active));
         }
+        for (const button of document.querySelectorAll('[data-space][role="tab"]')) {
+          button.setAttribute("aria-selected", String(button.dataset.space === state.space));
+        }
         const objectSelect = document.querySelector("[data-object-select]");
         if (objectSelect) objectSelect.value = state.businessObject;
         for (const button of document.querySelectorAll("[data-person-filter]")) {
@@ -5301,6 +6409,8 @@
         const filterChip = document.querySelector("[data-assignee-filter]");
         filterChip.hidden = !state.selectedPerson;
         document.querySelector("[data-assignee-filter-label]").textContent = state.selectedPerson ? `成员：${state.selectedPerson}` : "";
+        const newLabel = document.querySelector("[data-new-label]");
+        if (newLabel) newLabel.textContent = state.space === "personal" ? "新建时间块" : "新建";
         for (const button of document.querySelectorAll("[data-scenario]")) {
           const scenario = button.dataset.scenario;
           const scenarioView = scenario === "peopleMatrix" ? "people" : scenario;
@@ -5310,16 +6420,29 @@
             || (scenario === "pipeline" && !document.querySelector("[data-pipeline-overlay]").hidden);
           button.setAttribute("aria-pressed", String(active));
         }
+        const personal = state.businessObject === "personal";
         const projectMeta = projectMetadata[state.project] || projectMetadata["Launch Room"];
-        const todayTasks = tasks.filter((task) => task.date === "2026-12-08");
-        const todayDone = todayTasks.filter((task) => task.status === "done").length;
-        const todayPercent = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
-        document.querySelector("[data-window-title]").textContent = `Kshift Dev · ${state.project}`;
-        document.querySelector("[data-snapshot-revision]").textContent = `Revision ${projectMeta.revision}`;
-        document.querySelector("[data-today-summary]").textContent = `${todayDone} / ${todayTasks.length}`;
-        const progressTrack = document.querySelector("[data-progress-track]");
-        progressTrack.setAttribute("aria-valuenow", String(todayPercent));
-        document.querySelector("[data-progress-value]").style.width = `${todayPercent}%`;
+        if (personal) {
+          const todayBlocks = personalBlocks.filter((block) => block.date === "2026-12-08");
+          const todayHours = todayBlocks.reduce((sum, block) => sum + block.duration, 0);
+          const todayPercent = Math.min(100, Math.round((todayHours / 8) * 100));
+          document.querySelector("[data-window-title]").textContent = "Kshift Dev · 个人空间 · 我的时间块";
+          document.querySelector("[data-snapshot-revision]").textContent = "个人 fixture";
+          document.querySelector("[data-today-summary]").textContent = `${todayBlocks.length} 个时间块`;
+          const progressTrack = document.querySelector("[data-progress-track]");
+          progressTrack.setAttribute("aria-valuenow", String(todayPercent));
+          document.querySelector("[data-progress-value]").style.width = `${todayPercent}%`;
+        } else {
+          const todayTasks = tasks.filter((task) => task.date === "2026-12-08");
+          const todayDone = todayTasks.filter((task) => task.status === "done").length;
+          const todayPercent = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
+          document.querySelector("[data-window-title]").textContent = `Kshift Dev · ${state.project}`;
+          document.querySelector("[data-snapshot-revision]").textContent = `Revision ${projectMeta.revision}`;
+          document.querySelector("[data-today-summary]").textContent = `${todayDone} / ${todayTasks.length}`;
+          const progressTrack = document.querySelector("[data-progress-track]");
+          progressTrack.setAttribute("aria-valuenow", String(todayPercent));
+          document.querySelector("[data-progress-value]").style.width = `${todayPercent}%`;
+        }
         document.querySelector("[data-issue-count]").textContent = String(tasks.length);
       }
 
@@ -5338,6 +6461,8 @@
         if (!viewMeta[view]) return;
         state.view = view;
         state.businessObject = viewBusinessObject[view];
+        state.space = state.businessObject === "personal" ? "personal" : "team";
+        device.dataset.space = state.space;
         state.objectModes[state.businessObject] = view;
         if (!options.keepOverlays) {
           closeSource();
@@ -5355,10 +6480,26 @@
         setMode(view);
       }
 
+      function setSpace(space) {
+        if (space === "personal") {
+          setMode("personalDay");
+          return;
+        }
+        if (space === "team") {
+          setMode(state.objectModes.issues || "workList");
+        }
+      }
+
       function applyProject(project) {
         if (!projectStores[project]) return;
         projectStores[state.project] = tasks;
         state.project = project;
+        state.space = "team";
+        device.dataset.space = "team";
+        if (state.businessObject === "personal") {
+          state.businessObject = "issues";
+          state.view = state.objectModes.issues || "workList";
+        }
         tasks = projectStores[project];
         state.query = "";
         state.statusFilter = "all";
@@ -5379,6 +6520,77 @@
 
       function setView(view, options = {}) {
         setMode(view, options);
+      }
+
+      function showPersonalBlockModal(options = {}) {
+        if (state.offline) {
+          toast("离线状态不能创建个人时间块。", "error");
+          return;
+        }
+        const startSelect = document.querySelector('[data-personal-field="start"]');
+        if (!startSelect.options.length) {
+          startSelect.innerHTML = Array.from({ length: 18 }, (_, index) => {
+            const hour = index + 6;
+            return `<option value="${hour}">${String(hour).padStart(2, "0")}:00</option>`;
+          }).join("");
+        }
+        document.querySelector('[data-personal-field="title"]').value = options.title || "";
+        document.querySelector('[data-personal-field="date"]').value = options.date || state.personalDate;
+        startSelect.value = String(options.start || 9);
+        document.querySelector('[data-personal-field="duration"]').value = String(options.duration || 1);
+        document.querySelector('[data-personal-field="type"]').value = options.type || "focus";
+        document.querySelector('[data-personal-field="urgency"]').value = options.urgency || "important";
+        document.querySelector("[data-personal-modal]").hidden = false;
+        requestAnimationFrame(() => document.querySelector('[data-personal-field="title"]').focus());
+      }
+
+      function closePersonalBlockModal() {
+        document.querySelector("[data-personal-modal]").hidden = true;
+      }
+
+      function savePersonalBlock() {
+        if (state.offline) {
+          toast("离线状态不能创建个人时间块。", "error");
+          return;
+        }
+        const title = document.querySelector('[data-personal-field="title"]').value.trim();
+        const date = document.querySelector('[data-personal-field="date"]').value;
+        const start = Number(document.querySelector('[data-personal-field="start"]').value);
+        const duration = Number(document.querySelector('[data-personal-field="duration"]').value);
+        const type = document.querySelector('[data-personal-field="type"]').value;
+        const urgency = document.querySelector('[data-personal-field="urgency"]').value;
+        if (!title) {
+          toast("时间块标题不能为空。", "error");
+          document.querySelector('[data-personal-field="title"]').focus();
+          return;
+        }
+        if (!date) {
+          toast("请选择时间块日期。", "error");
+          return;
+        }
+        const overlap = personalBlocks.some((block) => block.date === date && start < block.start + block.duration && start + duration > block.start);
+        if (overlap) {
+          toast("该时段已有时间块。请选择其他开始时间或时长。", "error");
+          return;
+        }
+        const block = {
+          id: `PB-${String(Date.now()).slice(-6)}`,
+          date,
+          start,
+          duration,
+          type,
+          urgency,
+          title
+        };
+        personalBlocks.push(block);
+        state.personalDate = date;
+        state.personalSelectedBlock = block.id;
+        state.personalTypeFilter = "all";
+        state.personalUrgencyFilter = "all";
+        closePersonalBlockModal();
+        renderPersonalPlanner();
+        renderNavigation();
+        toast("已添加个人时间块；它不会进入团队工作列表。", "success");
       }
 
       function showTaskModal(taskId = null, forceConflict = false, options = {}) {
@@ -5823,6 +7035,10 @@
             document.querySelector("[data-preview-overlay]").hidden = true;
             return;
           }
+          if (!document.querySelector("[data-personal-modal]").hidden) {
+            closePersonalBlockModal();
+            return;
+          }
           if (!document.querySelector("[data-task-modal]").hidden) {
             closeTaskModal();
             return;
@@ -5855,6 +7071,57 @@
         const platformButton = event.target.closest("[data-platform-option]");
         if (platformButton) {
           applyPlatform(platformButton.dataset.platformOption);
+          return;
+        }
+
+        const spaceButton = event.target.closest('[data-space][role="tab"]');
+        if (spaceButton) {
+          setSpace(spaceButton.dataset.space);
+          return;
+        }
+
+        const granularityButton = event.target.closest("[data-personal-granularity]");
+        if (granularityButton) {
+          state.personalGranularity = granularityButton.dataset.personalGranularity;
+          state.personalSelectedBlock = "";
+          renderPersonalPlanner();
+          renderNavigation();
+          return;
+        }
+
+        const matrixCell = event.target.closest("[data-personal-matrix-type]");
+        if (matrixCell) {
+          const type = matrixCell.dataset.personalMatrixType;
+          const urgency = matrixCell.dataset.personalMatrixUrgency;
+          const same = state.personalTypeFilter === type && state.personalUrgencyFilter === urgency;
+          state.personalTypeFilter = same ? "all" : type;
+          state.personalUrgencyFilter = same ? "all" : urgency;
+          renderPersonalPlanner();
+          renderNavigation();
+          return;
+        }
+
+        const personalSlot = event.target.closest("[data-personal-slot]");
+        if (personalSlot) {
+          showPersonalBlockModal({ date: personalSlot.dataset.date, start: Number(personalSlot.dataset.start) });
+          return;
+        }
+
+        const personalBlock = event.target.closest("[data-personal-block]");
+        if (personalBlock) {
+          state.personalSelectedBlock = personalBlock.dataset.personalBlock;
+          renderPersonalPlanner();
+          renderNavigation();
+          return;
+        }
+
+        const personalMonthDay = event.target.closest("[data-personal-month-day]");
+        if (personalMonthDay) {
+          state.personalDate = personalMonthDay.dataset.personalMonthDay;
+          const firstBlock = personalBlocks.find((block) => block.date === state.personalDate);
+          state.personalSelectedBlock = firstBlock ? firstBlock.id : "";
+          renderPersonalPlanner();
+          renderNavigation();
           return;
         }
 
@@ -5980,7 +7247,10 @@
         else if (action === "toggle-sidebar") {
           state.sidebarCollapsed = !state.sidebarCollapsed;
           applySidebarState();
-        } else if (action === "toggle-new-menu") toggleNewMenu();
+        } else if (action === "toggle-new-menu") {
+          if (state.space === "personal") showPersonalBlockModal({ date: state.personalDate });
+          else toggleNewMenu();
+        }
         else if (action === "clear-assignee-filter") {
           state.selectedPerson = "";
           renderNavigation();
@@ -5994,6 +7264,24 @@
         } else if (action === "clear-filters") clearFilters();
         else if (action === "close-task") closeTaskModal();
         else if (action === "save-task") saveTask();
+        else if (action === "close-personal-modal") closePersonalBlockModal();
+        else if (action === "save-personal-block") savePersonalBlock();
+        else if (action === "reset-personal-filters") {
+          state.personalTypeFilter = "all";
+          state.personalUrgencyFilter = "all";
+          renderPersonalPlanner();
+          renderNavigation();
+        } else if (action === "personal-previous") movePersonalPeriod(-1);
+        else if (action === "personal-next") movePersonalPeriod(1);
+        else if (action === "personal-today") {
+          state.personalDate = "2026-12-08";
+          renderPersonalPlanner();
+          renderNavigation();
+        } else if (action === "personal-open-selected-day") {
+          state.personalGranularity = "day";
+          renderPersonalPlanner();
+          renderNavigation();
+        }
         else if (action === "simulate-conflict") {
           state.conflict = true;
           document.querySelector("[data-conflict-callout]").hidden = false;
@@ -6072,8 +7360,19 @@
       const projectParam = projectStores[params.get("project")] ? params.get("project") : "Launch Room";
       const modeParam = viewMeta[params.get("mode")] ? params.get("mode") : null;
       const legacyViewParam = viewMeta[params.get("view")] ? params.get("view") : null;
-      const initialView = modeParam || legacyViewParam || (objectParam ? businessObjects[objectParam].modes[0].view : "workList");
+      const scenarioViewParam = params.get("scenario") === "personalDay" ? "personalDay" : null;
+      const spaceParam = params.get("space");
+      let initialView = modeParam || legacyViewParam || scenarioViewParam || (objectParam ? businessObjects[objectParam].modes[0].view : null);
+      if (!initialView) initialView = spaceParam === "team" ? "workList" : "personalDay";
       const initialText = params.get("text") === "xxxl" ? 2 : params.get("text") === "large" ? 1 : 0;
+      const granularityParam = params.get("granularity");
+      state.personalGranularity = ["day", "week", "month"].includes(granularityParam) ? granularityParam : state.personalGranularity;
+      const dateParam = params.get("date");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateParam || "") && !Number.isNaN(parseISODate(dateParam).getTime())) {
+        state.personalDate = dateParam;
+      }
+      const blockParam = params.get("block");
+      if (blockParam && personalBlocks.some((block) => block.id === blockParam)) state.personalSelectedBlock = blockParam;
 
       state.project = projectParam;
       tasks = projectStores[projectParam];

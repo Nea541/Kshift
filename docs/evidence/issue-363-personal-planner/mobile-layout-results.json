@@ -1,0 +1,16 @@
+{
+  "platform": "iphone",
+  "viewport": "390x844",
+  "theme": "dark",
+  "text": "xxxl",
+  "documentWidth": 390,
+  "documentClientWidth": 390,
+  "contentWidth": 359,
+  "contentClientWidth": 359,
+  "deviceSize": "374x744",
+  "personalPlannerVisible": true,
+  "personalPlannerVisibleControls": 9,
+  "personalPlannerMinimumControlHeight": 44,
+  "horizontalOverflow": false,
+  "result": "PASS"
+}
