@@ -1,0 +1,225 @@
+{
+  "pass": true,
+  "demoUrl": "http://127.0.0.1:8877/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
+  "viewport": "1440x1000",
+  "generatedAt": "2026-12-11T06:55:58.614Z",
+  "checks": [
+    {
+      "name": "personal default view",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal default space",
+      "pass": true,
+      "actual": "personal",
+      "expected": "personal"
+    },
+    {
+      "name": "personal pinned active",
+      "pass": true,
+      "actual": "page",
+      "expected": "page"
+    },
+    {
+      "name": "day blocks rendered",
+      "pass": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "name": "matrix 5x3 rendered",
+      "pass": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "name": "pinned personal entry precedes team entries",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "week has 7 day columns",
+      "pass": true,
+      "actual": "7",
+      "expected": "7"
+    },
+    {
+      "name": "week block count",
+      "pass": true,
+      "actual": 20,
+      "expected": 20
+    },
+    {
+      "name": "week list count",
+      "pass": true,
+      "actual": "20 项",
+      "expected": "20 项"
+    },
+    {
+      "name": "same activity type keeps same background",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "urgency marker distinguishes important",
+      "pass": true,
+      "actual": "!",
+      "expected": "!"
+    },
+    {
+      "name": "urgency marker distinguishes urgent",
+      "pass": true,
+      "actual": "!!",
+      "expected": "!!"
+    },
+    {
+      "name": "month calendar 42 cells",
+      "pass": true,
+      "actual": 42,
+      "expected": 42
+    },
+    {
+      "name": "month callout visible",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "matrix filter active",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "matrix filter label",
+      "pass": true,
+      "actual": "专注 × 紧急",
+      "expected": "专注 × 紧急"
+    },
+    {
+      "name": "personal modal opened",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "personal modal closed after save",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "created block visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "created block selected in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal block absent from team work list",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "team space selected",
+      "pass": true,
+      "actual": "team",
+      "expected": "team"
+    },
+    {
+      "name": "personal panel hidden in team",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "team work list visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new label team",
+      "pass": true,
+      "actual": "新建",
+      "expected": "新建"
+    },
+    {
+      "name": "switched back to personal",
+      "pass": true,
+      "actual": "personal",
+      "expected": "personal"
+    },
+    {
+      "name": "personal panel visible after switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new label personal",
+      "pass": true,
+      "actual": "新建时间块",
+      "expected": "新建时间块"
+    },
+    {
+      "name": "created block persists on switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project tab exits personal into team",
+      "pass": true,
+      "actual": "team",
+      "expected": "team"
+    },
+    {
+      "name": "project tab selects target project",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "project tab restores team work list",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project tab hides personal planner",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no document horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no body horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "exceptions": []
+}

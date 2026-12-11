@@ -3,7 +3,7 @@ slug: /design/interaction-demo
 title: Kshift 全局交互可行性 Demo
 type: design
 status: review
-updated: "2026-12-10"
+updated: "2026-12-11"
 owner: "@wyz541"
 keywords:
   - Interaction
@@ -24,6 +24,8 @@ description: 说明 Kshift 全局交互可行性 Demo 的使用方式、覆盖�
 - 交互规则权威：[KS-UI](../specs/ui.md)
 - 视觉方向：[Kshift iOS 视觉方向](ios-visual-direction.md)
 - 长期讨论：[Discussion #321](https://github.com/wyz541/Kshift/discussions/321)
+- 个人空间讨论：[Discussion #362](https://github.com/Nea541/Kshift/discussions/362)
+- 个人时间块 Research：[#363](https://github.com/Nea541/Kshift/issues/363)
 - 跟踪 Feature：[#322](https://github.com/wyz541/Kshift/issues/322)
 - 交付 Task：[#323](https://github.com/wyz541/Kshift/issues/323)
 - Acceptance：[#324](https://github.com/wyz541/Kshift/issues/324)
@@ -108,9 +110,14 @@ URL 参数用于把验收现场直接恢复到指定状态。
 | --- | --- | --- |
 | `platform` | `macos`、`iphone`、`windows` | 切换平台布局 |
 | `theme` | `light`、`dark` | 切换亮色或深色 |
-| `object` | `people`、`issues` | 选择左侧业务对象 |
-| `mode` | `people`、`peopleTimeline`、`workList`、`board`、`calendar`、`table` | 选择当前对象的展示形态 |
+| `object` | `personal`、`people`、`issues` | 选择左侧业务对象 |
+| `mode` | `personalDay`、`people`、`peopleTimeline`、`workList`、`board`、`calendar`、`table` | 选择当前对象的展示形态 |
 | `view` | 同上 | 兼容旧链接；建议新链接使用 `object` + `mode` |
+| `scenario` | `personalDay` | 直接打开个人时间块验收场景 |
+| `space` | `personal`、`team` | 打开时选择个人或团队空间 |
+| `granularity` | `day`、`week`、`month` | 选择个人排期粒度 |
+| `date` | ISO 8601 自然日期 | 选择个人排期日期 |
+| `block` | 时间块 ID | 选中并突出显示指定时间块 |
 | `sidebar` | `collapsed` | 以折叠侧边栏状态打开 |
 | `text` | `large`、`xxxl` | 模拟大字号和超大字号 |
 | `motion` | `reduce` | 模拟减少动态 |
@@ -127,16 +134,18 @@ URL 参数用于把验收现场直接恢复到指定状态。
 ?overlay=workflow&theme=dark
 ?overlay=pipeline
 ?overlay=conflict&acceptance=open
+?scenario=personalDay&granularity=week&platform=macos
+?scenario=personalDay&granularity=month&platform=iphone&theme=dark&text=xxxl
 ```
 
 ## 4. 正交导航与折叠兜底
 
 Demo 采用两层正交导航：
 
-1. **左侧业务对象层**：人员排期、需求工单，以及 Source Reader、交付驾驶舱、项目审计等上下文工具。
+1. **左侧业务对象层**：个人时间块、人员排期、需求工单，以及 Source Reader、交付驾驶舱、项目审计等上下文工具。
 2. **顶部展示形态层**：人员排期提供“负荷矩阵 / 时间轴”；需求工单提供“列表 / 看板 / 日历 / 表格”。
 
-侧边栏展开时，顶部不重复显示业务对象选择器。侧边栏收起时，顶部自动出现当前业务对象下拉框，确保专注模式仍能完整切换导航。
+侧边栏顶部固定“个人空间 / 团队空间”切换；个人时间块始终置顶。侧边栏展开时，顶部不重复显示业务对象选择器。侧边栏收起时，顶部自动出现当前业务对象下拉框，确保专注模式仍能完整切换导航。
 
 联动规则：
 
@@ -145,12 +154,28 @@ Demo 采用两层正交导航：
 - 需求工单和人员排期共享负责人、开始日期和截止日期。
 - 将待排池事项拖入人员/日期单元格，或编辑工单日期后，需求视图与排期视图同步更新。
 
+## 4.1 个人空间与时间块
+
+`?scenario=personalDay` 打开个人用户的默认空间原型。该视图用于讨论和验收个人计划，不修改生产任务模型。
+
+- 左侧顶部固定“个人空间 / 团队空间”切换；“个人时间块”在业务对象列表中始终置顶。
+- 个人时间块使用独立 fixture，不出现在团队需求工单、人员排期、项目统计或 GitHub 上下文中。
+- 日视图显示单日 06:00–24:00 小时轴；周视图显示 7 天 × 小时网格；月视图显示月历和按周分组的排期列表。
+- 点击小时空白创建时间块，可填写标题、日期、开始时间、时长、活动类型和紧急度。
+- 活动类型只决定背景色：专注、沟通、恢复、个人、整理。
+- 紧急度使用独立角标 `!!`、`!`、`·` 和文字标签，不依赖颜色唯一表达。
+- “类型 × 紧急度”矩阵按当前范围计数；点击单元格后，时间块、排期列表和底部摘要同步过滤。
+- 切换粒度和个人 / 团队空间时，个人数据保持独立；团队工作列表不会出现个人时间块。
+
+这个原型只证明信息架构和交互路径。生产数据模型、持久化、同步、权限和 Local App 行为仍需后续 Decision / Feature / Task / Acceptance。
+
 ## 4. 覆盖场景
 
 | 场景 | 可执行交互 | 重点检查 |
 | --- | --- | --- |
 | Workspace 外壳 | 项目 Tabs、业务对象切换、侧边栏折叠、顶部形态切换、新建菜单 | 两层导航不重复、折叠兜底、项目身份 |
 | 人员排期 | 负荷矩阵、时间轴、周期导航、成员过滤、待排池拖拽 | 自然日期、人员联动、排期与工单共享字段 |
+| 个人时间块 | 个人/团队切换、日/周/月粒度、空白小时创建、矩阵筛选、列表联动 | 默认置顶、团队隔离、类型/紧急度双语义、上下文保持 |
 | 需求工单 | 列表 / 看板 / 日历 / 表格、搜索筛选、打开任务 | 同一数据多视角、项目隔离、空结果恢复 |
 | 双向联动 | 工单编辑起止日期或拖拽排期 | 负责人/日期同步、单一事实源、恢复路径 |
 | 任务编辑 | 新建、编辑、保存、取消、模拟冲突 | 草稿保护、冲突恢复、离线禁用 |
