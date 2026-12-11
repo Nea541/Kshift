@@ -2,7 +2,7 @@
   "pass": true,
   "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
   "viewport": "1440x1000",
-  "generatedAt": "2026-12-11T10:42:52.698Z",
+  "generatedAt": "2026-12-11T10:46:00.000Z",
   "checks": [
     {
       "name": "personal default view",
@@ -291,7 +291,103 @@
       "pass": true,
       "actual": [],
       "expected": []
+    },
+    {
+      "name": "personal planner top row is toolbar only",
+      "pass": true,
+      "actual": {
+        "heroElement": false,
+        "titleElement": false,
+        "descriptionElement": false,
+        "contextBadgeElement": false,
+        "toolbarHeight": 43
+      },
+      "expected": {
+        "heroElement": false,
+        "titleElement": false,
+        "descriptionElement": false,
+        "contextBadgeElement": false,
+        "toolbarHeight": 43
+      }
     }
   ],
-  "exceptions": []
+  "exceptions": [],
+  "artifact_sha256": "11d71faa144295835ef3507b276cb8702b403aba36a66077b9ced0ae1e0f748f",
+  "layoutMetrics": {
+    "desktop_1440x1000": {
+      "toolbar": {
+        "x": 279,
+        "y": 193,
+        "w": 1107,
+        "h": 43
+      },
+      "matrix": {
+        "x": 1019.140625,
+        "y": 196,
+        "w": 108.375,
+        "h": 28
+      },
+      "granularity": {
+        "x": 1133.515625,
+        "y": 193,
+        "w": 120,
+        "h": 34
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    },
+    "desktop_1180x800": {
+      "toolbar": {
+        "x": 237,
+        "y": 193,
+        "w": 915,
+        "h": 43
+      },
+      "matrix": {
+        "x": 785.140625,
+        "y": 196,
+        "w": 108.375,
+        "h": 28
+      },
+      "granularity": {
+        "x": 899.515625,
+        "y": 193,
+        "w": 120,
+        "h": 34
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    },
+    "iphone_430x900_xxxl": {
+      "toolbar": {
+        "x": 30,
+        "y": 316,
+        "w": 369,
+        "h": 158
+      },
+      "matrix": {
+        "x": 30,
+        "y": 316,
+        "w": 369,
+        "h": 44
+      },
+      "granularity": {
+        "x": 30,
+        "y": 365,
+        "w": 369,
+        "h": 50
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    }
+  }
 }
