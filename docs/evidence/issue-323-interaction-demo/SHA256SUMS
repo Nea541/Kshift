@@ -1,4 +1,4 @@
-6ba221720795b7ce62d2f82edd77bd82f24b38a64cce0cb465cb3f570ee56421  ./README.md
+80dd11a949180b93f6075636f6889aa4d21a6f88db82333adf2e5ddda970c886  ./README.md
 c6e246f17dff30c3d99db2e3d0de9df636dbce5b382880346340f71be1546272  ./acceptance-drawer-light.png
 8ac4a3e033624a7fdcc064966ff1304a5ff14087e78184550b1b1b9d5c42548e  ./header-after-1280x800.png
 c460a7475b64a980579e2dd6ea1b755f9872360e146fde208fa19080e474f061  ./header-after-1440x900.png
@@ -21,9 +21,14 @@ da125734e11114af9a90656c6438a641e209735c8380bfc9050f72a0296b6dd1  ./macos-work-l
 bc80ee20aa6842341848dc0937db98048b647fcc3ed3fd5eb6f91f6c86cdcfa9  ./macos-work-list-light.png
 07273103b2448032c8fdde9b9880590770b01b626f4f879be57fc07b29b1e0d9  ./pipeline-editor-light.png
 799987f82b3665ea9b1ed5d57c0296ccd19bb6bb32d97862c7ab68f4ea954f67  ./pipeline-management-light.png
-861e5c0ba8319383623ed4353c54a2eb1deabe689b4be98d7776d37ea4fb76cc  ./smoke-results.json
+52c442be5a638956ef445bac04e57f0c865004cdba96788fb0828488c4f51ca4  ./smoke-results.json
 45b66348c4109dc69346b38ccddcfa08e8d3bb854a5748a1b12adf2559764797  ./windows-board-large.png
 a2a955b1eda099ff54a01444dc326f17b441ba3b79b2df0f8aa86b8ee9dbc722  ./workflow-preview-dark.png
+31ed19e93a190faf5c480805a90607ce637b2161665752d8abc540c8063f1e39  ./worklist-three-pane-collapsed-1440x1000.png
+1e9d9544bc137ec377f146850f64dc9e185c8a78d44c85527839bc7c5ac36c2a  ./worklist-three-pane-dark-1440x1000.png
+44867e12e17739594998167b80a4f5cddfa463bf205791ba4fad62450e6d61b8  ./worklist-three-pane-iphone-xxxl.png
+2f61fc8c3214d5af9d6c7f33d0a5a4218e81b2f3368247f31d38397e6cb73f17  ./worklist-three-pane-light-1180x800.png
+e5e2e9fa8e2cd631807b4ac4c117e611d4bbd8a2197ee4c6c7362b81fe4aa66c  ./worklist-three-pane-light-1440x1000.png
 f7b18e6f4ba8619623cb56a24a4f222d3b0b84a902eb6e28e80a1a25d9ae46ad  ./worklist-toolbar-dense-dark-1440x1000.png
 5b0d248d78b74ff8b0c7936aa67b651dc7857ba304e92251d4b148559c340b12  ./worklist-toolbar-dense-iphone-xxxl.png
 ed7d8102cb4ba23b5b55a131f06d0896e064f00fe092ef84208a7b51d2920842  ./worklist-toolbar-dense-light-1440x1000.png

@@ -357,7 +357,7 @@
       flex: 0 0 auto;
       height: 37px;
       display: grid;
-      grid-template-columns: 100px minmax(0, 1fr) 100px;
+      grid-template-columns: 132px minmax(0, 1fr) 92px;
       align-items: center;
       padding: 0 13px;
       border-bottom: 1px solid var(--app-border);
@@ -366,11 +366,15 @@
     }
 
     .traffic-lights,
+    .window-leading,
     .window-actions {
       display: flex;
       align-items: center;
       gap: 7px;
     }
+
+    .window-leading { min-width: 0; }
+    .window-leading .titlebar-icon { margin-left: 3px; }
 
     .traffic-light {
       width: 12px;
@@ -401,6 +405,17 @@
       border-color: var(--app-border);
       background: var(--app-surface-2);
       color: var(--app-text);
+    }
+
+    .titlebar-icon svg {
+      width: 14px;
+      height: 14px;
+      overflow: visible;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .window-title {
@@ -536,17 +551,23 @@
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 226px minmax(0, 1fr);
+      grid-template-columns: 210px minmax(0, 1fr) 330px;
       transition: grid-template-columns var(--ease);
     }
 
     .app-body.sidebar-collapsed {
-      grid-template-columns: 0 minmax(0, 1fr);
+      grid-template-columns: 0 minmax(0, 1fr) 330px;
     }
 
-    .app-body.sidebar-collapsed .main-workspace {
-      grid-column: 2;
-    }
+    .main-workspace { grid-column: 2; }
+    .detail-inspector { grid-column: 3; }
+
+    .app-body.sidebar-collapsed .main-workspace { grid-column: 2; }
+    .app-body.sidebar-collapsed .detail-inspector { grid-column: 3; }
+
+    .app-sidebar { grid-column: 1; grid-row: 1; }
+    .main-workspace { grid-row: 1; }
+    .detail-inspector { grid-row: 1; }
 
     .app-sidebar {
       min-height: 0;
@@ -561,7 +582,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 10px 8px 14px;
+      padding: 8px 12px 8px 14px;
       border-bottom: 1px solid var(--app-border);
     }
 
@@ -885,7 +906,212 @@
       display: flex;
       flex-direction: column;
       background: var(--app-bg);
+      border-right: 1px solid var(--app-border);
     }
+
+    .detail-inspector {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: color-mix(in srgb, var(--app-surface) 84%, var(--app-bg));
+    }
+
+    .inspector-head {
+      min-height: 44px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px 9px;
+      border-bottom: 1px solid var(--app-border);
+    }
+
+    .inspector-head-copy { min-width: 0; flex: 1; }
+    .inspector-head .icon-button svg {
+      width: 14px;
+      height: 14px;
+      overflow: visible;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .inspector-eyebrow {
+      color: var(--app-muted);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .inspector-title {
+      margin: 3px 0 0;
+      overflow: hidden;
+      color: var(--app-text);
+      font-size: var(--app-font-md);
+      font-weight: 700;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inspector-scroll {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .inspector-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .inspector-summary {
+      margin: 0 0 12px;
+      color: var(--app-muted);
+      font-size: var(--app-font-sm);
+      line-height: 1.55;
+    }
+
+    .inspector-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .inspector-field {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+      padding: 8px 9px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+    }
+
+    .inspector-field span {
+      color: var(--app-muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .inspector-field strong {
+      overflow: hidden;
+      font-size: var(--app-font-xs);
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inspector-section + .inspector-section { margin-top: 14px; }
+    .inspector-section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .inspector-section-title h3 {
+      margin: 0;
+      font-size: var(--app-font-sm);
+      font-weight: 700;
+    }
+    .inspector-section-title span {
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+
+    .inspector-pipeline {
+      display: grid;
+      gap: 0;
+    }
+
+    .inspector-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 27px;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+    }
+
+    .inspector-stage::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border: 2px solid var(--app-border-strong);
+      border-radius: 50%;
+      background: var(--app-surface);
+    }
+
+    .inspector-stage:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 3.5px;
+      top: 19px;
+      width: 1px;
+      height: 15px;
+      background: var(--app-border);
+    }
+
+    .inspector-stage.done::before {
+      border-color: var(--app-green);
+      background: var(--app-green);
+    }
+    .inspector-stage.current {
+      color: var(--app-text);
+      font-weight: 650;
+    }
+    .inspector-stage.current::before {
+      border-color: var(--app-accent);
+      background: var(--app-accent-soft);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 12%, transparent);
+    }
+    .inspector-stage.blocked::before {
+      border-color: var(--app-orange);
+      background: var(--app-orange-soft);
+    }
+
+    .inspector-source {
+      padding: 9px 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+      line-height: 1.5;
+    }
+
+    .inspector-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .inspector-empty {
+      display: grid;
+      place-items: center;
+      min-height: 180px;
+      padding: 18px;
+      color: var(--app-muted);
+      text-align: center;
+      font-size: var(--app-font-sm);
+    }
+
+    .work-row.is-selected {
+      background: color-mix(in srgb, var(--app-accent-soft) 76%, var(--app-surface));
+      box-shadow: inset 3px 0 0 var(--app-accent);
+    }
+
+    tr.is-selected td { background: color-mix(in srgb, var(--app-accent-soft) 58%, transparent); }
 
     .global-banner {
       flex: 0 0 auto;
@@ -3351,9 +3577,11 @@
     [data-platform="iphone"] .windows-titlebar { display: none; }
     [data-platform="iphone"] .ios-statusbar { display: flex; }
     [data-platform="iphone"] .app-body { grid-template-columns: 1fr; }
-    [data-platform="iphone"] .app-sidebar { display: none; }
+    [data-platform="iphone"] .app-sidebar,
+    [data-platform="iphone"] .detail-inspector,
+    [data-platform="iphone"] .titlebar-sidebar-toggle { display: none; }
+    [data-platform="iphone"] .main-workspace { grid-column: 1; }
     [data-platform="iphone"] .collapsed-object-switcher { display: flex; }
-    [data-platform="iphone"] .sidebar-toggle-action { display: none; }
     [data-platform="iphone"] .project-tabs { min-height: 39px; padding: 4px 10px; }
     [data-platform="iphone"] .main-toolbar { padding: 8px 10px 7px; }
     [data-platform="iphone"] .toolbar-line { flex-wrap: wrap; row-gap: 7px; }
@@ -3501,10 +3729,17 @@
     @media (max-width: 1180px) {
       .lab-brand-meta { display: none; }
       .lab-brand-title { font-size: 12px; }
+      .app-body,
+      .app-body.sidebar-collapsed { grid-template-columns: 200px minmax(0, 1fr) 300px; }
+      .app-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr) 300px; }
     }
 
     @media (max-width: 900px) {
       .lab-header { padding: 6px 10px; }
+      .app-body,
+      .app-body.sidebar-collapsed { grid-template-columns: 200px minmax(0, 1fr); }
+      .app-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+      .detail-inspector { display: none; }
       .lab-brand { min-width: 0; }
       .lab-controls { overflow-x: auto; }
       .lab-stage { padding: 6px 8px; }
@@ -3590,15 +3825,19 @@
           <span class="win-control">□</span>
           <span class="win-control">×</span>
         </div>
-        <div class="window-titlebar mac-titlebar" aria-hidden="true">
-          <div class="traffic-lights">
-            <span class="traffic-light red"></span>
-            <span class="traffic-light yellow"></span>
-            <span class="traffic-light green"></span>
+        <div class="window-titlebar mac-titlebar">
+          <div class="window-leading">
+            <div class="traffic-lights" aria-hidden="true">
+              <span class="traffic-light red"></span>
+              <span class="traffic-light yellow"></span>
+              <span class="traffic-light green"></span>
+            </div>
+            <button class="titlebar-icon titlebar-sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="收起侧边栏" aria-expanded="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6 3v10"/></svg>
+            </button>
           </div>
           <div class="window-title" data-window-title>Kshift Dev · Launch Room</div>
           <div class="window-actions">
-            <button class="titlebar-icon" type="button" data-action="toggle-sidebar" aria-label="切换侧边栏" aria-expanded="true">◫</button>
             <button class="titlebar-icon" type="button" aria-label="更多操作" data-action="open-settings">•••</button>
           </div>
         </div>
@@ -3625,7 +3864,6 @@
           <aside class="app-sidebar" aria-label="业务对象与项目上下文">
             <div class="sidebar-topline">
               <strong>业务对象</strong>
-              <button class="icon-button ghost" type="button" data-action="toggle-sidebar" aria-label="收起侧边栏" aria-expanded="true">‹</button>
             </div>
 
             <div class="sidebar-scroll">
@@ -3690,9 +3928,6 @@
 
             <header class="main-toolbar">
               <div class="toolbar-line">
-                <button class="icon-button toolbar-icon sidebar-toggle-action" type="button" data-action="toggle-sidebar" aria-label="收起侧边栏" aria-expanded="true">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6 3v10"/></svg>
-                </button>
                 <label class="collapsed-object-switcher" data-collapsed-object-switcher>
                   <span>业务对象</span>
                   <select data-object-select aria-label="切换业务对象">
@@ -3826,6 +4061,43 @@
               </div>
             </div>
           </section>
+
+          <aside class="detail-inspector" aria-label="当前工单详情">
+            <header class="inspector-head">
+              <div class="inspector-head-copy">
+                <div class="inspector-eyebrow">当前选择</div>
+                <h2 class="inspector-title" data-inspector-title>选择一个事项</h2>
+              </div>
+              <button class="icon-button toolbar-icon" type="button" data-action="open-inspector-item" aria-label="打开当前事项">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7"/><path d="m13 3-6 6"/><path d="M11 9v4H3V5h4"/></svg>
+              </button>
+            </header>
+            <div class="inspector-scroll">
+              <div class="inspector-meta">
+                <span class="badge soft" data-inspector-id>—</span>
+                <span class="badge soft" data-inspector-status>—</span>
+                <span class="badge soft" data-inspector-priority>—</span>
+              </div>
+              <p class="inspector-summary" data-inspector-summary>从中间列表选择一个事项。</p>
+              <div class="inspector-fields">
+                <div class="inspector-field"><span>负责人</span><strong data-inspector-owner>—</strong></div>
+                <div class="inspector-field"><span>排期</span><strong data-inspector-date>—</strong></div>
+                <div class="inspector-field"><span>来源</span><strong data-inspector-source>—</strong></div>
+                <div class="inspector-field"><span>父子关系</span><strong data-inspector-parent>—</strong></div>
+              </div>
+              <section class="inspector-section">
+                <div class="inspector-section-title"><h3>交付链路</h3><span>只读投影</span></div>
+                <div class="inspector-pipeline" data-inspector-pipeline></div>
+              </section>
+              <section class="inspector-section">
+                <div class="inspector-section-title"><h3>来源上下文</h3><span>Kshift 派生</span></div>
+                <div class="inspector-source" data-inspector-source-note>—</div>
+              </section>
+              <div class="inspector-actions">
+                <button class="button primary" type="button" data-action="open-inspector-item">打开完整详情</button>
+              </div>
+            </div>
+          </aside>
         </div>
 
         <div class="modal-backdrop" data-task-modal hidden>
@@ -4121,6 +4393,7 @@
               <span>结论 <strong data-pipeline-conclusion>BLOCKED</strong></span>
             </footer>
           </section>
+
         </div>
 
         <footer class="workspace-statusbar" role="status" aria-live="polite">
@@ -4427,11 +4700,11 @@
       };
 
       const acceptanceItems = [
-        { id: "layout-entry", group: "布局与导航", label: "新增交互有唯一入口，没有形成第二套 Workspace 或任务入口。" },
-        { id: "layout-context", group: "布局与导航", label: "项目、视图、日期和对象身份在页面标题与操作区可读。" },
+        { id: "layout-entry", group: "布局与导航", label: "Workspace 使用导航、事项列表、当前事项 inspector 三段式分栏；新增交互没有形成第二套入口。" },
+        { id: "layout-context", group: "布局与导航", label: "项目、视图、日期和对象身份在窗口标题、中间工具栏和右侧 inspector 中层级清晰。" },
         { id: "orthogonal-object-layer", group: "布局与导航", label: "左侧边栏只表达业务对象，不重复承载展示形态。" },
         { id: "orthogonal-mode-layer", group: "布局与导航", label: "顶部切换器按当前业务对象动态提供展示形态。" },
-        { id: "collapse-fallback", group: "布局与导航", label: "侧边栏收起时，顶部对象切换器仍可完整切换人员排期和需求工单。" },
+        { id: "collapse-fallback", group: "布局与导航", label: "侧边栏折叠按钮固定在窗口标题栏左上角；收起后对象切换器仍在中间工具区完整可用。" },
         { id: "team-canvas-filter", group: "任务与状态", label: "点击团队成员会过滤当前画布，并可从工具栏清除。" },
         { id: "schedule-issue-link", group: "来源与工作流", label: "需求与排期共享负责人和起止日期，拖拽或编辑后双向可见。" },
         { id: "task-lifecycle", group: "任务与状态", label: "新建、编辑、保存、取消和离开路径不会静默丢失草稿。" },
@@ -4442,7 +4715,7 @@
         { id: "platform-parity", group: "跨平台与无障碍", label: "macOS、iPhone 和 Windows 的关键操作可达，差异只在允许范围。" },
         { id: "accessibility", group: "跨平台与无障碍", label: "键盘、焦点、触控目标、大字号、对比度和减少动态没有关键阻断。" },
         { id: "shared-pipeline-entry", group: "工单流水线", label: "Discussion、Issue、PR 打开同一个全局多阶段流水线，并定位到不同节点。" },
-        { id: "worklist-pipeline-open", group: "工单流水线", label: "需求工单列表单击任意 Discussion / Issue / PR 条目会打开流水线，而不是普通任务编辑器。" },
+        { id: "worklist-pipeline-open", group: "工单流水线", label: "需求工单列表单击 Discussion / Issue / PR 条目会更新右侧 inspector；双击或 inspector 动作打开统一流水线。" },
         { id: "pipeline-node-state", group: "工单流水线", label: "流水线节点区分已完成、当前、等待和阻塞，当前等待在右侧同步。" },
         { id: "node-checklist-matrix", group: "工单流水线", label: "每个节点有待办清单和字段数据矩阵，字段含判断要求、来源、实际值和状态。" },
         { id: "pipeline-orchestration", group: "工单流水线", label: "可编排整体阶段节点：新增、移动、必选、移除并保存/发布模板。" },
@@ -4462,6 +4735,7 @@
         objectModes: { people: "people", issues: "workList" },
         view: "workList",
         sidebarCollapsed: false,
+        selectedTaskId: "LR-211",
         query: "",
         statusFilter: "all",
         sourceFilter: "all",
@@ -5032,7 +5306,7 @@
         const rows = filtered.map((task) => {
           const pipelineEntity = pipelineEntityForTask(task);
           return `
-          <div class="work-row${task.parent ? " child" : ""}${pipelineEntity ? " external-pipeline-row" : ""}" data-task-row="${escapeHTML(task.id)}" ${pipelineEntity ? `data-external-pipeline-task="${escapeHTML(task.id)}" title="打开统一工单流水线"` : ""}>
+          <div class="work-row${task.parent ? " child" : ""}${pipelineEntity ? " external-pipeline-row" : ""}${task.id === state.selectedTaskId ? " is-selected" : ""}" data-task-row="${escapeHTML(task.id)}" aria-selected="${task.id === state.selectedTaskId}" ${pipelineEntity ? `data-external-pipeline-task="${escapeHTML(task.id)}" title="双击打开统一工单流水线"` : ""}>
             <div class="task-line">
               <span class="status-dot ${escapeHTML(task.status)}" aria-hidden="true"></span>
               <div style="min-width:0;flex:1">
@@ -5147,7 +5421,7 @@
             <section class="board-column" aria-label="${escapeHTML(column.title)}">
               <div class="board-header"><span class="status-dot ${escapeHTML(column.dot)}" aria-hidden="true"></span>${escapeHTML(column.title)}<span class="board-count">${columnTasks.length}</span></div>
               ${columnTasks.map((task) => `
-                <button class="board-card" type="button" data-task-id="${escapeHTML(task.id)}">
+                <button class="board-card${task.id === state.selectedTaskId ? " is-selected" : ""}" type="button" data-task-id="${escapeHTML(task.id)}" aria-selected="${task.id === state.selectedTaskId}">
                   <span class="drag-handle" aria-hidden="true">⋮⋮</span>
                   <span class="board-card-title">${escapeHTML(task.title)}</span>
                   <span class="board-card-meta">${statusBadge(task.status)}${priorityBadge(task.priority)}<span class="badge soft">${escapeHTML(dateRangeLabel(task))}</span></span>
@@ -5177,7 +5451,7 @@
       function renderTable(filtered) {
         const container = document.querySelector("[data-table-body]");
         container.innerHTML = filtered.map((task) => `
-          <tr data-task-row="${escapeHTML(task.id)}" tabindex="0">
+          <tr class="${task.id === state.selectedTaskId ? "is-selected" : ""}" data-task-row="${escapeHTML(task.id)}" aria-selected="${task.id === state.selectedTaskId}" tabindex="0">
             <td><div class="table-title"><span class="status-dot ${escapeHTML(task.status)}" aria-hidden="true"></span><button class="task-open" type="button" data-task-id="${escapeHTML(task.id)}">${escapeHTML(task.title)}</button></div><span class="task-sub">${escapeHTML(task.id)}</span></td>
             <td>${statusBadge(task.status)}</td>
             <td>${priorityBadge(task.priority)}</td>
@@ -5197,6 +5471,54 @@
         `).join("");
       }
 
+      function renderInspector(filtered) {
+        const title = document.querySelector("[data-inspector-title]");
+        if (!title) return;
+        let task = tasks.find((item) => item.id === state.selectedTaskId);
+        if (!task || !filtered.some((item) => item.id === task.id)) {
+          task = filtered[0] || null;
+          state.selectedTaskId = task ? task.id : null;
+        }
+        if (!task) {
+          title.textContent = "当前筛选没有可显示事项";
+          document.querySelector("[data-inspector-id]").textContent = "—";
+          document.querySelector("[data-inspector-status]").textContent = "—";
+          document.querySelector("[data-inspector-priority]").textContent = "—";
+          document.querySelector("[data-inspector-summary]").textContent = "清除搜索或筛选后恢复列表。";
+          for (const selector of ["[data-inspector-owner]", "[data-inspector-date]", "[data-inspector-source]", "[data-inspector-parent]"]) {
+            document.querySelector(selector).textContent = "—";
+          }
+          document.querySelector("[data-inspector-pipeline]").innerHTML = '<div class="inspector-empty">没有可显示的交付链路。</div>';
+          document.querySelector("[data-inspector-source-note]").textContent = "—";
+          return;
+        }
+
+        title.textContent = task.title;
+        document.querySelector("[data-inspector-id]").textContent = task.id;
+        document.querySelector("[data-inspector-status]").textContent = statusLabels[task.status] || task.status;
+        document.querySelector("[data-inspector-priority]").textContent = `优先级 ${priorityLabels[task.priority] || task.priority}`;
+        document.querySelector("[data-inspector-summary]").textContent = task.notes;
+        document.querySelector("[data-inspector-owner]").textContent = task.assignee;
+        document.querySelector("[data-inspector-date]").textContent = dateRangeLabel(task);
+        document.querySelector("[data-inspector-source]").textContent = task.source;
+        document.querySelector("[data-inspector-parent]").textContent = task.parent || "根事项";
+        document.querySelector("[data-inspector-source-note]").textContent = `${task.source} · 只读摘要；完整原文在 Source Reader 中打开。`;
+
+        const currentByStatus = { todo: 0, "in-progress": 2, blocked: 2, review: 3, done: 4 };
+        const current = currentByStatus[task.status] ?? 0;
+        const stages = ["需求", "方案", "开发", "评审", "验收"];
+        document.querySelector("[data-inspector-pipeline]").innerHTML = stages.map((label, index) => {
+          let stageClass = "";
+          if (task.status === "blocked" && index === 2) stageClass = "blocked";
+          else if (index < current || (task.status === "done")) stageClass = "done";
+          else if (index === current) stageClass = "current";
+          return `<div class="inspector-stage ${stageClass}"><span>${label}</span></div>`;
+        }).join("");
+
+        const openButton = document.querySelector('.inspector-actions [data-action="open-inspector-item"]');
+        openButton.textContent = pipelineEntityForTask(task) ? "打开工单流水线" : "打开完整详情";
+      }
+
       function renderPanels() {
         const filtered = getFilteredTasks();
         const empty = filtered.length === 0;
@@ -5211,6 +5533,7 @@
         renderBoard(filtered);
         renderCalendar(filtered);
         renderTable(filtered);
+        renderInspector(filtered);
         const conditions = [state.statusFilter !== "all", state.sourceFilter !== "all", Boolean(state.selectedPerson)].filter(Boolean).length;
         document.querySelector("[data-filter-count]").hidden = conditions === 0;
         document.querySelector("[data-filter-count]").textContent = conditions;
@@ -5294,6 +5617,7 @@
         projectStores[state.project] = tasks;
         state.project = project;
         tasks = projectStores[project];
+        state.selectedTaskId = tasks[0] ? tasks[0].id : null;
         state.query = "";
         state.statusFilter = "all";
         state.sourceFilter = "all";
@@ -5846,15 +6170,12 @@
           return;
         }
 
-        const externalPipelineTask = event.target.closest("[data-external-pipeline-task]");
-        if (externalPipelineTask) {
-          openPipelineForTask(externalPipelineTask.dataset.externalPipelineTask);
-          return;
-        }
-
         const taskButton = event.target.closest("[data-task-id]");
-        if (taskButton) {
-          showTaskModal(taskButton.dataset.taskId, taskButton.dataset.taskId === "LR-234");
+        const taskRow = event.target.closest("[data-task-row]");
+        const selectedTaskID = taskButton?.dataset.taskId || taskRow?.dataset.taskRow;
+        if (selectedTaskID) {
+          state.selectedTaskId = selectedTaskID;
+          renderPanels();
           return;
         }
 
@@ -5915,7 +6236,12 @@
           state.sidebarCollapsed = !state.sidebarCollapsed;
           applySidebarState();
         } else if (action === "toggle-new-menu") toggleNewMenu();
-        else if (action === "clear-assignee-filter") {
+        else if (action === "open-inspector-item") {
+          const selectedTask = tasks.find((item) => item.id === state.selectedTaskId);
+          if (!selectedTask) return;
+          if (pipelineEntityForTask(selectedTask)) openPipelineForTask(selectedTask.id);
+          else showTaskModal(selectedTask.id, selectedTask.id === "LR-234");
+        } else if (action === "clear-assignee-filter") {
           state.selectedPerson = "";
           renderNavigation();
           renderPanels();
@@ -5985,6 +6311,14 @@
         } else if (action === "show-project-menu") toast("项目切换器：Launch Room / Customer Follow-up / GitHub 项目中枢。", "success");
         else if (action === "export-acceptance") exportAcceptance();
         else if (action === "reset-acceptance") resetAcceptance();
+      });
+
+      document.addEventListener("dblclick", (event) => {
+        const task = event.target.closest("[data-task-id]") || event.target.closest("[data-task-row]");
+        if (!task) return;
+        const taskID = task.dataset.taskId || task.dataset.taskRow;
+        if (pipelineEntityForTask(tasks.find((item) => item.id === taskID))) openPipelineForTask(taskID);
+        else showTaskModal(taskID, taskID === "LR-234");
       });
 
       document.addEventListener("click", (event) => {

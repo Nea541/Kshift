@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T03:51:13Z",
+  "generated_at": "2026-12-11T05:56:53Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "f9da17e42ae8d5e06149f69856e94cc18ea7fa7bd6a24ad252bb4cb5cd8babca",
+  "artifact_sha256": "087cb196abd2dc4856f4e769555fd93ceeceaebb5d95a734ac98c92394cd0b04",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -263,6 +263,16 @@
       "id": "work-list-toolbar-apple-craft",
       "result": "PASS",
       "detail": "1180×800 桌面视口 toolbar 高 32px、无横向溢出；view tabs 为 text-only segmented control；搜索框 280×30px；filter/refresh/display 为 28×28px、1.5px stroke 单色图标；新建为唯一 accent 主操作。iPhone XXXL 可见控件最小高度 44px，页面无文档级横向溢出。"
+    },
+    {
+      "id": "three-column-workspace",
+      "result": "PASS",
+      "detail": "regular width 使用 210px 导航 + 弹性事项列表 + 330px 当前事项 inspector；1180×800 使用 200px/658px/300px；单击列表只更新 inspector，双击或 inspector 动作打开流水线；iPhone 隐藏导航与 inspector，列表占满可用宽度。"
+    },
+    {
+      "id": "titlebar-sidebar-toggle",
+      "result": "PASS",
+      "detail": "全页面仅保留一个侧边栏折叠按钮，固定在 macOS 窗口标题栏左上角 traffic lights 之后；主工具栏和侧边栏 header 均不再包含折叠按钮。收起后 inspector 保持第 3 列，主列表扩展到中间可用空间。"
     }
   ],
   "not_run": [
@@ -501,6 +511,81 @@
         "board_tab_selected": true,
         "filter_popover_opened": true,
         "search_filtered_visible_rows": 1
+      }
+    },
+    "three_pane_workspace": {
+      "method": "Chrome DevTools Protocol getBoundingClientRect and computed grid-template-columns",
+      "desktop_1440x1000": {
+        "grid_columns_px": [
+          210,
+          826,
+          330
+        ],
+        "list": {
+          "x": 247,
+          "y": 172,
+          "w": 826,
+          "h": 783
+        },
+        "inspector": {
+          "x": 1073,
+          "y": 172,
+          "w": 330,
+          "h": 783
+        },
+        "document_overflow": false,
+        "statusbar_parent": "device-frame"
+      },
+      "desktop_1180x800": {
+        "grid_columns_px": [
+          200,
+          658,
+          300
+        ],
+        "list": {
+          "x": 211,
+          "y": 172,
+          "w": 658,
+          "h": 583
+        },
+        "inspector": {
+          "x": 869,
+          "y": 172,
+          "w": 300,
+          "h": 583
+        },
+        "document_overflow": false
+      },
+      "iphone_430x900_xxxl": {
+        "grid_columns_px": [
+          392
+        ],
+        "inspector_display": "none",
+        "sidebar_display": "none",
+        "titlebar_toggle_display": "none",
+        "list": {
+          "x": 19,
+          "y": 180,
+          "w": 392,
+          "h": 633.5
+        },
+        "document_overflow": false
+      },
+      "sidebar_toggle": {
+        "count": 1,
+        "parent": "window-leading",
+        "toolbar_contains_toggle": false,
+        "collapsed_grid_columns_px": [
+          0,
+          1036,
+          330
+        ],
+        "remains_in_titlebar_when_collapsed": true
+      },
+      "selection_interaction": {
+        "selected_task_id": "LR-224",
+        "inspector_title": "GitHub 项目操作层",
+        "row_selected": true
       }
     }
   }

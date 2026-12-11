@@ -44,7 +44,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 旧版在内容顶部使用四个等权卡片，数量、图标和标签彼此竞争，并与工具栏结果数重复。新版改为 Finder 式底部状态栏：
 
-- 主工具栏统一为一行：侧边栏切换、展示形态、搜索/筛选，以及右上角的刷新/设置/新建。
+- 中间事项区工具栏统一为一行：展示形态、搜索/筛选、低频显示选项和刷新/新建；窗口导航职责不再放入内容工具栏。
 - 工作区标题已删除，业务对象身份由左侧选中项表达；segmented control 占据原来的标题位置。
 - 结果数、同步时间和 Revision 调试字段均从工具栏移除；Revision 留在侧边栏快照上下文。
 - 「新建」固定在 trailing edge，搜索与筛选属于内容工具区，不重复放在两个位置。
@@ -77,6 +77,32 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 | [`worklist-toolbar-dense-light-1440x1000.png`](worklist-toolbar-dense-light-1440x1000.png) | [`worklist-toolbar-dense-dark-1440x1000.png`](worklist-toolbar-dense-dark-1440x1000.png) | [`worklist-toolbar-dense-iphone-xxxl.png`](worklist-toolbar-dense-iphone-xxxl.png) |
 
 实测 1180×800 视口：toolbar 32px、搜索 280×30px、secondary icon 28×28px、`新建` 30px；`toolbar-line.scrollWidth === clientWidth`，文档无横向溢出。
+
+## 三段式 Workspace 分栏
+
+上一轮虽然已经收紧工具栏，但折叠按钮仍混在内容工具栏中，窗口导航和内容工具职责不清。本轮将 regular-width Workspace 改为稳定的三段式：
+
+- 左列：业务对象、团队和上下文导航。
+- 中列：当前事项的展示形态、搜索/筛选和列表。
+- 右列：当前选中事项的 inspector，显示摘要、字段和交付链路。
+
+窗口标题栏左上角、traffic lights 之后固定唯一的侧边栏折叠按钮。内容工具栏、侧边栏 header 和 inspector 不再重复该按钮。单击中间列表只更新右侧 inspector；双击或 inspector 的显式动作才打开完整流水线或详情。
+
+| 1440×1000 亮色 | 1440×1000 深色 | 1180×800 |
+| --- | --- | --- |
+| [`worklist-three-pane-light-1440x1000.png`](worklist-three-pane-light-1440x1000.png) | [`worklist-three-pane-dark-1440x1000.png`](worklist-three-pane-dark-1440x1000.png) | [`worklist-three-pane-light-1180x800.png`](worklist-three-pane-light-1180x800.png) |
+
+| 侧边栏收起 | iPhone XXXL |
+| --- | --- |
+| [`worklist-three-pane-collapsed-1440x1000.png`](worklist-three-pane-collapsed-1440x1000.png) | [`worklist-three-pane-iphone-xxxl.png`](worklist-three-pane-iphone-xxxl.png) |
+
+实测：
+
+- 1440×1000：三列 `210 / 826 / 330px`，inspector 宽 330px。
+- 1180×800：三列 `200 / 658 / 300px`，无文档横向溢出。
+- 收起导航后：`0 / 1036 / 330px`；折叠按钮仍位于窗口标题栏，列表扩展而 inspector 保持第三列。
+- 430×900 / iPhone XXXL：导航和 inspector 隐藏，列表占满 392px 可用宽度；页面无横向溢出。
+- 单击 `LR-224` 后 inspector 标题更新为“GitHub 项目操作层”，对应行显示 selected 状态。
 
 ## 截图
 
@@ -131,8 +157,11 @@ PASS — toolbar 32px；搜索 280×30px；secondary icon 28×28px；view tabs t
 Chrome DevTools Protocol（430×900 / iPhone XXXL）
 PASS — 可见控件最小高度 44px；toolbar/document 均无横向溢出
 
-Chrome DevTools Protocol 交互
-PASS — 看板 tab 选中、筛选 popover 打开、搜索后仅保留 1 条匹配行
+Chrome DevTools Protocol（三段式分栏）
+PASS — 1440×1000 为 210/826/330px；1180×800 为 200/658/300px；仅 1 个折叠按钮且固定在 window-leading；工具栏不含折叠按钮
+
+Chrome DevTools Protocol（交互）
+PASS — 看板 tab、筛选 popover、搜索过滤、列表选择 inspector、双击打开流水线、折叠后保持第三列
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
 PASS — 紧凑单行摘要无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新
