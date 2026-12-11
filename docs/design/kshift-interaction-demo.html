@@ -3612,11 +3612,6 @@
                     <option value="issues" selected>需求工单</option>
                   </select>
                 </label>
-                <div class="page-heading">
-                  <div class="eyebrow" data-page-eyebrow>需求工单 · 业务对象</div>
-                  <h2 class="page-title" data-page-title>需求工单</h2>
-                  <p class="page-subtitle" data-page-subtitle>统一事项 · 当前以列表形态查看</p>
-                </div>
                 <div class="view-tabs" role="tablist" aria-label="当前业务对象的展示形态" data-view-tabs></div>
                 <div class="search-box">
                   <span class="search-glyph" aria-hidden="true">⌕</span>
@@ -5153,15 +5148,11 @@
             || (scenario === "pipeline" && !document.querySelector("[data-pipeline-overlay]").hidden);
           button.setAttribute("aria-pressed", String(active));
         }
-        const meta = viewMeta[state.view] || viewMeta.workList;
         const projectMeta = projectMetadata[state.project] || projectMetadata["Launch Room"];
         const todayTasks = tasks.filter((task) => task.date === "2026-12-08");
         const todayDone = todayTasks.filter((task) => task.status === "done").length;
         const todayPercent = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
         document.querySelector("[data-window-title]").textContent = `Kshift Dev · ${state.project}`;
-        document.querySelector("[data-page-title]").textContent = businessObjects[state.businessObject].title;
-        document.querySelector("[data-page-eyebrow]").textContent = `${state.project} · ${meta.eyebrow}`;
-        document.querySelector("[data-page-subtitle]").textContent = meta.subtitle;
         document.querySelector("[data-snapshot-revision]").textContent = `Revision ${projectMeta.revision}`;
         document.querySelector("[data-today-summary]").textContent = `${todayDone} / ${todayTasks.length}`;
         const progressTrack = document.querySelector("[data-progress-track]");
