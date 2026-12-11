@@ -78,31 +78,33 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 实测 1180×800 视口：toolbar 32px、搜索 280×30px、secondary icon 28×28px、`新建` 30px；`toolbar-line.scrollWidth === clientWidth`，文档无横向溢出。
 
-## 三段式 Workspace 分栏
+## 左右布局与左侧导航三段结构
 
-上一轮虽然已经收紧工具栏，但折叠按钮仍混在内容工具栏中，窗口导航和内容工具职责不清。本轮将 regular-width Workspace 改为稳定的三段式：
+上一版把 Workspace 做成三列，并在右侧增加 inspector；这与目标结构不符。本轮改为左右布局：
 
-- 左列：业务对象、团队和上下文导航。
-- 中列：当前事项的展示形态、搜索/筛选和列表。
-- 右列：当前选中事项的 inspector，显示摘要、字段和交付链路。
-
-窗口标题栏左上角、traffic lights 之后固定唯一的侧边栏折叠按钮。内容工具栏、侧边栏 header 和 inspector 不再重复该按钮。单击中间列表只更新右侧 inspector；双击或 inspector 的显式动作才打开完整流水线或详情。
+- 左侧是完整导航栏。
+- 左侧顶部为窗口栏：traffic lights、折叠按钮和项目 Tabs 共处一行。
+- 左侧中部为 navigation item content。
+- 左侧底部固定 personal profile row。
+- 右侧是当前导航项内容：内容工具栏和加宽后的需求工单列表。
+- 侧边栏折叠按钮全页仅保留一个，固定在窗口标题栏左上角；内容工具栏不再包含窗口导航按钮。
 
 | 1440×1000 亮色 | 1440×1000 深色 | 1180×800 |
 | --- | --- | --- |
-| [`worklist-three-pane-light-1440x1000.png`](worklist-three-pane-light-1440x1000.png) | [`worklist-three-pane-dark-1440x1000.png`](worklist-three-pane-dark-1440x1000.png) | [`worklist-three-pane-light-1180x800.png`](worklist-three-pane-light-1180x800.png) |
+| [`worklist-split-shell-light-1440x1000.png`](worklist-split-shell-light-1440x1000.png) | [`worklist-split-shell-dark-1440x1000.png`](worklist-split-shell-dark-1440x1000.png) | [`worklist-split-shell-light-1180x800.png`](worklist-split-shell-light-1180x800.png) |
 
 | 侧边栏收起 | iPhone XXXL |
 | --- | --- |
-| [`worklist-three-pane-collapsed-1440x1000.png`](worklist-three-pane-collapsed-1440x1000.png) | [`worklist-three-pane-iphone-xxxl.png`](worklist-three-pane-iphone-xxxl.png) |
+| [`worklist-split-shell-collapsed-1440x1000.png`](worklist-split-shell-collapsed-1440x1000.png) | [`worklist-split-shell-iphone-xxxl.png`](worklist-split-shell-iphone-xxxl.png) |
 
 实测：
 
-- 1440×1000：三列 `210 / 826 / 330px`，inspector 宽 330px。
-- 1180×800：三列 `200 / 658 / 300px`，无文档横向溢出。
-- 收起导航后：`0 / 1036 / 330px`；折叠按钮仍位于窗口标题栏，列表扩展而 inspector 保持第三列。
-- 430×900 / iPhone XXXL：导航和 inspector 隐藏，列表占满 392px 可用宽度；页面无横向溢出。
-- 单击 `LR-224` 后 inspector 标题更新为“GitHub 项目操作层”，对应行显示 selected 状态。
+- 1440×1000：左右两列 `226 / 1140px`；sidebar 高 826px，personal profile 固定在其底部。
+- 1180×800：左右两列 `210 / 948px`；无文档横向溢出。
+- 收起导航后：`0 / 1366px`，折叠按钮仍固定在窗口标题栏。
+- macOS 项目 Tabs 位于窗口栏内，`desktop-titlebar-tabs` 可见；独立 `mobile-project-tabs` 行在 macOS 隐藏。
+- 430×900 / iPhone XXXL：左侧导航隐藏，项目 Tabs 使用移动备用行，列表占满 392px。
+- 单击 Discussion / Issue / PR 条目继续打开统一流水线；折叠后主内容宽度正确扩展。
 
 ## 截图
 
@@ -157,11 +159,11 @@ PASS — toolbar 32px；搜索 280×30px；secondary icon 28×28px；view tabs t
 Chrome DevTools Protocol（430×900 / iPhone XXXL）
 PASS — 可见控件最小高度 44px；toolbar/document 均无横向溢出
 
-Chrome DevTools Protocol（三段式分栏）
-PASS — 1440×1000 为 210/826/330px；1180×800 为 200/658/300px；仅 1 个折叠按钮且固定在 window-leading；工具栏不含折叠按钮
+Chrome DevTools Protocol（左右布局）
+PASS — 1440×1000 为 226/1140px；1180×800 为 210/948px；项目 Tabs 位于窗口栏；仅 1 个折叠按钮且固定在 window-leading
 
 Chrome DevTools Protocol（交互）
-PASS — 看板 tab、筛选 popover、搜索过滤、列表选择 inspector、双击打开流水线、折叠后保持第三列
+PASS — 看板 tab、筛选 popover、搜索过滤、单击事项打开流水线、折叠后内容扩展到全宽
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
 PASS — 紧凑单行摘要无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新
