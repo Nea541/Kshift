@@ -15,7 +15,7 @@ description: 记录 Research #363 的个人空间、时间块、类型×紧急�
 
 # 个人空间时间块原型验收证据
 
-结论：静态 Demo 已实现个人空间默认置顶、个人 / 团队切换、日 / 周 / 月时间范围、点击空白小时创建时间块、活动类型背景色、独立紧急度标记和类型 × 紧急度矩阵筛选。个人计划页头已移除全宽蓝色大框，改为 Finder 式纯内容标题行 + 分隔线。桌面 1440×1000、Windows 1280×800 与 iPhone 390×844 XXXL 暗色预览完成浏览器检查；真实 App、真机、VoiceOver、生产持久化和权限验收未运行。
+结论：静态 Demo 已实现个人空间默认置顶、个人 / 团队切换、日 / 周 / 月时间范围、点击空白小时创建时间块、活动类型背景色和独立紧急度标记。个人计划页头已移除全宽蓝色大框；右侧常驻矩阵卡也已收进“矩阵提示”按钮浮层，展开时不改变时间轴画布宽度。桌面 1440×1000、Windows 1280×800 与 iPhone 390×844 XXXL 暗色预览完成浏览器检查；真实 App、真机、VoiceOver、生产持久化和权限验收未运行。
 
 ## 1. 证据对象
 
@@ -33,6 +33,7 @@ Demo URL 参数：
 ?scenario=personalDay&granularity=month
 ?scenario=personalDay&platform=iphone&theme=dark&text=xxxl
 ?scenario=personalDay&platform=windows&granularity=week
+?scenario=personalDay&platform=macos&matrix=open
 ```
 
 ## 2. Before / After
@@ -51,6 +52,11 @@ After：Demo 默认进入个人空间；“个人时间块”始终置顶，个�
 | After：iPhone XXXL 暗色首屏 | [`after-personal-iphone-xxxl-dark-390x844.png`](after-personal-iphone-xxxl-dark-390x844.png) |
 | After：iPhone 时间轴 | [`after-personal-iphone-timeline-390x844.png`](after-personal-iphone-timeline-390x844.png) |
 | After：iPhone 排期列表与详情 | [`after-personal-iphone-matrix-390x844.png`](after-personal-iphone-matrix-390x844.png) |
+| Before：右侧常驻矩阵卡 | [`before-personal-matrix-card-1440x1000.png`](before-personal-matrix-card-1440x1000.png) |
+| After：矩阵提示关闭 | [`after-personal-matrix-hint-closed-1440x1000.png`](after-personal-matrix-hint-closed-1440x1000.png) |
+| After：矩阵提示浮层展开 | [`after-personal-matrix-hint-open-1440x1000.png`](after-personal-matrix-hint-open-1440x1000.png) |
+| After：iPhone 矩阵提示关闭 | [`after-personal-matrix-hint-iphone-xxxl-dark.png`](after-personal-matrix-hint-iphone-xxxl-dark.png) |
+| After：iPhone 矩阵提示展开 | [`after-personal-matrix-popover-iphone-xxxl-dark.png`](after-personal-matrix-popover-iphone-xxxl-dark.png) |
 
 ### 2.1 页头视觉修正
 
@@ -75,6 +81,23 @@ After：Demo 默认进入个人空间；“个人时间块”始终置顶，个�
 
 CDP 实测：1440×1000 header 高 76.39px、标题 18px；1180×800 header 同高且无横向溢出；iPhone XXXL 标题 23.76px、header 215.98px、无横向溢出。三者的顶部边框均为 0，背景均为 `none`，圆角均为 0，只保留 1px 底部分隔线。
 
+### 2.2 矩阵提示浮层
+
+上一版把“类型 × 紧急度”矩阵作为右侧常驻卡片，和排期列表、详情一起持续占用画布宽度。矩阵主要承担解释和组合筛选，不应成为固定工作区。
+
+本轮修正：
+
+- 删除右侧常驻矩阵卡；“矩阵提示”按钮进入页头动作区。
+- 点击按钮展开浮层；展开前后时间轴画布宽度均为 795px，不产生布局位移。
+- 浮层包含类型图例、5 × 3 矩阵、当前筛选和清除入口。
+- 矩阵筛选后按钮回显“专注 × 紧急”等当前组合，浮层保持打开。
+- 点击浮层外部或按 Escape 收起；关闭按钮把焦点还给提示按钮。
+- iPhone 390×844 XXXL 下浮层完整落在视口内，个人计划可见控件最小高度保持 44px。
+
+| Before：右侧常驻矩阵 | After：提示按钮关闭 | After：浮层展开 |
+| --- | --- | --- |
+| [`before-personal-matrix-card-1440x1000.png`](before-personal-matrix-card-1440x1000.png) | [`after-personal-matrix-hint-closed-1440x1000.png`](after-personal-matrix-hint-closed-1440x1000.png) | [`after-personal-matrix-hint-open-1440x1000.png`](after-personal-matrix-hint-open-1440x1000.png) |
+
 ## 3. 验收能力
 
 - 个人空间是默认入口，“个人时间块”在业务对象列表中先于团队对象出现。
@@ -83,7 +106,7 @@ CDP 实测：1440×1000 header 高 76.39px、标题 18px；1180×800 header 同�
 - 点击空白小时打开时间块编辑器，可填写标题、日期、开始时间、时长、活动类型和紧急度。
 - 五种活动类型通过背景色区分：专注、沟通、恢复、个人、整理。
 - 紧急度使用独立角标 `!!` / `!` / `·` 和文字，不把背景色作为唯一信息。
-- “类型 × 紧急度”矩阵按当前范围计数；点击单元格后时间块、排期列表和底部摘要同步过滤。
+- “类型 × 紧急度”矩阵通过页头“矩阵提示”按钮展开，不常驻占位；点击单元格后时间块、排期列表和底部摘要同步过滤。
 - iPhone XXXL 下个人计划内可见控件最小高度为 44px；页面无横向文档溢出。
 
 ## 4. 实际检查与结果
@@ -96,7 +119,7 @@ node --check /tmp/kshift-interaction-demo-personal.js
 PASS — JavaScript syntax valid
 
 Chrome DevTools Protocol · 1440×1000
-PASS — 36 项交互与布局检查，结果见 smoke-results.json
+PASS — 48 项交互与布局检查，结果见 smoke-results.json
 
 Chrome DevTools Protocol · iPhone 390×844 XXXL 暗色
 PASS — documentWidth=390、clientWidth=390、contentWidth=359、无横向溢出
@@ -114,13 +137,19 @@ PASS — 重要与紧急分别使用 “!” 与 “!!” 独立标记
 PASS — 矩阵筛选“专注 × 紧急”后，月视图列表从 27 项降至 3 项
 PASS — 新建个人时间块后，团队工作列表不包含该标题
 PASS — 个人 / 团队切换后个人时间块仍保留
+PASS — 矩阵提示默认关闭，点击后展开且获得键盘焦点
+PASS — 浮层展开前后时间轴画布宽度保持 795px
+PASS — 矩阵筛选后提示按钮回显“专注 × 紧急”，浮层保持打开
+PASS — 关闭按钮收起浮层并把焦点还给提示按钮
+PASS — 点击浮层外部或按 Escape 收起，Escape 后焦点回到提示按钮
 PASS — 外围 lab-header + scenario-strip 高度 83px
 ```
 
 机器可读结果：
 
-- [`smoke-results.json`](smoke-results.json)：36 项桌面交互检查。
-- [`mobile-layout-results.json`](mobile-layout-results.json)：iPhone 390×844 布局检查。
+- [`smoke-results.json`](smoke-results.json)：48 项桌面交互检查。
+- [`mobile-matrix-hint-results.json`](mobile-matrix-hint-results.json)：iPhone 390×844 矩阵提示浮层与无布局位移检查。
+- [`mobile-layout-results.json`](mobile-layout-results.json)：上一轮 iPhone 基础布局检查。
 
 ## 5. 结论边界
 
@@ -136,7 +165,7 @@ PASS — 外围 lab-header + scenario-strip 高度 83px
 
 - [ ] 查看日 / 周 / 月三个入口，确认时间粒度表达。
 - [ ] 点击空白小时创建一条时间块，确认类型背景与紧急度标记分离。
-- [ ] 用矩阵组合筛选，确认时间块与排期列表同步变化。
+- [ ] 点击“矩阵提示”，确认浮层展开不挤占时间轴；组合筛选后按钮回显当前矩阵。
 - [ ] 切换团队空间再返回，确认个人 / 团队边界与上下文保留符合预期。
 - [ ] 在 iPhone 和 Windows 预览中确认布局、触控与可读性。
 - [ ] 在 Discussion #362 记录“通过 / 问题 / 阻塞”及最终数据模型选择。
