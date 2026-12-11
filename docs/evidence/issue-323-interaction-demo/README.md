@@ -78,33 +78,33 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 实测 1180×800 视口：toolbar 32px、搜索 280×30px、secondary icon 28×28px、`新建` 30px；`toolbar-line.scrollWidth === clientWidth`，文档无横向溢出。
 
-## 左右布局与左侧导航三段结构
+## Finder 式窗口框架
 
-上一版把 Workspace 做成三列，并在右侧增加 inspector；这与目标结构不符。本轮改为左右布局：
+上一版把工作区拆成三列 inspector；本轮按 Finder 式窗口框架恢复为左右布局：
 
-- 左侧是完整导航栏。
-- 左侧顶部为窗口栏：traffic lights、折叠按钮和项目 Tabs 共处一行。
-- 左侧中部为 navigation item content。
-- 左侧底部固定 personal profile row。
-- 右侧是当前导航项内容：内容工具栏和加宽后的需求工单列表。
-- 侧边栏折叠按钮全页仅保留一个，固定在窗口标题栏左上角；内容工具栏不再包含窗口导航按钮。
+- 顶部为满宽 window bar：左侧是 traffic lights 和唯一折叠按钮，中部是项目 Tabs，右侧是窗口动作。
+- 主体左侧是完整导航栏：中部为 navigation item content，底部固定 personal profile row。
+- 主体右侧是导航项内容：内容工具栏、事项列表和底部 Finder 状态栏。
+- 折叠侧栏后 window bar、项目 Tabs 和折叠按钮保持可见，内容区扩展到全宽。
+- 不再设置第三列 inspector，也不再有独立的全宽项目 Tabs 行。
 
 | 1440×1000 亮色 | 1440×1000 深色 | 1180×800 |
 | --- | --- | --- |
-| [`worklist-split-shell-light-1440x1000.png`](worklist-split-shell-light-1440x1000.png) | [`worklist-split-shell-dark-1440x1000.png`](worklist-split-shell-dark-1440x1000.png) | [`worklist-split-shell-light-1180x800.png`](worklist-split-shell-light-1180x800.png) |
+| [`worklist-finder-shell-light-1440x1000.png`](worklist-finder-shell-light-1440x1000.png) | [`worklist-finder-shell-dark-1440x1000.png`](worklist-finder-shell-dark-1440x1000.png) | [`worklist-finder-shell-light-1180x800.png`](worklist-finder-shell-light-1180x800.png) |
 
 | 侧边栏收起 | iPhone XXXL |
 | --- | --- |
-| [`worklist-split-shell-collapsed-1440x1000.png`](worklist-split-shell-collapsed-1440x1000.png) | [`worklist-split-shell-iphone-xxxl.png`](worklist-split-shell-iphone-xxxl.png) |
+| [`worklist-finder-shell-collapsed-1440x1000.png`](worklist-finder-shell-collapsed-1440x1000.png) | [`worklist-finder-shell-iphone-xxxl.png`](worklist-finder-shell-iphone-xxxl.png) |
 
 实测：
 
-- 1440×1000：左右两列 `226 / 1140px`；sidebar 高 826px，personal profile 固定在其底部。
-- 1180×800：左右两列 `210 / 948px`；无文档横向溢出。
-- 收起导航后：`0 / 1366px`，折叠按钮仍固定在窗口标题栏。
-- macOS 项目 Tabs 位于窗口栏内，`desktop-titlebar-tabs` 可见；独立 `mobile-project-tabs` 行在 macOS 隐藏。
-- 430×900 / iPhone XXXL：左侧导航隐藏，项目 Tabs 使用移动备用行，列表占满 392px。
-- 单击 Discussion / Issue / PR 条目继续打开统一流水线；折叠后主内容宽度正确扩展。
+- 1440×1000：window bar 1366×37px；主体左右 `226 / 1140px`。
+- 1180×800：主体左右 `210 / 948px`；无文档横向溢出。
+- 收起导航后：`0 / 1366px`，折叠按钮仍固定在 window bar。
+- 1440×1000 personal profile row 高约 50px，固定在左侧栏底部；Finder 状态栏位于右侧内容底部。
+- 430×900 / iPhone XXXL：侧栏隐藏，移动项目 Tabs 可见，列表占满 392px。
+- 全页仅 1 个折叠按钮，父级 `window-leading`；内容工具栏不含折叠按钮。
+- 单击 Discussion / Issue / PR 条目继续打开统一流水线。
 
 ## 截图
 
@@ -159,11 +159,11 @@ PASS — toolbar 32px；搜索 280×30px；secondary icon 28×28px；view tabs t
 Chrome DevTools Protocol（430×900 / iPhone XXXL）
 PASS — 可见控件最小高度 44px；toolbar/document 均无横向溢出
 
-Chrome DevTools Protocol（左右布局）
-PASS — 1440×1000 为 226/1140px；1180×800 为 210/948px；项目 Tabs 位于窗口栏；仅 1 个折叠按钮且固定在 window-leading
+Chrome DevTools Protocol（Finder 式窗口框架）
+PASS — window bar 1366×37px；主体 226/1140px；1180×800 为 210/948px；仅 1 个折叠按钮且固定在 window-leading
 
 Chrome DevTools Protocol（交互）
-PASS — 看板 tab、筛选 popover、搜索过滤、单击事项打开流水线、折叠后内容扩展到全宽
+PASS — 看板 tab、筛选 popover、搜索过滤、单击事项打开流水线、折叠后 window bar 保持且内容扩展到全宽
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
 PASS — 紧凑单行摘要无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新

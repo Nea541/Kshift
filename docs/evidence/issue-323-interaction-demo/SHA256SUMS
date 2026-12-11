@@ -1,4 +1,4 @@
-2b30b7e1a0dacb35557700c766e2d54d9f5360e726a06e73f0c1ba07664f53f4  ./README.md
+6b3e1bd0a40b371999b8f3da5f5ad11d5bb962c715ae41f4868302aa36389f7e  ./README.md
 c6e246f17dff30c3d99db2e3d0de9df636dbce5b382880346340f71be1546272  ./acceptance-drawer-light.png
 8ac4a3e033624a7fdcc064966ff1304a5ff14087e78184550b1b1b9d5c42548e  ./header-after-1280x800.png
 c460a7475b64a980579e2dd6ea1b755f9872360e146fde208fa19080e474f061  ./header-after-1440x900.png
@@ -21,9 +21,14 @@ da125734e11114af9a90656c6438a641e209735c8380bfc9050f72a0296b6dd1  ./macos-work-l
 bc80ee20aa6842341848dc0937db98048b647fcc3ed3fd5eb6f91f6c86cdcfa9  ./macos-work-list-light.png
 07273103b2448032c8fdde9b9880590770b01b626f4f879be57fc07b29b1e0d9  ./pipeline-editor-light.png
 799987f82b3665ea9b1ed5d57c0296ccd19bb6bb32d97862c7ab68f4ea954f67  ./pipeline-management-light.png
-e76a8e18a2dd3170e4ce0985cbed265638220d73ebfc457092d2bc3e90cce43e  ./smoke-results.json
+1738b2d1464d498f67f8b1e0121922b617e69c62555c0fd45721f664429b9d4a  ./smoke-results.json
 45b66348c4109dc69346b38ccddcfa08e8d3bb854a5748a1b12adf2559764797  ./windows-board-large.png
 a2a955b1eda099ff54a01444dc326f17b441ba3b79b2df0f8aa86b8ee9dbc722  ./workflow-preview-dark.png
+63f85977479d35ddc193b349459c56041b1b214c8dc1def0f92c8b834fd50bd3  ./worklist-finder-shell-collapsed-1440x1000.png
+95f2058a7428025f26234c9d349e0eec70d2e91f449b1150a5c690e0bed88bab  ./worklist-finder-shell-dark-1440x1000.png
+24477680c6fe4124b4d8c4c38f972a6b7772029869b61afec192b88d0f986bbf  ./worklist-finder-shell-iphone-xxxl.png
+501530e37fff15c5da470ab1fdf8b87254c4792d64e384e539d7247d843faec7  ./worklist-finder-shell-light-1180x800.png
+42774ce0553421a0c038e13da59614e6471933eec692f98286bc9b4b746c5972  ./worklist-finder-shell-light-1440x1000.png
 c39a8e37bb17c7450724fd7dd3b94ee5ed8cf3ec756f43c51a623c8499d4a2e8  ./worklist-split-shell-collapsed-1440x1000.png
 df7f7dd5086d7990d4db0b7ab422e4d0ca19e2ad9ccc500b35911b0d787faf35  ./worklist-split-shell-dark-1440x1000.png
 adb3f2631bee6ada3575a85cbb424ee28c1d40a0ceae5979035bcaded5c27b25  ./worklist-split-shell-iphone-xxxl.png

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T06:30:27Z",
+  "generated_at": "2026-12-11T07:03:47Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "bb709a2a5d778154f1dcc43d6040c9de57dc1c9eb5ab32edce9981eeec57146f",
+  "artifact_sha256": "13b74d976e6027414b8e30359236ed6d6d6b9f8d350a3b1fe7caabd3429f4281",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -265,14 +265,14 @@
       "detail": "1180×800 桌面视口 toolbar 高 32px、无横向溢出；view tabs 为 text-only segmented control；搜索框 280×30px；filter/refresh/display 为 28×28px、1.5px stroke 单色图标；新建为唯一 accent 主操作。iPhone XXXL 可见控件最小高度 44px，页面无文档级横向溢出。"
     },
     {
-      "id": "left-right-workspace",
+      "id": "finder-shell-layout",
       "result": "PASS",
-      "detail": "Workspace 使用左侧导航与右侧内容两列；左侧顶部窗口栏承载 traffic lights、折叠按钮和项目 Tabs，中部为 navigation item content，底部为 personal profile row；右侧为内容工具栏和事项列表。1440×1000 为 226/1140px，1180×800 为 210/948px。"
+      "detail": "采用 Finder 式窗口框架：满宽窗口栏左侧为 traffic lights 与唯一折叠按钮，中部为项目 Tabs；主体为左右布局，左侧导航中部为 navigation item content、底部为 personal profile row，右侧为内容工具栏、事项列表和底部状态栏。1440×1000 为 226/1140px，1180×800 为 210/948px。"
     },
     {
       "id": "titlebar-sidebar-toggle",
       "result": "PASS",
-      "detail": "全页面仅保留一个侧边栏折叠按钮，固定在 macOS 窗口标题栏左上角 traffic lights 之后；主工具栏和侧边栏 header 均不包含折叠按钮。收起后内容区变为全宽。"
+      "detail": "全页面仅保留一个侧边栏折叠按钮，固定在窗口标题栏左上角 traffic lights 之后；主工具栏和侧边栏 header 均不包含折叠按钮。收起侧栏后标题栏和按钮保持可见，内容区扩展到全宽。"
     }
   ],
   "not_run": [
@@ -513,10 +513,28 @@
         "search_filtered_visible_rows": 1
       }
     },
-    "split_shell_workspace": {
+    "finder_shell": {
       "method": "Chrome DevTools Protocol getBoundingClientRect and computed grid-template-columns",
       "desktop_1440x1000": {
-        "grid_columns_px": [
+        "window_bar": {
+          "x": 37,
+          "y": 92,
+          "w": 1366,
+          "h": 37
+        },
+        "window_leading": {
+          "x": 50,
+          "y": 96.5,
+          "w": 132,
+          "h": 27
+        },
+        "titlebar_tabs": {
+          "x": 182,
+          "y": 95,
+          "w": 1116,
+          "h": 30
+        },
+        "body_grid_columns_px": [
           226,
           1140
         ],
@@ -524,7 +542,19 @@
           "x": 37,
           "y": 129,
           "w": 226,
-          "h": 826
+          "h": 861
+        },
+        "nav_content": {
+          "x": 37,
+          "y": 229,
+          "w": 225,
+          "h": 600.21875
+        },
+        "personal_profile": {
+          "x": 37,
+          "y": 940.203125,
+          "w": 225,
+          "h": 49.796875
         },
         "toolbar": {
           "x": 263,
@@ -532,19 +562,22 @@
           "w": 1139,
           "h": 46
         },
-        "personal_profile": {
-          "x": 45,
-          "y": 882,
-          "w": 209,
-          "h": 64
+        "statusbar": {
+          "x": 263,
+          "y": 955,
+          "w": 1139,
+          "h": 35
         },
-        "titlebar_tabs_visible": true,
-        "mobile_tabs_visible": false,
-        "document_overflow": false,
-        "statusbar_parent": "device-frame"
+        "document_overflow": false
       },
       "desktop_1180x800": {
-        "grid_columns_px": [
+        "window_bar": {
+          "x": 11,
+          "y": 92,
+          "w": 1158,
+          "h": 37
+        },
+        "body_grid_columns_px": [
           210,
           948
         ],
@@ -552,28 +585,51 @@
           "x": 11,
           "y": 129,
           "w": 210,
-          "h": 626
+          "h": 661
+        },
+        "nav_content": {
+          "x": 11,
+          "y": 229,
+          "w": 209,
+          "h": 439.203125
         },
         "personal_profile": {
-          "x": 19,
-          "y": 682,
-          "w": 193,
-          "h": 64
+          "x": 11,
+          "y": 740.203125,
+          "w": 209,
+          "h": 49.796875
+        },
+        "toolbar": {
+          "x": 221,
+          "y": 129,
+          "w": 947,
+          "h": 46
+        },
+        "statusbar": {
+          "x": 221,
+          "y": 755,
+          "w": 947,
+          "h": 35
         },
         "document_overflow": false
       },
       "iphone_430x900_xxxl": {
-        "grid_columns_px": [
+        "body_grid_columns_px": [
           392
         ],
-        "sidebar_display": "none",
-        "titlebar_tabs_display": "none",
-        "mobile_tabs_display": "flex",
+        "desktop_titlebar_display": "none",
+        "mobile_project_tabs_display": "flex",
         "toolbar": {
           "x": 19,
           "y": 180,
           "w": 391,
           "h": 176
+        },
+        "statusbar": {
+          "x": 19,
+          "y": 813.5,
+          "w": 391,
+          "h": 68.5
         },
         "document_overflow": false
       },
@@ -585,7 +641,7 @@
           0,
           1366
         ],
-        "remains_in_titlebar_when_collapsed": true
+        "remains_visible_when_collapsed": true
       },
       "interaction": {
         "pipeline_opened_from_list_click": true
