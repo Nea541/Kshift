@@ -28,6 +28,7 @@ struct WorkListView: View {
     @FocusState private var listHasFocus: Bool
 
     private let initialLayout: WorkListLayout?
+    private let availableWidth: CGFloat?
     private let initialSelectedObjectID: String?
     private let workflowActionTitle: String?
     private let onOpenWorkflow: (() -> Void)?
@@ -39,6 +40,7 @@ struct WorkListView: View {
         workflowActionTitle: String? = nil,
         onOpenWorkflow: (() -> Void)? = nil,
         onOpenProjectAudit: (() -> Void)? = nil,
+        availableWidth: CGFloat? = nil,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) {
         self.model = model
@@ -47,6 +49,7 @@ struct WorkListView: View {
         self.onOpenWorkflow = onOpenWorkflow
         self.onOpenProjectAudit = onOpenProjectAudit
         self.initialLayout = environment["KSHIFT_WORK_LIST_LAYOUT"].flatMap(WorkListLayout.init(rawValue:))
+        self.availableWidth = availableWidth
         self.initialSelectedObjectID = environment["KSHIFT_WORK_LIST_INITIAL_ITEM"]
     }
 
@@ -64,6 +67,7 @@ struct WorkListView: View {
             if !session.checkedItemIDs.isEmpty {
                 checkedBar
             }
+            statusBar
         }
         .background(.clear)
         .sheet(isPresented: peekPresentationBinding) {
@@ -107,54 +111,64 @@ struct WorkListView: View {
     }
 
     private var toolbar: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("需求工单")
-                        .font(.title2.weight(.bold))
-                    Text("统一事项 · 当前以\(selectedLayoutTitle)查看")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                toolbarActions
+        Group {
+            if usesCompactToolbar {
+                compactToolbar
+            } else {
+                regularToolbar
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
+        .padding(.vertical, horizontalSizeClass == .compact ? 8 : 10)
+        .background(.bar)
+        .accessibilityIdentifier("work-list-toolbar")
+    }
 
+    private var usesCompactToolbar: Bool {
+        if horizontalSizeClass == .compact { return true }
+        guard let availableWidth else { return false }
+        return availableWidth < 900
+    }
+
+    private var regularToolbar: some View {
+        HStack(spacing: 8) {
+            layoutPicker
+            Spacer(minLength: 4)
+            searchField
+                .frame(minWidth: 140, idealWidth: 240, maxWidth: 340)
+                .layoutPriority(1)
+            sourceScopePicker
+            filterButton
+                .labelStyle(.iconOnly)
+            workListOptionsMenu
+            toolbarActions
+        }
+        .frame(minHeight: 34)
+    }
+
+    private var compactToolbar: some View {
+        VStack(spacing: 8) {
             HStack(spacing: 8) {
                 layoutPicker
                 Spacer(minLength: 8)
-                savedViewsMenu
-                groupingMenu
-                if session.query.layout == .table {
-                    columnsMenu
-                }
-                expandCollapseMenu
+                toolbarActions
             }
-
             HStack(spacing: 8) {
                 searchField
                 sourceScopePicker
                 filterButton
-                Text("\(session.presentation.flatRows.count) 项")
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 26)
-                    .background(.regularMaterial, in: Capsule())
-                Text("Revision \(model.snapshot?.project.revision ?? 0)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 26)
-                    .background(.regularMaterial, in: Capsule())
+                    .labelStyle(.iconOnly)
+                workListOptionsMenu
             }
-
-            WorkListSummaryBar(aggregate: session.aggregate, demandMode: sourceScope == .demand)
         }
-        .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
-        .background(.bar)
+    }
+
+    private var statusBar: some View {
+        WorkListStatusBar(
+            aggregate: session.aggregate,
+            demandMode: sourceScope == .demand
+        )
     }
 
     private var selectedLayoutTitle: String {
@@ -178,17 +192,10 @@ struct WorkListView: View {
                     identifier: "work-list-refresh",
                     action: { Swift.Task { await model.refresh() } }
                 )
-                if let onOpenProjectAudit {
-                    toolbarIconButton(
-                        title: "项目审计",
-                        symbol: "clock.arrow.circlepath",
-                        identifier: "project-audit",
-                        action: onOpenProjectAudit
-                    )
-                }
                 githubCreateButton
             }
         }
+        .fixedSize()
     }
 
     private func toolbarIconButton(
@@ -199,6 +206,7 @@ struct WorkListView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
+                .symbolRenderingMode(.monochrome)
                 .font(.system(size: 15, weight: .semibold))
                 .frame(width: 20, height: 20)
         }
@@ -213,7 +221,7 @@ struct WorkListView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
             TextField(
-                "搜索事项、编号、作者",
+                "搜索事项或编号",
                 text: Binding(
                     get: { session.query.filter.searchText },
                     set: { session.query.filter.searchText = $0 }
@@ -222,7 +230,7 @@ struct WorkListView: View {
             .textFieldStyle(.plain)
         }
         .padding(.horizontal, 10)
-        .frame(minWidth: horizontalSizeClass == .compact ? 150 : 210, maxWidth: 430)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .frame(height: 34)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
         .overlay {
@@ -240,7 +248,7 @@ struct WorkListView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: horizontalSizeClass == .compact ? 150 : 176)
+        .frame(width: 150)
         .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
         .accessibilityLabel("事项范围")
         .accessibilityValue(sourceScope.title)
@@ -291,56 +299,6 @@ struct WorkListView: View {
         }
     }
 
-    private var groupingMenu: some View {
-        Menu {
-            Toggle(
-                "层级优先",
-                isOn: Binding(
-                    get: { session.query.groupingMode == .hierarchy },
-                    set: { if $0 { session.query.groupingMode = .hierarchy } }
-                )
-            )
-            Toggle(
-                "字段优先",
-                isOn: Binding(
-                    get: { session.query.groupingMode == .field },
-                    set: { if $0 { session.query.groupingMode = .field } }
-                )
-            )
-            Divider()
-            Picker("字段", selection: $session.query.groupField) {
-                ForEach(WorkListGroupField.allCases) { field in
-                    Text(field.title).tag(field)
-                }
-            }
-            .disabled(session.query.groupingMode != .field)
-            Divider()
-            Picker("排序", selection: $session.query.sort) {
-                ForEach(WorkItemSortOption.allCases) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-        } label: {
-            if horizontalSizeClass == .compact {
-                Image(systemName: "square.stack.3d.up")
-                    .frame(width: 28, height: 28)
-            } else {
-                Label(
-                    session.query.groupingMode == .hierarchy
-                        ? "层级优先"
-                        : "按\(session.query.groupField.title)",
-                    systemImage: "square.stack.3d.up"
-                )
-                .font(.caption.weight(.semibold))
-            }
-        }
-        .menuStyle(.button)
-        .fixedSize()
-        .help(session.query.groupingMode == .hierarchy ? "层级优先" : "按\(session.query.groupField.title)分组")
-        .accessibilityLabel("分组与排序")
-        .accessibilityIdentifier("work-list-grouping")
-    }
-
     private var filterButton: some View {
         Button {
             isShowingFilter.toggle()
@@ -358,37 +316,6 @@ struct WorkListView: View {
             WorkListFilterPopover(model: model, session: session)
         }
         .accessibilityIdentifier("work-list-filter")
-    }
-
-    private var savedViewsMenu: some View {
-        Menu {
-            Button("保存当前视图…") {
-                isShowingSaveView = true
-            }
-            if !session.savedViews.isEmpty {
-                Divider()
-            }
-            ForEach(session.savedViews) { view in
-                Button {
-                    session.applySavedView(view.id)
-                } label: {
-                    if session.activeSavedViewID == view.id {
-                        Label(view.name, systemImage: "checkmark")
-                    } else {
-                        Text(view.name)
-                    }
-                }
-                Button("删除 \(view.name)", role: .destructive) {
-                    session.deleteSavedView(view.id)
-                }
-            }
-        } label: {
-            Label("视图", systemImage: "bookmark")
-                .font(.caption.weight(.semibold))
-        }
-        .menuStyle(.button)
-        .fixedSize()
-        .accessibilityIdentifier("work-list-saved-views")
     }
 
     private var githubBindings: [GitHubBindingOption] {
@@ -427,43 +354,101 @@ struct WorkListView: View {
         )
     }
 
-    private var columnsMenu: some View {
+    private var workListOptionsMenu: some View {
         Menu {
-            ForEach(WorkListColumn.allCases) { column in
-                Toggle(
-                    column.title,
-                    isOn: Binding(
-                        get: { session.query.visibleColumns.contains(column) },
-                        set: { selected in
-                            if selected {
-                                session.query.visibleColumns.insert(column)
-                            } else if session.query.visibleColumns.count > 1 {
-                                session.query.visibleColumns.remove(column)
+            if let onOpenProjectAudit {
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+                Divider()
+            }
+
+            Button("保存当前视图…", systemImage: "bookmark") {
+                isShowingSaveView = true
+            }
+            if !session.savedViews.isEmpty {
+                Menu("已保存视图", systemImage: "bookmark.fill") {
+                    ForEach(session.savedViews) { view in
+                        Button {
+                            session.applySavedView(view.id)
+                        } label: {
+                            if session.activeSavedViewID == view.id {
+                                Label(view.name, systemImage: "checkmark")
+                            } else {
+                                Text(view.name)
                             }
                         }
-                    )
+                        Button("删除 \(view.name)", role: .destructive) {
+                            session.deleteSavedView(view.id)
+                        }
+                    }
+                }
+            }
+
+            Divider()
+
+            Picker(
+                "分组方式",
+                selection: Binding(
+                    get: { session.query.groupingMode },
+                    set: { session.query.groupingMode = $0 }
                 )
+            ) {
+                Text("层级优先").tag(WorkListGroupingMode.hierarchy)
+                Text("字段优先").tag(WorkListGroupingMode.field)
+            }
+
+            Picker("分组字段", selection: $session.query.groupField) {
+                ForEach(WorkListGroupField.allCases) { field in
+                    Text(field.title).tag(field)
+                }
+            }
+            .disabled(session.query.groupingMode != .field)
+
+            Picker("排序", selection: $session.query.sort) {
+                ForEach(WorkItemSortOption.allCases) { option in
+                    Text(option.title).tag(option)
+                }
+            }
+
+            if session.query.layout == .table {
+                Divider()
+                Menu("显示列", systemImage: "rectangle.split.3x1") {
+                    ForEach(WorkListColumn.allCases) { column in
+                        Toggle(
+                            column.title,
+                            isOn: Binding(
+                                get: { session.query.visibleColumns.contains(column) },
+                                set: { selected in
+                                    if selected {
+                                        session.query.visibleColumns.insert(column)
+                                    } else if session.query.visibleColumns.count > 1 {
+                                        session.query.visibleColumns.remove(column)
+                                    }
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+
+            Divider()
+            Menu("展开与折叠", systemImage: "chevron.up.chevron.down") {
+                Button("全部展开") { session.expandAll() }
+                Button("全部折叠") { session.collapseAll() }
+                Button("重新载入视图") { session.synchronizeWithProject() }
             }
         } label: {
-            Label("列", systemImage: "rectangle.split.3x1")
-                .font(.caption.weight(.semibold))
+            Image(systemName: "slider.horizontal.3")
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(.primary)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 20, height: 20)
         }
-        .menuStyle(.button)
-        .fixedSize()
-        .accessibilityIdentifier("work-table-columns")
-    }
-
-    private var expandCollapseMenu: some View {
-        Menu {
-            Button("全部展开") { session.expandAll() }
-            Button("全部折叠") { session.collapseAll() }
-            Button("重新载入视图") { session.synchronizeWithProject() }
-        } label: {
-            Image(systemName: "chevron.up.chevron.down")
-                .frame(width: 28, height: 28)
-        }
-        .menuStyle(.button)
-        .accessibilityLabel("展开与折叠")
+        .menuStyle(.borderlessButton)
+        .tint(.secondary)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityLabel("显示与组织选项")
+        .accessibilityIdentifier("work-list-options")
     }
 
     @ViewBuilder
@@ -640,73 +625,88 @@ struct WorkListView: View {
     }
 }
 
-private struct WorkListSummaryBar: View {
+private struct WorkListStatusBar: View {
     let aggregate: WorkItemAggregate
     let demandMode: Bool
 
     var body: some View {
-        if demandMode {
-            HStack(spacing: 10) {
-                sizedMetric("需求工单", value: "\(aggregate.total)", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: "#FF9F0A"), expands: true)
-                sizedMetric("待评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple, expands: true)
-                sizedMetric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange, expands: true)
-                sizedMetric("待同步", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange, expands: true)
-            }
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    sizedMetric("事项", value: "\(aggregate.total)", symbol: "square.stack.3d.up", tint: .blue, expands: false)
-                    sizedMetric("完成", value: "\(aggregate.done)", symbol: "checkmark.circle.fill", tint: .green, expands: false)
-                    sizedMetric("阻塞", value: "\(aggregate.blocked)", symbol: "exclamationmark.octagon.fill", tint: .orange, expands: false)
-                    sizedMetric("逾期", value: "\(aggregate.overdue)", symbol: "clock.badge.exclamationmark", tint: .red, expands: false)
-                    sizedMetric("评审", value: "\(aggregate.review)", symbol: "eye.fill", tint: .purple, expands: false)
-                    sizedMetric("已过期", value: "\(aggregate.stale)", symbol: "arrow.triangle.2.circlepath", tint: .orange, expands: false)
-                    sizedMetric("完成率", value: "\(Int((aggregate.progress * 100).rounded()))%", symbol: "chart.line.uptrend.xyaxis", tint: .green, expands: false)
-                }
-            }
+        ViewThatFits(in: .horizontal) {
+            fullStatus
+            compactStatus
         }
-    }
-
-    @ViewBuilder
-    private func sizedMetric(
-        _ title: String,
-        value: String,
-        symbol: String,
-        tint: Color,
-        expands: Bool
-    ) -> some View {
-        if expands {
-            metric(title, value: value, symbol: symbol, tint: tint)
-                .frame(maxWidth: .infinity)
-        } else {
-            metric(title, value: value, symbol: symbol, tint: tint)
-                .frame(width: 142)
-        }
-    }
-
-    private func metric(_ title: String, value: String, symbol: String, tint: Color) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value)
-                    .font(.title2.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: symbol)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(tint)
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 64, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.separator, lineWidth: 1)
-        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 32)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilitySummary)
+        .accessibilityIdentifier("work-list-status-bar")
+    }
+
+    private var fullStatus: some View {
+        HStack(spacing: 12) {
+            total
+            progress
+            Spacer(minLength: 12)
+            metric("已完成", value: aggregate.done, tint: .green)
+            metric("待评审", value: aggregate.review, tint: .purple)
+            metric("受阻", value: aggregate.blocked, tint: .orange)
+            if aggregate.stale > 0 {
+                metric("待同步", value: aggregate.stale, tint: Color(hex: "#FF9F0A"))
+            }
+        }
+    }
+
+    private var compactStatus: some View {
+        HStack(spacing: 10) {
+            total
+            progress
+            Spacer(minLength: 4)
+            metric("完成", value: aggregate.done, tint: .green)
+            metric("评审", value: aggregate.review, tint: .purple)
+            metric("受阻", value: aggregate.blocked, tint: .orange)
+        }
+    }
+
+    private var total: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text("\(aggregate.total)")
+                .font(.callout.monospacedDigit().weight(.semibold))
+            Text(demandMode ? "需求单" : "事项")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize()
+    }
+
+    private var progress: some View {
+        HStack(spacing: 7) {
+            ProgressView(value: aggregate.progress)
+                .frame(width: 76)
+            Text("\(Int((aggregate.progress * 100).rounded()))%")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
+    }
+
+    private func metric(_ title: String, value: Int, tint: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(tint)
+                .frame(width: 6, height: 6)
+            Text(title)
+                .foregroundStyle(.secondary)
+            Text("\(value)")
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+        }
+        .font(.caption)
+        .fixedSize()
+    }
+
+    private var accessibilitySummary: String {
+        let scope = demandMode ? "需求单" : "事项"
+        return "\(aggregate.total) 个\(scope)，完成率 \(Int((aggregate.progress * 100).rounded()))%，已完成 \(aggregate.done)，待评审 \(aggregate.review)，受阻 \(aggregate.blocked)，待同步 \(aggregate.stale)"
     }
 }

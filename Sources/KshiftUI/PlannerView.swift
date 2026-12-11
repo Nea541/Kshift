@@ -115,7 +115,8 @@ struct PlannerView: View {
                         session: workListSession,
                         workflowActionTitle: workListWorkflowTitle,
                         onOpenWorkflow: onOpenWorkflow,
-                        onOpenProjectAudit: onOpenWorkListAudit
+                        onOpenProjectAudit: onOpenWorkListAudit,
+                        availableWidth: size.width
                     )
                 case .board:
                     BoardView(model: model)

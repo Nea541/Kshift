@@ -475,7 +475,7 @@ struct ProjectWorkspaceContentView: View {
                     .frame(maxHeight: .infinity)
                 Divider()
                 projectDetail
-                    .frame(minWidth: 720, maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: 640, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }

@@ -1,0 +1,43 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 21] KshiftFFITests-product
+Build complete! (0.49 sec)
+Test Suite 'Selected tests' started at 2026-12-10 19:53:23.850.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-10 19:53:23.851.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-10 19:53:23.851.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-10 19:53:23.851.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-10 19:53:23.948.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-10 19:53:23.949.
+Test Suite 'WorkListSessionTests' started at 2026-12-10 19:53:23.949.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoCreatePreservesParentAndDependencyFields]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoCreatePreservesParentAndDependencyFields]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoProjectionExposesAllKindsAndExpandsParents]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoProjectionExposesAllKindsAndExpandsParents]' passed (0.027 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testFreshWorkListStartsWithDiscussionDemandScope]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testFreshWorkListStartsWithDiscussionDemandScope]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testKeyboardSelectionAndSavedViewRoundTrip]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testKeyboardSelectionAndSavedViewRoundTrip]' passed (0.023 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testProjectTabSessionRetainsWorkListSession]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testProjectTabSessionRetainsWorkListSession]' passed (0.014 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testStoreRemovesClosedTabAndDeletedProjectState]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testStoreRemovesClosedTabAndDeletedProjectState]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testTabScopedSelectionPeekAndPerLayoutAnchorsRestore]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testTabScopedSelectionPeekAndPerLayoutAnchorsRestore]' passed (0.060 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testUnavailableSelectedItemClearsPeekAndExplainsDegradation]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testUnavailableSelectedItemClearsPeekAndExplainsDegradation]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testV1ProjectPreferencesMigrateToTabScopedV2Payload]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testV1ProjectPreferencesMigrateToTabScopedV2Payload]' passed (0.003 seconds).
+Test Suite 'WorkListSessionTests' passed at 2026-12-10 19:53:24.103.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.153 (0.154) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-10 19:53:24.103.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.153 (0.154) seconds
+Test Suite 'Selected tests' passed at 2026-12-10 19:53:24.103.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.153 (0.155) seconds
+Test Suite 'Selected tests' started at 2026-12-10 19:53:24.208.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-10 19:53:24.209.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-10 19:53:24.209.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-10 19:53:24.209.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
