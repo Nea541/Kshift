@@ -1651,6 +1651,98 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .personal-matrix-anchor {
+      position: relative;
+      display: inline-flex;
+    }
+    .personal-matrix-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface);
+      color: var(--app-text);
+      font: inherit;
+      font-size: var(--app-font-xs);
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .personal-matrix-trigger:hover,
+    .personal-matrix-trigger:focus-visible,
+    .personal-matrix-trigger[aria-expanded="true"] {
+      border-color: color-mix(in srgb, var(--app-accent) 38%, var(--app-border));
+      background: var(--app-accent-soft);
+    }
+    .personal-matrix-trigger.has-filter {
+      border-color: color-mix(in srgb, var(--app-accent) 48%, var(--app-border));
+      color: var(--app-accent);
+    }
+    .personal-matrix-trigger-glyph {
+      display: grid;
+      grid-template-columns: repeat(3, 3px);
+      gap: 2px;
+    }
+    .personal-matrix-trigger-glyph i {
+      width: 3px;
+      height: 3px;
+      border-radius: 1px;
+      background: currentColor;
+    }
+    .personal-matrix-trigger-state {
+      max-width: 118px;
+      overflow: hidden;
+      color: var(--app-muted);
+      font-size: 9px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .personal-matrix-trigger.has-filter .personal-matrix-trigger-state { color: var(--app-accent); }
+    .personal-matrix-popover {
+      position: absolute;
+      top: calc(100% + 7px);
+      right: 0;
+      z-index: 40;
+      width: min(360px, calc(100vw - 64px));
+      max-height: min(560px, calc(100vh - 180px));
+      overflow: auto;
+      border: 1px solid color-mix(in srgb, var(--app-border-strong) 72%, var(--app-border));
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--app-surface) 96%, transparent);
+      box-shadow: 0 16px 42px rgba(18, 28, 44, .22), 0 3px 10px rgba(18, 28, 44, .10);
+      backdrop-filter: blur(18px);
+    }
+    .personal-matrix-popover-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 12px 9px;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-matrix-popover-head strong {
+      display: block;
+      color: var(--app-text);
+      font-size: var(--app-font-sm);
+    }
+    .personal-matrix-popover-head span {
+      display: block;
+      margin-top: 2px;
+      color: var(--app-muted);
+      font-size: 10px;
+    }
+    .personal-matrix-popover .personal-type-legend {
+      padding: 9px 12px;
+    }
+    .personal-matrix-popover .personal-matrix-wrap {
+      padding: 4px 12px 12px;
+    }
+    .personal-matrix-popover .personal-filter-state {
+      margin-top: 8px;
+    }
     .personal-granularity {
       display: inline-flex;
       align-items: center;
@@ -1679,7 +1771,7 @@
     }
     .personal-body {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 330px;
+      grid-template-columns: minmax(0, 1fr) 300px;
       gap: 12px;
       min-width: 0;
     }
@@ -4171,7 +4263,7 @@
     }
 
     @media (max-width: 1180px) {
-      .personal-body { grid-template-columns: minmax(0, 1fr) 292px; }
+      .personal-body { grid-template-columns: minmax(0, 1fr) 280px; }
     }
 
     @media (max-width: 900px) {
@@ -4187,6 +4279,9 @@
       .personal-hero-actions { gap: 5px; }
       .personal-granularity { flex: 1 1 100%; }
       .personal-granularity button { flex: 1; min-height: 44px; }
+      .personal-matrix-anchor { flex: 1 1 100%; }
+      .personal-matrix-trigger { width: 100%; justify-content: center; }
+      .personal-matrix-popover { right: 0; width: min(360px, calc(100vw - 48px)); }
       .personal-inspector { grid-template-columns: 1fr; }
       .personal-inspector-card:last-child { grid-column: auto; }
       .personal-timeline-scroll { padding: 6px; }
@@ -4497,6 +4592,27 @@
                     <p>活动类型决定背景色，紧急度使用独立角标；通过“类型 × 紧急度”矩阵筛选后，时间块与排期列表同步变化。</p>
                   </div>
                   <div class="personal-hero-actions">
+                    <div class="personal-matrix-anchor">
+                      <button class="personal-matrix-trigger" type="button" data-action="toggle-personal-matrix" aria-expanded="false" aria-controls="personal-matrix-popover" title="展开类型 × 紧急度矩阵">
+                        <span class="personal-matrix-trigger-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                        <span>矩阵提示</span>
+                        <span class="personal-matrix-trigger-state" data-personal-matrix-trigger-state>全部</span>
+                      </button>
+                      <section class="personal-matrix-popover" id="personal-matrix-popover" data-personal-matrix-popover role="dialog" aria-modal="false" aria-labelledby="personal-matrix-title" hidden>
+                        <div class="personal-matrix-popover-head">
+                          <div><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击组合筛选，时间轴与排期列表同步更新</span></div>
+                          <button class="icon-button" type="button" data-action="close-personal-matrix" aria-label="关闭矩阵提示">×</button>
+                        </div>
+                        <div class="personal-type-legend" aria-label="活动类型图例">
+                          <span class="personal-type-chip" data-type="focus"><span class="personal-type-swatch"></span>专注</span>
+                          <span class="personal-type-chip" data-type="meeting"><span class="personal-type-swatch"></span>沟通</span>
+                          <span class="personal-type-chip" data-type="health"><span class="personal-type-swatch"></span>恢复</span>
+                          <span class="personal-type-chip" data-type="personal"><span class="personal-type-swatch"></span>个人</span>
+                          <span class="personal-type-chip" data-type="admin"><span class="personal-type-swatch"></span>整理</span>
+                        </div>
+                        <div class="personal-matrix-wrap" data-personal-matrix></div>
+                      </section>
+                    </div>
                     <div class="personal-granularity" role="group" aria-label="排期粒度">
                       <button type="button" data-personal-granularity="day" aria-pressed="true">日</button>
                       <button type="button" data-personal-granularity="week" aria-pressed="false">周</button>
@@ -4522,17 +4638,6 @@
                     </div>
                   </section>
                   <aside class="personal-inspector" aria-label="个人计划筛选与列表">
-                    <section class="personal-inspector-card" aria-labelledby="personal-matrix-title">
-                      <div class="personal-card-head"><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击矩阵筛选</span></div>
-                      <div class="personal-type-legend" aria-label="活动类型图例">
-                        <span class="personal-type-chip" data-type="focus"><span class="personal-type-swatch"></span>专注</span>
-                        <span class="personal-type-chip" data-type="meeting"><span class="personal-type-swatch"></span>沟通</span>
-                        <span class="personal-type-chip" data-type="health"><span class="personal-type-swatch"></span>恢复</span>
-                        <span class="personal-type-chip" data-type="personal"><span class="personal-type-swatch"></span>个人</span>
-                        <span class="personal-type-chip" data-type="admin"><span class="personal-type-swatch"></span>整理</span>
-                      </div>
-                      <div class="personal-matrix-wrap" data-personal-matrix></div>
-                    </section>
                     <section class="personal-inspector-card" aria-labelledby="personal-list-title">
                       <div class="personal-card-head"><strong id="personal-list-title">排期列表</strong><span data-personal-list-count>0 项</span></div>
                       <div class="personal-list-scroll" data-personal-list></div>
@@ -5334,7 +5439,7 @@
         { id: "personal-space-pinned", group: "个人空间", label: "个人空间始终置顶，并作为个人用户的默认入口；团队空间可随时切换。" },
         { id: "personal-team-isolation", group: "个人空间", label: "个人时间块使用独立 fixture，不进入团队工作列表或团队统计。" },
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
-        { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号，并可用类型 × 紧急度矩阵筛选。" },
+        { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
         { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度与排期列表分组。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
@@ -5357,6 +5462,7 @@
         personalTypeFilter: "all",
         personalUrgencyFilter: "all",
         personalSelectedBlock: "PB-009",
+        personalMatrixOpen: false,
         sidebarCollapsed: false,
         query: "",
         statusFilter: "all",
@@ -6178,6 +6284,35 @@
         return `<span class="personal-urgency-mark ${escapeHTML(urgency)}" aria-label="${escapeHTML(meta.label)}">${escapeHTML(meta.mark)}</span>`;
       }
 
+      function personalFilterSummary() {
+        if (state.personalTypeFilter === "all") return "全部";
+        return `${personalTypes[state.personalTypeFilter]?.label || state.personalTypeFilter} × ${personalUrgencies[state.personalUrgencyFilter]?.label || state.personalUrgencyFilter}`;
+      }
+
+      function syncPersonalMatrixPopover() {
+        const trigger = document.querySelector('[data-action="toggle-personal-matrix"]');
+        const popover = document.querySelector("[data-personal-matrix-popover]");
+        if (!trigger || !popover) return;
+        if (state.businessObject !== "personal") state.personalMatrixOpen = false;
+        const active = state.personalTypeFilter !== "all" || state.personalUrgencyFilter !== "all";
+        popover.hidden = !state.personalMatrixOpen;
+        trigger.setAttribute("aria-expanded", String(state.personalMatrixOpen));
+        trigger.classList.toggle("has-filter", active);
+        trigger.title = active ? `矩阵筛选：${personalFilterSummary()}` : "展开类型 × 紧急度矩阵";
+        document.querySelector("[data-personal-matrix-trigger-state]").textContent = active ? personalFilterSummary() : "全部";
+      }
+
+      function togglePersonalMatrix(force) {
+        const next = typeof force === "boolean" ? force : !state.personalMatrixOpen;
+        state.personalMatrixOpen = next;
+        syncPersonalMatrixPopover();
+        if (next) {
+          requestAnimationFrame(() => document.querySelector("[data-personal-matrix] .personal-matrix-cell")?.focus());
+        } else {
+          requestAnimationFrame(() => document.querySelector('[data-action="toggle-personal-matrix"]')?.focus());
+        }
+      }
+
       function renderPersonalMatrix() {
         const blocks = personalBlocksInRange();
         const count = (type, urgency) => blocks.filter((block) => block.type === type && block.urgency === urgency).length;
@@ -6200,7 +6335,7 @@
             </tbody>
           </table>
           <div class="personal-filter-state">
-            <span data-personal-filter-state>${state.personalTypeFilter === "all" ? "全部类型 × 全部紧急度" : `${escapeHTML(personalTypes[state.personalTypeFilter].label)} × ${escapeHTML(personalUrgencies[state.personalUrgencyFilter].label)}`}</span>
+            <span data-personal-filter-state>${state.personalTypeFilter === "all" ? "全部类型 × 全部紧急度" : escapeHTML(personalFilterSummary())}</span>
             <button type="button" data-action="reset-personal-filters">清除筛选</button>
           </div>
         `;
@@ -6422,6 +6557,7 @@
         document.querySelector("[data-assignee-filter-label]").textContent = state.selectedPerson ? `成员：${state.selectedPerson}` : "";
         const newLabel = document.querySelector("[data-new-label]");
         if (newLabel) newLabel.textContent = state.space === "personal" ? "新建时间块" : "新建";
+        syncPersonalMatrixPopover();
         for (const button of document.querySelectorAll("[data-scenario]")) {
           const scenario = button.dataset.scenario;
           const scenarioView = scenario === "peopleMatrix" ? "people" : scenario;
@@ -6473,6 +6609,7 @@
         state.view = view;
         state.businessObject = viewBusinessObject[view];
         state.space = state.businessObject === "personal" ? "personal" : "team";
+        if (state.businessObject !== "personal") state.personalMatrixOpen = false;
         device.dataset.space = state.space;
         state.objectModes[state.businessObject] = view;
         if (!options.keepOverlays) {
@@ -7046,6 +7183,10 @@
             document.querySelector("[data-preview-overlay]").hidden = true;
             return;
           }
+          if (!document.querySelector("[data-personal-matrix-popover]").hidden) {
+            togglePersonalMatrix(false);
+            return;
+          }
           if (!document.querySelector("[data-personal-modal]").hidden) {
             closePersonalBlockModal();
             return;
@@ -7277,6 +7418,8 @@
         else if (action === "save-task") saveTask();
         else if (action === "close-personal-modal") closePersonalBlockModal();
         else if (action === "save-personal-block") savePersonalBlock();
+        else if (action === "toggle-personal-matrix") togglePersonalMatrix();
+        else if (action === "close-personal-matrix") togglePersonalMatrix(false);
         else if (action === "reset-personal-filters") {
           state.personalTypeFilter = "all";
           state.personalUrgencyFilter = "all";
@@ -7361,6 +7504,12 @@
         if (!newMenu.hidden && !event.target.closest("[data-new-menu]") && !event.target.closest('[data-action="toggle-new-menu"]')) {
           toggleNewMenu(false);
         }
+        const matrixPopover = document.querySelector("[data-personal-matrix-popover]");
+        const matrixPath = event.composedPath();
+        const matrixInteraction = matrixPath.some((node) => node?.matches?.("[data-personal-matrix-popover], [data-action=\"toggle-personal-matrix\"]"));
+        if (!matrixPopover.hidden && !matrixInteraction) {
+          togglePersonalMatrix(false);
+        }
       });
 
       state.pipeline = initialPipelineState();
@@ -7384,6 +7533,7 @@
       }
       const blockParam = params.get("block");
       if (blockParam && personalBlocks.some((block) => block.id === blockParam)) state.personalSelectedBlock = blockParam;
+      state.personalMatrixOpen = params.get("matrix") === "open";
 
       state.project = projectParam;
       tasks = projectStores[projectParam];

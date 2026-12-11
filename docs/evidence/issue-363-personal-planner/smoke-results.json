@@ -1,8 +1,8 @@
 {
   "pass": true,
-  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
   "viewport": "1440x1000",
-  "generatedAt": "2026-12-11T08:30:08.594151Z",
+  "generatedAt": "2026-12-11T10:42:52.698Z",
   "checks": [
     {
       "name": "personal default view",
@@ -39,6 +39,66 @@
       "pass": true,
       "actual": true,
       "expected": true
+    },
+    {
+      "name": "matrix popover starts hidden",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix trigger starts with all filter",
+      "pass": true,
+      "actual": "全部",
+      "expected": "全部"
+    },
+    {
+      "name": "matrix popover opens from hint button",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "matrix trigger reports expanded",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "matrix overlay does not change canvas width",
+      "pass": true,
+      "actual": 795,
+      "expected": 795
+    },
+    {
+      "name": "matrix first cell receives focus",
+      "pass": true,
+      "actual": "focus",
+      "expected": "focus"
+    },
+    {
+      "name": "matrix popover closes from close button",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix popover closes on outside click",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix popover closes on Escape",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "Escape restores trigger focus",
+      "pass": true,
+      "actual": "toggle-personal-matrix",
+      "expected": "toggle-personal-matrix"
     },
     {
       "name": "week has 7 day columns",
@@ -99,6 +159,18 @@
       "pass": true,
       "actual": "专注 × 紧急",
       "expected": "专注 × 紧急"
+    },
+    {
+      "name": "matrix trigger shows active filter",
+      "pass": true,
+      "actual": "专注 × 紧急",
+      "expected": "专注 × 紧急"
+    },
+    {
+      "name": "matrix popover stays open while filtering",
+      "pass": true,
+      "actual": true,
+      "expected": true
     },
     {
       "name": "personal modal opened",
@@ -219,60 +291,7 @@
       "pass": true,
       "actual": [],
       "expected": []
-    },
-    {
-      "name": "personal header has no framed hero container",
-      "pass": true,
-      "actual": {
-        "borderTopWidth": 0,
-        "borderBottomWidth": 1,
-        "borderRadius": 0,
-        "backgroundImage": "none",
-        "titleFontSize": "18px",
-        "badgeColor": "secondary"
-      },
-      "expected": {
-        "borderTopWidth": 0,
-        "borderBottomWidth": 1,
-        "borderRadius": 0,
-        "backgroundImage": "none",
-        "titleFontSize": "18px",
-        "badgeColor": "secondary"
-      }
     }
   ],
-  "exceptions": [],
-  "artifact_sha256": "b7a87e7ecdb162a4da202c569b9645bf6eccf3fd4d75a29895d245ff3aec96c3",
-  "layoutMetrics": {
-    "desktop_1440x1000": {
-      "heroHeight": 76.390625,
-      "heroWidth": 1107,
-      "titleFontSize": "18px",
-      "borderTopWidth": 0,
-      "borderBottomWidth": 1,
-      "borderRadius": 0,
-      "backgroundImage": "none",
-      "documentOverflow": false
-    },
-    "desktop_1180x800": {
-      "heroHeight": 76.390625,
-      "heroWidth": 915,
-      "titleFontSize": "18px",
-      "borderTopWidth": 0,
-      "borderBottomWidth": 1,
-      "borderRadius": 0,
-      "backgroundImage": "none",
-      "documentOverflow": false
-    },
-    "iphone_430x900_xxxl": {
-      "heroHeight": 215.984375,
-      "heroWidth": 369,
-      "titleFontSize": "23.76px",
-      "borderTopWidth": 0,
-      "borderBottomWidth": 1,
-      "borderRadius": 0,
-      "backgroundImage": "none",
-      "documentOverflow": false
-    }
-  }
+  "exceptions": []
 }

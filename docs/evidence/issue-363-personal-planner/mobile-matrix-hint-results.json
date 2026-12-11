@@ -1,0 +1,29 @@
+{
+  "before": {
+    "doc": [
+      390,
+      390
+    ],
+    "content": [
+      359,
+      359
+    ],
+    "canvas": 337
+  },
+  "after": {
+    "doc": [
+      390,
+      390
+    ],
+    "popover": [
+      21,
+      363,
+      342
+    ],
+    "viewport": 390,
+    "canvas": 337,
+    "minControl": 44,
+    "expanded": "true"
+  },
+  "pass": true
+}
