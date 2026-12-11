@@ -15,7 +15,7 @@ description: 记录 Research #363 的个人空间、时间块、类型×紧急�
 
 # 个人空间时间块原型验收证据
 
-结论：静态 Demo 已实现个人空间默认置顶、个人 / 团队切换、日 / 周 / 月时间范围、点击空白小时创建时间块、活动类型背景色和独立紧急度标记。个人计划页头已移除全宽蓝色大框；右侧常驻矩阵卡也已收进“矩阵提示”按钮浮层，展开时不改变时间轴画布宽度。桌面 1440×1000、Windows 1280×800 与 iPhone 390×844 XXXL 暗色预览完成浏览器检查；真实 App、真机、VoiceOver、生产持久化和权限验收未运行。
+结论：静态 Demo 已实现个人空间默认置顶、个人 / 团队切换、日 / 周 / 月时间范围、点击空白小时创建时间块、活动类型背景色、独立紧急度标记和类型 × 紧急度矩阵筛选。个人计划顶部已移除标题、上下文、说明和所有装饰框，只保留矩阵提示、日 / 周 / 月、上一范围、今天和下一范围控件作为工具栏；右侧常驻矩阵卡也已收进“矩阵提示”浮层，展开时不改变时间轴画布宽度。桌面 1440×1000、Windows 1280×800 与 iPhone 390×844 XXXL 暗色预览完成浏览器检查；真实 App、真机、VoiceOver、生产持久化和权限验收未运行。
 
 ## 1. 证据对象
 
@@ -58,28 +58,27 @@ After：Demo 默认进入个人空间；“个人时间块”始终置顶，个�
 | After：iPhone 矩阵提示关闭 | [`after-personal-matrix-hint-iphone-xxxl-dark.png`](after-personal-matrix-hint-iphone-xxxl-dark.png) |
 | After：iPhone 矩阵提示展开 | [`after-personal-matrix-popover-iphone-xxxl-dark.png`](after-personal-matrix-popover-iphone-xxxl-dark.png) |
 
-### 2.1 页头视觉修正
+### 2.1 顶部工具栏-only 修正
 
-上一版把上下文、标题、说明和日 / 周 / 月控制全部包在一条全宽蓝色渐变圆角框里，形成明显的 Web hero card。Apple 桌面上这类非交互内容应直接进入内容层级，不应先套一个大容器。
+上一版虽然移除了蓝色边框，但仍保留三行描述：`个人空间 · 默认置顶 · 不进入团队项目`、大标题和说明段。这些信息与左侧导航、当前对象和实际任务重复，仍然占据内容首屏。
 
-本轮修正：
+本轮将顶部区域彻底收敛为工具栏：
 
-- 删除全宽边框、蓝色渐变、圆角和背景色。
-- 上下文标签改为 secondary 文本，不再使用 accent 色或发光圆点。
-- 标题降到 18px，使用标准内容标题层级。
-- 日 / 周 / 月和时间导航保持在 trailing edge，与标题形成单一 header row。
-- 仅在 header 底部保留一条分隔线；iPhone 窄屏时控制组换到下一行。
-- 主日历和矩阵卡片的圆角从 15px 收紧到 10px，减少 dashboard 感。
+- 删除上下文标签、标题和说明段。
+- 顶部只保留“矩阵提示”、日 / 周 / 月 segmented control，以及上一范围、今天、下一范围。
+- 工具条使用透明背景和一条底部分隔线，不再承载任何说明文案。
+- 桌面端工具条高度 43px；iPhone XXXL 下矩阵提示独占一行、分段控件独占一行，全部控件仍可见。
+- 当前日期范围由时间轴卡片标题表达，不再在顶部重复。
 
-| Before：大框 hero | After：纯内容 header，亮色 | After：深色 |
+| Before：标题与说明占两行 | After：仅工具栏，亮色 | After：深色 |
 | --- | --- | --- |
-| [`before-personal-header-card-1440x1000.png`](before-personal-header-card-1440x1000.png) | [`after-personal-day-1440x1000.png`](after-personal-day-1440x1000.png) | [`after-personal-day-hig-dark-1440x1000.png`](after-personal-day-hig-dark-1440x1000.png) |
+| [`before-personal-toolbar-only-1440x1000.png`](before-personal-toolbar-only-1440x1000.png) | [`after-personal-day-1440x1000.png`](after-personal-day-1440x1000.png) | [`after-personal-toolbar-only-dark-1440x1000.png`](after-personal-toolbar-only-dark-1440x1000.png) |
 
 | After：1180×800 | After：iPhone XXXL 暗色 |
 | --- | --- |
-| [`after-personal-day-hig-1180x800.png`](after-personal-day-hig-1180x800.png) | [`after-personal-iphone-hig-xxxl-dark.png`](after-personal-iphone-hig-xxxl-dark.png) |
+| [`after-personal-toolbar-only-1180x800.png`](after-personal-toolbar-only-1180x800.png) | [`after-personal-toolbar-only-iphone-xxxl-dark.png`](after-personal-toolbar-only-iphone-xxxl-dark.png) |
 
-CDP 实测：1440×1000 header 高 76.39px、标题 18px；1180×800 header 同高且无横向溢出；iPhone XXXL 标题 23.76px、header 215.98px、无横向溢出。三者的顶部边框均为 0，背景均为 `none`，圆角均为 0，只保留 1px 底部分隔线。
+CDP 实测：1440×1000 和 1180×800 的工具条均为 43px；iPhone XXXL 为 158px，其中矩阵提示 44px、segmented control 50px。DOM 中不存在 `.personal-hero`、标题、说明或 `.personal-space-badge`，所有视口均无横向溢出。
 
 ### 2.2 矩阵提示浮层
 
@@ -125,11 +124,11 @@ Chrome DevTools Protocol · iPhone 390×844 XXXL 暗色
 PASS — documentWidth=390、clientWidth=390、contentWidth=359、无横向溢出
 PASS — personal planner 可见控件最小高度 44px
 
-Chrome DevTools Protocol · personal header
-PASS — 1440×1000 / 1180×800 header 高 76.39px，标题 18px
-PASS — border-top=0、background=none、border-radius=0，仅保留 1px bottom divider
+Chrome DevTools Protocol · personal toolbar
+PASS — 1440×1000 / 1180×800 toolbar 高 43px
+PASS — 顶部不存在 hero、标题、说明或 context badge DOM
 PASS — 日 / 周 / 月切换保持选中状态并恢复
-PASS — iPhone XXXL header 纵向重排，无横向溢出
+PASS — iPhone XXXL toolbar 纵向重排为 158px，无横向溢出
 
 显式验证
 PASS — 相同活动类型的背景色不因紧急度不同而变化

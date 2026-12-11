@@ -1608,48 +1608,14 @@
       --personal-admin-bg: #313843;
       --personal-admin-accent: #b2bdcc;
     }
-    .personal-hero {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      padding: 2px 0 12px;
-      border: 0;
-      border-bottom: 1px solid var(--app-border);
-      border-radius: 0;
-      background: transparent;
-    }
-    .personal-hero-copy { min-width: 0; }
-    .personal-space-badge {
-      display: block;
-      margin-bottom: 3px;
-      color: var(--app-muted);
-      font-size: 10px;
-      font-weight: 650;
-      letter-spacing: .035em;
-    }
-    .personal-space-badge::before { display: none; }
-    .personal-hero h2 {
-      margin: 0;
-      color: var(--app-text);
-      font-size: calc(18px * var(--app-scale));
-      font-weight: 700;
-      letter-spacing: -.012em;
-      line-height: 1.25;
-    }
-    .personal-hero p {
-      max-width: 760px;
-      margin: 4px 0 0;
-      color: var(--app-muted);
-      font-size: var(--app-font-sm);
-      line-height: 1.45;
-    }
-    .personal-hero-actions {
+    .personal-toolbar {
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 6px;
-      flex-wrap: wrap;
+      min-height: 34px;
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--app-border);
     }
     .personal-matrix-anchor {
       position: relative;
@@ -4267,16 +4233,14 @@
     }
 
     @media (max-width: 900px) {
-      .personal-hero { align-items: flex-start; flex-direction: column; }
-      .personal-hero-actions { width: 100%; justify-content: flex-start; }
+      .personal-toolbar { flex-wrap: wrap; justify-content: flex-start; }
       .personal-body { grid-template-columns: 1fr; }
       .personal-inspector { grid-template-columns: 1fr 1fr; }
       .personal-inspector-card:last-child { grid-column: 1 / -1; }
     }
 
     @media (max-width: 640px) {
-      .personal-hero { padding: 0 0 10px; }
-      .personal-hero-actions { gap: 5px; }
+      .personal-toolbar { gap: 5px; padding-bottom: 9px; }
       .personal-granularity { flex: 1 1 100%; }
       .personal-granularity button { flex: 1; min-height: 44px; }
       .personal-matrix-anchor { flex: 1 1 100%; }
@@ -4585,43 +4549,36 @@
 
             <div class="content-scroll" data-content-scroll>
               <section class="view-panel personal-planner" data-view-panel="personalDay" aria-label="个人时间块计划">
-                <div class="personal-hero">
-                  <div class="personal-hero-copy">
-                    <div class="personal-space-badge">个人空间 · 默认置顶 · 不进入团队项目</div>
-                    <h2>把今天变成可以执行的时间块</h2>
-                    <p>活动类型决定背景色，紧急度使用独立角标；通过“类型 × 紧急度”矩阵筛选后，时间块与排期列表同步变化。</p>
+                <div class="personal-toolbar" role="toolbar" aria-label="个人时间块视图和时间导航">
+                  <div class="personal-matrix-anchor">
+                    <button class="personal-matrix-trigger" type="button" data-action="toggle-personal-matrix" aria-expanded="false" aria-controls="personal-matrix-popover" title="展开类型 × 紧急度矩阵">
+                      <span class="personal-matrix-trigger-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <span>矩阵提示</span>
+                      <span class="personal-matrix-trigger-state" data-personal-matrix-trigger-state>全部</span>
+                    </button>
+                    <section class="personal-matrix-popover" id="personal-matrix-popover" data-personal-matrix-popover role="dialog" aria-modal="false" aria-labelledby="personal-matrix-title" hidden>
+                      <div class="personal-matrix-popover-head">
+                        <div><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击组合筛选，时间轴与排期列表同步更新</span></div>
+                        <button class="icon-button" type="button" data-action="close-personal-matrix" aria-label="关闭矩阵提示">×</button>
+                      </div>
+                      <div class="personal-type-legend" aria-label="活动类型图例">
+                        <span class="personal-type-chip" data-type="focus"><span class="personal-type-swatch"></span>专注</span>
+                        <span class="personal-type-chip" data-type="meeting"><span class="personal-type-swatch"></span>沟通</span>
+                        <span class="personal-type-chip" data-type="health"><span class="personal-type-swatch"></span>恢复</span>
+                        <span class="personal-type-chip" data-type="personal"><span class="personal-type-swatch"></span>个人</span>
+                        <span class="personal-type-chip" data-type="admin"><span class="personal-type-swatch"></span>整理</span>
+                      </div>
+                      <div class="personal-matrix-wrap" data-personal-matrix></div>
+                    </section>
                   </div>
-                  <div class="personal-hero-actions">
-                    <div class="personal-matrix-anchor">
-                      <button class="personal-matrix-trigger" type="button" data-action="toggle-personal-matrix" aria-expanded="false" aria-controls="personal-matrix-popover" title="展开类型 × 紧急度矩阵">
-                        <span class="personal-matrix-trigger-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                        <span>矩阵提示</span>
-                        <span class="personal-matrix-trigger-state" data-personal-matrix-trigger-state>全部</span>
-                      </button>
-                      <section class="personal-matrix-popover" id="personal-matrix-popover" data-personal-matrix-popover role="dialog" aria-modal="false" aria-labelledby="personal-matrix-title" hidden>
-                        <div class="personal-matrix-popover-head">
-                          <div><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击组合筛选，时间轴与排期列表同步更新</span></div>
-                          <button class="icon-button" type="button" data-action="close-personal-matrix" aria-label="关闭矩阵提示">×</button>
-                        </div>
-                        <div class="personal-type-legend" aria-label="活动类型图例">
-                          <span class="personal-type-chip" data-type="focus"><span class="personal-type-swatch"></span>专注</span>
-                          <span class="personal-type-chip" data-type="meeting"><span class="personal-type-swatch"></span>沟通</span>
-                          <span class="personal-type-chip" data-type="health"><span class="personal-type-swatch"></span>恢复</span>
-                          <span class="personal-type-chip" data-type="personal"><span class="personal-type-swatch"></span>个人</span>
-                          <span class="personal-type-chip" data-type="admin"><span class="personal-type-swatch"></span>整理</span>
-                        </div>
-                        <div class="personal-matrix-wrap" data-personal-matrix></div>
-                      </section>
-                    </div>
-                    <div class="personal-granularity" role="group" aria-label="排期粒度">
-                      <button type="button" data-personal-granularity="day" aria-pressed="true">日</button>
-                      <button type="button" data-personal-granularity="week" aria-pressed="false">周</button>
-                      <button type="button" data-personal-granularity="month" aria-pressed="false">月</button>
-                    </div>
-                    <button class="icon-button" type="button" data-action="personal-previous" aria-label="上一个时间范围">‹</button>
-                    <button class="button ghost" type="button" data-action="personal-today">今天</button>
-                    <button class="icon-button" type="button" data-action="personal-next" aria-label="下一个时间范围">›</button>
+                  <div class="personal-granularity" role="group" aria-label="排期粒度">
+                    <button type="button" data-personal-granularity="day" aria-pressed="true">日</button>
+                    <button type="button" data-personal-granularity="week" aria-pressed="false">周</button>
+                    <button type="button" data-personal-granularity="month" aria-pressed="false">月</button>
                   </div>
+                  <button class="icon-button" type="button" data-action="personal-previous" aria-label="上一个时间范围">‹</button>
+                  <button class="button ghost" type="button" data-action="personal-today">今天</button>
+                  <button class="icon-button" type="button" data-action="personal-next" aria-label="下一个时间范围">›</button>
                 </div>
                 <div class="personal-body">
                   <section class="personal-canvas-card" aria-labelledby="personal-range-title">
