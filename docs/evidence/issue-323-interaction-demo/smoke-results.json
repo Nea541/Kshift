@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-11T06:58:31Z",
+  "generated_at": "2026-12-11T07:03:47Z",
   "artifact": "docs/design/kshift-interaction-demo.html",
-  "artifact_sha256": "3c357f4b6fa4b62ef0b8df301c9b76bcbe2572f2d4517e1d1a3d4cef43ed3015",
+  "artifact_sha256": "13b74d976e6027414b8e30359236ed6d6d6b9f8d350a3b1fe7caabd3429f4281",
   "environment": {
     "os": "macOS 27.0.1 (26A434)",
     "browser": "Google Chrome 158.0.8127.109",
@@ -546,9 +546,9 @@
         },
         "nav_content": {
           "x": 37,
-          "y": 173,
+          "y": 229,
           "w": 225,
-          "h": 502.234375
+          "h": 600.21875
         },
         "personal_profile": {
           "x": 37,
@@ -586,6 +586,12 @@
           "y": 129,
           "w": 210,
           "h": 661
+        },
+        "nav_content": {
+          "x": 11,
+          "y": 229,
+          "w": 209,
+          "h": 439.203125
         },
         "personal_profile": {
           "x": 11,
