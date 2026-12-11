@@ -1610,44 +1610,36 @@
     }
     .personal-hero {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 16px 18px;
-      border: 1px solid color-mix(in srgb, var(--app-accent) 22%, var(--app-border));
-      border-radius: var(--app-radius);
-      background:
-        linear-gradient(115deg, color-mix(in srgb, var(--app-accent-soft) 78%, var(--app-surface)) 0%, var(--app-surface) 54%),
-        var(--app-surface);
+      gap: 20px;
+      padding: 2px 0 12px;
+      border: 0;
+      border-bottom: 1px solid var(--app-border);
+      border-radius: 0;
+      background: transparent;
     }
     .personal-hero-copy { min-width: 0; }
     .personal-space-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      color: var(--app-accent);
-      font-size: var(--app-font-xs);
-      font-weight: 750;
-      letter-spacing: .02em;
+      display: block;
+      margin-bottom: 3px;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .035em;
     }
-    .personal-space-badge::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--app-accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 18%, transparent);
-    }
+    .personal-space-badge::before { display: none; }
     .personal-hero h2 {
       margin: 0;
       color: var(--app-text);
-      font-size: calc(20px * var(--app-scale));
-      line-height: 1.2;
+      font-size: calc(18px * var(--app-scale));
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.25;
     }
     .personal-hero p {
-      max-width: 620px;
-      margin: 6px 0 0;
+      max-width: 760px;
+      margin: 4px 0 0;
       color: var(--app-muted);
       font-size: var(--app-font-sm);
       line-height: 1.45;
@@ -1656,7 +1648,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .personal-granularity {
@@ -1696,7 +1688,7 @@
       min-width: 0;
       overflow: hidden;
       border: 1px solid var(--app-border);
-      border-radius: var(--app-radius);
+      border-radius: 10px;
       background: var(--app-surface);
     }
     .personal-card-head {
@@ -1704,10 +1696,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      min-height: 43px;
-      padding: 9px 12px;
+      min-height: 39px;
+      padding: 8px 11px;
       border-bottom: 1px solid var(--app-border);
-      background: color-mix(in srgb, var(--app-surface-2) 44%, var(--app-surface));
+      background: color-mix(in srgb, var(--app-surface-2) 30%, var(--app-surface));
     }
     .personal-card-head strong {
       color: var(--app-text);
@@ -4191,7 +4183,7 @@
     }
 
     @media (max-width: 640px) {
-      .personal-hero { padding: 13px; }
+      .personal-hero { padding: 0 0 10px; }
       .personal-hero-actions { gap: 5px; }
       .personal-granularity { flex: 1 1 100%; }
       .personal-granularity button { flex: 1; min-height: 44px; }
