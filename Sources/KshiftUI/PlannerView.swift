@@ -8,7 +8,9 @@ struct PlannerView: View {
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
+    private let onOpenWorkListAudit: (() -> Void)?
     private let workflowEntryTitle: String?
+    private let workListWorkflowTitle: String?
     private let onOpenWorkflow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -21,7 +23,9 @@ struct PlannerView: View {
         workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil,
+        onOpenWorkListAudit: (() -> Void)? = nil,
         workflowEntryTitle: String? = nil,
+        workListWorkflowTitle: String? = nil,
         onOpenWorkflow: @escaping () -> Void = {}
     ) {
         self.model = model
@@ -30,7 +34,9 @@ struct PlannerView: View {
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
+        self.onOpenWorkListAudit = onOpenWorkListAudit
         self.workflowEntryTitle = workflowEntryTitle
+        self.workListWorkflowTitle = workListWorkflowTitle
         self.onOpenWorkflow = onOpenWorkflow
     }
 
@@ -49,7 +55,7 @@ struct PlannerView: View {
 
     private var selectedDateTitle: String {
         if model.viewMode == .workList {
-            return "Task · Issue · PR · Discussion · Commit"
+            return "需求工作台"
         }
         return model.selectedDate.formatted(
             Date.FormatStyle(timeZone: model.projectTimeZone)
@@ -74,21 +80,24 @@ struct PlannerView: View {
         }
     }
 
+    @ViewBuilder
     private var plannerHeader: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
-                .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
-                .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
+        if model.viewMode != .workList {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                    .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
+                    .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
+                    .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
 
-            if model.viewMode != .peopleSchedule && model.viewMode != .workList {
-                SummaryStrip(model: model)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 10)
+                if model.viewMode != .peopleSchedule {
+                    SummaryStrip(model: model)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                }
+
+                Divider()
+                    .opacity(0.5)
             }
-
-            Divider()
-                .opacity(0.5)
         }
     }
 
@@ -101,7 +110,14 @@ struct PlannerView: View {
                 case .peopleSchedule:
                     PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
                 case .workList:
-                    WorkListView(model: model, session: workListSession)
+                    WorkListView(
+                        model: model,
+                        session: workListSession,
+                        workflowActionTitle: workListWorkflowTitle,
+                        onOpenWorkflow: onOpenWorkflow,
+                        onOpenProjectAudit: onOpenWorkListAudit,
+                        availableWidth: size.width
+                    )
                 case .board:
                     BoardView(model: model)
                 case .calendar:
@@ -156,7 +172,7 @@ struct PlannerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     projectHeading
                     Text(selectedDateTitle)
-                        .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))
+                        .font(horizontalSizeClass == .compact ? .body.weight(.semibold) : .title3.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("selected-date")
@@ -230,7 +246,9 @@ struct PlannerView: View {
     @ViewBuilder
     private var plannerControls: some View {
         if model.viewMode == .workList {
-            viewModePicker
+            if horizontalSizeClass != .regular {
+                viewModePicker
+            }
         } else if model.viewMode == .peopleSchedule {
             // Compact People Schedule carries sort, filter, refresh and
             // settings in its own single toolbar row (UI-PPL-021), so the

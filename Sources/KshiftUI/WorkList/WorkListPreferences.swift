@@ -15,7 +15,7 @@ struct WorkListScrollAnchor: Codable, Equatable, Sendable {
 }
 
 struct WorkListPreferences: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 2
+    static let currentSchemaVersion = 3
 
     var schemaVersion: Int
     var query: WorkItemQueryState
@@ -67,8 +67,9 @@ struct WorkListPreferences: Codable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
+        let decodedSchemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
             ?? 1
+        schemaVersion = decodedSchemaVersion
         query = try container.decodeIfPresent(WorkItemQueryState.self, forKey: .query)
             ?? WorkItemQueryState()
         savedViews = try container.decodeIfPresent([WorkListSavedView].self, forKey: .savedViews)
@@ -91,6 +92,9 @@ struct WorkListPreferences: Codable, Equatable, Sendable {
             WorkItemStatus.self,
             forKey: .boardVisibleStatus
         )
+        if decodedSchemaVersion < 3, query.filter.sourceKinds.isEmpty {
+            query.filter.sourceKinds = [.discussion]
+        }
         schemaVersion = WorkListPreferences.currentSchemaVersion
     }
 

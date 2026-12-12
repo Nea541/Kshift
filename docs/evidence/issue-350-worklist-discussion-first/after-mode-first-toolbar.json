@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 800,
+    "width" : 1280
+  },
+  "ocr_text" : "Kshift Dev\nLaunch Room\nFOCUS•本地项目\n规划视图\n50人员排期\n前\n工作列表\n品0口看板\n日历\n田表格\n团队\n● Launch Room\n列表\nx\n看板 ｜ 时间线 ｜ 表格\nQ搜索事项或编号\n待推进需求\n来自 Discussion•评审通过后进入 Issue与 PR交付\nRFC：Kshift GitHub 项目中枢\n需求单#211\n◎ 评审中\nMia Chen\n当前用户•编辑者\nNoah Li\n编辑者\n当前快照\nRevision\n今日完成\n1\/3\nMia Chen\n※\n1 需求单（\n0%\n十\n需求单\n全部事项\n。。\nC\n＋ 新建\n◎1\n1项\n② 粉分配\n• 已完成• ● 待评审1● 受阻 0",
+  "output" : "docs\/evidence\/issue-350-worklist-discussion-first\/after-mode-first-toolbar.png",
+  "pid" : 10684,
+  "png_height" : 1692,
+  "png_width" : 2652,
+  "requested" : {
+    "height" : 800,
+    "width" : 1280
+  },
+  "sha256" : "cbc3bd209490430e710c1ddf8e089c8ebdfc2199167993770f41ba672b44f468",
+  "window_number" : 21523
+}
