@@ -574,8 +574,8 @@ async fn reqwest_write_patch_reads_back_and_never_claims_unverified_success() {
 #[tokio::test]
 async fn lifecycle_projection_distinguishes_test_merge_sha_from_a_confirmed_merge() {
     let (base, request) = serve_once("200 OK", &[("Content-Type", "application/json")], r#"[
-      {"number":5,"state":"open","draft":true,"merged_at":null,"merge_commit_sha":"test-only","updated_at":"2026-12-01T00:00:00Z","html_url":"https://github.com/o/r/pull/5","head":{"sha":"head5"}},
-      {"number":6,"state":"closed","merged_at":"2026-12-02T00:00:00Z","merge_commit_sha":"confirmed","updated_at":"2026-12-02T00:00:00Z","html_url":"https://github.com/o/r/pull/6","head":{"sha":"head6"}}
+      {"number":5,"state":"open","draft":true,"body":"","merged_at":null,"merge_commit_sha":"test-only","updated_at":"2026-12-01T00:00:00Z","html_url":"https://github.com/o/r/pull/5","head":{"sha":"head5"}},
+      {"number":6,"state":"closed","body":"","merged_at":"2026-12-02T00:00:00Z","merge_commit_sha":"confirmed","updated_at":"2026-12-02T00:00:00Z","html_url":"https://github.com/o/r/pull/6","head":{"sha":"head6"}}
     ]"#).await;
     let source =
         kshift_server::github::ReqwestGitHubSource::new(Duration::from_secs(5), 1, "test").unwrap();
@@ -648,8 +648,8 @@ async fn discussion_source_pages_preserve_reply_order_positions_and_deep_links()
     assert_eq!(first.comments[1].provider_position, 1);
 
     let (base, _) = serve_once("200 OK", &[("Content-Type", "application/json")], r#"{"data":{"node":{
-      "id":"D_1","number":1,"url":"https://github.com/o/r/discussions/1","updatedAt":"2026-12-01T00:00:00Z","repository":{"nameWithOwner":"o/r"},
-      "comments":{"totalCount":2,"pageInfo":{"hasNextPage":false},"nodes":[{"id":"b","body":"second"}]}
+      "id":"D_1","number":1,"url":"https://github.com/o/r/discussions/1","updatedAt":"2026-12-01T00:00:00Z","body":"**raw**","repository":{"nameWithOwner":"o/r"},
+      "comments":{"totalCount":2,"pageInfo":{"hasNextPage":false},"nodes":[{"id":"b","body":"second","replies":{"pageInfo":{"hasNextPage":false},"nodes":[]}}]}
     }}}"#).await;
     let GitHubFetchResponse::SourceDocument(second) = source
         .fetch(&config(base), &credentials(), fetch(first.next_cursor))

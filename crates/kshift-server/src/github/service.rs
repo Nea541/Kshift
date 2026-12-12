@@ -891,7 +891,7 @@ async fn verify_source_comment_snapshot(
                 object: expected_object.expect("first verified source page exists"),
                 body_markdown: expected_body.expect("first verified source body exists"),
                 body_is_truncated,
-                comments_are_truncated: false,
+                comments_are_truncated: comments.iter().any(|comment| comment.is_truncated),
                 provider_comment_count: Some(provider_count),
                 comments,
                 next_cursor: None,
@@ -1631,7 +1631,7 @@ impl GitHubService for GitHubApi {
             .get("number")
             .and_then(serde_json::Value::as_u64);
         let expected_source_generation =
-            repository::source_document_generation(&self.pool, object.id)
+            repository::begin_source_document_read(&self.pool, object.id)
                 .await
                 .map_err(|e| e.to_status())?;
         let requested_page = input
@@ -1815,7 +1815,11 @@ impl GitHubService for GitHubApi {
                 // A final page is not complete merely because provider timestamps
                 // look stable. Re-read the full first-to-last chain and require the
                 // exact same identity set before completing or tombstoning anything.
-                let source_page_final = document.exhausted && !document.comments_are_truncated;
+                let source_comments_are_truncated = document.comments_are_truncated
+                    || document.comments.iter().any(|comment| comment.is_truncated);
+                let source_page_final = document.exhausted
+                    && !source_comments_are_truncated
+                    && !document.body_is_truncated;
                 let provider_next_cursor = document.next_cursor.clone();
                 let stored_document = if source_page_final {
                     let mut expected_comments = repository::load_comment_sync_snapshot(
@@ -1882,13 +1886,15 @@ impl GitHubService for GitHubApi {
                 } else {
                     response_comments.as_slice()
                 };
+                let stored_comments_are_truncated = stored_document.comments_are_truncated
+                    || stored_comments.iter().any(|comment| comment.is_truncated);
                 let source_fresh = match repository::store_source_document(
                     &self.pool,
                     project_id,
                     &object,
                     &stored_document.body_markdown,
                     stored_document.body_is_truncated,
-                    stored_document.comments_are_truncated,
+                    stored_comments_are_truncated,
                     comments_final,
                     comment_sync_id,
                     &stored_document.object.source_version,

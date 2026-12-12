@@ -2398,6 +2398,30 @@ pub async fn source_document_generation(pool: &PgPool, object_id: Uuid) -> Resul
     to_u64(generation)
 }
 
+/// Allocate a monotonic observation token before a Source Reader fetch starts.
+///
+/// The generation also rejects responses invalidated by a webhook. Advancing it
+/// when a read starts makes two concurrent fetches distinguishable even when no
+/// webhook arrives between them, so a later observation cannot be overwritten by
+/// an older in-flight response.
+pub async fn begin_source_document_read(pool: &PgPool, object_id: Uuid) -> Result<u64, ApiError> {
+    let generation = sqlx::query_scalar::<_, i64>(
+        r#"
+        UPDATE kshift.github_external_object
+        SET source_document_generation = source_document_generation + 1,
+            updated_at = now()
+        WHERE id = $1
+        RETURNING source_document_generation
+        "#,
+    )
+    .bind(object_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| database_error(error, "begin GitHub source document read"))?
+    .ok_or_else(|| ApiError::NotFound("GitHub object not found".to_owned()))?;
+    to_u64(generation)
+}
+
 /// Replace a Source Reader page with freshly fetched provider data.
 #[allow(clippy::too_many_arguments)]
 pub async fn store_source_document(
@@ -2686,6 +2710,17 @@ pub async fn store_source_document(
     }
 
     if changed {
+        // A committed content change also advances the observation generation.
+        // Direct callers that do not allocate a read token still get the same
+        // ordering guarantee, while exact idempotent retries leave it unchanged.
+        sqlx::query(
+            "UPDATE kshift.github_external_object SET source_document_generation = source_document_generation + 1, updated_at = $2 WHERE id = $1",
+        )
+        .bind(object.id)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "advance Source Reader observation generation"))?;
         let revision = sqlx::query_scalar::<_, i64>(
             "UPDATE kshift.github_project_binding SET projection_revision = projection_revision + 1, updated_at = $2 WHERE id = $1 RETURNING projection_revision",
         )
