@@ -16,22 +16,8 @@ struct PeopleScheduleView: View {
     @State private var hasRestoredScroll = false
     @State private var weekScrollPosition: String?
 
-    private var rows: [PeopleScheduleRow] {
-        var result = model.people.map { person in
-            makeRow(
-                id: person.id,
-                person: person,
-                tasks: model.filteredTasks.filter { $0.assigneeIDs.contains(person.id) }
-            )
-        }
-        let unassigned = model.filteredTasks.filter(\.assigneeIDs.isEmpty)
-        if !unassigned.isEmpty {
-            let row = makeRow(id: "unassigned", person: nil, tasks: unassigned)
-            if !row.slices.isEmpty {
-                result.append(row)
-            }
-        }
-        return result
+    private var rows: [RuntimeScheduleRow] {
+        model.runtimeScheduleRows()
     }
 
     private var dateWidth: CGFloat {
@@ -772,27 +758,11 @@ struct PeopleScheduleView: View {
         }
     }
 
-    private func rowHeight(for row: PeopleScheduleRow) -> CGFloat {
+    private func rowHeight(for row: RuntimeScheduleRow) -> CGFloat {
         if model.collapsedSchedulePersonIDs.contains(row.id) {
             return 58 * typeScale
         }
         return max(56, CGFloat(max(row.laneCount, 1)) * laneHeight + 8)
-    }
-
-    private func makeRow(id: String, person: Person?, tasks: [TaskItem]) -> PeopleScheduleRow {
-        let slices = PeopleScheduleLayout.slices(
-            for: tasks,
-            days: model.scheduleDays,
-            calendar: model.projectCalendar
-        )
-        let visibleTasks = Dictionary(grouping: slices, by: \.task.id).compactMap { $0.value.first?.task }
-        return PeopleScheduleRow(
-            id: id,
-            person: person,
-            tasks: visibleTasks,
-            slices: slices,
-            laneCount: PeopleScheduleLayout.laneCount(for: slices)
-        )
     }
 
     private func scrollToStoredAnchor(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -859,7 +829,7 @@ private struct PeopleScheduleMatrixDayHeader: View {
 
 private struct PeopleScheduleMatrixCell: View {
     @ObservedObject var model: AppModel
-    let row: PeopleScheduleRow
+    let row: RuntimeScheduleRow
     let day: Date
     let dayIndex: Int
     let width: CGFloat
@@ -870,13 +840,7 @@ private struct PeopleScheduleMatrixCell: View {
     @State private var isHovering = false
 
     private var tasks: [TaskItem] {
-        PeopleScheduleLayout.distinctTasks(on: dayIndex, in: row.slices)
-            .sorted { lhs, rhs in
-                if lhs.priority.sortOrder != rhs.priority.sortOrder {
-                    return lhs.priority.sortOrder < rhs.priority.sortOrder
-                }
-                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
-            }
+        row.tasks(onDayIndex: dayIndex)
     }
 
     private var daySelected: Bool {
@@ -1030,25 +994,9 @@ private struct PeopleScheduleMatrixCell: View {
     }
 }
 
-private struct PeopleScheduleRow: Identifiable {
-    let id: String
-    let person: Person?
-    let tasks: [TaskItem]
-    let slices: [PeopleScheduleTaskSlice]
-    let laneCount: Int
-
-    var inProgressCount: Int {
-        tasks.filter { $0.status == .inProgress }.count
-    }
-
-    var urgentCount: Int {
-        tasks.filter { $0.priority == .urgent }.count
-    }
-}
-
 private struct CompactSchedulePersonSection: View {
     @ObservedObject var model: AppModel
-    let row: PeopleScheduleRow
+    let row: RuntimeScheduleRow
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -1104,7 +1052,7 @@ private struct CompactSchedulePersonSection: View {
         }
         .dropDestination(for: String.self) { taskIDs, _ in
             guard let taskID = taskIDs.first,
-                  let task = model.filteredTasks.first(where: { $0.id == taskID }),
+                  let task = model.task(withID: taskID),
                   let date = KshiftDate.date(
                       from: task.scheduleStartDate,
                       calendar: model.projectCalendar
@@ -1453,7 +1401,7 @@ private struct CompactScheduleTaskCapsule: View {
 
 private struct PeopleSchedulePersonHeader: View {
     @ObservedObject var model: AppModel
-    let row: PeopleScheduleRow
+    let row: RuntimeScheduleRow
     let height: CGFloat
     let laneHeight: CGFloat
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -1657,7 +1605,7 @@ private struct PeopleScheduleDateHeader: View {
 
 private struct PeopleScheduleTimelineRow: View {
     @ObservedObject var model: AppModel
-    let row: PeopleScheduleRow
+    let row: RuntimeScheduleRow
     let days: [Date]
     let dateWidth: CGFloat
     let height: CGFloat
