@@ -196,6 +196,41 @@ impl contract::KshiftService for MockService {
         )))
     }
 
+    async fn get_project_overview(
+        &self,
+        request: Request<v1::GetProjectOverviewRequest>,
+    ) -> Result<Response<v1::GetProjectOverviewResponse>, Status> {
+        authorize(&request)?;
+        let requested = Uuid::parse_str(&request.into_inner().project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let snapshot = snapshot(self.state.snapshot_revision);
+        let overview = kshift_core::project_overview(&snapshot);
+        Ok(Response::new(v1::GetProjectOverviewResponse {
+            schema_version: domain::SCHEMA_VERSION.to_string(),
+            revision: overview.revision,
+            project: Some(contract::project_to_proto(&overview.project)),
+            generated_at: Some(prost_types::Timestamp {
+                seconds: overview.generated_at.timestamp(),
+                nanos: overview.generated_at.timestamp_subsec_nanos() as i32,
+            }),
+            member_count: overview.member_count as u64,
+            task_count: overview.task_count as u64,
+            status_counts: overview
+                .status_counts
+                .into_iter()
+                .map(|(key, value)| (key, value as u64))
+                .collect(),
+            priority_counts: overview
+                .priority_counts
+                .into_iter()
+                .map(|(key, value)| (key, value as u64))
+                .collect(),
+        }))
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,
@@ -570,6 +605,13 @@ async fn tls_snapshot_and_retry_work() {
         .await
         .expect("snapshot");
     assert_eq!(snapshot.project.current_revision, 5);
+    let overview = client
+        .get_project_overview(project_id(), None, &cancel)
+        .await
+        .expect("project overview");
+    assert_eq!(overview.revision, snapshot.project.current_revision);
+    assert_eq!(overview.member_count, snapshot.members.len());
+    assert_eq!(overview.task_count, snapshot.tasks.len());
 
     let command = create_task_command("New task");
     let outcome = client

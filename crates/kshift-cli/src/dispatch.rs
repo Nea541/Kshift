@@ -3,8 +3,8 @@ use std::time::Duration;
 use contract::{ParsedCapabilityCommand, ParsedTaskUpdate};
 use kshift_client::KshiftClient;
 use kshift_core::{
-    project_audit, project_overview, project_task_mind_map, search_project_tasks, task_history,
-    task_summary, validate_mind_map_node_limit, validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT,
+    project_audit, project_task_mind_map, search_project_tasks, task_history, task_summary,
+    validate_mind_map_node_limit, validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT,
     DEFAULT_TASK_SEARCH_LIMIT,
 };
 use serde::de::{DeserializeOwned, Error as DeError};
@@ -186,10 +186,10 @@ pub(crate) async fn call(
             to_json(projects)
         }
         CallRequest::ProjectOverview { project_id } => {
-            let snapshot = client
-                .get_snapshot(project_id, Some(deadline), cancellation)
+            let overview = client
+                .get_project_overview(project_id, Some(deadline), cancellation)
                 .await?;
-            to_json(project_overview(&snapshot))
+            to_json(overview)
         }
         CallRequest::TaskSearch {
             project_id,

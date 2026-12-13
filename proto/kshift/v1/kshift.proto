@@ -285,6 +285,18 @@ message GetProjectSnapshotResponse {
   repeated ProjectAuditEntry audit = 8;
 }
 
+// GetProjectOverviewResponse returns compact counts without task payloads.
+message GetProjectOverviewResponse {
+  string schema_version = 1;
+  uint64 revision = 2;
+  Project project = 3;
+  google.protobuf.Timestamp generated_at = 4;
+  uint64 member_count = 5;
+  uint64 task_count = 6;
+  map<string, uint64> status_counts = 7;
+  map<string, uint64> priority_counts = 8;
+}
+
 // CommandResult is the committed outcome of a write.
 message CommandResult {
   string command_id = 1;
@@ -302,6 +314,11 @@ message ListProjectsResponse {
 
 // GetProjectSnapshotRequest starts or refreshes a project view.
 message GetProjectSnapshotRequest {
+  string project_id = 1;
+}
+
+// GetProjectOverviewRequest selects one authorized project.
+message GetProjectOverviewRequest {
   string project_id = 1;
 }
 
@@ -666,6 +683,7 @@ message GetPlanDepthReportResponse {
 service KshiftService {
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
   rpc GetProjectSnapshot(GetProjectSnapshotRequest) returns (GetProjectSnapshotResponse);
+  rpc GetProjectOverview(GetProjectOverviewRequest) returns (GetProjectOverviewResponse);
   rpc ExecuteCommand(ExecuteCommandRequest) returns (ExecuteCommandResponse);
   rpc WatchProjectChanges(WatchProjectChangesRequest) returns (stream WatchProjectChangesResponse);
   rpc GetPlanDepthSnapshot(GetPlanDepthSnapshotRequest) returns (GetPlanDepthSnapshotResponse);

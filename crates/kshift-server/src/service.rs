@@ -1,6 +1,11 @@
 mod schedule;
 
-use std::{collections::HashMap, pin::Pin, sync::Arc, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap},
+    pin::Pin,
+    sync::Arc,
+    time::Duration,
+};
 
 use chrono::{DateTime, NaiveDate, Utc};
 use contract::{
@@ -17,7 +22,8 @@ use domain::{
 use futures_util::{Stream, StreamExt};
 use kshift_core::{
     PlanActorRole, PlanCommandEnvelope, PlanDepthSnapshot, PlanDepthStore, PlanHistoryEntry,
-    PlanProject, PlanTask, PlanTaskReschedule, ReportRange, TaskDependency, PLAN_SCHEMA_VERSION,
+    PlanProject, PlanTask, PlanTaskReschedule, ProjectOverviewProjection, ReportRange,
+    TaskDependency, PLAN_SCHEMA_VERSION,
 };
 use prost::Message;
 use sha2::{Digest, Sha256};
@@ -183,6 +189,91 @@ impl KshiftApi {
             audit,
             generated_at: Utc::now(),
         })
+    }
+
+    async fn compact_project_overview(
+        &self,
+        actor: &AuthenticatedUser,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, ApiError> {
+        // One read-only statement gives authorization, project metadata, and counts
+        // the same PostgreSQL snapshot without transaction-control round trips.
+        let row = if actor.is_admin {
+            sqlx::query_as::<_, ProjectOverviewDbRow>(
+                r#"
+                SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at,
+                       NULL::text AS role,
+                       c.member_count, c.task_count, c.todo_count, c.in_progress_count,
+                       c.blocked_count, c.done_count, c.none_priority_count,
+                       c.low_priority_count, c.medium_priority_count, c.high_priority_count,
+                       c.urgent_priority_count
+                FROM kshift.project p
+                CROSS JOIN LATERAL (
+                    SELECT
+                        (SELECT COUNT(*) FROM kshift.project_member WHERE project_id = p.id) AS member_count,
+                        COUNT(*) AS task_count,
+                        COUNT(*) FILTER (WHERE status = 'todo') AS todo_count,
+                        COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress_count,
+                        COUNT(*) FILTER (WHERE status = 'blocked') AS blocked_count,
+                        COUNT(*) FILTER (WHERE status = 'done') AS done_count,
+                        COUNT(*) FILTER (WHERE priority = 1) AS none_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 2) AS low_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 3) AS medium_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 4) AS high_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 5) AS urgent_priority_count
+                    FROM kshift.task
+                    WHERE project_id = p.id AND deleted_at IS NULL
+                ) c
+                WHERE p.id = $1
+                "#,
+            )
+            .bind(project_id)
+            .fetch_optional(&self.inner.pool)
+            .await
+            .map_err(|error| database_error(error, "load project overview"))?
+            .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
+        } else {
+            sqlx::query_as::<_, ProjectOverviewDbRow>(
+                r#"
+                SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at,
+                       pm.role,
+                       c.member_count, c.task_count, c.todo_count, c.in_progress_count,
+                       c.blocked_count, c.done_count, c.none_priority_count,
+                       c.low_priority_count, c.medium_priority_count, c.high_priority_count,
+                       c.urgent_priority_count
+                FROM kshift.project p
+                JOIN kshift.project_member pm ON pm.project_id = p.id
+                CROSS JOIN LATERAL (
+                    SELECT
+                        (SELECT COUNT(*) FROM kshift.project_member WHERE project_id = p.id) AS member_count,
+                        COUNT(*) AS task_count,
+                        COUNT(*) FILTER (WHERE status = 'todo') AS todo_count,
+                        COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress_count,
+                        COUNT(*) FILTER (WHERE status = 'blocked') AS blocked_count,
+                        COUNT(*) FILTER (WHERE status = 'done') AS done_count,
+                        COUNT(*) FILTER (WHERE priority = 1) AS none_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 2) AS low_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 3) AS medium_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 4) AS high_priority_count,
+                        COUNT(*) FILTER (WHERE priority = 5) AS urgent_priority_count
+                    FROM kshift.task
+                    WHERE project_id = p.id AND deleted_at IS NULL
+                ) c
+                WHERE p.id = $1 AND pm.user_id = $2
+                "#,
+            )
+            .bind(project_id)
+            .bind(actor.id)
+            .fetch_optional(&self.inner.pool)
+            .await
+            .map_err(|error| database_error(error, "load project overview"))?
+            .ok_or(ApiError::PermissionDenied)?
+        };
+
+        if !actor.is_admin {
+            role_from_db(row.role.as_deref().ok_or(ApiError::Internal)?)?;
+        }
+        row.into_projection(Utc::now())
     }
 
     async fn execute_transaction(
@@ -504,6 +595,20 @@ impl CoreApi for KshiftApi {
         .await
     }
 
+    async fn project_overview(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.compact_project_overview(&actor, project_id)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
     async fn execute_command(
         &self,
         context: &ExecutionContext,
@@ -791,6 +896,19 @@ impl contract::KshiftService for KshiftApi {
             .map_err(|error| error.to_status())
     }
 
+    async fn get_project_overview(
+        &self,
+        request: Request<v1::GetProjectOverviewRequest>,
+    ) -> Result<Response<v1::GetProjectOverviewResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!("grpc.get_project_overview", request_id = %request_id);
+        self.get_project_overview_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,
@@ -943,6 +1061,36 @@ impl KshiftApi {
             "snapshot completed"
         );
         Ok(project_snapshot_to_proto(&result))
+    }
+
+    async fn get_project_overview_inner(
+        &self,
+        request: Request<v1::GetProjectOverviewRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::GetProjectOverviewResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            "project overview started"
+        );
+        let project_id = parse_uuid(&request.into_inner().project_id, "project_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let result = <Self as CoreApi>::project_overview(self, &context, project_id)
+            .await
+            .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            project_id = %project_id,
+            revision = result.revision,
+            task_count = result.task_count,
+            "project overview completed"
+        );
+        project_overview_to_proto(&result)
     }
 
     async fn execute_command_inner(
@@ -2907,6 +3055,126 @@ struct ProjectRow {
     current_revision: i64,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
+}
+
+#[derive(sqlx::FromRow)]
+struct ProjectOverviewStatsRow {
+    member_count: i64,
+    task_count: i64,
+    todo_count: i64,
+    in_progress_count: i64,
+    blocked_count: i64,
+    done_count: i64,
+    none_priority_count: i64,
+    low_priority_count: i64,
+    medium_priority_count: i64,
+    high_priority_count: i64,
+    urgent_priority_count: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct ProjectOverviewDbRow {
+    #[sqlx(flatten)]
+    project: ProjectRow,
+    role: Option<String>,
+    #[sqlx(flatten)]
+    stats: ProjectOverviewStatsRow,
+}
+
+impl ProjectOverviewDbRow {
+    fn into_projection(
+        self,
+        generated_at: DateTime<Utc>,
+    ) -> Result<ProjectOverviewProjection, ApiError> {
+        self.stats
+            .into_projection(self.project.try_into_domain()?, generated_at)
+    }
+}
+
+impl ProjectOverviewStatsRow {
+    fn into_projection(
+        self,
+        project: domain::Project,
+        generated_at: DateTime<Utc>,
+    ) -> Result<ProjectOverviewProjection, ApiError> {
+        let revision = project.current_revision;
+        let member_count = count_to_usize(self.member_count, "overview member count")?;
+        let task_count = count_to_usize(self.task_count, "overview task count")?;
+        let mut status_counts = BTreeMap::new();
+        for (status, count) in [
+            ("todo", self.todo_count),
+            ("in_progress", self.in_progress_count),
+            ("blocked", self.blocked_count),
+            ("done", self.done_count),
+        ] {
+            if count > 0 {
+                status_counts.insert(
+                    status.to_owned(),
+                    count_to_usize(count, "overview status count")?,
+                );
+            }
+        }
+        let mut priority_counts = BTreeMap::new();
+        for (priority, count) in [
+            ("none", self.none_priority_count),
+            ("low", self.low_priority_count),
+            ("medium", self.medium_priority_count),
+            ("high", self.high_priority_count),
+            ("urgent", self.urgent_priority_count),
+        ] {
+            if count > 0 {
+                priority_counts.insert(
+                    priority.to_owned(),
+                    count_to_usize(count, "overview priority count")?,
+                );
+            }
+        }
+        Ok(ProjectOverviewProjection {
+            project,
+            revision,
+            generated_at,
+            member_count,
+            task_count,
+            status_counts,
+            priority_counts,
+        })
+    }
+}
+
+fn count_to_usize(value: i64, field: &str) -> Result<usize, ApiError> {
+    usize::try_from(value).map_err(|_| {
+        tracing::error!(field, value, "database count does not fit in usize");
+        ApiError::Internal
+    })
+}
+
+fn project_overview_to_proto(
+    value: &ProjectOverviewProjection,
+) -> Result<v1::GetProjectOverviewResponse, ApiError> {
+    Ok(v1::GetProjectOverviewResponse {
+        schema_version: SCHEMA_VERSION.to_string(),
+        revision: value.revision,
+        project: Some(project_to_proto(&value.project)),
+        generated_at: Some(prost_types::Timestamp {
+            seconds: value.generated_at.timestamp(),
+            nanos: value.generated_at.timestamp_subsec_nanos() as i32,
+        }),
+        member_count: u64::try_from(value.member_count).map_err(|_| ApiError::Internal)?,
+        task_count: u64::try_from(value.task_count).map_err(|_| ApiError::Internal)?,
+        status_counts: count_map_to_proto(&value.status_counts)?,
+        priority_counts: count_map_to_proto(&value.priority_counts)?,
+    })
+}
+
+fn count_map_to_proto(values: &BTreeMap<String, usize>) -> Result<HashMap<String, u64>, ApiError> {
+    values
+        .iter()
+        .map(|(name, count)| {
+            u64::try_from(*count)
+                .map(|count| (name.clone(), count))
+                .map_err(|_| ApiError::Internal)
+        })
+        .collect()
 }
 
 #[derive(sqlx::FromRow)]

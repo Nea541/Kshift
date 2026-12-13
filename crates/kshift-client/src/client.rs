@@ -11,7 +11,7 @@ use domain::{
     ChangeEvent, Command, CommandEnvelope, Maybe, Project, ProjectAuditEntry, ProjectMember,
     ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority, TaskStatus,
 };
-use kshift_core::{PlanActorRole, PlanDepthSnapshot, WorkReport};
+use kshift_core::{PlanActorRole, PlanDepthSnapshot, ProjectOverviewProjection, WorkReport};
 use prost_types::Timestamp;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, RwLock};
@@ -328,6 +328,66 @@ impl KshiftClient {
             });
         }
         Ok(snapshot)
+    }
+
+    /// Fetch a compact project overview without downloading task payloads.
+    pub async fn get_project_overview(
+        &self,
+        project_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<ProjectOverviewProjection, ClientError> {
+        if project_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "project_id must not be nil".to_owned(),
+            ));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::GetProjectOverviewRequest {
+                        project_id: project_id.to_string(),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .get_project_overview(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                self.update_cache_for_error(&error, Some(project_id)).await;
+                return Err(error);
+            }
+        };
+        let overview = project_overview_from_proto(response)?;
+        if overview.project.id != project_id {
+            return Err(ClientError::Protocol(
+                "overview project_id does not match request".to_owned(),
+            ));
+        }
+        Ok(overview)
     }
 
     /// Execute one typed, idempotent command.
@@ -962,6 +1022,45 @@ fn project_snapshot_from_proto(
         audit,
         generated_at: timestamp_to_datetime("generated_at", value.generated_at.as_ref())?,
     })
+}
+
+fn project_overview_from_proto(
+    value: v1::GetProjectOverviewResponse,
+) -> Result<ProjectOverviewProjection, ClientError> {
+    let project = value
+        .project
+        .ok_or_else(|| ClientError::Protocol("overview.project is required".to_owned()))?;
+    let project = project_from_proto(project)?;
+    if project.current_revision != value.revision {
+        return Err(ClientError::Protocol(
+            "overview revision does not match project.revision".to_owned(),
+        ));
+    }
+    Ok(ProjectOverviewProjection {
+        project,
+        revision: value.revision,
+        generated_at: timestamp_to_datetime("generated_at", value.generated_at.as_ref())?,
+        member_count: usize::try_from(value.member_count)
+            .map_err(|_| ClientError::Protocol("overview.member_count exceeds usize".to_owned()))?,
+        task_count: usize::try_from(value.task_count)
+            .map_err(|_| ClientError::Protocol("overview.task_count exceeds usize".to_owned()))?,
+        status_counts: count_map_from_proto(value.status_counts, "status_counts")?,
+        priority_counts: count_map_from_proto(value.priority_counts, "priority_counts")?,
+    })
+}
+
+fn count_map_from_proto(
+    values: std::collections::HashMap<String, u64>,
+    field: &str,
+) -> Result<std::collections::BTreeMap<String, usize>, ClientError> {
+    values
+        .into_iter()
+        .map(|(name, count)| {
+            usize::try_from(count)
+                .map(|count| (name, count))
+                .map_err(|_| ClientError::Protocol(format!("overview.{field} exceeds usize")))
+        })
+        .collect()
 }
 
 fn project_audit_entry_from_proto(

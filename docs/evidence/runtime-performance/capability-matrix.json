@@ -2074,9 +2074,9 @@
       "exposure": {
         "cli": "active",
         "client": "active",
-        "core": "derived",
+        "core": "active",
         "ffi": "not_applicable",
-        "grpc": "derived",
+        "grpc": "active",
         "mcp": "active",
         "ui": "not_applicable"
       },
@@ -3500,7 +3500,7 @@
   ],
   "capability_count": 69,
   "catalog_path": "capabilities/catalog.v1.json",
-  "catalog_sha256": "45621bf829945237c9a01a5308840eade37580ecfd251312bd1dcd8f46430fc7",
+  "catalog_sha256": "c10605f55fc45f1d95ae61b61f0d068b107f95d414dfb1f0e80b61db172138ed",
   "external_bound_count": 23,
   "measurement_policy": {
     "after_required": true,
