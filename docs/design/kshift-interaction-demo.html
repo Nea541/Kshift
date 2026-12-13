@@ -2630,6 +2630,228 @@
       color: var(--app-muted);
       font-size: 9px;
     }
+    .personal-popover-head.personal-sheet-nav {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) 76px;
+      gap: 8px;
+      padding: 4px 12px;
+      background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+      backdrop-filter: blur(24px) saturate(180%);
+    }
+    .personal-popover-head.personal-sheet-nav h2 {
+      text-align: center;
+      font-size: 17px;
+      font-weight: 620;
+    }
+    .personal-sheet-action {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 4px;
+      border: 0;
+      background: transparent;
+      color: var(--app-accent);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .personal-sheet-action.is-cancel { justify-self: start; }
+    .personal-sheet-action.is-save { justify-self: end; font-weight: 620; }
+    .personal-sheet-action:disabled { color: var(--app-muted); opacity: .48; cursor: default; }
+    .personal-popover-body {
+      padding: 10px;
+      background: var(--app-bg);
+    }
+    .personal-sheet-mode {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px;
+      margin-bottom: 10px;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--app-surface-2);
+    }
+    .personal-sheet-mode button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .personal-sheet-mode button[aria-pressed="true"] {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
+    .personal-sheet-group {
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1px solid color-mix(in srgb, var(--app-border) 76%, transparent);
+      border-radius: 14px;
+      background: var(--app-surface);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .44);
+    }
+    .personal-sheet-row {
+      min-height: 50px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      padding: 4px 14px;
+    }
+    .personal-sheet-row > span {
+      color: var(--app-text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .personal-sheet-row input,
+    .personal-sheet-row textarea,
+    .personal-sheet-row select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--app-text);
+      font: inherit;
+      font-size: 16px;
+      text-align: right;
+    }
+    .personal-sheet-row select:disabled { color: var(--app-muted); opacity: 1; }
+    .personal-sheet-row.is-stacked {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 1px;
+      padding: 9px 14px 10px;
+    }
+    .personal-sheet-row.is-stacked > span {
+      color: var(--app-muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .personal-sheet-row.is-stacked input {
+      min-height: 44px;
+      font-size: 17px;
+      font-weight: 560;
+      text-align: left;
+    }
+    .personal-sheet-row.is-stacked textarea {
+      min-height: 44px;
+      padding: 3px 0 0;
+      resize: none;
+      font-size: 14px;
+      line-height: 1.4;
+      text-align: left;
+    }
+    .personal-sheet-row:focus-within {
+      background: color-mix(in srgb, var(--app-accent-soft) 28%, transparent);
+    }
+    .personal-sheet-divider {
+      height: 1px;
+      margin-left: 14px;
+      background: var(--app-border);
+    }
+    .personal-sheet-section-title {
+      padding: 10px 14px 4px;
+      color: var(--app-muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .personal-sheet-choice-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px 12px 12px;
+    }
+    .personal-sheet-choice-row .personal-choice {
+      min-width: 0;
+      min-height: 42px;
+      padding: 4px 3px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--app-surface-2);
+      color: var(--app-text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .personal-sheet-choice-row .personal-choice[aria-pressed="true"] {
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 24%, transparent);
+    }
+    .personal-sheet-segment {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      margin: 4px 12px 12px;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--app-surface-2);
+    }
+    .personal-sheet-segment .personal-choice {
+      min-width: 0;
+      min-height: 44px;
+      padding: 4px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--app-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .personal-sheet-segment .personal-choice[aria-pressed="true"] {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
+    .personal-sheet-segment .personal-choice[data-urgency="urgent"][aria-pressed="true"] { color: var(--app-red); }
+    .personal-sheet-segment .personal-choice[data-urgency="important"][aria-pressed="true"] { color: var(--app-orange); }
+    .personal-note-field { position: relative; }
+    .personal-note-field .personal-char-count {
+      justify-self: end;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .personal-form-detail-only {
+      display: none;
+      gap: 0;
+    }
+    .personal-popover[data-form-mode="detail"] .personal-form-detail-only { display: grid; }
+    .personal-sheet-add-tag {
+      width: 38px;
+      min-width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: var(--app-surface-2);
+      color: var(--app-accent);
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .personal-sheet-group .personal-tag-editor {
+      padding: 4px 12px 8px;
+    }
+    .personal-sheet-group .personal-tag-editor input {
+      min-height: 38px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--app-surface-2);
+      color: var(--app-text);
+      font: inherit;
+      font-size: 14px;
+    }
+    .personal-sheet-group .personal-tag-list {
+      padding: 0 12px 10px;
+    }
     .device-frame[data-space="personal"] .toolbar-line .search-box,
     .device-frame[data-space="personal"] .toolbar-line > [data-action="toggle-filter"],
     .device-frame[data-space="personal"] [data-assignee-filter] { display: none; }
@@ -5412,6 +5634,70 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-foot .note {
       display: none;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover {
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      max-height: min(96%, 780px);
+      border: 1px solid color-mix(in srgb, var(--app-border-strong) 66%, transparent);
+      border-radius: 26px 26px 22px 22px;
+      background: color-mix(in srgb, var(--app-surface) 95%, transparent);
+      box-shadow: 0 -1px 0 rgba(255, 255, 255, .62), 0 24px 64px rgba(13, 18, 26, .30);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-handle {
+      margin-top: 5px;
+      margin-bottom: 2px;
+      background: color-mix(in srgb, var(--app-muted) 46%, transparent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head.personal-sheet-nav {
+      grid-template-columns: 64px minmax(0, 1fr) 64px;
+      min-height: 54px;
+      padding: 2px 10px 4px;
+      border-bottom: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+      background: transparent;
+      backdrop-filter: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head.personal-sheet-nav h2 {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-action {
+      font-size: 17px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-body {
+      padding: 9px 8px max(12px, env(safe-area-inset-bottom));
+      background: var(--app-bg);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-mode {
+      min-height: 48px;
+      margin-bottom: 9px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-mode button {
+      min-height: 44px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-group {
+      margin-bottom: 9px;
+      border-color: color-mix(in srgb, var(--app-border) 56%, transparent);
+      border-radius: 15px;
+      box-shadow: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-row {
+      min-height: 48px;
+      padding-inline: 13px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-row.is-stacked {
+      min-height: 0;
+      padding: 8px 13px 9px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-choice-row .personal-choice {
+      min-height: 44px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-segment .personal-choice {
+      min-height: 44px;
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5936,55 +6222,80 @@
             <div class="personal-sheet-scrim" data-personal-sheet-scrim hidden></div>
             <section class="personal-popover" data-personal-popover data-form-mode="compact" role="dialog" aria-modal="false" aria-labelledby="personal-popover-title" tabindex="-1" hidden>
               <div class="personal-sheet-handle" aria-hidden="true"></div>
-              <header class="personal-popover-head">
+              <header class="personal-popover-head personal-sheet-nav">
+                <button class="personal-sheet-action is-cancel" type="button" data-action="close-personal-popover">取消</button>
                 <h2 id="personal-popover-title">新建时间块</h2>
-                <div class="personal-form-mode" role="group" aria-label="表单详细程度">
+                <button class="personal-sheet-action is-save write-action" type="button" data-action="save-personal-block" disabled>添加</button>
+              </header>
+              <div class="personal-popover-body">
+                <div class="personal-sheet-mode" role="group" aria-label="表单详细程度">
                   <button type="button" data-personal-form-mode="compact" aria-pressed="true">简要</button>
                   <button type="button" data-personal-form-mode="detail" aria-pressed="false">详情</button>
                 </div>
-                <button class="icon-button personal-popover-close" type="button" data-action="close-personal-popover" aria-label="关闭时间块编辑器">×</button>
-              </header>
-              <div class="personal-popover-body">
-                <label class="field personal-title-field"><span>标题</span><input data-personal-field="title" autocomplete="off" placeholder="输入时间块标题"></label>
-                <label class="field personal-note-field"><span>描述</span><textarea data-personal-field="notes" maxlength="200" placeholder="记录目标、准备事项或预期结果"></textarea><span class="personal-char-count" data-personal-char-count>0/200</span></label>
-                <div class="personal-choice-field">
-                  <span class="personal-choice-label">活动类型</span>
-                  <div class="personal-choice-group" data-personal-type-choice role="group" aria-label="活动类型">
+
+                <section class="personal-sheet-group" aria-label="时间块内容">
+                  <label class="personal-sheet-row is-stacked">
+                    <span>标题</span>
+                    <input data-personal-field="title" autocomplete="off" placeholder="添加标题">
+                  </label>
+                  <label class="personal-sheet-row is-stacked personal-note-field">
+                    <span>描述</span>
+                    <textarea data-personal-field="notes" maxlength="200" placeholder="添加描述"></textarea>
+                    <small class="personal-char-count" data-personal-char-count>0/200</small>
+                  </label>
+                </section>
+
+                <section class="personal-sheet-group" aria-label="时间块属性">
+                  <div class="personal-sheet-section-title">活动类型</div>
+                  <div class="personal-sheet-choice-row" data-personal-type-choice role="group" aria-label="活动类型">
                     <button class="personal-choice" type="button" data-personal-choice="focus" aria-pressed="true">专注</button>
                     <button class="personal-choice" type="button" data-personal-choice="meeting" aria-pressed="false">沟通</button>
                     <button class="personal-choice" type="button" data-personal-choice="health" aria-pressed="false">恢复</button>
                     <button class="personal-choice" type="button" data-personal-choice="personal" aria-pressed="false">个人</button>
                     <button class="personal-choice" type="button" data-personal-choice="admin" aria-pressed="false">整理</button>
                   </div>
-                </div>
-                <div class="personal-choice-field">
-                  <span class="personal-choice-label">紧急度</span>
-                  <div class="personal-choice-group" data-personal-urgency-choice role="group" aria-label="紧急度">
-                    <button class="personal-choice" type="button" data-personal-choice="urgent" data-urgency="urgent" aria-pressed="false">紧急 · !!</button>
-                    <button class="personal-choice" type="button" data-personal-choice="important" data-urgency="important" aria-pressed="true">重要 · !</button>
-                    <button class="personal-choice" type="button" data-personal-choice="normal" data-urgency="normal" aria-pressed="false">常规 · ·</button>
+                  <div class="personal-sheet-divider"></div>
+                  <div class="personal-sheet-section-title">紧急度</div>
+                  <div class="personal-sheet-segment" data-personal-urgency-choice role="group" aria-label="紧急度">
+                    <button class="personal-choice" type="button" data-personal-choice="urgent" data-urgency="urgent" aria-pressed="false">紧急</button>
+                    <button class="personal-choice" type="button" data-personal-choice="important" data-urgency="important" aria-pressed="true">重要</button>
+                    <button class="personal-choice" type="button" data-personal-choice="normal" data-urgency="normal" aria-pressed="false">常规</button>
                   </div>
-                </div>
-                <div class="personal-popover-grid">
-                  <label class="field"><span>日期</span><input type="date" data-personal-field="date"></label>
-                  <label class="field"><span>开始</span><select data-personal-field="start"></select></label>
-                  <label class="field"><span>时长</span><select data-personal-field="duration">
-                    <option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option>
-                  </select></label>
-                </div>
-                <div class="personal-form-detail-only">
-                  <label class="field"><span>标签</span>
-                    <div class="personal-tag-editor"><input data-personal-field="tag-input" autocomplete="off" placeholder="输入标签后添加"><button class="icon-button" type="button" data-action="add-personal-tag" aria-label="添加标签">＋</button></div>
-                    <div class="personal-tag-list" data-personal-tag-list></div>
+                </section>
+
+                <section class="personal-sheet-group" aria-label="时间设置">
+                  <label class="personal-sheet-row">
+                    <span>日期</span>
+                    <input type="date" data-personal-field="date">
                   </label>
-                  <label class="field"><span>可见性</span><select disabled><option>仅个人空间</option></select></label>
+                  <div class="personal-sheet-divider"></div>
+                  <label class="personal-sheet-row">
+                    <span>开始</span>
+                    <select data-personal-field="start"></select>
+                  </label>
+                  <div class="personal-sheet-divider"></div>
+                  <label class="personal-sheet-row">
+                    <span>时长</span>
+                    <select data-personal-field="duration">
+                      <option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option>
+                    </select>
+                  </label>
+                </section>
+
+                <div class="personal-form-detail-only">
+                  <section class="personal-sheet-group" aria-label="标签">
+                    <div class="personal-sheet-section-title">标签</div>
+                    <div class="personal-tag-editor"><input data-personal-field="tag-input" autocomplete="off" placeholder="添加标签"><button class="personal-sheet-add-tag" type="button" data-action="add-personal-tag" aria-label="添加标签">＋</button></div>
+                    <div class="personal-tag-list" data-personal-tag-list></div>
+                  </section>
+                  <section class="personal-sheet-group" aria-label="可见性">
+                    <label class="personal-sheet-row">
+                      <span>可见性</span>
+                      <select disabled><option>仅个人空间</option></select>
+                    </label>
+                  </section>
                 </div>
               </div>
-              <footer class="personal-popover-foot">
-                <span class="note">只保存到当前页面内存</span>
-                <button class="button ghost" type="button" data-action="close-personal-popover">取消</button>
-                <button class="button primary write-action" type="button" data-action="save-personal-block">保存</button>
-              </footer>
             </section>
         <div class="modal-backdrop" data-task-modal hidden>
           <section class="modal-window" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" tabindex="-1">
@@ -6678,7 +6989,7 @@
         { id: "personal-iphone-calendar-context", group: "个人空间", label: "顶部下方一周辅助条显示 ISO 周数、星期缩写、公历日号和农历日期；点击日期同步选中状态并切换时间轴。" },
         { id: "personal-iphone-create-fab", group: "个人空间", label: "iPhone 底部右侧使用独立 Liquid Glass 圆形创建按钮，和左侧今天日期圆钮、中间操作胶囊同高对齐；点击打开 bottom sheet。" },
         { id: "personal-iphone-search", group: "个人空间", label: "iPhone 全局搜索打开 Liquid Glass 面板，可过滤个人时间块并跳转到对应详情。" },
-        { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用带拖拽手柄与遮罩的 bottom sheet，支持简要、详情、标签、保存、遮罩关闭和下滑关闭。" },
+        { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用原生导航式 bottom sheet：左侧取消、中间标题、右侧添加；标题为空时添加禁用，内容使用 grouped form、系统胶囊与 segmented control，不显示底部保存栏。" },
         { id: "apple-system-visuals", group: "跨平台与无障碍", label: "导航、侧栏、日历与表单使用 Apple 系统语义色、SF Symbols 风格线性 SVG、半透明材质和一致的 44pt 触控目标。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
@@ -8146,6 +8457,12 @@
         }
       }
 
+      function syncPersonalSaveState() {
+        const title = document.querySelector('[data-personal-field="title"]')?.value.trim() || "";
+        const save = document.querySelector('[data-action="save-personal-block"]');
+        if (save) save.disabled = !title;
+      }
+
       function addPersonalTag() {
         const input = document.querySelector('[data-personal-field="tag-input"]');
         const value = input?.value.trim().slice(0, 24);
@@ -8224,6 +8541,7 @@
         state.personalFormMode = "compact";
         state.personalTags = [];
         document.querySelector('[data-personal-field="title"]').value = options.title || "";
+        syncPersonalSaveState();
         document.querySelector('[data-personal-field="date"]').value = options.date || state.personalDate;
         startSelect.value = String(options.start || 9);
         document.querySelector('[data-personal-field="duration"]').value = String(options.duration || 1);
@@ -8244,7 +8562,8 @@
         trigger?.setAttribute("aria-expanded", "true");
         requestAnimationFrame(() => {
           positionPersonalPopover();
-          document.querySelector('[data-personal-field="title"]').focus();
+          if (device.dataset.platform === "iphone") popover.focus({ preventScroll: true });
+          else document.querySelector('[data-personal-field="title"]').focus();
         });
       }
 
@@ -8830,6 +9149,9 @@
           state.query = target.value;
           document.querySelector('[data-action="clear-search"]').hidden = target.value.length === 0;
           renderPanels();
+        }
+        if (target.matches('[data-personal-field="title"]')) {
+          syncPersonalSaveState();
         }
         if (target.matches('[data-personal-field="notes"]')) {
           document.querySelector("[data-personal-char-count]").textContent = `${target.value.length}/200`;
