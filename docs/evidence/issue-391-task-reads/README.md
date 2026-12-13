@@ -13,7 +13,7 @@ keywords:
 description: Deterministic P5K before/after evidence for compact task server projections.
 ---
 
-# Issue #391 compact `task.get` and `task.history` projections
+# Issue #391 compact task.get and task.history projections
 
 ## Result
 
