@@ -42,10 +42,10 @@ Implemented path:
 
 | Path | Before p50 | Before p95 | After p50 | After p95 | p50 improvement | p95 improvement |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| People Schedule rows + person/day cells | 408,567,500 ns | 417,074,666 ns | 128,750 ns | 151,875 ns | **3,173.34×** | **2,746.17×** |
-| 30-day Calendar counts | 232,152,416 ns | 238,870,250 ns | 261,000 ns | 293,291 ns | **889.47×** | **814.45×** |
+| People Schedule rows + person/day cells | 414,412,125 ns | 644,495,834 ns | 127,750 ns | 141,834 ns | **3,243.93×** | **4,544.02×** |
+| 30-day Calendar counts | 236,320,292 ns | 362,052,041 ns | 265,375 ns | 371,958 ns | **890.51×** | **973.37×** |
 
-Cold index/projection build for the same fixture took 15,909,375 ns. This is approximately 25.7× faster than the measured legacy schedule read, not 100×. The 100× claims above apply to repeated/warm AppModel-derived reads backed by the immutable index; they do not apply to first build, UI rendering or end-to-end interaction.
+Cold index/projection build for the same fixture took 15,862,833 ns. This is approximately 25.7× faster than the measured legacy schedule read, not 100×. The 100× claims above apply to repeated/warm AppModel-derived reads backed by the immutable index; they do not apply to first build, UI rendering or end-to-end interaction.
 
 ## Correctness and counters
 
@@ -79,3 +79,14 @@ Raw benchmark output is in [benchmark.txt](benchmark.txt).
 - No Instruments SwiftUI frame trace, XCUITest hitch metric, GPU capture or peak-memory measurement was collected for this change.
 - The benchmark exercises 50 person rows × 30 day cells on synthetic data but does not measure OS text layout, window compositing or scrolling.
 - First-build cost still exists. The optimization targets repeated body evaluation and cell lookup, which were the audited hotspots.
+
+## Build-governance baseline comparison
+
+`make check-build-governance` is known to fail outside this change. It was verified against an untouched archive of `origin/main` at `057c49efa994d03fb3a16579b70d9aa3c0c07dd0`, extracted with `git archive`, not another worktree.
+
+| Target | Exit | Diagnostics |
+| --- | ---: | --- |
+| untouched `origin/main` archive | 1 from `python3 scripts/check-build-governance.py` | three `xcodebuild command has no -derivedDataPath` errors in the same untouched files |
+| Issue #393 worktree at implementation commit | 2 from `make` wrapper / 1 from checker | identical three errors; `make` adds its own `Error 1` wrapper line |
+
+The checker diagnostic lists were compared and found identical. None of the three failing files is changed by this PR. `git diff --check` passes.
