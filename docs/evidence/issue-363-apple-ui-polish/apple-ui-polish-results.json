@@ -1,0 +1,276 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T04:27:54Z",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "9066a3fb4f9338623e5c45bcc3f264144c9723aa536b508b482e8fa89ae65111",
+  "ios": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "checks": [
+      {
+        "name": "system blue accent",
+        "pass": true,
+        "actual": "#007aff",
+        "expected": "#007aff"
+      },
+      {
+        "name": "system grouped background",
+        "pass": true,
+        "actual": "#f2f2f7",
+        "expected": "#f2f2f7"
+      },
+      {
+        "name": "SF-style sidebar icon set",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "sidebar icon stroke",
+        "pass": true,
+        "actual": "1.55px",
+        "expected": "1.55px"
+      },
+      {
+        "name": "floating navbar material",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "floating toolbar capsule",
+        "pass": true,
+        "actual": "999px",
+        "expected": "999px"
+      },
+      {
+        "name": "floating bottom tab capsule",
+        "pass": true,
+        "actual": "999px",
+        "expected": "999px"
+      },
+      {
+        "name": "iOS navigation touch targets",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "main work area preserved",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no horizontal overflow",
+        "pass": true,
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "bottom sheet scrim visible",
+        "pass": true,
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "bottom sheet drag handle",
+        "pass": true,
+        "actual": "block",
+        "expected": "block"
+      },
+      {
+        "name": "bottom sheet material radius",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "bottom sheet brief detent fits",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "bottom sheet inside frame",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "form controls are 44pt",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "short drag snaps back",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "long drag dismisses sheet",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "dismiss clears scrim",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no runtime exceptions",
+        "pass": true,
+        "actual": [],
+        "expected": []
+      }
+    ],
+    "layout": {
+      "navbar": {
+        "width": 339,
+        "height": 52
+      },
+      "toolbar": {
+        "width": 339,
+        "height": 50
+      },
+      "bodyHeight": 510,
+      "bottomTab": {
+        "width": 300,
+        "height": 52
+      },
+      "bottomSheet": {
+        "x": 23,
+        "y": 248.609375,
+        "width": 344,
+        "height": 569.390625
+      }
+    }
+  },
+  "macos": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "checks": [
+      {
+        "name": "macOS system blue",
+        "pass": true,
+        "actual": "#007aff",
+        "expected": "#007aff"
+      },
+      {
+        "name": "macOS grouped background",
+        "pass": true,
+        "actual": "#f2f2f7",
+        "expected": "#f2f2f7"
+      },
+      {
+        "name": "sidebar icon SVG count",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "sidebar icon stroke",
+        "pass": true,
+        "actual": "1.55px",
+        "expected": "1.55px"
+      },
+      {
+        "name": "sidebar material blur",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "sidebar selected state visible",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "project symbol subdued",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "toolbar compact height",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "window action icon SVG",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no horizontal overflow",
+        "pass": true,
+        "actual": false,
+        "expected": false
+      },
+      {
+        "name": "desktop uses popover not scrim",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "popover anchored to main new action",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "popover stays inside device",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "popover system material radius",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "desktop detail mode",
+        "pass": true,
+        "actual": "detail",
+        "expected": "detail"
+      },
+      {
+        "name": "desktop popover closes",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "name": "no runtime exceptions",
+        "pass": true,
+        "actual": [],
+        "expected": []
+      }
+    ],
+    "layout": {
+      "sidebarWidth": 226,
+      "toolbarHeight": 48,
+      "popover": {
+        "x": 398.484375,
+        "y": 176,
+        "width": 520,
+        "height": 504.1875
+      }
+    }
+  },
+  "exceptions": []
+}
