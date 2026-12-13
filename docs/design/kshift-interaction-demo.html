@@ -2632,32 +2632,78 @@
     }
     .personal-popover-head.personal-sheet-nav {
       display: grid;
-      grid-template-columns: 76px minmax(0, 1fr) 76px;
-      gap: 8px;
-      padding: 4px 12px;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
       background: color-mix(in srgb, var(--app-surface) 94%, transparent);
       backdrop-filter: blur(24px) saturate(180%);
     }
-    .personal-popover-head.personal-sheet-nav h2 {
-      text-align: center;
-      font-size: 17px;
-      font-weight: 620;
-    }
-    .personal-sheet-action {
+    .personal-sheet-circle {
+      width: 44px;
       min-width: 44px;
+      height: 44px;
       min-height: 44px;
-      padding: 0 4px;
-      border: 0;
-      background: transparent;
-      color: var(--app-accent);
-      font: inherit;
-      font-size: 16px;
-      font-weight: 500;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid color-mix(in srgb, var(--app-border-strong) 64%, transparent);
+      border-radius: 50%;
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
       cursor: pointer;
     }
-    .personal-sheet-action.is-cancel { justify-self: start; }
-    .personal-sheet-action.is-save { justify-self: end; font-weight: 620; }
-    .personal-sheet-action:disabled { color: var(--app-muted); opacity: .48; cursor: default; }
+    .personal-sheet-circle svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .personal-sheet-circle.is-save:disabled {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--app-muted) 15%, var(--app-surface));
+      color: color-mix(in srgb, var(--app-muted) 86%, var(--app-text));
+      opacity: 1;
+      cursor: default;
+    }
+    .personal-sheet-circle.is-save:not(:disabled) {
+      border-color: transparent;
+      background: var(--app-accent);
+      color: white;
+    }
+    .personal-sheet-kind {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid color-mix(in srgb, var(--app-border-strong) 58%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .58);
+    }
+    .personal-sheet-kind button {
+      min-width: 0;
+      min-height: 38px;
+      padding: 4px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 620;
+      cursor: pointer;
+    }
+    .personal-sheet-kind button[aria-selected="true"] {
+      background: var(--app-surface-2);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
     .personal-popover-body {
       padding: 10px;
       background: var(--app-bg);
@@ -5652,20 +5698,16 @@
       background: color-mix(in srgb, var(--app-muted) 46%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head.personal-sheet-nav {
-      grid-template-columns: 64px minmax(0, 1fr) 64px;
-      min-height: 54px;
-      padding: 2px 10px 4px;
-      border-bottom: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      min-height: 60px;
+      padding: 7px 10px 5px;
+      border-bottom: 1px solid color-mix(in srgb, var(--app-border) 58%, transparent);
       background: transparent;
       backdrop-filter: none;
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head.personal-sheet-nav h2 {
-      font-size: 17px;
-      font-weight: 650;
-      letter-spacing: -.02em;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-action {
-      font-size: 17px;
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-kind button {
+      min-height: 44px;
+      font-size: 15px;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-body {
       padding: 9px 8px max(12px, env(safe-area-inset-bottom));
@@ -6223,16 +6265,19 @@
             <section class="personal-popover" data-personal-popover data-form-mode="compact" role="dialog" aria-modal="false" aria-labelledby="personal-popover-title" tabindex="-1" hidden>
               <div class="personal-sheet-handle" aria-hidden="true"></div>
               <header class="personal-popover-head personal-sheet-nav">
-                <button class="personal-sheet-action is-cancel" type="button" data-action="close-personal-popover">取消</button>
-                <h2 id="personal-popover-title">新建时间块</h2>
-                <button class="personal-sheet-action is-save write-action" type="button" data-action="save-personal-block" disabled>添加</button>
+                <button class="personal-sheet-circle is-close" type="button" data-action="close-personal-popover" aria-label="关闭">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+                </button>
+                <div class="personal-sheet-kind" role="tablist" aria-label="创建类型">
+                  <button type="button" role="tab" data-personal-sheet-kind="event" aria-selected="true">Event</button>
+                  <button type="button" role="tab" data-personal-sheet-kind="reminder" aria-selected="false">Reminder</button>
+                </div>
+                <button class="personal-sheet-circle is-save write-action" type="button" data-action="save-personal-block" aria-label="添加" disabled>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>
+                </button>
+                <h2 class="sr-only" id="personal-popover-title">新建时间块</h2>
               </header>
               <div class="personal-popover-body">
-                <div class="personal-sheet-mode" role="group" aria-label="表单详细程度">
-                  <button type="button" data-personal-form-mode="compact" aria-pressed="true">简要</button>
-                  <button type="button" data-personal-form-mode="detail" aria-pressed="false">详情</button>
-                </div>
-
                 <section class="personal-sheet-group" aria-label="时间块内容">
                   <label class="personal-sheet-row is-stacked">
                     <span>标题</span>
@@ -6989,7 +7034,7 @@
         { id: "personal-iphone-calendar-context", group: "个人空间", label: "顶部下方一周辅助条显示 ISO 周数、星期缩写、公历日号和农历日期；点击日期同步选中状态并切换时间轴。" },
         { id: "personal-iphone-create-fab", group: "个人空间", label: "iPhone 底部右侧使用独立 Liquid Glass 圆形创建按钮，和左侧今天日期圆钮、中间操作胶囊同高对齐；点击打开 bottom sheet。" },
         { id: "personal-iphone-search", group: "个人空间", label: "iPhone 全局搜索打开 Liquid Glass 面板，可过滤个人时间块并跳转到对应详情。" },
-        { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用原生导航式 bottom sheet：左侧取消、中间标题、右侧添加；标题为空时添加禁用，内容使用 grouped form、系统胶囊与 segmented control，不显示底部保存栏。" },
+        { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用新版 iOS 创建 Sheet：左圆形关闭、中 Event/Reminder 胶囊分段、右圆形勾选；标题为空时勾选禁用，内容使用 grouped form 与系统控件，不显示可见标题或底部保存栏。" },
         { id: "apple-system-visuals", group: "跨平台与无障碍", label: "导航、侧栏、日历与表单使用 Apple 系统语义色、SF Symbols 风格线性 SVG、半透明材质和一致的 44pt 触控目标。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
@@ -7018,6 +7063,7 @@
         personalPage: "schedule",
         personalSearchOpen: false,
         personalFormMode: "compact",
+        personalSheetKind: "event",
         personalTags: [],
         sidebarCollapsed: false,
         query: "",
@@ -8457,6 +8503,19 @@
         }
       }
 
+      function syncPersonalSheetKind() {
+        const popover = document.querySelector("[data-personal-popover]");
+        if (!popover) return;
+        popover.dataset.sheetKind = state.personalSheetKind;
+        for (const button of document.querySelectorAll("[data-personal-sheet-kind]")) {
+          button.setAttribute("aria-selected", String(button.dataset.personalSheetKind === state.personalSheetKind));
+        }
+        const title = document.querySelector("#personal-popover-title");
+        if (title) title.textContent = state.personalSheetKind === "reminder" ? "新建提醒" : "新建时间块";
+        const save = document.querySelector('[data-action="save-personal-block"]');
+        if (save) save.setAttribute("aria-label", state.personalSheetKind === "reminder" ? "添加提醒" : "添加时间块");
+      }
+
       function syncPersonalSaveState() {
         const title = document.querySelector('[data-personal-field="title"]')?.value.trim() || "";
         const save = document.querySelector('[data-action="save-personal-block"]');
@@ -8539,6 +8598,7 @@
         toggleFilter(false);
         toggleNewMenu(false);
         state.personalFormMode = "compact";
+        state.personalSheetKind = options.sheetKind === "reminder" ? "reminder" : "event";
         state.personalTags = [];
         document.querySelector('[data-personal-field="title"]').value = options.title || "";
         syncPersonalSaveState();
@@ -8552,6 +8612,7 @@
         setPersonalChoice("[data-personal-type-choice]", options.type || "focus");
         setPersonalChoice("[data-personal-urgency-choice]", options.urgency || "important");
         syncPersonalFormMode();
+        syncPersonalSheetKind();
         renderPersonalDraftTags();
         const popover = document.querySelector("[data-personal-popover]");
         const scrim = document.querySelector("[data-personal-sheet-scrim]");
@@ -9276,6 +9337,13 @@
           return;
         }
 
+        const personalSheetKindButton = event.target.closest("[data-personal-sheet-kind]");
+        if (personalSheetKindButton) {
+          state.personalSheetKind = personalSheetKindButton.dataset.personalSheetKind;
+          syncPersonalSheetKind();
+          return;
+        }
+
         const personalFormModeButton = event.target.closest("[data-personal-form-mode]");
         if (personalFormModeButton) {
           state.personalFormMode = personalFormModeButton.dataset.personalFormMode;
@@ -9659,6 +9727,7 @@
       renderAcceptance();
 
       const composerParam = params.get("composer");
+      const sheetKindParam = params.get("kind") === "reminder" ? "reminder" : "event";
       if (initialView === "personalDay" && params.get("menu") === "open") {
         requestAnimationFrame(() => togglePersonalIosMenu(true));
       }
@@ -9667,7 +9736,7 @@
       }
       if (initialView === "personalDay" && ["open", "detail"].includes(composerParam)) {
         requestAnimationFrame(() => {
-          openPersonalBlockPopover({ date: state.personalDate });
+          openPersonalBlockPopover({ date: state.personalDate, sheetKind: sheetKindParam });
           if (composerParam === "detail") {
             state.personalFormMode = "detail";
             syncPersonalFormMode();
