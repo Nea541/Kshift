@@ -20,7 +20,7 @@ use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint};
 use tonic::Request;
 use uuid::Uuid;
 
-use crate::cache::{EventApplyResult, SnapshotCache};
+use crate::cache::{estimated_retained_bytes, EventApplyResult, SnapshotCache};
 use crate::error::ClientErrorView;
 use crate::retry::{jittered_retry_delay, retry_with_deadline};
 use crate::{AttachmentCache, AuthToken, ClientConfig, ClientError};
@@ -200,6 +200,11 @@ impl KshiftClient {
         self.snapshots.get(project_id)
     }
 
+    /// Read the canonical JSON already validated and cached with the snapshot.
+    pub fn cached_snapshot_json(&self, project_id: Uuid) -> Option<Arc<[u8]>> {
+        self.snapshots.get_json(project_id)
+    }
+
     /// Cache one attachment by SHA-256 key.
     pub fn cache_attachment(&self, sha256_hex: &str, bytes: &[u8]) -> Result<(), ClientError> {
         self.attachments.put(sha256_hex, bytes.to_vec())
@@ -268,6 +273,31 @@ impl KshiftClient {
         deadline: Option<Duration>,
         cancel: &CancellationToken,
     ) -> Result<ProjectSnapshot, ClientError> {
+        let (snapshot, _) = self
+            .fetch_and_cache_snapshot(project_id, deadline, cancel)
+            .await?;
+        Ok((*snapshot).clone())
+    }
+
+    /// Fetch a fresh snapshot and return its canonical cached JSON bytes.
+    pub async fn get_snapshot_json(
+        &self,
+        project_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<Arc<[u8]>, ClientError> {
+        let (_, json) = self
+            .fetch_and_cache_snapshot(project_id, deadline, cancel)
+            .await?;
+        Ok(json)
+    }
+
+    async fn fetch_and_cache_snapshot(
+        &self,
+        project_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<(Arc<ProjectSnapshot>, Arc<[u8]>), ClientError> {
         if project_id.is_nil() {
             return Err(ClientError::InvalidArgument(
                 "project_id must not be nil".to_owned(),
@@ -318,16 +348,21 @@ impl KshiftClient {
                 "snapshot project_id does not match request".to_owned(),
             ));
         }
-        if !self.snapshots.put(snapshot.clone()) {
+        let json = serde_json::to_vec(&snapshot)
+            .map(Arc::from)
+            .map_err(|_| ClientError::Internal("failed to encode project snapshot".to_owned()))?;
+        let snapshot = Arc::new(snapshot);
+        if !self
+            .snapshots
+            .put_encoded(Arc::clone(&snapshot), Arc::clone(&json))
+        {
             return Err(ClientError::ResponseTooLarge {
                 field: "snapshot",
-                actual: serde_json::to_vec(&snapshot)
-                    .map(|bytes| bytes.len())
-                    .unwrap_or(usize::MAX),
+                actual: estimated_retained_bytes(json.len()),
                 limit: 128 * 1024 * 1024,
             });
         }
-        Ok(snapshot)
+        Ok((snapshot, json))
     }
 
     /// Fetch a compact project overview without downloading task payloads.
