@@ -12,12 +12,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = Path("capabilities/catalog.v1.json")
+PROTO_ROOT = Path("proto")
 OVERRIDES_PATH = Path("docs/evidence/runtime-performance/overrides.v1.json")
 BASELINE_PATH = Path("docs/evidence/runtime-performance/baseline-2026-12-13.json")
 OUTPUT_DIR = Path("docs/evidence/runtime-performance")
@@ -135,6 +137,12 @@ def _require_positive_int(value: Any, label: str) -> int:
     return value
 
 
+def _require_positive_number(value: Any, label: str) -> float:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        raise ValueError(f"{label} must be a positive number")
+    return float(value)
+
+
 def _validate_measurement(
     capability_id: str,
     measurement: dict[str, Any],
@@ -169,10 +177,10 @@ def _validate_measurement(
     warmup_samples = _require_positive_int(
         baseline["warmup_samples"], f"{label}: warmup_samples"
     )
-    baseline_p50 = _require_positive_int(baseline.get("p50_ns"), f"{label}: baseline p50_ns")
-    baseline_p95 = _require_positive_int(baseline.get("p95_ns"), f"{label}: baseline p95_ns")
-    after_p50 = _require_positive_int(after.get("p50_ns"), f"{label}: after p50_ns")
-    after_p95 = _require_positive_int(after.get("p95_ns"), f"{label}: after p95_ns")
+    baseline_p50 = _require_positive_number(baseline.get("p50_ns"), f"{label}: baseline p50_ns")
+    baseline_p95 = _require_positive_number(baseline.get("p95_ns"), f"{label}: baseline p95_ns")
+    after_p50 = _require_positive_number(after.get("p50_ns"), f"{label}: after p50_ns")
+    after_p95 = _require_positive_number(after.get("p95_ns"), f"{label}: after p95_ns")
     evidence = measurement.get("evidence")
     if not isinstance(evidence, list) or not evidence or not all(
         isinstance(path, str) and path for path in evidence
@@ -275,6 +283,15 @@ def _baseline_observations(
             }
         )
     return observations
+
+
+def _proto_rpc_count(proto_root: Path = PROTO_ROOT) -> int:
+    names: set[str] = set()
+    for path in proto_root.rglob("*.proto"):
+        names.update(re.findall(r"\brpc\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", path.read_text()))
+    if not names:
+        raise ValueError("no gRPC RPCs found in proto sources")
+    return len(names)
 
 
 def build_matrix(catalog_path: Path, overrides_path: Path) -> dict[str, Any]:
@@ -385,10 +402,12 @@ def build_matrix(catalog_path: Path, overrides_path: Path) -> dict[str, Any]:
         )
 
     catalog_digest = hashlib.sha256(catalog_path.read_bytes()).hexdigest()
+    catalog_rpc_count = _proto_rpc_count()
     return {
         "schema_version": SCHEMA_VERSION,
         "catalog_path": str(catalog_path),
         "catalog_sha256": catalog_digest,
+        "catalog_rpc_count": catalog_rpc_count,
         "capability_count": len(rows),
         "external_bound_count": len(external),
         "classification_counts": dict(sorted(classification_counts.items())),
@@ -419,7 +438,7 @@ def build_matrix(catalog_path: Path, overrides_path: Path) -> dict[str, Any]:
     }
 
 
-def _format_latency(value: int) -> str:
+def _format_latency(value: float) -> str:
     if value >= 1_000_000:
         return f"{value / 1_000_000:.6f} ms"
     if value >= 1_000:
@@ -443,7 +462,7 @@ def render_markdown(matrix: dict[str, Any]) -> str:
         "title: Kshift Runtime Capability Performance Matrix",
         "type: report",
         "status: in_progress",
-        'updated: "2026-12-13"',
+        'updated: "2026-12-14"',
         "keywords:",
         "  - performance",
         "  - capability matrix",
@@ -459,6 +478,7 @@ def render_markdown(matrix: dict[str, Any]) -> str:
         "## Summary",
         "",
         f"- Catalog SHA-256: `{matrix['catalog_sha256']}`",
+        f"- Catalog RPCs: **{matrix['catalog_rpc_count']}**",
         f"- Capabilities: **{matrix['capability_count']}**",
         f"- External-bound capabilities: **{matrix['external_bound_count']}**",
         f"- Classification: `{json.dumps(matrix['classification_counts'], sort_keys=True)}`",
@@ -478,13 +498,13 @@ def render_markdown(matrix: dict[str, Any]) -> str:
         "",
         "## Comparable before/after measurements",
         "",
-        "| Capability | Measurement | Scope class | Before p50 / p95 | After p50 / p95 | Speedup p50 / p95 | Gate eligible | Correctness |",
-        "| --- | --- | --- | ---: | ---: | ---: | --- | --- |",
+        "| Capability | Measurement | Scope class | Before p50 / p95 | After p50 / p95 | Speedup p50 / p95 | Gate eligible | Correctness | Caveat |",
+        "| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |",
     ]
     for row in matrix["capabilities"]:
         for measurement in row["measurements"]:
             lines.append(
-                "| `{cap}` | `{mid}` | {scope_class} | {latencies} | {p50}× / {p95}× | {gate} | PASS |".format(
+                "| `{cap}` | `{mid}` | {scope_class} | {latencies} | {p50}× / {p95}× | {gate} | PASS | {note} |".format(
                     cap=row["capability_id"],
                     mid=measurement["id"],
                     scope_class=measurement["scope_class"],
@@ -492,10 +512,11 @@ def render_markdown(matrix: dict[str, Any]) -> str:
                     p50=measurement["p50_speedup"],
                     p95=measurement["p95_speedup"],
                     gate="yes" if measurement["gate_eligible"] else "no",
+                    note=measurement.get("note", "—"),
                 )
             )
     if matrix["raw_measurement_count"] == 0:
-        lines.append("| — | — | — | — | — | — | — | — |")
+        lines.append("| — | — | — | — | — | — | — | — | — |")
 
     lines.extend(
         [
@@ -571,7 +592,7 @@ def render_markdown(matrix: dict[str, Any]) -> str:
             )
         )
     if not matrix["narrow_observations"]:
-        lines.append("| — | — | — | — | — | — | — | — |")
+        lines.append("| — | — | — | — | — | — | — | — | — |")
 
     lines.extend(
         [

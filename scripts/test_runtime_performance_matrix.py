@@ -26,20 +26,21 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
             result["classification_counts"],
             {
                 "capability_achieved": 0,
-                "missed": 3,
-                "narrow_path_achieved": 1,
-                "not_measured": 65,
+                "missed": 4,
+                "narrow_path_achieved": 4,
+                "not_measured": 61,
             },
         )
         self.assertEqual(
             result["measurement_state_counts"],
             {
-                "baseline_only": 5,
-                "before_after_measured": 4,
-                "unmeasured": 60,
+                "baseline_only": 3,
+                "before_after_measured": 8,
+                "unmeasured": 58,
             },
         )
-        self.assertEqual(result["raw_measurement_count"], 5)
+        self.assertEqual(result["raw_measurement_count"], 9)
+        self.assertEqual(result["catalog_rpc_count"], 50)
         self.assertEqual(result["baseline_observation_count"], 7)
         self.assertEqual(
             result["catalog_sha256"], hashlib.sha256(catalog_bytes).hexdigest()
@@ -49,7 +50,7 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
     def test_every_measurement_has_raw_comparable_p50_and_p95(self):
         result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
         measured_rows = [row for row in result["capabilities"] if row["measurements"]]
-        self.assertEqual(len(measured_rows), 4)
+        self.assertEqual(len(measured_rows), 8)
         for row in measured_rows:
             self.assertTrue(row["measurements"])
             for measurement in row["measurements"]:
@@ -76,8 +77,11 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
             runtime_ids,
             {"runtime-index-people-schedule-warm", "runtime-index-calendar-warm"},
         )
-        self.assertEqual(rows["project.snapshot"]["measurements"], [])
-        self.assertEqual(rows["project.snapshot"]["classification"], "not_measured")
+        self.assertEqual(
+            {measurement["id"] for measurement in rows["project.snapshot"]["measurements"]},
+            {"snapshot-client-cache-canonical-json-warm"},
+        )
+        self.assertEqual(rows["project.snapshot"]["classification"], "narrow_path_achieved")
         self.assertTrue(
             all(
                 not path.startswith(matrix.RUNTIME_INDEX_EVIDENCE_PREFIX)
@@ -85,6 +89,25 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
                 for path in measurement["evidence"]
             )
         )
+
+    def test_post_merge_narrow_measurements_keep_their_scope_and_caveats(self):
+        result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
+        rows = {row["capability_id"]: row for row in result["capabilities"]}
+        self.assertEqual(rows["project.snapshot"]["classification"], "narrow_path_achieved")
+        self.assertIn("FFI-owned-buffer", rows["project.snapshot"]["measurements"][0]["note"])
+        for capability_id in ("task.get", "task.history"):
+            self.assertEqual(rows[capability_id]["classification"], "narrow_path_achieved")
+            self.assertEqual(len(rows[capability_id]["measurements"]), 1)
+        self.assertIn("96.41x", rows["task.get"]["measurements"][0]["note"])
+        self.assertAlmostEqual(rows["task.get"]["measurements"][0]["p50_speedup"], 215.024707, places=5)
+        self.assertAlmostEqual(rows["task.get"]["measurements"][0]["p95_speedup"], 148.100857, places=5)
+        self.assertAlmostEqual(rows["task.history"]["measurements"][0]["p50_speedup"], 168.643747, places=5)
+        self.assertAlmostEqual(rows["task.history"]["measurements"][0]["p95_speedup"], 134.541636, places=5)
+        pipeline = rows["workflow.pipeline.get"]
+        self.assertEqual(pipeline["classification"], "missed")
+        self.assertAlmostEqual(pipeline["measurements"][0]["p50_speedup"], 74.123938, places=5)
+        self.assertAlmostEqual(pipeline["measurements"][0]["p95_speedup"], 61.093417, places=5)
+        self.assertIn("gRPC/TLS", pipeline["measurements"][0]["scope"])
 
     def test_runtime_index_evidence_cannot_be_attached_to_project_snapshot(self):
         overrides = json.loads(matrix.OVERRIDES_PATH.read_text())

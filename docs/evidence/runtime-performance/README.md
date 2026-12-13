@@ -3,7 +3,7 @@ slug: /evidence/runtime-performance
 title: Kshift runtime capability performance matrix
 type: report
 status: in_progress
-updated: "2026-12-13"
+updated: "2026-12-14"
 keywords:
   - performance
   - capability matrix
@@ -20,14 +20,14 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 
 矩阵继续覆盖 catalog 的全部 **69 项 capability**，并将 merged evidence 按测量边界重新归类。当前没有任何 catalog capability 达到 capability-level 100×。
 
-- Classification：`capability_achieved=0`、`narrow_path_achieved=1`、`missed=3`、`not_measured=65`
-- Measurement state：`before_after_measured=4`、`baseline_only=5`、`unmeasured=60`
-- Comparable before/after measurements：5（位于 4 项 capability）
+- Classification：`capability_achieved=0`、`narrow_path_achieved=4`、`missed=4`、`not_measured=61`
+- Measurement state：`before_after_measured=8`、`baseline_only=3`、`unmeasured=58`
+- Comparable before/after measurements：9（位于 8 项 capability）
 - Baseline observations：7
-- Narrow / non-capability observations：5
+- Narrow / non-capability observations：6
 - External-bound capabilities：23
-- Catalog：69 capabilities / 48 RPCs
-- Catalog SHA-256：`c10605f55fc45f1d95ae61b61f0d068b107f95d414dfb1f0e80b61db172138ed`
+- Catalog：69 capabilities / 50 RPCs
+- Catalog SHA-256：`4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa`
 
 完整机器数据见 `capability-matrix.json`，可读矩阵见 `capability-matrix.md`。
 
@@ -54,12 +54,22 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 | Capability | Measurement | Scope | Before p50 / p95 | After p50 / p95 | p50 / p95 提升 | Gate eligible | Correctness |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
 | `project.overview` | compact server projection | Server Core/PostgreSQL only | 24.266583 / 27.208791 ms | 0.822625 / 1.016375 ms | 29.50× / 26.77× | yes | PASS |
+| `project.snapshot` | client cache canonical JSON reuse | Adapter-only warm cache; excludes TLS/gRPC/FFI/stdio/UI | 4.437439 / 4.655385 ms | 14.328125 / 29.296875 ns | 309,701.29× / 158,903.80× | yes | PASS |
+| `task.get` | compact Core task summary | Core API warm path on P5K; excludes TLS/FFI/MCP/UI | 23.106125 / 25.096875 ms | 0.107458 / 0.169458 ms | 215.02× / 148.10× | yes | PASS |
+| `task.history` | compact Core task history | Core API warm path on P5K; excludes TLS/FFI/MCP/UI | 22.998791 / 25.377916 ms | 0.136375 / 0.188625 ms | 168.64× / 134.54× | yes | PASS |
 | `task.search` | People Schedule warm RuntimeIndex | AppModel-derived task filtering/index reads only | 414.412125 / 644.495834 ms | 0.127750 / 0.141834 ms | 3,243.93× / 4,544.02× | yes | PASS |
 | `task.search` | Calendar warm RuntimeIndex | AppModel-derived task filtering/index reads only | 236.320292 / 362.052041 ms | 0.265375 / 0.371958 ms | 890.51× / 973.37× | yes | PASS |
 | `workflow.gates.explain` | W64 provider-fact read | PostgreSQL fact-read slice | 68.613125 / 107.149125 ms | 17.091375 / 21.653125 ms | 4.01× / 4.95× | yes | PASS |
+| `workflow.pipeline.get` | immutable pipeline cache | Warm server Core only; excludes gRPC/TLS/FFI/MCP/UI | 18.540250 / 19.374250 ms | 0.250125 / 0.317125 ms | 74.12× / 61.09× | yes | PASS |
 | `github.sync.reconcile` | `apply_page` set-based writes | PostgreSQL write path; 1 warm-up | 137.852084 / 146.856292 ms | 39.332500 / 42.172416 ms | 3.50× / 3.48× | no | PASS |
 
-`task.search` 之所以分类为 `narrow_path_achieved`，是因为两个 merged RuntimeIndex 测量复用 filtered task/person/date indexes，属于 AppModel-derived task filtering。它们不代表完整 `task.search` RPC、`task.get`、snapshot transport、FFI、SwiftUI frame 或端到端交互提升 100×。`task.get` 没有单独 benchmark，因此未被提升。
+解释边界：
+
+- `project.snapshot` 的 ≥100× 仅适用于 client cache canonical JSON reuse adapter path。FFI owned-buffer 子路径只有 28.11× / 25.27×，完整 snapshot capability 未达标。
+- `task.get` 的主运行达到 215.02× / 148.10×，但一次保留重复运行仅 p50 198.00×、p95 96.41×，所以不是 `capability_achieved`。
+- `task.history` 的 4 次重复运行均通过，但仍是 Core API warm path。
+- `task.search` 的两个 RuntimeIndex 测量属于 AppModel-derived task filtering，不代表完整 RPC。
+- `workflow.pipeline.get` 是安全修复后的 warm server Core cache，74.12× / 61.09×，因此是 `missed`。
 
 ## Narrow / non-capability evidence
 
@@ -70,10 +80,11 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 | `project.audit` PostgreSQL slice | 22.92× | pgbench 平均值；排除 auth/Core/gRPC/client/UI |
 | Pipeline source-content statements | 768× fewer | 仅 statement count；不是 end-to-end latency |
 | Work List presentation cache | cache counter | 3 次 uncached 与 50 次 warm read 不是可比 workload；无 p50/p95/frame trace |
+| `project.snapshot` FFI owned buffer | 28.11× / 25.27× | 必要 C-buffer copy 子路径；保留为 subpath info，不参与 adapter 达标 |
 
 ## Baseline-only observations
 
-以下 7 项来自 `baseline-2026-12-13.json`，每个 workload 5 次 warm-up、30 次测量，包含 Debug CLI、TLS、gRPC 和固定 mock fixture。它们没有同边界 optimized after，因此不能计算速度倍数。
+`baseline-2026-12-13.json` 保留 7 个 baseline observations；其中 3 项目前只有 baseline，没有同边界 optimized after，因此不能计算速度倍数。其余项还另有独立 before/after measurement。
 
 | Capability | Workload | p50 / p95 |
 | --- | --- | ---: |
@@ -99,10 +110,13 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 | #404 | compact `project.overview` | 计入可比 p50/p95；`missed` |
 | #405 | People Schedule / Calendar RuntimeIndex | 计入 `task.search` narrow paths；`narrow_path_achieved` |
 | #406 | GitHub sync `apply_page` batching | 计入可比 p50/p95；`missed`，且 warm-up 只有 1 次，gate eligible=no |
+| #403 | client canonical snapshot JSON cache + FFI owned buffer | snapshot client cache 为 `project.snapshot` narrow path；FFI miss 作为 subpath info |
+| #407 | bounded immutable pipeline cache | 计入 `workflow.pipeline.get` server Core warm path；`missed` |
+| #409 | compact `task.get` / `task.history` Core projections | 两项均为 Core warm narrow paths；保留 `task.get` repeatability caveat |
 
 ## Pending input
 
-PR **#403**（`project.snapshot` client cache / FFI buffer optimization）仍为 OPEN，未合并。其 adapter 结果未写入矩阵；`project.snapshot` 保持 `not_measured`。合并后必须在同一 fixture、environment、concurrency、samples、warm-up 和 metric 下补齐 before/after p50/p95，并重新生成矩阵。
+无。PR #403、#407、#409 均已合并并纳入上述边界。
 
 ## 生成与检查
 

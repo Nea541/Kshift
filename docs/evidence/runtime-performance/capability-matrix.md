@@ -3,7 +3,7 @@ slug: /evidence/runtime-performance/capability-matrix
 title: Kshift Runtime Capability Performance Matrix
 type: report
 status: in_progress
-updated: "2026-12-13"
+updated: "2026-12-14"
 keywords:
   - performance
   - capability matrix
@@ -18,14 +18,15 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 
 ## Summary
 
-- Catalog SHA-256: `c10605f55fc45f1d95ae61b61f0d068b107f95d414dfb1f0e80b61db172138ed`
+- Catalog SHA-256: `4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa`
+- Catalog RPCs: **50**
 - Capabilities: **69**
 - External-bound capabilities: **23**
-- Classification: `{"capability_achieved": 0, "missed": 3, "narrow_path_achieved": 1, "not_measured": 65}`
-- Measurement state: `{"baseline_only": 5, "before_after_measured": 4, "unmeasured": 60}`
-- Comparable measurements: **5**
+- Classification: `{"capability_achieved": 0, "missed": 4, "narrow_path_achieved": 4, "not_measured": 61}`
+- Measurement state: `{"baseline_only": 3, "before_after_measured": 8, "unmeasured": 58}`
+- Comparable measurements: **9**
 - Baseline observations: **7**
-- Narrow/non-capability observations: **5**
+- Narrow/non-capability observations: **6**
 - Owner participation: `{"390": 1, "391": 24, "392": 68, "393": 53, "394": 44}`
 
 ## Classification policy
@@ -38,13 +39,17 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 
 ## Comparable before/after measurements
 
-| Capability | Measurement | Scope class | Before p50 / p95 | After p50 / p95 | Speedup p50 / p95 | Gate eligible | Correctness |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| `github.sync.reconcile` | `apply-page-set-based-postgresql` | narrow_path | 137.852084 ms / 146.856292 ms → 39.332500 ms / 42.172416 ms | 3.504788× / 3.482283× | no | PASS |
-| `project.overview` | `compact-server-projection-p5k` | narrow_path | 24.266583 ms / 27.208791 ms → 822.625 µs / 1.016375 ms | 29.498961× / 26.770425× | yes | PASS |
-| `task.search` | `runtime-index-people-schedule-warm` | narrow_path | 414.412125 ms / 644.495834 ms → 127.750 µs / 141.834 µs | 3243.930528× / 4544.015074× | yes | PASS |
-| `task.search` | `runtime-index-calendar-warm` | narrow_path | 236.320292 ms / 362.052041 ms → 265.375 µs / 371.958 µs | 890.514525× / 973.368071× | yes | PASS |
-| `workflow.gates.explain` | `workflow-provider-fact-read-w64` | narrow_path | 68.613125 ms / 107.149125 ms → 17.091375 ms / 21.653125 ms | 4.014488× / 4.948437× | yes | PASS |
+| Capability | Measurement | Scope class | Before p50 / p95 | After p50 / p95 | Speedup p50 / p95 | Gate eligible | Correctness | Caveat |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| `github.sync.reconcile` | `apply-page-set-based-postgresql` | narrow_path | 137.852084 ms / 146.856292 ms → 39.332500 ms / 42.172416 ms | 3.504788× / 3.482283× | no | PASS | — |
+| `project.overview` | `compact-server-projection-p5k` | narrow_path | 24.266583 ms / 27.208791 ms → 822.625 µs / 1.016375 ms | 29.498961× / 26.770425× | yes | PASS | — |
+| `project.snapshot` | `snapshot-client-cache-canonical-json-warm` | narrow_path | 4.437439 ms / 4.655385 ms → 14.328125 ns / 29.296875 ns | 309701.291167× / 158903.8× | yes | PASS | Adapter-only path. FFI-owned-buffer subpath remains below target at 28.11x p50 / 25.27x p95; no full capability claim. |
+| `task.get` | `task-get-compact-core-warm-p5k` | narrow_path | 23.106125 ms / 25.096875 ms → 107.458 µs / 169.458 µs | 215.024707× / 148.100857× | yes | PASS | 4-run repeatability: 3/4 passed both percentiles; one retained run missed p95 at 96.41x while p50 was 198.00x. Classification remains narrow_path_achieved, never capability_achieved. |
+| `task.history` | `task-history-compact-core-warm-p5k` | narrow_path | 22.998791 ms / 25.377916 ms → 136.375 µs / 188.625 µs | 168.643747× / 134.541636× | yes | PASS | 4/4 repeat runs passed both percentiles; minimum observed p50/p95 was 168.64x / 133.32x. |
+| `task.search` | `runtime-index-people-schedule-warm` | narrow_path | 414.412125 ms / 644.495834 ms → 127.750 µs / 141.834 µs | 3243.930528× / 4544.015074× | yes | PASS | — |
+| `task.search` | `runtime-index-calendar-warm` | narrow_path | 236.320292 ms / 362.052041 ms → 265.375 µs / 371.958 µs | 890.514525× / 973.368071× | yes | PASS | — |
+| `workflow.gates.explain` | `workflow-provider-fact-read-w64` | narrow_path | 68.613125 ms / 107.149125 ms → 17.091375 ms / 21.653125 ms | 4.014488× / 4.948437× | yes | PASS | — |
+| `workflow.pipeline.get` | `pipeline-immutable-cache-p256-w64-server-core` | narrow_path | 18.540250 ms / 19.374250 ms → 250.125 µs / 317.125 µs | 74.123938× / 61.093417× | yes | PASS | Exact cold/warm JSON byte equality passed after cache invalidation and freshness safety tests. This is a warm server Core path, not a catalog capability-level result. |
 
 ## Capability matrix
 
@@ -92,12 +97,12 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 | `project.list` | read | grpc, core, client, ffi, cli, mcp, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `project.member.add` | write | grpc, core, client, ffi, cli | #391 | #391, #392 | no | **not_measured** | — | — |
 | `project.overview` | read | grpc, core, client, cli, mcp | #391 | #391, #392 | no | **missed** | Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI. | docs/evidence/issue-391-project-overview/README.md, docs/evidence/issue-391-project-overview/benchmark.json, docs/evidence/issue-391-project-overview/verification.txt, docs/evidence/runtime-performance/baseline-2026-12-13.json |
-| `project.snapshot` | read | grpc, core, client, ffi, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
+| `project.snapshot` | read | grpc, core, client, ffi, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI. | docs/evidence/issue-392-client-ffi-performance/round2.md, docs/evidence/issue-392-client-ffi-performance/round2.json, docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt |
 | `task.batch_update` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.create` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.delete` | destructive | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
-| `task.get` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
-| `task.history` | read | grpc, core, client, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
+| `task.get` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering. | docs/evidence/issue-391-task-reads/README.md, docs/evidence/issue-391-task-reads/benchmark.json, docs/evidence/issue-391-task-reads/repeatability.json, docs/evidence/runtime-performance/baseline-2026-12-13.json |
+| `task.history` | read | grpc, core, client, cli, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering. | docs/evidence/issue-391-task-reads/README.md, docs/evidence/issue-391-task-reads/benchmark.json, docs/evidence/issue-391-task-reads/repeatability.json, docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `task.search` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network., Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network. | docs/evidence/runtime-performance/issue-393-runtime-index/README.md, docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt, docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `task.update` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `work_item.search` | read | core, client, ui | #390 | #390, #392, #393 | no | **not_measured** | App-owned repeated Work List presentation read; excludes complete UI frame and visual latency. | docs/evidence/issue-393-swiftui-performance/README.md, docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt |
@@ -108,7 +113,7 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 | `workflow.gates.explain` | read | grpc, core, client, ffi, mcp, ui | #394 | #392, #393, #394 | no | **missed** | Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC. | docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md, docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt |
 | `workflow.instance.create` | write | grpc, core, client, ffi | #394 | #392, #394 | no | **not_measured** | — | — |
 | `workflow.instance.get` | read | grpc, core, client, ffi, mcp, ui | #394 | #392, #393, #394 | no | **not_measured** | — | — |
-| `workflow.pipeline.get` | read | grpc, core, client, ffi, mcp, ui | #394 | #392, #393, #394 | no | **not_measured** | Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency. | docs/evidence/issue-394-workflow-sync-performance/README.md, docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt |
+| `workflow.pipeline.get` | read | grpc, core, client, ffi, mcp, ui | #394 | #392, #393, #394 | no | **missed** | Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering. | docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md, docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json, docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt, docs/evidence/issue-394-workflow-sync-performance/README.md, docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt |
 | `workflow.template.get` | read | grpc, core, client, ffi, mcp, ui | #394 | #392, #393, #394 | no | **not_measured** | — | — |
 | `workflow.transition.automation.execute` | write | grpc, core, client | #394 | #392, #394 | yes | **not_measured** | — | — |
 | `workflow.transition.automation.prepare` | write | grpc, core, client | #394 | #392, #394 | yes | **not_measured** | — | — |
@@ -129,6 +134,7 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 | `project-audit-postgresql-slice` | `project.audit` | **missed** | pgbench single-client SQL latency average | 10.978 ms → 0.479 ms (22.92×) | PASS | Latency average only; no raw p50/p95 comparison and no capability-wide boundary. | docs/evidence/runtime-performance/issue-391-audit-query.md, docs/evidence/runtime-performance/issue-391-cli-contract.txt |
 | `workflow-pipeline-source-content-statements` | `workflow.pipeline.get` | **submetric_achieved** | sequential source-content SQL statements for a 256-object bounded graph | 768 statements → 1 statement (768×) | PASS | Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists. | docs/evidence/issue-394-workflow-sync-performance/README.md, docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt |
 | `worklist-presentation-cache-counter` | `work_item.search` | **counter_proof** | 10,006-item Work List projection/presentation cache reuse | 2085.01725 ms for three uncached builds → 0.554209 ms for fifty warm cached reads | PASS | The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace. | docs/evidence/issue-393-swiftui-performance/README.md, docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt |
+| `project-snapshot-ffi-owned-buffer` | `project.snapshot` | **missed** | cached canonical JSON plus required owned C-buffer materialization | 4437438.8125 ns/call → 157873.703125 ns/call (28.107523×) | PASS | p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result. | docs/evidence/issue-392-client-ffi-performance/round2.md, docs/evidence/issue-392-client-ffi-performance/round2.json |
 
 ## Baseline-only observations
 
@@ -144,7 +150,7 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 
 ## Pending inputs
 
-- PR #403 project.snapshot client/FFI optimization is open and not merged: The matrix cannot use unmerged adapter evidence. project.snapshot remains not_measured until PR #403 merges; the merged RuntimeIndex measurements are attached to task.search instead.
+- None.
 
 ## Evidence inputs
 
@@ -158,3 +164,6 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 - #404 `057c49efa994d03fb3a16579b70d9aa3c0c07dd0`: Compact project.overview projection
 - #405 `089290a13571d6429ebd4981dfa8294440614449`: People Schedule and Calendar RuntimeIndex
 - #406 `e3ef1bf84396d536c11c24d7fe01809c59b856df`: GitHub sync apply_page set-based writes
+- #403 `28e3d039d84ab212046e1ce2143307121fe69ad1`: Snapshot canonical JSON cache and FFI buffer ownership
+- #407 `e1cba2dca214eed81ada67e09c3ae4cecf762ab3`: Bounded immutable workflow.pipeline.get cache
+- #409 `614e37c2ffb6619ee73d4af2498adbccb6ec820e`: Compact task.get and task.history Core projections

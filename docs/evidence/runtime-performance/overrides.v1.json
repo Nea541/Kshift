@@ -35,7 +35,11 @@
     "github.sync.reconcile": "missed",
     "project.overview": "missed",
     "workflow.gates.explain": "missed",
-    "task.search": "narrow_path_achieved"
+    "task.search": "narrow_path_achieved",
+    "project.snapshot": "narrow_path_achieved",
+    "task.get": "narrow_path_achieved",
+    "task.history": "narrow_path_achieved",
+    "workflow.pipeline.get": "missed"
   },
   "measurements": {
     "github.sync.reconcile": [
@@ -201,6 +205,146 @@
           "metric": "swiftui_appmodel_derived_wall_clock_ns"
         }
       }
+    ],
+    "project.snapshot": [
+      {
+        "id": "snapshot-client-cache-canonical-json-warm",
+        "scope_class": "narrow_path",
+        "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+        "operation": "Read canonical JSON for a cached 2,048-task snapshot through the warm client cache instead of deep-cloning the normalized snapshot and serializing it again.",
+        "correctness_passed": true,
+        "note": "Adapter-only path. FFI-owned-buffer subpath remains below target at 28.11x p50 / 25.27x p95; no full capability claim.",
+        "evidence": [
+          "docs/evidence/issue-392-client-ffi-performance/round2.md",
+          "docs/evidence/issue-392-client-ffi-performance/round2.json",
+          "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 4437438.8125,
+          "p95_ns": 4655384.765625,
+          "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+          "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "client_cache_canonical_json_reuse_ns_per_call"
+        },
+        "after": {
+          "p50_ns": 14.328125,
+          "p95_ns": 29.296875,
+          "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+          "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "client_cache_canonical_json_reuse_ns_per_call"
+        }
+      }
+    ],
+    "task.get": [
+      {
+        "scope_class": "narrow_path",
+        "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-task-reads/README.md",
+          "docs/evidence/issue-391-task-reads/benchmark.json",
+          "docs/evidence/issue-391-task-reads/repeatability.json"
+        ],
+        "id": "task-get-compact-core-warm-p5k",
+        "operation": "Read the selected task summary from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+        "note": "4-run repeatability: 3/4 passed both percentiles; one retained run missed p95 at 96.41x while p50 was 198.00x. Classification remains narrow_path_achieved, never capability_achieved.",
+        "baseline": {
+          "p50_ns": 23106125,
+          "p95_ns": 25096875,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 107458,
+          "p95_ns": 169458,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        }
+      }
+    ],
+    "task.history": [
+      {
+        "scope_class": "narrow_path",
+        "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-task-reads/README.md",
+          "docs/evidence/issue-391-task-reads/benchmark.json",
+          "docs/evidence/issue-391-task-reads/repeatability.json"
+        ],
+        "id": "task-history-compact-core-warm-p5k",
+        "operation": "Read task history from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+        "note": "4/4 repeat runs passed both percentiles; minimum observed p50/p95 was 168.64x / 133.32x.",
+        "baseline": {
+          "p50_ns": 22998791,
+          "p95_ns": 25377916,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 136375,
+          "p95_ns": 188625,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        }
+      }
+    ],
+    "workflow.pipeline.get": [
+      {
+        "id": "pipeline-immutable-cache-p256-w64-server-core",
+        "scope_class": "narrow_path",
+        "scope": "Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering.",
+        "operation": "Read the deterministic P256+W64 delivery pipeline through the safety-reviewed immutable server Core cache after a cold build.",
+        "correctness_passed": true,
+        "note": "Exact cold/warm JSON byte equality passed after cache invalidation and freshness safety tests. This is a warm server Core path, not a catalog capability-level result.",
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+        ],
+        "baseline": {
+          "p50_ns": 18540250,
+          "p95_ns": 19374250,
+          "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+          "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_warm_pipeline_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 250125,
+          "p95_ns": 317125,
+          "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+          "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_warm_pipeline_wall_clock_ns"
+        }
+      }
     ]
   },
   "narrow_observations": [
@@ -281,6 +425,22 @@
       "evidence": [
         "docs/evidence/issue-393-swiftui-performance/README.md",
         "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      ]
+    },
+    {
+      "id": "project-snapshot-ffi-owned-buffer",
+      "catalog_capability_id": "project.snapshot",
+      "status": "missed",
+      "metric": "cached canonical JSON plus required owned C-buffer materialization",
+      "before": "4437438.8125 ns/call",
+      "after": "157873.703125 ns/call",
+      "speedup": 28.107523,
+      "correctness_passed": true,
+      "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+      "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json"
       ]
     }
   ],
@@ -396,14 +556,43 @@
         "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
         "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
       ]
+    },
+    {
+      "id": "issue-392-snapshot-client-cache-ffi",
+      "pr": 403,
+      "commit": "28e3d039d84ab212046e1ce2143307121fe69ad1",
+      "title": "Snapshot canonical JSON cache and FFI buffer ownership",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json",
+        "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+      ]
+    },
+    {
+      "id": "issue-394-pipeline-immutable-cache",
+      "pr": 407,
+      "commit": "e1cba2dca214eed81ada67e09c3ae4cecf762ab3",
+      "title": "Bounded immutable workflow.pipeline.get cache",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+      ]
+    },
+    {
+      "id": "issue-391-compact-task-reads",
+      "pr": 409,
+      "commit": "614e37c2ffb6619ee73d4af2498adbccb6ec820e",
+      "title": "Compact task.get and task.history Core projections",
+      "paths": [
+        "docs/evidence/issue-391-task-reads/README.md",
+        "docs/evidence/issue-391-task-reads/benchmark.json",
+        "docs/evidence/issue-391-task-reads/repeatability.json",
+        "docs/evidence/issue-391-task-reads/repeat-1.json",
+        "docs/evidence/issue-391-task-reads/repeat-2.json",
+        "docs/evidence/issue-391-task-reads/repeat-3.json"
+      ]
     }
   ],
-  "pending_inputs": [
-    {
-      "id": "pr-403-project-snapshot-client-ffi",
-      "label": "PR #403 project.snapshot client/FFI optimization is open and not merged",
-      "capability_id": "project.snapshot",
-      "reason": "The matrix cannot use unmerged adapter evidence. project.snapshot remains not_measured until PR #403 merges; the merged RuntimeIndex measurements are attached to task.search instead."
-    }
-  ]
+  "pending_inputs": []
 }
