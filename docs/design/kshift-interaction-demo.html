@@ -2083,6 +2083,18 @@
     }
     .personal-detail-list dt { color: var(--app-muted); }
     .personal-detail-list dd { margin: 0; color: var(--app-text); text-align: right; }
+    .personal-detail-notes {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--app-surface-2);
+      color: var(--app-text);
+      white-space: pre-wrap;
+    }
+    .personal-detail-tags {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
     .personal-detail-empty {
       padding: 18px 13px;
       color: var(--app-muted);
@@ -2320,23 +2332,195 @@
       font-size: 10px;
       cursor: pointer;
     }
-    .personal-block-modal { max-width: 560px; }
-    .personal-modal-fields {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding: 15px;
+    .personal-popover {
+      position: absolute;
+      top: 88px;
+      right: 20px;
+      z-index: 85;
+      width: min(520px, calc(100vw - 40px));
+      max-height: min(680px, calc(100vh - 120px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--app-border-strong);
+      border-radius: 16px;
+      background: var(--app-surface);
+      box-shadow: 0 24px 64px rgba(13, 18, 26, .28), 0 6px 18px rgba(13, 18, 26, .14);
     }
-    .personal-modal-fields .field:first-child { grid-column: 1 / -1; }
-    .personal-modal-note {
-      margin: 0 15px 13px;
-      padding: 8px 10px;
-      border: 1px solid color-mix(in srgb, var(--app-accent) 22%, var(--app-border));
-      border-radius: 8px;
-      background: var(--app-accent-soft);
+    .personal-popover[hidden] { display: none; }
+    .personal-popover-head {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 34px;
+      align-items: center;
+      gap: 10px;
+      min-height: 58px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-popover-head h2 {
+      margin: 0;
       color: var(--app-text);
-      font-size: var(--app-font-xs);
+      font-size: 18px;
+      font-weight: 730;
+      letter-spacing: -.015em;
+    }
+    .personal-form-mode {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-surface-2);
+    }
+    .personal-form-mode button {
+      min-height: 28px;
+      padding: 3px 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: 10px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .personal-form-mode button[aria-pressed="true"] {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+    }
+    .personal-popover-close { justify-self: end; }
+    .personal-popover-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 10px 12px;
+    }
+    .personal-popover-body .field { margin-bottom: 8px; }
+    .personal-note-field { position: relative; }
+    .personal-popover .personal-note-field textarea {
+      min-height: 58px;
+      resize: none;
       line-height: 1.45;
+    }
+    .personal-popover[data-form-mode="detail"] .personal-note-field textarea {
+      min-height: 190px;
+      resize: vertical;
+    }
+    .personal-char-count {
+      justify-self: end;
+      color: var(--app-muted);
+      font-size: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+    .personal-choice-field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .personal-choice-label {
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    .personal-choice-group {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .personal-choice {
+      min-height: 34px;
+      padding: 4px 10px;
+      border: 1px solid var(--app-border);
+      border-radius: 8px;
+      background: var(--app-bg);
+      color: var(--app-muted);
+      font: inherit;
+      font-size: 10px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .personal-choice:hover { color: var(--app-text); border-color: var(--app-border-strong); }
+    .personal-choice[aria-pressed="true"] {
+      color: var(--app-accent);
+      border-color: color-mix(in srgb, var(--app-accent) 42%, var(--app-border));
+      background: var(--app-accent-soft);
+    }
+    .personal-choice[data-urgency="urgent"][aria-pressed="true"] {
+      color: var(--app-red);
+      border-color: color-mix(in srgb, var(--app-red) 42%, var(--app-border));
+      background: var(--app-red-soft);
+    }
+    .personal-choice[data-urgency="important"][aria-pressed="true"] {
+      color: var(--app-orange);
+      border-color: color-mix(in srgb, var(--app-orange) 42%, var(--app-border));
+      background: var(--app-orange-soft);
+    }
+    .personal-popover-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .personal-popover-grid .field { margin-bottom: 0; }
+    .personal-form-detail-only {
+      display: none;
+      grid-template-columns: minmax(0, 1fr) 160px;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--app-border);
+    }
+    .personal-popover[data-form-mode="detail"] .personal-form-detail-only { display: grid; }
+    .personal-tag-editor {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .personal-tag-editor input { min-width: 0; }
+    .personal-tag-editor .icon-button { flex: 0 0 34px; }
+    .personal-tag-list {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-height: 22px;
+      margin-top: 2px;
+    }
+    .personal-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 24px;
+      padding: 3px 7px;
+      border: 1px solid color-mix(in srgb, var(--app-accent) 28%, var(--app-border));
+      border-radius: 999px;
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+      font-size: 9px;
+      font-weight: 650;
+    }
+    .personal-tag-pill button {
+      border: 0;
+      background: transparent;
+      color: currentColor;
+      cursor: pointer;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .personal-popover-foot {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+      padding: 11px 14px;
+      border-top: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface-2) 54%, var(--app-surface));
+    }
+    .personal-popover-foot .note {
+      margin-right: auto;
+      color: var(--app-muted);
+      font-size: 9px;
     }
     .device-frame[data-space="personal"] .toolbar-line .search-box,
     .device-frame[data-space="personal"] .toolbar-line > [data-action="toggle-filter"],
@@ -4380,8 +4564,8 @@
       .personal-inspector-card:last-child { grid-column: auto; }
       .personal-timeline-scroll { padding: 6px; }
       .personal-month-grid { min-width: 640px; }
-      .personal-modal-fields { grid-template-columns: 1fr; }
-      .personal-modal-fields .field:first-child { grid-column: auto; }
+      .personal-popover-grid { grid-template-columns: 1fr; }
+      .personal-form-detail-only { grid-template-columns: 1fr; }
       [data-platform="iphone"] .personal-block,
       [data-platform="iphone"] .personal-matrix-cell,
       [data-platform="iphone"] .personal-month-day-open,
@@ -4644,6 +4828,32 @@
       font-weight: 650;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-more {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover {
+      width: min(344px, calc(100vw - 40px));
+      max-height: min(560px, calc(100vh - 280px));
+      border-radius: 14px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head {
+      grid-template-columns: minmax(0, 1fr) auto 34px;
+      min-height: 54px;
+      padding: 9px 12px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head h2 {
+      font-size: 16px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-body {
+      padding: 12px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-form-detail-only {
+      grid-template-columns: 1fr;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-foot .note {
       display: none;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
@@ -5101,38 +5311,57 @@
 
         </div>
 
-        <div class="modal-backdrop" data-personal-modal hidden>
-          <section class="modal-window personal-block-modal" role="dialog" aria-modal="true" aria-labelledby="personal-modal-title" tabindex="-1">
-            <div class="modal-head">
-              <div>
-                <h2 class="modal-title" id="personal-modal-title">新建个人时间块</h2>
-                <p class="modal-subtitle">个人时间块只写入当前静态 fixture，不进入团队项目、工作列表或 GitHub。</p>
+            <section class="personal-popover" data-personal-popover data-form-mode="compact" role="dialog" aria-modal="false" aria-labelledby="personal-popover-title" tabindex="-1" hidden>
+              <header class="personal-popover-head">
+                <h2 id="personal-popover-title">新建时间块</h2>
+                <div class="personal-form-mode" role="group" aria-label="表单详细程度">
+                  <button type="button" data-personal-form-mode="compact" aria-pressed="true">简要</button>
+                  <button type="button" data-personal-form-mode="detail" aria-pressed="false">详情</button>
+                </div>
+                <button class="icon-button personal-popover-close" type="button" data-action="close-personal-popover" aria-label="关闭时间块编辑器">×</button>
+              </header>
+              <div class="personal-popover-body">
+                <label class="field personal-title-field"><span>标题</span><input data-personal-field="title" autocomplete="off" placeholder="输入时间块标题"></label>
+                <label class="field personal-note-field"><span>描述</span><textarea data-personal-field="notes" maxlength="200" placeholder="记录目标、准备事项或预期结果"></textarea><span class="personal-char-count" data-personal-char-count>0/200</span></label>
+                <div class="personal-choice-field">
+                  <span class="personal-choice-label">活动类型</span>
+                  <div class="personal-choice-group" data-personal-type-choice role="group" aria-label="活动类型">
+                    <button class="personal-choice" type="button" data-personal-choice="focus" aria-pressed="true">专注</button>
+                    <button class="personal-choice" type="button" data-personal-choice="meeting" aria-pressed="false">沟通</button>
+                    <button class="personal-choice" type="button" data-personal-choice="health" aria-pressed="false">恢复</button>
+                    <button class="personal-choice" type="button" data-personal-choice="personal" aria-pressed="false">个人</button>
+                    <button class="personal-choice" type="button" data-personal-choice="admin" aria-pressed="false">整理</button>
+                  </div>
+                </div>
+                <div class="personal-choice-field">
+                  <span class="personal-choice-label">紧急度</span>
+                  <div class="personal-choice-group" data-personal-urgency-choice role="group" aria-label="紧急度">
+                    <button class="personal-choice" type="button" data-personal-choice="urgent" data-urgency="urgent" aria-pressed="false">紧急 · !!</button>
+                    <button class="personal-choice" type="button" data-personal-choice="important" data-urgency="important" aria-pressed="true">重要 · !</button>
+                    <button class="personal-choice" type="button" data-personal-choice="normal" data-urgency="normal" aria-pressed="false">常规 · ·</button>
+                  </div>
+                </div>
+                <div class="personal-popover-grid">
+                  <label class="field"><span>日期</span><input type="date" data-personal-field="date"></label>
+                  <label class="field"><span>开始</span><select data-personal-field="start"></select></label>
+                  <label class="field"><span>时长</span><select data-personal-field="duration">
+                    <option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option>
+                  </select></label>
+                </div>
+                <div class="personal-form-detail-only">
+                  <label class="field"><span>标签</span>
+                    <div class="personal-tag-editor"><input data-personal-field="tag-input" autocomplete="off" placeholder="输入标签后添加"><button class="icon-button" type="button" data-action="add-personal-tag" aria-label="添加标签">＋</button></div>
+                    <div class="personal-tag-list" data-personal-tag-list></div>
+                  </label>
+                  <label class="field"><span>可见性</span><select disabled><option>仅个人空间</option></select></label>
+                </div>
               </div>
-              <button class="icon-button modal-close" type="button" data-action="close-personal-modal" aria-label="关闭时间块编辑器">×</button>
-            </div>
-            <p class="personal-modal-note"><strong>矩阵规则：</strong>类型使用背景色；紧急度使用独立标记与文字。颜色不承担双重语义。</p>
-            <div class="personal-modal-fields">
-              <label class="field"><span>标题</span><input data-personal-field="title" autocomplete="off" placeholder="例如：完成季度复盘"></label>
-              <label class="field"><span>日期</span><input type="date" data-personal-field="date"></label>
-              <label class="field"><span>开始</span><select data-personal-field="start"></select></label>
-              <label class="field"><span>时长</span><select data-personal-field="duration">
-                <option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option>
-              </select></label>
-              <label class="field"><span>活动类型</span><select data-personal-field="type">
-                <option value="focus">专注</option><option value="meeting">沟通</option><option value="health">恢复</option><option value="personal">个人</option><option value="admin">整理</option>
-              </select></label>
-              <label class="field"><span>紧急度</span><select data-personal-field="urgency">
-                <option value="urgent">紧急 · !!</option><option value="important">重要 · !</option><option value="normal">常规 · ·</option>
-              </select></label>
-            </div>
-            <div class="modal-foot">
-              <span class="note">只保存到当前页面内存 · 不连接真实个人数据</span>
-              <button class="button ghost" type="button" data-action="close-personal-modal">取消</button>
-              <button class="button primary write-action" type="button" data-action="save-personal-block">添加时间块</button>
-            </div>
-          </section>
-        </div>
-
+              <footer class="personal-popover-foot">
+                <span class="note">只保存到当前页面内存</span>
+                <button class="button ghost" type="button" data-action="close-personal-popover">取消</button>
+                <button class="button primary write-action" type="button" data-action="save-personal-block">保存</button>
+              </footer>
+            </section>
         <div class="modal-backdrop" data-task-modal hidden>
           <section class="modal-window" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" tabindex="-1">
             <div class="modal-head">
@@ -5821,7 +6050,7 @@
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
         { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度和统计分布。" },
         { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 通过底部导航、左右滑动或方向键在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示，横向可滚动子区域优先保留自身手势。" },
-        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 个人计划工具栏显示业务对象、排期、刷新和新建时间块；新建弹窗、矩阵筛选浮层与刷新反馈均可操作。" },
+        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 个人计划工具栏显示业务对象、排期、刷新和新建时间块；新建表单以锚定 Popover 打开，支持简要、详情、标签、保存与外部关闭。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
@@ -5845,6 +6074,8 @@
         personalSelectedBlock: "PB-009",
         personalMatrixOpen: false,
         personalPage: "schedule",
+        personalFormMode: "compact",
+        personalTags: [],
         sidebarCollapsed: false,
         query: "",
         statusFilter: "all",
@@ -6818,6 +7049,8 @@
               ${personalUrgencyMarkup(block.urgency)}
               <span class="badge soft">${escapeHTML(personalTimeRange(block))}</span>
             </div>
+            ${block.notes ? `<div class="personal-detail-notes">${escapeHTML(block.notes)}</div>` : ""}
+            ${block.tags?.length ? `<div class="personal-detail-tags">${block.tags.map((tag) => `<span class="personal-tag-pill">${escapeHTML(tag)}</span>`).join("")}</div>` : ""}
             <dl class="personal-detail-list">
               <div><dt>日期</dt><dd>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(weekdayLabel(block.date))}</dd></div>
               <div><dt>时间</dt><dd>${escapeHTML(personalTimeRange(block))}</dd></div>
@@ -7046,6 +7279,8 @@
         document.querySelector("[data-assignee-filter-label]").textContent = state.selectedPerson ? `成员：${state.selectedPerson}` : "";
         const newLabel = document.querySelector("[data-new-label]");
         if (newLabel) newLabel.textContent = state.space === "personal" ? "新建时间块" : "新建";
+        const newAction = document.querySelector('[data-action="toggle-new-menu"]');
+        newAction?.setAttribute("aria-haspopup", state.space === "personal" ? "dialog" : "menu");
         syncPersonalMatrixPopover();
         for (const button of document.querySelectorAll("[data-scenario]")) {
           const scenario = button.dataset.scenario;
@@ -7098,7 +7333,10 @@
         state.view = view;
         state.businessObject = viewBusinessObject[view];
         state.space = state.businessObject === "personal" ? "personal" : "team";
-        if (state.businessObject !== "personal") state.personalMatrixOpen = false;
+        if (state.businessObject !== "personal") {
+          state.personalMatrixOpen = false;
+          document.querySelector("[data-personal-popover]").hidden = true;
+        }
         device.dataset.space = state.space;
         state.objectModes[state.businessObject] = view;
         if (!options.keepOverlays) {
@@ -7142,7 +7380,63 @@
         setMode(view, options);
       }
 
-      function showPersonalBlockModal(options = {}) {
+      function setPersonalChoice(groupSelector, value) {
+        for (const button of document.querySelectorAll(`${groupSelector} [data-personal-choice]`)) {
+          button.setAttribute("aria-pressed", String(button.dataset.personalChoice === value));
+        }
+      }
+
+      function renderPersonalDraftTags() {
+        const list = document.querySelector("[data-personal-tag-list]");
+        if (!list) return;
+        list.innerHTML = state.personalTags.map((tag) => `
+          <span class="personal-tag-pill">${escapeHTML(tag)}<button type="button" data-action="remove-personal-tag" data-personal-tag="${escapeHTML(tag)}" aria-label="移除标签 ${escapeHTML(tag)}">×</button></span>
+        `).join("");
+      }
+
+      function syncPersonalFormMode() {
+        const popover = document.querySelector("[data-personal-popover]");
+        if (!popover) return;
+        popover.dataset.formMode = state.personalFormMode;
+        for (const button of document.querySelectorAll("[data-personal-form-mode]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.personalFormMode === state.personalFormMode));
+        }
+      }
+
+      function addPersonalTag() {
+        const input = document.querySelector('[data-personal-field="tag-input"]');
+        const value = input?.value.trim().slice(0, 24);
+        if (!value) return;
+        if (!state.personalTags.includes(value)) state.personalTags.push(value);
+        input.value = "";
+        renderPersonalDraftTags();
+        input.focus();
+      }
+
+      function positionPersonalPopover() {
+        const popover = document.querySelector("[data-personal-popover]");
+        const frame = document.querySelector(".device-frame");
+        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
+        if (!popover || popover.hidden || !frame || !trigger) return;
+        const frameRect = frame.getBoundingClientRect();
+        const triggerRect = trigger.getBoundingClientRect();
+        popover.style.left = "auto";
+        popover.style.right = "auto";
+        const popoverWidth = popover.getBoundingClientRect().width;
+        const spaceToRight = frameRect.right - triggerRect.right;
+        if (spaceToRight >= popoverWidth + 8) {
+          popover.style.left = `${triggerRect.left - frameRect.left}px`;
+        } else {
+          popover.style.right = `${Math.max(8, spaceToRight)}px`;
+        }
+        popover.style.top = `${triggerRect.bottom - frameRect.top + 8}px`;
+        const popoverRect = popover.getBoundingClientRect();
+        if (popoverRect.bottom > frameRect.bottom - 8) {
+          popover.style.top = `${Math.max(8, frameRect.height - popoverRect.height - 8)}px`;
+        }
+      }
+
+      function openPersonalBlockPopover(options = {}) {
         if (state.offline) {
           toast("离线状态不能创建个人时间块。", "error");
           return;
@@ -7154,18 +7448,39 @@
             return `<option value="${hour}">${String(hour).padStart(2, "0")}:00</option>`;
           }).join("");
         }
+        togglePersonalMatrix(false);
+        toggleFilter(false);
+        toggleNewMenu(false);
+        state.personalFormMode = "compact";
+        state.personalTags = [];
         document.querySelector('[data-personal-field="title"]').value = options.title || "";
         document.querySelector('[data-personal-field="date"]').value = options.date || state.personalDate;
         startSelect.value = String(options.start || 9);
         document.querySelector('[data-personal-field="duration"]').value = String(options.duration || 1);
-        document.querySelector('[data-personal-field="type"]').value = options.type || "focus";
-        document.querySelector('[data-personal-field="urgency"]').value = options.urgency || "important";
-        document.querySelector("[data-personal-modal]").hidden = false;
-        requestAnimationFrame(() => document.querySelector('[data-personal-field="title"]').focus());
+        const notes = document.querySelector('[data-personal-field="notes"]');
+        notes.value = options.notes || "";
+        document.querySelector("[data-personal-char-count]").textContent = `${notes.value.length}/200`;
+        document.querySelector('[data-personal-field="tag-input"]').value = "";
+        setPersonalChoice("[data-personal-type-choice]", options.type || "focus");
+        setPersonalChoice("[data-personal-urgency-choice]", options.urgency || "important");
+        syncPersonalFormMode();
+        renderPersonalDraftTags();
+        const popover = document.querySelector("[data-personal-popover]");
+        popover.hidden = false;
+        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
+        trigger?.setAttribute("aria-expanded", "true");
+        requestAnimationFrame(() => {
+          positionPersonalPopover();
+          document.querySelector('[data-personal-field="title"]').focus();
+        });
       }
 
-      function closePersonalBlockModal() {
-        document.querySelector("[data-personal-modal]").hidden = true;
+      function closePersonalBlockPopover({ restoreFocus = true } = {}) {
+        const popover = document.querySelector("[data-personal-popover]");
+        if (popover) popover.hidden = true;
+        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
+        trigger?.setAttribute("aria-expanded", "false");
+        if (restoreFocus) requestAnimationFrame(() => trigger?.focus());
       }
 
       function savePersonalBlock() {
@@ -7177,8 +7492,10 @@
         const date = document.querySelector('[data-personal-field="date"]').value;
         const start = Number(document.querySelector('[data-personal-field="start"]').value);
         const duration = Number(document.querySelector('[data-personal-field="duration"]').value);
-        const type = document.querySelector('[data-personal-field="type"]').value;
-        const urgency = document.querySelector('[data-personal-field="urgency"]').value;
+        const type = document.querySelector('[data-personal-type-choice] [aria-pressed="true"]')?.dataset.personalChoice || "focus";
+        const urgency = document.querySelector('[data-personal-urgency-choice] [aria-pressed="true"]')?.dataset.personalChoice || "normal";
+        const notes = document.querySelector('[data-personal-field="notes"]').value.trim().slice(0, 200);
+        const tags = [...state.personalTags];
         if (!title) {
           toast("时间块标题不能为空。", "error");
           document.querySelector('[data-personal-field="title"]').focus();
@@ -7200,14 +7517,16 @@
           duration,
           type,
           urgency,
-          title
+          title,
+          notes,
+          tags
         };
         personalBlocks.push(block);
         state.personalDate = date;
         state.personalSelectedBlock = block.id;
         state.personalTypeFilter = "all";
         state.personalUrgencyFilter = "all";
-        closePersonalBlockModal();
+        closePersonalBlockPopover({ restoreFocus: false });
         renderPersonalPlanner();
         renderNavigation();
         toast("已添加个人时间块；它不会进入团队工作列表。", "success");
@@ -7645,6 +7964,10 @@
         personalSwipeStart = null;
       }, { passive: true });
 
+      window.addEventListener("resize", () => {
+        if (!document.querySelector("[data-personal-popover]").hidden) positionPersonalPopover();
+      });
+
       document.addEventListener("dragstart", (event) => {
         const draggable = event.target.closest("[data-drag-task]");
         if (!draggable) return;
@@ -7674,6 +7997,9 @@
           document.querySelector('[data-action="clear-search"]').hidden = target.value.length === 0;
           renderPanels();
         }
+        if (target.matches('[data-personal-field="notes"]')) {
+          document.querySelector("[data-personal-char-count]").textContent = `${target.value.length}/200`;
+        }
         if (target.matches("[data-acceptance-note]")) {
           const id = target.dataset.acceptanceNote;
           if (state.acceptance[id]) {
@@ -7692,6 +8018,11 @@
           }
           return;
         }
+        if (event.key === "Enter" && document.activeElement?.matches('[data-personal-field="tag-input"]')) {
+          event.preventDefault();
+          addPersonalTag();
+          return;
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           document.querySelector("[data-search]").focus();
@@ -7705,8 +8036,8 @@
             togglePersonalMatrix(false);
             return;
           }
-          if (!document.querySelector("[data-personal-modal]").hidden) {
-            closePersonalBlockModal();
+          if (!document.querySelector("[data-personal-popover]").hidden) {
+            closePersonalBlockPopover();
             return;
           }
           if (!document.querySelector("[data-task-modal]").hidden) {
@@ -7751,6 +8082,22 @@
           return;
         }
 
+        const personalFormModeButton = event.target.closest("[data-personal-form-mode]");
+        if (personalFormModeButton) {
+          state.personalFormMode = personalFormModeButton.dataset.personalFormMode;
+          syncPersonalFormMode();
+          return;
+        }
+
+        const personalChoiceButton = event.target.closest("[data-personal-choice]");
+        if (personalChoiceButton) {
+          const group = personalChoiceButton.closest("[data-personal-type-choice]")
+            ? "[data-personal-type-choice]"
+            : "[data-personal-urgency-choice]";
+          setPersonalChoice(group, personalChoiceButton.dataset.personalChoice);
+          return;
+        }
+
         const granularityButton = event.target.closest("[data-personal-granularity]");
         if (granularityButton) {
           state.personalGranularity = granularityButton.dataset.personalGranularity;
@@ -7775,7 +8122,7 @@
 
         const personalSlot = event.target.closest("[data-personal-slot]");
         if (personalSlot) {
-          showPersonalBlockModal({ date: personalSlot.dataset.date, start: Number(personalSlot.dataset.start) });
+          openPersonalBlockPopover({ date: personalSlot.dataset.date, start: Number(personalSlot.dataset.start) });
           return;
         }
 
@@ -7922,8 +8269,12 @@
           state.sidebarCollapsed = !state.sidebarCollapsed;
           applySidebarState();
         } else if (action === "toggle-new-menu") {
-          if (state.space === "personal") showPersonalBlockModal({ date: state.personalDate });
-          else toggleNewMenu();
+          if (state.space === "personal") {
+            if (document.querySelector("[data-personal-popover]").hidden) openPersonalBlockPopover({ date: state.personalDate });
+            else closePersonalBlockPopover();
+          } else {
+            toggleNewMenu();
+          }
         }
         else if (action === "clear-assignee-filter") {
           state.selectedPerson = "";
@@ -7938,8 +8289,13 @@
         } else if (action === "clear-filters") clearFilters();
         else if (action === "close-task") closeTaskModal();
         else if (action === "save-task") saveTask();
-        else if (action === "close-personal-modal") closePersonalBlockModal();
+        else if (action === "close-personal-popover") closePersonalBlockPopover();
         else if (action === "save-personal-block") savePersonalBlock();
+        else if (action === "add-personal-tag") addPersonalTag();
+        else if (action === "remove-personal-tag") {
+          state.personalTags = state.personalTags.filter((tag) => tag !== actionElement.dataset.personalTag);
+          renderPersonalDraftTags();
+        }
         else if (action === "toggle-personal-matrix") togglePersonalMatrix();
         else if (action === "close-personal-matrix") togglePersonalMatrix(false);
         else if (action === "reset-personal-filters") {
@@ -8026,6 +8382,10 @@
         if (!newMenu.hidden && !event.target.closest("[data-new-menu]") && !event.target.closest('[data-action="toggle-new-menu"]')) {
           toggleNewMenu(false);
         }
+        const personalPopover = document.querySelector("[data-personal-popover]");
+        if (personalPopover && !personalPopover.hidden && !event.target.closest("[data-personal-popover], .new-menu-wrap, [data-personal-slot]")) {
+          closePersonalBlockPopover({ restoreFocus: false });
+        }
         const matrixPopover = document.querySelector("[data-personal-matrix-popover]");
         const matrixPath = event.composedPath();
         const matrixInteraction = matrixPath.some((node) => node?.matches?.("[data-personal-matrix-popover], [data-action=\"toggle-personal-matrix\"]"));
@@ -8079,6 +8439,17 @@
       applySidebarState();
       setView(initialView);
       renderAcceptance();
+
+      const composerParam = params.get("composer");
+      if (initialView === "personalDay" && ["open", "detail"].includes(composerParam)) {
+        requestAnimationFrame(() => {
+          openPersonalBlockPopover({ date: state.personalDate });
+          if (composerParam === "detail") {
+            state.personalFormMode = "detail";
+            syncPersonalFormMode();
+          }
+        });
+      }
 
       const initialOverlay = params.get("overlay");
       if (initialOverlay === "source") openSource();
