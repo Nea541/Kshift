@@ -4,7 +4,10 @@
 //! loads already-authorized bounded facts, this module adjudicates them, and all
 //! adapters project the same protobuf snapshot without deriving local state.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    sync::{Arc, Mutex, MutexGuard},
+};
 
 use chrono::{DateTime, Utc};
 use contract::v1::delivery_pipeline_service_server::DeliveryPipelineService;
@@ -62,6 +65,155 @@ const MAX_PIPELINE_WORKFLOW_SNAPSHOT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_PIPELINE_WORKFLOW_TEXT_BYTES: usize = 64 * 1024;
 const MAX_PIPELINE_WORKFLOW_EVIDENCE: usize = 128;
 const MAX_PIPELINE_SNAPSHOT_JSON_BYTES: usize = 12 * 1024 * 1024;
+const MAX_PIPELINE_CACHE_ENTRIES: usize = 128;
+const MAX_PIPELINE_CACHE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_PIPELINE_CACHE_TTL_SECONDS: i64 = 5;
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum PipelineAuthorizationScope {
+    Viewer,
+    Editor,
+    Admin,
+}
+
+impl PipelineAuthorizationScope {
+    fn parse(value: &str) -> Option<Self> {
+        Some(match value {
+            "viewer" => Self::Viewer,
+            "editor" => Self::Editor,
+            "admin" => Self::Admin,
+            _ => return None,
+        })
+    }
+}
+
+/// Immutable identity for one bounded pipeline decision. Every database or
+/// contract input that can change the snapshot participates in this key.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct PipelineCacheKey {
+    project_id: Uuid,
+    binding_id: Uuid,
+    anchor_object_id: Uuid,
+    actor_id: Uuid,
+    authorization_scope: PipelineAuthorizationScope,
+    template_sha256: [u8; 32],
+    ruleset_sha256: [u8; 32],
+    schema_version: i32,
+    schema_migration_digest: String,
+    project_revision: u64,
+    facts_source_revision: [u8; 32],
+    freshness_epoch_second: i64,
+}
+
+struct CachedPipelineSnapshot {
+    snapshot: DeliveryPipelineSnapshot,
+    size_bytes: usize,
+    valid_until: DateTime<Utc>,
+    last_used: u64,
+}
+
+struct PipelineSnapshotCache {
+    entries: HashMap<PipelineCacheKey, CachedPipelineSnapshot>,
+    clock: u64,
+    max_entries: usize,
+    max_bytes: usize,
+    bytes: usize,
+}
+
+impl PipelineSnapshotCache {
+    fn new(max_entries: usize, max_bytes: usize) -> Self {
+        Self {
+            entries: HashMap::new(),
+            clock: 1,
+            max_entries: max_entries.max(1),
+            max_bytes: max_bytes.max(1),
+            bytes: 0,
+        }
+    }
+
+    fn get(
+        &mut self,
+        key: &PipelineCacheKey,
+        now: DateTime<Utc>,
+    ) -> Option<DeliveryPipelineSnapshot> {
+        let clock = self.next_clock();
+        if self
+            .entries
+            .get(key)
+            .is_some_and(|entry| now > entry.valid_until)
+        {
+            self.remove(key);
+            return None;
+        }
+        let entry = self.entries.get_mut(key)?;
+        entry.last_used = clock;
+        Some(entry.snapshot.clone())
+    }
+
+    fn insert(
+        &mut self,
+        key: PipelineCacheKey,
+        snapshot: DeliveryPipelineSnapshot,
+        size_bytes: usize,
+        valid_until: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) {
+        let size_bytes = size_bytes.max(1);
+        let expired = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| now > entry.valid_until)
+            .map(|(key, _)| key.clone())
+            .collect::<Vec<_>>();
+        for key in expired {
+            self.remove(&key);
+        }
+        self.remove(&key);
+        if size_bytes > self.max_bytes {
+            return;
+        }
+        while !self.entries.is_empty()
+            && (self.entries.len() >= self.max_entries
+                || self.bytes.saturating_add(size_bytes) > self.max_bytes)
+        {
+            self.evict_oldest();
+        }
+        let last_used = self.next_clock();
+        self.bytes = self.bytes.saturating_add(size_bytes);
+        self.entries.insert(
+            key,
+            CachedPipelineSnapshot {
+                snapshot,
+                size_bytes,
+                valid_until,
+                last_used,
+            },
+        );
+    }
+
+    fn remove(&mut self, key: &PipelineCacheKey) -> Option<CachedPipelineSnapshot> {
+        let removed = self.entries.remove(key)?;
+        self.bytes = self.bytes.saturating_sub(removed.size_bytes);
+        Some(removed)
+    }
+
+    fn evict_oldest(&mut self) {
+        if let Some(oldest) = self
+            .entries
+            .iter()
+            .min_by_key(|(_, entry)| entry.last_used)
+            .map(|(key, _)| key.clone())
+        {
+            self.remove(&oldest);
+        }
+    }
+
+    fn next_clock(&mut self) -> u64 {
+        let clock = self.clock;
+        self.clock = self.clock.saturating_add(1);
+        clock
+    }
+}
 
 /// One already-authorized GitHub projection object supplied to adjudication.
 #[derive(Clone, Debug)]
@@ -3999,6 +4151,334 @@ mod tests {
             .iter()
             .all(|blocker| blocker.node_id == snapshot.effective_node_id));
     }
+
+    fn cache_metadata() -> PipelineCacheMetadata {
+        let observed_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        PipelineCacheMetadata {
+            project_revision: 9,
+            project_updated_at: observed_at,
+            schema_version: 17,
+            schema_migration_digest: "a".repeat(64),
+            authorization_scope: PipelineAuthorizationScope::Viewer,
+            member_updated_at: observed_at,
+            binding_id: Uuid::from_u128(2),
+            projection_revision: 11,
+            binding_freshness: "fresh".into(),
+            binding_last_success_at: Some(observed_at),
+            binding_updated_at: observed_at,
+            sync_state_updated_at: Some(observed_at),
+            backfill_complete: true,
+            anchor_external_object_id: "D_1".into(),
+            anchor_source_version: "source-v1".into(),
+            anchor_updated_at: observed_at,
+            anchor_last_synced_at: observed_at,
+            anchor_freshness: "fresh".into(),
+            workflow_cache_revision: 12,
+        }
+    }
+
+    #[test]
+    fn pipeline_cache_source_fingerprint_tracks_source_workflow_and_project_changes() {
+        let base = cache_metadata();
+        let base_revision = base.facts_source_revision();
+
+        let mut source_changed = base.clone();
+        source_changed.projection_revision += 1;
+        assert_ne!(base_revision, source_changed.facts_source_revision());
+
+        let mut workflow_changed = base.clone();
+        workflow_changed.workflow_cache_revision += 1;
+        assert_ne!(base_revision, workflow_changed.facts_source_revision());
+
+        let mut project_changed = base.clone();
+        project_changed.project_revision += 1;
+        assert_ne!(base_revision, project_changed.facts_source_revision());
+    }
+
+    #[test]
+    fn pipeline_cache_key_tracks_contract_schema_authorization_and_freshness() {
+        let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let key = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+
+        let mut template_changed = key.clone();
+        template_changed.template_sha256[0] ^= 1;
+        assert_ne!(key, template_changed);
+
+        let mut ruleset_changed = key.clone();
+        ruleset_changed.ruleset_sha256[0] ^= 1;
+        assert_ne!(key, ruleset_changed);
+
+        let mut schema_changed = key.clone();
+        schema_changed.schema_version += 1;
+        assert_ne!(key, schema_changed);
+
+        let mut authorization_changed = key.clone();
+        authorization_changed.authorization_scope = PipelineAuthorizationScope::Editor;
+        assert_ne!(key, authorization_changed);
+
+        let mut freshness_changed = key.clone();
+        freshness_changed.freshness_epoch_second += 1;
+        assert_ne!(key, freshness_changed);
+    }
+
+    #[test]
+    fn pipeline_cache_returns_exact_snapshot_until_bounded_deadline() {
+        let facts = bundle();
+        let evaluated_at = Timestamp {
+            seconds: 10,
+            nanos: 0,
+        };
+        let snapshot = build_delivery_pipeline_snapshot(&facts, evaluated_at).unwrap();
+        let now = DateTime::from_timestamp(10, 0).unwrap();
+        let key = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+        let mut cache =
+            PipelineSnapshotCache::new(MAX_PIPELINE_CACHE_ENTRIES, MAX_PIPELINE_CACHE_BYTES);
+        cache.insert(
+            key.clone(),
+            snapshot.clone(),
+            1024,
+            now + chrono::Duration::seconds(1),
+            now,
+        );
+        assert_eq!(
+            cache.get(&key, now + chrono::Duration::milliseconds(999)),
+            Some(snapshot)
+        );
+        assert!(cache
+            .get(&key, now + chrono::Duration::milliseconds(1_001))
+            .is_none());
+    }
+
+    #[test]
+    fn pipeline_cache_enforces_byte_budget_with_lru_eviction() {
+        let facts = bundle();
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 20,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        let now = DateTime::from_timestamp(20, 0).unwrap();
+        let expires = now + chrono::Duration::seconds(5);
+        let base = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+        let key = |suffix: u128| {
+            let mut key = base.clone();
+            key.anchor_object_id = Uuid::from_u128(suffix);
+            key
+        };
+        let first = key(101);
+        let second = key(102);
+        let third = key(103);
+        let fourth = key(104);
+        let large_entry = MAX_PIPELINE_CACHE_BYTES / 4;
+        let remaining_cache_bytes = MAX_PIPELINE_CACHE_BYTES / 2;
+        let mut cache = PipelineSnapshotCache::new(8, MAX_PIPELINE_CACHE_BYTES);
+
+        cache.insert(first.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(second.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(
+            third.clone(),
+            snapshot.clone(),
+            remaining_cache_bytes,
+            expires,
+            now,
+        );
+        let initial_bytes = large_entry + large_entry + remaining_cache_bytes;
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&second, now).is_some());
+
+        cache.insert(fourth.clone(), snapshot.clone(), large_entry, expires, now);
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&first, now).is_none());
+        assert!(cache.get(&second, now).is_some());
+        assert!(cache.get(&third, now).is_some());
+        assert!(cache.get(&fourth, now).is_some());
+    }
+}
+
+#[derive(FromRow)]
+struct PipelineCacheMetadataRow {
+    project_revision: i64,
+    project_updated_at: DateTime<Utc>,
+    schema_version: i32,
+    schema_migration_digest: String,
+    member_active: bool,
+    role: Option<String>,
+    member_updated_at: Option<DateTime<Utc>>,
+    binding_id: Option<Uuid>,
+    projection_revision: Option<i64>,
+    binding_freshness: Option<String>,
+    binding_last_success_at: Option<DateTime<Utc>>,
+    binding_updated_at: Option<DateTime<Utc>>,
+    sync_state_updated_at: Option<DateTime<Utc>>,
+    backfill_complete: Option<bool>,
+    anchor_external_object_id: Option<String>,
+    anchor_source_version: Option<String>,
+    anchor_updated_at: Option<DateTime<Utc>>,
+    anchor_last_synced_at: Option<DateTime<Utc>>,
+    anchor_freshness: Option<String>,
+    workflow_cache_revision: i64,
+}
+
+#[derive(Clone)]
+struct PipelineCacheMetadata {
+    project_revision: u64,
+    project_updated_at: DateTime<Utc>,
+    schema_version: i32,
+    schema_migration_digest: String,
+    authorization_scope: PipelineAuthorizationScope,
+    member_updated_at: DateTime<Utc>,
+    binding_id: Uuid,
+    projection_revision: u64,
+    binding_freshness: String,
+    binding_last_success_at: Option<DateTime<Utc>>,
+    binding_updated_at: DateTime<Utc>,
+    sync_state_updated_at: Option<DateTime<Utc>>,
+    backfill_complete: bool,
+    anchor_external_object_id: String,
+    anchor_source_version: String,
+    anchor_updated_at: DateTime<Utc>,
+    anchor_last_synced_at: DateTime<Utc>,
+    anchor_freshness: String,
+    workflow_cache_revision: u64,
+}
+
+impl PipelineCacheMetadata {
+    fn from_row(row: PipelineCacheMetadataRow) -> Result<Self, CoreError> {
+        if !row.member_active {
+            return Err(CoreError::PermissionDenied);
+        }
+        let authorization_scope = row
+            .role
+            .as_deref()
+            .and_then(PipelineAuthorizationScope::parse)
+            .ok_or(CoreError::PermissionDenied)?;
+        let member_updated_at = row.member_updated_at.ok_or(CoreError::PermissionDenied)?;
+        let binding_id = row
+            .binding_id
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let projection_revision = row
+            .projection_revision
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let binding_freshness = row
+            .binding_freshness
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let binding_updated_at = row
+            .binding_updated_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_external_object_id = row
+            .anchor_external_object_id
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_source_version = row
+            .anchor_source_version
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_updated_at = row
+            .anchor_updated_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_last_synced_at = row
+            .anchor_last_synced_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_freshness = row
+            .anchor_freshness
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        Ok(Self {
+            project_revision: u64::try_from(row.project_revision.max(0)).unwrap_or_default(),
+            project_updated_at: row.project_updated_at,
+            schema_version: row.schema_version,
+            schema_migration_digest: row.schema_migration_digest,
+            authorization_scope,
+            member_updated_at,
+            binding_id,
+            projection_revision: u64::try_from(projection_revision.max(0)).unwrap_or_default(),
+            binding_freshness,
+            binding_last_success_at: row.binding_last_success_at,
+            binding_updated_at,
+            sync_state_updated_at: row.sync_state_updated_at,
+            backfill_complete: row.backfill_complete.unwrap_or(false),
+            anchor_external_object_id,
+            anchor_source_version,
+            anchor_updated_at,
+            anchor_last_synced_at,
+            anchor_freshness,
+            workflow_cache_revision: u64::try_from(row.workflow_cache_revision.max(0))
+                .unwrap_or_default(),
+        })
+    }
+
+    fn facts_source_revision(&self) -> [u8; 32] {
+        let mut digest = Sha256::new();
+        hash_field(&mut digest, "pipeline-cache-source-v1");
+        hash_u64(&mut digest, self.project_revision);
+        hash_datetime(&mut digest, Some(self.project_updated_at));
+        hash_datetime(&mut digest, Some(self.member_updated_at));
+        hash_u64(&mut digest, self.projection_revision);
+        hash_field(&mut digest, &self.binding_freshness);
+        hash_datetime(&mut digest, self.binding_last_success_at);
+        hash_datetime(&mut digest, Some(self.binding_updated_at));
+        hash_datetime(&mut digest, self.sync_state_updated_at);
+        hash_field(&mut digest, if self.backfill_complete { "1" } else { "0" });
+        hash_field(&mut digest, &self.anchor_external_object_id);
+        hash_field(&mut digest, &self.anchor_source_version);
+        hash_datetime(&mut digest, Some(self.anchor_updated_at));
+        hash_datetime(&mut digest, Some(self.anchor_last_synced_at));
+        hash_field(&mut digest, &self.anchor_freshness);
+        hash_u64(&mut digest, self.workflow_cache_revision);
+        digest.finalize().into()
+    }
+
+    fn cache_key(
+        &self,
+        project_id: Uuid,
+        anchor_object_id: Uuid,
+        actor_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<PipelineCacheKey, CoreError> {
+        let template_sha256 = pipeline_pin_digest(
+            delivery_pipeline_template()
+                .pin
+                .as_ref()
+                .map(|pin| pin.content_sha256.as_slice())
+                .unwrap_or_default(),
+        )?;
+        let ruleset_sha256 = pipeline_pin_digest(&delivery_pipeline_ruleset_pin().content_sha256)?;
+        Ok(PipelineCacheKey {
+            project_id,
+            binding_id: self.binding_id,
+            anchor_object_id,
+            actor_id,
+            authorization_scope: self.authorization_scope,
+            template_sha256,
+            ruleset_sha256,
+            schema_version: self.schema_version,
+            schema_migration_digest: self.schema_migration_digest.clone(),
+            project_revision: self.project_revision,
+            facts_source_revision: self.facts_source_revision(),
+            freshness_epoch_second: now.timestamp().div_euclid(MAX_PIPELINE_CACHE_TTL_SECONDS),
+        })
+    }
 }
 
 /// Read-only DeliveryPipelineService backed by existing PostgreSQL facts.
@@ -4007,6 +4487,7 @@ pub struct PipelineApi {
     pool: PgPool,
     auth: TokenAuthenticator,
     freshness_budget_seconds: i64,
+    cache: Arc<Mutex<PipelineSnapshotCache>>,
 }
 
 impl PipelineApi {
@@ -4020,7 +4501,17 @@ impl PipelineApi {
             pool,
             auth,
             freshness_budget_seconds: i64::try_from(freshness_budget.as_secs()).unwrap_or(i64::MAX),
+            cache: Arc::new(Mutex::new(PipelineSnapshotCache::new(
+                MAX_PIPELINE_CACHE_ENTRIES,
+                MAX_PIPELINE_CACHE_BYTES,
+            ))),
         }
+    }
+
+    fn cache(&self) -> MutexGuard<'_, PipelineSnapshotCache> {
+        self.cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     async fn evaluate(
@@ -4040,83 +4531,87 @@ impl PipelineApi {
                 )));
             }
         }
+        let now = Utc::now();
+        let preflight = load_pipeline_cache_metadata(
+            &self.pool,
+            actor_id,
+            request.project_id,
+            request.anchor_object_id,
+        )
+        .await?;
+        let preflight_key =
+            preflight.cache_key(request.project_id, request.anchor_object_id, actor_id, now)?;
+        let cached_snapshot = {
+            let mut cache = self.cache();
+            cache.get(&preflight_key, now)
+        };
+        if let Some(snapshot) = cached_snapshot {
+            tracing::debug!(
+                project_id = %request.project_id,
+                binding_id = %preflight.binding_id,
+                anchor_object_id = %request.anchor_object_id,
+                "delivery pipeline immutable cache hit"
+            );
+            return Ok(snapshot);
+        }
+
         let mut tx = self.pool.begin().await.map_err(db_core)?;
         sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             .execute(&mut *tx)
             .await
             .map_err(db_core)?;
-        let project_exists: bool =
-            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM kshift.project WHERE id=$1)")
-                .bind(request.project_id)
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(db_core)?;
-        if !project_exists {
-            return Err(CoreError::NotFound("project not found".into()));
-        }
-        let role: Option<String> = sqlx::query_scalar(
-            "SELECT m.role FROM kshift.project_member m JOIN kshift.app_user u ON u.id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2 AND u.is_active",
+        let metadata = load_pipeline_cache_metadata(
+            &mut *tx,
+            actor_id,
+            request.project_id,
+            request.anchor_object_id,
         )
-        .bind(request.project_id)
-        .bind(actor_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db_core)?;
-        if !role.is_some_and(|role| matches!(role.as_str(), "viewer" | "editor" | "admin")) {
-            return Err(CoreError::PermissionDenied);
+        .await?;
+        let cache_key =
+            metadata.cache_key(request.project_id, request.anchor_object_id, actor_id, now)?;
+        let cached_snapshot = {
+            let mut cache = self.cache();
+            cache.get(&cache_key, now)
+        };
+        if let Some(snapshot) = cached_snapshot {
+            tx.commit().await.map_err(db_core)?;
+            tracing::debug!(
+                project_id = %request.project_id,
+                binding_id = %metadata.binding_id,
+                anchor_object_id = %request.anchor_object_id,
+                "delivery pipeline immutable cache hit"
+            );
+            return Ok(snapshot);
         }
 
-        let anchor = sqlx::query_as::<_, AnchorDbRow>(
-            r#"
-            SELECT o.binding_id,b.projection_revision,b.freshness AS binding_freshness,
-                   s.last_success_at,COALESCE(s.backfill_complete,false) AS backfill_complete
-            FROM kshift.github_external_object o
-            JOIN kshift.github_project_binding b ON b.id=o.binding_id
-            JOIN kshift.github_connection c ON c.id=b.connection_id
-            LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id
-            WHERE b.project_id=$1 AND o.id=$2
-              AND o.kind IN ('discussion','issue','pull_request')
-              AND o.visibility='visible' AND o.tombstoned_at IS NULL
-              AND b.state='enabled' AND c.state='active'
-            "#,
-        )
-        .bind(request.project_id)
-        .bind(request.anchor_object_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db_core)?
-        .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
-
-        let now = Utc::now();
         let budget = chrono::Duration::seconds(self.freshness_budget_seconds.max(1));
-        let binding_state = domain::integration::GitHubFreshness::parse(&anchor.binding_freshness)
-            .unwrap_or(domain::integration::GitHubFreshness::Error);
+        let binding_state =
+            domain::integration::GitHubFreshness::parse(&metadata.binding_freshness)
+                .unwrap_or(domain::integration::GitHubFreshness::Error);
         let binding_freshness = domain::integration::compute_freshness(
             binding_state,
-            anchor.last_success_at,
+            metadata.binding_last_success_at,
             now,
             budget,
         );
         let facts_source = PipelineFactsSource {
-            binding_id: anchor.binding_id.to_string(),
-            projection_revision: u64::try_from(anchor.projection_revision.max(0))
-                .unwrap_or(1)
-                .max(1),
+            binding_id: metadata.binding_id.to_string(),
+            projection_revision: metadata.projection_revision.max(1),
             freshness: freshness_to_proto(binding_freshness) as i32,
-            last_success_at: anchor.last_success_at.map(timestamp),
-            truncated: !anchor.backfill_complete,
+            last_success_at: metadata.binding_last_success_at.map(timestamp),
+            truncated: !metadata.backfill_complete,
         };
 
         let (mut objects, edges, component_truncated) = load_pipeline_component(
             &mut tx,
-            anchor.binding_id,
+            metadata.binding_id,
             request.anchor_object_id,
             now,
             budget,
         )
         .await?;
         let content_truncated =
-            load_source_content(&mut tx, anchor.binding_id, &mut objects, now, budget).await?;
+            load_source_content(&mut tx, metadata.binding_id, &mut objects, now, budget).await?;
         let facts_edges = edges
             .into_iter()
             .map(|edge| PipelineFactEdge {
@@ -4150,7 +4645,7 @@ impl PipelineApi {
             load_workflows(
                 &mut tx,
                 request.project_id,
-                anchor.binding_id,
+                metadata.binding_id,
                 &discussion_external_id,
                 now,
                 budget,
@@ -4184,8 +4679,156 @@ impl PipelineApi {
                 "delivery pipeline snapshot exceeds serialization budget".into(),
             ));
         }
+        let valid_until = pipeline_cache_valid_until(&facts, now, budget);
+        {
+            let mut cache = self.cache();
+            cache.insert(cache_key, snapshot.clone(), encoded_len, valid_until, now);
+        }
+        tracing::debug!(
+            project_id = %request.project_id,
+            binding_id = %metadata.binding_id,
+            anchor_object_id = %request.anchor_object_id,
+            valid_for_ms = (valid_until - now).num_milliseconds(),
+            "delivery pipeline immutable cache fill"
+        );
         Ok(snapshot)
     }
+}
+
+async fn load_pipeline_cache_metadata<'e, E>(
+    executor: E,
+    actor_id: Uuid,
+    project_id: Uuid,
+    anchor_object_id: Uuid,
+) -> Result<PipelineCacheMetadata, CoreError>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    let row = sqlx::query_as::<_, PipelineCacheMetadataRow>(
+        r#"
+        SELECT p.current_revision AS project_revision,
+               p.updated_at AS project_updated_at,
+               sm.schema_version,
+               sm.migration_digest AS schema_migration_digest,
+               COALESCE(u.is_active,false) AS member_active,
+               CASE WHEN u.is_active THEN m.role ELSE NULL END AS role,
+               m.updated_at AS member_updated_at,
+               b.id AS binding_id,
+               b.projection_revision,
+               b.freshness AS binding_freshness,
+               b.last_success_at AS binding_last_success_at,
+               b.updated_at AS binding_updated_at,
+               s.updated_at AS sync_state_updated_at,
+               COALESCE(s.backfill_complete,false) AS backfill_complete,
+               o.external_object_id AS anchor_external_object_id,
+               o.source_version AS anchor_source_version,
+               o.updated_at AS anchor_updated_at,
+               o.last_synced_at AS anchor_last_synced_at,
+               o.freshness AS anchor_freshness,
+               COALESCE(pcr.revision,0) AS workflow_cache_revision
+        FROM kshift.project p
+        JOIN kshift.schema_metadata sm ON sm.id=1
+        LEFT JOIN kshift.project_member m
+          ON m.project_id=p.id AND m.user_id=$2
+        LEFT JOIN kshift.app_user u
+          ON u.id=m.user_id AND u.is_active
+        LEFT JOIN kshift.github_project_binding b
+          ON b.project_id=p.id AND b.state='enabled'
+        LEFT JOIN kshift.github_connection c
+          ON c.id=b.connection_id AND c.state='active'
+        LEFT JOIN kshift.github_external_object o
+          ON o.id=$3
+         AND o.binding_id=b.id
+         AND c.id IS NOT NULL
+         AND o.kind IN ('discussion','issue','pull_request')
+         AND o.visibility='visible'
+         AND o.tombstoned_at IS NULL
+        LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id
+        LEFT JOIN kshift.pipeline_cache_revision pcr ON pcr.project_id=p.id
+        WHERE p.id=$1
+        "#,
+    )
+    .bind(project_id)
+    .bind(actor_id)
+    .bind(anchor_object_id)
+    .fetch_optional(executor)
+    .await
+    .map_err(db_core)?
+    .ok_or_else(|| CoreError::NotFound("project not found".into()))?;
+    PipelineCacheMetadata::from_row(row)
+}
+
+fn pipeline_pin_digest(value: &[u8]) -> Result<[u8; 32], CoreError> {
+    value.try_into().map_err(|_| {
+        tracing::error!("delivery pipeline pin digest is not SHA-256 sized");
+        CoreError::Internal
+    })
+}
+
+fn hash_u64(digest: &mut Sha256, value: u64) {
+    digest.update(value.to_le_bytes());
+}
+
+fn hash_datetime(digest: &mut Sha256, value: Option<DateTime<Utc>>) {
+    match value {
+        Some(value) => {
+            digest.update([1]);
+            digest.update(value.timestamp().to_le_bytes());
+            digest.update(value.timestamp_subsec_nanos().to_le_bytes());
+        }
+        None => digest.update([0]),
+    }
+}
+
+fn pipeline_cache_valid_until(
+    facts: &PipelineFactBundle,
+    now: DateTime<Utc>,
+    budget: chrono::Duration,
+) -> DateTime<Utc> {
+    let mut valid_until = now + chrono::Duration::seconds(MAX_PIPELINE_CACHE_TTL_SECONDS);
+    for source in &facts.facts_sources {
+        if GitHubFreshness::try_from(source.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, source.last_success_at, budget);
+        }
+    }
+    for object in &facts.objects {
+        if GitHubFreshness::try_from(object.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, object.observed_at, budget);
+            tighten_cache_deadline(&mut valid_until, object.source_fetched_at, budget);
+        }
+    }
+    for evidence in facts
+        .workflows
+        .iter()
+        .flat_map(|workflow| &workflow.evidence)
+    {
+        if GitHubFreshness::try_from(evidence.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, evidence.observed_at, budget);
+        }
+    }
+    valid_until
+}
+
+fn tighten_cache_deadline(
+    valid_until: &mut DateTime<Utc>,
+    observed_at: Option<Timestamp>,
+    budget: chrono::Duration,
+) {
+    let Some(observed_at) = observed_at.and_then(|value| {
+        u32::try_from(value.nanos)
+            .ok()
+            .and_then(|nanos| DateTime::from_timestamp(value.seconds, nanos))
+    }) else {
+        *valid_until = DateTime::<Utc>::MIN_UTC;
+        return;
+    };
+    *valid_until = (*valid_until).min(observed_at + budget);
 }
 
 #[async_trait::async_trait]
@@ -4234,15 +4877,6 @@ impl DeliveryPipelineService for PipelineApi {
             snapshot: Some(snapshot),
         }))
     }
-}
-
-#[derive(FromRow)]
-struct AnchorDbRow {
-    binding_id: Uuid,
-    projection_revision: i64,
-    binding_freshness: String,
-    last_success_at: Option<DateTime<Utc>>,
-    backfill_complete: bool,
 }
 
 #[derive(FromRow)]
