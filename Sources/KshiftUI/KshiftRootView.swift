@@ -229,7 +229,11 @@ struct ProjectWorkspaceContentView: View {
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
 
-    init(model: AppModel, workspace: WorkspaceModel, workListSession: WorkListSession) {
+    init(
+        model: AppModel,
+        workspace: WorkspaceModel,
+        workListSession: WorkListSession
+    ) {
         self.model = model
         self.workspace = workspace
         self.workListSession = workListSession
@@ -265,7 +269,7 @@ struct ProjectWorkspaceContentView: View {
         .modifier(
             WorkspaceSearchModifier(
                 text: $model.searchText,
-                isEnabled: !usesFullHeightMacShell
+                isEnabled: !usesFullHeightMacShell && model.viewMode != .workList
             )
         )
         .toolbar {
@@ -665,7 +669,9 @@ struct ProjectWorkspaceContentView: View {
             workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
             onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil,
+            onOpenWorkListAudit: { isShowingProjectAudit = true },
             workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
+            workListWorkflowTitle: workflowEntryTitle,
             onOpenWorkflow: { isShowingWorkflowCockpit = true },
             hidesPlannerHeader: usesFullHeightMacShell
         )

@@ -9,10 +9,13 @@ struct WorkListRowView: View {
     var compact = false
 
     @Environment(\.kshiftOpenSourceAction) private var openSource
+    @State private var isHovering = false
 
     var body: some View {
         Group {
-            if compact {
+            if row.item.kind == .discussion {
+                demandCompactRow
+            } else if compact {
                 compactRow
             } else {
                 regularRow
@@ -32,8 +35,16 @@ struct WorkListRowView: View {
             }
         }
         .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
         .onTapGesture {
             session.select(row.id)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(.separator)
+                .frame(height: 0.5)
+                .opacity(session.selectedItemID == row.id ? 0 : 0.55)
+                .accessibilityHidden(true)
         }
         .contextMenu {
             if let taskID = model.localTaskID(for: row.id), let task = model.task(withID: taskID) {
@@ -106,6 +117,61 @@ struct WorkListRowView: View {
         .frame(minHeight: 48)
     }
 
+    private var demandCompactRow: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .top, spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color(hex: "#FF9F0A").opacity(0.12))
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Color(hex: "#FF9F0A"))
+                }
+                .frame(width: 32, height: 32)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text(row.item.title)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(2)
+                            .foregroundStyle(row.isContextOnly ? .secondary : .primary)
+                        Spacer(minLength: 6)
+                        WorkItemFreshnessBadge(source: row.item.source)
+                    }
+                    HStack(spacing: 7) {
+                        Label(
+                            row.item.source.metadata.number.map { "需求单 #\($0)" } ?? "需求单",
+                            systemImage: "bubble.left"
+                        )
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color(hex: "#FF9F0A"))
+
+                        WorkItemStatusBadge(status: row.item.status, compact: true)
+
+                        if row.aggregate.total > 0 {
+                            Text("交付事项 \(row.aggregate.total)")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .layoutPriority(1)
+
+                if !compact {
+                    WorkItemOwnerStack(model: model, item: row.item, compact: true)
+                        .frame(width: 132, alignment: .leading)
+                }
+
+                if row.hasChildren {
+                    disclosure
+                        .frame(width: 24)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var compactRow: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .top, spacing: 9) {
@@ -173,21 +239,25 @@ struct WorkListRowView: View {
     }
 
     private var selectionBackground: some View {
-        RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
-            .fill(
-                session.selectedItemID == row.id
-                    ? AnyShapeStyle(Color.accentColor.opacity(0.12))
-                    : (compact ? AnyShapeStyle(Color.secondary.opacity(0.065)) : AnyShapeStyle(Color.clear))
-            )
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(selectionFill)
             .overlay {
-                RoundedRectangle(cornerRadius: compact ? 14 : 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .stroke(
-                        session.selectedItemID == row.id
-                            ? Color.accentColor.opacity(0.35)
-                            : (compact ? Color.secondary.opacity(0.10) : .clear),
-                        lineWidth: 0.5
+                        session.selectedItemID == row.id ? Color.accentColor.opacity(0.38) : Color.clear,
+                        lineWidth: 1
                     )
             }
+    }
+
+    private var selectionFill: AnyShapeStyle {
+        if session.selectedItemID == row.id {
+            return AnyShapeStyle(Color.accentColor.opacity(0.12))
+        }
+        if isHovering {
+            return AnyShapeStyle(Color.secondary.opacity(0.055))
+        }
+        return AnyShapeStyle(Color.clear)
     }
 
     private var dueLabel: String {
@@ -248,7 +318,7 @@ struct WorkListHierarchyList: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 3) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 diagnostics
                 if session.presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
                     emptyState
@@ -278,20 +348,33 @@ struct WorkListHierarchyList: View {
     }
 
     private func groupHeader(_ group: WorkItemGroup) -> some View {
-        HStack(spacing: 8) {
-            Text(group.title)
-                .font(.caption.weight(.bold))
+        let isDemandGroup = !group.rows.isEmpty && group.rows.allSatisfy { $0.item.kind == .discussion }
+        return HStack(alignment: .center, spacing: 12) {
+            if isDemandGroup {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("待推进需求", systemImage: "bubble.left.and.bubble.right.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("来自 Discussion · 评审通过后进入 Issue 与 PR 交付")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text(group.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            if isDemandGroup {
+                WorkItemAggregateChips(aggregate: group.aggregate)
+            }
+            Text("\(group.rows.count) 项")
+                .font(.caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            Text("\(group.rows.count)")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
-            Spacer()
-            WorkItemAggregateChips(aggregate: group.aggregate)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 10)
+        .padding(.top, 14)
+        .padding(.bottom, 6)
     }
 
     @ViewBuilder
@@ -318,10 +401,18 @@ struct WorkListHierarchyList: View {
 
     private var emptyState: some View {
         ContentUnavailableView(
-            "没有匹配事项",
+            isDemandScope ? "当前没有需求单" : "没有匹配事项",
             systemImage: "line.3.horizontal.decrease.circle",
-            description: Text("调整搜索、来源或状态筛选。")
+            description: Text(
+                isDemandScope
+                    ? "切换到「全部事项」查看 Issue、PR、Check 和 Commit 事实。"
+                    : "调整搜索、来源或状态筛选。"
+            )
         )
         .frame(maxWidth: .infinity, minHeight: 240)
+    }
+
+    private var isDemandScope: Bool {
+        session.query.filter.sourceKinds == [.discussion]
     }
 }

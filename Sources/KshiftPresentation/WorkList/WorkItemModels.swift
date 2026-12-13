@@ -35,7 +35,7 @@ public enum WorkItemKind: String, Codable, CaseIterable, Identifiable, Hashable,
         case .pullRequest: "Pull Request"
         case .discussion: "Discussion"
         case .commit: "Commit"
-        case .review: "Review"
+        case .review: "评审"
         case .checkRun: "Check"
         }
     }
@@ -103,7 +103,7 @@ public enum WorkItemStatus: String, Codable, CaseIterable, Identifiable, Hashabl
         switch self {
         case .todo: "待处理"
         case .inProgress: "进行中"
-        case .review: "Review"
+        case .review: "评审中"
         case .blocked: "受阻"
         case .done: "已完成"
         }
@@ -174,9 +174,9 @@ public enum WorkItemFreshness: String, Codable, CaseIterable, Identifiable, Hash
 
     public var title: String {
         switch self {
-        case .fresh: "Fresh"
+        case .fresh: "最新"
         case .backfilling: "回填中"
-        case .stale: "Stale"
+        case .stale: "已过期"
         case .unauthorized: "未授权"
         case .error: "同步错误"
         case .disabled: "已停用"
@@ -690,7 +690,7 @@ public enum WorkListColumn: String, Codable, CaseIterable, Identifiable, Hashabl
         case .dueDate: "日期"
         case .source: "来源"
         case .freshness: "新鲜度"
-        case .review: "Review"
+        case .review: "评审中"
         }
     }
 }
@@ -777,6 +777,18 @@ public struct WorkItemQueryState: Codable, Hashable, Sendable {
         self.sort = sort
         self.layout = layout
         self.visibleColumns = visibleColumns
+    }
+
+    /// Discussions are the canonical demand ticket in a GitHub-first project.
+    /// Keep the generic default available for saved views, but start a fresh
+    /// Work List with the demand source selected and no execution noise.
+    public static var discussionFirst: WorkItemQueryState {
+        WorkItemQueryState(
+            filter: WorkItemFilter(sourceKinds: [.discussion]),
+            groupingMode: .field,
+            groupField: .source,
+            sort: .recentlyUpdated
+        )
     }
 }
 
