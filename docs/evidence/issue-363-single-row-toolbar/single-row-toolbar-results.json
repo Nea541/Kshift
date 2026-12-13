@@ -1,0 +1,294 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T07:35:34Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?platform=macos&theme=light&scenario=personalDay",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "9be8cb991c162605992a74d3bb70de3789e9d42686ca68a08f07e4b7cb7265f1",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "pass": true
+    },
+    {
+      "width": 1180,
+      "height": 800,
+      "pass": true
+    },
+    {
+      "width": 500,
+      "height": 900,
+      "platform": "iphone",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "toolbar1440": {
+      "width": 1139,
+      "height": 48,
+      "line": [
+        1111,
+        34
+      ]
+    },
+    "toolbar1180": {
+      "width": 947,
+      "height": 48,
+      "line": [
+        919,
+        34
+      ]
+    },
+    "leftGroup1440": {
+      "width": 234.4,
+      "height": 34
+    },
+    "dateNavigation1440": {
+      "width": 111.5,
+      "height": 28
+    },
+    "actions1440": {
+      "width": 179.2,
+      "height": 30
+    },
+    "commonCenterY": 158,
+    "personalToolbarCount": 0,
+    "matrixPopover": {
+      "width": 360,
+      "height": 384,
+      "cells": 15
+    },
+    "iphoneMatrixPopover": {
+      "width": 340,
+      "height": 477,
+      "cells": 15
+    },
+    "overflows": {
+      "1440x1000": [
+        0,
+        0
+      ],
+      "1180x800": [
+        0,
+        0
+      ],
+      "iphone500x900": [
+        0,
+        0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "legacy second-row personal toolbar removed",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "main toolbar height",
+      "category": "layout",
+      "pass": true,
+      "actual": 48,
+      "expected": 48
+    },
+    {
+      "name": "toolbar line height",
+      "category": "layout",
+      "pass": true,
+      "actual": 34,
+      "expected": 34
+    },
+    {
+      "name": "repeated personal view tabs hidden",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "left and right groups share center line",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        158
+      ],
+      "expected": [
+        158
+      ]
+    },
+    {
+      "name": "left group contains matrix and granularity",
+      "category": "content",
+      "pass": true,
+      "actual": [
+        "个人时间块筛选和视图"
+      ],
+      "expected": [
+        "个人时间块筛选和视图"
+      ]
+    },
+    {
+      "name": "right group contains date navigation and actions",
+      "category": "content",
+      "pass": true,
+      "actual": [
+        "个人时间范围导航",
+        "新建时间块"
+      ],
+      "expected": [
+        "个人时间范围导航",
+        "新建时间块"
+      ]
+    },
+    {
+      "name": "new action is trailing",
+      "category": "layout",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix filter opens",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix filter cell count",
+      "category": "interaction",
+      "pass": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "name": "matrix popover stays inside window",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "week granularity updates range",
+      "category": "interaction",
+      "pass": true,
+      "actual": "12 月 7 日 – 12 月 13 日 · 本周",
+      "expected": "12 月 7 日 – 12 月 13 日 · 本周"
+    },
+    {
+      "name": "next range control updates week",
+      "category": "interaction",
+      "pass": true,
+      "actual": "12 月 14 日 – 12 月 20 日 · 本周",
+      "expected": "12 月 14 日 – 12 月 20 日 · 本周"
+    },
+    {
+      "name": "iPhone main toolbar remains hidden",
+      "category": "responsive",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "iPhone matrix menu regression",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "iPhone matrix popover cell count",
+      "category": "interaction",
+      "pass": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "name": "1440 toolbar overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "1180 toolbar overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "1180 toolbar line has no horizontal scroll",
+      "category": "responsive",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "1440 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "1180 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "single row control center count",
+      "category": "layout",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toolbar exists exactly once",
+      "category": "content",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}

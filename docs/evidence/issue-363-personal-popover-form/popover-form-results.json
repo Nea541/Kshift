@@ -1,0 +1,216 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T03:51:29Z",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=popover13",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "009d1915630950b9eaeadfc5ee6d3b636f1b06b943b564a2091db95b13530170",
+  "layout": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "popover": {
+      "x": 13,
+      "y": 244,
+      "width": 344,
+      "height": 521.734375
+    },
+    "trigger": {
+      "x": 256,
+      "y": 185,
+      "width": 108,
+      "height": 44
+    },
+    "compactFits": true,
+    "anchoredBelowTrigger": true,
+    "insideDeviceFrame": true
+  },
+  "interaction": {
+    "briefDetailSwitch": true,
+    "activityChoice": true,
+    "tagAddRemove": true,
+    "descriptionCounter": true,
+    "saveCreatesBlock": true,
+    "savedMetadataVisible": true,
+    "outsideClickClose": true,
+    "escapeClose": true,
+    "stillNonModal": true
+  },
+  "checks": [
+    {
+      "name": "popover starts closed",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new action opens popover",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no dim modal backdrop",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "popover role dialog",
+      "pass": true,
+      "actual": "dialog",
+      "expected": "dialog"
+    },
+    {
+      "name": "popover is non-modal",
+      "pass": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "name": "popover title",
+      "pass": true,
+      "actual": "新建时间块",
+      "expected": "新建时间块"
+    },
+    {
+      "name": "compact mode initial",
+      "pass": true,
+      "actual": "compact",
+      "expected": "compact"
+    },
+    {
+      "name": "compact hides extra fields",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "compact form fits",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "popover anchored below trigger",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "popover fits inside device",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no document horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "detail mode selected",
+      "pass": true,
+      "actual": "detail",
+      "expected": "detail"
+    },
+    {
+      "name": "detail shows tags and visibility",
+      "pass": true,
+      "actual": "grid",
+      "expected": "grid"
+    },
+    {
+      "name": "detail textarea expands",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "activity choice updates",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "activity choice is exclusive",
+      "pass": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "name": "tag pill added",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tag pill removable",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "character count updates",
+      "pass": true,
+      "actual": "14/200",
+      "expected": "14/200"
+    },
+    {
+      "name": "save closes popover",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new block rendered in schedule",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "saved notes shown in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "saved tag shown in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "saved activity shown in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "saved time shown in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "outside click closes popover",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "Escape closes popover",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "exceptions": []
+}

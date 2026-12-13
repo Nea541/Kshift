@@ -1,0 +1,249 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T04:06:58Z",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=floating5",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "76d7ae76414c999060888dfb4365e5f9ce2451c03fa61286b869098cb8626f1a",
+  "layout": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "floatingNavbar": {
+      "width": 339,
+      "height": 48
+    },
+    "floatingToolbar": {
+      "width": 339,
+      "height": 50
+    },
+    "workAreaHeight": 514,
+    "floatingBottomTab": {
+      "width": 300,
+      "height": 52
+    },
+    "bottomSheet": {
+      "x": 23,
+      "y": 285.265625,
+      "width": 344,
+      "height": 532.734375
+    }
+  },
+  "behavior": {
+    "outerChromeHidden": true,
+    "floatingTopBars": 2,
+    "floatingBottomTab": true,
+    "projectSwitch": true,
+    "moreMenu": true,
+    "refreshFeedback": true,
+    "bottomSheet": true,
+    "bottomSheetScrim": true,
+    "detailScroll": true,
+    "swipeNavigation": true
+  },
+  "checks": [
+    {
+      "name": "outer project tabs hidden",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "outer main toolbar hidden",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "floating navbar visible",
+      "pass": true,
+      "actual": "flex",
+      "expected": "flex"
+    },
+    {
+      "name": "floating navbar capsule",
+      "pass": true,
+      "actual": "999px",
+      "expected": "999px"
+    },
+    {
+      "name": "floating toolbar capsule",
+      "pass": true,
+      "actual": "999px",
+      "expected": "999px"
+    },
+    {
+      "name": "floating bottom tab capsule",
+      "pass": true,
+      "actual": "999px",
+      "expected": "999px"
+    },
+    {
+      "name": "bottom tab narrower than device",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "floating action icons visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "mobile project choices",
+      "pass": true,
+      "actual": [
+        "Launch Room",
+        "Customer Follow-up",
+        "GitHub 项目中枢"
+      ],
+      "expected": [
+        "Launch Room",
+        "Customer Follow-up",
+        "GitHub 项目中枢"
+      ]
+    },
+    {
+      "name": "work area at least 500px",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "more navigation menu opens",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "more menu exposes team navigation",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "more navigation menu closes",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "mobile project switch works",
+      "pass": true,
+      "actual": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ],
+      "expected": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ]
+    },
+    {
+      "name": "personal context preserved after project switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "refresh feedback visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new action opens bottom sheet",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "bottom sheet scrim visible",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "bottom sheet handle visible",
+      "pass": true,
+      "actual": "block",
+      "expected": "block"
+    },
+    {
+      "name": "bottom sheet anchored to bottom",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom sheet inside device width",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom sheet rounded",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "brief sheet content fits",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "detail mode expands sheet",
+      "pass": true,
+      "actual": "detail",
+      "expected": "detail"
+    },
+    {
+      "name": "detail sheet scrolls internally",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "close dismisses bottom sheet",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "close dismisses scrim",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "scrim click closes sheet",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "swipe page navigation still works",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "exceptions": []
+}

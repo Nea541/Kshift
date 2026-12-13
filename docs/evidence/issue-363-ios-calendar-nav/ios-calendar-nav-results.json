@@ -1,0 +1,337 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T06:09:34Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=ios-calendar-nav-final",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "ed83f8ad963ed227904785ad2a56adf96e619c1fbf393f11555749efcc7355c5",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 500,
+      "height": 900,
+      "textLevel": "default",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "textLevel": "xxxl",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "nav": {
+      "x": 68,
+      "y": 135,
+      "width": 363,
+      "height": 54
+    },
+    "title": {
+      "x": 112,
+      "y": 147,
+      "width": 275,
+      "height": 30,
+      "centerDelta": 0
+    },
+    "topCircleButtons": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "dock": {
+      "x": 54,
+      "y": 814,
+      "width": 391,
+      "height": 68
+    },
+    "dateOrb": {
+      "width": 52,
+      "height": 52
+    },
+    "threeIconPill": {
+      "width": 235,
+      "height": 52
+    },
+    "createButton": {
+      "width": 52,
+      "height": 52
+    },
+    "menu": {
+      "width": 280,
+      "height": 297.5,
+      "fits": true
+    },
+    "canvasBorderInline": [
+      0,
+      0
+    ],
+    "overflows": {
+      "500x900": [
+        0,
+        0
+      ],
+      "390x844xxxl": [
+        0,
+        0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "top navigation has three visual regions",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        "back-circle",
+        "period-title",
+        "menu-circle"
+      ],
+      "expected": [
+        "back-circle",
+        "period-title",
+        "menu-circle"
+      ]
+    },
+    {
+      "name": "top navigation height",
+      "category": "layout",
+      "pass": true,
+      "actual": 54,
+      "expected": 54
+    },
+    {
+      "name": "left circular button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "right circular button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "period title text",
+      "category": "content",
+      "pass": true,
+      "actual": "December 2026",
+      "expected": "December 2026"
+    },
+    {
+      "name": "period title visual center delta",
+      "category": "layout",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "top project picker count",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "top create button count",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "bottom dock zones",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        "date-orb",
+        "three-icon-pill",
+        "create-button"
+      ],
+      "expected": [
+        "date-orb",
+        "three-icon-pill",
+        "create-button"
+      ]
+    },
+    {
+      "name": "date orb size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        52,
+        52
+      ],
+      "expected": [
+        52,
+        52
+      ]
+    },
+    {
+      "name": "three-icon pill size",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        235,
+        52
+      ],
+      "expected": [
+        235,
+        52
+      ],
+      "note": "Measured at 500x900"
+    },
+    {
+      "name": "create button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        52,
+        52
+      ],
+      "expected": [
+        52,
+        52
+      ]
+    },
+    {
+      "name": "dock zones share y origin",
+      "category": "layout",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "right menu opens",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "right menu fits device frame",
+      "category": "layout",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project switch updates team",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "granularity switch to month",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix opens with 15 cells",
+      "category": "interaction",
+      "pass": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "name": "create opens bottom sheet",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom sheet focuses title",
+      "category": "interaction",
+      "pass": true,
+      "actual": "title",
+      "expected": "title"
+    },
+    {
+      "name": "back changes month and date orb",
+      "category": "interaction",
+      "pass": true,
+      "actual": {
+        "title": "November 2026",
+        "orb": "SUN 8"
+      },
+      "expected": {
+        "title": "November 2026",
+        "orb": "SUN 8"
+      }
+    },
+    {
+      "name": "swipe changes page to stats",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "500x900 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL minimum top control",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}

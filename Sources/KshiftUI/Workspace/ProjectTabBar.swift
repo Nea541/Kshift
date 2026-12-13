@@ -1,11 +1,17 @@
 import KshiftCore
 import SwiftUI
 
+enum ProjectTabBarPresentation {
+    case standalone
+    case windowTitle
+}
+
 struct ProjectTabBar: View {
     @ObservedObject var workspace: WorkspaceModel
+    var presentation: ProjectTabBarPresentation = .standalone
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -13,12 +19,24 @@ struct ProjectTabBar: View {
                             ProjectTabChip(
                                 workspace: workspace,
                                 tab: tab,
-                                isActive: workspace.activeTabID == tab.id
+                                isActive: workspace.activeTabID == tab.id,
+                                presentation: presentation
                             )
                             .id(tab.id)
                         }
+
+                        Button {
+                            workspace.openLauncherInNewTab()
+                        } label: {
+                            Image(systemName: "plus")
+                                .frame(width: presentation == .windowTitle ? 28 : 30,
+                                       height: presentation == .windowTitle ? 28 : 30)
+                        }
+                        .buttonStyle(KshiftCompactGlassButtonStyle())
+                        .accessibilityLabel("新建项目 Tab")
+                        .accessibilityIdentifier("new-project-tab")
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, presentation == .windowTitle ? 6 : 6)
                 }
                 .onChange(of: workspace.activeTabID) { _, activeTabID in
                     guard let activeTabID else { return }
@@ -36,20 +54,14 @@ struct ProjectTabBar: View {
                 }
             }
 
-            Button {
-                workspace.openLauncherInNewTab()
-            } label: {
-                Image(systemName: "plus")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .accessibilityLabel("新建项目 Tab")
-            .accessibilityIdentifier("new-project-tab")
         }
-        .padding(.horizontal, 10)
-        .background(.bar)
+        .padding(.horizontal, presentation == .windowTitle ? 8 : 10)
+        .frame(height: presentation == .windowTitle ? 44 : nil)
+        .background(presentation == .windowTitle ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.bar))
         .overlay(alignment: .bottom) {
-            Divider()
+            if presentation == .standalone {
+                Divider()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-tabs")
@@ -60,6 +72,7 @@ private struct ProjectTabChip: View {
     @ObservedObject var workspace: WorkspaceModel
     @ObservedObject var tab: ProjectTabSession
     let isActive: Bool
+    let presentation: ProjectTabBarPresentation
 
     var body: some View {
         HStack(spacing: 4) {
@@ -68,24 +81,30 @@ private struct ProjectTabChip: View {
             } label: {
                 HStack(spacing: 7) {
                     statusIndicator
-                    VStack(alignment: .leading, spacing: 1) {
+                    if presentation == .windowTitle {
                         Text(tab.projectName)
                             .lineLimit(1)
                             .font(.callout.weight(isActive ? .semibold : .regular))
-                        if let githubLine = githubLine {
-                            Text(githubLine)
-                                .font(.caption2)
-                                .foregroundStyle(githubLineColor)
+                    } else {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(tab.projectName)
                                 .lineLimit(1)
-                        } else if !tab.state.isReady {
-                            Text(tab.state.title)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .font(.callout.weight(isActive ? .semibold : .regular))
+                            if let githubLine = githubLine {
+                                Text(githubLine)
+                                    .font(.caption2)
+                                    .foregroundStyle(githubLineColor)
+                                    .lineLimit(1)
+                            } else if !tab.state.isReady {
+                                Text(tab.state.title)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                 }
-                .frame(minHeight: 30)
+                .frame(minHeight: presentation == .windowTitle ? 26 : 30)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -120,14 +139,14 @@ private struct ProjectTabChip: View {
                 .accessibilityLabel("关闭 \(tab.projectName) Tab")
             }
         }
-        .padding(.leading, 10)
+        .padding(.leading, presentation == .windowTitle ? 8 : 10)
         .padding(.trailing, 5)
-        .padding(.vertical, 3)
+        .padding(.vertical, presentation == .windowTitle ? 2 : 3)
         .background(
             Capsule().fill(isActive ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08))
         )
         .overlay {
-            if isActive {
+            if isActive, presentation == .standalone {
                 Capsule().stroke(Color.accentColor.opacity(0.42), lineWidth: 1)
             }
         }

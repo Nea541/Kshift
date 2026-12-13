@@ -2,19 +2,9 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
-private func shouldShowGitHubBanner(
-    binding: GitHubBindingSummary,
-    sync: GitHubSyncSnapshot?
-) -> Bool {
-    if !binding.permissionAllowed { return true }
-    switch sync?.binding.freshness ?? binding.freshness {
-    case .backfilling, .stale, .unauthorized, .error: return true
-    case .fresh, .disabled, .unknown: return false
-    }
-}
-
 public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     public init(model: WorkspaceModel) {
         self.workspace = model
@@ -22,34 +12,30 @@ public struct KshiftRootView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            if !usesFullHeightMacShell {
+                ProjectTabBar(workspace: workspace)
+            }
+            if !usesFullHeightMacShell,
+               let tab = workspace.activeTab,
+               let binding = tab.githubBinding,
+               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+            }
+
             if workspace.isBootstrapping, workspace.activeTab == nil {
                 ProgressView("正在加载项目…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let tab = workspace.activeTab {
-                switch tab.state {
-                case .ready:
-                    WorkspaceTabContentView(workspace: workspace, tab: tab)
-                default:
-                    VStack(spacing: 0) {
-                        ProjectTabBar(workspace: workspace)
-                        if let binding = tab.githubBinding,
-                           shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
-                            GitHubSyncStatusBanner(workspace: workspace, tab: tab)
-                        }
-                        WorkspaceTabContentView(workspace: workspace, tab: tab)
-                    }
-                }
+                WorkspaceTabContentView(workspace: workspace, tab: tab)
             } else {
-                VStack(spacing: 0) {
-                    ProjectTabBar(workspace: workspace)
-                    ContentUnavailableView(
-                        "没有可打开的项目",
-                        systemImage: "rectangle.stack.badge.plus",
-                        description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
-                    )
-                }
+                ContentUnavailableView(
+                    "没有可打开的项目",
+                    systemImage: "rectangle.stack.badge.plus",
+                    description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
+                )
             }
         }
+        .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
         .task { await workspace.bootstrap() }
         .alert("操作失败", isPresented: Binding(
             get: { workspace.errorMessage != nil },
@@ -61,6 +47,28 @@ public struct KshiftRootView: View {
         }
     }
 
+    private var usesFullHeightMacShell: Bool {
+        horizontalSizeClass == .regular
+            && workspace.platform.platform == .macOS
+            && workspace.activeModel != nil
+    }
+
+    private var usesMacFallbackTitlebarPadding: Bool {
+        horizontalSizeClass == .regular
+            && workspace.platform.platform == .macOS
+            && !usesFullHeightMacShell
+    }
+}
+
+private func shouldShowGitHubBanner(
+    binding: GitHubBindingSummary,
+    sync: GitHubSyncSnapshot?
+) -> Bool {
+    if !binding.permissionAllowed { return true }
+    switch sync?.binding.freshness ?? binding.freshness {
+    case .backfilling, .stale, .unauthorized, .error: return true
+    case .fresh, .disabled, .unknown: return false
+    }
 }
 
 private struct GitHubSyncStatusBanner: View {
@@ -175,7 +183,6 @@ private struct WorkspaceTabContentView: View {
                 ProjectWorkspaceContentView(
                     model: model,
                     workspace: workspace,
-                    tab: tab,
                     workListSession: workListSession
                 )
             } else {
@@ -208,7 +215,6 @@ private struct WorkspaceTabContentView: View {
 struct ProjectWorkspaceContentView: View {
     @ObservedObject private var model: AppModel
     @ObservedObject private var workspace: WorkspaceModel
-    @ObservedObject private var tab: ProjectTabSession
     @ObservedObject private var workListSession: WorkListSession
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -226,12 +232,10 @@ struct ProjectWorkspaceContentView: View {
     init(
         model: AppModel,
         workspace: WorkspaceModel,
-        tab: ProjectTabSession,
         workListSession: WorkListSession
     ) {
         self.model = model
         self.workspace = workspace
-        self.tab = tab
         self.workListSession = workListSession
     }
 
@@ -255,24 +259,34 @@ struct ProjectWorkspaceContentView: View {
     }
 
     private var usesPlannerWorkflowEntry: Bool { model.platformCapabilities.platform == .iOS }
+    private var usesFullHeightMacShell: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
 
     var body: some View {
-        searchableRootContent
+        rootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
+        .modifier(
+            WorkspaceSearchModifier(
+                text: $model.searchText,
+                isEnabled: !usesFullHeightMacShell && model.viewMode != .workList
+            )
+        )
         .toolbar {
-            if model.viewMode != .workList {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    if !usesPlannerWorkflowEntry, let workflowEntryTitle {
-                        Button {
-                            isShowingWorkflowCockpit = true
-                        } label: {
-                            Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
-                        }
-                        .help(workflowEntryTitle)
-                        .keyboardShortcut("w", modifiers: [.command, .option])
-                        .accessibilityIdentifier("workflow-open")
+            if !usesFullHeightMacShell, !usesPlannerWorkflowEntry, let workflowEntryTitle {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        isShowingWorkflowCockpit = true
+                    } label: {
+                        Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
                     }
-
+                    .help(workflowEntryTitle)
+                    .keyboardShortcut("w", modifiers: [.command, .option])
+                    .accessibilityIdentifier("workflow-open")
+                }
+            }
+            if !usesFullHeightMacShell {
+                ToolbarItemGroup(placement: .primaryAction) {
                     Picker("视图", selection: $model.viewMode) {
                         ForEach(PlannerViewMode.allCases) { mode in
                             Label(mode.title, systemImage: mode.symbol)
@@ -414,15 +428,6 @@ struct ProjectWorkspaceContentView: View {
         }
     }
 
-    @ViewBuilder
-    private var searchableRootContent: some View {
-        if model.viewMode == .workList {
-            rootContent
-        } else {
-            rootContent.searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
-        }
-    }
-
     private var newTaskDraftBinding: Binding<TaskDraft?> {
         Binding(
             get: {
@@ -453,49 +458,177 @@ struct ProjectWorkspaceContentView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        if horizontalSizeClass == .compact {
+        if usesFullHeightMacShell {
+            MacWorkspaceShell(
+                model: model,
+                workspace: workspace,
+                project: model.selectedProject,
+                workflowEntryTitle: workflowEntryTitle,
+                onOpenWorkflow: workflowEntryTitle == nil ? nil : { isShowingWorkflowCockpit = true },
+                onOpenPlanDepth: { isShowingPlanDepth = true },
+                onOpenProjectAudit: { isShowingProjectAudit = true }
+            ) {
+                macWorkspaceDetail
+            }
+        } else if horizontalSizeClass == .compact {
             NavigationStack {
-                VStack(spacing: 0) {
-                    ProjectTabBar(workspace: workspace)
-                    if let binding = tab.githubBinding,
-                       shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
-                        GitHubSyncStatusBanner(workspace: workspace, tab: tab)
-                    }
-                    // PlannerView draws its own project title, and the toolbar
-                    // items are attached above this stack, so the compact
-                    // navigation bar stays hidden.
-                    planner
-                        .toolbarVisibility(.hidden, for: .automatic)
-                }
+                // PlannerView draws its own project title, and the toolbar
+                // items above are attached outside this stack, so the compact
+                // navigation bar is an empty band. `.automatic` is the
+                // navigation bar on iOS; search lives in the bottom toolbar
+                // and stays visible with the bar hidden.
+                planner
+                    .toolbarVisibility(.hidden, for: .automatic)
             }
         } else {
-            HStack(spacing: 0) {
-                projectSidebar
-                    .frame(width: 250)
-                    .frame(maxHeight: .infinity)
-                Divider()
-                projectDetail
-                    .frame(minWidth: 640, maxWidth: .infinity, maxHeight: .infinity)
+            NavigationSplitView {
+                SidebarView(
+                    model: model,
+                    workspace: workspace,
+                    project: model.selectedProject
+                )
+                    .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
+            } detail: {
+                planner
             }
+            .navigationSplitViewStyle(.balanced)
         }
     }
 
-    private var projectSidebar: some View {
-        SidebarView(
-            model: model,
-            workspace: workspace,
-            project: model.selectedProject
-        )
-    }
-
-    private var projectDetail: some View {
+    private var macWorkspaceDetail: some View {
         VStack(spacing: 0) {
-            ProjectTabBar(workspace: workspace)
-            if let binding = tab.githubBinding,
+            if model.viewMode != .workList {
+                macWorkspaceToolbar
+            }
+
+            if let tab = workspace.activeTab,
+               let binding = tab.githubBinding,
                shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
                 GitHubSyncStatusBanner(workspace: workspace, tab: tab)
             }
+
             planner
+        }
+    }
+
+    private var macWorkspaceToolbar: some View {
+        HStack(spacing: 8) {
+            if model.viewMode == .board || model.viewMode == .calendar || model.viewMode == .table {
+                macPlannerDateControls
+            }
+
+            Spacer(minLength: 8)
+
+            WorkspaceSearchField(text: $model.searchText)
+                .frame(minWidth: 170, idealWidth: 230, maxWidth: 300)
+
+            Button {
+                isShowingFilters.toggle()
+            } label: {
+                Image(systemName: model.filter.isActive
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                FilterPopover(model: model)
+            }
+            .help("筛选任务")
+            .accessibilityLabel("筛选")
+            .accessibilityIdentifier("filter-button")
+
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .help("刷新共享快照")
+            .accessibilityLabel("刷新")
+            .accessibilityIdentifier("refresh-button")
+
+            Button {
+                model.presentNewTask(assigneeIDs: [])
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactAccentGlassButtonStyle())
+            .popover(
+                item: newTaskDraftBinding,
+                attachmentAnchor: .rect(.bounds),
+                arrowEdge: .top
+            ) { draft in
+                TaskEditorView(
+                    model: model,
+                    initialDraft: draft,
+                    presentation: .popover
+                )
+            }
+            .accessibilityLabel("新建任务")
+            .accessibilityIdentifier(
+                dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+            )
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .frame(minHeight: 54)
+        .background(.bar)
+        .overlay(alignment: .bottom) {
+            Divider()
+                .opacity(0.6)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mac-workspace-toolbar")
+    }
+
+    private var macPlannerDateControls: some View {
+        HStack(spacing: 6) {
+            Button {
+                model.addDaysToSelection(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("前一天")
+
+            Button {
+                model.selectScheduleToday()
+            } label: {
+                Label("今天", systemImage: "calendar.badge.clock")
+                    .frame(minHeight: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("今天")
+
+            Button {
+                model.addDaysToSelection(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("后一天")
+
+            DatePicker(
+                "选择日期",
+                selection: Binding(
+                    get: { model.selectedDate },
+                    set: { model.selectDate($0) }
+                ),
+                displayedComponents: .date
+            )
+            .labelsHidden()
+            .modifier(ProjectDatePickerPresentation(
+                date: model.selectedDate,
+                calendar: model.projectCalendar,
+                usesMacProjectCalendar: true
+            ))
+            .accessibilityIdentifier("planner-date-picker")
+            .fixedSize()
         }
     }
 
@@ -539,8 +672,63 @@ struct ProjectWorkspaceContentView: View {
             onOpenWorkListAudit: { isShowingProjectAudit = true },
             workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
             workListWorkflowTitle: workflowEntryTitle,
-            onOpenWorkflow: { isShowingWorkflowCockpit = true }
+            onOpenWorkflow: { isShowingWorkflowCockpit = true },
+            hidesPlannerHeader: usesFullHeightMacShell
         )
     }
 
+}
+
+private struct WorkspaceSearchModifier: ViewModifier {
+    @Binding var text: String
+    let isEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.searchable(text: $text, placement: .toolbar, prompt: "搜索任务")
+        } else {
+            content
+        }
+    }
+}
+
+private struct WorkspaceSearchField: View {
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            TextField("搜索任务", text: $text)
+                .textFieldStyle(.plain)
+                .focused($isFocused)
+                .accessibilityLabel("搜索任务")
+                .accessibilityIdentifier("workspace-search-field")
+
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("清除搜索")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .background(Color.primary.opacity(0.055), in: Capsule(style: .continuous))
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+    }
 }

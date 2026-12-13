@@ -1,0 +1,322 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T07:09:15Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?platform=macos&theme=light&mode=workList",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "abc7fa8a09a09e420bfb9cd4152d7f90971ec35323f5899f6d3235644d0272e3",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "pass": true
+    },
+    {
+      "width": 1180,
+      "height": 800,
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "device1440": {
+      "width": 1368,
+      "height": 900
+    },
+    "sidebar1440": {
+      "width": 226,
+      "height": 898,
+      "fullHeightTolerance": 0
+    },
+    "sidebar1180": {
+      "width": 210
+    },
+    "topChrome": {
+      "height": 42,
+      "trafficCenterY": 113,
+      "toggleCenterY": 113,
+      "projectTabsCenterY": 113
+    },
+    "projectTabsOffsetFromWorkspace": 13,
+    "navigation": {
+      "itemCount": 7,
+      "iconX": 58,
+      "labelX": 88,
+      "paddingLeft": "10px",
+      "height": 38,
+      "radius": "999px"
+    },
+    "selected": {
+      "background": "rgba(28,28,30,0.08)",
+      "icon": "rgb(0,122,255)",
+      "label": "rgb(0,122,255)"
+    },
+    "unselected": {
+      "background": "rgba(0,0,0,0)",
+      "icon": "rgb(110,110,115)",
+      "label": "rgb(28,28,30)"
+    },
+    "overflows": {
+      "1440x1000": [
+        0,
+        0
+      ],
+      "1180x800": [
+        0,
+        0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "sidebar spans device inner height",
+      "category": "layout",
+      "pass": true,
+      "actual": 0,
+      "expected": 0,
+      "note": "Tolerance in px"
+    },
+    {
+      "name": "top chrome height",
+      "category": "layout",
+      "pass": true,
+      "actual": 42,
+      "expected": 42
+    },
+    {
+      "name": "traffic lights and toggle baseline delta",
+      "category": "layout",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "traffic lights and project tabs baseline delta",
+      "category": "layout",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "project tabs offset from workspace edge",
+      "category": "layout",
+      "pass": true,
+      "actual": 13,
+      "expected": 13
+    },
+    {
+      "name": "sidebar width 1440",
+      "category": "layout",
+      "pass": true,
+      "actual": 226,
+      "expected": 226
+    },
+    {
+      "name": "sidebar width 1180",
+      "category": "layout",
+      "pass": true,
+      "actual": 210,
+      "expected": 210
+    },
+    {
+      "name": "group order",
+      "category": "content",
+      "pass": true,
+      "actual": [
+        "固定导航",
+        "当前团队",
+        "收藏"
+      ],
+      "expected": [
+        "固定导航",
+        "当前团队",
+        "收藏"
+      ]
+    },
+    {
+      "name": "top-level navigation item count",
+      "category": "content",
+      "pass": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "name": "common icon x",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        58
+      ],
+      "expected": [
+        58
+      ]
+    },
+    {
+      "name": "common label x",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        88
+      ],
+      "expected": [
+        88
+      ]
+    },
+    {
+      "name": "common left padding",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        "10px"
+      ],
+      "expected": [
+        "10px"
+      ]
+    },
+    {
+      "name": "common corner radius",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        "999px"
+      ],
+      "expected": [
+        "999px"
+      ]
+    },
+    {
+      "name": "navigation item height",
+      "category": "layout",
+      "pass": true,
+      "actual": 38,
+      "expected": 38
+    },
+    {
+      "name": "selected item has translucent gray capsule",
+      "category": "visual",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "selected icon uses accent color",
+      "category": "visual",
+      "pass": true,
+      "actual": "rgb(0, 122, 255)",
+      "expected": "rgb(0, 122, 255)"
+    },
+    {
+      "name": "selected label uses accent color",
+      "category": "visual",
+      "pass": true,
+      "actual": "rgb(0, 122, 255)",
+      "expected": "rgb(0, 122, 255)"
+    },
+    {
+      "name": "unselected item background transparent",
+      "category": "visual",
+      "pass": true,
+      "actual": "rgba(0, 0, 0, 0)",
+      "expected": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "name": "unselected icon uses neutral color",
+      "category": "visual",
+      "pass": true,
+      "actual": "rgb(110, 110, 115)",
+      "expected": "rgb(110, 110, 115)"
+    },
+    {
+      "name": "unselected label uses high-contrast text",
+      "category": "visual",
+      "pass": true,
+      "actual": "rgb(28, 28, 30)",
+      "expected": "rgb(28, 28, 30)"
+    },
+    {
+      "name": "selection moves between navigation items",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "collapse hides sidebar",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "collapse toggle stays at same position",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "collapse updates aria label",
+      "category": "interaction",
+      "pass": true,
+      "actual": "展开侧边栏",
+      "expected": "展开侧边栏"
+    },
+    {
+      "name": "collapse updates aria expanded",
+      "category": "interaction",
+      "pass": true,
+      "actual": "false",
+      "expected": "false"
+    },
+    {
+      "name": "expand restores sidebar",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "expand restores aria label",
+      "category": "interaction",
+      "pass": true,
+      "actual": "收起侧边栏",
+      "expected": "收起侧边栏"
+    },
+    {
+      "name": "1440 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "1180 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}

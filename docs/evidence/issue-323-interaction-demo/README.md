@@ -3,7 +3,7 @@ slug: /evidence/issue-323-interaction-demo
 title: 全局交互 Demo 验收证据
 type: evidence
 status: active
-updated: "2026-12-10"
+updated: "2026-12-11"
 owner: "@wyz541"
 keywords:
   - Interaction Demo
@@ -44,7 +44,7 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 
 旧版在内容顶部使用四个等权卡片，数量、图标和标签彼此竞争，并与工具栏结果数重复。新版改为 Finder 式底部状态栏：
 
-- 主工具栏统一为一行：侧边栏切换、展示形态、搜索/筛选，以及右上角的刷新/设置/新建。
+- 中间事项区工具栏统一为一行：展示形态、搜索/筛选、低频显示选项和刷新/新建；窗口导航职责不再放入内容工具栏。
 - 工作区标题已删除，业务对象身份由左侧选中项表达；segmented control 占据原来的标题位置。
 - 结果数、同步时间和 Revision 调试字段均从工具栏移除；Revision 留在侧边栏快照上下文。
 - 「新建」固定在 trailing edge，搜索与筛选属于内容工具区，不重复放在两个位置。
@@ -60,6 +60,51 @@ description: 记录 Issue #323 静态交互 Demo 的浏览器 smoke、截图、�
 | Before | After（亮色） | After（深色） |
 | --- | --- | --- |
 | [`macos-work-list-light.png`](macos-work-list-light.png) | [`macos-work-list-light-after.png`](macos-work-list-light-after.png) | [`macos-work-list-dark-after.png`](macos-work-list-dark-after.png) |
+
+## Apple 密度与控件语法复审
+
+上一版已经删除重复标题并把展示形态放到 leading title 位置，但搜索框、分段控件和主按钮体量过大，筛选仍使用描边文字按钮，刷新和设置使用另一种图标语法，整体仍带有 Web toolbar 感。本轮只收紧密度和统一控件语言，不增加装饰：
+
+- macOS Work List toolbar 高度为 32px；搜索框为 280×30px，使用低对比填充而不是页面中心的大胶囊。
+- 列表/看板/日历/表格改为 text-only segmented control；selected segment 使用系统式轻描边，不使用多层胶囊。
+- 筛选、刷新和显示选项统一为 28×28px、14px/1.5px stroke 的单色图标；hover / focus 才出现反馈。
+- 只有 `新建` 使用 accent-filled primary action，桌面高度 30px。
+- iPhone XXXL 下可见控件保持至少 44px 高，工具栏自动分成对象/操作、视图、搜索三行，文档无横向溢出。
+- 交互 smoke 验证了看板切换、筛选 popover 打开和搜索过滤。
+
+| macOS 亮色 1440×1000 | macOS 深色 1440×1000 | iPhone XXXL |
+| --- | --- | --- |
+| [`worklist-toolbar-dense-light-1440x1000.png`](worklist-toolbar-dense-light-1440x1000.png) | [`worklist-toolbar-dense-dark-1440x1000.png`](worklist-toolbar-dense-dark-1440x1000.png) | [`worklist-toolbar-dense-iphone-xxxl.png`](worklist-toolbar-dense-iphone-xxxl.png) |
+
+实测 1180×800 视口：toolbar 32px、搜索 280×30px、secondary icon 28×28px、`新建` 30px；`toolbar-line.scrollWidth === clientWidth`，文档无横向溢出。
+
+## Finder 式窗口框架
+
+上一版把工作区拆成三列 inspector；本轮按 Finder 式窗口框架恢复为左右布局：
+
+- 顶部为满宽 window bar：左侧是 traffic lights 和唯一折叠按钮，中部是项目 Tabs，右侧是窗口动作。
+- 主体左侧是完整导航栏：中部为 navigation item content，底部固定 personal profile row。
+- 主体右侧是导航项内容：内容工具栏、事项列表和底部 Finder 状态栏。
+- 折叠侧栏后 window bar、项目 Tabs 和折叠按钮保持可见，内容区扩展到全宽。
+- 不再设置第三列 inspector，也不再有独立的全宽项目 Tabs 行。
+
+| 1440×1000 亮色 | 1440×1000 深色 | 1180×800 |
+| --- | --- | --- |
+| [`worklist-finder-shell-light-1440x1000.png`](worklist-finder-shell-light-1440x1000.png) | [`worklist-finder-shell-dark-1440x1000.png`](worklist-finder-shell-dark-1440x1000.png) | [`worklist-finder-shell-light-1180x800.png`](worklist-finder-shell-light-1180x800.png) |
+
+| 侧边栏收起 | iPhone XXXL |
+| --- | --- |
+| [`worklist-finder-shell-collapsed-1440x1000.png`](worklist-finder-shell-collapsed-1440x1000.png) | [`worklist-finder-shell-iphone-xxxl.png`](worklist-finder-shell-iphone-xxxl.png) |
+
+实测：
+
+- 1440×1000：window bar 1366×37px；主体左右 `226 / 1140px`。
+- 1180×800：主体左右 `210 / 948px`；无文档横向溢出。
+- 收起导航后：`0 / 1366px`，折叠按钮仍固定在 window bar。
+- 1440×1000 personal profile row 高约 50px，固定在左侧栏底部；Finder 状态栏位于右侧内容底部。
+- 430×900 / iPhone XXXL：侧栏隐藏，移动项目 Tabs 可见，列表占满 392px。
+- 全页仅 1 个折叠按钮，父级 `window-leading`；内容工具栏不含折叠按钮。
+- 单击 Discussion / Issue / PR 条目继续打开统一流水线。
 
 ## 截图
 
@@ -93,7 +138,7 @@ PASS — html_parse=PASS
 node --check /tmp/kshift-interaction-demo.js
 PASS — javascript_syntax=PASS
 
-python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 322 --issue 323 --issue 324
+python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 322 --issue 323 --issue 324
 PASS — 3 subjects, 0 errors, 0 warnings
 
 gh run watch 48034991955 --repo wyz541/Kshift --exit-status
@@ -107,6 +152,18 @@ HTTP/2 200
 
 curl -sS https://nea541.github.io/Kshift/kshift-interaction-demo.html | rg "min-height: 46px|calc\(100vh - 100px\)"
 PASS — 远端 HTML 包含紧凑工具栏规则
+
+Chrome DevTools Protocol（1180×800 / macOS light）
+PASS — toolbar 32px；搜索 280×30px；secondary icon 28×28px；view tabs text-only；toolbar/document 均无横向溢出
+
+Chrome DevTools Protocol（430×900 / iPhone XXXL）
+PASS — 可见控件最小高度 44px；toolbar/document 均无横向溢出
+
+Chrome DevTools Protocol（Finder 式窗口框架）
+PASS — window bar 1366×37px；主体 226/1140px；1180×800 为 210/948px；仅 1 个折叠按钮且固定在 window-leading
+
+Chrome DevTools Protocol（交互）
+PASS — 看板 tab、筛选 popover、搜索过滤、单击事项打开流水线、折叠后 window bar 保持且内容扩展到全宽
 
 Chrome 本地交互检查（macOS 亮/暗 + iPhone 深色）
 PASS — 紧凑单行摘要无溢出；搜索 “GitHub” 后总量 13→6、完成率 23%→33%、状态计数同步更新

@@ -1,0 +1,351 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T06:30:48Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&composer=open",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "1a4c2c3095b5733b85c554933548f0366db6ebaae7d02c617831dc12eff39853",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 500,
+      "height": 900,
+      "textLevel": "default",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "textLevel": "xxxl",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "sheet500": {
+      "width": 380,
+      "height": 661.5,
+      "bottomInset": 6,
+      "body": [
+        590,
+        590
+      ]
+    },
+    "sheet390xxxl": {
+      "width": 348,
+      "height": 697.3,
+      "body": [
+        626.3,
+        626.3
+      ]
+    },
+    "cancel": {
+      "width": 44,
+      "height": 44
+    },
+    "add": {
+      "width": 44,
+      "height": 44,
+      "disabledInitially": true
+    },
+    "modeButtons": {
+      "height": 44
+    },
+    "activityButtons": {
+      "height": 44,
+      "count": 5
+    },
+    "urgencyButtons": {
+      "height": 44,
+      "count": 3
+    },
+    "timeControls": {
+      "height": 44,
+      "count": 3
+    },
+    "inputFontSize": 16,
+    "footerRemoved": true,
+    "closeButtonRemoved": true,
+    "overflows": {
+      "500x900": [
+        0,
+        0
+      ],
+      "390x844xxxl": [
+        0,
+        0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "sheet header structure",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        "取消",
+        "新建时间块",
+        "添加"
+      ],
+      "expected": [
+        "取消",
+        "新建时间块",
+        "添加"
+      ]
+    },
+    {
+      "name": "cancel control size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "add control size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "bottom save footer removed",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "redundant close button removed",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "compact/detail segmented controls 44pt",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "title input height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "description input height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "activity buttons height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44,
+        44,
+        44,
+        44
+      ]
+    },
+    {
+      "name": "urgency buttons height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44,
+        44
+      ]
+    },
+    {
+      "name": "date control height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "start control height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "duration control height",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "minimum compact control size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "input font avoids iOS zoom",
+      "category": "typography",
+      "pass": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "name": "sheet opens with dialog focus",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "title input not auto-focused",
+      "category": "interaction",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "add disabled with empty title",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "add enabled after title entry",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact body fits without scrolling",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        590,
+        590
+      ],
+      "expected": [
+        590,
+        590
+      ],
+      "note": "500x900"
+    },
+    {
+      "name": "detail mode scrolls body",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save closes sheet and shows toast",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "reopen resets compact mode and disabled add",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "cancel closes sheet and restores FAB state",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "500x900 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL compact time fields visible",
+      "category": "responsive",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}

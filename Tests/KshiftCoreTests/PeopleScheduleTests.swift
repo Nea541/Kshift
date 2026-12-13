@@ -18,6 +18,7 @@ final class PeopleScheduleTests: XCTestCase {
 
         XCTAssertEqual(model.viewMode, .peopleSchedule)
         XCTAssertEqual(model.schedulePeriod, .week)
+        XCTAssertEqual(model.schedulePresentation, .timeline)
         XCTAssertEqual(model.scheduleDensity, .compact)
         XCTAssertEqual(model.schedulePeopleColumnWidth, 196)
         XCTAssertEqual(model.scheduleDateColumnWidth, 96)
@@ -46,6 +47,7 @@ final class PeopleScheduleTests: XCTestCase {
         let first = context.model()
         await first.bootstrap()
         first.schedulePeriod = .month
+        first.schedulePresentation = .matrix
         first.scheduleDensity = .comfortable
         first.setSchedulePeopleColumnWidth(240)
         first.setScheduleDateColumnWidth(320)
@@ -57,12 +59,53 @@ final class PeopleScheduleTests: XCTestCase {
         await restored.bootstrap()
 
         XCTAssertEqual(restored.schedulePeriod, .month)
+        XCTAssertEqual(restored.schedulePresentation, .matrix)
         XCTAssertEqual(restored.scheduleDensity, .comfortable)
         XCTAssertEqual(restored.schedulePeopleColumnWidth, 240)
         XCTAssertEqual(restored.scheduleDateColumnWidth, 320)
         XCTAssertEqual(restored.selectedDateString, "2026-11-18")
         XCTAssertEqual(restored.scheduleScrollAnchorDayID, "2026-11-20")
         XCTAssertTrue(restored.collapsedSchedulePersonIDs.contains("person-noah"))
+    }
+
+    func testLegacyPreferencesDefaultToTimelinePresentation() throws {
+        let decoded = try JSONDecoder().decode(
+            PlannerViewPreferences.self,
+            from: Data("{}".utf8)
+        )
+        XCTAssertEqual(decoded.schedulePresentation, .timeline)
+    }
+
+    func testDistinctMatrixTasksIncludeEachIntersectingDayOnce() {
+        let calendar = projectCalendar
+        let days = makeDays(start: "2026-11-13", count: 3, calendar: calendar)
+        let spanning = task(
+            id: "task-matrix-span",
+            title: "Spanning task",
+            start: "2026-11-13",
+            due: "2026-11-14"
+        )
+        let second = task(
+            id: "task-matrix-second",
+            title: "Second task",
+            start: "2026-11-14",
+            due: "2026-11-14"
+        )
+        let slices = PeopleScheduleLayout.slices(
+            for: [spanning, second],
+            days: days,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(
+            PeopleScheduleLayout.distinctTasks(on: 0, in: slices).map(\.id),
+            ["task-matrix-span"]
+        )
+        XCTAssertEqual(
+            Set(PeopleScheduleLayout.distinctTasks(on: 1, in: slices).map(\.id)),
+            Set(["task-matrix-span", "task-matrix-second"])
+        )
+        XCTAssertTrue(PeopleScheduleLayout.distinctTasks(on: 2, in: slices).isEmpty)
     }
 
     func testScheduleColumnWidthsClampToSpecifiedBounds() async throws {

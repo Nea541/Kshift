@@ -10,6 +10,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
     public var viewScrollAnchors: [PlannerViewMode: String]
     public var selectedDate: String?
     public var schedulePeriod: SchedulePeriod
+    public var schedulePresentation: PeopleSchedulePresentation
     public var scheduleDensity: ScheduleDensity
     public var schedulePeopleColumnWidth: CGFloat
     public var scheduleDateColumnWidth: CGFloat
@@ -26,6 +27,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         viewScrollAnchors: [PlannerViewMode: String] = [:],
         selectedDate: String? = nil,
         schedulePeriod: SchedulePeriod = .week,
+        schedulePresentation: PeopleSchedulePresentation = .timeline,
         scheduleDensity: ScheduleDensity = .compact,
         schedulePeopleColumnWidth: CGFloat = 196,
         scheduleDateColumnWidth: CGFloat = 96,
@@ -41,6 +43,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         self.viewScrollAnchors = viewScrollAnchors
         self.selectedDate = selectedDate
         self.schedulePeriod = schedulePeriod
+        self.schedulePresentation = schedulePresentation
         self.scheduleDensity = scheduleDensity
         self.schedulePeopleColumnWidth = schedulePeopleColumnWidth
         self.scheduleDateColumnWidth = scheduleDateColumnWidth
@@ -58,6 +61,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         case viewScrollAnchors
         case selectedDate
         case schedulePeriod
+        case schedulePresentation
         case scheduleDensity
         case schedulePeopleColumnWidth
         case scheduleDateColumnWidth
@@ -79,6 +83,10 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         ) ?? [:]
         selectedDate = try container.decodeIfPresent(String.self, forKey: .selectedDate)
         schedulePeriod = try container.decodeIfPresent(SchedulePeriod.self, forKey: .schedulePeriod) ?? .week
+        schedulePresentation = try container.decodeIfPresent(
+            PeopleSchedulePresentation.self,
+            forKey: .schedulePresentation
+        ) ?? .timeline
         scheduleDensity = try container.decodeIfPresent(ScheduleDensity.self, forKey: .scheduleDensity) ?? .compact
         schedulePeopleColumnWidth = try container.decodeIfPresent(
             CGFloat.self,
