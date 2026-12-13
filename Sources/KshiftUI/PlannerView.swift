@@ -10,6 +10,7 @@ struct PlannerView: View {
     private let onOpenProjectAudit: (() -> Void)?
     private let workflowEntryTitle: String?
     private let onOpenWorkflow: () -> Void
+    private let hidesPlannerHeader: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
@@ -22,7 +23,8 @@ struct PlannerView: View {
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil,
         workflowEntryTitle: String? = nil,
-        onOpenWorkflow: @escaping () -> Void = {}
+        onOpenWorkflow: @escaping () -> Void = {},
+        hidesPlannerHeader: Bool = false
     ) {
         self.model = model
         self.workspace = workspace
@@ -32,6 +34,7 @@ struct PlannerView: View {
         self.onOpenProjectAudit = onOpenProjectAudit
         self.workflowEntryTitle = workflowEntryTitle
         self.onOpenWorkflow = onOpenWorkflow
+        self.hidesPlannerHeader = hidesPlannerHeader
     }
 
     private var usesAccessibilityLayout: Bool {
@@ -64,7 +67,9 @@ struct PlannerView: View {
             if usesAccessibilityLayout && model.viewMode == .board {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 0) {
-                        plannerHeader
+                        if !hidesPlannerHeader {
+                            plannerHeader
+                        }
                         BoardView(model: model, scrollsWithinColumns: false)
                     }
                 }
@@ -94,7 +99,8 @@ struct PlannerView: View {
 
     private func plannerLayout(in size: CGSize) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !(model.viewMode == .peopleSchedule && horizontalSizeClass == .regular) {
+            if !hidesPlannerHeader,
+               !(model.viewMode == .peopleSchedule && horizontalSizeClass == .regular) {
                 plannerHeader
             }
 

@@ -151,6 +151,7 @@
           }
       }
       .defaultSize(width: 1_180, height: 800)
+      .windowStyle(.hiddenTitleBar)
       .windowToolbarStyle(.unifiedCompact)
       .commands {
         KshiftPlannerCommands(model: model)
