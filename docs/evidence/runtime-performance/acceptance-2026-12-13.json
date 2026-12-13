@@ -1,0 +1,3390 @@
+{
+  "schema_version": 1,
+  "acceptance_id": "issue-395-runtime-performance-acceptance-2026-12-13",
+  "feature_issue": 389,
+  "acceptance_issue": 395,
+  "reviewed_revision": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+  "reviewed_branch": "issue/395-runtime-performance-acceptance",
+  "worktree": "/Users/wyz/repo/_worktrees/Kshift/issue-395-runtime-performance-acceptance",
+  "reviewed_at_utc": "2026-12-13T14:11:57Z",
+  "scope": {
+    "feature": "#389",
+    "tasks": [
+      "#390",
+      "#391",
+      "#392",
+      "#393",
+      "#394"
+    ],
+    "merged_prs": {
+      "#390": {
+        "pr": 396,
+        "merge_commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba"
+      },
+      "#391": {
+        "pr": 399,
+        "merge_commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7"
+      },
+      "#392": {
+        "pr": 397,
+        "merge_commit": "03a2937b60a60b8c3eb925446437786868723389"
+      },
+      "#393": {
+        "pr": 398,
+        "merge_commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3"
+      },
+      "#394": {
+        "pr": 400,
+        "merge_commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6"
+      }
+    }
+  },
+  "environment": {
+    "host": "Apple M1 Max",
+    "architecture": "arm64",
+    "os": "macOS 27.0.1",
+    "rust": "1.99.1",
+    "swift": "6.4.2",
+    "python": "3.9.6",
+    "postgresql": "18.6 (Homebrew, local socket)"
+  },
+  "coverage": {
+    "catalog_path": "capabilities/catalog.v1.json",
+    "catalog_sha256": "45621bf829945237c9a01a5308840eade37580ecfd251312bd1dcd8f46430fc7",
+    "expected_capability_count": 69,
+    "matrix_capability_count": 69,
+    "covered_capability_count": 69,
+    "missing_capability_ids": [],
+    "duplicate_capability_ids": [],
+    "matrix_status_counts": {
+      "measured": 7,
+      "not_measured": 62
+    },
+    "external_bound_count": 23,
+    "owner_counts": {
+      "390": 1,
+      "391": 24,
+      "392": 68,
+      "393": 53,
+      "394": 44
+    },
+    "generator": {
+      "command": "python3 scripts/runtime_capability_matrix.py",
+      "result": "PASS",
+      "output": "wrote runtime performance matrix: 69 capabilities"
+    },
+    "check": {
+      "command": "python3 scripts/runtime_capability_matrix.py --check",
+      "result": "PASS",
+      "output": "runtime performance matrix is current: 69 capabilities"
+    },
+    "matrix_sha256": "962dc1e9ebe7c17c9716489a8b67ca96897ad4f981701c0c064bee2db3a35792",
+    "coverage_matrix": [
+      {
+        "capability_id": "attachment.add",
+        "summary": "Add one attachment to an authoritative task through the attachment Core port",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "not_applicable",
+          "core": "planned",
+          "ffi": "not_applicable",
+          "grpc": "not_applicable",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-attachment.add",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "event.watch",
+        "summary": "Watch ordered project change events and recover from revision gaps",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-event.watch",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.authorization.get",
+        "summary": "Read the current user GitHub App authorization status",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.authorization.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.authorization.register",
+        "summary": "Register one user GitHub authorization after server-side OAuth",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.authorization.register",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.bindings.list",
+        "summary": "List GitHub repository bindings and permission intersection for one project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.bindings.list",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.comment.create",
+        "summary": "Create one GitHub Issue or Discussion comment",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.comment.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.connection.configure",
+        "summary": "Configure one server-side GitHub App connection by secret references",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.connection.configure",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.connections.list",
+        "summary": "List configured GitHub App connections for an administrator",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.connections.list",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.discussion.create",
+        "summary": "Create one GitHub Discussion",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.discussion.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.issue.create",
+        "summary": "Create one GitHub Issue",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.issue.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.issue.set_assignees",
+        "summary": "Replace GitHub Issue or PR assignees",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.issue.set_assignees",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.issue.set_labels",
+        "summary": "Replace GitHub Issue or PR labels",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.issue.set_labels",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.issue.set_milestone",
+        "summary": "Set or clear a GitHub Issue or PR milestone",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.issue.set_milestone",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.issue.set_state",
+        "summary": "Close or reopen a GitHub Issue",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.issue.set_state",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.objects.list",
+        "summary": "List bounded authorized GitHub object projections for one project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.objects.list",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.operation.abandon",
+        "summary": "Abandon an unresolved GitHub operation without resend",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.operation.abandon",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.operation.get",
+        "summary": "Read one durable GitHub operation",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.operation.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.operation.list",
+        "summary": "List bounded durable GitHub operations",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.operation.list",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.operation.reconcile",
+        "summary": "Request read-only reconciliation for an unknown GitHub operation",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.operation.reconcile",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.operation.retry",
+        "summary": "Retry a definite retryable GitHub operation failure",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.operation.retry",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.pull_request.create",
+        "summary": "Create a GitHub PR from existing branch refs",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.pull_request.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.repositories.list",
+        "summary": "List repositories visible to both the App installation and current user",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.repositories.list",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.repository.bind",
+        "summary": "Bind one GitHub repository to an existing project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-github.repository.bind",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.repository.import",
+        "summary": "Import or reuse one stable GitHub repository binding and project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.repository.import",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.source.get",
+        "summary": "Read one paginated raw GitHub source document and comments",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.source.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.sync.reconcile",
+        "summary": "Queue a bounded GitHub polling reconciliation for one binding",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.sync.reconcile",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.sync.status.get",
+        "summary": "Read backfill checkpoints and freshness for one GitHub binding",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.sync.status.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "github.watch",
+        "summary": "Watch ordered GitHub projection changes and reset boundaries",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-github.watch",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "mindmap.get",
+        "summary": "Read the revision-pinned task graph as a bounded mind-map projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-mindmap-get",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_only_no_after",
+        "baseline_p50_ns": 21341000,
+        "baseline_p95_ns": 22480083,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json"
+        ]
+      },
+      {
+        "capability_id": "plan.predictions",
+        "summary": "Read natural-date critical-path predictions at one project revision",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.predictions",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.report",
+        "summary": "Build one revision-pinned plan-depth work report",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.report",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.rollback",
+        "summary": "Restore one retained plan revision as a new revision",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.rollback",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.snapshot",
+        "summary": "Read one revisioned plan-depth snapshot and caller role",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.snapshot",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.task.linked_reschedule",
+        "summary": "Commit one confirmed parent/descendant date shift",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.task.linked_reschedule",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.task.linked_reschedule_preview",
+        "summary": "Read the authorized, bounded date changes for a linked reschedule",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.task.linked_reschedule_preview",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.task.reschedule",
+        "summary": "Reschedule one plan task and append a reschedule event",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.task.reschedule",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "plan.task.set_status",
+        "summary": "Set one plan task status with optimistic concurrency",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-plan.task.set_status",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "project.audit",
+        "summary": "Read the revision-bound project audit projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-project-audit",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_and_partial_subpath",
+        "baseline_p50_ns": 22056500,
+        "baseline_p95_ns": 23250667,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json",
+          "docs/evidence/runtime-performance/issue-391-audit-query.md"
+        ]
+      },
+      {
+        "capability_id": "project.create",
+        "summary": "Create one project for the authenticated administrator",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-project.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "project.list",
+        "summary": "List projects visible to the authenticated identity",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-project-list",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_only_no_after",
+        "baseline_p50_ns": 21304917,
+        "baseline_p95_ns": 22944250,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json"
+        ]
+      },
+      {
+        "capability_id": "project.member.add",
+        "summary": "Add or update one project member",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-project.member.add",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "project.overview",
+        "summary": "Read one compact project overview",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-project-overview",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_only_no_after",
+        "baseline_p50_ns": 21542458,
+        "baseline_p95_ns": 22621708,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json"
+        ]
+      },
+      {
+        "capability_id": "project.snapshot",
+        "summary": "Read one revisioned project snapshot visible to the authenticated identity",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-project.snapshot",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "partial_subpath_only",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-391-audit-query.md"
+        ]
+      },
+      {
+        "capability_id": "task.batch_update",
+        "summary": "Atomically update a bounded set of tasks",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-task.batch_update",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "task.create",
+        "summary": "Create one task in an authorized project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-task.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "task.delete",
+        "summary": "Delete one task with optimistic concurrency",
+        "effect": "destructive",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-task.delete",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "task.get",
+        "summary": "Read one task summary from an authorized project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-task-get",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_only_no_after",
+        "baseline_p50_ns": 23614333,
+        "baseline_p95_ns": 36915375,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json"
+        ]
+      },
+      {
+        "capability_id": "task.history",
+        "summary": "Read one task history projected from the project audit stream",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-task-history",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_and_partial_subpath",
+        "baseline_p50_ns": 23185000,
+        "baseline_p95_ns": 25929958,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json",
+          "docs/evidence/runtime-performance/issue-391-audit-query.md"
+        ]
+      },
+      {
+        "capability_id": "task.search",
+        "summary": "Search tasks in one authorized project with bounded results",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "cli-task-search",
+        "matrix_workload_status": "measured",
+        "acceptance_state": "baseline_only_no_after",
+        "baseline_p50_ns": 21835125,
+        "baseline_p95_ns": 24644625,
+        "after_p50_ns": null,
+        "evidence": [
+          "baseline-2026-12-13.json"
+        ]
+      },
+      {
+        "capability_id": "task.update",
+        "summary": "Update one task with optimistic concurrency",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-task.update",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "work_item.search",
+        "summary": "Search the combined Kshift task and authorized GitHub work-item projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "not_applicable",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "core",
+          "client",
+          "ui"
+        ],
+        "measurement_owner_issue": 390,
+        "performance_owner_issues": [
+          390,
+          392,
+          393
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-work_item.search",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "partial_subpath_only",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": [
+          "docs/evidence/issue-393-swiftui-performance/README.md"
+        ]
+      },
+      {
+        "capability_id": "workflow.binding.commit",
+        "summary": "Confirm a new or existing workflow binding, or audit closure of an expired uncommitted command",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.binding.commit",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.binding.preview",
+        "summary": "Authorize and preview the exact imported Discussion, source version and local impact",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.binding.preview",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.binding.sources",
+        "summary": "List visible Discussions from the selected project’s Core-imported repository with a macOS operator session",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-workflow.binding.sources",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.evidence.record",
+        "summary": "Record an immutable gate attestation from its authorized human DRI",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.evidence.record",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.gates.explain",
+        "summary": "Evaluate the active attempt gates against the pinned template",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.gates.explain",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.instance.create",
+        "summary": "Register a projected Discussion as a workflow with its initial attempt",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.instance.create",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.instance.get",
+        "summary": "Read the active workflow prefix, locks and optional Discussion writeback status; consumed by macOS and read-only iOS cockpits",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.instance.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.pipeline.get",
+        "summary": "Read the unified delivery pipeline verdict over authorized GitHub facts",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.pipeline.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "partial_subpath_only",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/README.md"
+        ]
+      },
+      {
+        "capability_id": "workflow.template.get",
+        "summary": "Read the immutable Discussion delivery template and pin",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.template.get",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.execute",
+        "summary": "Execute one policy-authorized low-risk workflow transition without human confirmation",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-workflow.transition.automation.execute",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.prepare",
+        "summary": "Prepare and persist a policy-authorized low-risk automation intent or an observe-only plan",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-workflow.transition.automation.prepare",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.recover",
+        "summary": "Recover the exact automation receipt, persist a trusted recovery observation, or seal one expired uncommitted command",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": true,
+        "matrix_workload_id": "default-workflow.transition.automation.recover",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "external_bound_unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.draft",
+        "summary": "Validate and project a non-authorizing S3 command draft in an opted-in project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "mcp"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.draft",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.execute",
+        "summary": "Recheck and commit a workflow transition, audit receipt and Discussion intent",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.execute",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.preview",
+        "summary": "Preview guards and rollback impact on a workflow revision without mutation",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.preview",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.challenge",
+        "summary": "Issue a short-lived confirmation challenge for the reviewed impact, without a workflow write",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.s3.challenge",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.commit",
+        "summary": "Verify and consume S3 confirmation transactionally or recover the exact receipt without writing",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.s3.commit",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.preview",
+        "summary": "Read a Core recomputed S3 impact bound to the exact typed command",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target_factor": 100,
+        "target_metric": "self_owned_p50_latency_ms",
+        "external_bound": false,
+        "matrix_workload_id": "default-workflow.transition.s3.preview",
+        "matrix_workload_status": "not_measured",
+        "acceptance_state": "unmeasured",
+        "baseline_p50_ns": null,
+        "baseline_p95_ns": null,
+        "after_p50_ns": null,
+        "evidence": []
+      }
+    ]
+  },
+  "achieved_100x_items": {
+    "catalog_capability_level": [],
+    "narrow_or_non_catalog_paths": [
+      {
+        "item_id": "mcp.tools-list.warm-in-process",
+        "catalog_capability_id": null,
+        "scope": "cross-cutting MCP adapter path; not one of the 69 catalog capabilities",
+        "status": "achieved_subpath",
+        "metric": "in-process serialized JSON-RPC bytes per call",
+        "before_ns_per_call": 108143.4666,
+        "after_ns_per_call": 577.2334,
+        "speedup": 187.3479022523645,
+        "command": "KSHIFT_MCP_PERF_LIST_ITERS=5000 KSHIFT_MCP_PERF_PAYLOAD_ITERS=200 ./scripts/rust-toolchain.sh run cargo test -q -p kshift-mcp --release warm_path_benchmark -- --ignored --nocapture",
+        "correctness": "Exact byte equality between legacy and optimized tools/list JSON-RPC output; benchmark test passed.",
+        "gate_limit": "Release microbenchmark only. It is not a 30-sample p50/p95 comparison and excludes process startup and stdio transport.",
+        "evidence": "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      },
+      {
+        "item_id": "worklist.cached-presentation-read",
+        "catalog_capability_id": "work_item.search",
+        "scope": "App-owned repeated Work List presentation read; not end-to-end UI frame or filter/search latency",
+        "status": "achieved_subpath_with_counter_gate",
+        "metric": "repeated cached presentation read vs uncached presentation construction, Debug XCTest",
+        "fixture_items": 10006,
+        "uncached_three_ms": 2099.098375,
+        "cached_cold_ms": 573.288292,
+        "cached_fifty_reads_ms": 0.564667,
+        "derived_per_read_speedup": 61956.82219195856,
+        "projection_build_count": 1,
+        "presentation_build_count": 1,
+        "correctness": "Cache invalidation, selection/layout reuse, Board bucket reuse, external projection invalidation, and filter-preview isolation tests passed.",
+        "gate_limit": "Counter proof is stronger than the timing proof; warm-path timing is not an Instruments frame trace and no p50/p95 Web UI gate was collected.",
+        "evidence": "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      },
+      {
+        "item_id": "workflow.pipeline.source-content.sql-statements",
+        "catalog_capability_id": "workflow.pipeline.get",
+        "scope": "source-document/comment SQL statement count only",
+        "status": "achieved_submetric",
+        "metric": "sequential SQL statements for a 256-object bounded graph",
+        "before_statements": 768,
+        "after_statements": 1,
+        "reduction": 768,
+        "correctness": "64-comment order/cap, 512 KiB per-object cap, 2 MiB total cap, freshness, source presence, visibility, and truncation tests passed.",
+        "gate_limit": "Not an end-to-end p50/p95 latency claim. The five-object integration test was approximately flat, and no max-graph ANALYZE timing was collected.",
+        "evidence": "docs/evidence/issue-394-workflow-sync-performance/README.md"
+      }
+    ]
+  },
+  "measured_but_below_100x_items": [
+    {
+      "item_id": "project.audit.sql-slice",
+      "catalog_capability_id": "project.audit",
+      "metric": "pgbench single-client SQL latency",
+      "before_ms": 12.175,
+      "after_ms": 0.552,
+      "speedup": 22.056159420289855,
+      "correctness": "Bounded order, revision recovery, label fallback, task-history inclusion, and migration index checks passed.",
+      "scope_limit": "PostgreSQL SQL slice only; excludes authentication, Core conversion, gRPC, client, and UI.",
+      "evidence": "docs/evidence/runtime-performance/issue-391-audit-query.md; independent rerun in this acceptance"
+    },
+    {
+      "item_id": "mcp.tool-result-1mib",
+      "catalog_capability_id": null,
+      "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+      "before_ns_per_call": 1621959.585,
+      "after_ns_per_call": 931232.5,
+      "speedup": 1.7417342983626538,
+      "correctness": "Exact legacy/optimized JSON-RPC byte equality and 4 MiB mirror fallback tests passed.",
+      "scope_limit": "Cross-cutting MCP adapter microbenchmark; not a catalog capability and no p50/p95 samples."
+    },
+    {
+      "item_id": "workflow.pipeline.small-integration",
+      "catalog_capability_id": "workflow.pipeline.get",
+      "metric": "five-object PostgreSQL/TLS/gRPC/client/FFI/MCP integration test wall time",
+      "before_median_seconds": 1.51,
+      "after_median_seconds": 1.5,
+      "speedup": 1.0066666666666666,
+      "scope_limit": "Small fixture dominated by setup/transport; max-graph end-to-end latency is unmeasured."
+    },
+    {
+      "item_id": "worklist.cold-presentation-cache",
+      "catalog_capability_id": "work_item.search",
+      "metric": "cold cached presentation build",
+      "cached_cold_ms": 573.288292,
+      "uncached_single_derived_ms": 699.6994583333333,
+      "derived_speedup": 1.2206144578313254,
+      "scope_limit": "Derived from the 10,006-item test fixture; not a formal p50/p95 benchmark."
+    }
+  ],
+  "baseline_only_capabilities": [
+    {
+      "capability_id": "mindmap.get",
+      "workload_id": "cli-mindmap-get",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 21341000,
+      "p95_ns": 22480083,
+      "throughput_per_second": 46.85816,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "project.audit",
+      "workload_id": "cli-project-audit",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 22056500,
+      "p95_ns": 23250667,
+      "throughput_per_second": 45.338109,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "project.list",
+      "workload_id": "cli-project-list",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 21304917,
+      "p95_ns": 22944250,
+      "throughput_per_second": 46.937522,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "project.overview",
+      "workload_id": "cli-project-overview",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 21542458,
+      "p95_ns": 22621708,
+      "throughput_per_second": 46.419958,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "task.get",
+      "workload_id": "cli-task-get",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 23614333,
+      "p95_ns": 36915375,
+      "throughput_per_second": 42.347163,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "task.history",
+      "workload_id": "cli-task-history",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 23185000,
+      "p95_ns": 25929958,
+      "throughput_per_second": 43.131335,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    },
+    {
+      "capability_id": "task.search",
+      "workload_id": "cli-task-search",
+      "surface": "cli",
+      "samples": 30,
+      "warmup_samples": 5,
+      "p50_ns": 21835125,
+      "p95_ns": 24644625,
+      "throughput_per_second": 45.797769,
+      "reason_no_factor": "No optimized after result exists, so a speedup factor would be fabricated."
+    }
+  ],
+  "external_bound_items": [
+    {
+      "capability_id": "github.authorization.get",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.authorization.register",
+      "owner_issues": [
+        392,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.comment.create",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.discussion.create",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.issue.create",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.issue.set_assignees",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.issue.set_labels",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.issue.set_milestone",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.issue.set_state",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.operation.abandon",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.operation.reconcile",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.operation.retry",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.pull_request.create",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.repositories.list",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.repository.import",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.source.get",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.sync.reconcile",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.sync.status.get",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "github.watch",
+      "owner_issues": [
+        392,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "workflow.binding.sources",
+      "owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "workflow.transition.automation.execute",
+      "owner_issues": [
+        392,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "workflow.transition.automation.prepare",
+      "owner_issues": [
+        392,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    },
+    {
+      "capability_id": "workflow.transition.automation.recover",
+      "owner_issues": [
+        392,
+        394
+      ],
+      "surface_boundary": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "acceptance_state": "external_bound_unmeasured",
+      "reason": "Provider, process, or remote-runtime latency is outside the capability 100x self-owned target; the matrix still requires an internal-overhead benchmark before any numeric conclusion."
+    }
+  ],
+  "unmeasured_capabilities": {
+    "count": 62,
+    "capability_ids": [
+      "attachment.add",
+      "event.watch",
+      "github.authorization.get",
+      "github.authorization.register",
+      "github.bindings.list",
+      "github.comment.create",
+      "github.connection.configure",
+      "github.connections.list",
+      "github.discussion.create",
+      "github.issue.create",
+      "github.issue.set_assignees",
+      "github.issue.set_labels",
+      "github.issue.set_milestone",
+      "github.issue.set_state",
+      "github.objects.list",
+      "github.operation.abandon",
+      "github.operation.get",
+      "github.operation.list",
+      "github.operation.reconcile",
+      "github.operation.retry",
+      "github.pull_request.create",
+      "github.repositories.list",
+      "github.repository.bind",
+      "github.repository.import",
+      "github.source.get",
+      "github.sync.reconcile",
+      "github.sync.status.get",
+      "github.watch",
+      "plan.predictions",
+      "plan.report",
+      "plan.rollback",
+      "plan.snapshot",
+      "plan.task.linked_reschedule",
+      "plan.task.linked_reschedule_preview",
+      "plan.task.reschedule",
+      "plan.task.set_status",
+      "project.create",
+      "project.member.add",
+      "project.snapshot",
+      "task.batch_update",
+      "task.create",
+      "task.delete",
+      "task.update",
+      "work_item.search",
+      "workflow.binding.commit",
+      "workflow.binding.preview",
+      "workflow.binding.sources",
+      "workflow.evidence.record",
+      "workflow.gates.explain",
+      "workflow.instance.create",
+      "workflow.instance.get",
+      "workflow.pipeline.get",
+      "workflow.template.get",
+      "workflow.transition.automation.execute",
+      "workflow.transition.automation.prepare",
+      "workflow.transition.automation.recover",
+      "workflow.transition.draft",
+      "workflow.transition.execute",
+      "workflow.transition.preview",
+      "workflow.transition.s3.challenge",
+      "workflow.transition.s3.commit",
+      "workflow.transition.s3.preview"
+    ],
+    "reason": "The capability-specific matrix workload lacks a reproducible baseline and optimized after result. Partial subpath evidence is recorded where available but is not promoted to a capability-level result."
+  },
+  "correctness_evidence": [
+    {
+      "command": "PYTHONPATH=scripts python3 -m unittest test_runtime_performance_matrix test_runtime_benchmark",
+      "result": "PASS",
+      "details": "6 tests passed."
+    },
+    {
+      "command": "./scripts/rust-toolchain.sh run cargo test -q -p kshift-mcp",
+      "result": "PASS",
+      "details": "13 tests passed; 1 release microbenchmark ignored by default."
+    },
+    {
+      "command": "KSHIFT_MCP_PERF_LIST_ITERS=5000 KSHIFT_MCP_PERF_PAYLOAD_ITERS=200 ./scripts/rust-toolchain.sh run cargo test -q -p kshift-mcp --release warm_path_benchmark -- --ignored --nocapture",
+      "result": "PASS",
+      "details": "tools/list 187.35x; 1 MiB result 1.74x; exact byte equality passed."
+    },
+    {
+      "command": "./scripts/build-ffi.sh macos",
+      "result": "PASS",
+      "details": "macOS static FFI library built."
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=\"$PWD/.build/ffi/macos/libkshift_ffi.a\" swift test --filter WorkListSessionTests",
+      "result": "PASS",
+      "details": "14 tests passed; 10,006-item cache counters and fixture output verified."
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=\"$PWD/.build/ffi/macos/libkshift_ffi.a\" swift test",
+      "result": "PASS",
+      "details": "Full Swift test suite exited 0; XCTest and Swift Testing suites passed."
+    },
+    {
+      "command": "./scripts/rust-toolchain.sh run cargo test -q -p kshift-server pipeline",
+      "result": "PASS",
+      "details": "32 unit tests and 1 PostgreSQL/TLS pipeline integration test passed."
+    },
+    {
+      "command": "TEST_DATABASE_URL=postgresql://localhost/postgres ./scripts/rust-toolchain.sh run cargo test -q -p kshift-server --test service_integration snapshot_audit_preserves_bounded_order_revision_and_label_fallback -- --nocapture",
+      "result": "PASS",
+      "details": "1 PostgreSQL integration test passed with real database execution."
+    },
+    {
+      "command": "TEST_DATABASE_URL=postgresql://localhost/postgres ./scripts/rust-toolchain.sh run cargo test -q -p kshift-server --test migration_integration audit_performance_indexes_support_exact_lookup_and_ordering -- --nocapture",
+      "result": "PASS",
+      "details": "1 migration/index integration test passed."
+    },
+    {
+      "command": "BENCH_DURATION_SECS=3 ./scripts/benchmark-audit-snapshot-query.sh",
+      "result": "PASS",
+      "details": "pre-index 12.175 ms -> post-index slim 0.552 ms (22.06x), with RED-equivalent query plans and all migrations applied to a temporary database."
+    },
+    {
+      "command": "./scripts/check-r0.sh",
+      "result": "PASS",
+      "details": "R0 checks passed; docs, schemas, capability catalog, UI/platform boundaries, reverse coverage, and release examples validated."
+    }
+  ],
+  "remaining_gaps": [
+    "No catalog capability has a reproducible same-fixture 30-sample before/after comparison with both p50 and p95 at least 100x.",
+    "62 of 69 matrix capabilities remain not_measured at the capability boundary; partial subpath evidence exists for project.snapshot, project.audit, task.history, work_item.search, and workflow.pipeline.get only.",
+    "The 23 external-bound capabilities still need separate Kshift internal-overhead measurements; provider RTT cannot satisfy the 100x target.",
+    "The MCP tools/list and Work List wins are narrow adapter/App-computation paths, not full capability or end-to-end UI latency claims.",
+    "Pipeline source-content batching proves 768x fewer SQL statements but has no max-graph end-to-end latency or EXPLAIN ANALYZE measurement.",
+    "Audit optimization is a 22.06x SQL slice; Core/gRPC/client/UI overhead is not included.",
+    "The baseline record contains p50/p95/throughput but does not contain peak memory, despite #390 listing memory as desired evidence.",
+    "Task acceptance remains incomplete for full-surface coverage: #392 did not update affected per-capability matrix entries; #393 covers only Work List presentation caching and lacks an Instruments frame trace; #394 covers only pipeline source/content batching, not sync, webhook, or all workflow capabilities.",
+    "An initial Swift/PostgreSQL invocation without TEST_DATABASE_URL skipped the database test; it was rerun with TEST_DATABASE_URL=postgresql://localhost/postgres and passed. Empty-host postgresql:///postgres is not parseable by sqlx for this harness."
+  ],
+  "claims": {
+    "blanket_100x_claimed": false,
+    "catalog_capability_100x_achieved_count": 0,
+    "narrow_subpath_100x_achievement_count": 3,
+    "note": "The program has credible narrow-path wins and a complete, honest matrix, but it does not support a blanket claim that all runtime capabilities improved 100x."
+  },
+  "final_verdict": "PASS WITH EXCEPTIONS",
+  "verdict_rationale": "The 69/69 matrix is complete and reproducible, focused correctness tests pass, and the reported optimizations are substantially narrower than a blanket 100x claim. Most catalog capabilities remain unmeasured and no catalog capability-level p50/p95 100x proof exists, so PASS would be inaccurate."
+}
