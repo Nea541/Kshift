@@ -1142,7 +1142,7 @@ async fn run_sync_interleave(
     // not on any binding or object row. Exercise both arrival orders.
     let (first_wait, second_wait) = if sync_first {
         (
-            "%INSERT INTO kshift.github_external_object%ON CONFLICT%",
+            "%WITH input AS (%INSERT INTO kshift.github_external_object%",
             "SELECT binding_id FROM kshift.github_sync_state%FOR SHARE",
         )
     } else {
