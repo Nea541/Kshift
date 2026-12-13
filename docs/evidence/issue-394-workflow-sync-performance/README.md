@@ -48,3 +48,21 @@ The full small integration test remained roughly flat (median 1.51 s before / 1.
 - No 256-object/16,000-comment `EXPLAIN (ANALYZE, BUFFERS)` timing was collected yet.
 - The statement-count reduction is measured by the deterministic batching budget test, not a production trace.
 - This change does not yet optimize graph traversal, workflow facts, sync `apply_page`, webhook secret reads or caches.
+
+## Second bounded optimization: workflow provider facts
+
+The workflow evidence path now loads all referenced provider facts in one
+bounded SQL query instead of performing one `fetch_optional` per reference.
+
+W64 fixture: 64 attestations × 8 source facts = 512 provider reads.
+
+- Legacy p50/p95: `68.61 ms` / `107.15 ms`.
+- Batched p50/p95: `17.09 ms` / `21.65 ms`.
+- Provider fact SELECT statements: `512 → 1`.
+- Attestation read SQL including the attestation SELECT: `513 → 2`.
+- Observed p50/p95 speedups in the representative run: `4.01×` / `4.95×`.
+
+The result surface is the database fact-read slice only; it is not an
+end-to-end 100× claim. See
+[`workflow-fact-batch.md`](workflow-fact-batch.md) and the raw
+[`workflow-fact-batch-benchmark.txt`](workflow-fact-batch-benchmark.txt).

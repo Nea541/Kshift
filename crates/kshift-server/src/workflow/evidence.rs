@@ -1,5 +1,7 @@
 //! Only observations already collected by the existing provider adapter count.
 //! Missing, truncated, inaccessible, changed or expired facts never pass.
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::FromRow;
@@ -7,7 +9,26 @@ use sqlx::FromRow;
 use super::*;
 use WorkflowGateVerdict::{Failed, Passed, Stale, Unknown};
 
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct ProviderFactKey {
+    binding_id: Uuid,
+    kind: String,
+    external_object_id: String,
+}
+
 #[derive(FromRow)]
+struct ProviderFactRow {
+    reference_binding_id: Uuid,
+    reference_kind: String,
+    reference_external_object_id: String,
+    source_version: String,
+    parent_external_object_id: Option<String>,
+    workflow_state: Option<String>,
+    metadata: Value,
+    synchronized_recently: bool,
+}
+
+#[derive(Debug, FromRow, PartialEq)]
 struct ProviderFact {
     source_version: String,
     parent_external_object_id: Option<String>,
@@ -74,38 +95,47 @@ impl WorkflowApi {
         } else {
             None
         };
+        let references = rows
+            .iter()
+            .flat_map(|attestation| attestation.input.source_facts.iter())
+            .chain(pr.iter())
+            .chain(merge.iter())
+            .chain(review.iter())
+            .collect::<Vec<_>>();
+        let facts = load_provider_facts(
+            tx,
+            key.project,
+            self.provider_freshness_seconds,
+            &references,
+        )
+        .await?;
         let pr_head = match attempt.stage() {
-            WorkflowStage::PrAcceptance => {
-                self.anchor_metadata(tx, key, pr.as_ref(), "head_sha")
-                    .await?
-            }
-            WorkflowStage::Merge => {
-                self.anchor_metadata(tx, key, review.as_ref(), "commit_sha")
-                    .await?
-            }
+            WorkflowStage::PrAcceptance => anchor_metadata(&facts, pr.as_ref(), "head_sha")?,
+            WorkflowStage::Merge => anchor_metadata(&facts, review.as_ref(), "commit_sha")?,
             _ => None,
         };
-        let merge_sha = self
-            .anchor_metadata(tx, key, merge.as_ref(), "merge_commit_sha")
-            .await?;
+        let merge_sha = anchor_metadata(&facts, merge.as_ref(), "merge_commit_sha")?;
         for attestation in &mut rows {
             for reference in &attestation.input.source_facts {
-                let verdict = match self.fact(tx, key, reference).await? {
+                let verdict = match provider_fact_key(reference)? {
                     None => Unknown,
-                    Some(row)
-                        if !row.synchronized_recently
-                            || row.source_version != reference.source_version =>
-                    {
-                        Stale
-                    }
-                    Some(row) => predicate(
-                        &attestation.input.gate_key,
-                        reference,
-                        &row,
-                        pr.as_ref(),
-                        pr_head.as_deref(),
-                        merge_sha.as_deref(),
-                    ),
+                    Some(fact_key) => match facts.get(&fact_key) {
+                        Some(row)
+                            if !row.synchronized_recently
+                                || row.source_version != reference.source_version =>
+                        {
+                            Stale
+                        }
+                        Some(row) => predicate(
+                            &attestation.input.gate_key,
+                            reference,
+                            row,
+                            pr.as_ref(),
+                            pr_head.as_deref(),
+                            merge_sha.as_deref(),
+                        ),
+                        None => Unknown,
+                    },
                 };
                 attestation.provider = match (attestation.provider, verdict) {
                     (Failed, _) | (_, Failed) => Failed,
@@ -116,25 +146,6 @@ impl WorkflowApi {
             }
         }
         Ok(rows)
-    }
-
-    async fn anchor_metadata(
-        &self,
-        tx: &mut Tx<'_>,
-        key: Key,
-        reference: Option<&WorkflowSourceFactRef>,
-        field: &str,
-    ) -> Result<Option<String>> {
-        let Some(reference) = reference else {
-            return Ok(None);
-        };
-        Ok(self
-            .fact(tx, key, reference)
-            .await?
-            .filter(|row| {
-                row.synchronized_recently && row.source_version == reference.source_version
-            })
-            .and_then(|row| string(&row.metadata, field).map(str::to_owned)))
     }
 
     async fn anchor(
@@ -168,24 +179,137 @@ impl WorkflowApi {
             .transpose()?
             .and_then(|i| i.source_facts.into_iter().next()))
     }
+}
 
-    async fn fact(
-        &self,
-        tx: &mut Tx<'_>,
-        key: Key,
-        reference: &WorkflowSourceFactRef,
-    ) -> Result<Option<ProviderFact>> {
-        let kind = match reference.kind() {
-            GitHubObjectKind::Issue => "issue",
-            GitHubObjectKind::PullRequest => "pull_request",
-            GitHubObjectKind::Review => "review",
-            GitHubObjectKind::CheckRun => "check_run",
-            _ => return Ok(None),
-        };
-        sqlx::query_as("SELECT o.source_version,o.parent_external_object_id,o.workflow_state,o.metadata, (o.freshness IN ('fresh','stale') AND o.last_synced_at >= now() - make_interval(secs => $5::double precision) AND b.freshness IN ('fresh','stale') AND b.last_success_at >= now() - make_interval(secs => $5::double precision)) IS TRUE AS synchronized_recently FROM kshift.github_external_object o JOIN kshift.github_project_binding b ON o.binding_id=b.id JOIN kshift.github_connection c ON b.connection_id=c.id WHERE c.state='active' AND b.id=$1 AND b.project_id=$2 AND o.kind=$3 AND o.external_object_id=$4 AND b.state='enabled' AND o.visibility='visible' AND NOT o.is_truncated FOR SHARE OF o,b,c")
-            .bind(id(&reference.binding_id)?).bind(key.project).bind(kind).bind(&reference.external_object_id).bind(self.provider_freshness_seconds as f64)
-            .fetch_optional(&mut **tx).await.map_err(db)
+fn anchor_metadata(
+    facts: &BTreeMap<ProviderFactKey, ProviderFact>,
+    reference: Option<&WorkflowSourceFactRef>,
+    field: &str,
+) -> Result<Option<String>> {
+    let Some(reference) = reference else {
+        return Ok(None);
+    };
+    let Some(key) = provider_fact_key(reference)? else {
+        return Ok(None);
+    };
+    Ok(facts
+        .get(&key)
+        .filter(|row| row.synchronized_recently && row.source_version == reference.source_version)
+        .and_then(|row| string(&row.metadata, field).map(str::to_owned)))
+}
+
+fn provider_fact_key(reference: &WorkflowSourceFactRef) -> Result<Option<ProviderFactKey>> {
+    let kind = match reference.kind() {
+        GitHubObjectKind::Issue => "issue",
+        GitHubObjectKind::PullRequest => "pull_request",
+        GitHubObjectKind::Review => "review",
+        GitHubObjectKind::CheckRun => "check_run",
+        _ => return Ok(None),
+    };
+    Ok(Some(ProviderFactKey {
+        binding_id: id(&reference.binding_id)?,
+        kind: kind.to_owned(),
+        external_object_id: reference.external_object_id.clone(),
+    }))
+}
+
+async fn load_provider_facts(
+    tx: &mut Tx<'_>,
+    project: Uuid,
+    provider_freshness_seconds: i64,
+    references: &[&WorkflowSourceFactRef],
+) -> Result<BTreeMap<ProviderFactKey, ProviderFact>> {
+    let mut requested = BTreeMap::<ProviderFactKey, &'static str>::new();
+    for reference in references {
+        if let Some(key) = provider_fact_key(reference)? {
+            let kind = match reference.kind() {
+                GitHubObjectKind::Issue => "issue",
+                GitHubObjectKind::PullRequest => "pull_request",
+                GitHubObjectKind::Review => "review",
+                GitHubObjectKind::CheckRun => "check_run",
+                _ => unreachable!("provider_fact_key filters unsupported kinds"),
+            };
+            requested.entry(key).or_insert(kind);
+        }
     }
+    if requested.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+
+    let binding_ids = requested
+        .keys()
+        .map(|key| key.binding_id)
+        .collect::<Vec<_>>();
+    let kinds = requested.values().copied().collect::<Vec<_>>();
+    let external_object_ids = requested
+        .keys()
+        .map(|key| key.external_object_id.clone())
+        .collect::<Vec<_>>();
+    // Keep the fact snapshot in the caller's transaction and lock the exact
+    // object/binding/connection rows once for the bounded W64 request.
+    let rows: Vec<ProviderFactRow> = sqlx::query_as(
+        r#"
+        WITH requested_facts AS (
+            SELECT requested.binding_id, requested.kind, requested.external_object_id
+            FROM unnest($2::uuid[], $3::text[], $4::text[])
+                 AS requested(binding_id, kind, external_object_id)
+        )
+        SELECT requested.binding_id AS reference_binding_id,
+               requested.kind AS reference_kind,
+               requested.external_object_id AS reference_external_object_id,
+               o.source_version,
+               o.parent_external_object_id,
+               o.workflow_state,
+               o.metadata,
+               (o.freshness IN ('fresh','stale')
+                AND o.last_synced_at >= now() - make_interval(secs => $5::double precision)
+                AND b.freshness IN ('fresh','stale')
+                AND b.last_success_at >= now() - make_interval(secs => $5::double precision))
+                   IS TRUE AS synchronized_recently
+        FROM requested_facts requested
+        JOIN kshift.github_external_object o
+          ON o.binding_id=requested.binding_id
+         AND o.kind=requested.kind
+         AND o.external_object_id=requested.external_object_id
+        JOIN kshift.github_project_binding b ON o.binding_id=b.id
+        JOIN kshift.github_connection c ON b.connection_id=c.id
+        WHERE c.state='active'
+          AND b.id=ANY($2)
+          AND b.project_id=$1
+          AND b.state='enabled'
+          AND o.visibility='visible'
+          AND NOT o.is_truncated
+        FOR SHARE OF o,b,c
+        "#,
+    )
+    .bind(project)
+    .bind(&binding_ids)
+    .bind(&kinds)
+    .bind(&external_object_ids)
+    .bind(provider_freshness_seconds as f64)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(db)?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            (
+                ProviderFactKey {
+                    binding_id: row.reference_binding_id,
+                    kind: row.reference_kind,
+                    external_object_id: row.reference_external_object_id,
+                },
+                ProviderFact {
+                    source_version: row.source_version,
+                    parent_external_object_id: row.parent_external_object_id,
+                    workflow_state: row.workflow_state,
+                    metadata: row.metadata,
+                    synchronized_recently: row.synchronized_recently,
+                },
+            )
+        })
+        .collect())
 }
 
 fn string<'a>(metadata: &'a Value, key: &str) -> Option<&'a str> {
@@ -250,3 +374,7 @@ fn predicate(
         Failed
     }
 }
+
+#[cfg(test)]
+#[path = "evidence_tests.rs"]
+mod evidence_tests;
