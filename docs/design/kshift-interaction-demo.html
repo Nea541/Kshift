@@ -5770,7 +5770,7 @@
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
         { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度和统计分布。" },
-        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 通过底部导航在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示。" },
+        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 通过底部导航、左右滑动或方向键在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示，横向可滚动子区域优先保留自身手势。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
@@ -6839,6 +6839,8 @@
         canvas.innerHTML = `<div class="personal-month-grid">${weekdayHeaders}${cells}</div>`;
       }
 
+      const personalPageOrder = ["schedule", "stats", "detail"];
+
       function syncPersonalPage() {
         const body = document.querySelector(".personal-body");
         if (!body) return;
@@ -6846,6 +6848,15 @@
         for (const tab of document.querySelectorAll("[data-personal-page-tab]")) {
           tab.setAttribute("aria-selected", String(tab.dataset.personalPageTab === state.personalPage));
         }
+      }
+
+      function movePersonalPage(direction) {
+        const current = personalPageOrder.indexOf(state.personalPage);
+        const next = Math.max(0, Math.min(personalPageOrder.length - 1, current + direction));
+        if (next === current) return false;
+        state.personalPage = personalPageOrder[next];
+        syncPersonalPage();
+        return true;
       }
 
       function renderPersonalPlanner() {
@@ -7548,6 +7559,41 @@
         }
       });
 
+      let personalSwipeStart = null;
+      document.addEventListener("touchstart", (event) => {
+        if (device.dataset.platform !== "iphone" || state.businessObject !== "personal" || event.touches.length !== 1) {
+          personalSwipeStart = null;
+          return;
+        }
+        const touch = event.touches[0];
+        const timeline = event.target.closest(".personal-timeline-scroll");
+        personalSwipeStart = {
+          x: touch.clientX,
+          y: touch.clientY,
+          time: performance.now(),
+          horizontalScroller: Boolean(timeline && timeline.scrollWidth > timeline.clientWidth + 1)
+        };
+      }, { passive: true });
+
+      document.addEventListener("touchend", (event) => {
+        if (!personalSwipeStart || event.changedTouches.length !== 1) {
+          personalSwipeStart = null;
+          return;
+        }
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - personalSwipeStart.x;
+        const dy = touch.clientY - personalSwipeStart.y;
+        const duration = performance.now() - personalSwipeStart.time;
+        const ignoreForHorizontalScroller = personalSwipeStart.horizontalScroller && Math.abs(dx) > Math.abs(dy);
+        personalSwipeStart = null;
+        if (ignoreForHorizontalScroller || duration > 700 || Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        movePersonalPage(dx < 0 ? 1 : -1);
+      }, { passive: true });
+
+      document.addEventListener("touchcancel", () => {
+        personalSwipeStart = null;
+      }, { passive: true });
+
       document.addEventListener("dragstart", (event) => {
         const draggable = event.target.closest("[data-drag-task]");
         if (!draggable) return;
@@ -7587,6 +7633,14 @@
       });
 
       document.addEventListener("keydown", (event) => {
+        const personalTab = document.activeElement?.closest?.("[data-personal-page-tab]");
+        if (personalTab && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+          event.preventDefault();
+          if (movePersonalPage(event.key === "ArrowLeft" ? -1 : 1)) {
+            document.querySelector(`[data-personal-page-tab="${state.personalPage}"]`)?.focus();
+          }
+          return;
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           document.querySelector("[data-search]").focus();
