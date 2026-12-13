@@ -66,6 +66,7 @@ const MAX_PIPELINE_WORKFLOW_TEXT_BYTES: usize = 64 * 1024;
 const MAX_PIPELINE_WORKFLOW_EVIDENCE: usize = 128;
 const MAX_PIPELINE_SNAPSHOT_JSON_BYTES: usize = 12 * 1024 * 1024;
 const MAX_PIPELINE_CACHE_ENTRIES: usize = 128;
+const MAX_PIPELINE_CACHE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_PIPELINE_CACHE_TTL_SECONDS: i64 = 5;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -106,6 +107,7 @@ struct PipelineCacheKey {
 
 struct CachedPipelineSnapshot {
     snapshot: DeliveryPipelineSnapshot,
+    size_bytes: usize,
     valid_until: DateTime<Utc>,
     last_used: u64,
 }
@@ -113,13 +115,19 @@ struct CachedPipelineSnapshot {
 struct PipelineSnapshotCache {
     entries: HashMap<PipelineCacheKey, CachedPipelineSnapshot>,
     clock: u64,
+    max_entries: usize,
+    max_bytes: usize,
+    bytes: usize,
 }
 
 impl PipelineSnapshotCache {
-    fn new() -> Self {
+    fn new(max_entries: usize, max_bytes: usize) -> Self {
         Self {
             entries: HashMap::new(),
             clock: 1,
+            max_entries: max_entries.max(1),
+            max_bytes: max_bytes.max(1),
+            bytes: 0,
         }
     }
 
@@ -129,11 +137,15 @@ impl PipelineSnapshotCache {
         now: DateTime<Utc>,
     ) -> Option<DeliveryPipelineSnapshot> {
         let clock = self.next_clock();
-        let entry = self.entries.get_mut(key)?;
-        if now > entry.valid_until {
-            self.entries.remove(key);
+        if self
+            .entries
+            .get(key)
+            .is_some_and(|entry| now > entry.valid_until)
+        {
+            self.remove(key);
             return None;
         }
+        let entry = self.entries.get_mut(key)?;
         entry.last_used = clock;
         Some(entry.snapshot.clone())
     }
@@ -142,29 +154,58 @@ impl PipelineSnapshotCache {
         &mut self,
         key: PipelineCacheKey,
         snapshot: DeliveryPipelineSnapshot,
+        size_bytes: usize,
         valid_until: DateTime<Utc>,
         now: DateTime<Utc>,
     ) {
-        self.entries.retain(|_, entry| now <= entry.valid_until);
-        if !self.entries.contains_key(&key) && self.entries.len() >= MAX_PIPELINE_CACHE_ENTRIES {
-            if let Some(oldest) = self
-                .entries
-                .iter()
-                .min_by_key(|(_, entry)| entry.last_used)
-                .map(|(key, _)| key.clone())
-            {
-                self.entries.remove(&oldest);
-            }
+        let size_bytes = size_bytes.max(1);
+        let expired = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| now > entry.valid_until)
+            .map(|(key, _)| key.clone())
+            .collect::<Vec<_>>();
+        for key in expired {
+            self.remove(&key);
+        }
+        self.remove(&key);
+        if size_bytes > self.max_bytes {
+            return;
+        }
+        while !self.entries.is_empty()
+            && (self.entries.len() >= self.max_entries
+                || self.bytes.saturating_add(size_bytes) > self.max_bytes)
+        {
+            self.evict_oldest();
         }
         let last_used = self.next_clock();
+        self.bytes = self.bytes.saturating_add(size_bytes);
         self.entries.insert(
             key,
             CachedPipelineSnapshot {
                 snapshot,
+                size_bytes,
                 valid_until,
                 last_used,
             },
         );
+    }
+
+    fn remove(&mut self, key: &PipelineCacheKey) -> Option<CachedPipelineSnapshot> {
+        let removed = self.entries.remove(key)?;
+        self.bytes = self.bytes.saturating_sub(removed.size_bytes);
+        Some(removed)
+    }
+
+    fn evict_oldest(&mut self) {
+        if let Some(oldest) = self
+            .entries
+            .iter()
+            .min_by_key(|(_, entry)| entry.last_used)
+            .map(|(key, _)| key.clone())
+        {
+            self.remove(&oldest);
+        }
     }
 
     fn next_clock(&mut self) -> u64 {
@@ -4204,10 +4245,12 @@ mod tests {
                 now,
             )
             .unwrap();
-        let mut cache = PipelineSnapshotCache::new();
+        let mut cache =
+            PipelineSnapshotCache::new(MAX_PIPELINE_CACHE_ENTRIES, MAX_PIPELINE_CACHE_BYTES);
         cache.insert(
             key.clone(),
             snapshot.clone(),
+            1024,
             now + chrono::Duration::seconds(1),
             now,
         );
@@ -4218,6 +4261,61 @@ mod tests {
         assert!(cache
             .get(&key, now + chrono::Duration::milliseconds(1_001))
             .is_none());
+    }
+
+    #[test]
+    fn pipeline_cache_enforces_byte_budget_with_lru_eviction() {
+        let facts = bundle();
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 20,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        let now = DateTime::from_timestamp(20, 0).unwrap();
+        let expires = now + chrono::Duration::seconds(5);
+        let base = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+        let key = |suffix: u128| {
+            let mut key = base.clone();
+            key.anchor_object_id = Uuid::from_u128(suffix);
+            key
+        };
+        let first = key(101);
+        let second = key(102);
+        let third = key(103);
+        let fourth = key(104);
+        let large_entry = MAX_PIPELINE_CACHE_BYTES / 4;
+        let remaining_cache_bytes = MAX_PIPELINE_CACHE_BYTES / 2;
+        let mut cache = PipelineSnapshotCache::new(8, MAX_PIPELINE_CACHE_BYTES);
+
+        cache.insert(first.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(second.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(
+            third.clone(),
+            snapshot.clone(),
+            remaining_cache_bytes,
+            expires,
+            now,
+        );
+        let initial_bytes = large_entry + large_entry + remaining_cache_bytes;
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&second, now).is_some());
+
+        cache.insert(fourth.clone(), snapshot.clone(), large_entry, expires, now);
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&first, now).is_none());
+        assert!(cache.get(&second, now).is_some());
+        assert!(cache.get(&third, now).is_some());
+        assert!(cache.get(&fourth, now).is_some());
     }
 }
 
@@ -4403,7 +4501,10 @@ impl PipelineApi {
             pool,
             auth,
             freshness_budget_seconds: i64::try_from(freshness_budget.as_secs()).unwrap_or(i64::MAX),
-            cache: Arc::new(Mutex::new(PipelineSnapshotCache::new())),
+            cache: Arc::new(Mutex::new(PipelineSnapshotCache::new(
+                MAX_PIPELINE_CACHE_ENTRIES,
+                MAX_PIPELINE_CACHE_BYTES,
+            ))),
         }
     }
 
@@ -4581,7 +4682,7 @@ impl PipelineApi {
         let valid_until = pipeline_cache_valid_until(&facts, now, budget);
         {
             let mut cache = self.cache();
-            cache.insert(cache_key, snapshot.clone(), valid_until, now);
+            cache.insert(cache_key, snapshot.clone(), encoded_len, valid_until, now);
         }
         tracing::debug!(
             project_id = %request.project_id,
@@ -4638,6 +4739,7 @@ where
         LEFT JOIN kshift.github_external_object o
           ON o.id=$3
          AND o.binding_id=b.id
+         AND c.id IS NOT NULL
          AND o.kind IN ('discussion','issue','pull_request')
          AND o.visibility='visible'
          AND o.tombstoned_at IS NULL
@@ -4696,6 +4798,7 @@ fn pipeline_cache_valid_until(
             == GitHubFreshness::Fresh
         {
             tighten_cache_deadline(&mut valid_until, object.observed_at, budget);
+            tighten_cache_deadline(&mut valid_until, object.source_fetched_at, budget);
         }
     }
     for evidence in facts

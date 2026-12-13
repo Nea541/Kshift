@@ -57,6 +57,20 @@ TEST_DATABASE_URL="$database_url" \
     pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes \
     -- --nocapture 2>&1 | tee "$tests_output"
 
+TEST_DATABASE_URL="$database_url" \
+  ./scripts/rust-toolchain.sh run cargo test --release \
+    -p kshift-server \
+    --test pipeline_cache_integration \
+    pipeline_cache_deadline_uses_source_fetched_at \
+    -- --nocapture 2>&1 | tee -a "$tests_output"
+
+TEST_DATABASE_URL="$database_url" \
+  ./scripts/rust-toolchain.sh run cargo test --release \
+    -p kshift-server \
+    --test pipeline_cache_integration \
+    pipeline_cache_revision_triggers_cover_all_fact_tables \
+    -- --nocapture 2>&1 | tee -a "$tests_output"
+
 taskpolicy -l 0 env \
   KSHIFT_PIPELINE_CACHE_BENCHMARK_OUTPUT="$result" \
   TEST_DATABASE_URL="$database_url" \
@@ -94,3 +108,10 @@ print(
 print(f"wrote {destination}")
 PY
 cp "$tests_output" "$tests_evidence"
+python3 - "$tests_evidence" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+path.write_text(path.read_text().rstrip("\n") + "\n")
+PY

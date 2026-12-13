@@ -25,16 +25,17 @@ The deterministic P256/W64 Core benchmark produced:
 
 | Path | p50 | p95 | Throughput at p50 |
 | --- | ---: | ---: | ---: |
-| Cold build | 16.702 ms | 19.123 ms | 59.87/s |
-| Warm immutable cache | 0.139 ms | 0.190 ms | 7,189.95/s |
+| Cold build | 18.336 ms | 19.067 ms | 54.54/s |
+| Warm immutable cache | 0.133 ms | 0.212 ms | 7,532.96/s |
 
-- p50 speedup: **120.09×**
-- p95 speedup: **100.47×**
+- Narrow-path p50 speedup: **138.12×**
+- Narrow-path p95 speedup: **89.98×**
 - Exact cold/warm JSON byte equality: **PASS**
-- Classification: **`narrow_path`**
+- Classification: **`narrow_server_core`**
+- Path classification: **`narrow_path`**
 - Measurement surface: **`warm_server_core_only`**
 - Catalog capability-level 100×: **false**
-- Narrow-path target status for this exact run: **`narrow_path_achieved`**
+- Narrow-path target status for this exact run: **`narrow_path_missed`**
 
 The fixture contains 256 graph objects, 255 relations, 256 source documents,
 256 source comments, 64 workflow attestations and 8 workflow evidence refs. It
@@ -56,8 +57,9 @@ The immutable entry is keyed by:
 - an exact entry deadline derived from the earliest fresh source/evidence
   timestamp plus the configured freshness budget.
 
-Entries are capped at 128, expire after at most five seconds, and also expire at
-the earliest freshness deadline. The cold path runs in the existing
+Entries are capped at 128 items and 64 MiB of estimated serialized JSON, use LRU
+eviction, expire after at most five seconds, and also expire at the earliest
+freshness deadline. The cold path runs in the existing
 `REPEATABLE READ READ ONLY` transaction. Warm preflight uses one consistent
 read-only SQL statement; a miss enters the same transaction, rechecks the key,
 then reuses the already-batched source/fact readers.
@@ -81,16 +83,19 @@ then reuses the already-batched source/fact readers.
   above and asserts the project revision advances.
 - Binding `projection_revision` remains part of the facts/source revision key;
   the trigger token provides defense in depth for direct source writes.
+- Preflight requires an enabled binding and an active GitHub connection; a
+  warm entry cannot be served after the connection is disabled.
 - Authorization changes are represented by actor, role and member update time.
 - Template, ruleset and schema changes alter the key directly.
 - Provider freshness can only extend a cached entry to the earliest exact
-  source/evidence deadline. A stale/unknown/truncated/quarantined result is
-  never upgraded by cache reuse.
+  binding, object, source-document/comment and workflow-evidence deadline. A
+  stale/unknown/truncated/quarantined result is never upgraded by cache reuse.
 
-The integration test mutates source, workflow, project and authorization state
-and verifies each mutation forces a new evaluation. It also waits past a
-one-second freshness budget and verifies the next call is stale and
-non-compliant.
+`pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes`
+covers warm-cache-then-disable connection behavior, source/workflow/project/
+authorization mutations and the stale transition. `pipeline_cache_deadline_uses_source_fetched_at`
+verifies a new `last_synced_at` cannot extend a cache entry past an older source
+document `fetched_at + freshness_budget`.
 
 ## Benchmark commands
 
@@ -106,8 +111,9 @@ is in [`pipeline-cache-tests.txt`](pipeline-cache-tests.txt).
 
 ## Scope limit
 
-This result is explicitly classified as `narrow_path` and measured only on the
-`warm_server_core_only` surface: the server Core API with local PostgreSQL. It is
+This result is explicitly classified as `narrow_server_core`, with
+`narrow_path` scope and `warm_server_core_only` measurement surface: the server
+Core API with local PostgreSQL. It is
 **not** a catalog capability-level 100× claim and does not include gRPC/TLS,
 client/FFI/MCP process boundaries or SwiftUI rendering. No provider RTT,
 transport, process startup or UI time is included.

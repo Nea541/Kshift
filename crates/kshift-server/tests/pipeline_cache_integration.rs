@@ -8,7 +8,7 @@ use contract::v1::{
 };
 use kshift_server::{
     auth::TokenAuthenticator,
-    core_api::ExecutionContext,
+    core_api::{CoreError, ExecutionContext},
     core_pipeline_api::{CorePipelineApi, PipelineCoreRequest},
     workflow::pipeline::PipelineApi,
 };
@@ -363,12 +363,12 @@ fn make_api(pool: sqlx::PgPool, actor: Uuid, freshness: Duration) -> PipelineApi
     PipelineApi::new(pool, auth, freshness)
 }
 
-async fn get_pipeline(
+async fn get_pipeline_result(
     api: &PipelineApi,
     actor: Uuid,
     project: Uuid,
     anchor: Uuid,
-) -> contract::v1::DeliveryPipelineSnapshot {
+) -> Result<contract::v1::DeliveryPipelineSnapshot, CoreError> {
     let context = ExecutionContext::new(actor, false, Uuid::new_v4())
         .with_deadline(tokio::time::Instant::now() + Duration::from_secs(60));
     api.get_delivery_pipeline(
@@ -380,7 +380,17 @@ async fn get_pipeline(
         },
     )
     .await
-    .unwrap()
+}
+
+async fn get_pipeline(
+    api: &PipelineApi,
+    actor: Uuid,
+    project: Uuid,
+    anchor: Uuid,
+) -> contract::v1::DeliveryPipelineSnapshot {
+    get_pipeline_result(api, actor, project, anchor)
+        .await
+        .unwrap()
 }
 
 fn exact_bytes(snapshot: &contract::v1::DeliveryPipelineSnapshot) -> Vec<u8> {
@@ -424,11 +434,31 @@ async fn pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scop
     let project = fixed(PROJECT_ID);
     let actor = fixed(ACTOR_ID);
     let binding = fixed(BINDING_ID);
+    let connection = fixed(CONNECTION_ID);
     let api = make_api(db.pool.clone(), actor, Duration::from_secs(60));
 
     let cold = get_pipeline(&api, actor, project, fixture.discussion).await;
     let warm = get_pipeline(&api, actor, project, fixture.discussion).await;
     assert_eq!(exact_bytes(&cold), exact_bytes(&warm));
+
+    sqlx::query(
+        "UPDATE kshift.github_connection SET state='disabled',updated_at=now() WHERE id=$1",
+    )
+    .bind(connection)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let disabled = get_pipeline_result(&api, actor, project, fixture.discussion).await;
+    assert!(matches!(disabled, Err(CoreError::NotFound(_))));
+    sqlx::query("UPDATE kshift.github_connection SET state='active',updated_at=now() WHERE id=$1")
+        .bind(connection)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        exact_bytes(&get_pipeline(&api, actor, project, fixture.discussion).await),
+        exact_bytes(&cold)
+    );
 
     tokio::time::sleep(Duration::from_millis(2)).await;
     sqlx::query("UPDATE kshift.github_source_document SET body_markdown=body_markdown || ' cache-source-trigger',fetched_at=now() WHERE object_id=$1")
@@ -513,6 +543,65 @@ async fn pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scop
         .iter()
         .all(|source| source.freshness() == GitHubFreshness::Stale));
     assert_ne!(stale.compliance(), PipelineCompliance::Compliant);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pipeline_cache_deadline_uses_source_fetched_at() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let fixture = seed_fixture(&db, 8, 3).await;
+    let project = fixed(PROJECT_ID);
+    let actor = fixed(ACTOR_ID);
+    let binding = fixed(BINDING_ID);
+    let api = make_api(db.pool.clone(), actor, Duration::from_secs(2));
+
+    sqlx::query("UPDATE kshift.github_project_binding SET freshness='fresh',last_success_at=now(),updated_at=now() WHERE id=$1")
+        .bind(binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_sync_state SET last_success_at=now(),updated_at=now() WHERE binding_id=$1")
+        .bind(binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_external_object SET freshness='fresh',last_synced_at=now(),updated_at=now() WHERE binding_id=$1")
+        .bind(binding)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE kshift.github_source_document SET fetched_at=clock_timestamp()-interval '1500 milliseconds' WHERE object_id=$1")
+        .bind(fixture.discussion)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+
+    let fresh = get_pipeline(&api, actor, project, fixture.discussion).await;
+    let fresh_anchor = fresh
+        .graph
+        .as_ref()
+        .unwrap()
+        .objects
+        .iter()
+        .find(|object| object.object_id == fixture.discussion.to_string())
+        .unwrap();
+    assert_eq!(fresh_anchor.freshness(), GitHubFreshness::Fresh);
+
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    let stale = get_pipeline(&api, actor, project, fixture.discussion).await;
+    assert_ne!(fresh.evaluated_at, stale.evaluated_at);
+    let stale_anchor = stale
+        .graph
+        .as_ref()
+        .unwrap()
+        .objects
+        .iter()
+        .find(|object| object.object_id == fixture.discussion.to_string())
+        .unwrap();
+    assert_eq!(stale_anchor.freshness(), GitHubFreshness::Stale);
 
     db.cleanup().await;
 }
@@ -654,10 +743,12 @@ async fn pipeline_p256_w64_immutable_cache_benchmark() {
         "schema_version": 1,
         "suite_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
         "capability_id": "workflow.pipeline.get",
-        "classification": "narrow_path",
+        "classification": "narrow_server_core",
+        "path_classification": "narrow_path",
         "measurement_surface": "warm_server_core_only",
         "capability_level_100x": false,
         "surface": "server_core_api_local_postgresql",
+        "cache_policy": "entries<=128; estimated_serialized_bytes<=64MiB; TTL<=5s; LRU",
         "fixture": {
             "name": "P256+W64",
             "object_count": fixture.object_count,

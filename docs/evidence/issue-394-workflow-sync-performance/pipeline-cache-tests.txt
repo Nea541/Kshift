@@ -1,59 +1,78 @@
    Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-server)
-    Finished `release` profile [optimized] target(s) in 45.91s
+    Finished `release` profile [optimized] target(s) in 40.05s
      Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
 
 running 1 test
 test pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.47s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.51s
 
     Finished `release` profile [optimized] target(s) in 0.16s
      Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
 
 running 1 test
+test pipeline_cache_deadline_uses_source_fetched_at ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.00s
+
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
+test pipeline_cache_revision_triggers_cover_all_fact_tables ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.32s
+
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
 {
+  "cache_policy": "entries<=128; estimated_serialized_bytes<=64MiB; TTL<=5s; LRU",
   "capability_id": "workflow.pipeline.get",
+  "capability_level_100x": false,
+  "classification": "narrow_server_core",
   "cold_build": {
     "label": "immutable_cache_miss",
-    "max_ns": 20111542,
-    "mean_ns": 17405594,
-    "min_ns": 16012167,
-    "p50_ns": 16702250,
-    "p95_ns": 19123458,
+    "max_ns": 19441750,
+    "mean_ns": 18386275,
+    "min_ns": 17641208,
+    "p50_ns": 18335750,
+    "p95_ns": 19067375,
     "sample_count": 30,
     "samples_ns": [
-      16391666,
-      16382334,
-      16618500,
-      16207042,
-      16035000,
-      16702250,
-      16204416,
-      16366834,
-      16217166,
-      16433000,
-      16332167,
-      16641125,
-      16738875,
-      16400583,
-      16012167,
-      16083250,
-      16715250,
-      17703542,
-      17954875,
-      18564375,
-      18301041,
-      18304541,
-      18808166,
-      18902875,
-      19123458,
-      18874166,
-      18993708,
-      18976625,
-      19067291,
-      20111542
+      18354250,
+      18646834,
+      18867500,
+      18335750,
+      17875875,
+      18504959,
+      18737958,
+      18952584,
+      18816958,
+      18331000,
+      18984541,
+      18462042,
+      18136042,
+      18299500,
+      17900209,
+      17990250,
+      18045625,
+      19067375,
+      19441750,
+      18010834,
+      18013958,
+      18623042,
+      17923000,
+      18485334,
+      17796416,
+      17641208,
+      18105542,
+      18631208,
+      18356792,
+      18249917
     ],
-    "throughput_per_second": 59.87217291083537
+    "throughput_per_second": 54.53826541046862
   },
   "fixture": {
     "graph_truncated": true,
@@ -68,68 +87,60 @@ running 1 test
     "workflow_evidence_refs": 8
   },
   "measured_samples": 30,
-  "p50_speedup": 120.08836450177232,
-  "p95_speedup": 100.47368559314465,
+  "measurement_surface": "warm_server_core_only",
+  "p50_speedup": 138.12241054613935,
+  "p95_speedup": 89.97609902036656,
+  "path_classification": "narrow_path",
   "same_cold_and_warm_output_exact": true,
   "schema_version": 1,
-  "status": "achieved",
+  "status": "narrow_path_missed",
   "suite_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
-  "surface": "server_core_api_postgresql",
+  "surface": "server_core_api_local_postgresql",
   "target_factor": 100,
   "warm_cache_path": {
     "label": "immutable_cache_hit",
-    "max_ns": 209583,
-    "mean_ns": 142832,
-    "min_ns": 115959,
-    "p50_ns": 139083,
-    "p95_ns": 190333,
+    "max_ns": 250833,
+    "mean_ns": 147992,
+    "min_ns": 121625,
+    "p50_ns": 132750,
+    "p95_ns": 211916,
     "sample_count": 30,
     "samples_ns": [
-      139875,
-      132250,
-      125250,
-      124584,
-      124500,
-      138250,
-      139083,
-      150708,
-      147583,
-      122417,
-      121708,
-      120291,
-      123958,
-      123083,
-      115959,
-      128791,
-      128625,
-      131125,
-      190333,
-      176292,
-      143375,
-      162375,
-      142625,
-      154250,
-      140708,
-      209583,
-      170834,
-      156125,
-      143209,
-      157208
+      206542,
+      170417,
+      175750,
+      158292,
+      132750,
+      250833,
+      180875,
+      146333,
+      132500,
+      127625,
+      131708,
+      147042,
+      138917,
+      137875,
+      158291,
+      146083,
+      130416,
+      130667,
+      122500,
+      121625,
+      137833,
+      131000,
+      128792,
+      127458,
+      121667,
+      128834,
+      127750,
+      126334,
+      151125,
+      211916
     ],
-    "throughput_per_second": 7189.951324029536
+    "throughput_per_second": 7532.956685499058
   },
   "warmup_samples": 5
 }
 test pipeline_p256_w64_immutable_cache_benchmark ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.17s
-
-
-$ TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55475/postgres cargo test -p kshift-server --test pipeline_cache_integration pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes -- --nocapture
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
-     Running tests/pipeline_cache_integration.rs (target/debug/deps/pipeline_cache_integration-66359b05e7deaa56)
-
-running 1 test
-test pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.21s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.22s
