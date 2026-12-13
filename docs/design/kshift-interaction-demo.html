@@ -4916,6 +4916,10 @@
       .lab-brand-title { font-size: 12px; }
       .app-body { grid-template-columns: 210px minmax(0, 1fr); }
       .app-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+      .device-frame[data-platform="macos"][data-sidebar="expanded"] {
+        --mac-leading-width: 210px;
+        --mac-sidebar-visible-width: 210px;
+      }
     }
 
     @media (max-width: 1180px) {
@@ -4953,6 +4957,10 @@
       .lab-header { padding: 6px 10px; }
       .app-body { grid-template-columns: 200px minmax(0, 1fr); }
       .app-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+      .device-frame[data-platform="macos"][data-sidebar="expanded"] {
+        --mac-leading-width: 200px;
+        --mac-sidebar-visible-width: 200px;
+      }
       .lab-brand { min-width: 0; }
       .lab-controls { overflow-x: auto; }
       .lab-stage { padding: 6px 8px; }
@@ -5785,6 +5793,204 @@
       stroke-width: 2.25;
     }
 
+    /* macOS full-height navigation sidebar */
+    .device-frame[data-platform="macos"] {
+      --mac-sidebar-width: 226px;
+      --mac-leading-width: 226px;
+      --mac-sidebar-visible-width: 226px;
+    }
+    .device-frame[data-platform="macos"][data-sidebar="collapsed"] {
+      --mac-leading-width: 132px;
+      --mac-sidebar-visible-width: 0px;
+    }
+    .device-frame[data-platform="macos"] .mac-titlebar {
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: 40;
+      height: 42px;
+      grid-template-columns: var(--mac-leading-width) minmax(0, 1fr) 92px;
+      padding: 0 13px;
+      border-bottom: 0;
+      background: color-mix(in srgb, var(--app-surface) 93%, var(--app-surface-2));
+      backdrop-filter: blur(26px) saturate(170%);
+    }
+    .device-frame[data-platform="macos"] .mac-titlebar::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--mac-sidebar-visible-width);
+      border-right: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface) 74%, var(--app-bg));
+      backdrop-filter: blur(24px) saturate(145%);
+      pointer-events: none;
+    }
+    .device-frame[data-platform="macos"] .mac-titlebar::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: var(--mac-sidebar-visible-width);
+      height: 1px;
+      background: var(--app-border);
+      pointer-events: none;
+    }
+    .device-frame[data-platform="macos"] .mac-titlebar > * {
+      position: relative;
+      z-index: 1;
+    }
+    .device-frame[data-platform="macos"] .window-leading {
+      align-self: stretch;
+    }
+    .device-frame[data-platform="macos"] .app-sidebar,
+    .device-frame[data-platform="macos"] .main-workspace {
+      padding-top: 42px;
+    }
+    .device-frame[data-platform="macos"] .app-sidebar {
+      background: color-mix(in srgb, var(--app-surface) 74%, var(--app-bg));
+      backdrop-filter: blur(24px) saturate(145%);
+    }
+    .device-frame[data-platform="macos"] .sidebar-topline {
+      min-height: 48px;
+      padding: 7px 10px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-project-picker {
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 7px 10px 12px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .device-frame[data-platform="macos"] .sidebar-section + .sidebar-section {
+      margin-top: 1px;
+      padding-top: 7px;
+      border-top: 1px solid color-mix(in srgb, var(--app-border) 74%, transparent);
+    }
+    .device-frame[data-platform="macos"] .sidebar-heading,
+    .device-frame[data-platform="macos"] .sidebar-subheading {
+      padding: 7px 10px 4px;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .025em;
+      line-height: 1;
+    }
+    .device-frame[data-platform="macos"] .sidebar-subheading {
+      padding-top: 10px;
+      font-size: 9px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-nav {
+      display: grid;
+      gap: 2px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-button.object-entry {
+      min-height: 38px;
+      align-items: center;
+      padding-block: 7px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-button {
+      width: 100%;
+      min-height: 38px;
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--app-text);
+      font-size: 12px;
+      font-weight: 560;
+      text-align: left;
+      transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    }
+    .device-frame[data-platform="macos"] .sidebar-button:hover {
+      background: color-mix(in srgb, var(--app-text) 4%, transparent);
+    }
+    .device-frame[data-platform="macos"] .sidebar-button[aria-current="page"] {
+      color: var(--app-accent);
+      background: color-mix(in srgb, var(--app-text) 8%, transparent);
+      border-color: transparent;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42);
+      font-weight: 620;
+    }
+    .device-frame[data-platform="macos"] .sidebar-button[aria-current="page"] .sidebar-glyph,
+    .device-frame[data-platform="macos"] .sidebar-button[aria-current="page"] .sidebar-label,
+    .device-frame[data-platform="macos"] .sidebar-button[aria-current="page"] .sidebar-count {
+      color: var(--app-accent);
+    }
+    .device-frame[data-platform="macos"] .sidebar-label {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--app-text);
+      font-size: 12px;
+      font-weight: inherit;
+      line-height: 18px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .device-frame[data-platform="macos"] .sidebar-glyph {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      color: var(--app-muted);
+    }
+    .device-frame[data-platform="macos"] .sidebar-count {
+      margin-left: 0;
+      color: var(--app-muted);
+      font-size: 10px;
+      font-weight: 560;
+    }
+    .device-frame[data-platform="macos"] .personal-pinned-entry {
+      margin-bottom: 0;
+      border-color: transparent !important;
+      background: transparent !important;
+    }
+    .device-frame[data-platform="macos"] .personal-pinned-entry[aria-current="page"] {
+      color: var(--app-accent);
+      background: color-mix(in srgb, var(--app-text) 8%, transparent) !important;
+    }
+    .device-frame[data-platform="macos"] .sidebar-team-list {
+      display: grid;
+      gap: 2px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-team-list .person-row {
+      min-height: 34px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      gap: 10px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-team-list .avatar {
+      width: 20px;
+      height: 20px;
+      font-size: 8px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-team-list .person-name {
+      font-size: 12px;
+      font-weight: 560;
+      line-height: 18px;
+    }
+    .device-frame[data-platform="macos"] .sidebar-team-list .person-role {
+      display: none;
+    }
+    .device-frame[data-platform="macos"] .sidebar-profile-row {
+      min-height: 54px;
+      padding: 8px 12px;
+      background: transparent;
+      border-top: 1px solid var(--app-border);
+    }
+    html[data-theme="dark"] .device-frame[data-platform="macos"] .sidebar-button[aria-current="page"] {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+    }
     @media print {
       .lab-header,
       .scenario-strip,
@@ -5838,7 +6044,7 @@
     </nav>
 
     <main class="lab-stage">
-      <div class="device-frame" id="deviceFrame" data-platform="macos" aria-label="Kshift 交互 Demo">
+      <div class="device-frame" id="deviceFrame" data-platform="macos" data-sidebar="expanded" aria-label="Kshift 交互 Demo">
         <div class="windows-titlebar" aria-hidden="true">
           <span class="win-caption">Kshift Preview</span>
           <span class="win-control">—</span>
@@ -5897,46 +6103,51 @@
             </div>
 
             <div class="sidebar-scroll">
-              <div class="sidebar-heading">个人</div>
-              <div class="sidebar-nav">
-                <button class="sidebar-button object-entry personal-pinned-entry" type="button" data-object="personal" aria-current="page">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="3"/><path d="M6.5 2.8v3.4M13.5 2.8v3.4M3 8h14M10 10.5v2.6l1.8 1"/></svg></span>
-                  <span class="object-entry-copy"><span>个人时间块</span><small>日 / 周 / 月 · 类型 × 紧急度</small></span>
-                  <span class="sidebar-count" data-personal-count>8</span>
-                </button>
-              </div>
+              <section class="sidebar-section" aria-labelledby="sidebar-fixed-heading">
+                <div class="sidebar-heading" id="sidebar-fixed-heading">固定导航</div>
+                <div class="sidebar-nav">
+                  <button class="sidebar-button object-entry personal-pinned-entry" type="button" data-object="personal" aria-current="page">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="3"/><path d="M6.5 2.8v3.4M13.5 2.8v3.4M3 8h14M10 10.5v2.6l1.8 1"/></svg></span>
+                    <span class="sidebar-label">个人时间块</span>
+                    <span class="sidebar-count" data-personal-count>8</span>
+                  </button>
+                  <button class="sidebar-button object-entry" type="button" data-object="people" aria-current="false">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="7.2" cy="7" r="2.5"/><path d="M3.5 15c.4-2.8 1.8-4.1 3.7-4.1s3.3 1.3 3.7 4.1M14 6.2a2 2 0 1 1 0 4M12.8 11.8c2.3-.5 3.7.7 4 3.2"/></svg></span>
+                    <span class="sidebar-label">人员排期</span>
+                    <span class="sidebar-count" data-people-count>3</span>
+                  </button>
+                  <button class="sidebar-button object-entry" type="button" data-object="issues" aria-current="false">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="13" height="13" rx="3"/><path d="M6.5 7h7M6.5 10h7M6.5 13h4"/></svg></span>
+                    <span class="sidebar-label">需求工单</span>
+                    <span class="sidebar-count" data-issue-count>12</span>
+                  </button>
+                </div>
 
-              <div class="sidebar-heading">团队</div>
-              <div class="sidebar-nav">
-                <button class="sidebar-button object-entry" type="button" data-object="people" aria-current="false">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="7.2" cy="7" r="2.5"/><path d="M3.5 15c.4-2.8 1.8-4.1 3.7-4.1s3.3 1.3 3.7 4.1M14 6.2a2 2 0 1 1 0 4M12.8 11.8c2.3-.5 3.7.7 4 3.2"/></svg></span>
-                  <span class="object-entry-copy"><span>人员排期</span><small>成员 × 时间 · 负荷与冲突</small></span>
-                  <span class="sidebar-count" data-people-count>3</span>
-                </button>
-                <button class="sidebar-button object-entry" type="button" data-object="issues" aria-current="page">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="13" height="13" rx="3"/><path d="M6.5 7h7M6.5 10h7M6.5 13h4"/></svg></span>
-                  <span class="object-entry-copy"><span>需求工单</span><small>事项流转 · 拆解与执行</small></span>
-                  <span class="sidebar-count" data-issue-count>12</span>
-                </button>
-              </div>
+                <div class="sidebar-subheading">当前团队</div>
+                <div class="sidebar-team-list" data-sidebar-team aria-label="当前项目团队"></div>
+              </section>
 
-              <div class="sidebar-team-list" data-sidebar-team aria-label="当前项目团队"></div>
-
-              <div class="sidebar-heading">工具</div>
-              <div class="sidebar-nav">
-                <button class="sidebar-button" type="button" data-action="open-source">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5.5c2.4-.8 4.7-.8 7 0v10c-2.3-.8-4.6-.8-7 0zM10 5.5c2.3-.8 4.6-.8 7 0v10c-2.4-.8-4.7-.8-7 0z"/><path d="M5.2 8.2h3.1M5.2 11h3.1"/></svg></span> Source Reader
-                </button>
-                <button class="sidebar-button" type="button" data-action="open-workflow">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5" cy="5" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="15" r="1.6"/><path d="M6.5 5.2l7 .5M6.1 6.4l2.4 7M13.8 7.2l-3.6 6.3"/></svg></span> 交付驾驶舱
-                </button>
-                <button class="sidebar-button" type="button" data-action="open-audit">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.2 5.1A6.8 6.8 0 1 1 3.4 12"/><path d="M3 4.2v4h4M10 6.5v4l2.7 1.6"/></svg></span> 项目审计
-                </button>
-                <button class="sidebar-button" type="button" data-action="open-pipeline">
-                  <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8"/><circle cx="16" cy="15" r="1.5"/></svg></span> 工单流水线
-                </button>
-              </div>
+              <section class="sidebar-section" aria-labelledby="sidebar-favorites-heading">
+                <div class="sidebar-heading" id="sidebar-favorites-heading">收藏</div>
+                <div class="sidebar-nav">
+                  <button class="sidebar-button" type="button" data-action="open-source">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5.5c2.4-.8 4.7-.8 7 0v10c-2.3-.8-4.6-.8-7 0zM10 5.5c2.3-.8 4.6-.8 7 0v10c-2.4-.8-4.7-.8-7 0z"/><path d="M5.2 8.2h3.1M5.2 11h3.1"/></svg></span>
+                    <span class="sidebar-label">Source Reader</span>
+                  </button>
+                  <button class="sidebar-button" type="button" data-action="open-workflow">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5" cy="5" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="15" r="1.6"/><path d="M6.5 5.2l7 .5M6.1 6.4l2.4 7M13.8 7.2l-3.6 6.3"/></svg></span>
+                    <span class="sidebar-label">交付驾驶舱</span>
+                  </button>
+                  <button class="sidebar-button" type="button" data-action="open-audit">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5.2 5.1A6.8 6.8 0 1 1 3.4 12"/><path d="M3 4.2v4h4M10 6.5v4l2.7 1.6"/></svg></span>
+                    <span class="sidebar-label">项目审计</span>
+                  </button>
+                  <button class="sidebar-button" type="button" data-action="open-pipeline">
+                    <span class="sidebar-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8"/><circle cx="16" cy="15" r="1.5"/></svg></span>
+                    <span class="sidebar-label">工单流水线</span>
+                  </button>
+                </div>
+              </section>
             </div>
 
             <div class="sidebar-snapshot">
@@ -7003,11 +7214,13 @@
       };
 
       const acceptanceItems = [
-        { id: "layout-entry", group: "布局与导航", label: "Workspace 使用左侧导航与右侧内容两栏；导航栏内部由顶部窗口栏、中部导航内容和底部个人资料行组成。" },
+        { id: "layout-entry", group: "布局与导航", label: "macOS Workspace 使用全高左侧导航与右侧内容两栏；侧边栏从窗口顶边贯穿到底边，底部固定个人资料行。" },
         { id: "layout-context", group: "布局与导航", label: "项目、视图、日期和对象身份在窗口栏、内容工具栏和导航项内容中层级清晰。" },
         { id: "orthogonal-object-layer", group: "布局与导航", label: "左侧边栏只表达业务对象，不重复承载展示形态。" },
         { id: "orthogonal-mode-layer", group: "布局与导航", label: "顶部切换器按当前业务对象动态提供展示形态。" },
-        { id: "collapse-fallback", group: "布局与导航", label: "侧边栏折叠按钮固定在窗口标题栏左上角；收起后对象切换器仍在中间工具区完整可用。" },
+        { id: "collapse-fallback", group: "布局与导航", label: "traffic lights 与侧边栏折叠按钮位于全高侧边栏顶部的同一水平线；收起后折叠按钮保持原位，对象切换器仍在中间工具区完整可用。" },
+        { id: "macos-sidebar-hierarchy", group: "布局与导航", label: "macOS 侧边栏按“固定导航 → 收藏”纵向分组；当前团队作为固定导航二级信息，个人资料固定在底部。" },
+        { id: "macos-sidebar-item-states", group: "布局与导航", label: "同一层级导航条目共享图标列、标签起点、左内边距和水平中心线；选中态为全圆角半透明浅灰胶囊并使用强调色图标与标签，未选中态无背景并使用中性灰图标和高对比标签。" },
         { id: "project-context-switch", group: "布局与导航", label: "侧栏项目下拉切换当前项目；团队人员和任务随项目变化，个人入口与个人时间块保持不变。" },
         { id: "team-canvas-filter", group: "任务与状态", label: "点击当前项目团队成员会过滤当前画布，并可从工具栏清除。" },
         { id: "schedule-issue-link", group: "来源与工作流", label: "需求与排期共享负责人和起止日期，拖拽或编辑后双向可见。" },
@@ -8420,6 +8633,7 @@
         const appBody = document.querySelector(".app-body");
         const sidebar = document.querySelector(".app-sidebar");
         appBody.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+        device.dataset.sidebar = state.sidebarCollapsed ? "collapsed" : "expanded";
         sidebar.hidden = state.sidebarCollapsed;
         for (const button of document.querySelectorAll('[data-action="toggle-sidebar"]')) {
           button.setAttribute("aria-expanded", String(!state.sidebarCollapsed));
