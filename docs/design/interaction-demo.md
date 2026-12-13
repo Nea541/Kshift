@@ -102,7 +102,7 @@ Kshift 的产品界面按 Apple 平台的高标准表达，而不是照搬 Web d
 - iOS 日历辅助条：顶部导航下方紧贴一周双历信息带，左侧显示 ISO 周数，右侧为 `M / T / W / T / F / S / S` 星期缩写以及公历日号、农历双排信息。
 - iOS 底部操作：左侧 52pt 日期圆钮动态显示今天并可一键回到今天；中间胶囊包含日历、收件箱/提醒、全局搜索；右侧独立 52pt 创建圆钮，打开 bottom sheet。
 - iOS 菜单：项目切换、刷新、下一范围、统计、日 / 周 / 月、筛选和业务对象入口收敛到右上列表菜单，不占用主工作区。
-- iOS Sheet 表单：使用导航式 header（左取消、中标题、右添加），内容使用 inset grouped form；不得使用底部取消/保存栏、独立描边输入框或网页式字段行。标题为空时主操作保持禁用。
+- iOS Sheet 表单：使用新版 iOS 创建 header：左圆形关闭、中 `Event / Reminder` 胶囊分段、右圆形主操作；不得使用文字取消/添加、可见大标题、底部保存栏或网页式字段行。标题为空时圆形勾选保持禁用。
 - 原生结构：主内容使用扁平列表、分隔线和 hover/selection，不使用层层嵌套的卡片容器。
 - 材质与颜色来自系统语义：使用 Apple system blue、system grouped background 和系统绿 / 橙 / 红 / 紫；侧边栏、工具栏和底部状态栏使用半透明材质。
 - 图标统一使用 SF Symbols 风格的线性 SVG：1.5–1.6 stroke、圆角端点、16–20px optical size，不使用字符符号充当导航图标。
@@ -128,6 +128,7 @@ URL 参数用于把验收现场直接恢复到指定状态。
 | `granularity` | `day`、`week`、`month` | 选择个人排期粒度 |
 | `page` | `schedule`、`stats`、`detail` | iPhone 个人计划底部导航初始页 |
 | `composer` | `open`、`detail` | 直接打开新建时间块 popover 的简要或详情模式 |
+| `kind` | `event`、`reminder` | 与 `composer` 配合，选择 Sheet 顶部的 Event 或 Reminder 分段 |
 | `menu` | `open` | 直接打开 iPhone 个人计划右上角列表菜单 |
 | `search` | `open` | 直接打开 iPhone 个人计划全局搜索面板 |
 | `date` | ISO 8601 自然日期 | 选择个人排期日期 |
@@ -190,8 +191,9 @@ Demo 采用两层正交导航：
 - 全局搜索打开 Liquid Glass 面板，可过滤个人时间块并跳转到对应详情；统计入口位于右上菜单。
 - iPhone 隐藏原项目 Tabs、第二行工具栏和整行导航条，让周历、时间轴、统计和详情占满顶部与底部操作岛之间的内容高度。
 - 桌面端 `新建时间块`打开锚定按钮的 Popover；iPhone 使用带拖拽手柄、遮罩和下滑关闭的 bottom sheet。iPhone Sheet 不自动弹出键盘，用户点按标题后进入编辑。
-- Bottom sheet 使用 `取消 / 新建时间块 / 添加` 导航式 header；标题为空时“添加”禁用，标题有效后变为系统蓝色主操作。
-- 表单使用 inset grouped rows：标题与描述一组，活动类型与紧急度一组，日期 / 开始 / 时长一组；详情模式追加标签和可见性。
+- Bottom sheet 使用新版 iOS 创建 header：`X` 关闭圆钮、`Event / Reminder` 胶囊分段、勾选主操作圆钮；不显示可见大标题。
+- 标题为空时勾选圆钮禁用；输入标题后变为系统蓝色主操作。`Event / Reminder` 可切换并同步无障碍选中状态。
+- 表单使用 inset grouped rows：标题与描述一组，活动类型与紧急度一组，日期 / 开始 / 时长一组；`composer=detail` 追加标签和可见性。
 - 活动类型使用系统胶囊选择，紧急度使用三等分 segmented control；日期和时间使用原生 input/select，不额外绘制 Web 式边框。
 - 点击遮罩、向下拖动或按 `Esc` 关闭；所有 iPhone 表单控件和导航触控目标保持至少 44pt。
 - 矩阵按钮打开类型 × 紧急度浮层；刷新提供可见反馈。
