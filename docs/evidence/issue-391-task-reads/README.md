@@ -29,16 +29,16 @@ measured samples per path.
 
 | Capability | Before p50 | After p50 | p50 speedup | Before p95 | After p95 | p95 speedup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `task.get` | 25.143708 ms | 0.101959 ms | **246.61x** | 28.658375 ms | 0.193334 ms | **148.23x** |
-| `task.history` | 27.036334 ms | 0.089834 ms | **300.96x** | 33.928416 ms | 0.162000 ms | **209.43x** |
+| `task.get` | 23.106125 ms | 0.107458 ms | **215.02x** | 25.096875 ms | 0.169458 ms | **148.10x** |
+| `task.history` | 22.998791 ms | 0.136375 ms | **168.64x** | 25.377916 ms | 0.188625 ms | **134.54x** |
 
 Both p50 and p95 pass the 100x gate in the primary run. Raw samples are in
 [benchmark.json](benchmark.json).
 
 This is a **Core API warm-path benchmark**. It does not include CLI process
 startup, TLS transport, FFI framing, or UI rendering. The cold first call,
-including first-use database/pool work, was `6.191750 ms` for `task.get` and
-`1.448625 ms` for `task.history`; the 100x claim is limited to the measured warm
+including first-use database/pool work, was `6.238250 ms` for `task.get` and
+`1.552333 ms` for `task.history`; the 100x claim is limited to the measured warm
 path.
 
 ## Repeatability
@@ -48,9 +48,10 @@ Four independent normal-priority runs are retained in `benchmark.json` and
 contains their exact p50/p95 values.
 
 - `task.history`: 4/4 runs passed both percentiles; minimum p50/p95 was
-  `214.73x` / `158.69x`.
-- `task.get`: 4/4 runs passed both percentiles; minimum p50/p95 was
-  `202.68x` / `129.86x`.
+  `168.64x` / `133.32x`.
+- `task.get`: 3/4 runs passed both percentiles; minimum passing p50/p95 was
+  `182.46x` / `125.26x`. One retained run missed only the p95 gate at `96.41x`
+  while p50 passed at `198.00x`.
 
 ## Fixture
 
