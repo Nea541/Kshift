@@ -599,16 +599,66 @@
       min-height: 44px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 12px 8px 14px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--app-border);
     }
 
-    .sidebar-topline strong {
-      margin-right: auto;
-      font-size: 11px;
-      letter-spacing: .06em;
-      text-transform: uppercase;
+    .sidebar-project-picker {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 3px 5px;
+      border-radius: 9px;
+      transition: background var(--ease);
+    }
+
+    .sidebar-project-picker:hover { background: var(--app-surface-2); }
+    .sidebar-project-picker:focus-within { background: var(--app-surface-2); }
+    .sidebar-project-picker .project-symbol {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      font-size: 10px;
+    }
+
+    .sidebar-project-select-wrap {
+      position: relative;
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .sidebar-project-select-wrap select {
+      width: 100%;
+      min-width: 0;
+      appearance: none;
+      padding: 5px 24px 5px 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--app-text);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--app-font-sm);
+      font-weight: 650;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-project-select-wrap select:focus-visible {
+      border-radius: 5px;
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 45%, transparent);
+    }
+
+    .sidebar-project-chevron {
+      position: absolute;
+      right: 2px;
+      color: var(--app-muted);
+      pointer-events: none;
+      font-size: 12px;
     }
 
     .project-symbol {
@@ -1546,31 +1596,9 @@
     .schedule-task.review { background: var(--app-purple-soft); border-color: color-mix(in srgb, var(--app-purple) 30%, var(--app-border)); }
 
     /* Personal planner */
-    .space-switcher {
+    .sidebar-team-list {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      margin: 10px 10px 8px;
-      padding: 3px;
-      border: 1px solid var(--app-border);
-      border-radius: 10px;
-      background: var(--app-surface-2);
-    }
-    .space-switcher button {
-      min-height: 30px;
-      border: 0;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--app-muted);
-      font: inherit;
-      font-size: var(--app-font-xs);
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .space-switcher button[aria-selected="true"] {
-      background: var(--app-surface);
-      color: var(--app-text);
-      box-shadow: 0 1px 4px rgba(20, 30, 45, .10);
+      gap: 2px;
     }
     .personal-pinned-entry {
       margin-bottom: 5px;
@@ -1578,7 +1606,6 @@
       background: color-mix(in srgb, var(--app-accent-soft) 65%, var(--app-surface)) !important;
     }
     .personal-pinned-entry .sidebar-glyph { color: var(--app-accent); }
-    .personal-pinned-entry small::after { content: " · 始终置顶"; color: var(--app-accent); }
 
     .personal-planner {
       --personal-focus-bg: #dcecff;
@@ -4252,7 +4279,6 @@
       .personal-month-grid { min-width: 640px; }
       .personal-modal-fields { grid-template-columns: 1fr; }
       .personal-modal-fields .field:first-child { grid-column: auto; }
-      [data-platform="iphone"] .space-switcher button,
       [data-platform="iphone"] .personal-block,
       [data-platform="iphone"] .personal-list-row,
       [data-platform="iphone"] .personal-matrix-cell,
@@ -4392,15 +4418,18 @@
         <div class="app-body">
           <aside class="app-sidebar" aria-label="业务对象与项目上下文">
             <div class="sidebar-topline">
-              <strong>空间</strong>
-            </div>
-            <div class="space-switcher" role="tablist" aria-label="个人与团队空间">
-              <button type="button" role="tab" data-space="personal" aria-selected="true">个人空间</button>
-              <button type="button" role="tab" data-space="team" aria-selected="false">团队空间</button>
+              <div class="sidebar-project-picker">
+                <span class="project-symbol" data-sidebar-project-symbol aria-hidden="true">LR</span>
+                <div class="sidebar-project-select-wrap">
+                  <label class="sr-only" for="sidebar-project-select">切换项目</label>
+                  <select id="sidebar-project-select" data-sidebar-project aria-label="切换项目"></select>
+                  <span class="sidebar-project-chevron" aria-hidden="true">⌄</span>
+                </div>
+              </div>
             </div>
 
             <div class="sidebar-scroll">
-              <div class="sidebar-heading">个人 · 始终置顶</div>
+              <div class="sidebar-heading">个人</div>
               <div class="sidebar-nav">
                 <button class="sidebar-button object-entry personal-pinned-entry" type="button" data-object="personal" aria-current="page">
                   <span class="sidebar-glyph" aria-hidden="true">◐</span>
@@ -4408,12 +4437,13 @@
                   <span class="sidebar-count" data-personal-count>8</span>
                 </button>
               </div>
-              <div class="sidebar-heading">团队 · 选择数据域</div>
+
+              <div class="sidebar-heading">团队</div>
               <div class="sidebar-nav">
                 <button class="sidebar-button object-entry" type="button" data-object="people" aria-current="false">
                   <span class="sidebar-glyph" aria-hidden="true">♟</span>
                   <span class="object-entry-copy"><span>人员排期</span><small>成员 × 时间 · 负荷与冲突</small></span>
-                  <span class="sidebar-count">8</span>
+                  <span class="sidebar-count" data-people-count>3</span>
                 </button>
                 <button class="sidebar-button object-entry" type="button" data-object="issues" aria-current="page">
                   <span class="sidebar-glyph" aria-hidden="true">☷</span>
@@ -4422,21 +4452,9 @@
                 </button>
               </div>
 
-              <div class="sidebar-heading">团队 · 点击联动画布</div>
-              <button class="person-row" type="button" data-person-filter="Mia Chen" aria-pressed="false">
-                <span class="avatar" aria-hidden="true">MC</span>
-                <div class="person-copy"><div class="person-name">Mia Chen</div><div class="person-role">当前用户 · 编辑者</div></div>
-              </button>
-              <button class="person-row" type="button" data-person-filter="Noah Li" aria-pressed="false">
-                <span class="avatar green" aria-hidden="true">NL</span>
-                <div class="person-copy"><div class="person-name">Noah Li</div><div class="person-role">编辑者</div></div>
-              </button>
-              <button class="person-row" type="button" data-person-filter="Ava Yang" aria-pressed="false">
-                <span class="avatar orange" aria-hidden="true">AY</span>
-                <div class="person-copy"><div class="person-name">Ava Yang</div><div class="person-role">审阅者</div></div>
-              </button>
+              <div class="sidebar-team-list" data-sidebar-team aria-label="当前项目团队"></div>
 
-              <div class="sidebar-heading">上下文与工具</div>
+              <div class="sidebar-heading">工具</div>
               <div class="sidebar-nav">
                 <button class="sidebar-button" type="button" data-action="open-source">
                   <span class="sidebar-glyph" aria-hidden="true">◫</span> Source Reader
@@ -5351,7 +5369,7 @@
         "Customer Follow-up": [
           { id: "CF-012", title: "客户回访：Acme 续约", status: "in-progress", priority: "high", assignee: "Ava Yang", date: "2026-12-09", endDate: "2026-12-10", source: "Local work item", notes: "确认续约窗口、关键联系人与下一次回访时间。", parent: null },
           { id: "CF-013", title: "NPS 访谈纪要整理", status: "review", priority: "medium", assignee: "Noah Li", date: "2026-12-11", endDate: "2026-12-11", source: "Local work item", notes: "归类客户反馈并标记可转成需求的跟进项。", parent: null },
-          { id: "CF-014", title: "续约风险清单", status: "blocked", priority: "urgent", assignee: "Mia Chen", date: "2026-12-08", endDate: "2026-12-08", source: "Local work item", notes: "等待商务确认折扣边界。", parent: null },
+          { id: "CF-014", title: "续约风险清单", status: "blocked", priority: "urgent", assignee: "Lena Zhou", date: "2026-12-08", endDate: "2026-12-08", source: "Local work item", notes: "等待商务确认折扣边界。", parent: null },
           { id: "CF-015", title: "下周客户回访排期", status: "todo", priority: "medium", assignee: "Ava Yang", date: "2026-12-12", endDate: "2026-12-12", source: "Local schedule", notes: "按客户优先级安排回访时段。", parent: null },
           { id: "CF-016", title: "回访模板更新", status: "done", priority: "low", assignee: "Noah Li", date: "2026-12-08", endDate: "2026-12-08", source: "Local work item", notes: "补充续约风险与下一步动作字段。", parent: null }
         ],
@@ -5372,13 +5390,33 @@
         "GitHub 项目中枢": { revision: 12, sync: "15:18", prefix: "GH" }
       };
 
+      const projectTeams = {
+        "Launch Room": [
+          { name: "Mia Chen", role: "当前用户 · 项目负责人", avatar: "MC", color: "" },
+          { name: "Noah Li", role: "工程负责人", avatar: "NL", color: "green" },
+          { name: "Ava Yang", role: "设计审阅者", avatar: "AY", color: "orange" }
+        ],
+        "Customer Follow-up": [
+          { name: "Ava Yang", role: "客户成功 · 项目负责人", avatar: "AY", color: "orange" },
+          { name: "Noah Li", role: "交付工程负责人", avatar: "NL", color: "green" },
+          { name: "Lena Zhou", role: "客户运营", avatar: "LZ", color: "purple" }
+        ],
+        "GitHub 项目中枢": [
+          { name: "Mia Chen", role: "当前用户 · 项目负责人", avatar: "MC", color: "" },
+          { name: "Noah Li", role: "集成工程负责人", avatar: "NL", color: "green" },
+          { name: "Ravi Shah", role: "安全与权限审阅者", avatar: "RS", color: "purple" },
+          { name: "Ava Yang", role: "产品审阅者", avatar: "AY", color: "orange" }
+        ]
+      };
+
       const acceptanceItems = [
         { id: "layout-entry", group: "布局与导航", label: "Workspace 使用左侧导航与右侧内容两栏；导航栏内部由顶部窗口栏、中部导航内容和底部个人资料行组成。" },
         { id: "layout-context", group: "布局与导航", label: "项目、视图、日期和对象身份在窗口栏、内容工具栏和导航项内容中层级清晰。" },
         { id: "orthogonal-object-layer", group: "布局与导航", label: "左侧边栏只表达业务对象，不重复承载展示形态。" },
         { id: "orthogonal-mode-layer", group: "布局与导航", label: "顶部切换器按当前业务对象动态提供展示形态。" },
         { id: "collapse-fallback", group: "布局与导航", label: "侧边栏折叠按钮固定在窗口标题栏左上角；收起后对象切换器仍在中间工具区完整可用。" },
-        { id: "team-canvas-filter", group: "任务与状态", label: "点击团队成员会过滤当前画布，并可从工具栏清除。" },
+        { id: "project-context-switch", group: "布局与导航", label: "侧栏项目下拉切换当前项目；团队人员和任务随项目变化，个人入口与个人时间块保持不变。" },
+        { id: "team-canvas-filter", group: "任务与状态", label: "点击当前项目团队成员会过滤当前画布，并可从工具栏清除。" },
         { id: "schedule-issue-link", group: "来源与工作流", label: "需求与排期共享负责人和起止日期，拖拽或编辑后双向可见。" },
         { id: "task-lifecycle", group: "任务与状态", label: "新建、编辑、保存、取消和离开路径不会静默丢失草稿。" },
         { id: "state-matrix", group: "任务与状态", label: "加载、空、正常、离线、冲突、过期、无权限和未知结果均有恢复动作。" },
@@ -5393,7 +5431,7 @@
         { id: "node-checklist-matrix", group: "工单流水线", label: "每个节点有待办清单和字段数据矩阵，字段含判断要求、来源、实际值和状态。" },
         { id: "pipeline-orchestration", group: "工单流水线", label: "可编排整体阶段节点：新增、移动、必选、移除并保存/发布模板。" },
         { id: "pipeline-auto-result", group: "工单流水线", label: "字段状态由数据源自动比对生成，节点结果和流水线结论由字段汇总。" },
-        { id: "personal-space-pinned", group: "个人空间", label: "个人空间始终置顶，并作为个人用户的默认入口；团队空间可随时切换。" },
+        { id: "personal-space-pinned", group: "个人空间", label: "个人时间块始终置顶；项目切换只更新团队上下文，不重置个人时间和筛选范围。" },
         { id: "personal-team-isolation", group: "个人空间", label: "个人时间块使用独立 fixture，不进入团队工作列表或团队统计。" },
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
@@ -5881,9 +5919,15 @@
         return name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
       }
 
+      function currentTeam() {
+        return projectTeams[state.project] || projectTeams["Launch Room"];
+      }
+
       function avatarClass(name) {
-        if (name === "Noah Li") return "green";
-        if (name === "Ava Yang") return "orange";
+        for (const team of Object.values(projectTeams)) {
+          const member = team.find((person) => person.name === name);
+          if (member) return member.color || "";
+        }
         return "";
       }
 
@@ -6038,11 +6082,7 @@
           { weekday: "六", date: 13 },
           { weekday: "日", date: 14 }
         ];
-        const people = [
-          { name: "Mia Chen", role: "当前用户 · 编辑者", avatar: "MC", color: "" },
-          { name: "Noah Li", role: "编辑者", avatar: "NL", color: "green" },
-          { name: "Ava Yang", role: "审阅者", avatar: "AY", color: "orange" }
-        ];
+        const people = currentTeam();
         renderSchedulePool(filtered);
         let html = `<div class="schedule-cell head" role="columnheader">人员</div>`;
         html += days.map((day) => `<div class="schedule-cell head${day.date === 8 ? " today" : ""}" role="columnheader"><span>${day.weekday}</span><strong>${day.date}</strong></div>`).join("");
@@ -6066,11 +6106,7 @@
 
       function renderPeopleTimeline(filtered) {
         const days = Array.from({ length: 7 }, (_, index) => 8 + index);
-        const people = [
-          { name: "Mia Chen", avatar: "MC", color: "" },
-          { name: "Noah Li", avatar: "NL", color: "green" },
-          { name: "Ava Yang", avatar: "AY", color: "orange" }
-        ];
+        const people = currentTeam();
         let html = `<div class="timeline-corner">人员</div>`;
         html += days.map((date) => `<div class="timeline-day${date === 8 ? " today" : ""}">12/${date}</div>`).join("");
         for (const person of people) {
@@ -6491,8 +6527,42 @@
         document.querySelector("[data-issue-count]").textContent = String(tasks.length);
       }
 
+      function renderProjectContext() {
+        const projectSelect = document.querySelector("[data-sidebar-project]");
+        if (!projectSelect) return;
+        const projects = Object.keys(projectStores);
+        if (projectSelect.options.length !== projects.length) {
+          projectSelect.innerHTML = projects.map((project) => `<option value="${escapeHTML(project)}">${escapeHTML(project)}</option>`).join("");
+        }
+        projectSelect.value = state.project;
+        const symbol = document.querySelector("[data-sidebar-project-symbol]");
+        if (symbol) symbol.textContent = (projectMetadata[state.project] || projectMetadata["Launch Room"]).prefix;
+
+        const team = currentTeam();
+        const roster = document.querySelector("[data-sidebar-team]");
+        if (roster) {
+          roster.innerHTML = team.map((person) => `
+            <button class="person-row" type="button" data-person-filter="${escapeHTML(person.name)}" aria-pressed="${String(person.name === state.selectedPerson)}">
+              <span class="avatar ${escapeHTML(person.color)}" aria-hidden="true">${escapeHTML(person.avatar)}</span>
+              <div class="person-copy"><div class="person-name">${escapeHTML(person.name)}</div><div class="person-role">${escapeHTML(person.role)}</div></div>
+            </button>
+          `).join("");
+        }
+        const peopleCount = document.querySelector("[data-people-count]");
+        if (peopleCount) peopleCount.textContent = String(team.length);
+
+        const assigneeSelect = document.querySelector('[data-task-field="assignee"]');
+        if (assigneeSelect) {
+          const previous = assigneeSelect.value;
+          const names = [...team.map((person) => person.name), "未分配"];
+          assigneeSelect.innerHTML = names.map((name) => `<option>${escapeHTML(name)}</option>`).join("");
+          assigneeSelect.value = names.includes(previous) ? previous : (team[0]?.name || "未分配");
+        }
+      }
+
       function renderNavigation() {
         renderViewTabs();
+        renderProjectContext();
         for (const button of document.querySelectorAll("[data-object]")) {
           const active = button.dataset.object === state.businessObject;
           button.setAttribute("aria-current", active ? "page" : "false");
@@ -6501,8 +6571,8 @@
           const active = button.dataset.view === state.view;
           button.setAttribute("aria-selected", String(active));
         }
-        for (const button of document.querySelectorAll('[data-space][role="tab"]')) {
-          button.setAttribute("aria-selected", String(button.dataset.space === state.space));
+        for (const tab of document.querySelectorAll("[data-project]")) {
+          tab.setAttribute("aria-selected", String(tab.dataset.project === state.project));
         }
         const objectSelect = document.querySelector("[data-object-select]");
         if (objectSelect) objectSelect.value = state.businessObject;
@@ -6585,27 +6655,13 @@
         setMode(view);
       }
 
-      function setSpace(space) {
-        if (space === "personal") {
-          setMode("personalDay");
-          return;
-        }
-        if (space === "team") {
-          setMode(state.objectModes.issues || "workList");
-        }
-      }
-
       function applyProject(project) {
         if (!projectStores[project]) return;
         projectStores[state.project] = tasks;
         state.project = project;
-        state.space = "team";
-        device.dataset.space = "team";
-        if (state.businessObject === "personal") {
-          state.businessObject = "issues";
-          state.view = state.objectModes.issues || "workList";
-        }
         tasks = projectStores[project];
+        state.space = state.businessObject === "personal" ? "personal" : "team";
+        device.dataset.space = state.space;
         state.query = "";
         state.statusFilter = "all";
         state.sourceFilter = "all";
@@ -6615,9 +6671,6 @@
         document.querySelector('[data-action="clear-search"]').hidden = true;
         setFilterGroup("[data-filter-status]", "all");
         setFilterGroup("[data-filter-source]", "all");
-        for (const tab of document.querySelectorAll("[data-project]")) {
-          tab.setAttribute("aria-selected", String(tab.dataset.project === project));
-        }
         renderNavigation();
         renderPanels();
         toast(`已切换到项目：${project}`, "success");
@@ -6710,7 +6763,7 @@
           title: "",
           status: "todo",
           priority: "medium",
-          assignee: options.assignee || "Mia Chen",
+          assignee: options.assignee || currentTeam()[0]?.name || "未分配",
           date: options.date || "2026-12-08",
           endDate: options.date || "2026-12-08",
           source: state.newTaskKind === "schedule" ? "Local schedule" : "Local work item",
@@ -7084,6 +7137,9 @@
         if (event.target.matches("[data-object-select]")) {
           setBusinessObject(event.target.value);
         }
+        if (event.target.matches("[data-sidebar-project]")) {
+          applyProject(event.target.value);
+        }
         if (event.target.matches("[data-pipeline-snapshot]")) {
           state.pipeline.snapshot = event.target.value;
           state.pipeline.factsRevision += 1;
@@ -7180,12 +7236,6 @@
         const platformButton = event.target.closest("[data-platform-option]");
         if (platformButton) {
           applyPlatform(platformButton.dataset.platformOption);
-          return;
-        }
-
-        const spaceButton = event.target.closest('[data-space][role="tab"]');
-        if (spaceButton) {
-          setSpace(spaceButton.dataset.space);
           return;
         }
 
