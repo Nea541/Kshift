@@ -61,6 +61,19 @@ async fn project_isolation_and_member_access_are_enforced() {
         .expect_err("non-member must not read the project");
     assert_eq!(denied.code(), Code::PermissionDenied);
 
+    let denied_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: Uuid::new_v4().to_string(),
+            },
+            api.token(member_id),
+        ))
+        .await
+        .expect_err("non-member must not reach task lookup");
+    assert_eq!(denied_task.code(), Code::PermissionDenied);
+
     api.api
         .execute_command(request(
             add_member(
@@ -474,6 +487,83 @@ async fn snapshot_maps_task_history_and_project_audit() {
     assert_eq!(snapshot.audit[2].revision, Some(3));
     assert_eq!(snapshot.audit[2].actor_id, admin_id.to_string());
 
+    let cached_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task read should prime the revision-pinned cache")
+        .into_inner();
+    let cached_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task history should prime the revision-pinned cache")
+        .into_inner();
+    assert_eq!(cached_task.revision, 3);
+    assert_eq!(cached_history.revision, 3);
+    assert_eq!(cached_history.entries.len(), 2);
+
+    api.api
+        .execute_command(request(
+            update_task_title(
+                project_id,
+                Uuid::new_v4(),
+                task_id,
+                "Cache invalidated",
+                3,
+                2,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task update should advance the project revision");
+
+    let refreshed_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task cache should refresh after a write")
+        .into_inner();
+    let refreshed_task = refreshed_task.task.expect("task summary is required");
+    assert_eq!(refreshed_task.title, "Cache invalidated");
+    assert_eq!(refreshed_task.version, 3);
+    let refreshed_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("history cache should refresh after a write")
+        .into_inner();
+    assert_eq!(refreshed_history.revision, 4);
+    assert_eq!(refreshed_history.entries.len(), 3);
+    assert_eq!(
+        refreshed_history.entries.last().unwrap().summary,
+        "更新任务 Cache invalidated"
+    );
+
     db.cleanup().await;
 }
 
@@ -634,6 +724,61 @@ async fn snapshot_audit_preserves_bounded_order_revision_and_label_fallback() {
     assert_eq!(history.entries.len(), 100);
     assert_eq!(history.entries[0].revision, Some(6));
     assert_eq!(history.entries[99].revision, Some(105));
+
+    let domain_task = domain_snapshot
+        .tasks
+        .iter()
+        .find(|task| task.id == task_id)
+        .expect("task should remain in the snapshot");
+    let direct_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("compact task should succeed")
+        .into_inner();
+    assert_eq!(
+        direct_task,
+        contract::task_summary_response_to_proto(
+            domain_snapshot.project.current_revision,
+            &kshift_core::task_summary(domain_task),
+        )
+    );
+
+    let direct_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("compact history should succeed")
+        .into_inner();
+    assert_eq!(
+        direct_history,
+        contract::task_history_response_to_proto(&history)
+    );
+
+    let missing = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: Uuid::new_v4().to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("missing task must return not_found");
+    assert_eq!(missing.code(), Code::NotFound);
 
     db.cleanup().await;
 }

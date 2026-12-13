@@ -218,6 +218,59 @@ impl contract::KshiftService for MockService {
         }))
     }
 
+    async fn get_task(
+        &self,
+        request: Request<v1::GetTaskRequest>,
+    ) -> Result<Response<v1::GetTaskResponse>, Status> {
+        let is_viewer = authorize(&request)?;
+        if is_viewer {
+            return Err(Status::permission_denied("project access denied"));
+        }
+        self.apply_delay().await;
+        let request = request.into_inner();
+        let requested = Uuid::parse_str(&request.project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        let task_id = Uuid::parse_str(&request.task_id)
+            .map_err(|_| Status::invalid_argument("task_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let snapshot = self.snapshot();
+        let task = snapshot
+            .tasks
+            .iter()
+            .find(|task| task.id == task_id)
+            .ok_or_else(|| Status::not_found(format!("task {task_id} was not found in project")))?;
+        Ok(Response::new(contract::task_summary_response_to_proto(
+            snapshot.project.current_revision,
+            &kshift_core::task_summary(task),
+        )))
+    }
+
+    async fn get_task_history(
+        &self,
+        request: Request<v1::GetTaskHistoryRequest>,
+    ) -> Result<Response<v1::GetTaskHistoryResponse>, Status> {
+        let is_viewer = authorize(&request)?;
+        if is_viewer {
+            return Err(Status::permission_denied("project access denied"));
+        }
+        self.apply_delay().await;
+        let request = request.into_inner();
+        let requested = Uuid::parse_str(&request.project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        let task_id = Uuid::parse_str(&request.task_id)
+            .map_err(|_| Status::invalid_argument("task_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let history = kshift_core::task_history(&self.snapshot(), task_id)
+            .map_err(|error| Status::not_found(error.to_string()))?;
+        Ok(Response::new(contract::task_history_response_to_proto(
+            &history,
+        )))
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,

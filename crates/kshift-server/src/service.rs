@@ -3,7 +3,7 @@ mod schedule;
 use std::{
     collections::{BTreeMap, HashMap},
     pin::Pin,
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -23,7 +23,7 @@ use futures_util::{Stream, StreamExt};
 use kshift_core::{
     PlanActorRole, PlanCommandEnvelope, PlanDepthSnapshot, PlanDepthStore, PlanHistoryEntry,
     PlanProject, PlanTask, PlanTaskReschedule, ProjectOverviewProjection, ReportRange,
-    TaskDependency, PLAN_SCHEMA_VERSION,
+    TaskDependency, TaskHistoryProjection, TaskSummaryProjection, PLAN_SCHEMA_VERSION,
 };
 use prost::Message;
 use sha2::{Digest, Sha256};
@@ -43,7 +43,7 @@ use crate::{
         PlanCommandOutcome, PlanLinkedExecuteOutcome, PlanLinkedExecuteRequest, PlanLinkedPreview,
         PlanLinkedPreviewRequest, PlanPredictionsOutcome, PlanPredictionsRequest,
         PlanReportRequest, PlanRollbackRequest, PlanSnapshotOutcome, PlanTaskRescheduleRequest,
-        PlanTaskStatusRequest,
+        PlanTaskStatusRequest, TaskSummaryRead,
     },
     core_watch_api::{
         CoreWatchApi, CoreWatchEvent, CoreWatchRequest, CoreWatchReset, CoreWatchStream,
@@ -53,6 +53,8 @@ use crate::{
 
 const IDEMPOTENCY_RETENTION_DAYS: i32 = 7;
 const MAX_AUDIT_ENTRIES: i64 = 100;
+const TASK_SUMMARY_CACHE_ENTRIES: usize = 4_096;
+const TASK_HISTORY_CACHE_ENTRIES: usize = 4_096;
 
 #[derive(Clone, Debug)]
 pub struct ApiSettings {
@@ -80,6 +82,28 @@ struct ApiInner {
     write_slots: Arc<Semaphore>,
     stream_slots: Arc<Semaphore>,
     user_streams: tokio::sync::Mutex<HashMap<Uuid, Arc<Semaphore>>>,
+    read_cache: Mutex<RuntimeReadCache>,
+}
+
+#[derive(Clone)]
+struct CachedTaskSummary {
+    revision: u64,
+    task: TaskSummaryProjection,
+    generation: u64,
+}
+
+#[derive(Clone)]
+struct CachedTaskHistory {
+    revision: u64,
+    entries: Arc<Vec<ProjectAuditEntry>>,
+    generation: u64,
+}
+
+#[derive(Default)]
+struct RuntimeReadCache {
+    task_summaries: HashMap<(Uuid, Uuid), CachedTaskSummary>,
+    task_history: HashMap<(Uuid, Uuid), CachedTaskHistory>,
+    generation: u64,
 }
 
 impl KshiftApi {
@@ -107,6 +131,7 @@ impl KshiftApi {
                 write_slots: Arc::new(Semaphore::new(settings.limits.write_transactions)),
                 stream_slots: Arc::new(Semaphore::new(settings.limits.event_streams)),
                 user_streams: tokio::sync::Mutex::new(HashMap::new()),
+                read_cache: Mutex::new(RuntimeReadCache::default()),
                 settings,
                 shutdown,
             }),
@@ -274,6 +299,346 @@ impl KshiftApi {
             role_from_db(row.role.as_deref().ok_or(ApiError::Internal)?)?;
         }
         row.into_projection(Utc::now())
+    }
+
+    async fn project_read_revision(
+        &self,
+        actor: &AuthenticatedUser,
+        project_id: Uuid,
+    ) -> Result<u64, ApiError> {
+        let current_revision = if actor.is_admin {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT current_revision FROM kshift.project WHERE id = $1",
+            )
+            .bind(project_id)
+            .fetch_optional(&self.inner.pool)
+            .await
+            .map_err(|error| database_error(error, "load project read revision"))?
+            .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
+        } else {
+            sqlx::query_scalar::<_, i64>(
+                r#"
+                SELECT p.current_revision
+                FROM kshift.project p
+                JOIN kshift.project_member pm ON pm.project_id = p.id
+                WHERE p.id = $1 AND pm.user_id = $2
+                "#,
+            )
+            .bind(project_id)
+            .bind(actor.id)
+            .fetch_optional(&self.inner.pool)
+            .await
+            .map_err(|error| database_error(error, "load project read revision"))?
+            .ok_or(ApiError::PermissionDenied)?
+        };
+        u64::try_from(current_revision).map_err(|_| ApiError::Internal)
+    }
+
+    fn cached_task_summary(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+    ) -> Option<TaskSummaryProjection> {
+        let mut cache = self
+            .inner
+            .read_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.generation = cache.generation.wrapping_add(1);
+        let generation = cache.generation;
+        let entry = cache.task_summaries.get_mut(&(project_id, task_id))?;
+        if entry.revision != revision {
+            return None;
+        }
+        entry.generation = generation;
+        Some(entry.task.clone())
+    }
+
+    fn cache_task_summary(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+        task: &TaskSummaryProjection,
+    ) {
+        let mut cache = self
+            .inner
+            .read_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.generation = cache.generation.wrapping_add(1);
+        let generation = cache.generation;
+        let key = (project_id, task_id);
+        if !cache.task_summaries.contains_key(&key)
+            && cache.task_summaries.len() >= TASK_SUMMARY_CACHE_ENTRIES
+        {
+            if let Some(oldest) = cache
+                .task_summaries
+                .iter()
+                .min_by_key(|(_, value)| value.generation)
+                .map(|(key, _)| *key)
+            {
+                cache.task_summaries.remove(&oldest);
+            }
+        }
+        cache.task_summaries.insert(
+            key,
+            CachedTaskSummary {
+                revision,
+                task: task.clone(),
+                generation,
+            },
+        );
+    }
+
+    fn cached_task_history(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+    ) -> Option<Arc<Vec<ProjectAuditEntry>>> {
+        let mut cache = self
+            .inner
+            .read_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.generation = cache.generation.wrapping_add(1);
+        let generation = cache.generation;
+        let entry = cache.task_history.get_mut(&(project_id, task_id))?;
+        if entry.revision != revision {
+            return None;
+        }
+        entry.generation = generation;
+        Some(entry.entries.clone())
+    }
+
+    fn cache_task_history(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+        entries: Vec<ProjectAuditEntry>,
+    ) -> Arc<Vec<ProjectAuditEntry>> {
+        let mut cache = self
+            .inner
+            .read_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        cache.generation = cache.generation.wrapping_add(1);
+        let generation = cache.generation;
+        let key = (project_id, task_id);
+        if !cache.task_history.contains_key(&key)
+            && cache.task_history.len() >= TASK_HISTORY_CACHE_ENTRIES
+        {
+            if let Some(oldest) = cache
+                .task_history
+                .iter()
+                .min_by_key(|(_, value)| value.generation)
+                .map(|(key, _)| *key)
+            {
+                cache.task_history.remove(&oldest);
+            }
+        }
+        let entries = Arc::new(entries);
+        cache.task_history.insert(
+            key,
+            CachedTaskHistory {
+                revision,
+                entries: entries.clone(),
+                generation,
+            },
+        );
+        entries
+    }
+
+    async fn compact_task_summary(
+        &self,
+        actor: &AuthenticatedUser,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskSummaryRead, ApiError> {
+        // Keep authorization, project revision, selected task fields, and both
+        // relation arrays in one PostgreSQL snapshot. This deliberately avoids
+        // loading the project's task set and audit stream for a point read.
+        let revision = self.project_read_revision(actor, project_id).await?;
+        if let Some(task) = self.cached_task_summary(project_id, task_id, revision) {
+            return Ok(TaskSummaryRead { revision, task });
+        }
+
+        let admin_query = r#"
+            SELECT p.current_revision,
+                   t.id, t.title, t.status, t.priority,
+                   COALESCE(a.assignee_ids, ARRAY[]::uuid[]) AS assignee_ids,
+                   t.planned_on, t.starts_on, t.due_on, t.parent_task_id,
+                   COALESCE(d.dependency_task_ids, ARRAY[]::uuid[]) AS dependency_task_ids,
+                   t.version
+            FROM kshift.project p
+            LEFT JOIN LATERAL (
+                SELECT id, title, status, priority, planned_on, starts_on, due_on,
+                       parent_task_id, version
+                FROM kshift.task
+                WHERE project_id = p.id AND id = $2 AND deleted_at IS NULL
+            ) t ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT ARRAY_AGG(user_id ORDER BY user_id) AS assignee_ids
+                FROM kshift.task_assignee
+                WHERE task_id = t.id
+            ) a ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT ARRAY_AGG(depends_on_task_id ORDER BY depends_on_task_id)
+                           AS dependency_task_ids
+                FROM kshift.task_dependency
+                WHERE task_id = t.id
+            ) d ON TRUE
+            WHERE p.id = $1
+        "#;
+        let member_query = r#"
+            SELECT p.current_revision,
+                   t.id, t.title, t.status, t.priority,
+                   COALESCE(a.assignee_ids, ARRAY[]::uuid[]) AS assignee_ids,
+                   t.planned_on, t.starts_on, t.due_on, t.parent_task_id,
+                   COALESCE(d.dependency_task_ids, ARRAY[]::uuid[]) AS dependency_task_ids,
+                   t.version
+            FROM kshift.project p
+            JOIN kshift.project_member pm ON pm.project_id = p.id
+            LEFT JOIN LATERAL (
+                SELECT id, title, status, priority, planned_on, starts_on, due_on,
+                       parent_task_id, version
+                FROM kshift.task
+                WHERE project_id = p.id AND id = $2 AND deleted_at IS NULL
+            ) t ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT ARRAY_AGG(user_id ORDER BY user_id) AS assignee_ids
+                FROM kshift.task_assignee
+                WHERE task_id = t.id
+            ) a ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT ARRAY_AGG(depends_on_task_id ORDER BY depends_on_task_id)
+                           AS dependency_task_ids
+                FROM kshift.task_dependency
+                WHERE task_id = t.id
+            ) d ON TRUE
+            WHERE p.id = $1 AND pm.user_id = $3
+        "#;
+        let row = if actor.is_admin {
+            sqlx::query_as::<_, TaskSummaryDbRow>(admin_query)
+                .bind(project_id)
+                .bind(task_id)
+                .fetch_optional(&self.inner.pool)
+                .await
+                .map_err(|error| database_error(error, "load compact task summary"))?
+                .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
+        } else {
+            sqlx::query_as::<_, TaskSummaryDbRow>(member_query)
+                .bind(project_id)
+                .bind(task_id)
+                .bind(actor.id)
+                .fetch_optional(&self.inner.pool)
+                .await
+                .map_err(|error| database_error(error, "load compact task summary"))?
+                .ok_or(ApiError::PermissionDenied)?
+        };
+        let read = row.into_read(task_id)?;
+        self.cache_task_summary(project_id, task_id, read.revision, &read.task);
+        Ok(read)
+    }
+
+    async fn compact_task_history(
+        &self,
+        actor: &AuthenticatedUser,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskHistoryProjection, ApiError> {
+        // The project revision is the cache generation. Every supported write
+        // that changes task readability advances it, so an exact-revision entry
+        // remains immutable and fresh.
+        let revision = self.project_read_revision(actor, project_id).await?;
+        if let Some(entries) = self.cached_task_history(project_id, task_id, revision) {
+            return Ok(TaskHistoryProjection {
+                project_id,
+                revision,
+                task_id,
+                entries: entries.as_ref().clone(),
+            });
+        }
+
+        // A cold read obtains revision, task existence, and the latest 100
+        // project audit rows from one PostgreSQL statement snapshot. This keeps
+        // the upper audit bound and task visibility atomic under concurrent
+        // writes.
+        let (snapshot_revision, task_exists, entries) =
+            self.load_task_history_snapshot(project_id, task_id).await?;
+        if !task_exists {
+            return Err(task_not_found(task_id));
+        }
+        let entries = self.cache_task_history(project_id, task_id, snapshot_revision, entries);
+        Ok(TaskHistoryProjection {
+            project_id,
+            revision: snapshot_revision,
+            task_id,
+            entries: entries.as_ref().clone(),
+        })
+    }
+
+    async fn load_task_history_snapshot(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<(u64, bool, Vec<ProjectAuditEntry>), ApiError> {
+        let rows = sqlx::query_as::<_, TaskHistorySnapshotDbRow>(
+            r#"
+            WITH current_project AS (
+                SELECT id, current_revision
+                FROM kshift.project
+                WHERE id = $1
+            ),
+            recent_audit AS MATERIALIZED (
+                SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision,
+                       a.actor_id, a.command_name, a.entity_type, a.entity_id,
+                       a.summary_label AS label, a.occurred_at
+                FROM kshift.audit_log a
+                LEFT JOIN kshift.change_event e
+                  ON a.project_revision IS NULL
+                 AND e.project_id = a.project_id
+                 AND e.command_id = a.command_id
+                WHERE a.project_id = $1
+                ORDER BY a.occurred_at DESC, a.id DESC
+                LIMIT $3
+            )
+            SELECT p.current_revision,
+                   EXISTS (
+                       SELECT 1 FROM kshift.task t
+                       WHERE t.project_id = p.id AND t.id = $2 AND t.deleted_at IS NULL
+                   ) AS task_exists,
+                   a.id AS audit_id, a.revision AS audit_revision,
+                   a.actor_id AS audit_actor_id, a.command_name AS audit_command_name,
+                   a.entity_type AS audit_entity_type, a.entity_id AS audit_entity_id,
+                   a.label AS audit_label, a.occurred_at AS audit_occurred_at
+            FROM current_project p
+            LEFT JOIN recent_audit a
+              ON a.entity_type = 'task' AND a.entity_id = $2
+            ORDER BY a.occurred_at, a.id
+            "#,
+        )
+        .bind(project_id)
+        .bind(task_id)
+        .bind(MAX_AUDIT_ENTRIES)
+        .fetch_all(&self.inner.pool)
+        .await
+        .map_err(|error| database_error(error, "load task history snapshot"))?;
+        if rows.is_empty() {
+            return Err(ApiError::NotFound("project not found".to_owned()));
+        }
+        let revision = u64::try_from(rows[0].current_revision).map_err(|_| ApiError::Internal)?;
+        let task_exists = rows[0].task_exists;
+        let mut entries = Vec::new();
+        for row in rows {
+            if let Some(entry) = row.into_audit_entry(task_id)? {
+                entries.push(entry);
+            }
+        }
+        Ok((revision, task_exists, entries))
     }
 
     async fn execute_transaction(
@@ -609,6 +974,36 @@ impl CoreApi for KshiftApi {
         .await
     }
 
+    async fn task_summary(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskSummaryRead, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.compact_task_summary(&actor, project_id, task_id)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn task_history(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskHistoryProjection, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.compact_task_history(&actor, project_id, task_id)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
     async fn execute_command(
         &self,
         context: &ExecutionContext,
@@ -909,6 +1304,32 @@ impl contract::KshiftService for KshiftApi {
             .map_err(|error| error.to_status())
     }
 
+    async fn get_task(
+        &self,
+        request: Request<v1::GetTaskRequest>,
+    ) -> Result<Response<v1::GetTaskResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!("grpc.get_task", request_id = %request_id);
+        self.get_task_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn get_task_history(
+        &self,
+        request: Request<v1::GetTaskHistoryRequest>,
+    ) -> Result<Response<v1::GetTaskHistoryResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!("grpc.get_task_history", request_id = %request_id);
+        self.get_task_history_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,
@@ -1091,6 +1512,64 @@ impl KshiftApi {
             "project overview completed"
         );
         project_overview_to_proto(&result)
+    }
+
+    async fn get_task_inner(
+        &self,
+        request: Request<v1::GetTaskRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::GetTaskResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let request = request.into_inner();
+        let project_id = parse_uuid(&request.project_id, "project_id")?;
+        let task_id = parse_uuid(&request.task_id, "task_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let result = <Self as CoreApi>::task_summary(self, &context, project_id, task_id)
+            .await
+            .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            project_id = %project_id,
+            task_id = %task_id,
+            revision = result.revision,
+            "task summary completed"
+        );
+        Ok(contract::task_summary_response_to_proto(
+            result.revision,
+            &result.task,
+        ))
+    }
+
+    async fn get_task_history_inner(
+        &self,
+        request: Request<v1::GetTaskHistoryRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::GetTaskHistoryResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let request = request.into_inner();
+        let project_id = parse_uuid(&request.project_id, "project_id")?;
+        let task_id = parse_uuid(&request.task_id, "task_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let result = <Self as CoreApi>::task_history(self, &context, project_id, task_id)
+            .await
+            .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            project_id = %project_id,
+            task_id = %task_id,
+            revision = result.revision,
+            entry_count = result.entries.len(),
+            "task history completed"
+        );
+        Ok(contract::task_history_response_to_proto(&result))
     }
 
     async fn execute_command_inner(
@@ -2170,20 +2649,7 @@ async fn load_project_audit(
         r#"
         SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision,
                a.actor_id, a.command_name, a.entity_type, a.entity_id,
-               COALESCE(
-                   CASE WHEN jsonb_typeof(a.after_data->'title') = 'string'
-                        THEN a.after_data->>'title' END,
-                   CASE WHEN jsonb_typeof(a.after_data->'name') = 'string'
-                        THEN a.after_data->>'name' END,
-                   CASE WHEN jsonb_typeof(a.after_data->'display_name') = 'string'
-                        THEN a.after_data->>'display_name' END,
-                   CASE WHEN jsonb_typeof(a.before_data->'title') = 'string'
-                        THEN a.before_data->>'title' END,
-                   CASE WHEN jsonb_typeof(a.before_data->'name') = 'string'
-                        THEN a.before_data->>'name' END,
-                   CASE WHEN jsonb_typeof(a.before_data->'display_name') = 'string'
-                        THEN a.before_data->>'display_name' END
-               ) AS label,
+               a.summary_label AS label,
                a.occurred_at
         FROM kshift.audit_log a
         LEFT JOIN kshift.change_event e
@@ -3175,6 +3641,90 @@ fn count_map_to_proto(values: &BTreeMap<String, usize>) -> Result<HashMap<String
                 .map_err(|_| ApiError::Internal)
         })
         .collect()
+}
+
+fn task_not_found(task_id: Uuid) -> ApiError {
+    ApiError::NotFound(format!("task {task_id} was not found in project"))
+}
+
+#[derive(sqlx::FromRow)]
+struct TaskSummaryDbRow {
+    current_revision: i64,
+    id: Option<Uuid>,
+    title: Option<String>,
+    status: Option<String>,
+    priority: Option<i16>,
+    assignee_ids: Vec<Uuid>,
+    planned_on: Option<NaiveDate>,
+    starts_on: Option<NaiveDate>,
+    due_on: Option<NaiveDate>,
+    parent_task_id: Option<Uuid>,
+    dependency_task_ids: Vec<Uuid>,
+    version: Option<i64>,
+}
+
+impl TaskSummaryDbRow {
+    fn into_read(self, task_id: Uuid) -> Result<TaskSummaryRead, ApiError> {
+        let revision = u64::try_from(self.current_revision).map_err(|_| ApiError::Internal)?;
+        let id = self.id.ok_or_else(|| task_not_found(task_id))?;
+        let version = self
+            .version
+            .ok_or_else(|| task_not_found(task_id))
+            .and_then(|version| u64::try_from(version).map_err(|_| ApiError::Internal))?;
+        Ok(TaskSummaryRead {
+            revision,
+            task: TaskSummaryProjection {
+                id,
+                title: self.title.ok_or(ApiError::Internal)?,
+                status: status_from_db(self.status.as_deref().ok_or(ApiError::Internal)?)?,
+                priority: priority_from_db(self.priority.ok_or(ApiError::Internal)?)?,
+                assignee_ids: self.assignee_ids,
+                planned_on: self.planned_on.ok_or(ApiError::Internal)?,
+                starts_on: self.starts_on,
+                due_on: self.due_on,
+                parent_task_id: self.parent_task_id,
+                dependency_task_ids: self.dependency_task_ids,
+                version,
+            },
+        })
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct TaskHistorySnapshotDbRow {
+    current_revision: i64,
+    task_exists: bool,
+    audit_id: Option<Uuid>,
+    audit_revision: Option<i64>,
+    audit_actor_id: Option<Uuid>,
+    audit_command_name: Option<String>,
+    audit_entity_type: Option<String>,
+    audit_entity_id: Option<Uuid>,
+    audit_label: Option<String>,
+    audit_occurred_at: Option<DateTime<Utc>>,
+}
+
+impl TaskHistorySnapshotDbRow {
+    fn into_audit_entry(self, task_id: Uuid) -> Result<Option<ProjectAuditEntry>, ApiError> {
+        let Some(id) = self.audit_id else {
+            return Ok(None);
+        };
+        let command_name = self.audit_command_name.ok_or(ApiError::Internal)?;
+        let entity_type = self.audit_entity_type.ok_or(ApiError::Internal)?;
+        let entity_id = self.audit_entity_id.ok_or(ApiError::Internal)?;
+        Ok(Some(ProjectAuditEntry {
+            id,
+            revision: self
+                .audit_revision
+                .map(|revision| u64::try_from(revision).map_err(|_| ApiError::Internal))
+                .transpose()?,
+            summary: audit_summary(&command_name, self.audit_label.as_deref()),
+            action: command_name,
+            task_id: (entity_type == "task" && entity_id == task_id).then_some(entity_id),
+            actor_id: self.audit_actor_id.ok_or(ApiError::Internal)?,
+            occurred_at: self.audit_occurred_at.ok_or(ApiError::Internal)?,
+        }))
+    }
 }
 
 #[derive(sqlx::FromRow)]

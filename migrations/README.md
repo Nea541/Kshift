@@ -14,6 +14,14 @@ Rules:
 The server refuses to start unless PostgreSQL major version 18 and the
 database migration digest match the embedded migrations.
 
+## Runtime read projections
+
+`0017_project_overview_covering_index.sql` adds the active-task overview index.
+`0018_audit_summary_label.sql` materializes the existing bounded audit label
+fallback so snapshot and task-history reads no longer detoast before/after JSON
+for every returned audit row. Both migrations are additive and do not rewrite
+the wire schema.
+
 ## R3 migration
 
 `0002_plan_depth.sql` adds R3 snapshot, immutable history state and attachment

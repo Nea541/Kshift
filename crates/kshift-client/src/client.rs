@@ -11,7 +11,10 @@ use domain::{
     ChangeEvent, Command, CommandEnvelope, Maybe, Project, ProjectAuditEntry, ProjectMember,
     ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority, TaskStatus,
 };
-use kshift_core::{PlanActorRole, PlanDepthSnapshot, ProjectOverviewProjection, WorkReport};
+use kshift_core::{
+    PlanActorRole, PlanDepthSnapshot, ProjectOverviewProjection, TaskHistoryProjection,
+    TaskSummaryProjection, WorkReport,
+};
 use prost_types::Timestamp;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, RwLock};
@@ -423,6 +426,145 @@ impl KshiftClient {
             ));
         }
         Ok(overview)
+    }
+
+    /// Fetch one compact task summary without downloading the project snapshot.
+    pub async fn get_task(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<TaskSummaryProjection, ClientError> {
+        if project_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "project_id must not be nil".to_owned(),
+            ));
+        }
+        if task_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "task_id must not be nil".to_owned(),
+            ));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::GetTaskRequest {
+                        project_id: project_id.to_string(),
+                        task_id: task_id.to_string(),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .get_task(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                self.update_cache_for_error(&error, Some(project_id)).await;
+                return Err(error);
+            }
+        };
+        let (revision, task) = task_summary_from_proto(response)?;
+        if revision == 0 {
+            return Err(ClientError::Protocol(
+                "task response revision must be nonzero".to_owned(),
+            ));
+        }
+        if task.id != task_id {
+            return Err(ClientError::Protocol(
+                "task response task_id does not match request".to_owned(),
+            ));
+        }
+        Ok(task)
+    }
+
+    /// Fetch one bounded task history without downloading the project snapshot.
+    pub async fn get_task_history(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<TaskHistoryProjection, ClientError> {
+        if project_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "project_id must not be nil".to_owned(),
+            ));
+        }
+        if task_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "task_id must not be nil".to_owned(),
+            ));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::GetTaskHistoryRequest {
+                        project_id: project_id.to_string(),
+                        task_id: task_id.to_string(),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .get_task_history(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                self.update_cache_for_error(&error, Some(project_id)).await;
+                return Err(error);
+            }
+        };
+        let history = task_history_from_proto(response)?;
+        if history.project_id != project_id || history.task_id != task_id {
+            return Err(ClientError::Protocol(
+                "task history identity does not match request".to_owned(),
+            ));
+        }
+        Ok(history)
     }
 
     /// Execute one typed, idempotent command.
@@ -1081,6 +1223,79 @@ fn project_overview_from_proto(
             .map_err(|_| ClientError::Protocol("overview.task_count exceeds usize".to_owned()))?,
         status_counts: count_map_from_proto(value.status_counts, "status_counts")?,
         priority_counts: count_map_from_proto(value.priority_counts, "priority_counts")?,
+    })
+}
+
+fn task_summary_from_proto(
+    value: v1::GetTaskResponse,
+) -> Result<(u64, TaskSummaryProjection), ClientError> {
+    let schema_version = value
+        .schema_version
+        .parse::<u32>()
+        .map_err(|_| ClientError::Protocol("task schema version is invalid".to_owned()))?;
+    if schema_version != domain::SCHEMA_VERSION {
+        return Err(ClientError::Protocol(format!(
+            "unsupported task schema version {schema_version}"
+        )));
+    }
+    let task = value
+        .task
+        .ok_or_else(|| ClientError::Protocol("task is required".to_owned()))?;
+    if task.version == 0 {
+        return Err(ClientError::Protocol(
+            "task.version must be nonzero".to_owned(),
+        ));
+    }
+    Ok((
+        value.revision,
+        TaskSummaryProjection {
+            id: parse_uuid("task.id", &task.id)?,
+            title: task.title,
+            status: task_status_from_proto(task.status)?,
+            priority: task_priority_from_proto(task.priority)?,
+            assignee_ids: parse_uuid_list(&task.assignee_ids, "task.assignee_ids")?,
+            planned_on: parse_required_date(&task.planned_on, "task.planned_on")?,
+            starts_on: parse_optional_date(task.starts_on.as_deref(), "task.starts_on")?,
+            due_on: parse_optional_date(task.due_on.as_deref(), "task.due_on")?,
+            parent_task_id: parse_optional_uuid(
+                task.parent_task_id.as_deref(),
+                "task.parent_task_id",
+            )?,
+            dependency_task_ids: parse_uuid_list(
+                &task.dependency_task_ids,
+                "task.dependency_task_ids",
+            )?,
+            version: task.version,
+        },
+    ))
+}
+
+fn task_history_from_proto(
+    value: v1::GetTaskHistoryResponse,
+) -> Result<TaskHistoryProjection, ClientError> {
+    let schema_version = value
+        .schema_version
+        .parse::<u32>()
+        .map_err(|_| ClientError::Protocol("task history schema version is invalid".to_owned()))?;
+    if schema_version != domain::SCHEMA_VERSION {
+        return Err(ClientError::Protocol(format!(
+            "unsupported task history schema version {schema_version}"
+        )));
+    }
+    if value.revision == 0 {
+        return Err(ClientError::Protocol(
+            "task history revision must be nonzero".to_owned(),
+        ));
+    }
+    Ok(TaskHistoryProjection {
+        project_id: parse_uuid("task_history.project_id", &value.project_id)?,
+        revision: value.revision,
+        task_id: parse_uuid("task_history.task_id", &value.task_id)?,
+        entries: value
+            .entries
+            .into_iter()
+            .map(project_audit_entry_from_proto)
+            .collect::<Result<Vec<_>, _>>()?,
     })
 }
 

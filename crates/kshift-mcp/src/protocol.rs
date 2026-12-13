@@ -2,7 +2,7 @@
 
 use contract::{capability_catalog, fixed_mcp_resource, mcp_resource_bindings};
 use kshift_core::{
-    project_task_mind_map, search_project_tasks, task_summary, DEFAULT_MIND_MAP_NODE_LIMIT,
+    project_task_mind_map, search_project_tasks, DEFAULT_MIND_MAP_NODE_LIMIT,
     DEFAULT_TASK_SEARCH_LIMIT, MAX_MIND_MAP_NODE_LIMIT, MAX_TASK_SEARCH_LIMIT,
 };
 use serde::Deserialize;
@@ -310,16 +310,11 @@ where
     async fn tool_get_task(&self, arguments: &Value) -> Result<DispatchResult, JsonRpcError> {
         let project_id = required_uuid(arguments, "project_id")?;
         let task_id = required_uuid(arguments, "task_id")?;
-        let snapshot = match self.backend.get_snapshot(project_id).await {
-            Ok(snapshot) => snapshot,
+        let task = match self.backend.get_task(project_id, task_id).await {
+            Ok(task) => task,
             Err(error) => return Ok(tool_error(error)),
         };
-        let Some(task) = snapshot.tasks.iter().find(|task| task.id == task_id) else {
-            return Ok(tool_error(McpError::NotFound(format!(
-                "task {task_id} was not found in project"
-            ))));
-        };
-        Ok(tool_ok(json!(task_summary(task))))
+        Ok(tool_ok(json!(task)))
     }
 
     async fn tool_get_mind_map(&self, arguments: &Value) -> Result<DispatchResult, JsonRpcError> {
@@ -611,7 +606,7 @@ mod tests {
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
         };
-        let summary = serde_json::to_value(task_summary(&task)).unwrap();
+        let summary = serde_json::to_value(kshift_core::task_summary(&task)).unwrap();
         assert_eq!(summary["status"], "in_progress");
         assert_eq!(summary["priority"], "high");
     }

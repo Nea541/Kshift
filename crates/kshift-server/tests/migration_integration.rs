@@ -76,6 +76,51 @@ async fn audit_performance_indexes_support_exact_lookup_and_ordering() {
         .expect("audit ordering index should exist");
     assert!(audit.1.contains("(project_id, occurred_at DESC, id DESC)"));
 
+    let actor = uuid::Uuid::new_v4();
+    let project = uuid::Uuid::new_v4();
+    let audit_id = uuid::Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.app_user(id,display_name,is_admin,is_active) VALUES($1,'audit label',false,true)",
+    )
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'audit label','UTC',1,$2,now(),now())",
+    )
+    .bind(project)
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.audit_log(
+            id,project_id,actor_id,client_id,command_id,command_name,
+            entity_type,entity_id,before_data,after_data,occurred_at
+        ) VALUES($1,$2,$3,$4,$5,'update_task','task',$6,$7,$8,now())
+        "#,
+    )
+    .bind(audit_id)
+    .bind(project)
+    .bind(actor)
+    .bind(uuid::Uuid::new_v4())
+    .bind(uuid::Uuid::new_v4())
+    .bind(uuid::Uuid::new_v4())
+    .bind(serde_json::json!({"title": false, "name": [], "display_name": "before"}))
+    .bind(serde_json::json!({"title": "after", "name": "ignored"}))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let label: Option<String> =
+        sqlx::query_scalar("SELECT summary_label FROM kshift.audit_log WHERE id = $1")
+            .bind(audit_id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("generated audit summary label should be readable");
+    assert_eq!(label.as_deref(), Some("after"));
+
     db.cleanup().await;
 }
 
