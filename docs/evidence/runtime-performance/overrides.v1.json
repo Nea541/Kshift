@@ -1,4 +1,11 @@
 {
+  "schema_version": 2,
+  "targets": {
+    "default_factor": 100,
+    "default_metric": "self_owned_p50_latency_ms",
+    "default_samples": 30,
+    "warmup_samples": 5
+  },
   "external_bound_ids": [
     "github.authorization.get",
     "github.authorization.register",
@@ -24,182 +31,379 @@
     "workflow.transition.automation.prepare",
     "workflow.transition.automation.recover"
   ],
-  "owner_overrides": {},
-  "schema_version": 1,
-  "targets": {
-    "default_factor": 100,
-    "default_metric": "self_owned_p50_latency_ms",
-    "default_samples": 30,
-    "warmup_samples": 5
+  "classifications": {
+    "github.sync.reconcile": "missed",
+    "project.overview": "missed",
+    "project.snapshot": "narrow_path_achieved",
+    "workflow.gates.explain": "missed"
   },
-  "workloads": {
-    "mindmap.get": {
-      "after": null,
-      "baseline": {
+  "measurements": {
+    "github.sync.reconcile": [
+      {
+        "id": "apply-page-set-based-postgresql",
+        "scope_class": "narrow_path",
+        "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+        "operation": "Apply a deterministic 50-object, 400-relation, 10-tombstone page into a seeded PostgreSQL 18 binding.",
         "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 31782125,
-        "mean_ns": 21747867,
-        "min_ns": 20569167,
-        "p50_ns": 21341000,
-        "p95_ns": 22480083,
-        "throughput_per_second": 46.85816
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+          "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 137852084,
+          "p95_ns": 146856292,
+          "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+          "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 1,
+          "metric": "postgresql_apply_page_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 39332500,
+          "p95_ns": 42172416,
+          "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+          "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 1,
+          "metric": "postgresql_apply_page_wall_clock_ns"
+        }
+      }
+    ],
+    "project.overview": [
+      {
+        "id": "compact-server-projection-p5k",
+        "scope_class": "narrow_path",
+        "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+        "operation": "Read one project overview from the deterministic P5K fixture before and after replacing full-snapshot loading with a direct compact projection.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-project-overview/README.md",
+          "docs/evidence/issue-391-project-overview/benchmark.json",
+          "docs/evidence/issue-391-project-overview/verification.txt"
+        ],
+        "baseline": {
+          "p50_ns": 24266583,
+          "p95_ns": 27208791,
+          "fixture_id": "issue-391-project-overview-p5k-v1",
+          "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_postgresql_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 822625,
+          "p95_ns": 1016375,
+          "fixture_id": "issue-391-project-overview-p5k-v1",
+          "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_postgresql_wall_clock_ns"
+        }
+      }
+    ],
+    "project.snapshot": [
+      {
+        "id": "runtime-index-people-schedule-warm",
+        "scope_class": "narrow_path",
+        "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+        "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+          "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 414412125,
+          "p95_ns": 644495834,
+          "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 127750,
+          "p95_ns": 141834,
+          "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        }
       },
-      "concurrency": 1,
+      {
+        "id": "runtime-index-calendar-warm",
+        "scope_class": "narrow_path",
+        "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+        "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+          "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 236320292,
+          "p95_ns": 362052041,
+          "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 265375,
+          "p95_ns": 371958,
+          "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        }
+      }
+    ],
+    "workflow.gates.explain": [
+      {
+        "id": "workflow-provider-fact-read-w64",
+        "scope_class": "narrow_path",
+        "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+        "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 68613125,
+          "p95_ns": 107149125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        },
+        "after": {
+          "p50_ns": 17091375,
+          "p95_ns": 21653125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        }
+      }
+    ]
+  },
+  "narrow_observations": [
+    {
+      "id": "mcp-tools-list-warm-adapter",
+      "catalog_capability_id": null,
+      "status": "narrow_path_achieved",
+      "metric": "in-process serialized JSON-RPC bytes per call",
+      "before": "138104.658 ns/call",
+      "after": "596.158 ns/call",
+      "speedup": 231.657657,
+      "correctness_passed": true,
+      "scope": "Warm cross-cutting MCP adapter path; not one of the 69 catalog capabilities.",
+      "gate_limit": "No 30-sample p50/p95 comparison; excludes process startup and stdio transport.",
       "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-mindmap-get",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli mindmap.get node_limit=1 on fixed snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ]
     },
-    "project.audit": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 25747917,
-        "mean_ns": 22230188,
-        "min_ns": 21147875,
-        "p50_ns": 22056500,
-        "p95_ns": 23250667,
-        "throughput_per_second": 45.338109
-      },
-      "concurrency": 1,
+    {
+      "id": "mcp-tool-result-1mib",
+      "catalog_capability_id": null,
+      "status": "missed",
+      "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+      "before": "2092609.585 ns/call",
+      "after": "956922.915 ns/call",
+      "speedup": 2.186811,
+      "correctness_passed": true,
+      "scope": "Cross-cutting MCP adapter representation path; not a catalog capability.",
+      "gate_limit": "No p50/p95 samples; representation-bound by the intentional text mirror plus structuredContent.",
       "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-project-audit",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli project.audit on fixed snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ]
     },
-    "project.list": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 24526958,
-        "mean_ns": 21471222,
-        "min_ns": 20473208,
-        "p50_ns": 21304917,
-        "p95_ns": 22944250,
-        "throughput_per_second": 46.937522
-      },
-      "concurrency": 1,
+    {
+      "id": "project-audit-postgresql-slice",
+      "catalog_capability_id": "project.audit",
+      "status": "missed",
+      "metric": "pgbench single-client SQL latency average",
+      "before": "10.978 ms",
+      "after": "0.479 ms",
+      "speedup": 22.92,
+      "correctness_passed": true,
+      "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+      "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
       "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-project-list",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli capability call against TLS loopback mock server with one project",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+      ]
     },
-    "project.overview": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 27407417,
-        "mean_ns": 21783001,
-        "min_ns": 20524958,
-        "p50_ns": 21542458,
-        "p95_ns": 22621708,
-        "throughput_per_second": 46.419958
-      },
-      "concurrency": 1,
+    {
+      "id": "workflow-pipeline-source-content-statements",
+      "catalog_capability_id": "workflow.pipeline.get",
+      "status": "submetric_achieved",
+      "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+      "before": "768 statements",
+      "after": "1 statement",
+      "speedup": 768,
+      "correctness_passed": true,
+      "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+      "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
       "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-project-overview",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli capability call against fixed one-project snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ]
     },
-    "task.get": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 46400458,
-        "mean_ns": 25549369,
-        "min_ns": 21059500,
-        "p50_ns": 23614333,
-        "p95_ns": 36915375,
-        "throughput_per_second": 42.347163
-      },
-      "concurrency": 1,
+    {
+      "id": "worklist-presentation-cache-counter",
+      "catalog_capability_id": "work_item.search",
+      "status": "counter_proof",
+      "metric": "10,006-item Work List projection/presentation cache reuse",
+      "before": "2085.01725 ms for three uncached builds",
+      "after": "0.554209 ms for fifty warm cached reads",
+      "correctness_passed": true,
+      "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+      "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
       "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-task-get",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli task.get for fixed task UUID on fixed snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
-    },
-    "task.history": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 28814000,
-        "mean_ns": 23411526,
-        "min_ns": 21552208,
-        "p50_ns": 23185000,
-        "p95_ns": 25929958,
-        "throughput_per_second": 43.131335
-      },
-      "concurrency": 1,
-      "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-task-history",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli task.history for fixed task UUID on fixed snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
-    },
-    "task.search": {
-      "after": null,
-      "baseline": {
-        "correctness_passed": true,
-        "failure_count": 0,
-        "max_ns": 25985125,
-        "mean_ns": 22290306,
-        "min_ns": 20776417,
-        "p50_ns": 21835125,
-        "p95_ns": 24644625,
-        "throughput_per_second": 45.797769
-      },
-      "concurrency": 1,
-      "evidence": [
-        "baseline-2026-12-13.json"
-      ],
-      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-      "id": "cli-task-search",
-      "metric": "self_owned_wall_clock",
-      "operation": "kshift-cli task.search query=windows limit=1 on fixed one-task snapshot",
-      "samples": 30,
-      "status": "measured",
-      "warmup_samples": 5
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      ]
     }
-  }
+  ],
+  "evidence_inputs": [
+    {
+      "id": "issue-390-matrix-harness",
+      "pr": 396,
+      "commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba",
+      "title": "Runtime capability matrix and benchmark harness",
+      "paths": [
+        "docs/evidence/runtime-performance/README.md",
+        "docs/evidence/runtime-performance/baseline-2026-12-13.json",
+        "docs/evidence/runtime-performance/benchmark-plan.v1.json",
+        "docs/evidence/runtime-performance/existing-baselines.v1.json",
+        "docs/evidence/runtime-performance/overrides.v1.json",
+        "scripts/runtime_benchmark.py",
+        "scripts/runtime_capability_matrix.py"
+      ]
+    },
+    {
+      "id": "issue-392-mcp-warm-path",
+      "pr": 397,
+      "commit": "03a2937b60a60b8c3eb925446437786868723389",
+      "title": "MCP tools cache and single-pass response encoding",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt",
+        "docs/evidence/issue-392-client-ffi-performance/cli-contract.txt",
+        "docs/evidence/issue-392-client-ffi-performance/r0.txt"
+      ]
+    },
+    {
+      "id": "issue-393-worklist-cache",
+      "pr": 398,
+      "commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+      "title": "Work List presentation cache",
+      "paths": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt",
+        "docs/evidence/issue-393-swiftui-performance/cli-contract.txt"
+      ]
+    },
+    {
+      "id": "issue-391-audit-sql",
+      "pr": 399,
+      "commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7",
+      "title": "Bounded audit SQL and indexes",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt",
+        "docs/evidence/runtime-performance/issue-391-SHA256SUMS"
+      ]
+    },
+    {
+      "id": "issue-394-pipeline-source-batch",
+      "pr": 400,
+      "commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6",
+      "title": "Pipeline source-content batching",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ]
+    },
+    {
+      "id": "issue-395-acceptance",
+      "pr": 401,
+      "commit": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+      "title": "Independent runtime performance acceptance",
+      "paths": [
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.md",
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.json"
+      ]
+    },
+    {
+      "id": "issue-394-workflow-facts",
+      "pr": 402,
+      "commit": "fd4bdab13291a776446f27013bbba0b50b89c94a",
+      "title": "Workflow provider fact batching",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+      ]
+    },
+    {
+      "id": "issue-391-project-overview",
+      "pr": 404,
+      "commit": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+      "title": "Compact project.overview projection",
+      "paths": [
+        "docs/evidence/issue-391-project-overview/README.md",
+        "docs/evidence/issue-391-project-overview/benchmark.json",
+        "docs/evidence/issue-391-project-overview/verification.txt",
+        "docs/evidence/issue-391-project-overview/r0.txt"
+      ]
+    },
+    {
+      "id": "issue-393-runtime-index",
+      "pr": 405,
+      "commit": "089290a13571d6429ebd4981dfa8294440614449",
+      "title": "People Schedule and Calendar RuntimeIndex",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/SHA256SUMS"
+      ]
+    },
+    {
+      "id": "issue-394-apply-page",
+      "pr": 406,
+      "commit": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
+      "title": "GitHub sync apply_page set-based writes",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+      ]
+    }
+  ],
+  "pending_inputs": [
+    {
+      "id": "pr-403-project-snapshot-client-ffi",
+      "label": "PR #403 project.snapshot client/FFI optimization is open and not merged",
+      "capability_id": "project.snapshot",
+      "reason": "The server cannot promote unmerged adapter evidence. project.snapshot is already classified narrow_path_achieved only for the merged warm RuntimeIndex paths; the pending PR is excluded from all matrix comparisons."
+    }
+  ]
 }

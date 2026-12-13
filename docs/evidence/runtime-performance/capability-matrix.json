@@ -1,9 +1,12 @@
 {
+  "baseline_observation_count": 7,
   "capabilities": [
     {
       "active_surfaces": [],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "attachment.add",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -15,6 +18,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391
       ],
@@ -24,9 +30,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -50,7 +54,9 @@
         "ffi"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "event.watch",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -62,6 +68,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392
@@ -72,9 +81,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -99,7 +106,9 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.authorization.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -111,6 +120,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -122,9 +134,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -147,7 +157,9 @@
         "client"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.authorization.register",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -159,6 +171,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -169,9 +184,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -196,7 +209,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.bindings.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -208,6 +223,9 @@
         "ui": "derived"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -219,9 +237,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -246,7 +262,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.comment.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -258,6 +276,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -269,9 +290,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -294,7 +313,9 @@
         "client"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.connection.configure",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -306,6 +327,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -316,9 +340,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -343,7 +365,9 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.connections.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -355,6 +379,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -366,9 +393,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -393,7 +418,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.discussion.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -405,6 +432,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -416,9 +446,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -443,7 +471,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.issue.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -455,6 +485,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -466,9 +499,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -493,7 +524,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.issue.set_assignees",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -505,6 +538,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -516,9 +552,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -543,7 +577,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.issue.set_labels",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -555,6 +591,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -566,9 +605,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -593,7 +630,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.issue.set_milestone",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -605,6 +644,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -616,9 +658,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -643,7 +683,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.issue.set_state",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -655,6 +697,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -666,9 +711,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -693,7 +736,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.objects.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -705,6 +750,9 @@
         "ui": "derived"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -716,9 +764,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -743,7 +789,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.operation.abandon",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -755,6 +803,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -766,9 +817,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -793,7 +842,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.operation.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -805,6 +856,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -816,9 +870,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -842,7 +894,9 @@
         "ffi"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.operation.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -854,6 +908,9 @@
         "ui": "planned"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -864,9 +921,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -891,7 +946,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.operation.reconcile",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -903,6 +960,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -914,9 +974,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -941,7 +999,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.operation.retry",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -953,6 +1013,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -964,9 +1027,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -991,7 +1052,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.pull_request.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -1003,6 +1066,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1014,9 +1080,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1041,7 +1105,9 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.repositories.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1053,6 +1119,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1064,9 +1133,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1089,7 +1156,9 @@
         "client"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "github.repository.bind",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -1101,6 +1170,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -1111,9 +1183,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1138,7 +1208,9 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "github.repository.import",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -1150,6 +1222,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1161,9 +1236,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1188,7 +1261,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.source.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1200,6 +1275,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1211,9 +1289,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1238,7 +1314,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "github.sync.reconcile",
+      "classification": "missed",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -1250,6 +1328,44 @@
         "ui": "derived"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+            "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+            "metric": "postgresql_apply_page_wall_clock_ns",
+            "p50_ns": 39332500,
+            "p95_ns": 42172416,
+            "samples": 30,
+            "warmup_samples": 1
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+            "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+            "metric": "postgresql_apply_page_wall_clock_ns",
+            "p50_ns": 137852084,
+            "p95_ns": 146856292,
+            "samples": 30,
+            "warmup_samples": 1
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+            "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+          ],
+          "gate_eligible": false,
+          "id": "apply-page-set-based-postgresql",
+          "operation": "Apply a deterministic 50-object, 400-relation, 10-tombstone page into a seeded PostgreSQL 18 binding.",
+          "p50_speedup": 3.504788,
+          "p95_speedup": 3.482283,
+          "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1261,9 +1377,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1288,7 +1402,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.sync.status.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1300,6 +1416,9 @@
         "ui": "derived"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -1311,9 +1430,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1336,7 +1453,9 @@
         "client"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "github.watch",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1348,6 +1467,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -1358,9 +1480,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1385,7 +1505,24 @@
         "mcp"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21341000,
+          "p95_ns": 22480083,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.85816,
+          "workload_id": "cli-mindmap-get"
+        }
+      ],
       "capability_id": "mindmap.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -1397,6 +1534,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392
@@ -1407,32 +1547,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 31782125,
-          "mean_ns": 21747867,
-          "min_ns": 20569167,
-          "p50_ns": 21341000,
-          "p95_ns": 22480083,
-          "throughput_per_second": 46.85816
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-mindmap-get",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli mindmap.get node_limit=1 on fixed snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-mindmap.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -1445,7 +1572,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "plan.predictions",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "forbidden",
@@ -1457,6 +1586,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1468,9 +1600,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1495,7 +1625,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "plan.report",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1507,6 +1639,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1518,9 +1653,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1545,7 +1678,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "plan.rollback",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "forbidden",
@@ -1557,6 +1692,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1568,9 +1706,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1595,7 +1731,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "plan.snapshot",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -1607,6 +1745,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1618,9 +1759,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1645,7 +1784,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "plan.task.linked_reschedule",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "forbidden",
@@ -1657,6 +1798,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1668,9 +1812,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1695,7 +1837,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "plan.task.linked_reschedule_preview",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "forbidden",
@@ -1707,6 +1851,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1718,9 +1865,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1745,7 +1890,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "plan.task.reschedule",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "forbidden",
@@ -1757,6 +1904,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1768,9 +1918,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1795,7 +1943,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "plan.task.set_status",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "forbidden",
@@ -1807,6 +1957,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1818,9 +1971,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1845,7 +1996,24 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 22056500,
+          "p95_ns": 23250667,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 45.338109,
+          "workload_id": "cli-project-audit"
+        }
+      ],
       "capability_id": "project.audit",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -1857,6 +2025,26 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [
+        {
+          "after": "0.479 ms",
+          "before": "10.978 ms",
+          "catalog_capability_id": "project.audit",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-391-audit-query.md",
+            "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+          ],
+          "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+          "id": "project-audit-postgresql-slice",
+          "metric": "pgbench single-client SQL latency average",
+          "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+          "speedup": 22.92,
+          "status": "missed"
+        }
+      ],
       "performance_owner_issues": [
         391,
         392,
@@ -1868,32 +2056,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 25747917,
-          "mean_ns": 22230188,
-          "min_ns": 21147875,
-          "p50_ns": 22056500,
-          "p95_ns": 23250667,
-          "throughput_per_second": 45.338109
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-project-audit",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli project.audit on fixed snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.audit",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -1907,7 +2082,9 @@
         "ui"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "project.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "active",
@@ -1919,6 +2096,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1930,9 +2110,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -1959,7 +2137,24 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21304917,
+          "p95_ns": 22944250,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.937522,
+          "workload_id": "cli-project-list"
+        }
+      ],
       "capability_id": "project.list",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -1971,6 +2166,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -1982,32 +2180,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 24526958,
-          "mean_ns": 21471222,
-          "min_ns": 20473208,
-          "p50_ns": 21304917,
-          "p95_ns": 22944250,
-          "throughput_per_second": 46.937522
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-project-list",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli capability call against TLS loopback mock server with one project",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -2020,7 +2205,9 @@
         "cli"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "project.member.add",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "active",
@@ -2032,6 +2219,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392
@@ -2042,9 +2232,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2069,7 +2257,24 @@
         "mcp"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21542458,
+          "p95_ns": 22621708,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.419958,
+          "workload_id": "cli-project-overview"
+        }
+      ],
       "capability_id": "project.overview",
+      "classification": "missed",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -2081,6 +2286,45 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+            "fixture_id": "issue-391-project-overview-p5k-v1",
+            "metric": "server_core_postgresql_wall_clock_ns",
+            "p50_ns": 822625,
+            "p95_ns": 1016375,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+            "fixture_id": "issue-391-project-overview-p5k-v1",
+            "metric": "server_core_postgresql_wall_clock_ns",
+            "p50_ns": 24266583,
+            "p95_ns": 27208791,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-391-project-overview/README.md",
+            "docs/evidence/issue-391-project-overview/benchmark.json",
+            "docs/evidence/issue-391-project-overview/verification.txt"
+          ],
+          "gate_eligible": true,
+          "id": "compact-server-projection-p5k",
+          "operation": "Read one project overview from the deterministic P5K fixture before and after replacing full-snapshot loading with a direct compact projection.",
+          "p50_speedup": 29.498961,
+          "p95_speedup": 26.770425,
+          "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392
@@ -2091,32 +2335,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 27407417,
-          "mean_ns": 21783001,
-          "min_ns": 20524958,
-          "p50_ns": 21542458,
-          "p95_ns": 22621708,
-          "throughput_per_second": 46.419958
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-project-overview",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli capability call against fixed one-project snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.overview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -2129,7 +2360,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "project.snapshot",
+      "classification": "narrow_path_achieved",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2141,6 +2374,78 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 127750,
+            "p95_ns": 141834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 414412125,
+            "p95_ns": 644495834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-people-schedule-warm",
+          "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+          "p50_speedup": 3243.930528,
+          "p95_speedup": 4544.015074,
+          "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 265375,
+            "p95_ns": 371958,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 236320292,
+            "p95_ns": 362052041,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-calendar-warm",
+          "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+          "p50_speedup": 890.514525,
+          "p95_speedup": 973.368071,
+          "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2152,9 +2457,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2180,7 +2483,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "task.batch_update",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "active",
@@ -2192,6 +2497,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2203,9 +2511,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2231,7 +2537,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "task.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "active",
@@ -2243,6 +2551,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2254,9 +2565,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2282,7 +2591,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "task.delete",
+      "classification": "not_measured",
       "effect": "destructive",
       "exposure": {
         "cli": "active",
@@ -2294,6 +2605,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2305,9 +2619,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2333,7 +2645,24 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 23614333,
+          "p95_ns": 36915375,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 42.347163,
+          "workload_id": "cli-task-get"
+        }
+      ],
       "capability_id": "task.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -2345,6 +2674,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2356,32 +2688,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 46400458,
-          "mean_ns": 25549369,
-          "min_ns": 21059500,
-          "p50_ns": 23614333,
-          "p95_ns": 36915375,
-          "throughput_per_second": 42.347163
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-task-get",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli task.get for fixed task UUID on fixed snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -2394,7 +2713,24 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 23185000,
+          "p95_ns": 25929958,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 43.131335,
+          "workload_id": "cli-task-history"
+        }
+      ],
       "capability_id": "task.history",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -2406,6 +2742,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2417,32 +2756,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 28814000,
-          "mean_ns": 23411526,
-          "min_ns": 21552208,
-          "p50_ns": 23185000,
-          "p95_ns": 25929958,
-          "throughput_per_second": 43.131335
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-task-history",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli task.history for fixed task UUID on fixed snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.history",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -2456,7 +2782,24 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21835125,
+          "p95_ns": 24644625,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 45.797769,
+          "workload_id": "cli-task-search"
+        }
+      ],
       "capability_id": "task.search",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -2468,6 +2811,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2479,32 +2825,19 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
-        "baseline": {
-          "correctness_passed": true,
-          "failure_count": 0,
-          "max_ns": 25985125,
-          "mean_ns": 22290306,
-          "min_ns": 20776417,
-          "p50_ns": 21835125,
-          "p95_ns": 24644625,
-          "throughput_per_second": 45.797769
-        },
+        "baseline": null,
         "concurrency": 1,
-        "evidence": [
-          "baseline-2026-12-13.json"
-        ],
-        "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
-        "id": "cli-task-search",
-        "metric": "self_owned_wall_clock",
-        "operation": "kshift-cli task.search query=windows limit=1 on fixed one-task snapshot",
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.search",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
         "samples": 30,
-        "status": "measured",
+        "status": "not_measured",
         "warmup_samples": 5
       }
     },
@@ -2518,7 +2851,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "task.update",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "active",
@@ -2530,6 +2865,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         391,
         392,
@@ -2541,9 +2879,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2566,7 +2902,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "work_item.search",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2578,6 +2916,25 @@
         "ui": "active"
       },
       "measurement_owner_issue": 390,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [
+        {
+          "after": "0.554209 ms for fifty warm cached reads",
+          "before": "2085.01725 ms for three uncached builds",
+          "catalog_capability_id": "work_item.search",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-393-swiftui-performance/README.md",
+            "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+          ],
+          "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+          "id": "worklist-presentation-cache-counter",
+          "metric": "10,006-item Work List projection/presentation cache reuse",
+          "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+          "status": "counter_proof"
+        }
+      ],
       "performance_owner_issues": [
         390,
         392,
@@ -2589,9 +2946,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2616,7 +2971,9 @@
         "ui"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "workflow.binding.commit",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -2628,6 +2985,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -2639,9 +2999,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2666,7 +3024,9 @@
         "ui"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "workflow.binding.preview",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2678,6 +3038,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -2689,9 +3052,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2716,7 +3077,9 @@
         "ui"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "workflow.binding.sources",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2728,6 +3091,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -2739,9 +3105,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2765,7 +3129,9 @@
         "ffi"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "workflow.evidence.record",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -2777,6 +3143,9 @@
         "ui": "planned"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -2787,9 +3156,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2815,7 +3182,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "workflow.gates.explain",
+      "classification": "missed",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2827,6 +3196,44 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+            "fixture_id": "issue-394-w64-workflow-facts-v1",
+            "metric": "workflow_provider_fact_db_slice_ns",
+            "p50_ns": 17091375,
+            "p95_ns": 21653125,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+            "fixture_id": "issue-394-w64-workflow-facts-v1",
+            "metric": "workflow_provider_fact_db_slice_ns",
+            "p50_ns": 68613125,
+            "p95_ns": 107149125,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+            "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "workflow-provider-fact-read-w64",
+          "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+          "p50_speedup": 4.014488,
+          "p95_speedup": 4.948437,
+          "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -2838,9 +3245,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2864,7 +3269,9 @@
         "ffi"
       ],
       "auth": "project_admin",
+      "baseline_observations": [],
       "capability_id": "workflow.instance.create",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -2876,6 +3283,9 @@
         "ui": "planned"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -2886,9 +3296,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2914,7 +3322,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "workflow.instance.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2926,6 +3336,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -2937,9 +3350,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -2965,7 +3376,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "workflow.pipeline.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2977,6 +3390,26 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [
+        {
+          "after": "1 statement",
+          "before": "768 statements",
+          "catalog_capability_id": "workflow.pipeline.get",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/README.md",
+            "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+          ],
+          "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+          "id": "workflow-pipeline-source-content-statements",
+          "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+          "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+          "speedup": 768,
+          "status": "submetric_achieved"
+        }
+      ],
       "performance_owner_issues": [
         392,
         393,
@@ -2988,9 +3421,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3016,7 +3447,9 @@
         "ui"
       ],
       "auth": "authenticated",
+      "baseline_observations": [],
       "capability_id": "workflow.template.get",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -3028,6 +3461,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3039,9 +3475,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3064,7 +3498,9 @@
         "client"
       ],
       "auth": "automation_workload",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.automation.execute",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3076,6 +3512,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -3086,9 +3525,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3111,7 +3548,9 @@
         "client"
       ],
       "auth": "automation_workload",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.automation.prepare",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3123,6 +3562,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -3133,9 +3575,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3158,7 +3598,9 @@
         "client"
       ],
       "auth": "automation_workload",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.automation.recover",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3170,6 +3612,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -3180,9 +3625,7 @@
         "external_bound": true,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3206,7 +3649,9 @@
         "mcp"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.draft",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -3218,6 +3663,9 @@
         "ui": "not_applicable"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         394
@@ -3228,9 +3676,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3255,7 +3701,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.execute",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3267,6 +3715,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3278,9 +3729,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3306,7 +3755,9 @@
         "ui"
       ],
       "auth": "project_viewer",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.preview",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -3318,6 +3769,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3329,9 +3783,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3356,7 +3808,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.s3.challenge",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3368,6 +3822,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3379,9 +3836,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3406,7 +3861,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.s3.commit",
+      "classification": "not_measured",
       "effect": "write",
       "exposure": {
         "cli": "not_applicable",
@@ -3418,6 +3875,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3429,9 +3889,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3456,7 +3914,9 @@
         "ui"
       ],
       "auth": "project_editor",
+      "baseline_observations": [],
       "capability_id": "workflow.transition.s3.preview",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -3468,6 +3928,9 @@
         "ui": "active"
       },
       "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
       "performance_owner_issues": [
         392,
         393,
@@ -3479,9 +3942,7 @@
         "external_bound": false,
         "factor": 100,
         "metric": "self_owned_p50_latency_ms",
-        "scope": "kshift_self_owned_overhead",
-        "target_p50_ns": null,
-        "target_p95_ns": null
+        "scope": "kshift_self_owned_overhead"
       },
       "workload": {
         "after": null,
@@ -3501,15 +3962,224 @@
   "capability_count": 69,
   "catalog_path": "capabilities/catalog.v1.json",
   "catalog_sha256": "c10605f55fc45f1d95ae61b61f0d068b107f95d414dfb1f0e80b61db172138ed",
+  "classification_counts": {
+    "capability_achieved": 0,
+    "missed": 3,
+    "narrow_path_achieved": 1,
+    "not_measured": 65
+  },
+  "evidence_inputs": [
+    {
+      "commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba",
+      "id": "issue-390-matrix-harness",
+      "paths": [
+        "docs/evidence/runtime-performance/README.md",
+        "docs/evidence/runtime-performance/baseline-2026-12-13.json",
+        "docs/evidence/runtime-performance/benchmark-plan.v1.json",
+        "docs/evidence/runtime-performance/existing-baselines.v1.json",
+        "docs/evidence/runtime-performance/overrides.v1.json",
+        "scripts/runtime_benchmark.py",
+        "scripts/runtime_capability_matrix.py"
+      ],
+      "pr": 396,
+      "title": "Runtime capability matrix and benchmark harness"
+    },
+    {
+      "commit": "03a2937b60a60b8c3eb925446437786868723389",
+      "id": "issue-392-mcp-warm-path",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt",
+        "docs/evidence/issue-392-client-ffi-performance/cli-contract.txt",
+        "docs/evidence/issue-392-client-ffi-performance/r0.txt"
+      ],
+      "pr": 397,
+      "title": "MCP tools cache and single-pass response encoding"
+    },
+    {
+      "commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+      "id": "issue-393-worklist-cache",
+      "paths": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt",
+        "docs/evidence/issue-393-swiftui-performance/cli-contract.txt"
+      ],
+      "pr": 398,
+      "title": "Work List presentation cache"
+    },
+    {
+      "commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7",
+      "id": "issue-391-audit-sql",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt",
+        "docs/evidence/runtime-performance/issue-391-SHA256SUMS"
+      ],
+      "pr": 399,
+      "title": "Bounded audit SQL and indexes"
+    },
+    {
+      "commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6",
+      "id": "issue-394-pipeline-source-batch",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ],
+      "pr": 400,
+      "title": "Pipeline source-content batching"
+    },
+    {
+      "commit": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+      "id": "issue-395-acceptance",
+      "paths": [
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.md",
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.json"
+      ],
+      "pr": 401,
+      "title": "Independent runtime performance acceptance"
+    },
+    {
+      "commit": "fd4bdab13291a776446f27013bbba0b50b89c94a",
+      "id": "issue-394-workflow-facts",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+      ],
+      "pr": 402,
+      "title": "Workflow provider fact batching"
+    },
+    {
+      "commit": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+      "id": "issue-391-project-overview",
+      "paths": [
+        "docs/evidence/issue-391-project-overview/README.md",
+        "docs/evidence/issue-391-project-overview/benchmark.json",
+        "docs/evidence/issue-391-project-overview/verification.txt",
+        "docs/evidence/issue-391-project-overview/r0.txt"
+      ],
+      "pr": 404,
+      "title": "Compact project.overview projection"
+    },
+    {
+      "commit": "089290a13571d6429ebd4981dfa8294440614449",
+      "id": "issue-393-runtime-index",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/SHA256SUMS"
+      ],
+      "pr": 405,
+      "title": "People Schedule and Calendar RuntimeIndex"
+    },
+    {
+      "commit": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
+      "id": "issue-394-apply-page",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+      ],
+      "pr": 406,
+      "title": "GitHub sync apply_page set-based writes"
+    }
+  ],
   "external_bound_count": 23,
   "measurement_policy": {
-    "after_required": true,
-    "baseline_required": true,
+    "baseline_after_comparability_required": true,
     "correctness_required": true,
     "default_factor": 100,
     "default_metric": "self_owned_p50_latency_ms",
-    "external_network_excluded_from_self_overhead": true
+    "external_network_excluded_from_self_overhead": true,
+    "minimum_samples": 30,
+    "minimum_warmup_samples": 5,
+    "narrow_paths_cannot_satisfy_capability_achieved": true
   },
+  "measurement_state_counts": {
+    "baseline_only": 6,
+    "before_after_measured": 4,
+    "unmeasured": 59
+  },
+  "narrow_observation_count": 5,
+  "narrow_observations": [
+    {
+      "after": "596.158 ns/call",
+      "before": "138104.658 ns/call",
+      "catalog_capability_id": null,
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ],
+      "gate_limit": "No 30-sample p50/p95 comparison; excludes process startup and stdio transport.",
+      "id": "mcp-tools-list-warm-adapter",
+      "metric": "in-process serialized JSON-RPC bytes per call",
+      "scope": "Warm cross-cutting MCP adapter path; not one of the 69 catalog capabilities.",
+      "speedup": 231.657657,
+      "status": "narrow_path_achieved"
+    },
+    {
+      "after": "956922.915 ns/call",
+      "before": "2092609.585 ns/call",
+      "catalog_capability_id": null,
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ],
+      "gate_limit": "No p50/p95 samples; representation-bound by the intentional text mirror plus structuredContent.",
+      "id": "mcp-tool-result-1mib",
+      "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+      "scope": "Cross-cutting MCP adapter representation path; not a catalog capability.",
+      "speedup": 2.186811,
+      "status": "missed"
+    },
+    {
+      "after": "0.479 ms",
+      "before": "10.978 ms",
+      "catalog_capability_id": "project.audit",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+      ],
+      "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+      "id": "project-audit-postgresql-slice",
+      "metric": "pgbench single-client SQL latency average",
+      "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+      "speedup": 22.92,
+      "status": "missed"
+    },
+    {
+      "after": "1 statement",
+      "before": "768 statements",
+      "catalog_capability_id": "workflow.pipeline.get",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ],
+      "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+      "id": "workflow-pipeline-source-content-statements",
+      "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+      "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+      "speedup": 768,
+      "status": "submetric_achieved"
+    },
+    {
+      "after": "0.554209 ms for fifty warm cached reads",
+      "before": "2085.01725 ms for three uncached builds",
+      "catalog_capability_id": "work_item.search",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      ],
+      "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+      "id": "worklist-presentation-cache-counter",
+      "metric": "10,006-item Work List projection/presentation cache reuse",
+      "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+      "status": "counter_proof"
+    }
+  ],
   "owner_counts": {
     "390": 1,
     "391": 24,
@@ -3517,9 +4187,14 @@
     "393": 53,
     "394": 44
   },
-  "schema_version": 1,
-  "status_counts": {
-    "measured": 7,
-    "not_measured": 62
-  }
+  "pending_inputs": [
+    {
+      "capability_id": "project.snapshot",
+      "id": "pr-403-project-snapshot-client-ffi",
+      "label": "PR #403 project.snapshot client/FFI optimization is open and not merged",
+      "reason": "The server cannot promote unmerged adapter evidence. project.snapshot is already classified narrow_path_achieved only for the merged warm RuntimeIndex paths; the pending PR is excluded from all matrix comparisons."
+    }
+  ],
+  "raw_measurement_count": 5,
+  "schema_version": 2
 }

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -7,21 +8,81 @@ import runtime_capability_matrix as matrix
 
 
 class RuntimePerformanceMatrixTests(unittest.TestCase):
+    def _write_overrides(self, directory: str, payload: dict) -> Path:
+        path = Path(directory) / "overrides.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
     def test_committed_matrix_covers_every_catalog_capability(self):
         result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
-        catalog = json.loads(matrix.CATALOG_PATH.read_text())
+        catalog_bytes = matrix.CATALOG_PATH.read_bytes()
+        catalog = json.loads(catalog_bytes)
         expected_ids = [item["id"] for item in catalog["capabilities"]]
         actual_ids = [row["capability_id"] for row in result["capabilities"]]
         self.assertEqual(result["capability_count"], matrix.EXPECTED_COUNT)
         self.assertEqual(actual_ids, expected_ids)
-        self.assertTrue(all(row["target"]["factor"] == 100 for row in result["capabilities"]))
-        measured = [row for row in result["capabilities"] if row["workload"]["status"] == "measured"]
-        not_measured = [row for row in result["capabilities"] if row["workload"]["status"] == "not_measured"]
-        self.assertEqual(len(measured), 7)
-        self.assertEqual(len(not_measured), 62)
-        for row in measured:
-            self.assertIsNotNone(row["workload"]["baseline"])
+        self.assertEqual(result["external_bound_count"], 23)
+        self.assertEqual(
+            result["classification_counts"],
+            {
+                "capability_achieved": 0,
+                "missed": 3,
+                "narrow_path_achieved": 1,
+                "not_measured": 65,
+            },
+        )
+        self.assertEqual(
+            result["measurement_state_counts"],
+            {
+                "baseline_only": 6,
+                "before_after_measured": 4,
+                "unmeasured": 59,
+            },
+        )
+        self.assertEqual(result["raw_measurement_count"], 5)
+        self.assertEqual(result["baseline_observation_count"], 7)
+        self.assertEqual(
+            result["catalog_sha256"], hashlib.sha256(catalog_bytes).hexdigest()
+        )
         matrix.validate_existing(result, matrix.OUTPUT_DIR)
+
+    def test_every_measurement_has_raw_comparable_p50_and_p95(self):
+        result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
+        measured_rows = [row for row in result["capabilities"] if row["measurements"]]
+        self.assertEqual(len(measured_rows), 4)
+        for row in measured_rows:
+            self.assertTrue(row["measurements"])
+            for measurement in row["measurements"]:
+                self.assertGreater(measurement["baseline"]["p50_ns"], 0)
+                self.assertGreater(measurement["baseline"]["p95_ns"], 0)
+                self.assertGreater(measurement["after"]["p50_ns"], 0)
+                self.assertGreater(measurement["after"]["p95_ns"], 0)
+                for field in matrix.COMPARABILITY_FIELDS:
+                    self.assertEqual(
+                        measurement["baseline"][field],
+                        measurement["after"][field],
+                    )
+                self.assertTrue(measurement["correctness_passed"])
+                self.assertTrue(measurement["evidence"])
+
+    def test_narrow_path_result_cannot_be_marked_capability_achieved(self):
+        overrides = json.loads(matrix.OVERRIDES_PATH.read_text())
+        overrides["classifications"]["project.snapshot"] = "capability_achieved"
+        with tempfile.TemporaryDirectory() as directory:
+            override_path = self._write_overrides(directory, overrides)
+            with self.assertRaisesRegex(
+                ValueError,
+                "capability_achieved requires only catalog_capability measurements",
+            ):
+                matrix.build_matrix(matrix.CATALOG_PATH, override_path)
+
+    def test_baseline_after_comparability_is_fail_closed(self):
+        overrides = json.loads(matrix.OVERRIDES_PATH.read_text())
+        overrides["measurements"]["project.overview"][0]["after"]["fixture_id"] = "different-fixture"
+        with tempfile.TemporaryDirectory() as directory:
+            override_path = self._write_overrides(directory, overrides)
+            with self.assertRaisesRegex(ValueError, "baseline/after fixture_id differ"):
+                matrix.build_matrix(matrix.CATALOG_PATH, override_path)
 
     def test_duplicate_capability_is_rejected(self):
         catalog = json.loads(matrix.CATALOG_PATH.read_text())
