@@ -28,7 +28,7 @@ final class KshiftFFITests: XCTestCase {
     }
 
     func testBufferDataTakesOwnershipAndFreesThroughDeallocator() {
-        var handle: KshiftClientHandle?
+        let handle: KshiftClientHandle? = nil
         var output = KshiftBuffer(data: nil, len: 0, capacity: 0)
         XCTAssertEqual(
             kshift_client_list_projects(handle, 0, nil, &output),

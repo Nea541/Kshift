@@ -806,7 +806,7 @@ fn write_bounded_json<T: serde::Serialize>(
     limit: usize,
 ) -> Result<(), FfiError> {
     let bytes = serde_json::to_vec(value).map_err(|_| FfiError::Internal)?;
-    write_bounded_bytes(&bytes, output, limit)
+    write_bounded_owned_bytes(bytes, output, limit)
 }
 
 fn write_bounded_bytes(
@@ -814,14 +814,28 @@ fn write_bounded_bytes(
     output: *mut KshiftBuffer,
     limit: usize,
 ) -> Result<(), FfiError> {
-    if bytes.len() > limit {
+    validate_bounded_bytes(bytes.len(), limit)?;
+    unsafe { write_buffer(bytes.to_vec(), output) }
+}
+
+fn write_bounded_owned_bytes(
+    bytes: Vec<u8>,
+    output: *mut KshiftBuffer,
+    limit: usize,
+) -> Result<(), FfiError> {
+    validate_bounded_bytes(bytes.len(), limit)?;
+    unsafe { write_buffer(bytes, output) }
+}
+
+fn validate_bounded_bytes(actual: usize, limit: usize) -> Result<(), FfiError> {
+    if actual > limit {
         return Err(FfiError::MessageTooLarge {
             field: "json_response",
-            actual: bytes.len(),
+            actual,
             limit,
         });
     }
-    unsafe { write_buffer(bytes.to_vec(), output) }
+    Ok(())
 }
 
 #[derive(Serialize)]

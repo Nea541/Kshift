@@ -20,7 +20,7 @@ use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint};
 use tonic::Request;
 use uuid::Uuid;
 
-use crate::cache::{EventApplyResult, SnapshotCache};
+use crate::cache::{estimated_retained_bytes, EventApplyResult, SnapshotCache};
 use crate::error::ClientErrorView;
 use crate::retry::{jittered_retry_delay, retry_with_deadline};
 use crate::{AttachmentCache, AuthToken, ClientConfig, ClientError};
@@ -358,7 +358,7 @@ impl KshiftClient {
         {
             return Err(ClientError::ResponseTooLarge {
                 field: "snapshot",
-                actual: json.len(),
+                actual: estimated_retained_bytes(json.len()),
                 limit: 128 * 1024 * 1024,
             });
         }

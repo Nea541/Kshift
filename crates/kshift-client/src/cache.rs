@@ -14,7 +14,7 @@ const DEFAULT_ATTACHMENT_BYTES: usize = 256 * 1024 * 1024;
 pub struct CacheStats {
     /// Number of cached projects.
     pub projects: usize,
-    /// Estimated normalized snapshot bytes.
+    /// Estimated retained bytes for normalized snapshots plus canonical JSON.
     pub bytes: usize,
 }
 
@@ -86,7 +86,7 @@ impl SnapshotCache {
     }
 
     pub(crate) fn put_encoded(&self, snapshot: Arc<ProjectSnapshot>, json: Arc<[u8]>) -> bool {
-        let size = json.len();
+        let size = estimated_retained_bytes(json.len());
         let project_id = snapshot.project.id;
         let mut state = self.lock();
         if size > state.max_bytes {
@@ -193,7 +193,7 @@ impl SnapshotCache {
             state.remove_at(position);
             return EventApplyResult::Invalid;
         };
-        let size = json.len();
+        let size = estimated_retained_bytes(json.len());
         if size > state.max_bytes {
             state.remove_at(position);
             return EventApplyResult::BudgetExceeded;
@@ -308,7 +308,7 @@ impl CacheState {
             self.remove_at(position);
             return;
         };
-        let next_size = json.len();
+        let next_size = estimated_retained_bytes(json.len());
         self.bytes = self.bytes.saturating_sub(self.entries[position].size);
         self.entries[position].json = json;
         self.entries[position].size = next_size;
@@ -468,6 +468,13 @@ fn apply_change(snapshot: &mut ProjectSnapshot, event: &ChangeEvent) {
     }
 }
 
+pub(crate) fn estimated_retained_bytes(json_len: usize) -> usize {
+    // The cache intentionally retains both the normalized snapshot and its
+    // canonical JSON. The JSON length is the existing snapshot-size estimate,
+    // so charge it once for each retained representation.
+    json_len.saturating_mul(2)
+}
+
 fn encode_snapshot(snapshot: &ProjectSnapshot) -> Result<Arc<[u8]>, ClientError> {
     serde_json::to_vec(snapshot)
         .map(Arc::from)
@@ -577,6 +584,22 @@ mod tests {
         assert!(cache.get(first).is_some());
         assert!(cache.get(third).is_some());
         assert!(cache.get(second).is_none());
+    }
+
+    #[test]
+    fn budget_counts_normalized_snapshot_and_canonical_json() {
+        let project_id = Uuid::new_v4();
+        let snapshot = snapshot(project_id);
+        let json_bytes = serde_json::to_vec(&snapshot).unwrap().len();
+        let retained_bytes = json_bytes.saturating_mul(2);
+
+        let too_small = SnapshotCache::new(1, retained_bytes - 1);
+        assert!(!too_small.put(snapshot.clone()));
+        assert_eq!(too_small.stats().bytes, 0);
+
+        let exact = SnapshotCache::new(1, retained_bytes);
+        assert!(exact.put(snapshot));
+        assert_eq!(exact.stats().bytes, retained_bytes);
     }
 
     #[test]

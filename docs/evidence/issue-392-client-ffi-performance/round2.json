@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "issue": 392,
-  "base_sha": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+  "base_sha": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
   "environment": {
     "host": "Apple M1 Max",
     "os": "macOS 27.0.1",
@@ -12,7 +12,14 @@
     "task_count": 2048,
     "member_count": 128,
     "canonical_json_bytes": 6596806,
+    "cache_accounted_bytes": 13193612,
     "deterministic": true
+  },
+  "cache_accounting": {
+    "normalized_snapshot_estimate_bytes": 6596806,
+    "canonical_json_bytes": 6596806,
+    "combined_estimate_bytes": 13193612,
+    "exact_budget_boundary_test": "PASS"
   },
   "benchmark": {
     "samples": 30,
@@ -20,27 +27,26 @@
     "interleaved": true,
     "exact_output_equal": true,
     "client_cache_json_reuse": {
-      "before_p50_ns": 4578661.453125,
-      "after_p50_ns": 21.484375,
-      "p50_speedup": 213115.87854545456,
-      "before_p95_ns": 6606487.625,
-      "after_p95_ns": 32.546875,
-      "p95_speedup": 202983.7772443591,
+      "before_p50_ns": 4437438.8125,
+      "after_p50_ns": 14.328125,
+      "p50_speedup": 309701.29116684844,
+      "before_p95_ns": 4655384.765625,
+      "after_p95_ns": 29.296875,
+      "p95_speedup": 158903.8,
       "status": "achieved_exact_path_only"
     },
     "ffi_owned_buffer_materialization": {
-      "before_p50_ns": 4578661.453125,
-      "after_p50_ns": 170283.203125,
-      "p50_speedup": 26.888509078396513,
-      "before_p95_ns": 6606487.625,
-      "after_p95_ns": 398366.546875,
-      "p95_speedup": 16.583941791359788,
+      "before_p50_ns": 4437438.8125,
+      "after_p50_ns": 157873.703125,
+      "p50_speedup": 28.107523448579396,
+      "before_p95_ns": 4655384.765625,
+      "after_p95_ns": 184227.875,
+      "p95_speedup": 25.269708862597476,
       "status": "missed"
     }
   },
   "peak_memory": {
-    "benchmark_process_max_rss_bytes": 478101504,
-    "retained_canonical_json_bytes": 6596806,
+    "benchmark_process_max_rss_bytes": 478117888,
     "interpretation": "Benchmark allocator retention dominates; not a production steady-state RSS claim."
   },
   "scope": {
