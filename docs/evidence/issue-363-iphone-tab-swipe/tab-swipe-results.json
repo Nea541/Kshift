@@ -1,0 +1,154 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T03:03:29Z",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "c9f7ffef1d2ac172e167007617f5f66cffd7d86195efde974a2bc6f556801905",
+  "layout": {
+    "viewport": {
+      "width": 430,
+      "height": 900
+    },
+    "pageBodyHeight": 504,
+    "tabs": [
+      "日程",
+      "统计",
+      "详情"
+    ]
+  },
+  "gestureRules": {
+    "minimumHorizontalDistance": 56,
+    "maximumDurationMs": 700,
+    "horizontalDominanceRatio": 1.25,
+    "nestedHorizontalScrollerWins": true
+  },
+  "checks": [
+    {
+      "name": "starts on schedule",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "left swipe -> stats",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "tab state syncs to stats",
+      "pass": true,
+      "actual": [
+        "stats"
+      ],
+      "expected": [
+        "stats"
+      ]
+    },
+    {
+      "name": "left swipe -> detail",
+      "pass": true,
+      "actual": "detail",
+      "expected": "detail"
+    },
+    {
+      "name": "tab state syncs to detail",
+      "pass": true,
+      "actual": [
+        "detail"
+      ],
+      "expected": [
+        "detail"
+      ]
+    },
+    {
+      "name": "left swipe boundary",
+      "pass": true,
+      "actual": "detail",
+      "expected": "detail"
+    },
+    {
+      "name": "right swipe -> stats",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "right swipe -> schedule",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "right swipe boundary",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "vertical gesture ignored",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "short swipe ignored",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "ArrowRight switches tab",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "focus follows ArrowRight",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "ArrowLeft switches tab",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "week timeline scrollable",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "timeline gesture does not switch tab",
+      "pass": true,
+      "actual": "schedule",
+      "expected": "schedule"
+    },
+    {
+      "name": "page chrome swipe switches tab",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    },
+    {
+      "name": "same visible page remains exclusive",
+      "pass": true,
+      "actual": [
+        "personal-page-stats"
+      ],
+      "expected": [
+        "personal-page-stats"
+      ]
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "exceptions": []
+}
