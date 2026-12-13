@@ -4,9 +4,12 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use chrono::{Duration, TimeZone, Utc};
 use contract::{error_detail, v1, KshiftService};
 use domain::SCHEMA_VERSION;
 use futures_util::StreamExt;
+use kshift_server::core_api::ExecutionContext;
+use serde_json::json;
 use tonic::Code;
 use uuid::Uuid;
 
@@ -334,6 +337,167 @@ async fn snapshot_maps_task_history_and_project_audit() {
     assert_eq!(snapshot.audit[2].summary, "更新任务 Updated audit task");
     assert_eq!(snapshot.audit[2].revision, Some(3));
     assert_eq!(snapshot.audit[2].actor_id, admin_id.to_string());
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn snapshot_audit_preserves_bounded_order_revision_and_label_fallback() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Audit Bounds User", true).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(admin_id, "audit-bounds-token".to_owned())]),
+    );
+    let project_id = Uuid::new_v4();
+    let task_id = Uuid::new_v4();
+    let base = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.project(
+            id,name,time_zone,current_revision,created_by,created_at,updated_at
+        ) VALUES($1,'Audit Bounds','UTC',105,$2,$3,$3)
+        "#,
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.task(
+            id,project_id,title,description_markdown,status,priority,planned_on,
+            version,created_by,updated_by,created_at,updated_at
+        ) VALUES($1,$2,'Bounded audit task','','todo',3,DATE '2026-01-01',1,$3,$3,$4,$4)
+        "#,
+    )
+    .bind(task_id)
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    for index in 0..105_i64 {
+        let revision = index + 1;
+        let occurred_at = base + Duration::seconds(index);
+        let command_id = Uuid::new_v4();
+        let before_data = if index % 3 == 2 {
+            json!({
+                "title": 1,
+                "name": [],
+                "display_name": format!("before-display-{index}"),
+                "description_markdown": "b".repeat(8 * 1024),
+            })
+        } else {
+            json!({
+                "title": format!("before-title-{index}"),
+                "display_name": format!("before-display-{index}"),
+                "description_markdown": "b".repeat(8 * 1024),
+            })
+        };
+        let after_data = match index % 3 {
+            0 => json!({
+                "title": format!("after-title-{index}"),
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+            1 => json!({
+                "title": 7,
+                "name": format!("after-name-{index}"),
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+            _ => json!({
+                "title": false,
+                "name": [],
+                "display_name": null,
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+        };
+
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.audit_log(
+                id,project_id,actor_id,client_id,command_id,command_name,
+                entity_type,entity_id,before_data,after_data,occurred_at,project_revision
+            ) VALUES($1,$2,$3,$4,$5,'update_task','task',$6,$7,$8,$9,NULL)
+            "#,
+        )
+        .bind(Uuid::new_v4())
+        .bind(project_id)
+        .bind(admin_id)
+        .bind(Uuid::new_v4())
+        .bind(command_id)
+        .bind(task_id)
+        .bind(before_data)
+        .bind(after_data)
+        .bind(occurred_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.change_event(
+                project_id,revision,schema_version,command_id,payload,created_at,expires_at
+            ) VALUES($1,$2,$3,$4,$5,$6,$6)
+            "#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .bind(SCHEMA_VERSION as i32)
+        .bind(command_id)
+        .bind(vec![0_u8])
+        .bind(occurred_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    let snapshot = api
+        .api
+        .get_project_snapshot(request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("snapshot should include bounded audit data")
+        .into_inner();
+
+    assert_eq!(snapshot.audit.len(), 100);
+    for (offset, entry) in snapshot.audit.iter().enumerate() {
+        let index = offset as i64 + 5;
+        let expected_label = match index % 3 {
+            0 => format!("after-title-{index}"),
+            1 => format!("after-name-{index}"),
+            _ => format!("before-display-{index}"),
+        };
+        assert_eq!(entry.revision, Some((index + 1) as u64));
+        assert_eq!(entry.summary, format!("更新任务 {expected_label}"));
+    }
+    assert_eq!(snapshot.audit[0].revision, Some(6));
+    assert_eq!(snapshot.audit[99].revision, Some(105));
+
+    let context = ExecutionContext::new(admin_id, true, Uuid::new_v4());
+    let domain_snapshot =
+        <kshift_server::service::KshiftApi as kshift_server::core_api::CoreApi>::project_snapshot(
+            &api.api, &context, project_id,
+        )
+        .await
+        .expect("core snapshot should preserve audit data");
+    let history = kshift_core::task_history(&domain_snapshot, task_id)
+        .expect("bounded task history should be available");
+    assert_eq!(history.entries.len(), 100);
+    assert_eq!(history.entries[0].revision, Some(6));
+    assert_eq!(history.entries[99].revision, Some(105));
 
     db.cleanup().await;
 }
