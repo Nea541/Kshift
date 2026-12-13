@@ -1,0 +1,205 @@
+{
+  "external_bound_ids": [
+    "github.authorization.get",
+    "github.authorization.register",
+    "github.comment.create",
+    "github.discussion.create",
+    "github.issue.create",
+    "github.issue.set_assignees",
+    "github.issue.set_labels",
+    "github.issue.set_milestone",
+    "github.issue.set_state",
+    "github.operation.abandon",
+    "github.operation.reconcile",
+    "github.operation.retry",
+    "github.pull_request.create",
+    "github.repositories.list",
+    "github.repository.import",
+    "github.source.get",
+    "github.sync.reconcile",
+    "github.sync.status.get",
+    "github.watch",
+    "workflow.binding.sources",
+    "workflow.transition.automation.execute",
+    "workflow.transition.automation.prepare",
+    "workflow.transition.automation.recover"
+  ],
+  "owner_overrides": {},
+  "schema_version": 1,
+  "targets": {
+    "default_factor": 100,
+    "default_metric": "self_owned_p50_latency_ms",
+    "default_samples": 30,
+    "warmup_samples": 5
+  },
+  "workloads": {
+    "mindmap.get": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 31782125,
+        "mean_ns": 21747867,
+        "min_ns": 20569167,
+        "p50_ns": 21341000,
+        "p95_ns": 22480083,
+        "throughput_per_second": 46.85816
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-mindmap-get",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli mindmap.get node_limit=1 on fixed snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "project.audit": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 25747917,
+        "mean_ns": 22230188,
+        "min_ns": 21147875,
+        "p50_ns": 22056500,
+        "p95_ns": 23250667,
+        "throughput_per_second": 45.338109
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-project-audit",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli project.audit on fixed snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "project.list": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 24526958,
+        "mean_ns": 21471222,
+        "min_ns": 20473208,
+        "p50_ns": 21304917,
+        "p95_ns": 22944250,
+        "throughput_per_second": 46.937522
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-project-list",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli capability call against TLS loopback mock server with one project",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "project.overview": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 27407417,
+        "mean_ns": 21783001,
+        "min_ns": 20524958,
+        "p50_ns": 21542458,
+        "p95_ns": 22621708,
+        "throughput_per_second": 46.419958
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-project-overview",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli capability call against fixed one-project snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "task.get": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 46400458,
+        "mean_ns": 25549369,
+        "min_ns": 21059500,
+        "p50_ns": 23614333,
+        "p95_ns": 36915375,
+        "throughput_per_second": 42.347163
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-task-get",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli task.get for fixed task UUID on fixed snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "task.history": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 28814000,
+        "mean_ns": 23411526,
+        "min_ns": 21552208,
+        "p50_ns": 23185000,
+        "p95_ns": 25929958,
+        "throughput_per_second": 43.131335
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-task-history",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli task.history for fixed task UUID on fixed snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    },
+    "task.search": {
+      "after": null,
+      "baseline": {
+        "correctness_passed": true,
+        "failure_count": 0,
+        "max_ns": 25985125,
+        "mean_ns": 22290306,
+        "min_ns": 20776417,
+        "p50_ns": 21835125,
+        "p95_ns": 24644625,
+        "throughput_per_second": 45.797769
+      },
+      "concurrency": 1,
+      "evidence": [
+        "baseline-2026-12-13.json"
+      ],
+      "fixture": "fixtures/tls + crates/kshift-client/examples/mock_server.rs fixed one-project/one-task fixture",
+      "id": "cli-task-search",
+      "metric": "self_owned_wall_clock",
+      "operation": "kshift-cli task.search query=windows limit=1 on fixed one-task snapshot",
+      "samples": 30,
+      "status": "measured",
+      "warmup_samples": 5
+    }
+  }
+}
