@@ -1890,56 +1890,136 @@
       font-size: 10px;
       cursor: pointer;
     }
-    .personal-list-scroll {
+    .personal-stats-scroll {
       max-height: 265px;
       overflow: auto;
-      padding: 7px 10px 10px;
+      padding: 10px;
     }
-    .personal-list-group + .personal-list-group { margin-top: 9px; }
-    .personal-list-group-title {
-      position: sticky;
-      top: -7px;
-      z-index: 2;
-      padding: 5px 2px;
-      background: var(--app-surface);
+    .personal-stats-overview {
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-stats-value {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+    .personal-stats-value strong {
+      color: var(--app-text);
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -.035em;
+      line-height: 1;
+    }
+    .personal-stats-value span,
+    .personal-stats-caption {
       color: var(--app-muted);
       font-size: 10px;
-      font-weight: 700;
     }
-    .personal-list-row {
+    .personal-stats-progress {
+      height: 5px;
+      margin: 7px 0 4px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--app-surface-2);
+    }
+    .personal-stats-progress span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--app-green);
+    }
+    .personal-stats-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .personal-stats-breakdown {
       display: grid;
-      grid-template-columns: 46px minmax(0, 1fr) auto;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-stat-row {
+      display: grid;
+      gap: 2px;
+      padding: 8px 6px;
+      border-left: 1px solid var(--app-border);
+    }
+    .personal-stat-row:first-child { border-left: 0; padding-left: 0; }
+    .personal-stat-row:last-child { padding-right: 0; }
+    .personal-stat-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+    .personal-stat-dot,
+    .personal-stats-type-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--app-muted);
+    }
+    [data-urgency="urgent"] .personal-stat-dot,
+    .personal-stats-type-dot[data-type="health"] { background: var(--app-red); }
+    [data-urgency="important"] .personal-stat-dot { background: var(--app-orange); }
+    [data-urgency="normal"] .personal-stat-dot { background: var(--app-green); }
+    .personal-stat-row strong {
+      color: var(--app-text);
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .personal-stat-row small { color: var(--app-muted); font-size: 9px; }
+    .personal-stats-section { padding-top: 8px; }
+    .personal-stats-section + .personal-stats-section { border-top: 1px solid var(--app-border); margin-top: 8px; }
+    .personal-stats-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+    .personal-stats-section-head strong { color: var(--app-text); font-size: 10px; }
+    .personal-stats-type,
+    .personal-stats-day {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px 48px;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+      border-bottom: 1px solid var(--app-border);
+      color: var(--app-muted);
+      font-size: 10px;
+    }
+    .personal-stats-type:last-child,
+    .personal-stats-day:last-child { border-bottom: 0; }
+    .personal-stats-type-name {
+      display: flex;
       align-items: center;
       gap: 7px;
-      width: 100%;
-      min-height: 38px;
-      padding: 5px 6px;
-      border: 0;
-      border-bottom: 1px solid var(--app-border);
-      background: transparent;
-      color: var(--app-text);
-      text-align: left;
-      cursor: pointer;
-    }
-    .personal-list-row:hover,
-    .personal-list-row:focus-visible { background: var(--app-surface-2); }
-    .personal-list-time {
-      color: var(--app-muted);
-      font-family: var(--font-mono);
-      font-size: 10px;
-    }
-    .personal-list-copy {
-      display: grid;
       min-width: 0;
-      gap: 2px;
+      color: var(--app-text);
+      font-weight: 600;
     }
-    .personal-list-copy strong {
-      overflow: hidden;
-      font-size: 11px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .personal-stats-type strong,
+    .personal-stats-day strong { color: var(--app-text); font-weight: 650; text-align: right; }
+    .personal-stats-type > span:last-child,
+    .personal-stats-day > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .personal-stats-type-dot[data-type="focus"] { background: var(--personal-focus-accent); }
+    .personal-stats-type-dot[data-type="meeting"] { background: var(--personal-meeting-accent); }
+    .personal-stats-type-dot[data-type="personal"] { background: var(--personal-personal-accent); }
+    .personal-stats-type-dot[data-type="admin"] { background: var(--personal-admin-accent); }
+    .personal-stats-empty {
+      padding: 18px 4px;
+      color: var(--app-muted);
+      font-size: var(--app-font-xs);
+      text-align: center;
     }
-    .personal-list-copy small { color: var(--app-muted); font-size: 9px; }
     .personal-urgency-mark {
       display: inline-grid;
       place-items: center;
@@ -1964,30 +2044,52 @@
       background: var(--app-orange-soft);
       color: var(--app-orange);
     }
+    .personal-detail-scroll { max-height: 265px; overflow: auto; }
     .personal-detail-body {
       display: grid;
-      gap: 8px;
-      padding: 11px;
+      gap: 10px;
+      padding: 10px;
       color: var(--app-muted);
       font-size: var(--app-font-xs);
       line-height: 1.45;
     }
-    .personal-detail-body strong {
-      display: block;
+    .personal-detail-title {
+      display: grid;
+      gap: 3px;
       color: var(--app-text);
-      font-size: var(--app-font-sm);
+      font-size: 15px;
+      font-weight: 730;
+      letter-spacing: -.015em;
+      line-height: 1.25;
     }
+    .personal-detail-title span { color: var(--app-muted); font-size: 10px; font-weight: 500; }
     .personal-detail-meta {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
+    .personal-detail-list {
+      display: grid;
+      margin: 0;
+      border-top: 1px solid var(--app-border);
+    }
+    .personal-detail-list > div {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--app-border);
+    }
+    .personal-detail-list dt { color: var(--app-muted); }
+    .personal-detail-list dd { margin: 0; color: var(--app-text); text-align: right; }
     .personal-detail-empty {
-      padding: 13px;
+      padding: 18px 13px;
       color: var(--app-muted);
       font-size: var(--app-font-xs);
+      text-align: center;
     }
+    .personal-mobile-tabs { display: none; }
     .personal-timeline-scroll {
       max-height: 590px;
       overflow: auto;
@@ -2195,6 +2297,7 @@
     .personal-month-event[data-type="health"] { border-left-color: var(--personal-health-accent); background: var(--personal-health-bg); }
     .personal-month-event[data-type="personal"] { border-left-color: var(--personal-personal-accent); background: var(--personal-personal-bg); }
     .personal-month-event[data-type="admin"] { border-left-color: var(--personal-admin-accent); background: var(--personal-admin-bg); }
+    .personal-month-count { display: none; }
     .personal-month-more { color: var(--app-muted); font-size: 8px; }
     .personal-day-callout {
       display: flex;
@@ -4280,7 +4383,6 @@
       .personal-modal-fields { grid-template-columns: 1fr; }
       .personal-modal-fields .field:first-child { grid-column: auto; }
       [data-platform="iphone"] .personal-block,
-      [data-platform="iphone"] .personal-list-row,
       [data-platform="iphone"] .personal-matrix-cell,
       [data-platform="iphone"] .personal-month-day-open,
       [data-platform="iphone"] .personal-day-callout button,
@@ -4315,6 +4417,224 @@
       .metric-row { display: flex; }
       .metric-lead { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--app-border); padding-bottom: 6px; }
       .metric-breakdown { flex: 1 1 100%; padding-top: 6px; }
+    }
+
+    /* iPhone personal planner: one full-height page at a time */
+    .device-frame[data-platform="iphone"][data-space="personal"] .workspace-statusbar {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .content-scroll {
+      overflow: hidden;
+      padding: 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .main-toolbar {
+      padding: 5px 10px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .main-toolbar .view-tabs {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-line {
+      min-height: 44px;
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher > span {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher select {
+      width: 100%;
+      min-width: 0;
+      font-size: var(--app-font-sm);
+      font-weight: 700;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions {
+      flex: 0 0 auto;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .new-task-action {
+      min-height: 44px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-planner {
+      height: 100%;
+      min-height: 0;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 0;
+      padding: 8px 10px 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar {
+      min-height: 44px;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 0 8px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-anchor {
+      flex: 0 0 44px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-trigger {
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-trigger > span:not(.personal-matrix-trigger-glyph) {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-granularity {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 44px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-granularity button {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 40px;
+      padding-inline: 4px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > .icon-button,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > .button {
+      width: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > [data-action="personal-today"] {
+      width: 56px;
+      min-width: 56px;
+      font-size: 11px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body {
+      display: block;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-inspector {
+      display: none;
+      height: 100%;
+      min-height: 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-canvas-card,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-page-stats,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-page-detail {
+      display: none;
+      height: 100%;
+      min-height: 0;
+      border-radius: 12px 12px 0 0;
+      border-bottom: 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body[data-personal-page="schedule"] .personal-canvas-card {
+      display: flex;
+      flex-direction: column;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body[data-personal-page="stats"] .personal-inspector,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body[data-personal-page="detail"] .personal-inspector {
+      display: block;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body[data-personal-page="stats"] .personal-page-stats,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-body[data-personal-page="detail"] .personal-page-detail {
+      display: flex;
+      flex-direction: column;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-card-head {
+      min-height: 44px;
+      padding: 9px 12px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-canvas-card .personal-card-head span {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-timeline-scroll,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-stats-scroll,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-detail-scroll {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      overflow: auto;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-timeline-scroll {
+      padding: 8px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-stats-scroll {
+      padding: 16px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-detail-scroll {
+      padding: 4px 16px 16px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-grid {
+      min-width: 0;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 3px;
+      padding: 5px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-day {
+      min-height: 52px;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-event {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-day-open {
+      min-height: 28px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 18px;
+      border-radius: 999px;
+      background: var(--app-surface-2);
+      color: var(--app-muted);
+      font-size: 8px;
+      font-weight: 650;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-more {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      flex: 0 0 auto;
+      min-height: 58px;
+      margin: 8px -10px 0;
+      padding: 4px 8px max(5px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--app-border);
+      background: color-mix(in srgb, var(--app-surface) 90%, transparent);
+      backdrop-filter: blur(20px) saturate(150%);
+    }
+    .personal-mobile-tab {
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 2px;
+      min-height: 48px;
+      padding: 4px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--app-muted);
+      font: inherit;
+      font-size: 10px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .personal-mobile-tab svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .personal-mobile-tab[aria-selected="true"] {
+      color: var(--app-accent);
+      background: var(--app-accent-soft);
     }
 
     @media print {
@@ -4576,7 +4896,7 @@
                     </button>
                     <section class="personal-matrix-popover" id="personal-matrix-popover" data-personal-matrix-popover role="dialog" aria-modal="false" aria-labelledby="personal-matrix-title" hidden>
                       <div class="personal-matrix-popover-head">
-                        <div><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击组合筛选，时间轴与排期列表同步更新</span></div>
+                        <div><strong id="personal-matrix-title">类型 × 紧急度</strong><span>点击组合筛选，时间轴与排期统计同步更新</span></div>
                         <button class="icon-button" type="button" data-action="close-personal-matrix" aria-label="关闭矩阵提示">×</button>
                       </div>
                       <div class="personal-type-legend" aria-label="活动类型图例">
@@ -4598,8 +4918,8 @@
                   <button class="button ghost" type="button" data-action="personal-today">今天</button>
                   <button class="icon-button" type="button" data-action="personal-next" aria-label="下一个时间范围">›</button>
                 </div>
-                <div class="personal-body">
-                  <section class="personal-canvas-card" aria-labelledby="personal-range-title">
+                <div class="personal-body" data-personal-page="schedule">
+                  <section class="personal-canvas-card" id="personal-page-schedule" aria-labelledby="personal-range-title">
                     <div class="personal-card-head">
                       <strong id="personal-range-title" data-personal-range-title>12 月 8 日 · 周二</strong>
                       <span>点击空白小时创建时间块</span>
@@ -4612,17 +4932,31 @@
                       <button type="button" data-action="personal-open-selected-day">打开所选日期</button>
                     </div>
                   </section>
-                  <aside class="personal-inspector" aria-label="个人计划筛选与列表">
-                    <section class="personal-inspector-card" aria-labelledby="personal-list-title">
-                      <div class="personal-card-head"><strong id="personal-list-title">排期列表</strong><span data-personal-list-count>0 项</span></div>
-                      <div class="personal-list-scroll" data-personal-list></div>
+                  <aside class="personal-inspector" aria-label="个人计划统计与详情">
+                    <section class="personal-inspector-card personal-page-stats" id="personal-page-stats" aria-labelledby="personal-stats-title">
+                      <div class="personal-card-head"><strong id="personal-stats-title">排期统计</strong><span data-personal-stats-range>当前范围</span></div>
+                      <div class="personal-stats-scroll" data-personal-stats></div>
                     </section>
-                    <section class="personal-inspector-card" aria-labelledby="personal-detail-title">
+                    <section class="personal-inspector-card personal-page-detail" id="personal-page-detail" aria-labelledby="personal-detail-title">
                       <div class="personal-card-head"><strong id="personal-detail-title">时间块详情</strong><span>不与团队任务共享</span></div>
-                      <div data-personal-detail></div>
+                      <div class="personal-detail-scroll" data-personal-detail></div>
                     </section>
                   </aside>
                 </div>
+                <nav class="personal-mobile-tabs" role="tablist" aria-label="个人计划页面">
+                  <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="schedule" aria-controls="personal-page-schedule" aria-selected="true">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="14" rx="3"/><path d="M6 2.5v3M14 2.5v3M2.5 7.5h15"/></svg>
+                    <span>日程</span>
+                  </button>
+                  <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="stats" aria-controls="personal-page-stats" aria-selected="false">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/><path d="M2.5 16.5h15"/></svg>
+                    <span>统计</span>
+                  </button>
+                  <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="detail" aria-controls="personal-page-detail" aria-selected="false">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.2"/></svg>
+                    <span>详情</span>
+                  </button>
+                </nav>
               </section>
 
               <section class="view-panel" data-view-panel="people" hidden aria-label="人员排期负荷矩阵">
@@ -5435,7 +5769,8 @@
         { id: "personal-team-isolation", group: "个人空间", label: "个人时间块使用独立 fixture，不进入团队工作列表或团队统计。" },
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
-        { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度与排期列表分组。" },
+        { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度和统计分布。" },
+        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 通过底部导航在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
@@ -5458,6 +5793,7 @@
         personalUrgencyFilter: "all",
         personalSelectedBlock: "PB-009",
         personalMatrixOpen: false,
+        personalPage: "schedule",
         sidebarCollapsed: false,
         query: "",
         statusFilter: "all",
@@ -6272,6 +6608,13 @@
         return `${String(block.start).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`;
       }
 
+      function formatPersonalDuration(hours) {
+        const wholeHours = Math.floor(hours);
+        const minutes = Math.round((hours - wholeHours) * 60);
+        if (!minutes) return `${wholeHours}h`;
+        return wholeHours ? `${wholeHours}h ${minutes}m` : `${minutes}m`;
+      }
+
       function personalUrgencyMarkup(urgency) {
         const meta = personalUrgencies[urgency] || personalUrgencies.normal;
         return `<span class="personal-urgency-mark ${escapeHTML(urgency)}" aria-label="${escapeHTML(meta.label)}">${escapeHTML(meta.mark)}</span>`;
@@ -6334,39 +6677,77 @@
         `;
       }
 
-      function renderPersonalList() {
+      function renderPersonalStats() {
         const blocks = visiblePersonalBlocks();
-        const container = document.querySelector("[data-personal-list]");
-        const count = document.querySelector("[data-personal-list-count]");
-        if (!container || !count) return;
-        count.textContent = `${blocks.length} 项`;
+        const container = document.querySelector("[data-personal-stats]");
+        const range = document.querySelector("[data-personal-stats-range]");
+        if (!container) return;
+        if (range) {
+          range.textContent = state.personalGranularity === "day"
+            ? shortDateLabel(state.personalDate)
+            : state.personalGranularity === "week" ? "本周" : "本月";
+        }
         if (!blocks.length) {
-          container.innerHTML = `<div class="personal-detail-empty">当前筛选下没有时间块。清除矩阵筛选或切换粒度查看其他范围。</div>`;
+          container.innerHTML = `<div class="personal-stats-empty">当前范围和筛选下没有可统计的时间块。</div>`;
           return;
         }
-        const groups = new Map();
-        for (const block of blocks) {
-          const groupKey = state.personalGranularity === "month" ? startOfWeekISO(block.date) : block.date;
-          if (!groups.has(groupKey)) groups.set(groupKey, []);
-          groups.get(groupKey).push(block);
-        }
-        container.innerHTML = [...groups.entries()].map(([groupKey, groupBlocks]) => {
-          const title = state.personalGranularity === "month"
-            ? `${shortDateLabel(groupKey)} – ${shortDateLabel(addDaysISO(groupKey, 6))}`
-            : `${shortDateLabel(groupKey)} · ${weekdayLabel(groupKey)}`;
+        const plannedHours = blocks.reduce((sum, block) => sum + block.duration, 0);
+        const targetHours = state.personalGranularity === "day" ? 8 : state.personalGranularity === "week" ? 40 : 160;
+        const progress = Math.min(100, Math.round((plannedHours / targetHours) * 100));
+        const urgencyRows = Object.entries(personalUrgencies).map(([urgency, meta]) => {
+          const matches = blocks.filter((block) => block.urgency === urgency);
+          const hours = matches.reduce((sum, block) => sum + block.duration, 0);
           return `
-            <section class="personal-list-group">
-              <div class="personal-list-group-title">${escapeHTML(title)}</div>
-              ${groupBlocks.map((block) => `
-                <button class="personal-list-row" type="button" data-personal-block="${escapeHTML(block.id)}" aria-pressed="${state.personalSelectedBlock === block.id}">
-                  <span class="personal-list-time">${escapeHTML(personalTimeRange(block))}</span>
-                  <span class="personal-list-copy"><strong>${escapeHTML(block.title)}</strong><small>${escapeHTML(personalTypes[block.type].label)} · ${escapeHTML(block.date)}</small></span>
-                  ${personalUrgencyMarkup(block.urgency)}
-                </button>
-              `).join("")}
-            </section>
-          `;
+            <div class="personal-stat-row" data-urgency="${escapeHTML(urgency)}">
+              <span class="personal-stat-label"><i class="personal-stat-dot" aria-hidden="true"></i>${escapeHTML(meta.label)}</span>
+              <strong>${matches.length}</strong>
+              <small>${escapeHTML(formatPersonalDuration(hours))}</small>
+            </div>`;
         }).join("");
+        const typeRows = Object.entries(personalTypes).map(([type, meta]) => {
+          const matches = blocks.filter((block) => block.type === type);
+          const hours = matches.reduce((sum, block) => sum + block.duration, 0);
+          return `
+            <div class="personal-stats-type">
+              <span class="personal-stats-type-name"><i class="personal-stats-type-dot" data-type="${escapeHTML(type)}" aria-hidden="true"></i>${escapeHTML(meta.label)}</span>
+              <strong>${matches.length} 项</strong>
+              <span>${escapeHTML(formatPersonalDuration(hours))}</span>
+            </div>`;
+        }).join("");
+        const dayMap = new Map();
+        for (const block of blocks) {
+          if (!dayMap.has(block.date)) dayMap.set(block.date, []);
+          dayMap.get(block.date).push(block);
+        }
+        const dayRows = [...dayMap.entries()]
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([date, dayBlocks]) => {
+            const hours = dayBlocks.reduce((sum, block) => sum + block.duration, 0);
+            return `
+              <div class="personal-stats-day">
+                <span>${escapeHTML(shortDateLabel(date))} · ${escapeHTML(weekdayLabel(date))}</span>
+                <strong>${dayBlocks.length} 项</strong>
+                <span>${escapeHTML(formatPersonalDuration(hours))}</span>
+              </div>`;
+          }).join("");
+        const dayDistribution = state.personalGranularity === "day" ? "" : `
+          <section class="personal-stats-section" aria-label="日期分布">
+            <div class="personal-stats-section-head"><strong>日期分布</strong><span>${dayMap.size} 天</span></div>
+            ${dayRows}
+          </section>`;
+        container.innerHTML = `
+          <div class="personal-stats-overview">
+            <div class="personal-stats-value"><strong>${escapeHTML(formatPersonalDuration(plannedHours))}</strong><span>已规划 · ${blocks.length} 个时间块</span></div>
+            <div class="personal-stats-progress" role="progressbar" aria-label="当前范围目标完成度" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>
+            <div class="personal-stats-caption"><span>目标 ${targetHours}h</span><strong>${progress}%</strong></div>
+          </div>
+          <div class="personal-stats-breakdown">${urgencyRows}</div>
+          <section class="personal-stats-section" aria-label="活动类型分布">
+            <div class="personal-stats-section-head"><strong>活动类型</strong><span>项数 · 时长</span></div>
+            ${typeRows}
+          </section>
+          ${dayDistribution}
+        `;
       }
 
       function renderPersonalDetail() {
@@ -6377,16 +6758,24 @@
           container.innerHTML = `<div class="personal-detail-empty">选择时间块查看类型、紧急度和团队可见性。</div>`;
           return;
         }
+        const urgency = personalUrgencies[block.urgency] || personalUrgencies.normal;
         container.innerHTML = `
           <div class="personal-detail-body">
-            <strong>${escapeHTML(block.title)}</strong>
+            <div class="personal-detail-title">${escapeHTML(block.title)}<span>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(weekdayLabel(block.date))}</span></div>
             <div class="personal-detail-meta">
               <span class="personal-type-chip" data-type="${escapeHTML(block.type)}"><span class="personal-type-swatch"></span>${escapeHTML(personalTypes[block.type].label)}</span>
               ${personalUrgencyMarkup(block.urgency)}
               <span class="badge soft">${escapeHTML(personalTimeRange(block))}</span>
             </div>
-            <span>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(weekdayLabel(block.date))}</span>
-            <span>团队可见性：仅个人空间。此块不会出现在需求工单、人员排期或项目统计中。</span>
+            <dl class="personal-detail-list">
+              <div><dt>日期</dt><dd>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(weekdayLabel(block.date))}</dd></div>
+              <div><dt>时间</dt><dd>${escapeHTML(personalTimeRange(block))}</dd></div>
+              <div><dt>时长</dt><dd>${escapeHTML(formatPersonalDuration(block.duration))}</dd></div>
+              <div><dt>类型</dt><dd>${escapeHTML(personalTypes[block.type].label)}</dd></div>
+              <div><dt>紧急度</dt><dd>${escapeHTML(urgency.label)} · ${escapeHTML(urgency.mark)}</dd></div>
+              <div><dt>可见性</dt><dd>仅个人空间</dd></div>
+            </dl>
+            <span>此块不会出现在需求工单、人员排期或项目统计中。</span>
           </div>
         `;
       }
@@ -6442,11 +6831,21 @@
             <div class="personal-month-day${outside ? " is-outside" : ""}${today ? " is-today" : ""}">
               <button class="personal-month-day-open" type="button" data-personal-month-day="${escapeHTML(date)}" aria-label="${escapeHTML(shortDateLabel(date))}，${dateBlocks.length} 个时间块，选择该日"><span class="personal-month-number">${parseISODate(date).getUTCDate()}</span></button>
               ${dateBlocks.slice(0, 3).map((block) => `<button class="personal-month-event" type="button" data-personal-block="${escapeHTML(block.id)}" data-type="${escapeHTML(block.type)}" title="${escapeHTML(block.title)} · ${escapeHTML(personalTimeRange(block))}">${escapeHTML(personalTypes[block.type].label)} · ${escapeHTML(block.title)}</button>`).join("")}
+              ${dateBlocks.length ? `<span class="personal-month-count">${dateBlocks.length} 项</span>` : ""}
               ${dateBlocks.length > 3 ? `<span class="personal-month-more">+${dateBlocks.length - 3} 项</span>` : ""}
             </div>
           `;
         }).join("");
         canvas.innerHTML = `<div class="personal-month-grid">${weekdayHeaders}${cells}</div>`;
+      }
+
+      function syncPersonalPage() {
+        const body = document.querySelector(".personal-body");
+        if (!body) return;
+        body.dataset.personalPage = state.personalPage;
+        for (const tab of document.querySelectorAll("[data-personal-page-tab]")) {
+          tab.setAttribute("aria-selected", String(tab.dataset.personalPageTab === state.personalPage));
+        }
       }
 
       function renderPersonalPlanner() {
@@ -6460,8 +6859,9 @@
         renderPersonalMatrix();
         if (state.personalGranularity === "month") renderPersonalMonth();
         else renderHourTimeline();
-        renderPersonalList();
+        renderPersonalStats();
         renderPersonalDetail();
+        syncPersonalPage();
         document.querySelector("[data-personal-count]").textContent = String(personalBlocksInRange().length);
       }
 
@@ -7239,10 +7639,18 @@
           return;
         }
 
+        const personalPageTab = event.target.closest("[data-personal-page-tab]");
+        if (personalPageTab) {
+          state.personalPage = personalPageTab.dataset.personalPageTab;
+          syncPersonalPage();
+          return;
+        }
+
         const granularityButton = event.target.closest("[data-personal-granularity]");
         if (granularityButton) {
           state.personalGranularity = granularityButton.dataset.personalGranularity;
           state.personalSelectedBlock = "";
+          state.personalPage = "schedule";
           renderPersonalPlanner();
           renderNavigation();
           return;
@@ -7269,6 +7677,7 @@
         const personalBlock = event.target.closest("[data-personal-block]");
         if (personalBlock) {
           state.personalSelectedBlock = personalBlock.dataset.personalBlock;
+          if (device.dataset.platform === "iphone") state.personalPage = "detail";
           renderPersonalPlanner();
           renderNavigation();
           return;
@@ -7279,6 +7688,7 @@
           state.personalDate = personalMonthDay.dataset.personalMonthDay;
           const firstBlock = personalBlocks.find((block) => block.date === state.personalDate);
           state.personalSelectedBlock = firstBlock ? firstBlock.id : "";
+          state.personalPage = "schedule";
           renderPersonalPlanner();
           renderNavigation();
           return;
@@ -7540,6 +7950,8 @@
       }
       const blockParam = params.get("block");
       if (blockParam && personalBlocks.some((block) => block.id === blockParam)) state.personalSelectedBlock = blockParam;
+      const personalPageParam = params.get("page");
+      if (["schedule", "stats", "detail"].includes(personalPageParam)) state.personalPage = personalPageParam;
       state.personalMatrixOpen = params.get("matrix") === "open";
 
       state.project = projectParam;
