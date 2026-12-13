@@ -25,11 +25,11 @@ The deterministic P256/W64 Core benchmark produced:
 
 | Path | p50 | p95 | Throughput at p50 |
 | --- | ---: | ---: | ---: |
-| Cold build | 18.336 ms | 19.067 ms | 54.54/s |
-| Warm immutable cache | 0.133 ms | 0.212 ms | 7,532.96/s |
+| Cold build | 18.540 ms | 19.374 ms | 53.94/s |
+| Warm immutable cache | 0.250 ms | 0.317 ms | 3998.00/s |
 
-- Narrow-path p50 speedup: **138.12×**
-- Narrow-path p95 speedup: **89.98×**
+- Narrow-path p50 speedup: **74.12×**
+- Narrow-path p95 speedup: **61.09×**
 - Exact cold/warm JSON byte equality: **PASS**
 - Classification: **`narrow_server_core`**
 - Path classification: **`narrow_path`**

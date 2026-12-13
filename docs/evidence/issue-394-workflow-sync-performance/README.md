@@ -90,9 +90,9 @@ project/source/workflow revisions and freshness.
 
 - Classification: `narrow_server_core`; path classification: `narrow_path`; measurement surface: `warm_server_core_only`.
 - Fixture: P256 graph + W64 workflow attestations; 5 warm-ups and 30 samples.
-- Cold p50/p95: `18.336 ms` / `19.067 ms`.
-- Warm p50/p95: `0.133 ms` / `0.212 ms`.
-- Narrow-path speedups: `138.12x` / `89.98x` on the exact measured run; status `narrow_path_missed`.
+- Cold p50/p95: `18.540 ms` / `19.374 ms`.
+- Warm p50/p95: `0.250 ms` / `0.317 ms`.
+- Narrow-path speedups: `74.12x` / `61.09x` on the exact measured run; status `narrow_path_missed`.
 - Catalog capability-level 100x: `false`.
 - Cache policy: entries and estimated serialized bytes are bounded, with LRU eviction.
 - Cold and warm JSON bytes were exactly equal.
