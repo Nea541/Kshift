@@ -55,6 +55,8 @@ const IDEMPOTENCY_RETENTION_DAYS: i32 = 7;
 const MAX_AUDIT_ENTRIES: i64 = 100;
 const TASK_SUMMARY_CACHE_ENTRIES: usize = 4_096;
 const TASK_HISTORY_CACHE_ENTRIES: usize = 4_096;
+const TASK_SUMMARY_CACHE_BYTES: usize = 16 * 1024 * 1024;
+const TASK_HISTORY_CACHE_BYTES: usize = 32 * 1024 * 1024;
 
 #[derive(Clone, Debug)]
 pub struct ApiSettings {
@@ -90,6 +92,7 @@ struct CachedTaskSummary {
     revision: u64,
     task: TaskSummaryProjection,
     generation: u64,
+    weight_bytes: usize,
 }
 
 #[derive(Clone)]
@@ -97,13 +100,184 @@ struct CachedTaskHistory {
     revision: u64,
     entries: Arc<Vec<ProjectAuditEntry>>,
     generation: u64,
+    weight_bytes: usize,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy)]
+struct CachePolicy {
+    max_entries: usize,
+    max_bytes: usize,
+}
+
 struct RuntimeReadCache {
     task_summaries: HashMap<(Uuid, Uuid), CachedTaskSummary>,
     task_history: HashMap<(Uuid, Uuid), CachedTaskHistory>,
+    task_summary_policy: CachePolicy,
+    task_history_policy: CachePolicy,
+    task_summary_bytes: usize,
+    task_history_bytes: usize,
     generation: u64,
+}
+
+impl Default for RuntimeReadCache {
+    fn default() -> Self {
+        Self {
+            task_summaries: HashMap::new(),
+            task_history: HashMap::new(),
+            task_summary_policy: CachePolicy {
+                max_entries: TASK_SUMMARY_CACHE_ENTRIES,
+                max_bytes: TASK_SUMMARY_CACHE_BYTES,
+            },
+            task_history_policy: CachePolicy {
+                max_entries: TASK_HISTORY_CACHE_ENTRIES,
+                max_bytes: TASK_HISTORY_CACHE_BYTES,
+            },
+            task_summary_bytes: 0,
+            task_history_bytes: 0,
+            generation: 0,
+        }
+    }
+}
+
+impl RuntimeReadCache {
+    fn next_generation(&mut self) -> u64 {
+        self.generation = self.generation.wrapping_add(1);
+        self.generation
+    }
+
+    fn get_task_summary(
+        &mut self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+    ) -> Option<TaskSummaryProjection> {
+        let generation = self.next_generation();
+        let entry = self.task_summaries.get_mut(&(project_id, task_id))?;
+        if entry.revision != revision {
+            return None;
+        }
+        entry.generation = generation;
+        Some(entry.task.clone())
+    }
+
+    fn insert_task_summary(
+        &mut self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+        task: &TaskSummaryProjection,
+    ) {
+        let key = (project_id, task_id);
+        if let Some(previous) = self.task_summaries.remove(&key) {
+            self.task_summary_bytes = self
+                .task_summary_bytes
+                .saturating_sub(previous.weight_bytes);
+        }
+        let weight_bytes = task_summary_cache_weight(task);
+        if self.task_summary_policy.max_entries == 0
+            || self.task_summary_policy.max_bytes == 0
+            || weight_bytes > self.task_summary_policy.max_bytes
+        {
+            return;
+        }
+        while !self.task_summaries.is_empty()
+            && (self.task_summaries.len() >= self.task_summary_policy.max_entries
+                || self.task_summary_bytes.saturating_add(weight_bytes)
+                    > self.task_summary_policy.max_bytes)
+        {
+            let Some(oldest) = self
+                .task_summaries
+                .iter()
+                .min_by_key(|(_, value)| value.generation)
+                .map(|(key, _)| *key)
+            else {
+                break;
+            };
+            if let Some(removed) = self.task_summaries.remove(&oldest) {
+                self.task_summary_bytes =
+                    self.task_summary_bytes.saturating_sub(removed.weight_bytes);
+            }
+        }
+        let generation = self.next_generation();
+        self.task_summary_bytes = self.task_summary_bytes.saturating_add(weight_bytes);
+        self.task_summaries.insert(
+            key,
+            CachedTaskSummary {
+                revision,
+                task: task.clone(),
+                generation,
+                weight_bytes,
+            },
+        );
+    }
+
+    fn get_task_history(
+        &mut self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+    ) -> Option<Arc<Vec<ProjectAuditEntry>>> {
+        let generation = self.next_generation();
+        let entry = self.task_history.get_mut(&(project_id, task_id))?;
+        if entry.revision != revision {
+            return None;
+        }
+        entry.generation = generation;
+        Some(entry.entries.clone())
+    }
+
+    fn insert_task_history(
+        &mut self,
+        project_id: Uuid,
+        task_id: Uuid,
+        revision: u64,
+        entries: Vec<ProjectAuditEntry>,
+    ) -> Arc<Vec<ProjectAuditEntry>> {
+        let key = (project_id, task_id);
+        if let Some(previous) = self.task_history.remove(&key) {
+            self.task_history_bytes = self
+                .task_history_bytes
+                .saturating_sub(previous.weight_bytes);
+        }
+        let weight_bytes = task_history_cache_weight(&entries, entries.capacity());
+        let entries = Arc::new(entries);
+        if self.task_history_policy.max_entries == 0
+            || self.task_history_policy.max_bytes == 0
+            || weight_bytes > self.task_history_policy.max_bytes
+        {
+            return entries;
+        }
+        while !self.task_history.is_empty()
+            && (self.task_history.len() >= self.task_history_policy.max_entries
+                || self.task_history_bytes.saturating_add(weight_bytes)
+                    > self.task_history_policy.max_bytes)
+        {
+            let Some(oldest) = self
+                .task_history
+                .iter()
+                .min_by_key(|(_, value)| value.generation)
+                .map(|(key, _)| *key)
+            else {
+                break;
+            };
+            if let Some(removed) = self.task_history.remove(&oldest) {
+                self.task_history_bytes =
+                    self.task_history_bytes.saturating_sub(removed.weight_bytes);
+            }
+        }
+        let generation = self.next_generation();
+        self.task_history_bytes = self.task_history_bytes.saturating_add(weight_bytes);
+        self.task_history.insert(
+            key,
+            CachedTaskHistory {
+                revision,
+                entries: entries.clone(),
+                generation,
+                weight_bytes,
+            },
+        );
+        entries
+    }
 }
 
 impl KshiftApi {
@@ -340,19 +514,11 @@ impl KshiftApi {
         task_id: Uuid,
         revision: u64,
     ) -> Option<TaskSummaryProjection> {
-        let mut cache = self
-            .inner
+        self.inner
             .read_cache
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        cache.generation = cache.generation.wrapping_add(1);
-        let generation = cache.generation;
-        let entry = cache.task_summaries.get_mut(&(project_id, task_id))?;
-        if entry.revision != revision {
-            return None;
-        }
-        entry.generation = generation;
-        Some(entry.task.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get_task_summary(project_id, task_id, revision)
     }
 
     fn cache_task_summary(
@@ -362,34 +528,11 @@ impl KshiftApi {
         revision: u64,
         task: &TaskSummaryProjection,
     ) {
-        let mut cache = self
-            .inner
+        self.inner
             .read_cache
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        cache.generation = cache.generation.wrapping_add(1);
-        let generation = cache.generation;
-        let key = (project_id, task_id);
-        if !cache.task_summaries.contains_key(&key)
-            && cache.task_summaries.len() >= TASK_SUMMARY_CACHE_ENTRIES
-        {
-            if let Some(oldest) = cache
-                .task_summaries
-                .iter()
-                .min_by_key(|(_, value)| value.generation)
-                .map(|(key, _)| *key)
-            {
-                cache.task_summaries.remove(&oldest);
-            }
-        }
-        cache.task_summaries.insert(
-            key,
-            CachedTaskSummary {
-                revision,
-                task: task.clone(),
-                generation,
-            },
-        );
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert_task_summary(project_id, task_id, revision, task);
     }
 
     fn cached_task_history(
@@ -398,19 +541,11 @@ impl KshiftApi {
         task_id: Uuid,
         revision: u64,
     ) -> Option<Arc<Vec<ProjectAuditEntry>>> {
-        let mut cache = self
-            .inner
+        self.inner
             .read_cache
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        cache.generation = cache.generation.wrapping_add(1);
-        let generation = cache.generation;
-        let entry = cache.task_history.get_mut(&(project_id, task_id))?;
-        if entry.revision != revision {
-            return None;
-        }
-        entry.generation = generation;
-        Some(entry.entries.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get_task_history(project_id, task_id, revision)
     }
 
     fn cache_task_history(
@@ -420,36 +555,11 @@ impl KshiftApi {
         revision: u64,
         entries: Vec<ProjectAuditEntry>,
     ) -> Arc<Vec<ProjectAuditEntry>> {
-        let mut cache = self
-            .inner
+        self.inner
             .read_cache
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        cache.generation = cache.generation.wrapping_add(1);
-        let generation = cache.generation;
-        let key = (project_id, task_id);
-        if !cache.task_history.contains_key(&key)
-            && cache.task_history.len() >= TASK_HISTORY_CACHE_ENTRIES
-        {
-            if let Some(oldest) = cache
-                .task_history
-                .iter()
-                .min_by_key(|(_, value)| value.generation)
-                .map(|(key, _)| *key)
-            {
-                cache.task_history.remove(&oldest);
-            }
-        }
-        let entries = Arc::new(entries);
-        cache.task_history.insert(
-            key,
-            CachedTaskHistory {
-                revision,
-                entries: entries.clone(),
-                generation,
-            },
-        );
-        entries
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert_task_history(project_id, task_id, revision, entries)
     }
 
     async fn compact_task_summary(
@@ -567,8 +677,9 @@ impl KshiftApi {
         // project audit rows from one PostgreSQL statement snapshot. This keeps
         // the upper audit bound and task visibility atomic under concurrent
         // writes.
-        let (snapshot_revision, task_exists, entries) =
-            self.load_task_history_snapshot(project_id, task_id).await?;
+        let (snapshot_revision, task_exists, entries) = self
+            .load_task_history_snapshot(actor, project_id, task_id)
+            .await?;
         if !task_exists {
             return Err(task_not_found(task_id));
         }
@@ -583,15 +694,27 @@ impl KshiftApi {
 
     async fn load_task_history_snapshot(
         &self,
+        actor: &AuthenticatedUser,
         project_id: Uuid,
         task_id: Uuid,
     ) -> Result<(u64, bool, Vec<ProjectAuditEntry>), ApiError> {
         let rows = sqlx::query_as::<_, TaskHistorySnapshotDbRow>(
             r#"
             WITH current_project AS (
-                SELECT id, current_revision
-                FROM kshift.project
-                WHERE id = $1
+                SELECT p.id, p.current_revision
+                FROM kshift.project p
+                WHERE p.id = $1
+                  AND (
+                      $4::boolean
+                      OR EXISTS (
+                          SELECT 1
+                          FROM kshift.project_member pm
+                          JOIN kshift.app_user u ON u.id = pm.user_id
+                          WHERE pm.project_id = p.id
+                            AND pm.user_id = $5
+                            AND u.is_active = true
+                      )
+                  )
             ),
             recent_audit AS MATERIALIZED (
                 SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision,
@@ -624,11 +747,17 @@ impl KshiftApi {
         .bind(project_id)
         .bind(task_id)
         .bind(MAX_AUDIT_ENTRIES)
+        .bind(actor.is_admin)
+        .bind(actor.id)
         .fetch_all(&self.inner.pool)
         .await
         .map_err(|error| database_error(error, "load task history snapshot"))?;
         if rows.is_empty() {
-            return Err(ApiError::NotFound("project not found".to_owned()));
+            return Err(if actor.is_admin {
+                ApiError::NotFound("project not found".to_owned())
+            } else {
+                ApiError::PermissionDenied
+            });
         }
         let revision = u64::try_from(rows[0].current_revision).map_err(|_| ApiError::Internal)?;
         let task_exists = rows[0].task_exists;
@@ -3647,6 +3776,23 @@ fn task_not_found(task_id: Uuid) -> ApiError {
     ApiError::NotFound(format!("task {task_id} was not found in project"))
 }
 
+fn task_summary_cache_weight(task: &TaskSummaryProjection) -> usize {
+    std::mem::size_of::<CachedTaskSummary>()
+        + task.title.capacity()
+        + task.assignee_ids.capacity() * std::mem::size_of::<Uuid>()
+        + task.dependency_task_ids.capacity() * std::mem::size_of::<Uuid>()
+}
+
+fn task_history_cache_weight(entries: &[ProjectAuditEntry], capacity: usize) -> usize {
+    std::mem::size_of::<CachedTaskHistory>()
+        + std::mem::size_of::<Vec<ProjectAuditEntry>>()
+        + capacity * std::mem::size_of::<ProjectAuditEntry>()
+        + entries
+            .iter()
+            .map(|entry| entry.action.capacity() + entry.summary.capacity())
+            .sum::<usize>()
+}
+
 #[derive(sqlx::FromRow)]
 struct TaskSummaryDbRow {
     current_revision: i64,
@@ -3873,4 +4019,119 @@ struct EventPage {
     current_revision: u64,
     events: Vec<ChangeEvent>,
     reset: Option<CoreWatchReset>,
+}
+
+#[cfg(test)]
+mod runtime_read_cache_tests {
+    use super::*;
+
+    fn task_summary(id: Uuid, title_capacity: usize) -> TaskSummaryProjection {
+        let mut title = String::with_capacity(title_capacity);
+        title.push_str("task");
+        TaskSummaryProjection {
+            id,
+            title,
+            status: TaskStatus::Todo,
+            priority: TaskPriority::Medium,
+            assignee_ids: Vec::with_capacity(2),
+            planned_on: NaiveDate::from_ymd_opt(2026, 12, 14).unwrap(),
+            starts_on: None,
+            due_on: None,
+            parent_task_id: None,
+            dependency_task_ids: Vec::with_capacity(2),
+            version: 1,
+        }
+    }
+
+    fn audit_entry(id: Uuid, action_capacity: usize, summary_capacity: usize) -> ProjectAuditEntry {
+        let mut action = String::with_capacity(action_capacity);
+        action.push_str("update_task");
+        let mut summary = String::with_capacity(summary_capacity);
+        summary.push_str("updated");
+        ProjectAuditEntry {
+            id,
+            revision: Some(2),
+            action,
+            summary,
+            task_id: Some(Uuid::from_u128(99)),
+            actor_id: Uuid::from_u128(100),
+            occurred_at: DateTime::from_timestamp(1_800_000_000, 0).unwrap(),
+        }
+    }
+
+    fn cache(summary_bytes: usize, history_bytes: usize) -> RuntimeReadCache {
+        RuntimeReadCache {
+            task_summary_policy: CachePolicy {
+                max_entries: 8,
+                max_bytes: summary_bytes,
+            },
+            task_history_policy: CachePolicy {
+                max_entries: 8,
+                max_bytes: history_bytes,
+            },
+            ..RuntimeReadCache::default()
+        }
+    }
+
+    #[test]
+    fn task_summary_byte_budget_evicts_lru_and_tracks_bytes() {
+        let project_id = Uuid::from_u128(1);
+        let first_id = Uuid::from_u128(2);
+        let second_id = Uuid::from_u128(3);
+        let third_id = Uuid::from_u128(4);
+        let first = task_summary(first_id, 64);
+        let second = task_summary(second_id, 64);
+        let third = task_summary(third_id, 64);
+        let weight = task_summary_cache_weight(&first);
+        let mut cache = cache(weight * 2 + weight / 2, 1);
+
+        cache.insert_task_summary(project_id, first_id, 1, &first);
+        cache.insert_task_summary(project_id, second_id, 1, &second);
+        assert!(cache.get_task_summary(project_id, first_id, 1).is_some());
+        cache.insert_task_summary(project_id, third_id, 1, &third);
+
+        assert!(cache.get_task_summary(project_id, first_id, 1).is_some());
+        assert!(cache.get_task_summary(project_id, second_id, 1).is_none());
+        assert!(cache.get_task_summary(project_id, third_id, 1).is_some());
+        assert_eq!(cache.task_summaries.len(), 2);
+        assert_eq!(cache.task_summary_bytes, weight * 2);
+        assert!(cache.task_summary_bytes <= cache.task_summary_policy.max_bytes);
+    }
+
+    #[test]
+    fn oversized_task_summary_is_not_cached_or_counted() {
+        let task = task_summary(Uuid::from_u128(10), 64);
+        let weight = task_summary_cache_weight(&task);
+        let mut cache = cache(weight - 1, 1);
+
+        cache.insert_task_summary(Uuid::from_u128(1), task.id, 1, &task);
+
+        assert!(cache.task_summaries.is_empty());
+        assert_eq!(cache.task_summary_bytes, 0);
+    }
+
+    #[test]
+    fn task_history_byte_budget_evicts_lru_and_tracks_bytes() {
+        let project_id = Uuid::from_u128(20);
+        let first_task = Uuid::from_u128(21);
+        let second_task = Uuid::from_u128(22);
+        let third_task = Uuid::from_u128(23);
+        let first = vec![audit_entry(Uuid::from_u128(30), 64, 128)];
+        let second = vec![audit_entry(Uuid::from_u128(31), 64, 128)];
+        let third = vec![audit_entry(Uuid::from_u128(32), 64, 128)];
+        let weight = task_history_cache_weight(&first, first.capacity());
+        let mut cache = cache(1, weight * 2 + weight / 2);
+
+        cache.insert_task_history(project_id, first_task, 1, first);
+        cache.insert_task_history(project_id, second_task, 1, second);
+        assert!(cache.get_task_history(project_id, first_task, 1).is_some());
+        cache.insert_task_history(project_id, third_task, 1, third);
+
+        assert!(cache.get_task_history(project_id, first_task, 1).is_some());
+        assert!(cache.get_task_history(project_id, second_task, 1).is_none());
+        assert!(cache.get_task_history(project_id, third_task, 1).is_some());
+        assert_eq!(cache.task_history.len(), 2);
+        assert_eq!(cache.task_history_bytes, weight * 2);
+        assert!(cache.task_history_bytes <= cache.task_history_policy.max_bytes);
+    }
 }

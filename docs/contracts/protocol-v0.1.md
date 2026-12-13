@@ -228,7 +228,8 @@ GitHub 写入仍使用 `(client_id, command_id)`，但不是项目 revision comm
 - `PROTO-106`：Snapshot 审计记录必须有固定上限，不得随审计表无限增长。
 - `PROTO-107`：`GetProjectOverview` 的项目元数据、成员数、任务数和状态/优先级计数必须来自同一个授权 PostgreSQL statement snapshot；不得返回未授权项目或把缺失 task 误算为 active。
 - `PROTO-108`：`GetTask` 必须返回与 snapshot-derived `task.get` 完全相同的摘要字段、稳定 assignee/dependency 顺序、项目 revision 与错误语义，且不得读取完整 task、relation 或 audit 集合。允许使用 revision-pinned bounded cache，但每次命中前必须重新校验当前授权和项目 revision。
-- `PROTO-109`：`GetTaskHistory` 冷读必须在同一个 PostgreSQL statement snapshot 中绑定项目 revision、task 可见性并按 `occurred_at DESC, id DESC` 限定最近 100 条项目 audit，再过滤指定 task；热读只能复用完全相同的 project revision，并以 snapshot 顺序返回，不得把超出项目审计窗口的 task 记录重新放入结果。
+- `PROTO-109`：`GetTaskHistory` 冷读必须在同一个 PostgreSQL statement snapshot 中绑定当前 membership/active user 授权、项目 revision、task 可见性，并按 `occurred_at DESC, id DESC` 限定最近 100 条项目 audit，再过滤指定 task；热读只能复用完全相同的 project revision，并以 snapshot 顺序返回，不得把超出项目审计窗口的 task 记录重新放入结果。
+- `PROTO-110`：Task summary/history cache 必须同时受 entry 数和估算 retained bytes 限制，并按 exact revision 做 LRU 驱逐；retention 删除 `change_event` 前必须把仍可恢复的 revision 持久化到 `audit_log`，保证冷读与热读等价。
 
 ## 6. 事件流
 

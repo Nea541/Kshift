@@ -305,8 +305,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "after_cache": {
             "policy": "revision_pinned_bounded_lru",
             "task_summary_capacity": 4096,
+            "task_summary_max_bytes": 16 * 1024 * 1024,
             "task_history_capacity": 4096,
-            "invalidation": "project revision advances on every supported write",
+            "task_history_max_bytes": 32 * 1024 * 1024,
+            "accounting": "estimated retained key/value/allocation bytes",
+            "invalidation": "authorization is rechecked on every hit; an exact project revision is required",
         },
         "capabilities": [task_result, history_result],
     });
