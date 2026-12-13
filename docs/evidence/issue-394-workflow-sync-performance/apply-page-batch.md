@@ -98,7 +98,10 @@ improvement, so this evidence makes no capability-level 100× claim.
 
 The existing `github_sync_integration` suite also passes all 14 non-benchmark
 tests, including stale/older observations, conflicting same-version payloads,
-truncation, promotion generations, visibility and relation resolution.
+truncation, promotion generations, visibility and relation resolution. The
+TLS/PostgreSQL/FFI interleave test now detects the shorter, stable batch-upsert
+prefix before `pg_stat_activity` truncates the longer SQL text; the reverse
+lock-prefix assertions remain unchanged.
 
 ## Commands
 
