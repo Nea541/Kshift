@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use domain::{Change, ChangeEvent, ProjectSnapshot, Task};
 
@@ -44,7 +44,8 @@ pub enum EventApplyResult {
 }
 
 struct CacheEntry {
-    snapshot: ProjectSnapshot,
+    snapshot: Arc<ProjectSnapshot>,
+    json: Arc<[u8]>,
     size: usize,
     tick: u64,
 }
@@ -78,7 +79,14 @@ impl SnapshotCache {
 
     /// Insert or replace a snapshot and return whether it fits the budget.
     pub fn put(&self, snapshot: ProjectSnapshot) -> bool {
-        let size = estimate_snapshot_bytes(&snapshot);
+        let Ok(json) = encode_snapshot(&snapshot) else {
+            return false;
+        };
+        self.put_encoded(Arc::new(snapshot), json)
+    }
+
+    pub(crate) fn put_encoded(&self, snapshot: Arc<ProjectSnapshot>, json: Arc<[u8]>) -> bool {
+        let size = json.len();
         let project_id = snapshot.project.id;
         let mut state = self.lock();
         if size > state.max_bytes {
@@ -92,6 +100,7 @@ impl SnapshotCache {
         let tick = state.next_tick();
         state.entries.push(CacheEntry {
             snapshot,
+            json,
             size,
             tick,
         });
@@ -113,7 +122,19 @@ impl SnapshotCache {
             .iter_mut()
             .find(|entry| entry.snapshot.project.id == project_id)?;
         entry.tick = tick;
-        Some(entry.snapshot.clone())
+        Some((*entry.snapshot).clone())
+    }
+
+    /// Clone the canonical JSON bytes and mark the entry most recently used.
+    pub(crate) fn get_json(&self, project_id: uuid::Uuid) -> Option<Arc<[u8]>> {
+        let mut state = self.lock();
+        let tick = state.next_tick();
+        let entry = state
+            .entries
+            .iter_mut()
+            .find(|entry| entry.snapshot.project.id == project_id)?;
+        entry.tick = tick;
+        Some(Arc::clone(&entry.json))
     }
 
     /// Return cache counters.
@@ -163,19 +184,24 @@ impl SnapshotCache {
             return EventApplyResult::Invalid;
         }
 
-        let mut snapshot = state.entries[position].snapshot.clone();
+        let mut snapshot = (*state.entries[position].snapshot).clone();
         apply_change(&mut snapshot, event);
         snapshot.project.current_revision = event.revision;
         snapshot.project.updated_at = event.occurred_at;
         snapshot.generated_at = event.occurred_at;
-        let size = estimate_snapshot_bytes(&snapshot);
+        let Ok(json) = encode_snapshot(&snapshot) else {
+            state.remove_at(position);
+            return EventApplyResult::Invalid;
+        };
+        let size = json.len();
         if size > state.max_bytes {
             state.remove_at(position);
             return EventApplyResult::BudgetExceeded;
         }
 
         state.bytes = state.bytes.saturating_sub(state.entries[position].size);
-        state.entries[position].snapshot = snapshot;
+        state.entries[position].snapshot = Arc::new(snapshot);
+        state.entries[position].json = json;
         state.entries[position].size = size;
         state.bytes = state.bytes.saturating_add(size);
         let project_id = state.entries[position].snapshot.project.id;
@@ -206,16 +232,15 @@ impl SnapshotCache {
             return;
         };
         {
-            let entry = &mut state.entries[position];
-            if let Some(existing) = entry
-                .snapshot
+            let snapshot = Arc::make_mut(&mut state.entries[position].snapshot);
+            if let Some(existing) = snapshot
                 .members
                 .iter_mut()
                 .find(|existing| existing.user_id == member.user_id)
             {
                 *existing = member;
             } else {
-                entry.snapshot.members.push(member);
+                snapshot.members.push(member);
             }
         }
         state.refresh_entry(position);
@@ -231,8 +256,7 @@ impl SnapshotCache {
         else {
             return;
         };
-        state.entries[position]
-            .snapshot
+        Arc::make_mut(&mut state.entries[position].snapshot)
             .tasks
             .retain(|task| task.id != task_id);
         state.refresh_entry(position);
@@ -249,16 +273,11 @@ impl SnapshotCache {
             return;
         };
         {
-            let entry = &mut state.entries[position];
-            if let Some(existing) = entry
-                .snapshot
-                .tasks
-                .iter_mut()
-                .find(|item| item.id == task.id)
-            {
+            let snapshot = Arc::make_mut(&mut state.entries[position].snapshot);
+            if let Some(existing) = snapshot.tasks.iter_mut().find(|item| item.id == task.id) {
                 *existing = task;
             } else {
-                entry.snapshot.tasks.push(task);
+                snapshot.tasks.push(task);
             }
         }
         state.refresh_entry(position);
@@ -285,8 +304,13 @@ impl CacheState {
     }
 
     fn refresh_entry(&mut self, position: usize) {
-        let next_size = estimate_snapshot_bytes(&self.entries[position].snapshot);
+        let Ok(json) = encode_snapshot(&self.entries[position].snapshot) else {
+            self.remove_at(position);
+            return;
+        };
+        let next_size = json.len();
         self.bytes = self.bytes.saturating_sub(self.entries[position].size);
+        self.entries[position].json = json;
         self.entries[position].size = next_size;
         self.bytes = self.bytes.saturating_add(next_size);
         let tick = self.next_tick();
@@ -444,10 +468,10 @@ fn apply_change(snapshot: &mut ProjectSnapshot, event: &ChangeEvent) {
     }
 }
 
-fn estimate_snapshot_bytes(snapshot: &ProjectSnapshot) -> usize {
+fn encode_snapshot(snapshot: &ProjectSnapshot) -> Result<Arc<[u8]>, ClientError> {
     serde_json::to_vec(snapshot)
-        .map(|bytes| bytes.len())
-        .unwrap_or(usize::MAX)
+        .map(Arc::from)
+        .map_err(|_| ClientError::Internal("failed to encode project snapshot".to_owned()))
 }
 
 fn validate_sha256_hex(value: &str) -> Result<(), ClientError> {
@@ -463,7 +487,7 @@ fn validate_sha256_hex(value: &str) -> Result<(), ClientError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{NaiveDate, Utc};
+    use chrono::{NaiveDate, TimeZone, Utc};
     use domain::{
         Change, ChangeEvent, Project, ProjectMember, ProjectRole, TaskPriority, TaskStatus,
     };
@@ -553,6 +577,197 @@ mod tests {
         assert!(cache.get(first).is_some());
         assert!(cache.get(third).is_some());
         assert!(cache.get(second).is_none());
+    }
+
+    #[test]
+    fn cached_json_matches_snapshot_and_tracks_mutations() {
+        let cache = SnapshotCache::new(3, 32 * 1024 * 1024);
+        let project_id = Uuid::new_v4();
+        assert!(cache.put(snapshot(project_id)));
+
+        let initial = cache.get_json(project_id).expect("cached JSON");
+        assert_eq!(
+            initial.as_ref(),
+            serde_json::to_vec(&cache.get(project_id).unwrap()).unwrap()
+        );
+
+        assert_eq!(
+            cache.apply_event(&event(project_id, 2)),
+            EventApplyResult::Applied { revision: 2 }
+        );
+        let updated = cache.get_json(project_id).expect("updated cached JSON");
+        assert_eq!(
+            updated.as_ref(),
+            serde_json::to_vec(&cache.get(project_id).unwrap()).unwrap()
+        );
+        assert_ne!(initial.as_ref(), updated.as_ref());
+
+        cache.clear_project(project_id);
+        assert!(cache.get_json(project_id).is_none());
+    }
+
+    fn measure_ns(mut operation: impl FnMut(), iterations: usize) -> f64 {
+        let started = std::time::Instant::now();
+        for _ in 0..iterations {
+            operation();
+        }
+        started.elapsed().as_secs_f64() * 1_000_000_000.0 / iterations as f64
+    }
+
+    fn percentile(samples: &[f64], percentile: f64) -> f64 {
+        let mut ordered = samples.to_vec();
+        ordered.sort_by(f64::total_cmp);
+        let index = ((ordered.len() as f64 * percentile).ceil() as usize)
+            .saturating_sub(1)
+            .min(ordered.len() - 1);
+        ordered[index]
+    }
+
+    fn benchmark_statistics(samples: &[f64]) -> serde_json::Value {
+        serde_json::json!({
+            "samples": samples.len(),
+            "p50_ns_per_call": percentile(samples, 0.50),
+            "p95_ns_per_call": percentile(samples, 0.95),
+            "min_ns_per_call": samples.iter().copied().fold(f64::INFINITY, f64::min),
+            "max_ns_per_call": samples.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+            "mean_ns_per_call": samples.iter().sum::<f64>() / samples.len() as f64,
+            "throughput_per_second": 1_000_000_000.0 / percentile(samples, 0.50),
+        })
+    }
+
+    #[test]
+    #[ignore = "cached snapshot JSON benchmark; run explicitly in release mode"]
+    fn cached_snapshot_json_benchmark() {
+        let task_count = std::env::var("KSHIFT_SNAPSHOT_BENCH_TASKS")
+            .ok()
+            .and_then(|value| value.parse::<usize>().ok())
+            .unwrap_or(2_048);
+        let iterations = std::env::var("KSHIFT_SNAPSHOT_BENCH_ITERS")
+            .ok()
+            .and_then(|value| value.parse::<usize>().ok())
+            .unwrap_or(4);
+        let project_id = Uuid::from_u128(0x11111111_2222_4333_8444_555555555555);
+        let fixed_at = Utc
+            .with_ymd_and_hms(2026, 12, 13, 0, 0, 0)
+            .single()
+            .expect("fixed benchmark timestamp");
+        let mut fixture = snapshot(project_id);
+        fixture.project.created_at = fixed_at;
+        fixture.project.updated_at = fixed_at;
+        fixture.generated_at = fixed_at;
+        fixture.members.reserve(128);
+        fixture.tasks.reserve(task_count);
+        for index in 0..task_count {
+            let mut item = task(project_id);
+            item.id = Uuid::from_u128(0x20000000_0000_4000_8000_000000000000_u128 + index as u128);
+            item.title = format!("Snapshot benchmark task {index}");
+            item.description_markdown = "Kshift cached snapshot benchmark payload. ".repeat(64);
+            item.created_by = Uuid::from_u128(0x30000000_0000_4000_8000_000000000000);
+            item.updated_by = item.created_by;
+            item.created_at = fixed_at;
+            item.updated_at = fixed_at;
+            fixture.tasks.push(item);
+        }
+        for index in 0..128 {
+            fixture.members.push(domain::ProjectMember {
+                user_id: Uuid::from_u128(
+                    0x30000000_0000_4000_8000_000000000000_u128 + index as u128,
+                ),
+                display_name: format!("Benchmark member {index}"),
+                role: domain::ProjectRole::Editor,
+            });
+        }
+        let cache = SnapshotCache::new(1, 128 * 1024 * 1024);
+        assert!(cache.put(fixture));
+
+        let expected = cache.get_json(project_id).expect("cached benchmark JSON");
+        let legacy_once = serde_json::to_vec(&cache.get(project_id).unwrap()).unwrap();
+        assert_eq!(expected.as_ref(), legacy_once);
+        let ffi_once = expected.to_vec();
+        assert_eq!(expected.as_ref(), ffi_once);
+
+        for _ in 0..5 {
+            let legacy = serde_json::to_vec(&cache.get(project_id).unwrap()).unwrap();
+            let reused = cache.get_json(project_id).unwrap();
+            let ffi = reused.to_vec();
+            std::hint::black_box(legacy);
+            std::hint::black_box(reused);
+            std::hint::black_box(ffi);
+        }
+
+        let mut legacy_samples = Vec::with_capacity(30);
+        let mut reuse_samples = Vec::with_capacity(30);
+        let mut ffi_samples = Vec::with_capacity(30);
+        for sample in 0..30 {
+            let mut run_legacy = || {
+                legacy_samples.push(measure_ns(
+                    || {
+                        let snapshot = cache.get(project_id).unwrap();
+                        let bytes = serde_json::to_vec(&snapshot).unwrap();
+                        std::hint::black_box(bytes);
+                    },
+                    iterations,
+                ));
+            };
+            let mut run_reuse = || {
+                reuse_samples.push(measure_ns(
+                    || {
+                        let bytes = cache.get_json(project_id).unwrap();
+                        std::hint::black_box(bytes);
+                    },
+                    iterations,
+                ));
+            };
+            let mut run_ffi = || {
+                ffi_samples.push(measure_ns(
+                    || {
+                        let bytes = cache.get_json(project_id).unwrap();
+                        let owned = bytes.to_vec();
+                        std::hint::black_box(owned);
+                    },
+                    iterations,
+                ));
+            };
+            if sample % 2 == 0 {
+                run_legacy();
+                run_reuse();
+                run_ffi();
+            } else {
+                run_ffi();
+                run_reuse();
+                run_legacy();
+            }
+        }
+
+        let legacy = benchmark_statistics(&legacy_samples);
+        let reuse = benchmark_statistics(&reuse_samples);
+        let ffi = benchmark_statistics(&ffi_samples);
+        let p50_reuse_speedup = legacy["p50_ns_per_call"].as_f64().unwrap()
+            / reuse["p50_ns_per_call"].as_f64().unwrap();
+        let p95_reuse_speedup = legacy["p95_ns_per_call"].as_f64().unwrap()
+            / reuse["p95_ns_per_call"].as_f64().unwrap();
+        let p50_ffi_speedup =
+            legacy["p50_ns_per_call"].as_f64().unwrap() / ffi["p50_ns_per_call"].as_f64().unwrap();
+        let p95_ffi_speedup =
+            legacy["p95_ns_per_call"].as_f64().unwrap() / ffi["p95_ns_per_call"].as_f64().unwrap();
+        println!(
+            "{}",
+            serde_json::json!({
+                "fixture_tasks": task_count,
+                "fixture_json_bytes": expected.len(),
+                "iterations_per_sample": iterations,
+                "legacy_snapshot_clone_json": legacy,
+                "cached_json_reuse": reuse,
+                "ffi_bytes_materialization": ffi,
+                "cached_json_reuse_speedup_p50": p50_reuse_speedup,
+                "cached_json_reuse_speedup_p95": p95_reuse_speedup,
+                "ffi_bytes_materialization_speedup_p50": p50_ffi_speedup,
+                "ffi_bytes_materialization_speedup_p95": p95_ffi_speedup,
+                "output_equal": true,
+                "cache_projects": cache.stats().projects,
+                "cache_json_bytes": cache.stats().bytes,
+            })
+        );
     }
 
     #[test]

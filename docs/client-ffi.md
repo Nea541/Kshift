@@ -3,7 +3,7 @@ slug: /docs/client-ffi
 title: Kshift Rust Client 与 C ABI
 type: reference
 status: review
-updated: "2026-12-02"
+updated: "2026-12-13"
 keywords:
   - Rust client
   - C ABI
@@ -36,7 +36,7 @@ description: 说明 Kshift Rust client、C ABI、缓存、重试和 Swift 边界
 | Cancellation | 调用方通过 cancel token 取消 |
 | Retry | 只重试 `Unavailable` 和 `ResourceExhausted` |
 | Idempotency | Retry 复用 `(client_id, command_id)` |
-| Cache | 最多 3 个项目，128 MiB |
+| Cache | 最多 3 个项目，128 MiB；每个条目同时保存 normalized snapshot 与其 canonical JSON |
 | Gap | 清除项目 cache，发 `reset_required`，再取 snapshot |
 | Stream | 有界 queue、heartbeat timeout、jittered backoff |
 | Attachment budget | 256 MiB LRU 边界 |
@@ -107,7 +107,10 @@ R3 snapshot JSON 不包含 protobuf 或数据库类型。Swift 将 JSON 投影�
 | Subscription handle | `kshift-ffi` | `kshift_subscription_destroy` |
 | Cancel token | `kshift-ffi` | `kshift_cancel_token_destroy` |
 | JSON output | `kshift-ffi` | `kshift_buffer_free` |
+| Swift `Data` wrapper | Swift | `Data` deallocator 调用 `kshift_buffer_free`，不再复制大块 JSON |
 | Input slice | Swift | FFI 只在调用期间读取 |
+
+Snapshot cache 在插入、事件应用和命令结果应用时维护 canonical JSON。`kshift_client_get_snapshot` 与 `kshift_client_get_cached_snapshot` 直接检查并输出这份有界字节，不再深拷贝 snapshot 后重新序列化；缓存清除和 revision gap 同时丢弃对应 JSON。
 
 ## Command JSON
 

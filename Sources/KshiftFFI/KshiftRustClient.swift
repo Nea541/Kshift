@@ -55,14 +55,25 @@ private func lastError(status: KshiftStatus) -> KshiftCFFIError {
     )
 }
 
-private func copyBuffer(_ buffer: inout KshiftBuffer) -> Data? {
+func copyBuffer(_ buffer: inout KshiftBuffer) -> Data? {
     guard let pointer = buffer.data else {
         _ = kshift_buffer_free(&buffer)
         return nil
     }
-    let data = Data(bytes: pointer, count: buffer.len)
-    _ = kshift_buffer_free(&buffer)
-    return data
+    let count = buffer.len
+    let ownedBuffer = UnsafeMutablePointer<KshiftBuffer>.allocate(capacity: 1)
+    ownedBuffer.initialize(to: buffer)
+    buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+    return Data(
+        bytesNoCopy: UnsafeMutableRawPointer(pointer),
+        count: count,
+        deallocator: .custom { _, _ in
+            var owned = ownedBuffer.pointee
+            _ = kshift_buffer_free(&owned)
+            ownedBuffer.deinitialize(count: 1)
+            ownedBuffer.deallocate()
+        }
+    )
 }
 
 private func check(_ status: KshiftStatus) throws {

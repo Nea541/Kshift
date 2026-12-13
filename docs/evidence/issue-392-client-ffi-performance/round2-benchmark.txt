@@ -1,0 +1,29 @@
+cargo benchmark output:
+running 1 test
+{"cache_json_bytes":6596806,"cache_projects":1,"cached_json_reuse":{"max_ns_per_call":33.859375,"mean_ns_per_call":20.7484375,"min_ns_per_call":12.375,"p50_ns_per_call":21.484375,"p95_ns_per_call":32.546875,"samples":30,"throughput_per_second":46545454.54545455},"cached_json_reuse_speedup_p50":213115.87854545456,"cached_json_reuse_speedup_p95":202983.7772443591,"ffi_bytes_materialization":{"max_ns_per_call":846876.953125,"mean_ns_per_call":203165.94947916668,"min_ns_per_call":139391.9375,"p50_ns_per_call":170283.203125,"p95_ns_per_call":398366.546875,"samples":30,"throughput_per_second":5872.569822790618},"ffi_bytes_materialization_speedup_p50":26.888509078396513,"ffi_bytes_materialization_speedup_p95":16.583941791359788,"fixture_json_bytes":6596806,"fixture_tasks":2048,"iterations_per_sample":64,"legacy_snapshot_clone_json":{"max_ns_per_call":9284515.625,"mean_ns_per_call":4875207.809895833,"min_ns_per_call":4380333.984375,"p50_ns_per_call":4578661.453125,"p95_ns_per_call":6606487.625,"samples":30,"throughput_per_second":218.40444204877522},"output_equal":true}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 9.79s
+
+--- direct binary /usr/bin/time -l ---
+running 1 test
+{"cache_json_bytes":6596806,"cache_projects":1,"cached_json_reuse":{"max_ns_per_call":31.890625,"mean_ns_per_call":19.054166666666667,"min_ns_per_call":12.359375,"p50_ns_per_call":14.3125,"p95_ns_per_call":31.25,"samples":30,"throughput_per_second":69868995.63318777},"cached_json_reuse_speedup_p50":323554.1299126638,"cached_json_reuse_speedup_p95":170858.0,"ffi_bytes_materialization":{"max_ns_per_call":248016.9375,"mean_ns_per_call":176673.09114583334,"min_ns_per_call":150945.96875,"p50_ns_per_call":170063.796875,"p95_ns_per_call":237210.296875,"samples":30,"throughput_per_second":5880.146264963249},"ffi_bytes_materialization_speedup_p50":27.23018402193368,"ffi_bytes_materialization_speedup_p95":22.508772048852485,"fixture_json_bytes":6596806,"fixture_tasks":2048,"iterations_per_sample":64,"legacy_snapshot_clone_json":{"max_ns_per_call":5343189.453125,"mean_ns_per_call":4716186.8046875,"min_ns_per_call":4416780.59375,"p50_ns_per_call":4630868.484375,"p95_ns_per_call":5339312.5,"samples":30,"throughput_per_second":215.9422154557179},"output_equal":true}
+test cache::tests::cached_snapshot_json_benchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 9.43s
+        9.45 real         8.05 user         1.13 sys
+           478101504  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              779092  page reclaims
+                   1  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                3781  involuntary context switches
+        131885507150  instructions retired
+         27842574528  cycles elapsed
+            472908664  peak memory footprint

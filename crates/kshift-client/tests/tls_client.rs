@@ -612,6 +612,22 @@ async fn tls_snapshot_and_retry_work() {
     assert_eq!(overview.revision, snapshot.project.current_revision);
     assert_eq!(overview.member_count, snapshot.members.len());
     assert_eq!(overview.task_count, snapshot.tasks.len());
+    let expected_snapshot_json = serde_json::to_vec(&snapshot).unwrap();
+    assert_eq!(
+        client
+            .cached_snapshot_json(project_id())
+            .expect("cached snapshot JSON")
+            .as_ref(),
+        expected_snapshot_json
+    );
+    assert_eq!(
+        client
+            .get_snapshot_json(project_id(), None, &cancel)
+            .await
+            .expect("snapshot JSON")
+            .as_ref(),
+        expected_snapshot_json
+    );
 
     let command = create_task_command("New task");
     let outcome = client
