@@ -1,0 +1,275 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T02:29:34Z",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light&project=Launch%20Room",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "a3800c5e70482335b76d1cb5089193895a257129c72ec72025bd21fd867599b4",
+  "layoutMetrics": {
+    "desktop_1440x1000": {
+      "projectPicker": {
+        "width": 205,
+        "height": 34
+      },
+      "projectSelect": {
+        "width": 158,
+        "height": 27.3984375
+      },
+      "documentOverflow": false,
+      "spaceSwitcher": false
+    },
+    "desktop_1180x800": {
+      "projectPickerWidth": 189,
+      "projectSelectWidth": 142,
+      "documentOverflow": false,
+      "sidebarOverflow": false,
+      "roster": [
+        "Mia Chen",
+        "Noah Li",
+        "Ava Yang"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "project picker exists",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project picker options",
+      "pass": true,
+      "actual": [
+        "Launch Room",
+        "Customer Follow-up",
+        "GitHub 项目中枢"
+      ],
+      "expected": [
+        "Launch Room",
+        "Customer Follow-up",
+        "GitHub 项目中枢"
+      ]
+    },
+    {
+      "name": "project picker starts at Launch Room",
+      "pass": true,
+      "actual": "Launch Room",
+      "expected": "Launch Room"
+    },
+    {
+      "name": "space segmented control removed",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "legacy explanatory labels removed",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "personal entry remains visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "Launch Room roster",
+      "pass": true,
+      "actual": [
+        "Mia Chen",
+        "Noah Li",
+        "Ava Yang"
+      ],
+      "expected": [
+        "Mia Chen",
+        "Noah Li",
+        "Ava Yang"
+      ]
+    },
+    {
+      "name": "personal view starts visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "project picker accessible name",
+      "pass": true,
+      "actual": "切换项目",
+      "expected": "切换项目"
+    },
+    {
+      "name": "Customer Follow-up selected",
+      "pass": true,
+      "actual": "Customer Follow-up",
+      "expected": "Customer Follow-up"
+    },
+    {
+      "name": "Customer Follow-up roster changes",
+      "pass": true,
+      "actual": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ],
+      "expected": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ]
+    },
+    {
+      "name": "personal view preserved after project switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal selected block preserved",
+      "pass": true,
+      "actual": "PB-009",
+      "expected": "PB-009"
+    },
+    {
+      "name": "personal view remains current object",
+      "pass": true,
+      "actual": "personal",
+      "expected": "personal"
+    },
+    {
+      "name": "issue count follows project",
+      "pass": true,
+      "actual": "5",
+      "expected": "5"
+    },
+    {
+      "name": "assignee options follow project team",
+      "pass": true,
+      "actual": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou",
+        "未分配"
+      ],
+      "expected": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou",
+        "未分配"
+      ]
+    },
+    {
+      "name": "project picker syncs visible tab",
+      "pass": true,
+      "actual": [
+        "Customer Follow-up"
+      ],
+      "expected": [
+        "Customer Follow-up"
+      ]
+    },
+    {
+      "name": "people view keeps Customer roster",
+      "pass": true,
+      "actual": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ],
+      "expected": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ]
+    },
+    {
+      "name": "GitHub roster changes",
+      "pass": true,
+      "actual": [
+        "Mia Chen",
+        "Noah Li",
+        "Ravi Shah",
+        "Ava Yang"
+      ],
+      "expected": [
+        "Mia Chen",
+        "Noah Li",
+        "Ravi Shah",
+        "Ava Yang"
+      ]
+    },
+    {
+      "name": "people schedule follows GitHub roster",
+      "pass": true,
+      "actual": [
+        "Mia Chen",
+        "Noah Li",
+        "Ravi Shah",
+        "Ava Yang"
+      ],
+      "expected": [
+        "Mia Chen",
+        "Noah Li",
+        "Ravi Shah",
+        "Ava Yang"
+      ]
+    },
+    {
+      "name": "people view preserved after project switch",
+      "pass": true,
+      "actual": "people",
+      "expected": "people"
+    },
+    {
+      "name": "project tab clicks synchronize picker",
+      "pass": true,
+      "actual": "Launch Room",
+      "expected": "Launch Room"
+    },
+    {
+      "name": "project tab switch preserves people view",
+      "pass": true,
+      "actual": "people",
+      "expected": "people"
+    },
+    {
+      "name": "personal selection preserved through team switches",
+      "pass": true,
+      "actual": "PB-009",
+      "expected": "PB-009"
+    }
+  ],
+  "interactions": {
+    "projectSwitchPreservesPersonalView": true,
+    "projectSwitchPreservesSelectedBlock": true,
+    "teamRosterChanges": {
+      "Launch Room": [
+        "Mia Chen",
+        "Noah Li",
+        "Ava Yang"
+      ],
+      "Customer Follow-up": [
+        "Ava Yang",
+        "Noah Li",
+        "Lena Zhou"
+      ],
+      "GitHub 项目中枢": [
+        "Mia Chen",
+        "Noah Li",
+        "Ravi Shah",
+        "Ava Yang"
+      ]
+    },
+    "projectTabsStaySynchronized": true,
+    "peopleViewFollowsProjectRoster": true
+  },
+  "exceptions": []
+}
