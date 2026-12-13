@@ -56,6 +56,22 @@ struct PeopleScheduleView: View {
             if horizontalSizeClass == .compact {
                 compactSchedule
             } else {
+                regularScheduleContent
+            }
+        }
+        .background(.background)
+        // Establish the container first so the identifier and label describe
+        // the container itself instead of propagating onto every child control.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("people-schedule-view")
+        .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
+    }
+
+    private var regularScheduleContent: some View {
+        Group {
+            if model.schedulePresentation == .matrix {
+                scheduleLoadMatrix
+            } else {
                 GeometryReader { proxy in
                     ScrollView(.vertical) {
                         HStack(alignment: .top, spacing: 0) {
@@ -73,12 +89,88 @@ struct PeopleScheduleView: View {
                 }
             }
         }
+    }
+
+    private var scheduleLoadMatrix: some View {
+        GeometryReader { proxy in
+            let columnWidth = matrixColumnWidth(availableWidth: proxy.size.width)
+            ScrollView([.horizontal, .vertical]) {
+                LazyVStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        matrixPeopleHeader
+
+                        ForEach(Array(model.scheduleDays.enumerated()), id: \.offset) { _, day in
+                            PeopleScheduleMatrixDayHeader(
+                                model: model,
+                                day: day,
+                                isToday: model.isProjectToday(day),
+                                isSelected: model.projectCalendar.isDate(day, inSameDayAs: model.selectedDate),
+                                width: columnWidth,
+                                height: headerHeight
+                            )
+                            .frame(width: columnWidth)
+                        }
+                    }
+
+                    ForEach(rows) { row in
+                        HStack(spacing: 0) {
+                            PeopleSchedulePersonHeader(
+                                model: model,
+                                row: row,
+                                height: matrixRowHeight,
+                                laneHeight: laneHeight
+                            )
+                            .frame(width: peopleWidth)
+
+                            ForEach(Array(model.scheduleDays.enumerated()), id: \.offset) { index, day in
+                                PeopleScheduleMatrixCell(
+                                    model: model,
+                                    row: row,
+                                    day: day,
+                                    dayIndex: index,
+                                    width: columnWidth,
+                                    height: matrixRowHeight
+                                )
+                            }
+                        }
+                        Divider().opacity(0.5)
+                    }
+                }
+                .frame(
+                    minWidth: peopleWidth + CGFloat(model.scheduleDays.count) * columnWidth,
+                    alignment: .topLeading
+                )
+            }
+            .scrollIndicators(.visible)
+        }
+    }
+
+    private func matrixColumnWidth(availableWidth: CGFloat) -> CGFloat {
+        guard !model.scheduleDays.isEmpty else { return dateWidth }
+        let remainingWidth = max(availableWidth - peopleWidth, dateWidth)
+        return max(dateWidth, floor(remainingWidth / CGFloat(model.scheduleDays.count)))
+    }
+
+    private var matrixPeopleHeader: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "person.3.sequence.fill")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("人员")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(strongTextColor)
+            Spacer()
+            Text("\(rows.count)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(strongTextColor)
+        }
+        .padding(.horizontal, 14)
+        .frame(width: peopleWidth, height: headerHeight)
         .background(.background)
-        // Establish the container first so the identifier and label describe
-        // the container itself instead of propagating onto every child control.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("people-schedule-view")
-        .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
+    }
+
+    private var matrixRowHeight: CGFloat {
+        max(84 * typeScale, ScheduleTaskMetrics.hitHeight + 16)
     }
 
     private var compactSchedule: some View {
@@ -440,6 +532,17 @@ struct PeopleScheduleView: View {
     private var regularScheduleToolbar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                Picker("人员排期展示", selection: $model.schedulePresentation) {
+                    ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                        Label(presentation.title, systemImage: presentation.symbol)
+                            .tag(presentation)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 156)
+                .accessibilityIdentifier("schedule-presentation")
+
                 HStack(spacing: 6) {
                     compactStepButton(
                         symbol: "chevron.left",
@@ -713,6 +816,217 @@ struct PeopleScheduleView: View {
         } else {
             proxy.scrollTo(id, anchor: .leading)
         }
+    }
+}
+
+private struct PeopleScheduleMatrixDayHeader: View {
+    @ObservedObject var model: AppModel
+    let day: Date
+    let isToday: Bool
+    let isSelected: Bool
+    let width: CGFloat
+    let height: CGFloat
+
+    private var weekday: String {
+        day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.narrow))
+    }
+
+    private var dayNumber: String {
+        day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).day())
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(weekday)
+                .font(.caption2.weight(.bold))
+            Text(dayNumber)
+                .font(.callout.monospacedDigit().weight(.bold))
+        }
+        .foregroundStyle(isSelected ? Color.accentColor : .primary)
+        .frame(width: width, height: height)
+        .background(isToday ? Color.accentColor.opacity(0.10) : Color.clear)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(.separator.opacity(0.55)).frame(width: 0.5)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.wide).day().weekday(.wide))
+                + (isToday ? "，今天" : "")
+                + (isSelected ? "，已选择" : "")
+        )
+    }
+}
+
+private struct PeopleScheduleMatrixCell: View {
+    @ObservedObject var model: AppModel
+    let row: PeopleScheduleRow
+    let day: Date
+    let dayIndex: Int
+    let width: CGFloat
+    let height: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var draft: TaskDraft?
+    @State private var isHovering = false
+
+    private var tasks: [TaskItem] {
+        PeopleScheduleLayout.distinctTasks(on: dayIndex, in: row.slices)
+            .sorted { lhs, rhs in
+                if lhs.priority.sortOrder != rhs.priority.sortOrder {
+                    return lhs.priority.sortOrder < rhs.priority.sortOrder
+                }
+                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+            }
+    }
+
+    private var daySelected: Bool {
+        model.projectCalendar.isDate(day, inSameDayAs: model.selectedDate)
+    }
+
+    private var dayToday: Bool {
+        model.isProjectToday(day)
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if tasks.isEmpty {
+                Button {
+                    draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 22, height: 22)
+                        .background(.quaternary, in: Circle())
+                        .foregroundStyle(.secondary)
+                        .opacity(isHovering ? 1 : 0)
+                        .frame(width: width, height: height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(accessibilityLabel)
+                .accessibilityHint("创建任务")
+                .accessibilityIdentifier(cellIdentifier)
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(tasks.prefix(3)) { task in
+                        taskButton(task)
+                    }
+                    if tasks.count > 3 {
+                        Text("+\(tasks.count - 3)")
+                            .font(.caption2.monospacedDigit().weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 10)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+                .frame(width: width, height: height, alignment: .topLeading)
+
+                Button {
+                    draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 9, weight: .bold))
+                        .frame(width: 20, height: 20)
+                        .background(.quaternary, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .opacity(isHovering ? 1 : 0.45)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(5)
+                .accessibilityLabel("为\(rowTitle)在\(dayLabel)添加任务")
+            }
+        }
+        .background(cellBackground)
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(.separator.opacity(0.55)).frame(width: 0.5)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(.separator.opacity(0.35)).frame(height: 0.5)
+        }
+        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
+        }
+        .dropDestination(for: String.self) { taskIDs, _ in
+            guard let taskID = taskIDs.first else { return false }
+            Swift.Task {
+                await model.moveScheduleTask(
+                    taskID: taskID,
+                    toAssigneeID: row.person?.id,
+                    date: day
+                )
+            }
+            return true
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(cellIdentifier)
+    }
+
+    private func taskButton(_ task: TaskItem) -> some View {
+        Button {
+            draft = model.editDraft(for: task)
+        } label: {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(task.priority.tint)
+                    .frame(width: 6, height: 6)
+                Text(task.title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .draggable(task.id)
+        .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)")
+        .accessibilityHint("编辑任务")
+        .accessibilityIdentifier("schedule-matrix-task-\(row.id)-\(dayIdentifier)-\(task.id)")
+    }
+
+    private var assigneeIDs: [String] {
+        row.person.map { [$0.id] } ?? []
+    }
+
+    private var cellBackground: Color {
+        if dayToday {
+            return Color.accentColor.opacity(0.10)
+        }
+        if daySelected {
+            return Color.accentColor.opacity(0.045)
+        }
+        if !tasks.isEmpty {
+            return Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.035)
+        }
+        return .clear
+    }
+
+    private var accessibilityLabel: String {
+        if tasks.isEmpty { return "\(dayLabel)，无任务" }
+        return "\(dayLabel)，\(tasks.count) 项任务：" + tasks.map(\.title).joined(separator: "，")
+    }
+
+    private var dayLabel: String {
+        day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day())
+    }
+
+    private var dayIdentifier: String {
+        KshiftDate.isoString(from: day, calendar: model.projectCalendar)
+    }
+
+    private var cellIdentifier: String {
+        "schedule-matrix-\(row.id)-\(dayIdentifier)"
+    }
+
+    private var rowTitle: String {
+        row.person?.name ?? "未分配"
     }
 }
 

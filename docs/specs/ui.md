@@ -246,6 +246,8 @@ flowchart TB
 - `UI-PPL-037`：Compact PeopleSchedule 必须在 schedule toolbar 下方显示固定的 week strip。Week strip 只列出有任务的周，并始终包含本周和所选周。每个 week chip 显示日期范围和任务数量；跨周任务在每个重叠的周计数。Tap week chip 必须切换到 week period 并显示该周。Week chip 文字必须使用 strong text color，selection 使用 tint 和 accent border，并支持 Dynamic Type。Compact task bar 必须显示完整日期范围。
 - `UI-PPL-038`：Compact `NavigationStack` 不承载 toolbar items 时，必须使用 `.toolbarVisibility(.hidden, for: .automatic)` 隐藏空 navigation bar。Project title 必须直接位于 status bar 下方。System search 必须保留在 bottom toolbar 并保持可用。
 - `UI-PPL-039`：Compact PeopleSchedule 的纵向人员列表末尾必须保留不小于 floating add button 直径加两倍外边距（`FloatingAddButtonMetrics.clearance`，当前 88pt）的底部 inset。滚动到底部时，最后一张人员卡片必须完整位于 floating add button 上方并保持可交互；标准字号、Accessibility XXXL 和 Dark Mode 均适用。Floating add button 的 48pt 视觉尺寸和 44pt 最小触控目标不变。
+- `UI-PPL-040`：Regular macOS PeopleSchedule 不得在窗口 chrome 之后重复绘制项目标题和日期大标题；人员排期必须使用单一内容工具区。工具区 leading 顺序为 `负荷矩阵 / 时间轴` 展示分段、上一周期 / 今天 / 下一周期、当前范围与任务人数；trailing 顺序为周 / 月、密度、排序、筛选和设置。窗口级搜索、刷新和新建保留在系统 toolbar，不重复绘制。
+- `UI-PPL-041`：PeopleSchedule 的 `负荷矩阵` 与 `时间轴` 必须共享同一 selected date、schedule period、filter、sort、person rows 和 task snapshot。时间轴保留既有任务条、Quick Edit、拖拽改期、人员重分配、状态菜单、路标和键盘/VoiceOver 行为。负荷矩阵必须显示每个人员 × 自然日的任务数，空白格点击创建带当前人员/日期的 TaskDraft，任务摘要点击复用 Quick Edit。切换展示形态不得改变任务事实或写入 revision。
 
 ### 7.2 GitHub 原文 Source Reader
 

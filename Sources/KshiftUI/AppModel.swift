@@ -47,6 +47,27 @@ public enum SchedulePeriod: String, Codable, CaseIterable, Identifiable, Hashabl
     }
 }
 
+public enum PeopleSchedulePresentation: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
+    case matrix
+    case timeline
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .matrix: "负荷矩阵"
+        case .timeline: "时间轴"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .matrix: "square.grid.3x3.fill"
+        case .timeline: "calendar.day.timeline.left"
+        }
+    }
+}
+
 public enum ScheduleDensity: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
     case compact
     case standard
@@ -194,6 +215,9 @@ public final class AppModel: ObservableObject {
         didSet { persistCurrentPreferences() }
     }
     @Published public var schedulePeriod: SchedulePeriod = .week {
+        didSet { persistCurrentPreferences() }
+    }
+    @Published public var schedulePresentation: PeopleSchedulePresentation = .timeline {
         didSet { persistCurrentPreferences() }
     }
     @Published public var scheduleDensity: ScheduleDensity = .compact {
@@ -1086,6 +1110,7 @@ public final class AppModel: ObservableObject {
             viewMode: initialViewMode ?? .peopleSchedule,
             selectedDate: KshiftDate.isoString(from: projectToday, calendar: projectCalendar),
             schedulePeriod: .week,
+            schedulePresentation: .timeline,
             scheduleDensity: .compact,
             schedulePeopleColumnWidth: 196,
             scheduleDateColumnWidth: 96,
@@ -1111,6 +1136,7 @@ public final class AppModel: ObservableObject {
             calendar: projectCalendar
         ) ?? projectToday
         schedulePeriod = preferences.schedulePeriod
+        schedulePresentation = preferences.schedulePresentation
         scheduleDensity = preferences.scheduleDensity
         schedulePeopleColumnWidth = min(max(preferences.schedulePeopleColumnWidth, 168), 320)
         scheduleDateColumnWidth = min(max(preferences.scheduleDateColumnWidth, 96), 360)
@@ -1132,6 +1158,7 @@ public final class AppModel: ObservableObject {
                 viewScrollAnchors: viewScrollAnchors,
                 selectedDate: KshiftDate.isoString(from: selectedDate, calendar: projectCalendar),
                 schedulePeriod: schedulePeriod,
+                schedulePresentation: schedulePresentation,
                 scheduleDensity: scheduleDensity,
                 schedulePeopleColumnWidth: schedulePeopleColumnWidth,
                 scheduleDateColumnWidth: scheduleDateColumnWidth,
