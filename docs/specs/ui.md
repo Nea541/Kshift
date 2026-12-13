@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-05"
+updated: "2026-12-13"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -187,6 +187,7 @@ flowchart TB
 - `UI-GLS-006`：超过实测预算时，优先保留导航和当前操作卡片。
 - `UI-GLS-007`：使用系统语义色和 tint。禁止用玻璃透明度承载状态含义。
 - `UI-GLS-008`：Window primaryAction toolbar 必须使用 one-level hierarchy。Secondary actions 使用 neutral `KshiftCompactGlassButtonStyle`。At most one primary action 使用 `KshiftCompactAccentGlassButtonStyle`。Visual height 必须为 34pt。Outer hit target 不得小于 44pt。Accent glass opacity 不得高于 `0.18` in Light Mode and `0.30` in Dark Mode。禁止 multiple `.glassProminent` actions。
+- `UI-GLS-009`：同一上下文内连续的紧凑工具栏动作可以合并进单一原生 Liquid Glass 胶囊容器，以细分隔线表达动作边界，不再为每个动作绘制独立玻璃底。单个 segment 的 hit target 不得小于 `44pt`；一个胶囊内最多一个 accent segment；Reduce Transparency 时退化为单一 background capsule。
 
 ## 6. 无障碍与性能
 
@@ -294,6 +295,16 @@ flowchart TB
 - `UI-PIPE-003`：节点视图必须同时展示 GitHub surface state 与 Kshift effective state；unknown/stale/truncated 必须明显降级。没有生产能力来源的规则显示 GAP/UNKNOWN，不得隐藏。
 - `UI-PIPE-004`：同一 `DeliveryPipelineSnapshot` 的 MCP 只读投影必须与 macOS 显示绑定相同事实、规则和结果版本。UI 和 MCP 的 Blocker/Warning 集合必须一致。
 - `UI-PIPE-005`：首版统一流水线不提供规则编辑、豁免批准、节点推进、Merge、发布或 GitHub 写入；Agent 在外部完成写入后，通过新的 fact revision 回到同一视图复算。
+
+### 7.7 看板与月历
+
+- `UI-BRD-001`：macOS 看板必须消费当前搜索、筛选和排序后的全部任务，不得只显示选中自然日。固定使用 `待处理 / 进行中 / 受阻 / 已完成` 四个状态列，列顺序不得变化；人员排期继续承担按负责人查看职责。
+- `UI-BRD-002`：常规宽度下四列必须在可用内容区内等宽铺满，单列宽度限制在 `220pt` 至 `360pt`；宽度不足时整体横向滚动，每列内部独立纵向滚动。列标题必须同时显示状态图标、文字和任务数。
+- `UI-BRD-003`：看板卡片必须显示标题、优先级、负责人和计划日期，使用 `Glass.regular` 原生交互卡面。点击卡片打开任务详情；拖拽卡片到其他状态列必须调用既有 set-status command，失败时不得在本地伪装成功。
+- `UI-CAL-001`：月历必须使用按项目时区和系统首日偏好计算的七日列、六行网格，显示相邻月份日期但弱化其层级。任务按计划起止自然日投影为逐日事件 Chip，多日任务在覆盖的每一天可见。
+- `UI-CAL-002`：日期格必须直接显示事件 Chip，不得再以“日期数量徽标 + 下方重复选中日列表”作为主要信息结构。日期格最多展示受可用高度约束的事件数，溢出时显示 `+N`。
+- `UI-CAL-003`：桌面月历的月份切换和“今天”必须位于唯一 Workspace 工具栏；常规宽度不得在内容区重复绘制第二套月份工具栏。紧凑布局可使用同一组件的内置导航。
+- `UI-CAL-004`：点击日期格选择日期，点击事件打开任务详情；拖拽事件到其他日期必须调用既有 move command。今天、选中日、相邻月份和事件状态不得只依赖颜色表达，必须提供 VoiceOver 标签和键盘可达控件。
 
 ## 8. 关联合同
 

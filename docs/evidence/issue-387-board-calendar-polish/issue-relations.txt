@@ -1,0 +1,4 @@
+PASS #387 [Task] 迭代 macOS 看板与月历并验收统一交付流水线详情
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/387
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

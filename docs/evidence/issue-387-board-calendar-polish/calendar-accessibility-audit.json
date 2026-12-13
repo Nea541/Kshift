@@ -1,0 +1,43 @@
+{
+  "audit_passed" : true,
+  "element_count" : 364,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-day-2026-12-13",
+    "calendar-month-grid",
+    "calendar-month-title",
+    "calendar-task-task-launch-brief",
+    "calendar-view",
+    "filter-button",
+    "toolbar-add-task"
+  ],
+  "interactive_element_count" : 75,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 74,
+    "AXGroup" : 50,
+    "AXHeading" : 4,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 195,
+    "AXOpaqueProviderGroup" : 1,
+    "AXProgressIndicator" : 1,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 7,
+    "AXTextField" : 1,
+    "AXUnknown" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

@@ -513,7 +513,9 @@ struct ProjectWorkspaceContentView: View {
 
     private var macWorkspaceToolbar: some View {
         HStack(spacing: 8) {
-            if model.viewMode == .board || model.viewMode == .calendar || model.viewMode == .table {
+            if model.viewMode == .calendar {
+                macCalendarDateControls
+            } else if model.viewMode == .table {
                 macPlannerDateControls
             }
 
@@ -522,55 +524,63 @@ struct ProjectWorkspaceContentView: View {
             WorkspaceSearchField(text: $model.searchText)
                 .frame(minWidth: 170, idealWidth: 230, maxWidth: 300)
 
-            Button {
-                isShowingFilters.toggle()
-            } label: {
-                Image(systemName: model.filter.isActive
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
-                FilterPopover(model: model)
-            }
-            .help("筛选任务")
-            .accessibilityLabel("筛选")
-            .accessibilityIdentifier("filter-button")
+            MacToolbarCapsule {
+                HStack(spacing: 0) {
+                    Button {
+                        isShowingFilters.toggle()
+                    } label: {
+                        Image(systemName: model.filter.isActive
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle")
+                            .frame(width: 16, height: 16)
+                    }
+                    .buttonStyle(MacToolbarSegmentButtonStyle())
+                    .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                        FilterPopover(model: model)
+                    }
+                    .help("筛选任务")
+                    .accessibilityLabel("筛选")
+                    .accessibilityIdentifier("filter-button")
 
-            Button {
-                Swift.Task { await model.refresh() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .help("刷新共享快照")
-            .accessibilityLabel("刷新")
-            .accessibilityIdentifier("refresh-button")
+                    MacToolbarSegmentDivider()
 
-            Button {
-                model.presentNewTask(assigneeIDs: [])
-            } label: {
-                Image(systemName: "plus")
-                    .frame(width: 30, height: 30)
+                    Button {
+                        Swift.Task { await model.refresh() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .frame(width: 16, height: 16)
+                    }
+                    .buttonStyle(MacToolbarSegmentButtonStyle())
+                    .help("刷新共享快照")
+                    .accessibilityLabel("刷新")
+                    .accessibilityIdentifier("refresh-button")
+
+                    MacToolbarSegmentDivider()
+
+                    Button {
+                        model.presentNewTask(assigneeIDs: [])
+                    } label: {
+                        Image(systemName: "plus")
+                            .frame(width: 16, height: 16)
+                    }
+                    .buttonStyle(MacToolbarSegmentButtonStyle(prominence: true))
+                    .popover(
+                        item: newTaskDraftBinding,
+                        attachmentAnchor: .rect(.bounds),
+                        arrowEdge: .top
+                    ) { draft in
+                        TaskEditorView(
+                            model: model,
+                            initialDraft: draft,
+                            presentation: .popover
+                        )
+                    }
+                    .accessibilityLabel("新建任务")
+                    .accessibilityIdentifier(
+                        dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+                    )
+                }
             }
-            .buttonStyle(KshiftCompactAccentGlassButtonStyle())
-            .popover(
-                item: newTaskDraftBinding,
-                attachmentAnchor: .rect(.bounds),
-                arrowEdge: .top
-            ) { draft in
-                TaskEditorView(
-                    model: model,
-                    initialDraft: draft,
-                    presentation: .popover
-                )
-            }
-            .accessibilityLabel("新建任务")
-            .accessibilityIdentifier(
-                dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-            )
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
@@ -632,6 +642,68 @@ struct ProjectWorkspaceContentView: View {
         }
     }
 
+    private var macCalendarDateControls: some View {
+        MacToolbarCapsule {
+            HStack(spacing: 0) {
+                Button {
+                    shiftCalendarMonth(-1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 16, height: 16)
+                }
+                .buttonStyle(MacToolbarSegmentButtonStyle())
+                .accessibilityLabel("上个月")
+
+                Text(calendarMonthTitle)
+                    .font(.callout.weight(.semibold))
+                    .monospacedDigit()
+                    .frame(minWidth: 112, minHeight: 44)
+                    .contentTransition(.numericText())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("calendar-month-title")
+                    .padding(.horizontal, 4)
+
+                Button {
+                    shiftCalendarMonth(1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .frame(width: 16, height: 16)
+                }
+                .buttonStyle(MacToolbarSegmentButtonStyle())
+                .accessibilityLabel("下个月")
+
+                MacToolbarSegmentDivider()
+
+                Button("今天") {
+                    model.selectDate(model.projectToday)
+                }
+                .buttonStyle(MacToolbarSegmentButtonStyle())
+                .accessibilityIdentifier("calendar-today")
+            }
+        }
+    }
+
+    private var calendarMonthTitle: String {
+        PlannerCalendarLayout.monthStart(
+            for: model.selectedDate,
+            calendar: model.projectCalendar
+        ).formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month(.wide)
+        )
+    }
+
+    private func shiftCalendarMonth(_ amount: Int) {
+        model.selectDate(
+            PlannerCalendarLayout.shiftMonth(
+                from: model.selectedDate,
+                by: amount,
+                calendar: model.projectCalendar
+            )
+        )
+    }
+
     private var usesCompactProjectAudit: Bool {
         model.platformCapabilities.platform == .iOS && horizontalSizeClass == .compact
     }
@@ -677,6 +749,77 @@ struct ProjectWorkspaceContentView: View {
         )
     }
 
+}
+
+private struct MacToolbarCapsule<Content: View>: View {
+    private let content: Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .frame(height: 44)
+            .background {
+                if reduceTransparency || forceReduceTransparency {
+                    Capsule(style: .continuous)
+                        .fill(.background)
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(.clear)
+                        .glassEffect(.regular, in: Capsule(style: .continuous))
+                }
+            }
+            .overlay {
+                if contrast == .increased {
+                    Capsule(style: .continuous)
+                        .strokeBorder(.primary, lineWidth: 1.5)
+                }
+            }
+            .accessibilityElement(children: .contain)
+    }
+}
+
+private struct MacToolbarSegmentDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(.separator.opacity(0.52))
+            .frame(width: 1, height: 16)
+            .padding(.horizontal, 2)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct MacToolbarSegmentButtonStyle: ButtonStyle {
+    var prominence = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(prominence ? Color.accentColor : Color.primary)
+            .frame(minWidth: 40, minHeight: 44)
+            .background {
+                if prominence {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.14))
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 5)
+                } else if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.065))
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 5)
+                }
+            }
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.45)
+    }
 }
 
 private struct WorkspaceSearchModifier: ViewModifier {
