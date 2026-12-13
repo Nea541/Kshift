@@ -3,7 +3,7 @@ slug: /evidence/runtime-performance
 title: Kshift runtime capability performance matrix
 type: report
 status: in_progress
-updated: "2026-12-13"
+updated: "2026-12-14"
 keywords:
   - performance
   - capability matrix
@@ -11,135 +11,124 @@ keywords:
   - 100x
   - p50
   - p95
-description: 记录 Kshift 69 项 runtime capability 的性能矩阵、测量口径、现有全局基线和 benchmark harness。
+description: 记录 Kshift 69 项 runtime capability 的可比性能证据、baseline、narrow-path 结果和 100x 分类。
 ---
 
 # Kshift runtime capability performance matrix
 
 ## 结论
 
-矩阵已经自动覆盖 catalog 的全部 **69 项 capability**。首轮真实 CLI loopback 基线已测量 7 项；当前没有任何一项具备 capability-specific 的 100× before/after 证据。现有全局压力数据保留为参考，不冒充单项能力基线。
+矩阵继续覆盖 catalog 的全部 **69 项 capability**，并将 merged evidence 按测量边界重新归类。当前没有任何 catalog capability 达到 capability-level 100×。
 
-这意味着：
+- Classification：`capability_achieved=0`、`narrow_path_achieved=4`、`missed=4`、`not_measured=61`
+- Measurement state：`before_after_measured=8`、`baseline_only=3`、`unmeasured=58`
+- Comparable before/after measurements：9（位于 8 项 capability）
+- Baseline observations：7
+- Narrow / non-capability observations：6
+- External-bound capabilities：23
+- Catalog：69 capabilities / 50 RPCs
+- Catalog SHA-256：`4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa`
 
-- 已建立不可漏项、不可虚报的性能矩阵。
-- 已建立可执行的 benchmark harness 和 baseline/after 比较器。
-- 7 项已有真实 baseline，62 项明确标记为 `not_measured`。
-- 真正的 100× 结论必须由各 owner Task 的原始样本替换。
+完整机器数据见 `capability-matrix.json`，可读矩阵见 `capability-matrix.md`。
 
-## 100× 口径
+## 分类口径
 
-| 场景 | 目标 |
+| Classification | 含义 |
 | --- | --- |
-| Rust CPU / JSON / FFI / SQL 本地路径 | Kshift 自身 p50 与 p95 均达到 100× |
-| PostgreSQL 本地路径 | 使用固定数据库、fixture、连接池和隔离级别后，自身开销达到 100× |
-| SwiftUI | 只对 Kshift 自身计算、投影和主线程阻塞计时；受系统渲染帧上限约束的项不得伪造 100× |
-| GitHub / TLS / 远端网络 | 只考核 Kshift internal overhead；provider RTT 单独记录并标记 `external-bound` |
+| `capability_achieved` | gate-eligible、同 fixture/environment/concurrency/samples/warm-up/metric 的 `catalog_capability` 测量，p50 与 p95 均 ≥100× |
+| `narrow_path_achieved` | gate-eligible narrow path 达到 ≥100×，但 capability-level 边界仍未测 |
+| `missed` | 存在可比 before/after p50/p95，但未达到 capability-level gate |
+| `not_measured` | 尚无可比 before/after p50/p95；baseline-only 不等于达标或零性能 |
 
-达标必须同时满足：
+以下证据不得提升为 capability-level 100×：
 
-1. baseline 与 after 使用同一 workload、fixture、并发、机器和 OS。
-2. 最少 5 次 warm-up、30 次测量。
-3. p50 和 p95 都达到 100×。
-4. correctness、权限、freshness、幂等和 evidence 测试通过。
-5. 原始 JSON 可复现，不能只提交摘要。
+- MCP adapter warm-path；
+- Work List / UI cache counter；
+- SwiftUI warm AppModel-derived computation；
+- SQL statement-count reduction；
+- 单次平均值或非 p50/p95 的 SQL slice；
+- 外部 GitHub RTT、Actions、TLS 或 OS/UI render 时间。
 
-## 当前覆盖
+## 可比的 before/after p50/p95
 
-- Capability：69/69
-- `measured`：7
-- `not_measured`：62
-- 外部边界能力：23
-- Owner participation：
-  - #391 Server/Data：24 项
-  - #392 Client/FFI/MCP/CLI：68 项
-  - #393 SwiftUI runtime：53 项
-  - #394 Workflow/Pipeline/GitHub sync：44 项
-  - #390 Matrix 与 harness：全局基础能力
-- Acceptance：#395
+| Capability | Measurement | Scope | Before p50 / p95 | After p50 / p95 | p50 / p95 提升 | Gate eligible | Correctness |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| `project.overview` | compact server projection | Server Core/PostgreSQL only | 24.266583 / 27.208791 ms | 0.822625 / 1.016375 ms | 29.50× / 26.77× | yes | PASS |
+| `project.snapshot` | client cache canonical JSON reuse | Adapter-only warm cache; excludes TLS/gRPC/FFI/stdio/UI | 4.437439 / 4.655385 ms | 14.328125 / 29.296875 ns | 309,701.29× / 158,903.80× | yes | PASS |
+| `task.get` | compact Core task summary | Core API warm path on P5K; excludes TLS/FFI/MCP/UI | 23.106125 / 25.096875 ms | 0.107458 / 0.169458 ms | 215.02× / 148.10× | yes | PASS |
+| `task.history` | compact Core task history | Core API warm path on P5K; excludes TLS/FFI/MCP/UI | 22.998791 / 25.377916 ms | 0.136375 / 0.188625 ms | 168.64× / 134.54× | yes | PASS |
+| `task.search` | People Schedule warm RuntimeIndex | AppModel-derived task filtering/index reads only | 414.412125 / 644.495834 ms | 0.127750 / 0.141834 ms | 3,243.93× / 4,544.02× | yes | PASS |
+| `task.search` | Calendar warm RuntimeIndex | AppModel-derived task filtering/index reads only | 236.320292 / 362.052041 ms | 0.265375 / 0.371958 ms | 890.51× / 973.37× | yes | PASS |
+| `workflow.gates.explain` | W64 provider-fact read | PostgreSQL fact-read slice | 68.613125 / 107.149125 ms | 17.091375 / 21.653125 ms | 4.01× / 4.95× | yes | PASS |
+| `workflow.pipeline.get` | immutable pipeline cache | Warm server Core only; excludes gRPC/TLS/FFI/MCP/UI | 18.540250 / 19.374250 ms | 0.250125 / 0.317125 ms | 74.12× / 61.09× | yes | PASS |
+| `github.sync.reconcile` | `apply_page` set-based writes | PostgreSQL write path; 1 warm-up | 137.852084 / 146.856292 ms | 39.332500 / 42.172416 ms | 3.50× / 3.48× | no | PASS |
 
-完整数据见：
+解释边界：
 
-- `capability-matrix.md`
-- `capability-matrix.json`
-- `overrides.v1.json`
-- `benchmark-plan.v1.json`
-- `existing-baselines.v1.json`
+- `project.snapshot` 的 ≥100× 仅适用于 client cache canonical JSON reuse adapter path。FFI owned-buffer 子路径只有 28.11× / 25.27×，完整 snapshot capability 未达标。
+- `task.get` 的主运行达到 215.02× / 148.10×，但一次保留重复运行仅 p50 198.00×、p95 96.41×，所以不是 `capability_achieved`。
+- `task.history` 的 4 次重复运行均通过，但仍是 Core API warm path。
+- `task.search` 的两个 RuntimeIndex 测量属于 AppModel-derived task filtering，不代表完整 RPC。
+- `workflow.pipeline.get` 是安全修复后的 warm server Core cache，74.12× / 61.09×，因此是 `missed`。
 
-## 首轮单项基线（CLI / TLS loopback）
+## Narrow / non-capability evidence
 
-| Capability | p50 | p95 | Throughput |
-| --- | ---: | ---: | ---: |
-| `project.list` | 21.305 ms | 22.944 ms | 46.94/s |
-| `project.overview` | 21.542 ms | 22.622 ms | 46.42/s |
-| `task.search` | 21.835 ms | 24.645 ms | 45.80/s |
-| `task.get` | 23.614 ms | 36.915 ms | 42.35/s |
-| `mindmap.get` | 21.341 ms | 22.480 ms | 46.86/s |
-| `project.audit` | 22.057 ms | 23.251 ms | 45.34/s |
-| `task.history` | 23.185 ms | 25.930 ms | 43.13/s |
+| Observation | Result | Honest boundary |
+| --- | ---: | --- |
+| MCP warm `tools/list` | 231.66× | 非 catalog capability；无 p50/p95，排除 process/stdio |
+| MCP 1 MiB tool result | 2.19× | 非 catalog capability；受 text mirror + `structuredContent` 双表示限制 |
+| `project.audit` PostgreSQL slice | 22.92× | pgbench 平均值；排除 auth/Core/gRPC/client/UI |
+| Pipeline source-content statements | 768× fewer | 仅 statement count；不是 end-to-end latency |
+| Work List presentation cache | cache counter | 3 次 uncached 与 50 次 warm read 不是可比 workload；无 p50/p95/frame trace |
+| `project.snapshot` FFI owned buffer | 28.11× / 25.27× | 必要 C-buffer copy 子路径；保留为 subpath info，不参与 adapter 达标 |
 
-这些读数来自 `baseline-2026-12-13.json`，使用 `fixtures/tls` 和固定一项目/一任务 mock server；每个 workload 5 次 warm-up、30 次测量。它们包含 CLI 进程启动、TLS、gRPC 和固定 fixture，因此用于 CLI 端到端边界，不能被当成纯 Core CPU 时间。
+## Baseline-only observations
 
-## Server/Data P5K follow-up
+`baseline-2026-12-13.json` 保留 7 个 baseline observations；其中 3 项目前只有 baseline，没有同边界 optimized after，因此不能计算速度倍数。其余项还另有独立 before/after measurement。
 
-Issue #391 在确定性 P5K PostgreSQL fixture 上为 `project.overview` 增加了
-server-side compact projection。旧路径先加载完整 snapshot，新路径在单条授权
-SQL 中计算计数：
+| Capability | Workload | p50 / p95 |
+| --- | --- | ---: |
+| `project.list` | `cli-project-list` | 21.304917 / 22.944250 ms |
+| `project.overview` | `cli-project-overview` | 21.542458 / 22.621708 ms |
+| `task.search` | `cli-task-search` | 21.835125 / 24.644625 ms |
+| `task.get` | `cli-task-get` | 23.614333 / 36.915375 ms |
+| `mindmap.get` | `cli-mindmap-get` | 21.341000 / 22.480083 ms |
+| `project.audit` | `cli-project-audit` | 22.056500 / 23.250667 ms |
+| `task.history` | `cli-task-history` | 23.185000 / 25.929958 ms |
 
-- p50：`24.266583 ms -> 0.822625 ms`，**29.50×**
-- p95：`27.208791 ms -> 1.016375 ms`，**26.77×**
+## 已合并输入
 
-该结果未达到 100× gate，原始 30 个样本、fixture 和复现命令见
-[`issue-391-project-overview`](../issue-391-project-overview/README.md)。
+| PR | 输入 | 矩阵处理 |
+| ---: | --- | --- |
+| #396 | 69-capability matrix + benchmark harness | 保留 coverage、policy、7 个 CLI baselines |
+| #397 | MCP warm tools cache / single-pass JSON-RPC encoding | 记录为非 capability narrow observation |
+| #398 | Work List presentation cache | 记录为 cache counter，不计算 UI capability 100× |
+| #399 | bounded audit SQL + indexes | 记录为 PostgreSQL SQL slice，classification 仍非 capability-level |
+| #400 | Pipeline source-content batching | statement-count submetric，不是 p50/p95 |
+| #401 | 独立 Acceptance | 保留 `PASS WITH EXCEPTIONS` 的诚实边界 |
+| #402 | Workflow provider fact batching | 计入 `workflow.gates.explain` 的可比 p50/p95；`missed` |
+| #404 | compact `project.overview` | 计入可比 p50/p95；`missed` |
+| #405 | People Schedule / Calendar RuntimeIndex | 计入 `task.search` narrow paths；`narrow_path_achieved` |
+| #406 | GitHub sync `apply_page` batching | 计入可比 p50/p95；`missed`，且 warm-up 只有 1 次，gate eligible=no |
+| #403 | client canonical snapshot JSON cache + FFI owned buffer | snapshot client cache 为 `project.snapshot` narrow path；FFI miss 作为 subpath info |
+| #407 | bounded immutable pipeline cache | 计入 `workflow.pipeline.get` server Core warm path；`missed` |
+| #409 | compact `task.get` / `task.history` Core projections | 两项均为 Core warm narrow paths；保留 `task.get` repeatability caveat |
 
-## Scout reports
+## Pending input
 
-- `scouts/server-data.md`
-- `scouts/client-ffi.md`
-- `scouts/swiftui.md`
-- `scouts/workflow-sync.md`
+无。PR #403、#407、#409 均已合并并纳入上述边界。
 
-## 已有全局基线（仅参考）
-
-| 数据 | p50 / 平均 | p95 | 局限 |
-| --- | ---: | ---: | --- |
-| R4/R5 aggregate command latency | 20.39 ms | 63.87 ms | 聚合命令，不是按 capability |
-| R4/R5 network event delay | 522 ms | 994 ms | loopback 容量测试 |
-| iOS board horizontal scroll | 2.952 s 平均 | — | XCTest，不是帧耗时 |
-| iOS sheet open/close | 7.357 s 平均 | — | XCTest，不是帧耗时 |
-
-## 运行方式
-
-生成并校验完整矩阵：
+## 生成与检查
 
 ```bash
 python3 scripts/runtime_capability_matrix.py
 python3 scripts/runtime_capability_matrix.py --check
+PYTHONPATH=scripts python3 -m unittest test_runtime_performance_matrix test_runtime_benchmark
+python3 scripts/check_capability_catalog.py
+./scripts/check-r0.sh
 ```
 
-运行 benchmark plan：
-
-```bash
-python3 scripts/runtime_benchmark.py run \
-  --plan docs/evidence/runtime-performance/benchmark-plan.v1.json \
-  --output docs/evidence/runtime-performance/baseline.json
-```
-
-比较 baseline 和 after：
-
-```bash
-python3 scripts/runtime_benchmark.py compare \
-  --baseline docs/evidence/runtime-performance/baseline.json \
-  --after docs/evidence/runtime-performance/after.json \
-  --output docs/evidence/runtime-performance/comparison.json
-```
-
-## 当前限制
-
-- `benchmark-plan.v1.json` 的 workload 列表为空，直到各 owner Task 提供真实 fixture 和命令。
-- 现有全局证据不能拆分为 69 项 capability 的独立读数。
-- 对外部边界不允许声称完整墙钟时间达到 100×。
-- 这一轮没有在生产数据库或真实 GitHub 仓库上执行破坏性压力测试。
+`overrides.v1.json` 现在保存 classification、comparable measurements、narrow observations、evidence inputs 和 pending input；`capability-matrix.json` / `.md` 必须由生成器产生，不能手工修改。
 
 ## 相关 Issue
 
