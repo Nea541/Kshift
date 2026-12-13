@@ -105,7 +105,7 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 | #398 | Work List presentation cache | 记录为 cache counter，不计算 UI capability 100× |
 | #399 | bounded audit SQL + indexes | 记录为 PostgreSQL SQL slice，classification 仍非 capability-level |
 | #400 | Pipeline source-content batching | statement-count submetric，不是 p50/p95 |
-| #401 | 独立 Acceptance | 保留 `PASS WITH EXCEPTIONS` 的诚实边界 |
+| #401 | 初步独立 Acceptance | 保留历史结论；当前最终结论由 [Final Acceptance](acceptance-2026-12-13.md) 更新 |
 | #402 | Workflow provider fact batching | 计入 `workflow.gates.explain` 的可比 p50/p95；`missed` |
 | #404 | compact `project.overview` | 计入可比 p50/p95；`missed` |
 | #405 | People Schedule / Calendar RuntimeIndex | 计入 `task.search` narrow paths；`narrow_path_achieved` |
@@ -139,3 +139,4 @@ python3 scripts/check_capability_catalog.py
 - SwiftUI：#393
 - Workflow/Pipeline/Sync：#394
 - Acceptance：#395
+- Final acceptance evidence: [PASS WITH EXCEPTIONS](acceptance-2026-12-13.md)
