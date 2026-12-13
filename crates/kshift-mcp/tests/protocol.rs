@@ -205,6 +205,23 @@ async fn initialize_and_tools_list_are_read_only() {
 }
 
 #[tokio::test]
+async fn tools_list_cache_is_stable_and_does_not_mutate_catalog() {
+    let catalog_before = serde_json::to_value(capability_catalog()).unwrap();
+    let first_server = McpServer::new(fixture());
+    let second_server = McpServer::new(fixture());
+
+    let first = call(&first_server, 21, "tools/list", json!({})).await;
+    let second = call(&second_server, 22, "tools/list", json!({})).await;
+
+    assert_eq!(first["result"], second["result"]);
+    assert_eq!(first["result"]["tools"].as_array().unwrap().len(), 11);
+    assert_eq!(
+        serde_json::to_value(capability_catalog()).unwrap(),
+        catalog_before
+    );
+}
+
+#[tokio::test]
 async fn read_tools_and_mind_map_are_bounded() {
     let backend = fixture();
     let project_id = backend.project_id;
