@@ -1,0 +1,432 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T06:20:22Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=liquid-glass",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "d42f9ea5d9bae63eb8b792d817947ed13d73118a2c74340543b2fedf03e72301",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 500,
+      "height": 900,
+      "textLevel": "default",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "textLevel": "xxxl",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "nav": {
+      "x": 68,
+      "y": 135,
+      "width": 363,
+      "height": 54
+    },
+    "topCircles": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "periodTitle": {
+      "width": 275,
+      "height": 30,
+      "centerDelta": 0,
+      "monthFont": 30,
+      "yearFont": 21.6
+    },
+    "weekContext": {
+      "width": 363,
+      "height": 78,
+      "weekNumber": "50",
+      "dayCount": 7,
+      "lunarLabelCount": 7
+    },
+    "dock": {
+      "x": 54,
+      "y": 822,
+      "width": 391,
+      "height": 68
+    },
+    "todayOrb": {
+      "width": 52,
+      "height": 52,
+      "text": "SUN 13"
+    },
+    "actionPill": {
+      "width": 235,
+      "height": 52,
+      "labels": [
+        "打开日历",
+        "打开提醒与详情",
+        "全局搜索"
+      ]
+    },
+    "createButton": {
+      "width": 52,
+      "height": 52
+    },
+    "glass": {
+      "backgroundImage": "linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.56))",
+      "backdropFilter": "blur(28px) saturate(1.9)",
+      "edgeHighlight": true
+    },
+    "menu390": {
+      "width": 280,
+      "height": 344.5,
+      "fits": true
+    },
+    "search390": {
+      "width": 331,
+      "height": 405.4,
+      "fits": true
+    },
+    "overflows": {
+      "500x900": [
+        0,
+        0
+      ],
+      "390x844xxxl": [
+        0,
+        0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "top floating island count",
+      "category": "layout",
+      "pass": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "name": "top navigation height",
+      "category": "layout",
+      "pass": true,
+      "actual": 54,
+      "expected": 54
+    },
+    {
+      "name": "previous month button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "menu button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "period title text",
+      "category": "content",
+      "pass": true,
+      "actual": "December 2026",
+      "expected": "December 2026"
+    },
+    {
+      "name": "period title visual center delta",
+      "category": "layout",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "month title font size",
+      "category": "typography",
+      "pass": true,
+      "actual": 30,
+      "expected": 30
+    },
+    {
+      "name": "year subtitle font size",
+      "category": "typography",
+      "pass": true,
+      "actual": 21.6,
+      "expected": 21.6
+    },
+    {
+      "name": "week auxiliary strip size",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        363,
+        78
+      ],
+      "expected": [
+        363,
+        78
+      ]
+    },
+    {
+      "name": "ISO week number",
+      "category": "content",
+      "pass": true,
+      "actual": "50",
+      "expected": "50"
+    },
+    {
+      "name": "week weekday headings",
+      "category": "content",
+      "pass": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "name": "week lunar labels",
+      "category": "content",
+      "pass": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "name": "selected week date",
+      "category": "interaction",
+      "pass": true,
+      "actual": "2026-12-13",
+      "expected": "2026-12-13"
+    },
+    {
+      "name": "today orb text",
+      "category": "content",
+      "pass": true,
+      "actual": "SUN 13",
+      "expected": "SUN 13"
+    },
+    {
+      "name": "bottom island count",
+      "category": "layout",
+      "pass": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "name": "today orb size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        52,
+        52
+      ],
+      "expected": [
+        52,
+        52
+      ]
+    },
+    {
+      "name": "action pill size",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        235,
+        52
+      ],
+      "expected": [
+        235,
+        52
+      ],
+      "note": "Measured at 500x900"
+    },
+    {
+      "name": "create button size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        52,
+        52
+      ],
+      "expected": [
+        52,
+        52
+      ]
+    },
+    {
+      "name": "dock islands share y origin",
+      "category": "layout",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom action labels",
+      "category": "content",
+      "pass": true,
+      "actual": [
+        "打开日历",
+        "打开提醒与详情",
+        "全局搜索"
+      ],
+      "expected": [
+        "打开日历",
+        "打开提醒与详情",
+        "全局搜索"
+      ]
+    },
+    {
+      "name": "glass transition fill",
+      "category": "visual",
+      "pass": true,
+      "actual": "linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.56))",
+      "expected": "linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.56))"
+    },
+    {
+      "name": "glass backdrop blur",
+      "category": "visual",
+      "pass": true,
+      "actual": "blur(28px) saturate(1.9)",
+      "expected": "blur(28px) saturate(1.9)"
+    },
+    {
+      "name": "glass edge highlight present",
+      "category": "visual",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "menu opens and fits frame",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "menu project switch updates team",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "menu stats opens stats page",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "search opens and focuses input",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "search filters to matching blocks",
+      "category": "interaction",
+      "pass": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "name": "search result opens detail",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "create opens bottom sheet with title focus",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "previous-month control updates period",
+      "category": "interaction",
+      "pass": true,
+      "actual": "November 2026",
+      "expected": "November 2026"
+    },
+    {
+      "name": "today orb returns to demo today",
+      "category": "interaction",
+      "pass": true,
+      "actual": "2026-12-13",
+      "expected": "2026-12-13"
+    },
+    {
+      "name": "swipe changes page",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "500x900 document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL document overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": [
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "390x844 XXXL menu and search fit",
+      "category": "responsive",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "390x844 XXXL minimum touch target",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}

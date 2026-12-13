@@ -1675,6 +1675,8 @@
       --personal-admin-accent: #aeaeb2;
     }
     .personal-ios-navbar,
+    .personal-ios-week-context,
+    .personal-ios-search-panel,
     .personal-mobile-dock,
     .personal-ios-today-orb,
     .personal-ios-create-fab { display: none; }
@@ -4729,9 +4731,19 @@
       height: 100%;
       min-height: 0;
       position: relative;
-      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
       gap: 0;
       padding: 8px 0 0;
+      --ios-glass-fill: linear-gradient(145deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .56));
+      --ios-glass-border: rgba(255, 255, 255, .72);
+      --ios-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .88), inset 0 -1px 0 rgba(255, 255, 255, .18);
+      --ios-glass-shadow: 0 10px 28px rgba(28, 38, 54, .13), 0 2px 7px rgba(28, 38, 54, .06);
+    }
+    html[data-theme="dark"] .device-frame[data-platform="iphone"][data-space="personal"] .personal-planner {
+      --ios-glass-fill: linear-gradient(145deg, rgba(58, 58, 62, .72), rgba(28, 28, 30, .58));
+      --ios-glass-border: rgba(255, 255, 255, .16);
+      --ios-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .22);
+      --ios-glass-shadow: 0 12px 34px rgba(0, 0, 0, .34), 0 2px 9px rgba(0, 0, 0, .22);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-navbar {
       position: relative;
@@ -4754,17 +4766,19 @@
       display: grid;
       place-items: center;
       padding: 0;
-      border: 1px solid color-mix(in srgb, var(--app-border-strong) 72%, var(--app-border));
+      border: 1px solid var(--ios-glass-border);
       border-radius: 50%;
-      background: var(--app-surface);
+      background: var(--ios-glass-fill);
       color: var(--app-text);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       cursor: pointer;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-circle-button:hover,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-circle-button:active,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-circle-button[aria-expanded="true"] {
-      background: var(--app-surface-2);
+      background: color-mix(in srgb, var(--app-surface) 82%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-circle-button:focus-visible {
       outline: 3px solid color-mix(in srgb, var(--app-accent) 38%, transparent);
@@ -4793,7 +4807,11 @@
       white-space: nowrap;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-period-year {
-      color: color-mix(in srgb, var(--app-muted) 58%, transparent);
+      color: color-mix(in srgb, var(--app-muted) 62%, transparent);
+      font-size: .72em;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      vertical-align: .03em;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-more-wrap {
       position: relative;
@@ -4805,8 +4823,12 @@
       right: 0;
       width: min(280px, calc(100vw - 48px));
       padding: 7px;
-      border-radius: 16px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .08);
+      border: 1px solid var(--ios-glass-border);
+      border-radius: 18px;
+      background: var(--ios-glass-fill);
+      box-shadow: var(--ios-glass-edge), 0 18px 44px rgba(0, 0, 0, .20), 0 2px 8px rgba(0, 0, 0, .08);
+      backdrop-filter: blur(30px) saturate(190%);
+      -webkit-backdrop-filter: blur(30px) saturate(190%);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-menu-project {
       display: grid;
@@ -4863,6 +4885,236 @@
       background: var(--app-surface);
       box-shadow: 0 1px 4px rgba(0, 0, 0, .10);
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-context {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      min-height: 76px;
+      margin: 0 14px 8px;
+      overflow: hidden;
+      border: 1px solid var(--ios-glass-border);
+      border-radius: 18px;
+      background: var(--ios-glass-fill);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-number {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-right: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+      color: var(--app-muted);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-number span {
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: .08em;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-number strong {
+      color: var(--app-text);
+      font-size: 13px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: 22px minmax(0, 1fr);
+      min-width: 0;
+      padding: 4px 4px 5px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-heading {
+      display: grid;
+      place-items: center;
+      color: var(--app-muted);
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: .035em;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day {
+      min-width: 0;
+      min-height: 45px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 2px 0;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--app-text);
+      cursor: pointer;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day-number {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day.is-selected .personal-ios-week-day-number {
+      color: var(--app-surface);
+      background: var(--app-text);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day.is-today .personal-ios-week-day-number::after {
+      content: "";
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      margin-top: 34px;
+      margin-left: 20px;
+      border-radius: 50%;
+      background: var(--app-accent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day-lunar {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--app-muted);
+      font-size: 8px;
+      line-height: 1.1;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-panel {
+      position: absolute;
+      top: 66px;
+      right: 14px;
+      left: 14px;
+      z-index: 95;
+      display: grid;
+      gap: 9px;
+      max-height: min(58%, 460px);
+      padding: 10px;
+      overflow: auto;
+      border: 1px solid var(--ios-glass-border);
+      border-radius: 20px;
+      background: var(--ios-glass-fill);
+      box-shadow: var(--ios-glass-edge), 0 22px 52px rgba(0, 0, 0, .22);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-panel[hidden] {
+      display: none;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-field {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 11px;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--app-surface) 78%, transparent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-field svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: var(--app-muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-field input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--app-text);
+      font: inherit;
+      font-size: 14px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-cancel {
+      min-height: 42px;
+      padding: 0 4px;
+      border: 0;
+      background: transparent;
+      color: var(--app-accent);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-results {
+      display: grid;
+      gap: 4px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result {
+      min-height: 48px;
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 7px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--app-text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result:hover,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result:focus-visible {
+      background: color-mix(in srgb, var(--app-surface) 78%, transparent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-date {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--app-text);
+      color: var(--app-surface);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-copy {
+      min-width: 0;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-copy strong,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-copy span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-copy strong {
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-copy span {
+      margin-top: 1px;
+      color: var(--app-muted);
+      font-size: 9px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-result-time {
+      color: var(--app-muted);
+      font-size: 9px;
+      font-family: var(--font-mono);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-empty {
+      padding: 16px 8px;
+      color: var(--app-muted);
+      font-size: 12px;
+      text-align: center;
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-dock {
       display: grid;
       grid-template-columns: 52px minmax(0, 1fr) 52px;
@@ -4879,12 +5131,18 @@
       justify-content: center;
       gap: 1px;
       padding: 0;
-      border: 1px solid color-mix(in srgb, var(--app-border-strong) 72%, var(--app-border));
+      border: 1px solid var(--ios-glass-border);
       border-radius: 50%;
-      background: var(--app-surface);
+      background: var(--ios-glass-fill);
       color: var(--app-text);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       cursor: pointer;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-today-orb:hover,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-today-orb:active {
+      background: color-mix(in srgb, var(--app-surface) 82%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-today-orb span {
       color: var(--app-muted);
@@ -4906,17 +5164,19 @@
       display: grid;
       place-items: center;
       justify-self: end;
-      border: 1px solid color-mix(in srgb, var(--app-border-strong) 72%, var(--app-border));
+      border: 1px solid var(--ios-glass-border);
       border-radius: 50%;
-      background: var(--app-surface);
+      background: var(--ios-glass-fill);
       color: var(--app-text);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       cursor: pointer;
       transition: transform 140ms ease, background-color 140ms ease;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-create-fab:hover,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-create-fab:active {
-      background: var(--app-surface-2);
+      background: color-mix(in srgb, var(--app-surface) 82%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-create-fab:active {
       transform: scale(.94);
@@ -5159,11 +5419,12 @@
       min-height: 52px;
       margin: 0;
       padding: 3px;
-      border: 1px solid color-mix(in srgb, var(--app-border-strong) 72%, var(--app-border));
+      border: 1px solid var(--ios-glass-border);
       border-radius: 999px;
-      background: var(--app-surface);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
-      backdrop-filter: none;
+      background: var(--ios-glass-fill);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
     }
     .personal-mobile-tab {
       display: grid;
@@ -5188,11 +5449,11 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .personal-mobile-tab[aria-selected="true"] {
+    .personal-mobile-tab[aria-pressed="true"] {
       opacity: 1;
       background: transparent;
     }
-    .personal-mobile-tab[aria-selected="true"] svg {
+    .personal-mobile-tab[aria-pressed="true"] svg {
       stroke-width: 2.25;
     }
 
@@ -5447,7 +5708,7 @@
             <div class="content-scroll" data-content-scroll>
               <section class="view-panel personal-planner" data-view-panel="personalDay" aria-label="个人时间块计划">
                 <div class="personal-ios-navbar" data-personal-ios-navbar role="navigation" aria-label="个人计划导航与操作">
-                  <button class="personal-ios-circle-button personal-ios-back" type="button" data-action="personal-previous" aria-label="上一个时间范围">
+                  <button class="personal-ios-circle-button personal-ios-back" type="button" data-action="personal-previous-month" aria-label="切换到上一个月">
                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>
                   </button>
                   <div class="personal-ios-period-title" aria-live="polite">
@@ -5468,6 +5729,7 @@
                         <button type="button" role="menuitem" data-action="toggle-personal-matrix"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg>筛选</button>
                         <button type="button" role="menuitem" data-action="personal-today"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M6.5 2.8v3M13.5 2.8v3M3 8h14"/></svg>今天</button>
                         <button type="button" role="menuitem" data-action="personal-next"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>下一范围</button>
+                        <button type="button" role="menuitem" data-personal-page-tab="stats"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/><path d="M2.5 16.5h15"/></svg>统计</button>
                       </div>
                       <div class="personal-ios-menu-segment" role="group" aria-label="排期粒度">
                         <button type="button" data-personal-granularity="day" aria-pressed="true">日</button>
@@ -5480,6 +5742,13 @@
                       </div>
                     </div>
                   </div>
+                </div>
+                <div class="personal-ios-week-context" aria-label="本周日期与农历">
+                  <div class="personal-ios-week-number">
+                    <span>W</span>
+                    <strong data-personal-week-number>49</strong>
+                  </div>
+                  <div class="personal-ios-week-days" data-personal-week-days></div>
                 </div>
                 <div class="personal-toolbar" role="toolbar" aria-label="个人时间块视图和时间导航">
                   <div class="personal-matrix-anchor">
@@ -5537,23 +5806,33 @@
                     </section>
                   </aside>
                 </div>
+                <section class="personal-ios-search-panel" data-personal-ios-search hidden role="dialog" aria-label="搜索个人计划">
+                  <div class="personal-ios-search-head">
+                    <label class="personal-ios-search-field">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4 4"/></svg>
+                      <input type="search" data-personal-search-input placeholder="搜索时间块" aria-label="搜索个人计划">
+                    </label>
+                    <button class="personal-ios-search-cancel" type="button" data-action="close-personal-search">取消</button>
+                  </div>
+                  <div class="personal-ios-search-results" data-personal-search-results></div>
+                </section>
                 <div class="personal-mobile-dock">
                   <button class="personal-ios-today-orb" type="button" data-action="personal-today" aria-label="回到今天">
                     <span data-personal-date-orb-weekday>SUN</span>
                     <strong data-personal-date-orb-day>13</strong>
                   </button>
-                  <nav class="personal-mobile-tabs" role="tablist" aria-label="个人计划页面">
-                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="schedule" aria-controls="personal-page-schedule" aria-selected="true" aria-label="日程">
+                  <nav class="personal-mobile-tabs" role="toolbar" aria-label="个人计划主要操作">
+                    <button class="personal-mobile-tab" type="button" data-personal-page-tab="schedule" aria-controls="personal-page-schedule" aria-pressed="true" aria-label="打开日历">
                       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="14" rx="3"/><path d="M6 2.5v3M14 2.5v3M2.5 7.5h15"/></svg>
-                      <span>日程</span>
+                      <span>日历</span>
                     </button>
-                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="stats" aria-controls="personal-page-stats" aria-selected="false" aria-label="统计">
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/><path d="M2.5 16.5h15"/></svg>
-                      <span>统计</span>
+                    <button class="personal-mobile-tab" type="button" data-personal-page-tab="detail" aria-controls="personal-page-detail" aria-pressed="false" aria-label="打开提醒与详情">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14v9H3z"/><path d="M3 10h4l1.2 2h3.6L13 10h4"/></svg>
+                      <span>提醒</span>
                     </button>
-                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-page-tab="detail" aria-controls="personal-page-detail" aria-selected="false" aria-label="详情">
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.2"/></svg>
-                      <span>详情</span>
+                    <button class="personal-mobile-tab" type="button" data-action="toggle-personal-search" aria-label="全局搜索" aria-expanded="false">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4 4"/></svg>
+                      <span>搜索</span>
                     </button>
                   </nav>
                   <button class="personal-ios-create-fab" type="button" data-action="toggle-new-menu" data-new-trigger-mobile aria-label="新建时间块" aria-haspopup="dialog" aria-expanded="false">
@@ -6394,9 +6673,11 @@
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
         { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度和统计分布。" },
-        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 底部使用日期圆钮、三图标胶囊和独立创建圆钮组成的单行 dock；通过点击、左右滑动或方向键在日程、统计和详情之间切换，每页独占可用内容高度。" },
-        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 顶部采用 Calendar 风格三段导航：左侧圆形返回、中间双色月份年份大标题、右侧圆形列表菜单；项目、刷新、时间范围和粒度操作进入列表菜单。" },
-        { id: "personal-iphone-create-fab", group: "个人空间", label: "iPhone 底部右侧使用独立描边圆形创建按钮，和左侧日期圆钮、中间三图标胶囊同高对齐；点击打开 bottom sheet。" },
+        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 底部使用 Liquid Glass 操作岛：今天日期圆钮、日历/收件箱/搜索胶囊与独立创建圆钮；点击、左右滑动或方向键仍可切换页面。" },
+        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 顶部采用 Liquid Glass 浮动三段导航：左侧圆形上一月、中间月份主标题与弱化年份、右侧圆形视图/列表菜单；项目、刷新、时间范围、统计和粒度操作进入菜单。" },
+        { id: "personal-iphone-calendar-context", group: "个人空间", label: "顶部下方一周辅助条显示 ISO 周数、星期缩写、公历日号和农历日期；点击日期同步选中状态并切换时间轴。" },
+        { id: "personal-iphone-create-fab", group: "个人空间", label: "iPhone 底部右侧使用独立 Liquid Glass 圆形创建按钮，和左侧今天日期圆钮、中间操作胶囊同高对齐；点击打开 bottom sheet。" },
+        { id: "personal-iphone-search", group: "个人空间", label: "iPhone 全局搜索打开 Liquid Glass 面板，可过滤个人时间块并跳转到对应详情。" },
         { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用带拖拽手柄与遮罩的 bottom sheet，支持简要、详情、标签、保存、遮罩关闭和下滑关闭。" },
         { id: "apple-system-visuals", group: "跨平台与无障碍", label: "导航、侧栏、日历与表单使用 Apple 系统语义色、SF Symbols 风格线性 SVG、半透明材质和一致的 44pt 触控目标。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
@@ -6404,6 +6685,8 @@
       ];
 
       const storageKey = "kshift-interaction-demo-v1";
+      const DEMO_TODAY = "2026-12-13";
+      const lunarDateFormatter = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", { month: "short", day: "numeric" });
       const state = {
         platform: "macos",
         theme: "light",
@@ -6415,13 +6698,14 @@
         businessObject: "personal",
         objectModes: { personal: "personalDay", people: "people", issues: "workList" },
         view: "personalDay",
-        personalDate: "2026-12-08",
+        personalDate: DEMO_TODAY,
         personalGranularity: "day",
         personalTypeFilter: "all",
         personalUrgencyFilter: "all",
         personalSelectedBlock: "PB-009",
         personalMatrixOpen: false,
         personalPage: "schedule",
+        personalSearchOpen: false,
         personalFormMode: "compact",
         personalTags: [],
         sidebarCollapsed: false,
@@ -7194,6 +7478,87 @@
         return `${date.getUTCMonth() + 1} 月 ${date.getUTCDate()} 日`;
       }
 
+      function isoWeekNumber(value) {
+        const date = parseISODate(value);
+        const weekday = (date.getUTCDay() + 6) % 7;
+        date.setUTCDate(date.getUTCDate() - weekday + 3);
+        const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+        const firstWeekday = (firstThursday.getUTCDay() + 6) % 7;
+        firstThursday.setUTCDate(firstThursday.getUTCDate() - firstWeekday + 3);
+        return 1 + Math.round((date - firstThursday) / 604800000);
+      }
+
+      function renderPersonalWeekContext() {
+        const container = document.querySelector("[data-personal-week-days]");
+        if (!container) return;
+        const weekStart = startOfWeekISO(state.personalDate);
+        const headings = ["M", "T", "W", "T", "F", "S", "S"];
+        const headingMarkup = headings.map((label) => `<span class="personal-ios-week-heading">${label}</span>`).join("");
+        const days = Array.from({ length: 7 }, (_, index) => addDaysISO(weekStart, index));
+        const dayMarkup = days.map((date) => {
+          const dateValue = parseISODate(date);
+          const selected = date === state.personalDate;
+          const today = date === DEMO_TODAY;
+          const lunar = lunarDateFormatter.format(dateValue).replace(/日$/, "");
+          const blockCount = personalBlocks.filter((block) => block.date === date).length;
+          return `
+            <button class="personal-ios-week-day${selected ? " is-selected" : ""}${today ? " is-today" : ""}" type="button" data-personal-week-date="${date}" aria-label="${escapeHTML(shortDateLabel(date))}，${escapeHTML(lunar)}${blockCount ? `，${blockCount} 项时间块` : ""}" aria-pressed="${selected}">
+              <span class="personal-ios-week-day-number">${dateValue.getUTCDate()}</span>
+              <span class="personal-ios-week-day-lunar">${escapeHTML(lunar)}</span>
+            </button>`;
+        }).join("");
+        container.innerHTML = headingMarkup + dayMarkup;
+        const weekNumber = document.querySelector("[data-personal-week-number]");
+        if (weekNumber) weekNumber.textContent = String(isoWeekNumber(weekStart));
+      }
+
+      function renderPersonalSearch(query = "") {
+        const results = document.querySelector("[data-personal-search-results]");
+        if (!results) return;
+        const normalized = query.trim().toLocaleLowerCase();
+        const matches = personalBlocks
+          .filter((block) => !normalized || `${block.title} ${block.notes || ""}`.toLocaleLowerCase().includes(normalized))
+          .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
+          .slice(0, 8);
+        if (!matches.length) {
+          results.innerHTML = `<div class="personal-ios-search-empty">没有匹配的时间块</div>`;
+          return;
+        }
+        results.innerHTML = matches.map((block) => `
+          <button class="personal-ios-search-result" type="button" data-personal-search-block="${escapeHTML(block.id)}">
+            <span class="personal-ios-search-result-date">${parseISODate(block.date).getUTCDate()}</span>
+            <span class="personal-ios-search-result-copy">
+              <strong>${escapeHTML(block.title)}</strong>
+              <span>${escapeHTML(shortDateLabel(block.date))} · ${escapeHTML(personalTypes[block.type].label)}</span>
+            </span>
+            <span class="personal-ios-search-result-time">${escapeHTML(personalTimeRange(block))}</span>
+          </button>
+        `).join("");
+      }
+
+      function openPersonalSearch() {
+        const panel = document.querySelector("[data-personal-ios-search]");
+        const input = document.querySelector("[data-personal-search-input]");
+        if (!panel || !input) return;
+        closePersonalIosMenu();
+        togglePersonalMatrix(false);
+        state.personalSearchOpen = true;
+        panel.hidden = false;
+        input.value = "";
+        renderPersonalSearch();
+        document.querySelector('[data-action="toggle-personal-search"]')?.setAttribute("aria-expanded", "true");
+        requestAnimationFrame(() => input.focus());
+      }
+
+      function closePersonalSearch({ restoreFocus = true } = {}) {
+        const panel = document.querySelector("[data-personal-ios-search]");
+        if (panel) panel.hidden = true;
+        state.personalSearchOpen = false;
+        const trigger = document.querySelector('[data-action="toggle-personal-search"]');
+        trigger?.setAttribute("aria-expanded", "false");
+        if (restoreFocus) requestAnimationFrame(() => trigger?.focus());
+      }
+
       function personalRange() {
         if (state.personalGranularity === "month") {
           const month = state.personalDate.slice(0, 7);
@@ -7423,7 +7788,7 @@
           ? [state.personalDate]
           : Array.from({ length: 7 }, (_, index) => addDaysISO(startOfWeekISO(state.personalDate), index));
         const blocks = visiblePersonalBlocks();
-        const today = "2026-12-08";
+        const today = DEMO_TODAY;
         const gridCells = [];
         gridCells.push(`<div class="personal-time-corner">时间</div>`);
         days.forEach((day) => {
@@ -7462,7 +7827,7 @@
           const date = addDaysISO(gridStart, index);
           const dateBlocks = blocks.filter((block) => block.date === date);
           const outside = date.slice(0, 7) !== month;
-          const today = date === "2026-12-08";
+          const today = date === DEMO_TODAY;
           return `
             <div class="personal-month-day${outside ? " is-outside" : ""}${today ? " is-today" : ""}">
               <button class="personal-month-day-open" type="button" data-personal-month-day="${escapeHTML(date)}" aria-label="${escapeHTML(shortDateLabel(date))}，${dateBlocks.length} 个时间块，选择该日"><span class="personal-month-number">${parseISODate(date).getUTCDate()}</span></button>
@@ -7482,7 +7847,7 @@
         if (!body) return;
         body.dataset.personalPage = state.personalPage;
         for (const tab of document.querySelectorAll("[data-personal-page-tab]")) {
-          tab.setAttribute("aria-selected", String(tab.dataset.personalPageTab === state.personalPage));
+          tab.setAttribute("aria-pressed", String(tab.dataset.personalPageTab === state.personalPage));
         }
       }
 
@@ -7490,6 +7855,7 @@
         const current = personalPageOrder.indexOf(state.personalPage);
         const next = Math.max(0, Math.min(personalPageOrder.length - 1, current + direction));
         if (next === current) return false;
+        closePersonalSearch({ restoreFocus: false });
         state.personalPage = personalPageOrder[next];
         syncPersonalPage();
         return true;
@@ -7504,10 +7870,12 @@
         const periodYear = document.querySelector("[data-personal-ios-period-year]");
         if (periodMonth) periodMonth.textContent = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][periodDate.getUTCMonth()];
         if (periodYear) periodYear.textContent = String(periodDate.getUTCFullYear());
+        const todayDate = parseISODate(DEMO_TODAY);
         const dateOrbWeekday = document.querySelector("[data-personal-date-orb-weekday]");
         const dateOrbDay = document.querySelector("[data-personal-date-orb-day]");
-        if (dateOrbWeekday) dateOrbWeekday.textContent = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][periodDate.getUTCDay()];
-        if (dateOrbDay) dateOrbDay.textContent = String(periodDate.getUTCDate());
+        if (dateOrbWeekday) dateOrbWeekday.textContent = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][todayDate.getUTCDay()];
+        if (dateOrbDay) dateOrbDay.textContent = String(todayDate.getUTCDate());
+        renderPersonalWeekContext();
         for (const button of document.querySelectorAll("[data-personal-granularity]")) {
           button.setAttribute("aria-pressed", String(button.dataset.personalGranularity === state.personalGranularity));
         }
@@ -7668,7 +8036,7 @@
         const personal = state.businessObject === "personal";
         const projectMeta = projectMetadata[state.project] || projectMetadata["Launch Room"];
         if (personal) {
-          const todayBlocks = personalBlocks.filter((block) => block.date === "2026-12-08");
+          const todayBlocks = personalBlocks.filter((block) => block.date === DEMO_TODAY);
           const todayHours = todayBlocks.reduce((sum, block) => sum + block.duration, 0);
           const todayPercent = Math.min(100, Math.round((todayHours / 8) * 100));
           document.querySelector("[data-window-title]").textContent = "Kshift Dev · 个人空间 · 我的时间块";
@@ -7678,7 +8046,7 @@
           progressTrack.setAttribute("aria-valuenow", String(todayPercent));
           document.querySelector("[data-progress-value]").style.width = `${todayPercent}%`;
         } else {
-          const todayTasks = tasks.filter((task) => task.date === "2026-12-08");
+          const todayTasks = tasks.filter((task) => task.date === DEMO_TODAY);
           const todayDone = todayTasks.filter((task) => task.status === "done").length;
           const todayPercent = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
           document.querySelector("[data-window-title]").textContent = `Kshift Dev · ${state.project}`;
@@ -7954,8 +8322,8 @@
           status: "todo",
           priority: "medium",
           assignee: options.assignee || currentTeam()[0]?.name || "未分配",
-          date: options.date || "2026-12-08",
-          endDate: options.date || "2026-12-08",
+          date: options.date || DEMO_TODAY,
+          endDate: options.date || DEMO_TODAY,
           source: state.newTaskKind === "schedule" ? "Local schedule" : "Local work item",
           notes: ""
         };
@@ -8466,6 +8834,9 @@
         if (target.matches('[data-personal-field="notes"]')) {
           document.querySelector("[data-personal-char-count]").textContent = `${target.value.length}/200`;
         }
+        if (target.matches("[data-personal-search-input]")) {
+          renderPersonalSearch(target.value);
+        }
         if (target.matches("[data-acceptance-note]")) {
           const id = target.dataset.acceptanceNote;
           if (state.acceptance[id]) {
@@ -8494,6 +8865,10 @@
           document.querySelector("[data-search]").focus();
         }
         if (event.key === "Escape") {
+          if (state.personalSearchOpen) {
+            closePersonalSearch();
+            return;
+          }
           if (!document.querySelector("[data-preview-overlay]").hidden) {
             document.querySelector("[data-preview-overlay]").hidden = true;
             return;
@@ -8545,8 +8920,35 @@
           return;
         }
 
+        const personalWeekDate = event.target.closest("[data-personal-week-date]");
+        if (personalWeekDate) {
+          closePersonalSearch({ restoreFocus: false });
+          closePersonalIosMenu();
+          state.personalDate = personalWeekDate.dataset.personalWeekDate;
+          state.personalPage = "schedule";
+          renderPersonalPlanner();
+          renderNavigation();
+          return;
+        }
+
+        const personalSearchResult = event.target.closest("[data-personal-search-block]");
+        if (personalSearchResult) {
+          const block = personalBlocks.find((item) => item.id === personalSearchResult.dataset.personalSearchBlock);
+          if (block) {
+            state.personalDate = block.date;
+            state.personalSelectedBlock = block.id;
+            state.personalPage = "detail";
+            closePersonalSearch({ restoreFocus: false });
+            renderPersonalPlanner();
+            renderNavigation();
+          }
+          return;
+        }
+
         const personalPageTab = event.target.closest("[data-personal-page-tab]");
         if (personalPageTab) {
+          closePersonalSearch({ restoreFocus: false });
+          closePersonalIosMenu();
           state.personalPage = personalPageTab.dataset.personalPageTab;
           syncPersonalPage();
           return;
@@ -8773,15 +9175,23 @@
         }
         else if (action === "toggle-personal-matrix") togglePersonalMatrix();
         else if (action === "close-personal-matrix") togglePersonalMatrix(false);
+        else if (action === "toggle-personal-search") {
+          if (state.personalSearchOpen) closePersonalSearch();
+          else openPersonalSearch();
+        } else if (action === "close-personal-search") closePersonalSearch();
         else if (action === "reset-personal-filters") {
           state.personalTypeFilter = "all";
           state.personalUrgencyFilter = "all";
           renderPersonalPlanner();
           renderNavigation();
+        } else if (action === "personal-previous-month") {
+          state.personalDate = addMonthsISO(state.personalDate, -1);
+          renderPersonalPlanner();
+          renderNavigation();
         } else if (action === "personal-previous") movePersonalPeriod(-1);
         else if (action === "personal-next") movePersonalPeriod(1);
         else if (action === "personal-today") {
-          state.personalDate = "2026-12-08";
+          state.personalDate = DEMO_TODAY;
           renderPersonalPlanner();
           renderNavigation();
         } else if (action === "personal-open-selected-day") {
@@ -8868,6 +9278,10 @@
         if (personalPopover && !personalPopover.hidden && !event.target.closest("[data-personal-popover], .new-menu-wrap, [data-personal-slot], [data-action=\"toggle-new-menu\"]")) {
           closePersonalBlockPopover({ restoreFocus: false });
         }
+        const personalSearch = document.querySelector("[data-personal-ios-search]");
+        if (personalSearch && !personalSearch.hidden && !event.target.closest("[data-personal-ios-search], [data-action=\"toggle-personal-search\"]")) {
+          closePersonalSearch({ restoreFocus: false });
+        }
         const matrixPopover = document.querySelector("[data-personal-matrix-popover]");
         const matrixPath = event.composedPath();
         const matrixInteraction = matrixPath.some((node) => node?.matches?.("[data-personal-matrix-popover], [data-action=\"toggle-personal-matrix\"]"));
@@ -8925,6 +9339,9 @@
       const composerParam = params.get("composer");
       if (initialView === "personalDay" && params.get("menu") === "open") {
         requestAnimationFrame(() => togglePersonalIosMenu(true));
+      }
+      if (initialView === "personalDay" && params.get("search") === "open") {
+        requestAnimationFrame(() => openPersonalSearch());
       }
       if (initialView === "personalDay" && ["open", "detail"].includes(composerParam)) {
         requestAnimationFrame(() => {
