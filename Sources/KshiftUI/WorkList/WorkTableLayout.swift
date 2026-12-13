@@ -6,9 +6,8 @@ struct WorkTableLayout: View {
     @ObservedObject var model: AppModel
     @ObservedObject var session: WorkListSession
 
-    private var rows: [WorkItemRow] { session.presentation.flatRows }
-
     var body: some View {
+        let rows = session.presentation.flatRows
         ScrollView([.horizontal, .vertical]) {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
@@ -27,7 +26,7 @@ struct WorkTableLayout: View {
                         }
                     }
                 } header: {
-                    tableHeader
+                    tableHeader(rows)
                 }
             }
             .scrollTargetLayout()
@@ -38,21 +37,21 @@ struct WorkTableLayout: View {
         .accessibilityIdentifier("work-table-layout")
     }
 
-    private var tableHeader: some View {
+    private func tableHeader(_ rows: [WorkItemRow]) -> some View {
         HStack(spacing: 0) {
             Button {
-                if allVisibleChecked {
+                if allVisibleChecked(in: rows) {
                     session.clearChecked()
                 } else {
-                    session.checkAllVisible()
+                    session.checkAllVisible(in: rows)
                 }
             } label: {
-                Image(systemName: allVisibleChecked ? "checkmark.square.fill" : "square")
+                Image(systemName: allVisibleChecked(in: rows) ? "checkmark.square.fill" : "square")
                     .font(.title3)
                     .frame(width: 42, height: 42)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(allVisibleChecked ? "取消全选" : "全选当前事项")
+            .accessibilityLabel(allVisibleChecked(in: rows) ? "取消全选" : "全选当前事项")
 
             headerCell("事项", width: 360, alignment: .leading)
             if session.query.visibleColumns.contains(.status) {
@@ -185,8 +184,8 @@ struct WorkTableLayout: View {
         .accessibilityIdentifier("work-table-row-\(row.id.accessibilityKey)")
     }
 
-    private var allVisibleChecked: Bool {
-        !rows.isEmpty && Set(rows.map(\.id)).isSubset(of: session.checkedItemIDs)
+    private func allVisibleChecked(in rows: [WorkItemRow]) -> Bool {
+        !rows.isEmpty && rows.allSatisfy { session.checkedItemIDs.contains($0.id) }
     }
 
     private func isOverdue(_ item: WorkItem) -> Bool {

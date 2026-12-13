@@ -1,0 +1,28 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 1]
+Build complete! (0.60 sec)
+Test Suite 'Selected tests' started at 2026-12-13 21:21:38.603.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-13 21:21:38.604.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-13 21:21:38.604.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-13 21:21:38.604.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-13 21:21:38.695.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-13 21:21:38.696.
+Test Suite 'WorkListSessionTests' started at 2026-12-13 21:21:38.696.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testLargePresentationCacheAvoidsRepeatedProjectionConstruction]' started.
+Test Case '-[KshiftCoreTests.WorkListSessionTests testLargePresentationCacheAvoidsRepeatedProjectionConstruction]' passed (2.839 seconds).
+Test Suite 'WorkListSessionTests' passed at 2026-12-13 21:21:41.536.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.839 (2.840) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-13 21:21:41.536.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.839 (2.840) seconds
+Test Suite 'Selected tests' passed at 2026-12-13 21:21:41.536.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.839 (2.841) seconds
+KSHIFT_WORKLIST_CACHE_BENCH items=10006 uncached_3=2085.01725ms cached_cold=568.853875ms cached_50=0.554209ms
+Test Suite 'Selected tests' started at 2026-12-13 21:21:41.643.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-13 21:21:41.644.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-13 21:21:41.644.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-13 21:21:41.644.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
