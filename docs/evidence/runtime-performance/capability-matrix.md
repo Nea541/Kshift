@@ -18,7 +18,7 @@ description: Generated matrix for all runtime capabilities, baselines, owner tas
 
 ## Summary
 
-- Catalog SHA-256: `45621bf829945237c9a01a5308840eade37580ecfd251312bd1dcd8f46430fc7`
+- Catalog SHA-256: `c10605f55fc45f1d95ae61b61f0d068b107f95d414dfb1f0e80b61db172138ed`
 - Capabilities: **69**
 - External-bound capabilities: **23**
 - Status: `{"measured": 7, "not_measured": 62}`

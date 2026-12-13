@@ -80,6 +80,18 @@ description: 记录 Kshift 69 项 runtime capability 的性能矩阵、测量口
 
 这些读数来自 `baseline-2026-12-13.json`，使用 `fixtures/tls` 和固定一项目/一任务 mock server；每个 workload 5 次 warm-up、30 次测量。它们包含 CLI 进程启动、TLS、gRPC 和固定 fixture，因此用于 CLI 端到端边界，不能被当成纯 Core CPU 时间。
 
+## Server/Data P5K follow-up
+
+Issue #391 在确定性 P5K PostgreSQL fixture 上为 `project.overview` 增加了
+server-side compact projection。旧路径先加载完整 snapshot，新路径在单条授权
+SQL 中计算计数：
+
+- p50：`24.266583 ms -> 0.822625 ms`，**29.50×**
+- p95：`27.208791 ms -> 1.016375 ms`，**26.77×**
+
+该结果未达到 100× gate，原始 30 个样本、fixture 和复现命令见
+[`issue-391-project-overview`](../issue-391-project-overview/README.md)。
+
 ## Scout reports
 
 - `scouts/server-data.md`
