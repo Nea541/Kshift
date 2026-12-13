@@ -84,10 +84,7 @@ struct WorkBoardColumnRestorationModifier: ViewModifier {
                       newSelection != lastSelection,
                       let newSelection
                 else { return }
-                let rows = session.boardPresentation.groups
-                    .first(where: { $0.key == status.rawValue })?
-                    .rows ?? []
-                guard rows.contains(where: { $0.id == newSelection }) else { return }
+                guard session.boardRows(contain: newSelection, in: status) else { return }
                 lastSelection = newSelection
                 position = newSelection
             }

@@ -197,7 +197,10 @@ public struct ConflictNotice: Identifiable {
 @MainActor
 public final class AppModel: ObservableObject {
     @Published public private(set) var projects: [ProjectSummary] = []
-    @Published public private(set) var snapshot: ProjectSnapshot?
+    private(set) var workItemProjectionRevision: UInt64 = 0
+    @Published public private(set) var snapshot: ProjectSnapshot? {
+        didSet { invalidateWorkItemProjection() }
+    }
     @Published public var selectedProjectID: String?
     @Published public var selectedDate = KshiftDate.startOfDay(.now) {
         didSet { persistCurrentPreferences() }
@@ -252,9 +255,15 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var isLoading = false
     @Published public private(set) var hasLoaded = false
     @Published public private(set) var updateState: KshiftUpdateState = .idle
-    @Published public internal(set) var externalWorkItems: [WorkItem] = []
-    @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = []
-    @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = []
+    @Published public internal(set) var externalWorkItems: [WorkItem] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
+    @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
+    @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
     @Published public internal(set) var externalGitHubAccess: WorkItemGitHubAccess = .unknown
     @Published public internal(set) var workItemProjectionError: String?
 
@@ -1198,5 +1207,9 @@ public final class AppModel: ObservableObject {
         if selectedTaskIDs.isEmpty {
             selectedTaskIDs.removeAll()
         }
+    }
+
+    private func invalidateWorkItemProjection() {
+        workItemProjectionRevision &+= 1
     }
 }

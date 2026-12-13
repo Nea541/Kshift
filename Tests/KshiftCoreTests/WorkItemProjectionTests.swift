@@ -224,6 +224,172 @@ final class WorkItemProjectionTests: XCTestCase {
 
 @MainActor
 final class WorkListSessionTests: XCTestCase {
+    func testPresentationCacheReusesUntilRelevantQueryOrExpansionChanges() async throws {
+        let context = try await makeCachedSession(externalItemCount: 1_000)
+        defer { context.cleanup() }
+        let session = context.session
+
+        session.query = WorkItemQueryState(
+            filter: WorkItemFilter(),
+            groupingMode: .hierarchy,
+            groupField: .status,
+            sort: .manual
+        )
+        session.expandedItemIDs = []
+
+        let first = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+        XCTAssertGreaterThanOrEqual(first.flatRows.count, 10)
+
+        for _ in 0..<20 {
+            XCTAssertEqual(session.presentation, first)
+        }
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        let selected = try XCTUnwrap(first.flatRows.first?.id)
+        session.select(selected)
+        _ = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        session.query.layout = .board
+        _ = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        session.query.sort = .title
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 2)
+
+        session.expandedItemIDs.insert(selected)
+        _ = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 3)
+    }
+
+    func testBoardPresentationBuildsRowsByStatusOnceAndSelectionDoesNotInvalidate() async throws {
+        let context = try await makeCachedSession(externalItemCount: 1_000)
+        defer { context.cleanup() }
+        let session = context.session
+        session.query = WorkItemQueryState(filter: WorkItemFilter(), sort: .manual)
+
+        let first = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 1)
+        XCTAssertEqual(
+            first.values.reduce(0) { $0 + $1.count },
+            session.projection.items.count
+        )
+
+        for _ in 0..<20 {
+            XCTAssertEqual(session.boardRowsByStatus, first)
+        }
+        XCTAssertEqual(session.boardPresentationBuildCount, 1)
+
+        let selected = try XCTUnwrap(first[.blocked]?.first?.id)
+        session.select(selected)
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 1)
+
+        session.query.sort = .title
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 2)
+    }
+
+    func testFilterPreviewCacheDoesNotEvictAppliedPresentationAndPreservesStaleFiltering() async throws {
+        let context = try await makeCachedSession(externalItemCount: 1_000)
+        defer { context.cleanup() }
+        let session = context.session
+        session.query = WorkItemQueryState(filter: WorkItemFilter(), sort: .manual)
+
+        let applied = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        var staleQuery = session.query
+        staleQuery.filter.onlyStale = true
+        let preview = session.previewPresentation(for: staleQuery)
+        XCTAssertTrue(preview.flatRows.filter { !$0.isContextOnly }.allSatisfy {
+            !$0.item.source.freshness.isFresh || $0.item.source.isTruncated
+        })
+        XCTAssertEqual(session.previewPresentationBuildCount, 1)
+
+        for _ in 0..<10 {
+            XCTAssertEqual(session.previewPresentation(for: staleQuery), preview)
+        }
+        XCTAssertEqual(session.previewPresentationBuildCount, 1)
+        XCTAssertEqual(session.presentation, applied)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        staleQuery.filter.onlyNeedsReview = true
+        _ = session.previewPresentation(for: staleQuery)
+        XCTAssertEqual(session.previewPresentationBuildCount, 2)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+    }
+
+    func testExternalProjectionRevisionInvalidatesCachedProjectionAndPresentation() async throws {
+        let context = try await makeCachedSession(externalItemCount: 100)
+        defer { context.cleanup() }
+        let session = context.session
+        session.query = WorkItemQueryState(filter: WorkItemFilter(), sort: .manual)
+
+        let before = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+
+        context.model.externalWorkItems = []
+        context.model.externalWorkItemHierarchyLinks = []
+        context.model.externalWorkItemLinks = []
+
+        let after = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 2)
+        XCTAssertEqual(session.presentationBuildCount, 2)
+        XCTAssertLessThan(after.flatRows.count, before.flatRows.count)
+    }
+
+    func testLargePresentationCacheAvoidsRepeatedProjectionConstruction() async throws {
+        let context = try await makeCachedSession(externalItemCount: 10_000)
+        defer { context.cleanup() }
+        let session = context.session
+        let query = WorkItemQueryState(
+            filter: WorkItemFilter(),
+            groupingMode: .field,
+            groupField: .status,
+            sort: .manual
+        )
+        session.query = query
+        session.expandedItemIDs = []
+
+        let uncachedStart = ContinuousClock.now
+        for _ in 0..<3 {
+            _ = context.model.workItemProjection.presentation(
+                query: query,
+                expandedItemIDs: [],
+                today: context.model.workItemToday
+            )
+        }
+        let uncached = uncachedStart.duration(to: .now)
+
+        let cachedColdStart = ContinuousClock.now
+        _ = session.presentation
+        let cachedCold = cachedColdStart.duration(to: .now)
+
+        let cachedReadsStart = ContinuousClock.now
+        for _ in 0..<50 {
+            _ = session.presentation
+        }
+        let cachedReads = cachedReadsStart.duration(to: .now)
+
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+        XCTAssertLessThan(cachedReads, uncached)
+        let projectedItemCount = session.projection.items.count
+        print(
+            "KSHIFT_WORKLIST_CACHE_BENCH items=\(projectedItemCount) uncached_3=\(milliseconds(uncached))ms "
+                + "cached_cold=\(milliseconds(cachedCold))ms cached_50=\(milliseconds(cachedReads))ms"
+        )
+    }
+
     func testDemoProjectionExposesAllKindsAndExpandsParents() async {
         let suite = "WorkListSessionTests.\(UUID().uuidString)"
         let defaults = try! XCTUnwrap(UserDefaults(suiteName: suite))
@@ -500,5 +666,121 @@ final class WorkListSessionTests: XCTestCase {
 
         store.removeAll(tabID: tabID)
         XCTAssertFalse(store.hasStoredPreferences(tabID: tabID, projectID: "project-customer"))
+    }
+
+    private func makeCachedSession(
+        externalItemCount: Int
+    ) async throws -> CachedSessionContext {
+        let suite = "WorkListSessionCacheTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let model = AppModel(
+            client: DemoKshiftClient(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        let projectID = try XCTUnwrap(model.selectedProjectID)
+        let fixture = Self.largeExternalProjection(
+            projectID: projectID,
+            itemCount: externalItemCount,
+            rootCount: 10
+        )
+        model.externalWorkItems = fixture.items
+        model.externalWorkItemHierarchyLinks = fixture.hierarchyLinks
+        model.externalWorkItemLinks = fixture.links
+
+        let session = WorkListSession(
+            model: model,
+            preferencesStore: WorkListPreferencesStore(defaults: defaults, keyPrefix: "test.work-list")
+        )
+        session.synchronizeWithProject()
+        return CachedSessionContext(
+            suite: suite,
+            defaults: defaults,
+            model: model,
+            session: session
+        )
+    }
+
+    private static func largeExternalProjection(
+        projectID: String,
+        itemCount: Int,
+        rootCount: Int
+    ) -> (items: [WorkItem], hierarchyLinks: [WorkItemHierarchyLink], links: [WorkItemLink]) {
+        let items = (0..<itemCount).map { index in
+            let isRoot = index < rootCount
+            let kind: WorkItemKind = isRoot ? .discussion : .issue
+            let status = WorkItemStatus.allCases[index % WorkItemStatus.allCases.count]
+            let id = WorkItemID(
+                projectID: projectID,
+                provider: .github,
+                kind: kind,
+                objectID: "cache-perf-\(index)"
+            )
+            return WorkItem(
+                id: id,
+                kind: kind,
+                title: isRoot ? "Root demand \(index)" : "Delivery item \(index)",
+                summary: "Large cached Work List fixture",
+                status: status,
+                priority: WorkItemPriority.allCases[index % WorkItemPriority.allCases.count],
+                assigneeIDs: ["person-\(index % 50)"],
+                labels: ["area-\(index % 12)"],
+                startDate: "2026-12-01",
+                dueDate: "2026-12-\(String(format: "%02d", index % 28 + 1))",
+                position: Int64(index),
+                updatedAt: Date(timeIntervalSince1970: 1_790_000_000 + Double(index)),
+                source: WorkItemSource(
+                    provider: .github,
+                    displayName: "wyz541/Kshift",
+                    objectID: "cache-perf-\(index)",
+                    externalObjectID: "cache-perf-\(index)",
+                    sourceVersion: "v\(index)",
+                    freshness: index % 17 == 0 ? .stale : .fresh,
+                    metadata: WorkItemSourceMetadata(number: index, authorLogin: "author-\(index % 80)")
+                )
+            )
+        }
+
+        var hierarchyLinks: [WorkItemHierarchyLink] = []
+        if rootCount > 0 {
+            for index in rootCount..<itemCount {
+                let rootIndex = (index - rootCount) % rootCount
+                hierarchyLinks.append(
+                    WorkItemHierarchyLink(
+                        child: items[index].id,
+                        parent: items[rootIndex].id,
+                        kind: .nativeSubIssue
+                    )
+                )
+            }
+        }
+
+        let links = (0..<min(itemCount / 10, 1_000)).map { index in
+            WorkItemLink(
+                source: items[index % rootCount].id,
+                target: items[rootCount + (index % max(itemCount - rootCount, 1))].id,
+                kind: index.isMultiple(of: 2) ? .relatesTo : .blockedBy
+            )
+        }
+        return (items, hierarchyLinks, links)
+    }
+
+    private func milliseconds(_ duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) * 1_000
+            + Double(components.attoseconds) / 1_000_000_000_000_000
+    }
+
+    private struct CachedSessionContext {
+        let suite: String
+        let defaults: UserDefaults
+        let model: AppModel
+        let session: WorkListSession
+
+        func cleanup() {
+            defaults.removePersistentDomain(forName: suite)
+        }
     }
 }

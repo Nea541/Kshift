@@ -83,7 +83,7 @@ struct WorkListView: View {
         .onChange(of: model.selectedProjectID) { _, _ in
             session.synchronizeWithProject()
         }
-        .onChange(of: model.workItems) { _, _ in
+        .onChange(of: model.workItemProjectionRevision) { _, _ in
             session.synchronizeWithProject()
         }
         .onDisappear { session.saveCurrentPreferences() }

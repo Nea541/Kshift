@@ -3,10 +3,52 @@ import Foundation
 import KshiftCore
 import KshiftPresentation
 
+private struct WorkListProjectionCacheKey: Hashable {
+    let projectID: String?
+    let revision: UInt64
+}
+
+private struct WorkListPresentationQueryKey: Hashable {
+    let filter: WorkItemFilter
+    let groupingMode: WorkListGroupingMode
+    let groupField: WorkListGroupField
+    let sort: WorkItemSortOption
+
+    init(_ query: WorkItemQueryState) {
+        filter = query.filter
+        groupingMode = query.groupingMode
+        groupField = query.groupField
+        sort = query.sort
+    }
+}
+
+private struct WorkListPresentationCacheKey: Hashable {
+    let projection: WorkListProjectionCacheKey
+    let query: WorkListPresentationQueryKey
+    let expandedItemIDsRevision: UInt64
+    let today: String
+}
+
+private struct WorkListBoardPresentationCacheKey: Hashable {
+    let projection: WorkListProjectionCacheKey
+    let filter: WorkItemFilter
+    let sort: WorkItemSortOption
+    let today: String
+}
+
+private struct WorkListBoardPresentationCache {
+    let key: WorkListBoardPresentationCacheKey
+    let presentation: WorkItemPresentation
+    let rowsByStatus: [WorkItemStatus: [WorkItemRow]]
+}
+
 @MainActor
 final class WorkListSession: ObservableObject {
     @Published var query = WorkItemQueryState()
-    @Published var expandedItemIDs: Set<WorkItemID> = []
+    private(set) var expandedItemIDsRevision: UInt64 = 0
+    @Published var expandedItemIDs: Set<WorkItemID> = [] {
+        didSet { expandedItemIDsRevision &+= 1 }
+    }
     @Published var selectedItemID: WorkItemID?
     @Published var checkedItemIDs: Set<WorkItemID> = []
     @Published var savedViews: [WorkListSavedView] = []
@@ -30,6 +72,22 @@ final class WorkListSession: ObservableObject {
     private var didApplyEnvironmentConfiguration = false
     private var isLoadingPreferences = false
     private var cancellables: Set<AnyCancellable> = []
+    private var cachedProjectionKey: WorkListProjectionCacheKey?
+    private var cachedProjection: WorkItemProjection?
+    private var cachedPresentationKey: WorkListPresentationCacheKey?
+    private var cachedPresentation: WorkItemPresentation?
+    private var cachedPreviewPresentationKey: WorkListPresentationCacheKey?
+    private var cachedPreviewPresentation: WorkItemPresentation?
+    private var cachedBoardPresentation: WorkListBoardPresentationCache?
+
+    private(set) var projectionBuildCount = 0
+    private(set) var presentationBuildCount = 0
+    private(set) var previewPresentationBuildCount = 0
+    private(set) var boardPresentationBuildCount = 0
+    private(set) var projectionReadCount = 0
+    private(set) var presentationReadCount = 0
+    private(set) var previewPresentationReadCount = 0
+    private(set) var boardPresentationReadCount = 0
 
     init(
         model: AppModel,
@@ -47,19 +105,65 @@ final class WorkListSession: ObservableObject {
     }
 
     var projection: WorkItemProjection {
-        model.workItemProjection
+        projectionReadCount += 1
+        let key = projectionCacheKey
+        if cachedProjectionKey == key, let cachedProjection {
+            return cachedProjection
+        }
+        let projection = model.workItemProjection
+        cachedProjectionKey = key
+        cachedProjection = projection
+        projectionBuildCount += 1
+        return projection
     }
 
     var presentation: WorkItemPresentation {
-        projection.presentation(
+        presentationReadCount += 1
+        // Selection is intentionally absent from this key: row highlighting and
+        // Peek state do not change the immutable presentation.
+        let key = presentationCacheKey(for: query)
+        if cachedPresentationKey == key, let cachedPresentation {
+            return cachedPresentation
+        }
+        let presentation = projection.presentation(
             query: query,
             expandedItemIDs: expandedItemIDs,
             today: model.workItemToday
         )
+        cachedPresentationKey = key
+        cachedPresentation = presentation
+        presentationBuildCount += 1
+        return presentation
+    }
+
+    /// Used by the filter popover while its draft differs from the applied query.
+    /// It has a separate one-entry cache so live filter editing does not evict the
+    /// presentation consumed by the list below it.
+    func previewPresentation(for previewQuery: WorkItemQueryState) -> WorkItemPresentation {
+        previewPresentationReadCount += 1
+        let key = presentationCacheKey(for: previewQuery)
+        if cachedPreviewPresentationKey == key, let cachedPreviewPresentation {
+            return cachedPreviewPresentation
+        }
+        let presentation = projection.presentation(
+            query: previewQuery,
+            expandedItemIDs: expandedItemIDs,
+            today: model.workItemToday
+        )
+        cachedPreviewPresentationKey = key
+        cachedPreviewPresentation = presentation
+        previewPresentationBuildCount += 1
+        return presentation
     }
 
     var boardPresentation: WorkItemPresentation {
-        projection.boardPresentation(query: query, today: model.workItemToday)
+        boardPresentationReadCount += 1
+        return boardPresentationCache().presentation
+    }
+
+    var boardRowsByStatus: [WorkItemStatus: [WorkItemRow]] {
+        boardPresentationReadCount += 1
+        return boardPresentationCache().rowsByStatus
     }
 
     var aggregate: WorkItemAggregate {
@@ -72,6 +176,50 @@ final class WorkListSession: ObservableObject {
 
     var hasExternalProjectionError: Bool {
         model.workItemProjectionError != nil
+    }
+
+    private var projectionCacheKey: WorkListProjectionCacheKey {
+        WorkListProjectionCacheKey(
+            projectID: model.snapshot?.project.id,
+            revision: model.workItemProjectionRevision
+        )
+    }
+
+    private func presentationCacheKey(for query: WorkItemQueryState) -> WorkListPresentationCacheKey {
+        WorkListPresentationCacheKey(
+            projection: projectionCacheKey,
+            query: WorkListPresentationQueryKey(query),
+            expandedItemIDsRevision: expandedItemIDsRevision,
+            today: model.workItemToday
+        )
+    }
+
+    private func boardPresentationCache() -> WorkListBoardPresentationCache {
+        let key = WorkListBoardPresentationCacheKey(
+            projection: projectionCacheKey,
+            filter: query.filter,
+            sort: query.sort,
+            today: model.workItemToday
+        )
+        if let cachedBoardPresentation, cachedBoardPresentation.key == key {
+            return cachedBoardPresentation
+        }
+
+        let presentation = projection.boardPresentation(query: query, today: model.workItemToday)
+        var rowsByStatus: [WorkItemStatus: [WorkItemRow]] = [:]
+        for status in WorkItemStatus.allCases {
+            rowsByStatus[status] = presentation.groups
+                .first(where: { $0.key == status.rawValue })?
+                .rows ?? []
+        }
+        let cache = WorkListBoardPresentationCache(
+            key: key,
+            presentation: presentation,
+            rowsByStatus: rowsByStatus
+        )
+        cachedBoardPresentation = cache
+        boardPresentationBuildCount += 1
+        return cache
     }
 
     func synchronizeWithProject() {
@@ -200,6 +348,10 @@ final class WorkListSession: ObservableObject {
         return rows[fallback].id
     }
 
+    func boardRows(contain itemID: WorkItemID, in status: WorkItemStatus) -> Bool {
+        boardRows(for: status).contains { $0.id == itemID }
+    }
+
     func applyFilter(_ filter: WorkItemFilter) {
         query.filter = filter
         activeSavedViewID = nil
@@ -256,6 +408,10 @@ final class WorkListSession: ObservableObject {
 
     func checkAllVisible() {
         checkedItemIDs.formUnion(presentation.flatRows.map(\.id))
+    }
+
+    func checkAllVisible(in rows: [WorkItemRow]) {
+        checkedItemIDs.formUnion(rows.map(\.id))
     }
 
     func clearChecked() {
@@ -376,9 +532,7 @@ final class WorkListSession: ObservableObject {
     }
 
     private func boardRows(for status: WorkItemStatus) -> [WorkItemRow] {
-        boardPresentation.groups
-            .first(where: { $0.key == status.rawValue })?
-            .rows ?? []
+        boardRowsByStatus[status] ?? []
     }
 
     private func makePreferences() -> WorkListPreferences {
