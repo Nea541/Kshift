@@ -7,6 +7,7 @@ use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
 };
 use kshift_client::ProjectSummary;
+use kshift_core::{project_overview, ProjectOverviewProjection};
 use kshift_mcp::{McpBackend, McpError, McpServer};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -30,6 +31,15 @@ impl McpBackend for FakeBackend {
         } else {
             Err(McpError::PermissionDenied)
         }
+    }
+
+    async fn get_project_overview(
+        &self,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, McpError> {
+        self.get_snapshot(project_id)
+            .await
+            .map(|snapshot| project_overview(&snapshot))
     }
 
     async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError> {

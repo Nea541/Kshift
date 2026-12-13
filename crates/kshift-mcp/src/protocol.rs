@@ -2,9 +2,8 @@
 
 use contract::{capability_catalog, fixed_mcp_resource, mcp_resource_bindings};
 use kshift_core::{
-    project_overview, project_task_mind_map, search_project_tasks, task_summary,
-    DEFAULT_MIND_MAP_NODE_LIMIT, DEFAULT_TASK_SEARCH_LIMIT, MAX_MIND_MAP_NODE_LIMIT,
-    MAX_TASK_SEARCH_LIMIT,
+    project_task_mind_map, search_project_tasks, task_summary, DEFAULT_MIND_MAP_NODE_LIMIT,
+    DEFAULT_TASK_SEARCH_LIMIT, MAX_MIND_MAP_NODE_LIMIT, MAX_TASK_SEARCH_LIMIT,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -282,11 +281,11 @@ where
         arguments: &Value,
     ) -> Result<DispatchResult, JsonRpcError> {
         let project_id = required_uuid(arguments, "project_id")?;
-        let snapshot = match self.backend.get_snapshot(project_id).await {
-            Ok(snapshot) => snapshot,
+        let overview = match self.backend.get_project_overview(project_id).await {
+            Ok(overview) => overview,
             Err(error) => return Ok(tool_error(error)),
         };
-        Ok(tool_ok(json!(project_overview(&snapshot))))
+        Ok(tool_ok(json!(overview)))
     }
 
     async fn tool_search_tasks(&self, arguments: &Value) -> Result<DispatchResult, JsonRpcError> {
@@ -375,18 +374,26 @@ where
                 "invalid resource URI: {uri}"
             )));
         }
-        let snapshot = self
-            .backend
-            .get_snapshot(project_id)
-            .await
-            .map_err(mcp_error_to_rpc)?;
         let value = match kind {
-            "snapshot" => json!(project_overview(&snapshot)),
-            "mind-map" => json!(
-                project_task_mind_map(&snapshot, DEFAULT_MIND_MAP_NODE_LIMIT).map_err(|error| {
-                    JsonRpcError::internal(format!("mind-map projection failed: {error}"))
-                })?
-            ),
+            "snapshot" => json!(self
+                .backend
+                .get_project_overview(project_id)
+                .await
+                .map_err(mcp_error_to_rpc)?),
+            "mind-map" => {
+                let snapshot = self
+                    .backend
+                    .get_snapshot(project_id)
+                    .await
+                    .map_err(mcp_error_to_rpc)?;
+                json!(
+                    project_task_mind_map(&snapshot, DEFAULT_MIND_MAP_NODE_LIMIT).map_err(
+                        |error| {
+                            JsonRpcError::internal(format!("mind-map projection failed: {error}"))
+                        }
+                    )?
+                )
+            }
             _ => {
                 return Err(JsonRpcError::invalid_params(format!(
                     "unsupported resource URI: {uri}"

@@ -180,6 +180,44 @@ impl contract::KshiftService for MockService {
         )))
     }
 
+    async fn get_project_overview(
+        &self,
+        request: Request<v1::GetProjectOverviewRequest>,
+    ) -> Result<Response<v1::GetProjectOverviewResponse>, Status> {
+        let is_viewer = authorize(&request)?;
+        if is_viewer {
+            return Err(Status::permission_denied("project access denied"));
+        }
+        self.apply_delay().await;
+        let requested = Uuid::parse_str(&request.into_inner().project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let overview = kshift_core::project_overview(&self.snapshot());
+        Ok(Response::new(v1::GetProjectOverviewResponse {
+            schema_version: domain::SCHEMA_VERSION.to_string(),
+            revision: overview.revision,
+            project: Some(contract::project_to_proto(&overview.project)),
+            generated_at: Some(prost_types::Timestamp {
+                seconds: overview.generated_at.timestamp(),
+                nanos: overview.generated_at.timestamp_subsec_nanos() as i32,
+            }),
+            member_count: overview.member_count as u64,
+            task_count: overview.task_count as u64,
+            status_counts: overview
+                .status_counts
+                .into_iter()
+                .map(|(key, value)| (key, value as u64))
+                .collect(),
+            priority_counts: overview
+                .priority_counts
+                .into_iter()
+                .map(|(key, value)| (key, value as u64))
+                .collect(),
+        }))
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,

@@ -37,6 +37,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | --- | --- | --- |
 | `ListProjects` | unary | 返回当前身份可见项目 |
 | `GetProjectSnapshot` | unary | 获取完整项目快照 |
+| `GetProjectOverview` | unary | 在同一个授权读取中返回 compact project counts，不返回 task payload |
 | `ExecuteCommand` | unary | 提交一个幂等写命令 |
 | `WatchProjectChanges` | server streaming | 回放增量事件和 heartbeat |
 | `GetPlanDepthSnapshot` | unary | 获取 R3 plan-depth snapshot 和调用者 role |
@@ -223,6 +224,7 @@ GitHub 写入仍使用 `(client_id, command_id)`，但不是项目 revision comm
 - `PROTO-104`：Server 必须执行项目级授权。
 - `PROTO-105`：客户端提交的 role 或 permission 不作为授权依据。
 - `PROTO-106`：Snapshot 审计记录必须有固定上限，不得随审计表无限增长。
+- `PROTO-107`：`GetProjectOverview` 的项目元数据、成员数、任务数和状态/优先级计数必须来自同一个授权 PostgreSQL statement snapshot；不得返回未授权项目或把缺失 task 误算为 active。
 
 ## 6. 事件流
 

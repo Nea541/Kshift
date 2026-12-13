@@ -6310,8 +6310,8 @@
         "unavailable": "retry"
       },
       "exposure": {
-        "grpc": "derived",
-        "core": "derived",
+        "grpc": "active",
+        "core": "active",
         "client": "active",
         "ffi": "not_applicable",
         "cli": "active",
@@ -6320,17 +6320,14 @@
       },
       "bindings": {
         "grpc": {
-          "rpc": "GetProjectSnapshot",
-          "derived": true
+          "rpc": "GetProjectOverview"
         },
         "command_variant": null,
         "core_api": {
-          "method": "project_snapshot",
-          "derived": true
+          "method": "project_overview"
         },
         "client": {
-          "method": "get_snapshot",
-          "projection": "project_overview"
+          "method": "get_project_overview"
         },
         "ffi_symbol": null,
         "mcp_tool": "get_project_overview",

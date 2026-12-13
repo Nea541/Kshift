@@ -86,3 +86,4 @@ configuration, a GUI session credential, or part of an audit response.
 
 - `0015_source_reader_page_response.sql` persists the last page's comment identities for restart-safe complete-thread reconciliation.
 - `0016_audit_performance_indexes.sql` indexes legacy audit revision recovery by `change_event(project_id, command_id)` and extends the bounded audit ordering index with its deterministic `id` tiebreaker. It does not change stored audit data or the 100-entry snapshot window.
+- `0017_project_overview_covering_index.sql` adds an active-task `(project_id, status, priority)` index so compact overview counts can use one index-only scan without changing task data or read semantics.

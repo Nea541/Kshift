@@ -587,9 +587,9 @@
       "review_by": "2027-03-01",
       "sources": [
         "cli:project.overview",
-        "client:get_snapshot",
-        "core:project_snapshot",
-        "grpc:GetProjectSnapshot",
+        "client:get_project_overview",
+        "core:project_overview",
+        "grpc:GetProjectOverview",
         "mcp:get_project_overview"
       ]
     },

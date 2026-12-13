@@ -385,6 +385,13 @@ pub trait CoreApi: Send + Sync {
         project_id: Uuid,
     ) -> Result<ProjectSnapshot, CoreError>;
 
+    /// Read one compact project overview visible to the authenticated actor.
+    async fn project_overview(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+    ) -> Result<kshift_core::ProjectOverviewProjection, CoreError>;
+
     /// Execute one typed command with the shared transaction and idempotency semantics.
     async fn execute_command(
         &self,

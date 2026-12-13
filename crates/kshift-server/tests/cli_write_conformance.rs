@@ -633,6 +633,18 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
     assert_eq!(project_audit["revision"], 5);
     assert_eq!(project_audit["entries"].as_array().unwrap().len(), 5);
 
+    let project_overview = run_cli_capability(
+        "project.overview",
+        &json!({"project_id": migrated_project_id}),
+        None,
+    )
+    .await;
+    let project_overview = success_result_for("project.overview", &project_overview);
+    assert_eq!(project_overview["revision"], 5);
+    assert_eq!(project_overview["task_count"], 2);
+    assert_eq!(project_overview["status_counts"]["todo"], 1);
+    assert_eq!(project_overview["status_counts"]["done"], 1);
+
     let task_history = run_cli_capability(
         "task.history",
         &json!({"project_id": migrated_project_id, "task_id": first_task_id}),

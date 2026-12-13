@@ -104,6 +104,142 @@ async fn project_isolation_and_member_access_are_enforced() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn compact_project_overview_matches_snapshot_and_preserves_authorization() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    let member_id = Uuid::new_v4();
+    let outsider_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Overview Admin", true).await;
+    db.seed_user(member_id, "Overview Member", false).await;
+    db.seed_user(outsider_id, "Overview Outsider", false).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([
+            (admin_id, "overview-admin-token".to_owned()),
+            (member_id, "overview-member-token".to_owned()),
+            (outsider_id, "overview-outsider-token".to_owned()),
+        ]),
+    );
+    let project_id = Uuid::new_v4();
+
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Overview Project"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("admin should create the project");
+    api.api
+        .execute_command(request(
+            add_member(
+                project_id,
+                Uuid::new_v4(),
+                member_id,
+                v1::ProjectRole::Viewer,
+                1,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("admin should add the member");
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.task(
+            id,project_id,title,description_markdown,status,priority,planned_on,
+            version,created_by,updated_by,created_at,updated_at
+        )
+        SELECT
+            md5('overview-test-' || value)::uuid,
+            $1,
+            'Overview task ' || value,
+            repeat('x', 256),
+            (ARRAY['todo','in_progress','blocked','done'])[value],
+            value,
+            DATE '2026-01-01' + value,
+            1,
+            $2,
+            $2,
+            TIMESTAMPTZ '2026-01-01 00:00:00+00',
+            TIMESTAMPTZ '2026-01-01 00:00:00+00'
+        FROM generate_series(1, 4) AS value
+        "#,
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .execute(&db.pool)
+    .await
+    .expect("overview fixture tasks should insert");
+
+    let snapshot = api
+        .api
+        .get_project_snapshot(request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("snapshot should succeed")
+        .into_inner();
+    let overview = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(member_id),
+        ))
+        .await
+        .expect("member should read the compact overview")
+        .into_inner();
+
+    assert_eq!(overview.revision, snapshot.revision);
+    assert_eq!(
+        overview.project.as_ref().unwrap().id,
+        project_id.to_string()
+    );
+    assert_eq!(overview.member_count, snapshot.members.len() as u64);
+    assert_eq!(overview.task_count, snapshot.tasks.len() as u64);
+    assert_eq!(overview.status_counts.get("todo"), Some(&1));
+    assert_eq!(overview.status_counts.get("in_progress"), Some(&1));
+    assert_eq!(overview.status_counts.get("blocked"), Some(&1));
+    assert_eq!(overview.status_counts.get("done"), Some(&1));
+    assert_eq!(overview.priority_counts.get("none"), Some(&1));
+    assert_eq!(overview.priority_counts.get("low"), Some(&1));
+    assert_eq!(overview.priority_counts.get("medium"), Some(&1));
+    assert_eq!(overview.priority_counts.get("high"), Some(&1));
+
+    let outsider = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(outsider_id),
+        ))
+        .await
+        .expect_err("outsider must not read the overview");
+    assert_eq!(outsider.code(), Code::PermissionDenied);
+
+    let missing = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: Uuid::new_v4().to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("admin must receive not_found for a missing project");
+    assert_eq!(missing.code(), Code::NotFound);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn assignees_are_project_members_and_read_back_in_stable_order() {
     let Some(db) = TestDatabase::create().await else {
         return;
