@@ -349,6 +349,14 @@ async fn seed_fixture(
     }
 }
 
+async fn cache_revision(pool: &sqlx::PgPool, project: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT revision FROM kshift.pipeline_cache_revision WHERE project_id=$1")
+        .bind(project)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
 fn make_api(pool: sqlx::PgPool, actor: Uuid, freshness: Duration) -> PipelineApi {
     let auth =
         TokenAuthenticator::from_entries(vec![("pipeline-cache-benchmark".into(), actor)]).unwrap();
@@ -510,6 +518,93 @@ async fn pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scop
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pipeline_cache_revision_triggers_cover_all_fact_tables() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let fixture = seed_fixture(&db, 8, 3).await;
+    let project = fixed(PROJECT_ID);
+    let actor = fixed(ACTOR_ID);
+    let binding = fixed(BINDING_ID);
+
+    macro_rules! assert_bump {
+        ($label:expr, $query:expr $(, $bind:expr)* $(,)?) => {{
+            let before = cache_revision(&db.pool, project).await;
+            let mut statement = sqlx::query($query);
+            $(statement = statement.bind($bind);)*
+            statement.execute(&db.pool).await.unwrap();
+            let after = cache_revision(&db.pool, project).await;
+            assert!(
+                after > before,
+                "{} did not advance pipeline cache revision: {} -> {}",
+                $label,
+                before,
+                after
+            );
+        }};
+    }
+
+    assert_bump!(
+        "project",
+        "UPDATE kshift.project SET updated_at=now() WHERE id=$1",
+        project,
+    );
+    assert_bump!(
+        "project_member",
+        "UPDATE kshift.project_member SET updated_at=now() WHERE project_id=$1 AND user_id=$2",
+        project,
+        actor,
+    );
+    assert_bump!(
+        "github_project_binding",
+        "UPDATE kshift.github_project_binding SET updated_at=now() WHERE id=$1",
+        binding,
+    );
+    assert_bump!(
+        "github_external_object",
+        "UPDATE kshift.github_external_object SET updated_at=now() WHERE id=$1",
+        fixture.discussion,
+    );
+    assert_bump!(
+        "github_object_relation",
+        "UPDATE kshift.github_object_relation SET created_at=created_at WHERE id=$1",
+        fixed(0x700_001),
+    );
+    assert_bump!(
+        "github_source_document",
+        "UPDATE kshift.github_source_document SET fetched_at=now() WHERE object_id=$1",
+        fixture.discussion,
+    );
+    assert_bump!(
+        "github_source_comment",
+        "UPDATE kshift.github_source_comment SET fetched_at=now() WHERE id=$1",
+        fixed(0x600_000),
+    );
+    assert_bump!(
+        "github_sync_state",
+        "UPDATE kshift.github_sync_state SET updated_at=now() WHERE binding_id=$1",
+        binding,
+    );
+    assert_bump!(
+        "workflow_instance",
+        "UPDATE kshift.workflow_instance SET revision=revision WHERE id=$1",
+        fixture.workflow,
+    );
+    assert_bump!(
+        "workflow_attestation",
+        "UPDATE kshift.workflow_attestation SET recorded_at=recorded_at WHERE id=$1",
+        fixed(0x800_000),
+    );
+    assert_bump!(
+        "workflow_principal",
+        "UPDATE kshift.workflow_principal SET human=human WHERE project_id=$1 AND role=1",
+        project,
+    );
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "deterministic P256/W64 release benchmark; run through scripts/benchmark-pipeline-cache.sh"]
 async fn pipeline_p256_w64_immutable_cache_benchmark() {
     let Some(db) = TestDatabase::create_with_max_connections(1).await else {
@@ -559,7 +654,10 @@ async fn pipeline_p256_w64_immutable_cache_benchmark() {
         "schema_version": 1,
         "suite_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
         "capability_id": "workflow.pipeline.get",
-        "surface": "server_core_api_postgresql",
+        "classification": "narrow_path",
+        "measurement_surface": "warm_server_core_only",
+        "capability_level_100x": false,
+        "surface": "server_core_api_local_postgresql",
         "fixture": {
             "name": "P256+W64",
             "object_count": fixture.object_count,
@@ -580,7 +678,11 @@ async fn pipeline_p256_w64_immutable_cache_benchmark() {
         "p50_speedup": p50_speedup,
         "p95_speedup": p95_speedup,
         "target_factor": 100,
-        "status": if p50_speedup >= 100.0 && p95_speedup >= 100.0 { "achieved" } else { "missed" },
+        "status": if p50_speedup >= 100.0 && p95_speedup >= 100.0 {
+            "narrow_path_achieved"
+        } else {
+            "narrow_path_missed"
+        },
     });
     let rendered = serde_json::to_string_pretty(&output).unwrap();
     if let Ok(path) = env::var("KSHIFT_PIPELINE_CACHE_BENCHMARK_OUTPUT") {

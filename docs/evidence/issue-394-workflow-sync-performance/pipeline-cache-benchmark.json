@@ -1,5 +1,7 @@
 {
   "capability_id": "workflow.pipeline.get",
+  "capability_level_100x": false,
+  "classification": "narrow_path",
   "cold_build": {
     "label": "immutable_cache_miss",
     "max_ns": 20111542,
@@ -64,13 +66,14 @@
   },
   "git_sha": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
   "measured_samples": 30,
+  "measurement_surface": "warm_server_core_only",
   "p50_speedup": 120.08836450177232,
   "p95_speedup": 100.47368559314465,
   "same_cold_and_warm_output_exact": true,
   "schema_version": 1,
-  "status": "achieved",
+  "status": "narrow_path_achieved",
   "suite_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
-  "surface": "server_core_api_postgresql",
+  "surface": "server_core_api_local_postgresql",
   "target_factor": 100,
   "warm_cache_path": {
     "label": "immutable_cache_hit",

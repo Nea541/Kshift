@@ -31,7 +31,10 @@ The deterministic P256/W64 Core benchmark produced:
 - p50 speedup: **120.09×**
 - p95 speedup: **100.47×**
 - Exact cold/warm JSON byte equality: **PASS**
-- Target status for this exact run: **achieved**
+- Classification: **`narrow_path`**
+- Measurement surface: **`warm_server_core_only`**
+- Catalog capability-level 100×: **false**
+- Narrow-path target status for this exact run: **`narrow_path_achieved`**
 
 The fixture contains 256 graph objects, 255 relations, 256 source documents,
 256 source comments, 64 workflow attestations and 8 workflow evidence refs. It
@@ -61,12 +64,24 @@ then reuses the already-batched source/fact readers.
 
 ## Invalidation
 
-- Source object, relation, document and comment changes advance
-  `github_project_binding.projection_revision`.
-- Project and membership changes are represented by project revision and member
-  update time/role.
-- Workflow instance, attestation and principal changes advance
-  `pipeline_cache_revision` through database triggers in migration `0018`.
+- Migration `0018` uses statement-level transition-table triggers to advance
+  `pipeline_cache_revision` for:
+  - `github_external_object`;
+  - `github_object_relation`;
+  - `github_source_document`;
+  - `github_source_comment`;
+  - `github_project_binding`;
+  - `github_sync_state`;
+  - `workflow_instance`;
+  - `workflow_attestation`;
+  - `workflow_principal`;
+  - `project`;
+  - `project_member`.
+- `pipeline_cache_revision_triggers_cover_all_fact_tables` mutates every table
+  above and asserts the project revision advances.
+- Binding `projection_revision` remains part of the facts/source revision key;
+  the trigger token provides defense in depth for direct source writes.
+- Authorization changes are represented by actor, role and member update time.
 - Template, ruleset and schema changes alter the key directly.
 - Provider freshness can only extend a cached entry to the earliest exact
   source/evidence deadline. A stale/unknown/truncated/quarantined result is
@@ -91,6 +106,8 @@ is in [`pipeline-cache-tests.txt`](pipeline-cache-tests.txt).
 
 ## Scope limit
 
-This is a measured warm **server Core API + local PostgreSQL** path, not a full
-gRPC/TLS/client/FFI/MCP/UI end-to-end claim. No provider RTT, transport, process
-startup or SwiftUI rendering time is included in the speedup.
+This result is explicitly classified as `narrow_path` and measured only on the
+`warm_server_core_only` surface: the server Core API with local PostgreSQL. It is
+**not** a catalog capability-level 100× claim and does not include gRPC/TLS,
+client/FFI/MCP process boundaries or SwiftUI rendering. No provider RTT,
+transport, process startup or UI time is included.
