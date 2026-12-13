@@ -1,0 +1,100 @@
+{
+  "base_main": "e1cba2dca214eed81ada67e09c3ae4cecf762ab3",
+  "implementation_git_sha": "f955844744fd0f5ef898d657de43554e1f415be5",
+  "runs": [
+    {
+      "git_sha": "f955844744fd0f5ef898d657de43554e1f415be5",
+      "run": 1,
+      "source": "benchmark.json",
+      "task.get": {
+        "after_p50_ns": 107458,
+        "after_p95_ns": 169458,
+        "before_p50_ns": 23106125,
+        "before_p95_ns": 25096875,
+        "p50_speedup": 215.024707327514,
+        "p95_speedup": 148.10085684948484,
+        "status": "achieved"
+      },
+      "task.history": {
+        "after_p50_ns": 136375,
+        "after_p95_ns": 188625,
+        "before_p50_ns": 22998791,
+        "before_p95_ns": 25377916,
+        "p50_speedup": 168.64374702108157,
+        "p95_speedup": 134.54163552021205,
+        "status": "achieved"
+      }
+    },
+    {
+      "git_sha": "f955844744fd0f5ef898d657de43554e1f415be5",
+      "run": 2,
+      "source": "repeat-1.json",
+      "task.get": {
+        "after_p50_ns": 111792,
+        "after_p95_ns": 162042,
+        "before_p50_ns": 23101167,
+        "before_p95_ns": 26856542,
+        "p50_speedup": 206.64418741949333,
+        "p95_speedup": 165.73815430567385,
+        "status": "achieved"
+      },
+      "task.history": {
+        "after_p50_ns": 137917,
+        "after_p95_ns": 235666,
+        "before_p50_ns": 24125750,
+        "before_p95_ns": 40165667,
+        "p50_speedup": 174.92948657525903,
+        "p95_speedup": 170.43471268659883,
+        "status": "achieved"
+      }
+    },
+    {
+      "git_sha": "f955844744fd0f5ef898d657de43554e1f415be5",
+      "run": 3,
+      "source": "repeat-2.json",
+      "task.get": {
+        "after_p50_ns": 127834,
+        "after_p95_ns": 202333,
+        "before_p50_ns": 23324417,
+        "before_p95_ns": 25344041,
+        "p50_speedup": 182.45863385327846,
+        "p95_speedup": 125.25905808741035,
+        "status": "achieved"
+      },
+      "task.history": {
+        "after_p50_ns": 130792,
+        "after_p95_ns": 188125,
+        "before_p50_ns": 23189833,
+        "before_p95_ns": 26093834,
+        "p50_speedup": 177.30314545232125,
+        "p95_speedup": 138.704765448505,
+        "status": "achieved"
+      }
+    },
+    {
+      "git_sha": "f955844744fd0f5ef898d657de43554e1f415be5",
+      "run": 4,
+      "source": "repeat-3.json",
+      "task.get": {
+        "after_p50_ns": 117750,
+        "after_p95_ns": 254458,
+        "before_p50_ns": 23314875,
+        "before_p95_ns": 24532542,
+        "p50_speedup": 198.0031847133758,
+        "p95_speedup": 96.41096762530555,
+        "status": "missed"
+      },
+      "task.history": {
+        "after_p50_ns": 130292,
+        "after_p95_ns": 193125,
+        "before_p50_ns": 23520000,
+        "before_p95_ns": 25746875,
+        "p50_speedup": 180.5176066066988,
+        "p95_speedup": 133.31715210355986,
+        "status": "achieved"
+      }
+    }
+  ],
+  "schema_version": 1,
+  "suite_id": "issue-391-task-reads-p5k-v1-repeatability"
+}

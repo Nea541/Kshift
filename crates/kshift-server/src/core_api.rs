@@ -10,7 +10,10 @@ use async_trait::async_trait;
 use chrono::NaiveDate;
 use domain::schedule::{LinkedChange, Prediction};
 use domain::{ChangeEvent, CommandEnvelope, Project, ProjectSnapshot, ResetReason};
-use kshift_core::{PlanActorRole, PlanDepthSnapshot, ReportRange, TaskStatus, WorkReport};
+use kshift_core::{
+    PlanActorRole, PlanDepthSnapshot, ReportRange, TaskHistoryProjection, TaskStatus,
+    TaskSummaryProjection, WorkReport,
+};
 use thiserror::Error;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -204,6 +207,15 @@ pub struct PlanSnapshotOutcome {
     pub actor_role: PlanActorRole,
 }
 
+/// Shell-neutral compact task read bound to one project revision.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TaskSummaryRead {
+    /// Project revision used by the read.
+    pub revision: u64,
+    /// Compact task fields exposed by `task.get`.
+    pub task: TaskSummaryProjection,
+}
+
 /// Shell-neutral request for one bounded work report.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlanReportRequest {
@@ -391,6 +403,22 @@ pub trait CoreApi: Send + Sync {
         context: &ExecutionContext,
         project_id: Uuid,
     ) -> Result<kshift_core::ProjectOverviewProjection, CoreError>;
+
+    /// Read one compact task summary visible to the authenticated actor.
+    async fn task_summary(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskSummaryRead, CoreError>;
+
+    /// Read one bounded task history visible to the authenticated actor.
+    async fn task_history(
+        &self,
+        context: &ExecutionContext,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskHistoryProjection, CoreError>;
 
     /// Execute one typed command with the shared transaction and idempotency semantics.
     async fn execute_command(

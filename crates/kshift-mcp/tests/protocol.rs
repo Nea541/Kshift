@@ -235,6 +235,8 @@ async fn tools_list_cache_is_stable_and_does_not_mutate_catalog() {
 async fn read_tools_and_mind_map_are_bounded() {
     let backend = fixture();
     let project_id = backend.project_id;
+    let task_id = backend.snapshot.tasks[0].id;
+    let task_title = backend.snapshot.tasks[0].title.clone();
     let server = McpServer::new(backend);
 
     let overview = call(
@@ -247,6 +249,22 @@ async fn read_tools_and_mind_map_are_bounded() {
     assert_eq!(
         overview["result"]["structuredContent"]["task_count"],
         Value::from(2)
+    );
+
+    let task = call(
+        &server,
+        31,
+        "tools/call",
+        json!({"name": "get_task", "arguments": {"project_id": project_id, "task_id": task_id}}),
+    )
+    .await;
+    assert_eq!(
+        task["result"]["structuredContent"]["id"],
+        Value::String(task_id.to_string())
+    );
+    assert_eq!(
+        task["result"]["structuredContent"]["title"],
+        Value::String(task_title)
     );
 
     let search = call(

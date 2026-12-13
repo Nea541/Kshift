@@ -3,9 +3,8 @@ use std::time::Duration;
 use contract::{ParsedCapabilityCommand, ParsedTaskUpdate};
 use kshift_client::KshiftClient;
 use kshift_core::{
-    project_audit, project_task_mind_map, search_project_tasks, task_history, task_summary,
-    validate_mind_map_node_limit, validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT,
-    DEFAULT_TASK_SEARCH_LIMIT,
+    project_audit, project_task_mind_map, search_project_tasks, validate_mind_map_node_limit,
+    validate_task_search, DEFAULT_MIND_MAP_NODE_LIMIT, DEFAULT_TASK_SEARCH_LIMIT,
 };
 use serde::de::{DeserializeOwned, Error as DeError};
 use serde::{Deserialize, Deserializer};
@@ -206,17 +205,10 @@ pub(crate) async fn call(
             project_id,
             task_id,
         } => {
-            let snapshot = client
-                .get_snapshot(project_id, Some(deadline), cancellation)
+            let task = client
+                .get_task(project_id, task_id, Some(deadline), cancellation)
                 .await?;
-            let task = snapshot
-                .tasks
-                .iter()
-                .find(|task| task.id == task_id)
-                .ok_or_else(|| {
-                    CliError::not_found(format!("task {task_id} was not found in project"))
-                })?;
-            to_json(task_summary(task))
+            to_json(task)
         }
         CallRequest::MindMapGet {
             project_id,
@@ -263,10 +255,10 @@ pub(crate) async fn call(
             project_id,
             task_id,
         } => {
-            let snapshot = client
-                .get_snapshot(project_id, Some(deadline), cancellation)
+            let history = client
+                .get_task_history(project_id, task_id, Some(deadline), cancellation)
                 .await?;
-            to_json(task_history(&snapshot, task_id)?)
+            to_json(history)
         }
     }
 }

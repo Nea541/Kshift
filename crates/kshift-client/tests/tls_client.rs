@@ -231,6 +231,51 @@ impl contract::KshiftService for MockService {
         }))
     }
 
+    async fn get_task(
+        &self,
+        request: Request<v1::GetTaskRequest>,
+    ) -> Result<Response<v1::GetTaskResponse>, Status> {
+        authorize(&request)?;
+        let request = request.into_inner();
+        let requested = Uuid::parse_str(&request.project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        let task_id = Uuid::parse_str(&request.task_id)
+            .map_err(|_| Status::invalid_argument("task_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let snapshot = snapshot(self.state.snapshot_revision);
+        let task = snapshot
+            .tasks
+            .iter()
+            .find(|task| task.id == task_id)
+            .ok_or_else(|| Status::not_found(format!("task {task_id} was not found in project")))?;
+        Ok(Response::new(contract::task_summary_response_to_proto(
+            snapshot.project.current_revision,
+            &kshift_core::task_summary(task),
+        )))
+    }
+
+    async fn get_task_history(
+        &self,
+        request: Request<v1::GetTaskHistoryRequest>,
+    ) -> Result<Response<v1::GetTaskHistoryResponse>, Status> {
+        authorize(&request)?;
+        let request = request.into_inner();
+        let requested = Uuid::parse_str(&request.project_id)
+            .map_err(|_| Status::invalid_argument("project_id must be a UUID"))?;
+        let task_id = Uuid::parse_str(&request.task_id)
+            .map_err(|_| Status::invalid_argument("task_id must be a UUID"))?;
+        if requested != project_id() {
+            return Err(Status::not_found("project not found"));
+        }
+        let history = kshift_core::task_history(&snapshot(self.state.snapshot_revision), task_id)
+            .map_err(|error| Status::not_found(error.to_string()))?;
+        Ok(Response::new(contract::task_history_response_to_proto(
+            &history,
+        )))
+    }
+
     async fn execute_command(
         &self,
         request: Request<v1::ExecuteCommandRequest>,
@@ -627,6 +672,21 @@ async fn tls_snapshot_and_retry_work() {
             .expect("snapshot JSON")
             .as_ref(),
         expected_snapshot_json
+    );
+
+    let task_id = snapshot.tasks[0].id;
+    let task = client
+        .get_task(project_id(), task_id, None, &cancel)
+        .await
+        .expect("compact task");
+    assert_eq!(task, kshift_core::task_summary(&snapshot.tasks[0]));
+    let history = client
+        .get_task_history(project_id(), task_id, None, &cancel)
+        .await
+        .expect("compact task history");
+    assert_eq!(
+        history,
+        kshift_core::task_history(&snapshot, task_id).expect("snapshot task history")
     );
 
     let command = create_task_command("New task");
