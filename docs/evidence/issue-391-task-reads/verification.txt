@@ -1,0 +1,110 @@
+$ ./scripts/rust-toolchain.sh run cargo fmt --all -- --check
+
+$ ./scripts/rust-toolchain.sh run cargo clippy --workspace --all-targets -- -D warnings
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-contract)
+    Checking utf16_iter v1.1.0
+    Checking write16 v1.0.0
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-server)
+    Checking kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-core)
+    Checking kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-domain)
+    Checking icu_normalizer v2.4.0
+    Checking idna_adapter v1.2.2
+    Checking kshift-windows v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-windows)
+    Checking idna v1.1.0
+    Checking url v2.5.8
+    Checking sqlx-core v0.8.6
+    Checking tower-http v0.6.11
+    Checking reqwest v0.13.5
+    Checking sqlx-postgres v0.8.6
+    Checking sqlx v0.8.6
+    Checking kshift-plan-store v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-plan-store)
+    Checking kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-client)
+    Checking kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-mcp)
+    Checking kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-cli)
+    Checking kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-ffi)
+    Checking kshift-workflow-automation v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-workflow-automation)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.59s
+
+$ TEST_DATABASE_URL=postgresql://localhost/postgres cargo test -p kshift-server --test service_integration -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/service_integration.rs (target/debug/deps/service_integration-ad34c02cdf20f4d9)
+
+running 12 tests
+test snapshot_maps_task_history_and_project_audit ... ok
+test assignees_are_project_members_and_read_back_in_stable_order ... ok
+test concurrent_writes_do_not_silently_overwrite ... ok
+test logs_do_not_contain_token_or_command_body ... ok
+test batch_status_update_is_atomic ... ok
+test compact_project_overview_matches_snapshot_and_preserves_authorization ... ok
+test failed_transaction_rolls_back_business_and_outbox ... ok
+test project_isolation_and_member_access_are_enforced ... ok
+test idempotent_command_replays_without_second_write ... ok
+test snapshot_audit_preserves_bounded_order_revision_and_label_fallback ... ok
+test task_planning_fields_and_relations_round_trip ... ok
+test watch_replays_outbox_and_reports_retention_gap ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s
+
+
+$ TEST_DATABASE_URL=postgresql://localhost/postgres cargo test -p kshift-server --test migration_integration -- --nocapture
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.81s
+     Running tests/migration_integration.rs (target/debug/deps/migration_integration-642757870c02b5e0)
+
+running 3 tests
+test audit_performance_indexes_support_exact_lookup_and_ordering ... ok
+test migration_digest_mismatch_blocks_startup ... ok
+test source_reader_0015_supports_complete_page_response_upsert ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+
+$ cargo test -p kshift-client --test tls_client -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/tls_client.rs (target/debug/deps/tls_client-cddc1a989792c660)
+
+running 4 tests
+test revision_gap_resets_and_refetches_snapshot ... ok
+test plan_depth_snapshot_command_and_report_use_typed_grpc ... ok
+test cancellation_and_deadline_are_typed ... ok
+test tls_snapshot_and_retry_work ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+
+$ cargo test -p kshift-mcp --test protocol -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running tests/protocol.rs (target/debug/deps/protocol-d44f09a3758a8ece)
+
+running 6 tests
+test fixture_is_project_scoped ... ok
+test write_tools_and_unauthorized_projects_are_rejected ... ok
+test resources_read_returns_compact_snapshot_and_mind_map ... ok
+test read_tools_and_mind_map_are_bounded ... ok
+test initialize_and_tools_list_are_read_only ... ok
+test tools_list_cache_is_stable_and_does_not_mutate_catalog ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+$ TEST_DATABASE_URL=postgresql://localhost/postgres cargo test -p kshift-server --test cli_write_conformance -- --nocapture
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.79s
+     Running tests/cli_write_conformance.rs (target/debug/deps/cli_write_conformance-a2e13451ede0447d)
+
+running 1 test
+test cli_task_update_matches_core_grpc_ffi_on_postgresql ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.99s
+
+
+$ buf lint
+PASS (no output)
+
+$ buf breaking --against .git#branch=origin/main
+PASS (no output)
+
+$ BENCH_DATABASE_URL=postgresql:///postgres ./scripts/benchmark-task-reads.sh
+task.get p50=22661458ns -> 94834ns (238.96x); p95=25654083ns -> 207500ns (123.63x); status=achieved
+task.history p50=22957959ns -> 103542ns (221.73x); p95=25283875ns -> 152666ns (165.62x); status=achieved
+wrote docs/evidence/issue-391-task-reads/benchmark.json
