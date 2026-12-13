@@ -654,7 +654,7 @@
       "platform": "shared-swiftui",
       "capability": "task.search",
       "surface": "Planner search and filter projection",
-      "source": "Sources/KshiftUI/AppModel.swift",
+      "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
       ]
