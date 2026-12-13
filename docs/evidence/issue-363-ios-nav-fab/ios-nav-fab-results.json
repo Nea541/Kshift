@@ -1,0 +1,281 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T05:49:42Z",
+  "demoUrl": "http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=iosnavfab-final",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "3cf75ad08591311bde82f78680778fc9f2b3d3d3e7fe39d4a117e2cefe76e19b",
+  "environment": {
+    "os": "macOS 27.0.1",
+    "browser": "Google Chrome 158.0.8127.109",
+    "renderer": "Chrome headless screenshot + Paseo browser DOM evaluation"
+  },
+  "viewports": [
+    {
+      "width": 500,
+      "height": 900,
+      "textLevel": "default",
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "textLevel": "xxxl",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "frame": {
+      "x": 47,
+      "y": 89,
+      "width": 406,
+      "height": 800
+    },
+    "navbar": {
+      "x": 66,
+      "y": 135,
+      "width": 367,
+      "height": 44
+    },
+    "projectMenu": {
+      "x": 186.92,
+      "y": 135,
+      "width": 125.15,
+      "height": 44
+    },
+    "actions": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "fab": {
+      "x": 379,
+      "y": 754,
+      "width": 52,
+      "height": 52
+    },
+    "tabs": {
+      "x": 99.5,
+      "y": 823,
+      "width": 300,
+      "height": 52
+    },
+    "fabTabGap": 17,
+    "fabFrameRightInset": 22,
+    "projectTitleCenterDelta": -1
+  },
+  "checks": [
+    {
+      "name": "navbar uses grid layout",
+      "category": "layout",
+      "pass": true,
+      "actual": "grid",
+      "expected": "grid"
+    },
+    {
+      "name": "navbar height",
+      "category": "layout",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "navbar background",
+      "category": "layout",
+      "pass": true,
+      "actual": "rgba(0, 0, 0, 0)",
+      "expected": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "name": "navbar border width",
+      "category": "layout",
+      "pass": true,
+      "actual": "0px",
+      "expected": "0px"
+    },
+    {
+      "name": "navbar box shadow",
+      "category": "layout",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "project title visual center delta",
+      "category": "layout",
+      "pass": true,
+      "actual": -1,
+      "expected": -1,
+      "note": "Allowed tolerance: at most 1px from frame center"
+    },
+    {
+      "name": "top create button count",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "refresh action size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "more action size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": [
+        44,
+        44
+      ],
+      "expected": [
+        44,
+        44
+      ]
+    },
+    {
+      "name": "create FAB size",
+      "category": "layout",
+      "pass": true,
+      "actual": [
+        52,
+        52
+      ],
+      "expected": [
+        52,
+        52
+      ]
+    },
+    {
+      "name": "create FAB outside navbar",
+      "category": "hierarchy",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "create FAB above bottom tabs",
+      "category": "layout",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "create FAB to tab gap",
+      "category": "layout",
+      "pass": true,
+      "actual": 17,
+      "expected": 17
+    },
+    {
+      "name": "create FAB right inset from frame",
+      "category": "layout",
+      "pass": true,
+      "actual": 22,
+      "expected": 22
+    },
+    {
+      "name": "FAB opens bottom sheet",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom sheet focuses title",
+      "category": "interaction",
+      "pass": true,
+      "actual": "title",
+      "expected": "title"
+    },
+    {
+      "name": "bottom sheet closes",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "refresh feedback",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "more menu opens",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project switch updates title and team",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "swipe changes to stats page",
+      "category": "interaction",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "500x900 horizontal overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "500x900 vertical overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "390x844 xxxl horizontal overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "390x844 xxxl vertical overflow",
+      "category": "responsive",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "390x844 xxxl minimum control size",
+      "category": "accessibility",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "runtime exceptions",
+      "category": "runtime",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ]
+}
