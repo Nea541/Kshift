@@ -94,7 +94,9 @@ struct PlannerView: View {
 
     private func plannerLayout(in size: CGSize) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            plannerHeader
+            if !(model.viewMode == .peopleSchedule && horizontalSizeClass == .regular) {
+                plannerHeader
+            }
 
             Group {
                 switch model.viewMode {
