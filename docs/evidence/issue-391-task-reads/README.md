@@ -29,16 +29,16 @@ measured samples per path.
 
 | Capability | Before p50 | After p50 | p50 speedup | Before p95 | After p95 | p95 speedup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `task.get` | 23.584834 ms | 0.126917 ms | **185.83x** | 38.346584 ms | 0.195083 ms | **196.57x** |
-| `task.history` | 23.902875 ms | 0.119375 ms | **200.23x** | 25.767792 ms | 0.199209 ms | **129.35x** |
+| `task.get` | 25.143708 ms | 0.101959 ms | **246.61x** | 28.658375 ms | 0.193334 ms | **148.23x** |
+| `task.history` | 27.036334 ms | 0.089834 ms | **300.96x** | 33.928416 ms | 0.162000 ms | **209.43x** |
 
 Both p50 and p95 pass the 100x gate in the primary run. Raw samples are in
 [benchmark.json](benchmark.json).
 
 This is a **Core API warm-path benchmark**. It does not include CLI process
 startup, TLS transport, FFI framing, or UI rendering. The cold first call,
-including first-use database/pool work, was `6.920459 ms` for `task.get` and
-`1.420250 ms` for `task.history`; the 100x claim is limited to the measured warm
+including first-use database/pool work, was `6.191750 ms` for `task.get` and
+`1.448625 ms` for `task.history`; the 100x claim is limited to the measured warm
 path.
 
 ## Repeatability
@@ -47,10 +47,10 @@ Four independent normal-priority runs are retained in `benchmark.json` and
 `repeat-1.json` through `repeat-3.json`. [repeatability.json](repeatability.json)
 contains their exact p50/p95 values.
 
-- `task.history`: 4/4 runs passed both percentiles; p50 range `200.23x` to
-  `256.83x`, p95 range `129.35x` to `173.74x`.
-- `task.get`: 4/4 runs passed both percentiles; p50 range `177.86x` to
-  `201.82x`, p95 range `107.56x` to `196.57x`.
+- `task.history`: 4/4 runs passed both percentiles; minimum p50/p95 was
+  `214.73x` / `158.69x`.
+- `task.get`: 4/4 runs passed both percentiles; minimum p50/p95 was
+  `202.68x` / `129.86x`.
 
 ## Fixture
 
@@ -126,7 +126,7 @@ Actual command output is captured in `verification.txt`; the full R0 output is i
 | Strict workspace Clippy with `-D warnings` | PASS |
 | `./scripts/check-r0.sh` | PASS |
 | Capability catalog | PASS; 69 capabilities / 50 RPCs |
-| Reverse coverage | PASS; 69 capabilities / 50 RPCs / 49 client methods |
+| Reverse coverage | PASS; 69 capabilities / 50 RPCs / 50 client methods |
 | `buf lint` | PASS |
 | `buf breaking --against origin/main` | PASS |
 | PostgreSQL service integration | PASS; 14/14 |
