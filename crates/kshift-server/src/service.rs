@@ -2020,8 +2020,23 @@ async fn load_project_audit(
 ) -> Result<Vec<ProjectAuditEntry>, ApiError> {
     let mut rows = sqlx::query_as::<_, AuditRow>(
         r#"
-        SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision, a.actor_id, a.command_name, a.entity_type,
-               a.entity_id, a.before_data, a.after_data, a.occurred_at
+        SELECT a.id, COALESCE(a.project_revision, e.revision) AS revision,
+               a.actor_id, a.command_name, a.entity_type, a.entity_id,
+               COALESCE(
+                   CASE WHEN jsonb_typeof(a.after_data->'title') = 'string'
+                        THEN a.after_data->>'title' END,
+                   CASE WHEN jsonb_typeof(a.after_data->'name') = 'string'
+                        THEN a.after_data->>'name' END,
+                   CASE WHEN jsonb_typeof(a.after_data->'display_name') = 'string'
+                        THEN a.after_data->>'display_name' END,
+                   CASE WHEN jsonb_typeof(a.before_data->'title') = 'string'
+                        THEN a.before_data->>'title' END,
+                   CASE WHEN jsonb_typeof(a.before_data->'name') = 'string'
+                        THEN a.before_data->>'name' END,
+                   CASE WHEN jsonb_typeof(a.before_data->'display_name') = 'string'
+                        THEN a.before_data->>'display_name' END
+               ) AS label,
+               a.occurred_at
         FROM kshift.audit_log a
         LEFT JOIN kshift.change_event e
           ON a.project_revision IS NULL AND e.project_id = a.project_id AND e.command_id = a.command_id
@@ -2853,14 +2868,8 @@ fn prost_types_timestamp(value: DateTime<Utc>) -> prost_types::Timestamp {
     }
 }
 
-fn audit_summary(
-    action: &str,
-    before_data: Option<&serde_json::Value>,
-    after_data: Option<&serde_json::Value>,
-) -> String {
-    let label = audit_label(after_data)
-        .or_else(|| audit_label(before_data))
-        .unwrap_or("未知对象");
+fn audit_summary(action: &str, label: Option<&str>) -> String {
+    let label = label.unwrap_or("未知对象");
     let verb = match action {
         "create_project" => "创建项目",
         "add_project_member" => "更新成员",
@@ -2875,13 +2884,6 @@ fn audit_summary(
         _ => "更新项目",
     };
     format!("{verb} {label}")
-}
-
-fn audit_label(data: Option<&serde_json::Value>) -> Option<&str> {
-    let data = data?;
-    ["title", "name", "display_name"]
-        .into_iter()
-        .find_map(|key| data.get(key).and_then(serde_json::Value::as_str))
 }
 
 #[derive(sqlx::FromRow)]
@@ -2929,25 +2931,21 @@ struct AuditRow {
     command_name: String,
     entity_type: String,
     entity_id: Uuid,
-    before_data: Option<serde_json::Value>,
-    after_data: Option<serde_json::Value>,
+    label: Option<String>,
     occurred_at: DateTime<Utc>,
 }
 
 impl AuditRow {
     fn into_domain(self) -> Result<ProjectAuditEntry, ApiError> {
+        let summary = audit_summary(&self.command_name, self.label.as_deref());
         Ok(ProjectAuditEntry {
             id: self.id,
             revision: self
                 .revision
                 .map(|revision| u64::try_from(revision).map_err(|_| ApiError::Internal))
                 .transpose()?,
-            action: self.command_name.clone(),
-            summary: audit_summary(
-                &self.command_name,
-                self.before_data.as_ref(),
-                self.after_data.as_ref(),
-            ),
+            action: self.command_name,
+            summary,
             task_id: (self.entity_type == "task").then_some(self.entity_id),
             actor_id: self.actor_id,
             occurred_at: self.occurred_at,

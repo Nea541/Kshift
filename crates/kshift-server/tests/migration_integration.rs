@@ -43,6 +43,43 @@ async fn migration_digest_mismatch_blocks_startup() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_performance_indexes_support_exact_lookup_and_ordering() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+
+    let definitions: Vec<(String, String)> = sqlx::query_as(
+        r#"
+        SELECT indexname, indexdef
+        FROM pg_indexes
+        WHERE schemaname = 'kshift'
+          AND indexname IN (
+              'change_event_project_command_idx',
+              'audit_project_time_idx'
+          )
+        ORDER BY indexname
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("performance indexes should be queryable");
+
+    assert_eq!(definitions.len(), 2);
+    let change_event = definitions
+        .iter()
+        .find(|(name, _)| name == "change_event_project_command_idx")
+        .expect("change-event command lookup index should exist");
+    assert!(change_event.1.contains("(project_id, command_id)"));
+    let audit = definitions
+        .iter()
+        .find(|(name, _)| name == "audit_project_time_idx")
+        .expect("audit ordering index should exist");
+    assert!(audit.1.contains("(project_id, occurred_at DESC, id DESC)"));
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn source_reader_0015_supports_complete_page_response_upsert() {
     let Some(db) = common::TestDatabase::create_unmigrated(4).await else {
         return;
