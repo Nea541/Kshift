@@ -1635,6 +1635,40 @@
       --personal-admin-bg: #313843;
       --personal-admin-accent: #b2bdcc;
     }
+    .personal-ios-navbar { display: none; }
+    .personal-ios-more-wrap { position: relative; }
+    .personal-ios-more-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 75;
+      width: 178px;
+      padding: 5px;
+      border: 1px solid var(--app-border);
+      border-radius: 12px;
+      background: var(--app-surface);
+      box-shadow: var(--app-shadow-soft);
+    }
+    .personal-ios-more-menu[hidden] { display: none; }
+    .personal-ios-more-menu button {
+      width: 100%;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--app-text);
+      font: inherit;
+      font-size: var(--app-font-xs);
+      text-align: left;
+      cursor: pointer;
+    }
+    .personal-ios-more-menu button:hover { background: var(--app-surface-2); }
+    .personal-sheet-scrim { display: none; }
+    .personal-sheet-handle { display: none; }
     .personal-toolbar {
       display: flex;
       align-items: center;
@@ -4611,110 +4645,105 @@
       overflow: hidden;
       padding: 0;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .mobile-project-tabs,
     .device-frame[data-platform="iphone"][data-space="personal"] .main-toolbar {
-      padding: 5px 10px;
+      display: none;
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-line {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 44px 44px 108px;
-      grid-template-rows: 44px;
-      align-items: center;
-      min-height: 44px;
-      gap: 4px;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .main-toolbar .view-tabs {
-      display: inline-flex;
-      grid-column: 2;
-      grid-row: 1;
-      order: 0;
-      width: 44px;
+    .device-frame[data-platform="iphone"][data-space="personal"] .content-scroll {
+      overflow: hidden;
       padding: 0;
-      background: transparent;
-      overflow: visible;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .main-toolbar .view-tab {
-      width: 44px;
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0;
-      border: 1px solid var(--app-border);
-      border-radius: 9px;
-      background: var(--app-surface);
-      color: var(--app-text);
-      box-shadow: none;
-      font-size: 10px;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher {
-      grid-column: 1;
-      grid-row: 1;
-      min-width: 0;
-      height: 44px;
-      min-height: 44px;
-      padding: 0 9px;
-      border-radius: 10px;
-      box-sizing: border-box;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher > span {
-      display: none;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .collapsed-object-switcher select {
-      width: 100%;
-      height: 42px;
-      min-width: 0;
-      font-size: var(--app-font-sm);
-      font-weight: 700;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions {
-      display: contents;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions .desktop-action[data-action="refresh"] {
-      display: inline-flex;
-      grid-column: 3;
-      grid-row: 1;
-      width: 44px;
-      min-width: 44px;
-      min-height: 44px;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions [data-action="open-settings"],
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions .toolbar-separator {
-      display: none;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .toolbar-actions .new-menu-wrap {
-      grid-column: 4;
-      grid-row: 1;
-      min-width: 0;
-      width: 100%;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .new-task-action {
-      width: 100%;
-      min-height: 44px;
-      padding-inline: 6px;
-      font-size: 10px;
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .new-task-action .new-chevron {
-      display: none;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-planner {
       height: 100%;
       min-height: 0;
-      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
       gap: 0;
       padding: 8px 10px 0;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-navbar {
+      position: relative;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 46px;
+      margin-bottom: 6px;
+      padding: 3px 5px 3px 10px;
+      border: 1px solid color-mix(in srgb, var(--app-border) 82%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-surface) 84%, transparent);
+      box-shadow: 0 7px 20px rgba(18, 28, 44, .10);
+      backdrop-filter: blur(20px) saturate(150%);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-project-picker {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-project-picker select {
+      width: 100%;
+      min-width: 0;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--app-text);
+      font: inherit;
+      font-size: var(--app-font-sm);
+      font-weight: 700;
+      text-overflow: ellipsis;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-navbar svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-nav-action {
+      width: 38px;
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: 50%;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-add {
+      width: 40px;
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: 50%;
+      border-color: var(--app-accent-2);
+      background: var(--app-accent);
+      color: white;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-more-wrap {
+      flex: 0 0 auto;
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar {
-      min-height: 44px;
+      min-height: 48px;
       flex-wrap: nowrap;
       justify-content: space-between;
       gap: 4px;
-      padding: 0 0 8px;
+      margin-bottom: 6px;
+      padding: 3px 5px;
+      border: 1px solid color-mix(in srgb, var(--app-border) 82%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-surface) 84%, transparent);
+      box-shadow: 0 7px 20px rgba(18, 28, 44, .08);
+      backdrop-filter: blur(20px) saturate(150%);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-anchor {
-      flex: 0 0 44px;
+      flex: 0 0 42px;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-trigger {
-      width: 44px;
-      min-height: 44px;
+      width: 42px;
+      min-height: 42px;
       padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
       justify-content: center;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-matrix-trigger > span:not(.personal-matrix-trigger-glyph) {
@@ -4723,24 +4752,31 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-granularity {
       flex: 1 1 auto;
       min-width: 0;
-      min-height: 44px;
+      min-height: 42px;
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-surface-2) 78%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-granularity button {
       flex: 1 1 0;
       min-width: 0;
-      min-height: 40px;
+      min-height: 38px;
       padding-inline: 4px;
+      border-radius: 999px;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > .icon-button,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > .button {
-      width: 44px;
-      min-width: 44px;
-      min-height: 44px;
+      width: 42px;
+      min-width: 42px;
+      min-height: 42px;
       padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-toolbar > [data-action="personal-today"] {
-      width: 56px;
-      min-width: 56px;
+      width: 54px;
+      min-width: 54px;
       font-size: 11px;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-body {
@@ -4830,10 +4866,35 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-more {
       display: none;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      background: rgba(13, 18, 26, .34);
+      backdrop-filter: blur(2px);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-scrim:not([hidden]) {
+      display: block;
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover {
-      width: min(344px, calc(100vw - 40px));
-      max-height: min(560px, calc(100vh - 280px));
-      border-radius: 14px;
+      position: absolute;
+      top: auto;
+      right: 8px;
+      bottom: 8px;
+      left: 8px;
+      width: auto;
+      max-height: min(78%, 680px);
+      border-radius: 22px;
+      padding-top: 3px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-sheet-handle {
+      display: block;
+      width: 36px;
+      height: 5px;
+      margin: 3px auto 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-muted) 55%, transparent);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-head {
       grid-template-columns: minmax(0, 1fr) auto 34px;
@@ -4853,18 +4914,24 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-form-detail-only {
       grid-template-columns: 1fr;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-foot {
+      padding-bottom: max(11px, env(safe-area-inset-bottom));
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-popover-foot .note {
       display: none;
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      flex: 0 0 auto;
-      min-height: 58px;
-      margin: 8px -10px 0;
-      padding: 4px 8px max(5px, env(safe-area-inset-bottom));
-      border-top: 1px solid var(--app-border);
-      background: color-mix(in srgb, var(--app-surface) 90%, transparent);
+      justify-self: center;
+      width: min(300px, calc(100% - 24px));
+      min-height: 52px;
+      margin: 8px auto max(7px, env(safe-area-inset-bottom));
+      padding: 3px;
+      border: 1px solid color-mix(in srgb, var(--app-border) 82%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+      box-shadow: 0 8px 24px rgba(18, 28, 44, .12);
       backdrop-filter: blur(20px) saturate(150%);
     }
     .personal-mobile-tab {
@@ -4872,10 +4939,10 @@
       place-items: center;
       align-content: center;
       gap: 2px;
-      min-height: 48px;
-      padding: 4px;
+      min-height: 44px;
+      padding: 3px;
       border: 0;
-      border-radius: 9px;
+      border-radius: 999px;
       background: transparent;
       color: var(--app-muted);
       font: inherit;
@@ -5115,7 +5182,7 @@
                   </button>
                   <span class="toolbar-separator" aria-hidden="true"></span>
                   <div class="new-menu-wrap">
-                    <button class="button primary new-task-action" type="button" data-action="toggle-new-menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-new-label>新建</span><svg class="new-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+                    <button class="button primary new-task-action" type="button" data-action="toggle-new-menu" data-new-trigger-main aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-new-label>新建</span><svg class="new-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
                     <div class="new-menu" data-new-menu hidden role="menu" aria-label="新建">
                       <button type="button" role="menuitem" data-new-kind="workItem"><strong>新建需求工单</strong><small>录入事项、负责人、起止日期和流转字段</small></button>
                       <button type="button" role="menuitem" data-new-kind="schedule"><strong>新增排期任务</strong><small>直接放入人员排期并联动工单日期</small></button>
@@ -5147,6 +5214,25 @@
 
             <div class="content-scroll" data-content-scroll>
               <section class="view-panel personal-planner" data-view-panel="personalDay" aria-label="个人时间块计划">
+                <div class="personal-ios-navbar" data-personal-ios-navbar aria-label="个人计划导航与操作">
+                  <label class="personal-ios-project-picker">
+                    <span class="sr-only">当前项目</span>
+                    <select data-mobile-project aria-label="切换项目"></select>
+                  </label>
+                  <button class="icon-button personal-ios-nav-action" type="button" data-action="refresh" aria-label="刷新个人计划">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.2A5.2 5.2 0 1 1 11.6 3"/><path d="M13 2.7v3.6H9.4"/></svg>
+                  </button>
+                  <button class="icon-button personal-ios-add" type="button" data-action="toggle-new-menu" data-new-trigger-mobile aria-label="新建时间块" aria-haspopup="dialog" aria-expanded="false">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+                  </button>
+                  <div class="personal-ios-more-wrap">
+                    <button class="icon-button personal-ios-nav-action" type="button" data-action="toggle-personal-ios-more" aria-label="更多个人计划操作" aria-expanded="false">•••</button>
+                    <div class="personal-ios-more-menu" data-personal-ios-more hidden role="menu" aria-label="更多个人计划操作">
+                      <button type="button" role="menuitem" data-object="people"><span aria-hidden="true">♟</span>人员排期</button>
+                      <button type="button" role="menuitem" data-object="issues"><span aria-hidden="true">☷</span>需求工单</button>
+                    </div>
+                  </div>
+                </div>
                 <div class="personal-toolbar" role="toolbar" aria-label="个人时间块视图和时间导航">
                   <div class="personal-matrix-anchor">
                     <button class="personal-matrix-trigger" type="button" data-action="toggle-personal-matrix" aria-expanded="false" aria-controls="personal-matrix-popover" title="展开类型 × 紧急度矩阵">
@@ -5311,7 +5397,9 @@
 
         </div>
 
+            <div class="personal-sheet-scrim" data-personal-sheet-scrim hidden></div>
             <section class="personal-popover" data-personal-popover data-form-mode="compact" role="dialog" aria-modal="false" aria-labelledby="personal-popover-title" tabindex="-1" hidden>
+              <div class="personal-sheet-handle" aria-hidden="true"></div>
               <header class="personal-popover-head">
                 <h2 id="personal-popover-title">新建时间块</h2>
                 <div class="personal-form-mode" role="group" aria-label="表单详细程度">
@@ -6049,8 +6137,9 @@
         { id: "personal-time-block", group: "个人空间", label: "可点击空白小时创建时间块，并选择活动类型、紧急度、开始时间和时长。" },
         { id: "personal-type-urgency", group: "个人空间", label: "背景色只表达活动类型，紧急度有独立文字和符号；类型 × 紧急度矩阵通过提示按钮展开且不常驻占位。" },
         { id: "personal-granularity", group: "个人空间", label: "日 / 周 / 月粒度改变时间范围、时间块密度和统计分布。" },
-        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 通过底部导航、左右滑动或方向键在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示，横向可滚动子区域优先保留自身手势。" },
-        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 个人计划工具栏显示业务对象、排期、刷新和新建时间块；新建表单以锚定 Popover 打开，支持简要、详情、标签、保存与外部关闭。" },
+        { id: "personal-iphone-pages", group: "个人空间", label: "iPhone 底部使用居中悬浮胶囊导航，通过点击、左右滑动或方向键在日程、统计和详情之间切换；每页独占可用内容高度并完整滚动显示。" },
+        { id: "personal-iphone-actions", group: "个人空间", label: "iPhone 个人计划使用顶部悬浮胶囊导航：项目选择、刷新、新建和更多菜单；原整行项目 Tabs 与主工具栏不占用工作区高度。" },
+        { id: "personal-iphone-bottom-sheet", group: "个人空间", label: "iPhone 新建时间块使用带拖拽手柄与遮罩的 bottom sheet，支持简要、详情、标签、保存和关闭。" },
         { id: "personal-accessibility", group: "个人空间", label: "个人计划切换、时间块和矩阵可用键盘访问，颜色不是唯一信息来源。" },
         { id: "evidence-boundary", group: "跨平台与无障碍", label: "已记录 Demo 不替代 Local App、真机、VoiceOver 或生产服务证据。" }
       ];
@@ -7230,6 +7319,13 @@
           projectSelect.innerHTML = projects.map((project) => `<option value="${escapeHTML(project)}">${escapeHTML(project)}</option>`).join("");
         }
         projectSelect.value = state.project;
+        const mobileProjectSelect = document.querySelector("[data-mobile-project]");
+        if (mobileProjectSelect) {
+          if (mobileProjectSelect.options.length !== projects.length) {
+            mobileProjectSelect.innerHTML = projects.map((project) => `<option value="${escapeHTML(project)}">${escapeHTML(project)}</option>`).join("");
+          }
+          mobileProjectSelect.value = state.project;
+        }
         const symbol = document.querySelector("[data-sidebar-project-symbol]");
         if (symbol) symbol.textContent = (projectMetadata[state.project] || projectMetadata["Launch Room"]).prefix;
 
@@ -7279,8 +7375,9 @@
         document.querySelector("[data-assignee-filter-label]").textContent = state.selectedPerson ? `成员：${state.selectedPerson}` : "";
         const newLabel = document.querySelector("[data-new-label]");
         if (newLabel) newLabel.textContent = state.space === "personal" ? "新建时间块" : "新建";
-        const newAction = document.querySelector('[data-action="toggle-new-menu"]');
-        newAction?.setAttribute("aria-haspopup", state.space === "personal" ? "dialog" : "menu");
+        for (const newAction of document.querySelectorAll('[data-action="toggle-new-menu"]')) {
+          newAction.setAttribute("aria-haspopup", state.space === "personal" ? "dialog" : "menu");
+        }
         syncPersonalMatrixPopover();
         for (const button of document.querySelectorAll("[data-scenario]")) {
           const scenario = button.dataset.scenario;
@@ -7335,7 +7432,8 @@
         state.space = state.businessObject === "personal" ? "personal" : "team";
         if (state.businessObject !== "personal") {
           state.personalMatrixOpen = false;
-          document.querySelector("[data-personal-popover]").hidden = true;
+          closePersonalBlockPopover({ restoreFocus: false });
+          closePersonalIosMenu();
         }
         device.dataset.space = state.space;
         state.objectModes[state.businessObject] = view;
@@ -7413,11 +7511,38 @@
         input.focus();
       }
 
+      function activeNewTrigger() {
+        if (device.dataset.platform === "iphone" && state.businessObject === "personal") {
+          return document.querySelector("[data-new-trigger-mobile]");
+        }
+        return document.querySelector("[data-new-trigger-main]");
+      }
+
+      function closePersonalIosMenu() {
+        const menu = document.querySelector("[data-personal-ios-more]");
+        if (menu) menu.hidden = true;
+        document.querySelector('[data-action="toggle-personal-ios-more"]')?.setAttribute("aria-expanded", "false");
+      }
+
+      function togglePersonalIosMenu(force) {
+        const menu = document.querySelector("[data-personal-ios-more]");
+        if (!menu) return;
+        const open = typeof force === "boolean" ? force : menu.hidden;
+        menu.hidden = !open;
+        document.querySelector('[data-action="toggle-personal-ios-more"]')?.setAttribute("aria-expanded", String(open));
+      }
+
       function positionPersonalPopover() {
         const popover = document.querySelector("[data-personal-popover]");
         const frame = document.querySelector(".device-frame");
-        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
+        const trigger = activeNewTrigger();
         if (!popover || popover.hidden || !frame || !trigger) return;
+        if (device.dataset.platform === "iphone") {
+          popover.style.left = "";
+          popover.style.right = "";
+          popover.style.top = "";
+          return;
+        }
         const frameRect = frame.getBoundingClientRect();
         const triggerRect = trigger.getBoundingClientRect();
         popover.style.left = "auto";
@@ -7466,8 +7591,11 @@
         syncPersonalFormMode();
         renderPersonalDraftTags();
         const popover = document.querySelector("[data-personal-popover]");
+        const scrim = document.querySelector("[data-personal-sheet-scrim]");
+        closePersonalIosMenu();
         popover.hidden = false;
-        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
+        if (scrim) scrim.hidden = device.dataset.platform !== "iphone";
+        const trigger = activeNewTrigger();
         trigger?.setAttribute("aria-expanded", "true");
         requestAnimationFrame(() => {
           positionPersonalPopover();
@@ -7478,8 +7606,12 @@
       function closePersonalBlockPopover({ restoreFocus = true } = {}) {
         const popover = document.querySelector("[data-personal-popover]");
         if (popover) popover.hidden = true;
-        const trigger = document.querySelector('[data-action="toggle-new-menu"]');
-        trigger?.setAttribute("aria-expanded", "false");
+        const scrim = document.querySelector("[data-personal-sheet-scrim]");
+        if (scrim) scrim.hidden = true;
+        for (const trigger of document.querySelectorAll('[data-action="toggle-new-menu"]')) {
+          trigger.setAttribute("aria-expanded", "false");
+        }
+        const trigger = activeNewTrigger();
         if (restoreFocus) requestAnimationFrame(() => trigger?.focus());
       }
 
@@ -7918,7 +8050,7 @@
         if (event.target.matches("[data-object-select]")) {
           setBusinessObject(event.target.value);
         }
-        if (event.target.matches("[data-sidebar-project]")) {
+        if (event.target.matches("[data-sidebar-project], [data-mobile-project]")) {
           applyProject(event.target.value);
         }
         if (event.target.matches("[data-pipeline-snapshot]")) {
@@ -8036,6 +8168,10 @@
             togglePersonalMatrix(false);
             return;
           }
+          if (!document.querySelector("[data-personal-ios-more]").hidden) {
+            closePersonalIosMenu();
+            return;
+          }
           if (!document.querySelector("[data-personal-popover]").hidden) {
             closePersonalBlockPopover();
             return;
@@ -8148,6 +8284,7 @@
 
         const objectButton = event.target.closest("[data-object]");
         if (objectButton) {
+          closePersonalIosMenu();
           setBusinessObject(objectButton.dataset.object);
           return;
         }
@@ -8265,6 +8402,7 @@
           toast("已重新连接共享快照。", "success");
         } else if (action === "toggle-acceptance") toggleAcceptance();
         else if (action === "toggle-filter") toggleFilter();
+        else if (action === "toggle-personal-ios-more") togglePersonalIosMenu();
         else if (action === "toggle-sidebar") {
           state.sidebarCollapsed = !state.sidebarCollapsed;
           applySidebarState();
@@ -8378,12 +8516,19 @@
         if (!filterPopover.hidden && !event.target.closest("[data-filter-popover]") && !event.target.closest('[data-action="toggle-filter"]')) {
           toggleFilter(false);
         }
+        if (event.target.matches("[data-personal-sheet-scrim]")) {
+          closePersonalBlockPopover({ restoreFocus: false });
+        }
+        const iosMore = document.querySelector("[data-personal-ios-more]");
+        if (iosMore && !iosMore.hidden && !event.target.closest(".personal-ios-more-wrap")) {
+          closePersonalIosMenu();
+        }
         const newMenu = document.querySelector("[data-new-menu]");
         if (!newMenu.hidden && !event.target.closest("[data-new-menu]") && !event.target.closest('[data-action="toggle-new-menu"]')) {
           toggleNewMenu(false);
         }
         const personalPopover = document.querySelector("[data-personal-popover]");
-        if (personalPopover && !personalPopover.hidden && !event.target.closest("[data-personal-popover], .new-menu-wrap, [data-personal-slot]")) {
+        if (personalPopover && !personalPopover.hidden && !event.target.closest("[data-personal-popover], .new-menu-wrap, [data-personal-slot], [data-action=\"toggle-new-menu\"]")) {
           closePersonalBlockPopover({ restoreFocus: false });
         }
         const matrixPopover = document.querySelector("[data-personal-matrix-popover]");
