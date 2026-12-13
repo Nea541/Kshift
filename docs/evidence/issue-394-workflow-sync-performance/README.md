@@ -81,3 +81,19 @@ tombstone writes instead of per-row SQL.
 
 See [`apply-page-batch.md`](apply-page-batch.md) and the raw
 [`apply-page-batch-benchmark.txt`](apply-page-batch-benchmark.txt).
+
+## Fourth bounded optimization: pipeline immutable cache
+
+`workflow.pipeline.get` now has a bounded immutable snapshot cache keyed by
+project/binding/anchor, authorization scope, template/ruleset/schema digests,
+project/source/workflow revisions and freshness.
+
+- Fixture: P256 graph + W64 workflow attestations; 5 warm-ups and 30 samples.
+- Cold p50/p95: `16.702 ms` / `19.123 ms`.
+- Warm p50/p95: `0.139 ms` / `0.190 ms`.
+- Speedups: `120.09x` / `100.47x` on the exact measured run.
+- Cold and warm JSON bytes were exactly equal.
+- Scope is the server Core API with local PostgreSQL, not full network/UI end to end.
+
+See [`pipeline-cache.md`](pipeline-cache.md) and
+[`pipeline-cache-benchmark.json`](pipeline-cache-benchmark.json).
