@@ -34,8 +34,8 @@
   "classifications": {
     "github.sync.reconcile": "missed",
     "project.overview": "missed",
-    "project.snapshot": "narrow_path_achieved",
-    "workflow.gates.explain": "missed"
+    "workflow.gates.explain": "missed",
+    "task.search": "narrow_path_achieved"
   },
   "measurements": {
     "github.sync.reconcile": [
@@ -105,7 +105,40 @@
         }
       }
     ],
-    "project.snapshot": [
+    "workflow.gates.explain": [
+      {
+        "id": "workflow-provider-fact-read-w64",
+        "scope_class": "narrow_path",
+        "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+        "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 68613125,
+          "p95_ns": 107149125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        },
+        "after": {
+          "p50_ns": 17091375,
+          "p95_ns": 21653125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        }
+      }
+    ],
+    "task.search": [
       {
         "id": "runtime-index-people-schedule-warm",
         "scope_class": "narrow_path",
@@ -166,39 +199,6 @@
           "samples": 30,
           "warmup_samples": 5,
           "metric": "swiftui_appmodel_derived_wall_clock_ns"
-        }
-      }
-    ],
-    "workflow.gates.explain": [
-      {
-        "id": "workflow-provider-fact-read-w64",
-        "scope_class": "narrow_path",
-        "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
-        "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
-        "correctness_passed": true,
-        "evidence": [
-          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
-          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
-        ],
-        "baseline": {
-          "p50_ns": 68613125,
-          "p95_ns": 107149125,
-          "fixture_id": "issue-394-w64-workflow-facts-v1",
-          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
-          "concurrency": 1,
-          "samples": 30,
-          "warmup_samples": 5,
-          "metric": "workflow_provider_fact_db_slice_ns"
-        },
-        "after": {
-          "p50_ns": 17091375,
-          "p95_ns": 21653125,
-          "fixture_id": "issue-394-w64-workflow-facts-v1",
-          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
-          "concurrency": 1,
-          "samples": 30,
-          "warmup_samples": 5,
-          "metric": "workflow_provider_fact_db_slice_ns"
         }
       }
     ]
@@ -403,7 +403,7 @@
       "id": "pr-403-project-snapshot-client-ffi",
       "label": "PR #403 project.snapshot client/FFI optimization is open and not merged",
       "capability_id": "project.snapshot",
-      "reason": "The server cannot promote unmerged adapter evidence. project.snapshot is already classified narrow_path_achieved only for the merged warm RuntimeIndex paths; the pending PR is excluded from all matrix comparisons."
+      "reason": "The matrix cannot use unmerged adapter evidence. project.snapshot remains not_measured until PR #403 merges; the merged RuntimeIndex measurements are attached to task.search instead."
     }
   ]
 }

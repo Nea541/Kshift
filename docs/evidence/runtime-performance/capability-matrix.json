@@ -2362,7 +2362,7 @@
       "auth": "project_viewer",
       "baseline_observations": [],
       "capability_id": "project.snapshot",
-      "classification": "narrow_path_achieved",
+      "classification": "not_measured",
       "effect": "read",
       "exposure": {
         "cli": "not_applicable",
@@ -2374,77 +2374,8 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
-      "measurement_state": "before_after_measured",
-      "measurements": [
-        {
-          "after": {
-            "concurrency": 1,
-            "environment_id": "issue-393-runtime-index-release-swift-v1",
-            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
-            "metric": "swiftui_appmodel_derived_wall_clock_ns",
-            "p50_ns": 127750,
-            "p95_ns": 141834,
-            "samples": 30,
-            "warmup_samples": 5
-          },
-          "baseline": {
-            "concurrency": 1,
-            "environment_id": "issue-393-runtime-index-release-swift-v1",
-            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
-            "metric": "swiftui_appmodel_derived_wall_clock_ns",
-            "p50_ns": 414412125,
-            "p95_ns": 644495834,
-            "samples": 30,
-            "warmup_samples": 5
-          },
-          "correctness_passed": true,
-          "evidence": [
-            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
-            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
-          ],
-          "gate_eligible": true,
-          "id": "runtime-index-people-schedule-warm",
-          "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
-          "p50_speedup": 3243.930528,
-          "p95_speedup": 4544.015074,
-          "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
-          "scope_class": "narrow_path"
-        },
-        {
-          "after": {
-            "concurrency": 1,
-            "environment_id": "issue-393-runtime-index-release-swift-v1",
-            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
-            "metric": "swiftui_appmodel_derived_wall_clock_ns",
-            "p50_ns": 265375,
-            "p95_ns": 371958,
-            "samples": 30,
-            "warmup_samples": 5
-          },
-          "baseline": {
-            "concurrency": 1,
-            "environment_id": "issue-393-runtime-index-release-swift-v1",
-            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
-            "metric": "swiftui_appmodel_derived_wall_clock_ns",
-            "p50_ns": 236320292,
-            "p95_ns": 362052041,
-            "samples": 30,
-            "warmup_samples": 5
-          },
-          "correctness_passed": true,
-          "evidence": [
-            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
-            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
-          ],
-          "gate_eligible": true,
-          "id": "runtime-index-calendar-warm",
-          "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
-          "p50_speedup": 890.514525,
-          "p95_speedup": 973.368071,
-          "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
-          "scope_class": "narrow_path"
-        }
-      ],
+      "measurement_state": "unmeasured",
+      "measurements": [],
       "narrow_observations": [],
       "performance_owner_issues": [
         391,
@@ -2799,7 +2730,7 @@
         }
       ],
       "capability_id": "task.search",
-      "classification": "not_measured",
+      "classification": "narrow_path_achieved",
       "effect": "read",
       "exposure": {
         "cli": "active",
@@ -2811,8 +2742,77 @@
         "ui": "active"
       },
       "measurement_owner_issue": 391,
-      "measurement_state": "baseline_only",
-      "measurements": [],
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 127750,
+            "p95_ns": 141834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 414412125,
+            "p95_ns": 644495834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-people-schedule-warm",
+          "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+          "p50_speedup": 3243.930528,
+          "p95_speedup": 4544.015074,
+          "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 265375,
+            "p95_ns": 371958,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 236320292,
+            "p95_ns": 362052041,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-calendar-warm",
+          "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+          "p50_speedup": 890.514525,
+          "p95_speedup": 973.368071,
+          "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        }
+      ],
       "narrow_observations": [],
       "performance_owner_issues": [
         391,
@@ -4094,9 +4094,9 @@
     "narrow_paths_cannot_satisfy_capability_achieved": true
   },
   "measurement_state_counts": {
-    "baseline_only": 6,
+    "baseline_only": 5,
     "before_after_measured": 4,
-    "unmeasured": 59
+    "unmeasured": 60
   },
   "narrow_observation_count": 5,
   "narrow_observations": [
@@ -4192,7 +4192,7 @@
       "capability_id": "project.snapshot",
       "id": "pr-403-project-snapshot-client-ffi",
       "label": "PR #403 project.snapshot client/FFI optimization is open and not merged",
-      "reason": "The server cannot promote unmerged adapter evidence. project.snapshot is already classified narrow_path_achieved only for the merged warm RuntimeIndex paths; the pending PR is excluded from all matrix comparisons."
+      "reason": "The matrix cannot use unmerged adapter evidence. project.snapshot remains not_measured until PR #403 merges; the merged RuntimeIndex measurements are attached to task.search instead."
     }
   ],
   "raw_measurement_count": 5,

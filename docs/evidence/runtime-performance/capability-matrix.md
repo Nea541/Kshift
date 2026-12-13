@@ -22,7 +22,7 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 - Capabilities: **69**
 - External-bound capabilities: **23**
 - Classification: `{"capability_achieved": 0, "missed": 3, "narrow_path_achieved": 1, "not_measured": 65}`
-- Measurement state: `{"baseline_only": 6, "before_after_measured": 4, "unmeasured": 59}`
+- Measurement state: `{"baseline_only": 5, "before_after_measured": 4, "unmeasured": 60}`
 - Comparable measurements: **5**
 - Baseline observations: **7**
 - Narrow/non-capability observations: **5**
@@ -42,8 +42,8 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
 | `github.sync.reconcile` | `apply-page-set-based-postgresql` | narrow_path | 137.852084 ms / 146.856292 ms → 39.332500 ms / 42.172416 ms | 3.504788× / 3.482283× | no | PASS |
 | `project.overview` | `compact-server-projection-p5k` | narrow_path | 24.266583 ms / 27.208791 ms → 822.625 µs / 1.016375 ms | 29.498961× / 26.770425× | yes | PASS |
-| `project.snapshot` | `runtime-index-people-schedule-warm` | narrow_path | 414.412125 ms / 644.495834 ms → 127.750 µs / 141.834 µs | 3243.930528× / 4544.015074× | yes | PASS |
-| `project.snapshot` | `runtime-index-calendar-warm` | narrow_path | 236.320292 ms / 362.052041 ms → 265.375 µs / 371.958 µs | 890.514525× / 973.368071× | yes | PASS |
+| `task.search` | `runtime-index-people-schedule-warm` | narrow_path | 414.412125 ms / 644.495834 ms → 127.750 µs / 141.834 µs | 3243.930528× / 4544.015074× | yes | PASS |
+| `task.search` | `runtime-index-calendar-warm` | narrow_path | 236.320292 ms / 362.052041 ms → 265.375 µs / 371.958 µs | 890.514525× / 973.368071× | yes | PASS |
 | `workflow.gates.explain` | `workflow-provider-fact-read-w64` | narrow_path | 68.613125 ms / 107.149125 ms → 17.091375 ms / 21.653125 ms | 4.014488× / 4.948437× | yes | PASS |
 
 ## Capability matrix
@@ -92,13 +92,13 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 | `project.list` | read | grpc, core, client, ffi, cli, mcp, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `project.member.add` | write | grpc, core, client, ffi, cli | #391 | #391, #392 | no | **not_measured** | — | — |
 | `project.overview` | read | grpc, core, client, cli, mcp | #391 | #391, #392 | no | **missed** | Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI. | docs/evidence/issue-391-project-overview/README.md, docs/evidence/issue-391-project-overview/benchmark.json, docs/evidence/issue-391-project-overview/verification.txt, docs/evidence/runtime-performance/baseline-2026-12-13.json |
-| `project.snapshot` | read | grpc, core, client, ffi, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network., Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network. | docs/evidence/runtime-performance/issue-393-runtime-index/README.md, docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt |
+| `project.snapshot` | read | grpc, core, client, ffi, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.batch_update` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.create` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.delete` | destructive | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `task.get` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `task.history` | read | grpc, core, client, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
-| `task.search` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **not_measured** | — | docs/evidence/runtime-performance/baseline-2026-12-13.json |
+| `task.search` | read | grpc, core, client, cli, mcp, ui | #391 | #391, #392, #393 | no | **narrow_path_achieved** | Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network., Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network. | docs/evidence/runtime-performance/issue-393-runtime-index/README.md, docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt, docs/evidence/runtime-performance/baseline-2026-12-13.json |
 | `task.update` | write | grpc, core, client, ffi, cli, ui | #391 | #391, #392, #393 | no | **not_measured** | — | — |
 | `work_item.search` | read | core, client, ui | #390 | #390, #392, #393 | no | **not_measured** | App-owned repeated Work List presentation read; excludes complete UI frame and visual latency. | docs/evidence/issue-393-swiftui-performance/README.md, docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt |
 | `workflow.binding.commit` | write | grpc, core, client, ffi, ui | #394 | #392, #393, #394 | no | **not_measured** | — | — |
@@ -144,7 +144,7 @@ description: Generated matrix for all runtime capabilities, comparable before/af
 
 ## Pending inputs
 
-- PR #403 project.snapshot client/FFI optimization is open and not merged: The server cannot promote unmerged adapter evidence. project.snapshot is already classified narrow_path_achieved only for the merged warm RuntimeIndex paths; the pending PR is excluded from all matrix comparisons.
+- PR #403 project.snapshot client/FFI optimization is open and not merged: The matrix cannot use unmerged adapter evidence. project.snapshot remains not_measured until PR #403 merges; the merged RuntimeIndex measurements are attached to task.search instead.
 
 ## Evidence inputs
 

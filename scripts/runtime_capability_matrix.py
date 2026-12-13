@@ -23,6 +23,8 @@ BASELINE_PATH = Path("docs/evidence/runtime-performance/baseline-2026-12-13.json
 OUTPUT_DIR = Path("docs/evidence/runtime-performance")
 EXPECTED_COUNT = 69
 SCHEMA_VERSION = 2
+RUNTIME_INDEX_CAPABILITY = "task.search"
+RUNTIME_INDEX_EVIDENCE_PREFIX = "docs/evidence/runtime-performance/issue-393-runtime-index/"
 
 OWNER_RULES = (
     ("workflow.", 394),
@@ -176,6 +178,12 @@ def _validate_measurement(
         isinstance(path, str) and path for path in evidence
     ):
         raise ValueError(f"{label}: evidence must be a non-empty string array")
+    if any(path.startswith(RUNTIME_INDEX_EVIDENCE_PREFIX) for path in evidence):
+        if capability_id != RUNTIME_INDEX_CAPABILITY:
+            raise ValueError(
+                f"{label}: RuntimeIndex evidence belongs to {RUNTIME_INDEX_CAPABILITY}, "
+                "not snapshot transport"
+            )
 
     p50_speedup = baseline_p50 / after_p50
     p95_speedup = baseline_p95 / after_p95

@@ -34,9 +34,9 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
         self.assertEqual(
             result["measurement_state_counts"],
             {
-                "baseline_only": 6,
+                "baseline_only": 5,
                 "before_after_measured": 4,
-                "unmeasured": 59,
+                "unmeasured": 60,
             },
         )
         self.assertEqual(result["raw_measurement_count"], 5)
@@ -65,9 +65,38 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
                 self.assertTrue(measurement["correctness_passed"])
                 self.assertTrue(measurement["evidence"])
 
+    def test_runtime_index_evidence_is_attached_to_task_search(self):
+        result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
+        rows = {row["capability_id"]: row for row in result["capabilities"]}
+        runtime_ids = {
+            measurement["id"]
+            for measurement in rows["task.search"]["measurements"]
+        }
+        self.assertEqual(
+            runtime_ids,
+            {"runtime-index-people-schedule-warm", "runtime-index-calendar-warm"},
+        )
+        self.assertEqual(rows["project.snapshot"]["measurements"], [])
+        self.assertEqual(rows["project.snapshot"]["classification"], "not_measured")
+        self.assertTrue(
+            all(
+                not path.startswith(matrix.RUNTIME_INDEX_EVIDENCE_PREFIX)
+                for measurement in rows["project.snapshot"]["measurements"]
+                for path in measurement["evidence"]
+            )
+        )
+
+    def test_runtime_index_evidence_cannot_be_attached_to_project_snapshot(self):
+        overrides = json.loads(matrix.OVERRIDES_PATH.read_text())
+        overrides["measurements"]["project.snapshot"] = [overrides["measurements"]["task.search"].pop(0)]
+        with tempfile.TemporaryDirectory() as directory:
+            override_path = self._write_overrides(directory, overrides)
+            with self.assertRaisesRegex(ValueError, "RuntimeIndex evidence belongs to task.search"):
+                matrix.build_matrix(matrix.CATALOG_PATH, override_path)
+
     def test_narrow_path_result_cannot_be_marked_capability_achieved(self):
         overrides = json.loads(matrix.OVERRIDES_PATH.read_text())
-        overrides["classifications"]["project.snapshot"] = "capability_achieved"
+        overrides["classifications"]["task.search"] = "capability_achieved"
         with tempfile.TemporaryDirectory() as directory:
             override_path = self._write_overrides(directory, overrides)
             with self.assertRaisesRegex(
