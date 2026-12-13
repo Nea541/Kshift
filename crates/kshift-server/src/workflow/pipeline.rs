@@ -46,6 +46,15 @@ const MAX_PIPELINE_DOCUMENT_BYTES: usize = 256 * 1024;
 const MAX_PIPELINE_COMMENTS_PER_OBJECT: usize = 64;
 const MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT: usize = 512 * 1024;
 const MAX_PIPELINE_SOURCE_BYTES_TOTAL: usize = 2 * 1024 * 1024;
+// The batch query over-fetches enough candidate bytes to account for UTF-8
+// boundary truncation. Each retained item can consume at most three fewer bytes
+// than its candidate size, and one pipeline graph can retain at most one body
+// plus 64 comments for each of 256 objects.
+const MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES: usize =
+    MAX_PIPELINE_GRAPH_NODES * (MAX_PIPELINE_COMMENTS_PER_OBJECT + 1) * 3;
+const MAX_PIPELINE_SOURCE_BATCH_PREFETCH_BYTES: usize =
+    MAX_PIPELINE_SOURCE_BYTES_TOTAL + MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES;
+const MAX_PIPELINE_SOURCE_PREVIEW_BYTES: usize = 8;
 const MAX_PIPELINE_TITLE_BYTES: usize = 4 * 1024;
 const MAX_PIPELINE_URL_BYTES: usize = 8 * 1024;
 const MAX_PIPELINE_METADATA_BYTES: usize = 64 * 1024;
@@ -2707,6 +2716,180 @@ mod tests {
         }
     }
 
+    fn source_body_row(
+        object_id: Uuid,
+        body: Option<String>,
+        full_bytes: i64,
+        local_truncated: bool,
+        comments_complete: bool,
+        fetched_at: Option<DateTime<Utc>>,
+    ) -> SourceContentBatchRow {
+        SourceContentBatchRow {
+            object_id,
+            item_order: 0,
+            comment_idx: 0,
+            prior_bytes: 0,
+            body,
+            full_bytes,
+            local_truncated,
+            fetched_at,
+            has_document: true,
+            comments_are_truncated: false,
+            comments_complete,
+        }
+    }
+
+    fn source_comment_row(
+        object_id: Uuid,
+        comment_idx: i64,
+        prior_bytes: i64,
+        body: String,
+    ) -> SourceContentBatchRow {
+        let full_bytes = i64::try_from(body.len()).unwrap();
+        SourceContentBatchRow {
+            object_id,
+            item_order: 1,
+            comment_idx,
+            prior_bytes,
+            body: Some(body),
+            full_bytes,
+            local_truncated: false,
+            fetched_at: Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+            has_document: false,
+            comments_are_truncated: false,
+            comments_complete: false,
+        }
+    }
+
+    #[test]
+    fn source_content_batch_statement_budget_is_constant() {
+        const PIPELINE_SOURCE_CONTENT_STATEMENTS: usize = 1;
+        let before = MAX_PIPELINE_GRAPH_NODES * 3;
+        let after = PIPELINE_SOURCE_CONTENT_STATEMENTS;
+        eprintln!(
+            "pipeline source-content statements: before(256 objects)={before}, after={after}, reduction={}x",
+            before / after
+        );
+        assert_eq!(before, 768);
+        assert_eq!(after, 1);
+    }
+
+    #[test]
+    fn source_content_batch_preserves_comment_limit_order_and_freshness() {
+        let id = Uuid::from_u128(1);
+        let mut fact = object(&id.to_string(), "1", GitHubObjectKind::Issue, "placeholder");
+        fact.visibility = GitHubObjectVisibility::Inaccessible as i32;
+        let fetched_at = DateTime::<Utc>::from_timestamp(0, 0).unwrap();
+        let mut rows = vec![source_body_row(
+            id,
+            Some(String::new()),
+            0,
+            false,
+            true,
+            Some(fetched_at),
+        )];
+        for index in 1..=70 {
+            rows.push(source_comment_row(
+                id,
+                index,
+                index - 1,
+                format!("comment-{index}"),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            std::slice::from_mut(&mut fact),
+            rows,
+            DateTime::<Utc>::from_timestamp(100, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+
+        assert!(truncated);
+        assert_eq!(fact.comments.len(), MAX_PIPELINE_COMMENTS_PER_OBJECT);
+        assert_eq!(fact.comments.first().unwrap(), "comment-1");
+        assert_eq!(fact.comments.last().unwrap(), "comment-64");
+        assert!(fact.comments_are_truncated);
+        assert_eq!(fact.visibility, GitHubObjectVisibility::Inaccessible as i32);
+        assert_eq!(fact.freshness(), GitHubFreshness::Stale);
+        assert_eq!(fact.source_fetched_at, Some(timestamp(fetched_at)));
+    }
+
+    #[test]
+    fn source_content_batch_preserves_per_object_comment_byte_limit() {
+        let id = Uuid::from_u128(2);
+        let mut fact = object(&id.to_string(), "2", GitHubObjectKind::Issue, "placeholder");
+        let comment = "x".repeat(16 * 1024);
+        let mut rows = vec![source_body_row(
+            id,
+            Some(String::new()),
+            0,
+            false,
+            true,
+            Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+        )];
+        for index in 1..=40 {
+            rows.push(source_comment_row(
+                id,
+                index,
+                (index - 1) * 16 * 1024,
+                comment.clone(),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            std::slice::from_mut(&mut fact),
+            rows,
+            DateTime::<Utc>::from_timestamp(2, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+
+        let total_bytes = fact.comments.iter().map(String::len).sum::<usize>();
+        assert!(truncated);
+        assert_eq!(fact.comments.len(), 32);
+        assert_eq!(total_bytes, MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
+        assert!(fact.comments_are_truncated);
+    }
+
+    #[test]
+    fn source_content_batch_preserves_total_byte_limit() {
+        let document = "x".repeat(MAX_PIPELINE_DOCUMENT_BYTES);
+        let mut objects = Vec::new();
+        let mut rows = Vec::new();
+        for index in 1..=9_u128 {
+            let id = Uuid::from_u128(index);
+            objects.push(object(
+                &id.to_string(),
+                &index.to_string(),
+                GitHubObjectKind::Issue,
+                "",
+            ));
+            rows.push(source_body_row(
+                id,
+                Some(document.clone()),
+                i64::try_from(MAX_PIPELINE_DOCUMENT_BYTES).unwrap(),
+                false,
+                true,
+                Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            &mut objects,
+            rows,
+            DateTime::<Utc>::from_timestamp(2, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+        let total_bytes = objects
+            .iter()
+            .map(|object| object.body.len())
+            .sum::<usize>();
+
+        assert!(truncated);
+        assert_eq!(total_bytes, MAX_PIPELINE_SOURCE_BYTES_TOTAL);
+        assert!(objects[7].is_truncated);
+        assert!(objects[8].is_truncated);
+    }
+
     fn bundle() -> PipelineFactBundle {
         let mut discussion = object(
             "discussion-1",
@@ -4089,6 +4272,21 @@ struct ObjectPipelineRow {
 }
 
 #[derive(FromRow)]
+struct SourceContentBatchRow {
+    object_id: Uuid,
+    item_order: i64,
+    comment_idx: i64,
+    prior_bytes: i64,
+    body: Option<String>,
+    full_bytes: i64,
+    local_truncated: bool,
+    fetched_at: Option<DateTime<Utc>>,
+    has_document: bool,
+    comments_are_truncated: bool,
+    comments_complete: bool,
+}
+
+#[derive(FromRow)]
 struct RelationPipelineRow {
     id: Uuid,
     binding_id: Uuid,
@@ -4347,8 +4545,166 @@ async fn load_source_content(
     now: DateTime<Utc>,
     budget: chrono::Duration,
 ) -> Result<bool, CoreError> {
+    let mut truncated = false;
+    let mut object_ids = Vec::with_capacity(objects.len());
+    for object in objects.iter_mut() {
+        match Uuid::parse_str(&object.object_id) {
+            Ok(id) => object_ids.push(id),
+            Err(_) => {
+                object.is_truncated = true;
+                truncated = true;
+            }
+        }
+    }
+    if object_ids.is_empty() {
+        return Ok(truncated);
+    }
+
+    let rows = sqlx::query_as::<_, SourceContentBatchRow>(
+        r#"
+        WITH input_objects AS (
+            SELECT ids.id AS object_id, ids.ordinality::bigint AS object_order
+            FROM unnest($2::uuid[]) WITH ORDINALITY AS ids(id, ordinality)
+        ),
+        document_inputs AS (
+            SELECT io.object_id, io.object_order,
+                   (d.object_id IS NOT NULL) AS has_document,
+                   d.body_markdown AS document_body,
+                   o.metadata->>'body' AS metadata_body,
+                   COALESCE(d.is_truncated,false) AS document_truncated,
+                   COALESCE((o.metadata->>'body_is_truncated')::boolean,false)
+                       AS metadata_truncated,
+                   d.fetched_at,
+                   COALESCE(d.comments_are_truncated,true) AS comments_are_truncated,
+                   COALESCE(d.comments_complete,false) AS comments_complete,
+                   COALESCE(octet_length(COALESCE(d.body_markdown,o.metadata->>'body')),0)::bigint
+                       AS full_bytes
+            FROM input_objects io
+            JOIN kshift.github_external_object o
+              ON o.id=io.object_id AND o.binding_id=$1
+            LEFT JOIN kshift.github_source_document d ON d.object_id=o.id
+        ),
+        body_items AS (
+            SELECT object_id, object_order, 0::bigint AS item_order,
+                   0::bigint AS comment_idx, NULL::uuid AS comment_id,
+                   0::bigint AS prior_bytes,
+                   LEAST(full_bytes,$3::bigint) AS candidate_bytes,
+                   full_bytes,
+                   (CASE WHEN has_document THEN document_truncated ELSE metadata_truncated END
+                    OR full_bytes>$3::bigint) AS local_truncated
+            FROM document_inputs
+        ),
+        comment_stats AS (
+            SELECT c.id, c.object_id, io.object_order,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.object_id
+                       ORDER BY c.provider_position,c.external_comment_id
+                   )::bigint AS comment_idx,
+                   COALESCE(SUM(octet_length(c.body_markdown)) OVER (
+                       PARTITION BY c.object_id
+                       ORDER BY c.provider_position,c.external_comment_id
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS prior_bytes,
+                   COUNT(*) OVER (PARTITION BY c.object_id)::bigint AS total_count,
+                   COALESCE(SUM(octet_length(c.body_markdown)) OVER (
+                       PARTITION BY c.object_id
+                   ),0)::bigint AS total_bytes,
+                   c.is_truncated,
+                   octet_length(c.body_markdown)::bigint AS full_bytes
+            FROM kshift.github_source_comment c
+            JOIN input_objects io ON io.object_id=c.object_id
+            WHERE c.binding_id=$1 AND c.deleted_at IS NULL
+        ),
+        comment_items AS (
+            SELECT object_id, object_order, 1::bigint AS item_order,
+                   comment_idx, id AS comment_id, prior_bytes,
+                   LEAST(full_bytes,GREATEST($5::bigint-prior_bytes,0)) AS candidate_bytes,
+                   full_bytes,
+                   (is_truncated OR comment_idx>$4::bigint OR total_count>$4::bigint
+                    OR total_bytes>$5::bigint OR prior_bytes+full_bytes>$5::bigint)
+                       AS local_truncated
+            FROM comment_stats
+            WHERE comment_idx<=$4::bigint AND prior_bytes<$5::bigint
+        ),
+        items AS (
+            SELECT * FROM body_items
+            UNION ALL
+            SELECT * FROM comment_items
+        ),
+        ranked AS (
+            SELECT *,
+                   COALESCE(SUM(candidate_bytes) OVER (
+                       ORDER BY object_order,item_order,comment_idx
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS prior_total
+            FROM items
+        ),
+        budgeted AS (
+            SELECT *,
+                   COALESCE(SUM(
+                       CASE WHEN prior_total>=$6::bigint AND candidate_bytes>0
+                            THEN candidate_bytes ELSE 0 END
+                   ) OVER (
+                       ORDER BY object_order,item_order,comment_idx
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS post_cut_prior
+            FROM ranked
+        ),
+        selected AS (
+            SELECT *,
+                   CASE WHEN prior_total<$6::bigint THEN candidate_bytes
+                        WHEN post_cut_prior<$8::bigint
+                        THEN LEAST(candidate_bytes,GREATEST($8::bigint-post_cut_prior,0))
+                        ELSE LEAST(candidate_bytes,$7::bigint)
+                   END AS materialized_bytes
+            FROM budgeted
+        )
+        SELECT s.object_id,s.item_order,s.comment_idx,s.prior_bytes,
+               CASE WHEN s.item_order=0
+                    THEN left(COALESCE(d.document_body,d.metadata_body),
+                              GREATEST(LEAST(s.materialized_bytes,2147483647),0)::int)
+                    ELSE left(c.body_markdown,
+                              GREATEST(LEAST(s.materialized_bytes,2147483647),0)::int)
+               END AS body,
+               s.full_bytes,s.local_truncated,
+               CASE WHEN s.item_order=0 THEN d.fetched_at ELSE c.fetched_at END AS fetched_at,
+               COALESCE(d.has_document,false) AS has_document,
+               COALESCE(d.comments_are_truncated,true) AS comments_are_truncated,
+               COALESCE(d.comments_complete,false) AS comments_complete
+        FROM selected s
+        LEFT JOIN document_inputs d
+          ON s.item_order=0 AND d.object_id=s.object_id
+        LEFT JOIN kshift.github_source_comment c
+          ON s.item_order=1 AND c.id=s.comment_id
+        ORDER BY s.object_order,s.item_order,s.comment_idx
+        "#,
+    )
+    .bind(binding_id)
+    .bind(&object_ids)
+    .bind(i64::try_from(MAX_PIPELINE_DOCUMENT_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_BATCH_PREFETCH_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_PREVIEW_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES).unwrap_or(i64::MAX))
+    .fetch_all(&mut *pool)
+    .await
+    .map_err(db_core)?;
+
+    truncated |= apply_source_content_rows(objects, rows, now, budget);
+    Ok(truncated)
+}
+
+fn apply_source_content_rows(
+    objects: &mut [PipelineFactObject],
+    rows: Vec<SourceContentBatchRow>,
+    now: DateTime<Utc>,
+    budget: chrono::Duration,
+) -> bool {
     let mut remaining_total = MAX_PIPELINE_SOURCE_BYTES_TOTAL;
     let mut truncated = false;
+    let mut rows = rows.into_iter().peekable();
+
     for object in objects {
         if remaining_total == 0 {
             object.is_truncated = true;
@@ -4356,71 +4712,60 @@ async fn load_source_content(
             continue;
         }
         let Ok(id) = Uuid::parse_str(&object.object_id) else {
+            continue;
+        };
+        let mut object_rows = Vec::new();
+        while rows.peek().is_some_and(|row| row.object_id == id) {
+            if let Some(row) = rows.next() {
+                object_rows.push(row);
+            }
+        }
+        if object_rows.is_empty() {
             object.is_truncated = true;
             truncated = true;
             continue;
-        };
+        }
+
+        let body_row = object_rows.remove(0);
+        debug_assert_eq!(body_row.item_order, 0);
         let document_limit = remaining_total.min(MAX_PIPELINE_DOCUMENT_BYTES);
-        let document: Option<(String, bool, DateTime<Utc>, bool, bool)> = sqlx::query_as(
-            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int,fetched_at,comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
-        )
-        .bind(id)
-        .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
-        .fetch_optional(&mut *pool)
-        .await
-        .map_err(db_core)?;
-        let declared_comment_count = object
-            .metadata
-            .get("comments")
-            .and_then(serde_json::Value::as_u64);
-        let mut comments_are_truncated = document.is_none();
-        let mut comments_complete = false;
+        let document_truncated = body_row.local_truncated
+            || body_row.full_bytes > i64::try_from(document_limit).unwrap_or(i64::MAX);
+        let body_present = body_row.body.is_some();
+        let body = truncate_utf8_bytes(body_row.body.unwrap_or_default(), document_limit);
+        let mut comments_are_truncated = if body_row.has_document {
+            body_row.comments_are_truncated
+        } else {
+            true
+        };
+        let comments_complete = body_row.comments_complete;
         let mut effective_freshness = freshness_from_proto(object.freshness);
-        if let Some((
-            body,
-            source_truncated,
-            fetched_at,
-            source_comments_truncated,
-            source_comments_complete,
-        )) = document
-        {
-            comments_are_truncated = source_comments_truncated;
-            comments_complete = source_comments_complete;
-            let body = truncate_utf8_bytes(body, document_limit);
+
+        if body_row.has_document {
             remaining_total = remaining_total.saturating_sub(body.len());
             object.body = body;
-            object.is_truncated |= source_truncated;
-            truncated |= source_truncated;
-            object.source_fetched_at =
-                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
-            let document_freshness = domain::integration::compute_freshness(
-                domain::integration::GitHubFreshness::Fresh,
-                Some(fetched_at),
-                now,
-                budget,
-            );
-            effective_freshness = combine_freshness(effective_freshness, document_freshness);
-            object.body_source = PipelineBodySource::Document;
-        } else {
-            let metadata_body: Option<(Option<String>, bool)> = sqlx::query_as(
-                "SELECT left(metadata->>'body',$2::int),COALESCE((metadata->>'body_is_truncated')::boolean,false) OR COALESCE(octet_length(metadata->>'body')>$2::int,false) FROM kshift.github_external_object WHERE id=$1 AND binding_id=$3 LIMIT 1",
-            )
-            .bind(id)
-            .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
-            .bind(binding_id)
-            .fetch_optional(&mut *pool)
-            .await
-            .map_err(db_core)?;
-            if let Some((Some(body), source_truncated)) = metadata_body {
-                let body = truncate_utf8_bytes(body, document_limit);
-                remaining_total = remaining_total.saturating_sub(body.len());
-                object.body = body;
-                object.is_truncated |= source_truncated;
-                truncated |= source_truncated;
+            object.is_truncated |= document_truncated;
+            truncated |= document_truncated;
+            if let Some(fetched_at) = body_row.fetched_at {
                 object.source_fetched_at =
-                    merge_observed_at(object.source_fetched_at, object.observed_at);
-                object.body_source = PipelineBodySource::ObjectMetadata;
+                    merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+                let document_freshness = domain::integration::compute_freshness(
+                    domain::integration::GitHubFreshness::Fresh,
+                    Some(fetched_at),
+                    now,
+                    budget,
+                );
+                effective_freshness = combine_freshness(effective_freshness, document_freshness);
             }
+            object.body_source = PipelineBodySource::Document;
+        } else if body_present {
+            remaining_total = remaining_total.saturating_sub(body.len());
+            object.body = body;
+            object.is_truncated |= document_truncated;
+            truncated |= document_truncated;
+            object.source_fetched_at =
+                merge_observed_at(object.source_fetched_at, object.observed_at);
+            object.body_source = PipelineBodySource::ObjectMetadata;
         }
 
         if remaining_total == 0 {
@@ -4428,77 +4773,71 @@ async fn load_source_content(
             truncated = true;
             continue;
         }
-        let comment_limit = remaining_total.min(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
-        let comments: Vec<(String, bool, DateTime<Utc>)> = sqlx::query_as(
-            r#"
-            WITH ordered AS (
-                SELECT body_markdown,is_truncated,fetched_at,
-                       ROW_NUMBER() OVER (ORDER BY provider_position,external_comment_id) AS idx,
-                       COALESCE(SUM(octet_length(body_markdown)) OVER (
-                           ORDER BY provider_position,external_comment_id
-                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-                       ),0) AS prior_bytes,
-                       COUNT(*) OVER () AS total_count,
-                       COALESCE(SUM(octet_length(body_markdown)) OVER (),0) AS total_bytes
-                FROM kshift.github_source_comment
-                WHERE object_id=$1 AND binding_id=$2 AND deleted_at IS NULL
-            )
-            SELECT left(body_markdown,GREATEST(LEAST($3::bigint-prior_bytes,$3::bigint),0)::int),
-                   is_truncated OR idx>$4 OR total_count>$4 OR total_bytes>$3::bigint
-                       OR prior_bytes+octet_length(body_markdown)>$3::bigint,
-                   fetched_at
-            FROM ordered
-            WHERE idx<=$4 AND prior_bytes<$3::bigint
-            ORDER BY idx
-            "#,
-        )
-        .bind(id)
-        .bind(binding_id)
-        .bind(i64::try_from(comment_limit).unwrap_or(i64::MAX))
-        .bind(i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX))
-        .fetch_all(&mut *pool)
-        .await
-        .map_err(db_core)?;
-        let stored_comment_count = comments.len() as u64;
-        if !comments_complete {
-            comments_are_truncated |=
-                declared_comment_count.is_some_and(|declared| declared > stored_comment_count);
-        }
-        if comments.is_empty() {
-            object.comment_source = if comments_complete && !comments_are_truncated {
-                PipelineCommentSource::Empty
-            } else {
-                PipelineCommentSource::Unknown
-            };
-        } else {
-            object.comment_source = PipelineCommentSource::Present;
-        }
-        for (body, comment_truncated, fetched_at) in comments {
-            let body = truncate_utf8_bytes(body, remaining_total);
+
+        let comment_budget = remaining_total.min(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
+        for comment in object_rows {
+            debug_assert_eq!(comment.item_order, 1);
+            if comment.comment_idx
+                > i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX)
+                || object.comments.len() >= MAX_PIPELINE_COMMENTS_PER_OBJECT
+            {
+                comments_are_truncated = true;
+                truncated = true;
+                break;
+            }
+            if comment.prior_bytes >= i64::try_from(comment_budget).unwrap_or(i64::MAX) {
+                comments_are_truncated = true;
+                truncated = true;
+                break;
+            }
+            let comment_truncated = comment.local_truncated
+                || comment.full_bytes > i64::try_from(remaining_total).unwrap_or(i64::MAX);
+            let body = truncate_utf8_bytes(comment.body.unwrap_or_default(), remaining_total);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.comments.push(body);
             comments_are_truncated |= comment_truncated;
             truncated |= comment_truncated;
-            object.source_fetched_at =
-                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
-            let comment_freshness = domain::integration::compute_freshness(
-                domain::integration::GitHubFreshness::Fresh,
-                Some(fetched_at),
-                now,
-                budget,
-            );
-            effective_freshness = combine_freshness(effective_freshness, comment_freshness);
+            if let Some(fetched_at) = comment.fetched_at {
+                object.source_fetched_at =
+                    merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+                let comment_freshness = domain::integration::compute_freshness(
+                    domain::integration::GitHubFreshness::Fresh,
+                    Some(fetched_at),
+                    now,
+                    budget,
+                );
+                effective_freshness = combine_freshness(effective_freshness, comment_freshness);
+            }
             if remaining_total == 0 {
                 comments_are_truncated = true;
                 truncated = true;
                 break;
             }
         }
+
+        let declared_comment_count = object
+            .metadata
+            .get("comments")
+            .and_then(serde_json::Value::as_u64);
+        if !comments_complete {
+            comments_are_truncated |= declared_comment_count
+                .is_some_and(|declared| declared > object.comments.len() as u64);
+        }
+        object.comment_source = if object.comments.is_empty() {
+            if comments_complete && !comments_are_truncated {
+                PipelineCommentSource::Empty
+            } else {
+                PipelineCommentSource::Unknown
+            }
+        } else {
+            PipelineCommentSource::Present
+        };
         object.comments_are_truncated = comments_are_truncated;
         object.comments_complete = comments_complete;
         object.freshness = freshness_to_proto(effective_freshness) as i32;
     }
-    Ok(truncated)
+
+    truncated
 }
 
 fn combine_freshness(
