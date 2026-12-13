@@ -1,6 +1,6 @@
 ---
 slug: /evidence/issue-394-workflow-sync-performance
-title: Issue 394 pipeline source batch evidence
+title: Issue 394 workflow, pipeline and sync performance evidence
 type: report
 status: active
 updated: "2026-12-13"
@@ -9,10 +9,10 @@ keywords:
   - pipeline
   - PostgreSQL
   - N+1
-description: Records the first Pipeline source-content batching optimization for Issue 394.
+description: Records workflow, pipeline and GitHub sync performance evidence for Issue 394.
 ---
 
-# Issue 394 pipeline source batch evidence
+# Issue 394 workflow, pipeline and sync performance evidence
 
 ## Result
 
@@ -66,3 +66,18 @@ The result surface is the database fact-read slice only; it is not an
 end-to-end 100× claim. See
 [`workflow-fact-batch.md`](workflow-fact-batch.md) and the raw
 [`workflow-fact-batch-benchmark.txt`](workflow-fact-batch-benchmark.txt).
+
+## Third bounded optimization: GitHub sync `apply_page`
+
+The GitHub sync page writer now uses bounded set-based object, relation and
+tombstone writes instead of per-row SQL.
+
+- Fixture: 50 objects, 400 page relations, 10 tombstones, 60-object seed.
+- p50: `137.85 ms -> 39.33 ms` (**3.50x**).
+- p95: `146.86 ms -> 42.17 ms` (**3.48x**).
+- PostgreSQL statements: `1,422 -> 18` (**79x fewer**).
+- Semantic SHA-256 is an exact match before and after.
+- This is not a capability-level 100x latency claim.
+
+See [`apply-page-batch.md`](apply-page-batch.md) and the raw
+[`apply-page-batch-benchmark.txt`](apply-page-batch-benchmark.txt).

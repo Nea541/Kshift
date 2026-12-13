@@ -1,0 +1,15 @@
+Baseline commit: fd4bdab13291a776446f27013bbba0b50b89c94a
+Command: ./scripts/benchmark-github-apply-page.sh
+Output:
+APPLY_PAGE_BENCHMARK {"binding_id":"e7255899-7f28-4206-84b9-a4625336e02e","fixture":"postgresql18-local","objects":50,"p50_ms":137.85208400000002,"p95_ms":146.856292,"page_relations":400,"project_id":"9667de20-0b5f-4595-82ee-eedd8d0843fc","relations_per_object":8,"samples":30,"seed_objects":60,"semantic_sha256":"3ba4a142421442f88e8c37a2f1a7c284dc7767dd69409640a078e444432a935e","sql_statements":1422,"stored_relations":480,"tombstones":10}
+
+Batched implementation:
+Command: ./scripts/benchmark-github-apply-page.sh
+Output:
+APPLY_PAGE_BENCHMARK {"binding_id":"0032d7e5-23b9-4139-9f7c-79bfbb9ce44e","fixture":"postgresql18-local","objects":50,"p50_ms":39.332499999999996,"p95_ms":42.172416,"page_relations":400,"project_id":"18fb0cb3-a3af-4a85-96be-96da0da686ec","relations_per_object":8,"samples":30,"seed_objects":60,"semantic_sha256":"3ba4a142421442f88e8c37a2f1a7c284dc7767dd69409640a078e444432a935e","sql_statements":18,"stored_relations":480,"tombstones":10}
+
+Derived:
+- p50 speedup: 3.505x
+- p95 speedup: 3.482x
+- statement reduction: 1422 -> 18 (79x fewer)
+- semantic SHA-256: exact match
