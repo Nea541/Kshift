@@ -13,9 +13,8 @@ struct MacFullHeightSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ProjectSwitcherButton(workspace: workspace, project: project)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+            ProjectSwitcherButton(workspace: workspace, project: project, style: .macSidebar)
+                .padding(.horizontal, 8)
 
             Divider()
                 .opacity(0.55)
