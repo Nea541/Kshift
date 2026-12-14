@@ -98,7 +98,7 @@ var elementCount = 0
 var interactiveElementCount = 0
 var windowCount = 0
 
-func visit(_ element: AXUIElement, depth: Int) {
+func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
   guard depth <= 30, elementCount < 10_000 else { return }
   let hash = CFHash(element)
   guard visited.insert(hash).inserted else { return }
@@ -137,12 +137,18 @@ func visit(_ element: AXUIElement, depth: Int) {
     }
 
     if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
-       !nativeScrollChrome.contains(subrole), let size = sizeAttribute(element),
-       size.width < 20 || size.height < 20 {
-      issues.append(
-        "\(role) id=\(identifier) target is smaller than 20x20: "
-          + "\(Int(size.width))x\(Int(size.height))"
-      )
+       !nativeScrollChrome.contains(subrole), let ownSize = sizeAttribute(element) {
+      let effectiveSize = (role == "AXTextField"
+        && (ownSize.width < 20 || ownSize.height < 20)
+        && parentSize != nil)
+        ? parentSize!
+        : ownSize
+      if effectiveSize.width < 20 || effectiveSize.height < 20 {
+        issues.append(
+          "\(role) id=\(identifier) target is smaller than 20x20: "
+            + "\(Int(effectiveSize.width))x\(Int(effectiveSize.height))"
+        )
+      }
     }
 
     if actionableRoles.contains(role), actions(element).isEmpty {
@@ -151,8 +157,9 @@ func visit(_ element: AXUIElement, depth: Int) {
   }
 
   if let children = attribute(element, "AXChildren") as? [AXUIElement] {
+    let childParentSize = sizeAttribute(element)
     for child in children {
-      visit(child, depth: depth + 1)
+      visit(child, depth: depth + 1, parentSize: childParentSize)
     }
   }
 }

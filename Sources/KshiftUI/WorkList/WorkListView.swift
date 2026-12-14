@@ -107,6 +107,7 @@ struct WorkListView: View {
         } message: {
             Text("保存筛选、分组、排序、布局、列配置和展开状态。")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-view")
     }
 
@@ -122,6 +123,7 @@ struct WorkListView: View {
         .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         .padding(.vertical, horizontalSizeClass == .compact ? 8 : 10)
         .background(.bar)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-toolbar")
     }
 
@@ -139,9 +141,13 @@ struct WorkListView: View {
                 .frame(minWidth: 140, idealWidth: 240, maxWidth: 340)
                 .layoutPriority(1)
             sourceScopePicker
-            filterButton
-                .labelStyle(.iconOnly)
-            workListOptionsMenu
+            GlassEffectContainer(spacing: 6) {
+                HStack(spacing: 6) {
+                    filterButton
+                        .labelStyle(.iconOnly)
+                    workListOptionsMenu
+                }
+            }
             toolbarActions
         }
         .frame(minHeight: 34)
@@ -157,9 +163,13 @@ struct WorkListView: View {
             HStack(spacing: 8) {
                 searchField
                 sourceScopePicker
-                filterButton
-                    .labelStyle(.iconOnly)
-                workListOptionsMenu
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        filterButton
+                            .labelStyle(.iconOnly)
+                        workListOptionsMenu
+                    }
+                }
             }
         }
     }
@@ -177,43 +187,9 @@ struct WorkListView: View {
 
     private var toolbarActions: some View {
         GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 6) {
-                if let workflowActionTitle, let onOpenWorkflow {
-                    toolbarIconButton(
-                        title: workflowActionTitle,
-                        symbol: "point.3.connected.trianglepath.dotted",
-                        identifier: "workflow-open",
-                        action: onOpenWorkflow
-                    )
-                }
-                toolbarIconButton(
-                    title: "刷新",
-                    symbol: "arrow.clockwise",
-                    identifier: "work-list-refresh",
-                    action: { Swift.Task { await model.refresh() } }
-                )
-                githubCreateButton
-            }
+            githubCreateButton
         }
         .fixedSize()
-    }
-
-    private func toolbarIconButton(
-        title: String,
-        symbol: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .symbolRenderingMode(.monochrome)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 20, height: 20)
-        }
-        .buttonStyle(KshiftCompactGlassButtonStyle())
-        .help(title)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier)
     }
 
     private var searchField: some View {
@@ -228,6 +204,8 @@ struct WorkListView: View {
                 )
             )
             .textFieldStyle(.plain)
+            .frame(height: 20)
+            .accessibilityIdentifier("work-list-search-field")
         }
         .padding(.horizontal, 10)
         .frame(minWidth: 0, maxWidth: .infinity)
@@ -237,6 +215,7 @@ struct WorkListView: View {
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(.separator, lineWidth: 1)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-search")
     }
 
@@ -356,11 +335,24 @@ struct WorkListView: View {
 
     private var workListOptionsMenu: some View {
         Menu {
-            if let onOpenProjectAudit {
-                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+            if let workflowActionTitle, let onOpenWorkflow {
+                Button(workflowActionTitle, systemImage: "point.3.connected.trianglepath.dotted") {
+                    onOpenWorkflow()
+                }
+                .accessibilityIdentifier("workflow-open")
                 Divider()
             }
 
+            Button("刷新", systemImage: "arrow.clockwise") {
+                Swift.Task { await model.refresh() }
+            }
+            .accessibilityIdentifier("work-list-refresh")
+
+            if let onOpenProjectAudit {
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+            }
+
+            Divider()
             Button("保存当前视图…", systemImage: "bookmark") {
                 isShowingSaveView = true
             }
@@ -437,18 +429,20 @@ struct WorkListView: View {
                 Button("重新载入视图") { session.synchronizeWithProject() }
             }
         } label: {
-            Image(systemName: "slider.horizontal.3")
+            Image(systemName: "ellipsis")
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.primary)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .frame(width: 20, height: 20)
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
         .tint(.secondary)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
-        .accessibilityLabel("显示与组织选项")
-        .accessibilityIdentifier("work-list-options")
+        .accessibilityLabel("更多操作")
+        .help("刷新、交付链路、项目审计、保存视图、排序、分组与列配置")
+        .accessibilityIdentifier("work-list-more")
     }
 
     @ViewBuilder
