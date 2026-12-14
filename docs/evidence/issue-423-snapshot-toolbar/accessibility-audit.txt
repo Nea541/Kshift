@@ -1,0 +1,56 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 310,
+  "exemptions" : {
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "schedule-density",
+    "schedule-display-group",
+    "schedule-navigation-group",
+    "schedule-next",
+    "schedule-previous",
+    "schedule-settings",
+    "schedule-today",
+    "schedule-utility-group",
+    "settings-button",
+    "sort-menu",
+    "toolbar-add-task",
+    "workspace-snapshot-status"
+  ],
+  "interactive_element_count" : 46,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 33,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 15,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 195,
+    "AXPopUpButton" : 1,
+    "AXRadioButton" : 4,
+    "AXRadioGroup" : 2,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 5,
+    "AXTextField" : 1,
+    "AXUnknown" : 12,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

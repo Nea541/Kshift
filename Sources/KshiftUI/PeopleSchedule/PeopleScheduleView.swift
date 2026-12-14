@@ -532,36 +532,37 @@ struct PeopleScheduleView: View {
     }
 
     private var regularScheduleToolbar: some View {
-        Group {
-            if model.platformCapabilities.platform == .iOS {
-                VStack(spacing: 8) {
-                    KshiftToolbarGlassRow(groupSpacing: 12) {
-                        scheduleNavigationGroup
-                        Spacer(minLength: 8)
-                        scheduleCountLabel
-                    }
-                    KshiftToolbarGlassRow(groupSpacing: 12) {
-                        scheduleDisplayGroup
-                        Spacer(minLength: 8)
-                        scheduleUtilityGroup
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 4)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    KshiftToolbarGlassRow(groupSpacing: 12) {
-                        scheduleNavigationGroup
-                        scheduleDisplayGroup
-                        scheduleCountLabel
-                        scheduleUtilityGroup
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 4)
-                }
+        ViewThatFits(in: .horizontal) {
+            singleRowScheduleToolbar
+            twoRowScheduleToolbar
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
+    }
+
+    private var singleRowScheduleToolbar: some View {
+        KshiftToolbarGlassRow(groupSpacing: 12) {
+            scheduleNavigationGroup
+            scheduleDisplayGroup
+            scheduleCountLabel
+            scheduleUtilityGroup
+        }
+    }
+
+    private var twoRowScheduleToolbar: some View {
+        VStack(spacing: 8) {
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleNavigationGroup
+                Spacer(minLength: 8)
+                scheduleCountLabel
+            }
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleDisplayGroup
+                Spacer(minLength: 8)
+                scheduleUtilityGroup
             }
         }
-        .frame(minHeight: model.platformCapabilities.platform == .iOS ? 96 : 52)
     }
 
     private var scheduleNavigationGroup: some View {

@@ -13,6 +13,7 @@ struct MacWorkspaceShell<Detail: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSidebarCollapsed = false
+    @State private var titlebarWidth: CGFloat = 0
 
     init(
         model: AppModel,
@@ -109,8 +110,18 @@ struct MacWorkspaceShell<Detail: View>: View {
             }
 
             ProjectTabBar(workspace: workspace, presentation: .windowTitle)
+                .frame(maxWidth: .infinity)
+
+            MacSnapshotStatusControl(
+                model: model,
+                compact: titlebarWidth < 860
+            )
+            .padding(.trailing, 8)
         }
         .frame(height: MacWorkspaceShellMetrics.titlebarHeight)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            titlebarWidth = size.width
+        }
         .background(.bar)
         .overlay(alignment: .bottom) {
             Divider()
