@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task editor save for a new task",
+      "surface": "Task editor save for a new task launched from the isolated primary Liquid Glass toolbar action",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection",
+      "surface": "Planner search and filter projection through semantic grouped toolbar controls",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"

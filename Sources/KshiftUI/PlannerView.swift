@@ -16,6 +16,7 @@ struct PlannerView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
+    @Namespace private var toolbarGlassNamespace
 
     init(
         model: AppModel,
@@ -267,17 +268,29 @@ struct PlannerView: View {
         } else if usesAccessibilityLayout {
             accessibilityControls
         } else if horizontalSizeClass == .regular {
-            HStack(spacing: 10) {
-                dateNavigation
-                Spacer()
-                PlannerUtilityControls(model: model)
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                KshiftToolbarGroup(
+                    role: .navigation,
+                    identifier: "planner-navigation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    dateNavigation
+                }
+
+                Spacer(minLength: 8)
+
+                KshiftToolbarGroup(
+                    role: .utility,
+                    identifier: "planner-utility-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    PlannerUtilityControls(model: model)
+                }
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                dateNavigation
-
-                viewModePicker
-
+                compactNavigationGroup
+                compactDisplayGroup
                 compactActionBar
             }
         }
@@ -285,12 +298,43 @@ struct PlannerView: View {
 
     private var accessibilityControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            dateStepButtons
-            datePickerControl
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "planner-navigation-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                VStack(alignment: .leading, spacing: 6) {
+                    dateStepButtons
+                    datePickerControl
+                }
+            }
 
-            viewModePicker
-
+            compactDisplayGroup
             compactActionBar
+        }
+    }
+
+    private var compactNavigationGroup: some View {
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "planner-navigation-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                dateNavigation
+            }
+        }
+    }
+
+    private var compactDisplayGroup: some View {
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "planner-display-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                viewModePicker
+            }
         }
     }
 
@@ -305,11 +349,18 @@ struct PlannerView: View {
     }
 
     private var compactActionBar: some View {
-        HStack(spacing: 8) {
-            filterButton
-            refreshButton
-            Spacer()
-            PlannerUtilityControls(model: model, showsFilter: false)
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .utility,
+                identifier: "planner-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    filterButton
+                    refreshButton
+                    PlannerUtilityControls(model: model, showsFilter: false)
+                }
+            }
         }
     }
 

@@ -15,6 +15,7 @@ struct PeopleScheduleView: View {
     @State private var isShowingFilters = false
     @State private var hasRestoredScroll = false
     @State private var weekScrollPosition: String?
+    @Namespace private var toolbarGlassNamespace
 
     private var rows: [RuntimeScheduleRow] {
         model.runtimeScheduleRows()
@@ -182,6 +183,7 @@ struct PeopleScheduleView: View {
             }
             .scrollIndicators(.visible)
             .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
+            .accessibilityIdentifier("schedule-content-scroll")
         }
     }
 
@@ -362,32 +364,46 @@ struct PeopleScheduleView: View {
     /// low-frequency actions. Nine controls cannot share one phone-width row
     /// without truncation, so the menu absorbs the rest.
     private var compactScheduleToolbar: some View {
-        HStack(spacing: 6) {
-            compactStepButton(
-                symbol: "chevron.left",
-                label: "上一周期",
-                identifier: "schedule-previous"
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "schedule-navigation-group",
+                namespace: toolbarGlassNamespace
             ) {
-                model.moveSchedulePeriod(-1)
-            }
+                HStack(spacing: 0) {
+                    compactStepButton(
+                        symbol: "chevron.left",
+                        label: "上一周期",
+                        identifier: "schedule-previous"
+                    ) {
+                        model.moveSchedulePeriod(-1)
+                    }
 
-            compactTodayControl
+                    compactTodayControl
 
-            compactStepButton(
-                symbol: "chevron.right",
-                label: "下一周期",
-                identifier: "schedule-next"
-            ) {
-                model.moveSchedulePeriod(1)
+                    compactStepButton(
+                        symbol: "chevron.right",
+                        label: "下一周期",
+                        identifier: "schedule-next"
+                    ) {
+                        model.moveSchedulePeriod(1)
+                    }
+                }
             }
 
             Spacer(minLength: 4)
 
-            sortControl
-
-            filterControl
-
-            compactOverflowMenu
+            KshiftToolbarGroup(
+                role: .utility,
+                identifier: "schedule-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    sortControl
+                    filterControl
+                    compactOverflowMenu
+                }
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
@@ -516,7 +532,96 @@ struct PeopleScheduleView: View {
     }
 
     private var regularScheduleToolbar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        Group {
+            if model.platformCapabilities.platform == .iOS {
+                VStack(spacing: 8) {
+                    KshiftToolbarGlassRow(groupSpacing: 12) {
+                        scheduleNavigationGroup
+                        Spacer(minLength: 8)
+                        scheduleCountLabel
+                    }
+                    KshiftToolbarGlassRow(groupSpacing: 12) {
+                        scheduleDisplayGroup
+                        Spacer(minLength: 8)
+                        scheduleUtilityGroup
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    KshiftToolbarGlassRow(groupSpacing: 12) {
+                        scheduleNavigationGroup
+                        scheduleDisplayGroup
+                        scheduleCountLabel
+                        scheduleUtilityGroup
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+        .frame(minHeight: model.platformCapabilities.platform == .iOS ? 96 : 52)
+    }
+
+    private var scheduleNavigationGroup: some View {
+        KshiftToolbarGroup(
+            role: .navigation,
+            identifier: "schedule-navigation-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            HStack(spacing: 0) {
+                compactStepButton(
+                    symbol: "chevron.left",
+                    label: "上一周期",
+                    identifier: "schedule-previous"
+                ) {
+                    model.moveSchedulePeriod(-1)
+                }
+
+                Button {
+                    model.selectScheduleToday()
+                } label: {
+                    Label("今天", systemImage: "calendar.badge.clock")
+                        .frame(minHeight: 34)
+                        .foregroundStyle(strongTextColor)
+                }
+                .buttonStyle(KshiftCompactGlassButtonStyle())
+                .accessibilityLabel("今天")
+                .accessibilityIdentifier("schedule-today")
+
+                compactStepButton(
+                    symbol: "chevron.right",
+                    label: "下一周期",
+                    identifier: "schedule-next"
+                ) {
+                    model.moveSchedulePeriod(1)
+                }
+
+                DatePicker(
+                    "选择日期",
+                    selection: Binding(
+                        get: { model.selectedDate },
+                        set: { model.selectDate($0) }
+                    ),
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .environment(\.timeZone, model.projectTimeZone)
+                .padding(.horizontal, 6)
+                .fixedSize()
+                .accessibilityLabel("选择日期")
+                .accessibilityIdentifier("schedule-date-picker")
+            }
+        }
+    }
+
+    private var scheduleDisplayGroup: some View {
+        KshiftToolbarGroup(
+            role: .display,
+            identifier: "schedule-display-group",
+            namespace: toolbarGlassNamespace
+        ) {
             HStack(spacing: 8) {
                 Picker("人员排期展示", selection: $model.schedulePresentation) {
                     ForEach(PeopleSchedulePresentation.allCases) { presentation in
@@ -528,58 +633,6 @@ struct PeopleScheduleView: View {
                 .labelsHidden()
                 .frame(width: 156)
                 .accessibilityIdentifier("schedule-presentation")
-
-                HStack(spacing: 6) {
-                    compactStepButton(
-                        symbol: "chevron.left",
-                        label: "上一周期",
-                        identifier: "schedule-previous"
-                    ) {
-                        model.moveSchedulePeriod(-1)
-                    }
-
-                    Button {
-                        model.selectScheduleToday()
-                    } label: {
-                        Label("今天", systemImage: "calendar.badge.clock")
-                            .frame(minHeight: 34)
-                            .foregroundStyle(strongTextColor)
-                    }
-                    .buttonStyle(KshiftCompactGlassButtonStyle())
-                    .accessibilityLabel("今天")
-                    .accessibilityIdentifier("schedule-today")
-
-                    compactStepButton(
-                        symbol: "chevron.right",
-                        label: "下一周期",
-                        identifier: "schedule-next"
-                    ) {
-                        model.moveSchedulePeriod(1)
-                    }
-                }
-
-                if horizontalSizeClass == .regular {
-                    DatePicker(
-                        "选择日期",
-                        selection: Binding(
-                            get: { model.selectedDate },
-                            set: { model.selectDate($0) }
-                        ),
-                        displayedComponents: .date
-                    )
-                    .labelsHidden()
-                    .environment(\.timeZone, model.projectTimeZone)
-                    .fixedSize()
-                    .accessibilityLabel("选择日期")
-                    .accessibilityIdentifier("schedule-date-picker")
-                }
-
-                Text("\(model.filteredTasks.count) 项任务 · \(rows.count) 人")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(strongTextColor)
-                    .lineLimit(1)
-                    .frame(minWidth: 108, alignment: .leading)
-                    .accessibilityLabel("\(model.filteredTasks.count) 项任务，\(rows.count) 人")
 
                 Picker("周期", selection: Binding(
                     get: { model.schedulePeriod },
@@ -602,8 +655,28 @@ struct PeopleScheduleView: View {
                 .frame(width: 100)
                 .accessibilityLabel("显示密度")
                 .accessibilityIdentifier("schedule-density")
+            }
+        }
+    }
 
-                PlannerUtilityControls(model: model, showsFilter: false)
+    private var scheduleCountLabel: some View {
+        Text("\(model.filteredTasks.count) 项任务 · \(rows.count) 人")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(strongTextColor)
+            .lineLimit(1)
+            .frame(minWidth: 108, alignment: .leading)
+            .padding(.horizontal, 2)
+            .accessibilityLabel("\(model.filteredTasks.count) 项任务，\(rows.count) 人")
+    }
+
+    private var scheduleUtilityGroup: some View {
+        KshiftToolbarGroup(
+            role: .utility,
+            identifier: "schedule-utility-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            HStack(spacing: 0) {
+                PlannerUtilityControls(model: model)
 
                 Button {
                     isShowingSettings.toggle()
@@ -618,10 +691,7 @@ struct PeopleScheduleView: View {
                     PeopleScheduleSettingsPopover(model: model)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 4)
         }
-        .frame(minHeight: 52)
     }
 
     private var peopleColumn: some View {

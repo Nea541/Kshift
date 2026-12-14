@@ -219,6 +219,7 @@ struct ProjectWorkspaceContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.kshiftForcedDynamicTypeSize) private var forcedDynamicTypeSize
     @State private var isShowingFilters = false
     @State private var isShowingProjectAudit = false
@@ -228,6 +229,7 @@ struct ProjectWorkspaceContentView: View {
     @Environment(\.kshiftWorkflowCockpitReadProvider) private var workflowReadProvider
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
+    @Namespace private var toolbarGlassNamespace
 
     init(
         model: AppModel,
@@ -295,7 +297,11 @@ struct ProjectWorkspaceContentView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityLabel("规划视图")
+                }
 
+                ToolbarSpacer(.fixed)
+
+                ToolbarItemGroup(placement: .primaryAction) {
                     Button {
                         isShowingFilters.toggle()
                     } label: {
@@ -306,6 +312,7 @@ struct ProjectWorkspaceContentView: View {
                         FilterPopover(model: model)
                     }
                     .help("筛选任务")
+                    .accessibilityIdentifier("workspace-filter-button")
 
                     Button {
                         Swift.Task { await model.refresh() }
@@ -314,6 +321,7 @@ struct ProjectWorkspaceContentView: View {
                     }
                     .labelStyle(.iconOnly)
                     .help("刷新共享快照")
+                    .accessibilityIdentifier("workspace-refresh-button")
 
                     Button {
                         isShowingProjectAudit = true
@@ -323,7 +331,11 @@ struct ProjectWorkspaceContentView: View {
                     .labelStyle(.iconOnly)
                     .help("查看项目审计")
                     .accessibilityIdentifier("project-audit")
+                }
 
+                ToolbarSpacer(.fixed)
+
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         model.presentNewTask(assigneeIDs: [])
                     } label: {
@@ -512,65 +524,86 @@ struct ProjectWorkspaceContentView: View {
     }
 
     private var macWorkspaceToolbar: some View {
-        HStack(spacing: 8) {
+        KshiftToolbarGlassRow(groupSpacing: 12) {
             if model.viewMode == .board || model.viewMode == .calendar || model.viewMode == .table {
-                macPlannerDateControls
+                KshiftToolbarGroup(
+                    role: .navigation,
+                    identifier: "mac-workspace-navigation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    macPlannerDateControls
+                }
             }
 
             Spacer(minLength: 8)
 
             WorkspaceSearchField(text: $model.searchText)
                 .frame(minWidth: 170, idealWidth: 230, maxWidth: 300)
+                .accessibilityIdentifier("mac-workspace-search-group")
 
-            Button {
-                isShowingFilters.toggle()
-            } label: {
-                Image(systemName: model.filter.isActive
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
-                FilterPopover(model: model)
-            }
-            .help("筛选任务")
-            .accessibilityLabel("筛选")
-            .accessibilityIdentifier("filter-button")
+            KshiftToolbarGroup(
+                role: .utility,
+                identifier: "mac-workspace-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    Button {
+                        isShowingFilters.toggle()
+                    } label: {
+                        Image(systemName: model.filter.isActive
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle")
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(KshiftCompactGlassButtonStyle())
+                    .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                        FilterPopover(model: model)
+                    }
+                    .help("筛选任务")
+                    .accessibilityLabel("筛选")
+                    .accessibilityIdentifier("mac-workspace-filter-button")
 
-            Button {
-                Swift.Task { await model.refresh() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .frame(width: 30, height: 30)
+                    Button {
+                        Swift.Task { await model.refresh() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(KshiftCompactGlassButtonStyle())
+                    .help("刷新共享快照")
+                    .accessibilityLabel("刷新")
+                    .accessibilityIdentifier("mac-workspace-refresh-button")
+                }
             }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .help("刷新共享快照")
-            .accessibilityLabel("刷新")
-            .accessibilityIdentifier("refresh-button")
 
-            Button {
-                model.presentNewTask(assigneeIDs: [])
-            } label: {
-                Image(systemName: "plus")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactAccentGlassButtonStyle())
-            .popover(
-                item: newTaskDraftBinding,
-                attachmentAnchor: .rect(.bounds),
-                arrowEdge: .top
-            ) { draft in
-                TaskEditorView(
-                    model: model,
-                    initialDraft: draft,
-                    presentation: .popover
+            KshiftToolbarGroup(
+                role: .primary,
+                identifier: "mac-workspace-primary-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                Button {
+                    model.presentNewTask(assigneeIDs: [])
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(KshiftCompactAccentGlassButtonStyle())
+                .popover(
+                    item: newTaskDraftBinding,
+                    attachmentAnchor: .rect(.bounds),
+                    arrowEdge: .top
+                ) { draft in
+                    TaskEditorView(
+                        model: model,
+                        initialDraft: draft,
+                        presentation: .popover
+                    )
+                }
+                .accessibilityLabel("新建任务")
+                .accessibilityIdentifier(
+                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
                 )
             }
-            .accessibilityLabel("新建任务")
-            .accessibilityIdentifier(
-                dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-            )
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
@@ -580,12 +613,13 @@ struct ProjectWorkspaceContentView: View {
             Divider()
                 .opacity(0.6)
         }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: model.viewMode)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mac-workspace-toolbar")
     }
 
     private var macPlannerDateControls: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             Button {
                 model.addDaysToSelection(-1)
             } label: {
@@ -628,6 +662,7 @@ struct ProjectWorkspaceContentView: View {
                 usesMacProjectCalendar: true
             ))
             .accessibilityIdentifier("planner-date-picker")
+            .padding(.horizontal, 6)
             .fixedSize()
         }
     }
