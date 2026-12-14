@@ -1798,7 +1798,9 @@ private struct PeopleScheduleTaskCapsule: View {
     let scrollToDay: (Date, ScrollViewProxy, Bool) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editDraft: TaskDraft?
+    @State private var isHovering = false
 
     private var taskWidth: CGFloat {
         CGFloat(slice.dayCount) * dateWidth - ScheduleTaskMetrics.horizontalInset * 2
@@ -1822,12 +1824,37 @@ private struct PeopleScheduleTaskCapsule: View {
         SchedulePriorityPalette(priority: task.priority)
     }
 
-    private var taskShape: Capsule {
-        Capsule(style: .continuous)
+    private var taskShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: ScheduleTaskMetrics.cornerRadius,
+            style: .continuous
+        )
     }
 
     private var glassTint: Color {
-        palette.fill.opacity(colorScheme == .dark ? 0.45 : 0.28)
+        palette.fill.opacity(
+            colorScheme == .dark
+                ? ScheduleTaskMetrics.darkTintOpacity
+                : ScheduleTaskMetrics.lightTintOpacity
+        )
+    }
+
+    private var showsPriorityBadge: Bool {
+        taskWidth >= ScheduleTaskMetrics.priorityBadgeThreshold
+    }
+
+    private var showsSpanLabel: Bool {
+        ScheduleTaskMetrics.displaysSpanLabel(
+            taskWidth: taskWidth,
+            dayCount: slice.dayCount
+        )
+    }
+
+    private var titleTrailingReservation: CGFloat {
+        ScheduleTaskMetrics.trailingReservation(
+            showSpanLabel: showsSpanLabel,
+            showPriorityBadge: showsPriorityBadge
+        )
     }
 
     private var dateLabel: String {
@@ -1844,6 +1871,24 @@ private struct PeopleScheduleTaskCapsule: View {
                     editDraft = model.editDraft(for: task)
                 } label: {
                     ZStack(alignment: .leading) {
+                        if slice.dayCount > 1 {
+                            ForEach(
+                                ScheduleTaskMetrics.dayDividerOffsets(
+                                    dayCount: slice.dayCount,
+                                    dateWidth: dateWidth
+                                ),
+                                id: \.self
+                            ) { offset in
+                                Rectangle()
+                                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.13 : 0.10))
+                                    .frame(width: 0.5)
+                                    .frame(maxHeight: .infinity)
+                                    .padding(.vertical, 6)
+                                    .offset(x: offset)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+
                         statusBadge
 
                         Text(task.title)
@@ -1856,13 +1901,45 @@ private struct PeopleScheduleTaskCapsule: View {
                             .frame(
                                 width: PeopleScheduleLayout.clippedTitleWidth(
                                     taskWidth: geometry.size.width,
-                                    leadingInset: max(titleLeading, ScheduleTaskMetrics.contentLeading)
+                                    leadingInset: max(titleLeading, ScheduleTaskMetrics.contentLeading),
+                                    trailingInset: titleTrailingReservation
                                 ),
                                 height: geometry.size.height,
                                 alignment: .leading
                             )
                             .offset(x: max(titleLeading, ScheduleTaskMetrics.contentLeading))
                             .accessibilityHidden(true)
+
+                        HStack(spacing: 6) {
+                            if showsSpanLabel {
+                                Text("\(slice.dayCount) 天")
+                                    .font(.caption2.monospacedDigit().weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+
+                            if showsPriorityBadge {
+                                HStack(spacing: 3) {
+                                    Circle()
+                                        .fill(palette.fill)
+                                        .frame(width: 5, height: 5)
+                                    Text(task.priority.code)
+                                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                                        .monospacedDigit()
+                                        .foregroundStyle(.primary)
+                                }
+                                .padding(.horizontal, 5)
+                                .frame(height: 16)
+                                .background(palette.fill.opacity(0.16), in: Capsule())
+                                .overlay {
+                                    Capsule()
+                                        .strokeBorder(palette.fill.opacity(0.35), lineWidth: 0.5)
+                                }
+                            }
+                        }
+                        .padding(.trailing, 10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .clipShape(taskShape)
@@ -1886,6 +1963,26 @@ private struct PeopleScheduleTaskCapsule: View {
                 .draggable(task.id)
             }
             .overlay(alignment: .leading) {
+                if isHovering {
+                    Capsule()
+                        .fill(palette.fill.opacity(0.85))
+                        .frame(width: 3, height: 18)
+                        .padding(.leading, 3)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if isHovering {
+                    Capsule()
+                        .fill(palette.fill.opacity(0.85))
+                        .frame(width: 3, height: 18)
+                        .padding(.trailing, 3)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .leading) {
                 statusMenu
             }
             .overlay(alignment: .leading) {
@@ -1898,6 +1995,15 @@ private struct PeopleScheduleTaskCapsule: View {
             }
         }
         .contentShape(taskShape)
+        .onHover { hovering in
+            if reduceMotion {
+                isHovering = hovering
+            } else {
+                withAnimation(.easeOut(duration: 0.12)) {
+                    isHovering = hovering
+                }
+            }
+        }
     }
 
     private var statusMenu: some View {
@@ -2042,18 +2148,42 @@ private struct PeopleScheduleSettingsPopover: View {
     }
 }
 
-private enum ScheduleTaskMetrics {
+enum ScheduleTaskMetrics {
     static let horizontalInset: CGFloat = 8
     static let visualHeight: CGFloat = 36
     static let hitHeight: CGFloat = 44
+    static let cornerRadius: CGFloat = 10
     static let statusLeadingInset: CGFloat = 4
     static let contentSpacing: CGFloat = 3
     static let titleSpacing: CGFloat = 6
     /// Advance width of one 10pt semibold monospaced character.
     static let dateCharacterWidth: CGFloat = 6.1
     static let trailingInset: CGFloat = 6
-    static let statusFrame: CGFloat = 26
+    static let statusFrame: CGFloat = 22
     static let contentLeading: CGFloat = statusFrame + contentSpacing
+    static let lightTintOpacity: Double = 0.14
+    static let darkTintOpacity: Double = 0.24
+    static let priorityBadgeThreshold: CGFloat = 132
+    static let spanLabelThreshold: CGFloat = 220
+    static let priorityBadgeReservation: CGFloat = 34
+    static let spanLabelReservation: CGFloat = 42
+
+    static func dayDividerOffsets(dayCount: Int, dateWidth: CGFloat) -> [CGFloat] {
+        guard dayCount > 1 else { return [] }
+        return (1..<dayCount).map { CGFloat($0) * dateWidth - horizontalInset }
+    }
+
+    static func displaysSpanLabel(taskWidth: CGFloat, dayCount: Int) -> Bool {
+        dayCount > 1 && taskWidth >= spanLabelThreshold
+    }
+
+    static func trailingReservation(showSpanLabel: Bool, showPriorityBadge: Bool) -> CGFloat {
+        let values = [
+            showSpanLabel ? spanLabelReservation : 0,
+            showPriorityBadge ? priorityBadgeReservation : 0,
+        ]
+        return max(values.max() ?? 0, trailingInset)
+    }
 }
 
 private struct ScheduleTaskStatusBadge: View {
@@ -2091,9 +2221,9 @@ private struct ScheduleTaskStatusBadge: View {
             Circle().fill(accent)
             Circle()
                 .fill(Color.white.opacity(0.96))
-                .padding(3)
+                .padding(2)
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(glyph)
         }
