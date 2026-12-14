@@ -198,6 +198,7 @@ flowchart TB
 - `UI-A11Y-006`：iOS 必须通过自动无障碍审计、触控目标和动态文字测试。
 - `UI-PERF-001`：iOS 滚动、拖拽和 Sheet 切换必须有 XCUITest 性能读数。
 - `UI-PERF-002`：性能读数必须记录设备、系统、测试名称和指标。
+- `UI-PERF-003`：导航页面切换和页内视图模式切换必须有 Release-mode fixture、缓存状态、至少 5 次 warmup、至少 30 个样本、nearest-rank p50/p95、正确性断言和缓存构建计数。100× gate 只适用于 Kshift-owned preparation/projection/filter/sort 边界；SwiftUI layout、Accessibility traversal、Core Animation、compositing 和 GPU 必须作为 mixed 或 OS-bound 指标单独记录，不能用于满足 owned 100× gate。filter、sort、grouping、expansion、date、today、timezone 或 snapshot revision 变化必须验证缓存准确失效，禁止用 stale cache 换取性能。
 
 ## 7. UI 门禁
 
@@ -209,6 +210,7 @@ flowchart TB
 - `QA-UI-006`：自动无障碍审计、触控目标和系统文字大小测试通过。
 - `QA-UI-007`：iOS 滚动、拖拽和 Sheet 切换有 XCUITest 性能读数。
 - `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。通过 UI 门禁不等于获得 Stable 签名或分发批准；发布范围由 [KS-RELEASE `REL-011`](release.md#4-单一写入者和-promote) 定义。
+- `QA-UI-009`：导航切换与页内视图模式性能矩阵必须通过 `scripts/navigation_transition_matrix.py`；所有 100× 行必须来自相同 fixture/environment/cache state 的 Release p50/p95，且 correctness 与 cache invalidation 通过。mixed/OS-bound 指标不得提升为 Kshift-owned 100×。
 
 ## 7.1 人员排期工作区
 

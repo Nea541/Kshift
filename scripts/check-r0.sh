@@ -64,6 +64,8 @@ python3 scripts/test_check_reverse_coverage.py
 python3 scripts/check_reverse_coverage.py
 
 python3 scripts/test_check_pr_capability_evidence.py
+python3 scripts/test_navigation_transition_matrix.py
+python3 scripts/navigation_transition_matrix.py
 
 npx --yes --package ajv-cli@5 --package ajv-formats@3 \
   ajv validate --spec=draft2019 --strict=false -c ajv-formats \

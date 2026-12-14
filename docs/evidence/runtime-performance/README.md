@@ -31,6 +31,15 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 
 完整机器数据见 `capability-matrix.json`，可读矩阵见 `capability-matrix.md`。
 
+### Navigation / view-mode transition matrix
+
+Issue #393 Round 3 adds a separate UI transition matrix for navigation page preparation and in-page view-mode switches: [`issue-393-navigation/README.md`](issue-393-navigation/README.md).
+
+- 9 Kshift-owned warm preparation rows pass p50/p95 ≥ 100× across People Schedule, Work List, Board, Calendar, Table and Work List Timeline.
+- 1 Week↔Month cold probe remains `not_measured` at ~26.59× because it lacks a 30-sample p50/p95 gate.
+- Real action-to-first-layout remains `diagnostic_only`; SwiftUI layout, Accessibility, compositing and GPU time are not counted as Kshift-owned 100×.
+- This transition matrix does not promote any catalog capability from `not_measured` in the canonical 69-capability matrix.
+
 ## 分类口径
 
 | Classification | 含义 |
