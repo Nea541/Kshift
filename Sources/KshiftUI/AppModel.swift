@@ -179,7 +179,7 @@ public struct TaskDraft: Identifiable {
     public var isNew: Bool { taskID == nil }
 }
 
-public struct PersonColumn: Identifiable {
+public struct PersonColumn: Identifiable, Sendable {
     public let id: String
     public let person: Person?
     public let tasks: [TaskItem]
@@ -206,7 +206,10 @@ public final class AppModel: ObservableObject {
     }
     @Published public var selectedProjectID: String?
     @Published public var selectedDate = KshiftDate.startOfDay(.now) {
-        didSet { persistCurrentPreferences() }
+        didSet {
+            invalidateRuntimeBoardProjection()
+            persistCurrentPreferences()
+        }
     }
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
@@ -293,9 +296,11 @@ public final class AppModel: ObservableObject {
     var runtimeTaskDataGeneration: UInt64 = 0
     var runtimeTaskDataIndexCache: RuntimeTaskDataIndex?
     var runtimeFilteredTaskIndexCache: RuntimeFilteredTaskIndex?
+    var runtimeBoardProjectionCache: RuntimeBoardProjection?
     var runtimeScheduleProjectionCache: RuntimeScheduleProjection?
     var runtimeTaskDataIndexBuildCount = 0
     var runtimeFilteredTaskIndexBuildCount = 0
+    var runtimeBoardProjectionBuildCount = 0
     var runtimeScheduleProjectionBuildCount = 0
 
     public init(
@@ -429,20 +434,7 @@ public final class AppModel: ObservableObject {
     }
 
     public var columns: [PersonColumn] {
-        var result = people.map { person in
-            PersonColumn(
-                id: person.id,
-                person: person,
-                tasks: selectedDateTasks
-                    .filter { $0.assigneeIDs.contains(person.id) }
-                    .sorted(by: manualSort)
-            )
-        }
-        let unassigned = selectedDateTasks.filter(\.assigneeIDs.isEmpty).sorted(by: manualSort)
-        if !unassigned.isEmpty || filter.assigneeIDs.isEmpty {
-            result.append(PersonColumn(id: "unassigned", person: nil, tasks: unassigned))
-        }
-        return result
+        runtimeBoardProjection.columns
     }
 
     public var completedToday: Int {
@@ -1173,14 +1165,6 @@ public final class AppModel: ObservableObject {
         )
     }
 
-    private func sorted(_ tasks: [TaskItem]) -> [TaskItem] {
-        RuntimeTaskOrdering.sorted(tasks, by: sortOption)
-    }
-
-    private func manualSort(_ lhs: TaskItem, _ rhs: TaskItem) -> Bool {
-        RuntimeTaskOrdering.manual(lhs, rhs)
-    }
-
     private func selectedTasksChanged() {
         if selectedTaskIDs.isEmpty {
             selectedTaskIDs.removeAll()
@@ -1199,6 +1183,11 @@ public final class AppModel: ObservableObject {
 
     private func invalidateRuntimeQueryIndex() {
         runtimeFilteredTaskIndexCache = nil
+        runtimeBoardProjectionCache = nil
         runtimeScheduleProjectionCache = nil
+    }
+
+    private func invalidateRuntimeBoardProjection() {
+        runtimeBoardProjectionCache = nil
     }
 }
