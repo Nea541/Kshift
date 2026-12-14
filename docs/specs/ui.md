@@ -211,6 +211,7 @@ flowchart TB
 - `QA-UI-007`：iOS 滚动、拖拽和 Sheet 切换有 XCUITest 性能读数。
 - `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。通过 UI 门禁不等于获得 Stable 签名或分发批准；发布范围由 [KS-RELEASE `REL-011`](release.md#4-单一写入者和-promote) 定义。
 - `QA-UI-009`：导航切换与页内视图模式性能矩阵必须通过 `scripts/navigation_transition_matrix.py`；所有 100× 行必须来自相同 fixture/environment/cache state 的 Release p50/p95，且 correctness 与 cache invalidation 通过。mixed/OS-bound 指标不得提升为 Kshift-owned 100×。
+- `QA-UI-010`：Markdown Live Preview 必须通过 parser/marker-visibility/format-command 单元测试、TaskEditor save/reopen round-trip、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit。未验证 IME、undo/redo 或 marker reveal 的实现不得发布。
 
 ## 7.1 人员排期工作区
 
@@ -256,6 +257,10 @@ flowchart TB
 - `UI-PPL-040`：Regular macOS PeopleSchedule 不得在窗口 chrome 之后重复绘制项目标题和日期大标题；人员排期必须使用单一内容工具区。工具区 leading 顺序为 `负荷矩阵 / 时间轴` 展示分段、上一周期 / 今天 / 下一周期、当前范围与任务人数；trailing 顺序为周 / 月、密度、排序和设置。窗口级搜索、筛选、刷新和新建保留在系统 toolbar，不得在排期工具区重复绘制。窗口 toolbar 与排期 toolbar 的 accessibility identifier 必须全局唯一；AX audit 必须拒绝重复 identifier。
 - `UI-PPL-041`：PeopleSchedule 的 `负荷矩阵` 与 `时间轴` 必须共享同一 selected date、schedule period、filter、sort、person rows 和 task snapshot。时间轴保留既有任务条、Quick Edit、拖拽改期、人员重分配、状态菜单、路标和键盘/VoiceOver 行为。负荷矩阵必须显示每个人员 × 自然日的任务数，空白格点击创建带当前人员/日期的 TaskDraft，任务摘要点击复用 Quick Edit。切换展示形态不得改变任务事实或写入 revision。
 - `UI-PPL-042`：Regular macOS 时间轴的多日任务条必须按自然日列对齐，绘制内部日分隔、起止边界和跨度标签；当任务条宽度至少 `220pt` 时显示 `N 天` 或等价范围标签，并为标签预留 trailing 空间，禁止与标题重叠。hover 时左右 resize boundaries 必须可见，但不得扩大 44pt hit target 之外的视觉噪音。日分隔、跨度标签和 resize boundary 不得改变任务事实、拖拽区域或 VoiceOver 标签。Compact 任务条不要求日分隔或往返边界。
+- `UI-PPL-043`：Task editor 的 Markdown workspace 必须提供 `Live Preview` 与 `源码` 两种模式。`Live Preview` 是新建和已有任务的默认模式；`源码` 是原始 Markdown escape hatch。Markdown source 是唯一持久化 truth，attributed presentation 不得写回 `description_markdown`。完整 sheet 与 quick-edit popover 必须复用同一 Live Preview 编辑面。
+- `UI-PPL-044`：Live Preview 的非活动 syntax 不得显示 Markdown 控制标记，包括 heading prefix、quote marker、emphasis/strikethrough delimiter、inline-code delimiter 和 link destination。非活动 bullet 可以显示 rendered `•`，但 backing string 必须保持 Markdown `-`；当 caret 或 selection 进入对应 block/span 时，该范围必须显露原始标记，且 selection、caret、IME composition 和 undo stack 不得跳变或丢失。Marker 显隐只能改变 presentation mapping/attributes，不得改变 backing string。
+- `UI-PPL-045`：Markdown formatting toolbar 必须位于模式 picker 下方并作用于当前 selection：有选区时 wrap/replace selection；无选区时插入可继续输入的结构；重复应用同一格式必须安全 toggle off。工具栏至少包含 bold、italic、strikethrough、inline code、heading、bullet list、numbered list、quote 和 link。Toolbar 不得强制切换到源码，不得把内容追加到文档末尾。所有按钮必须提供 accessibility label/help/value、至少 44pt 触控目标，并保持 macOS keyboard shortcut 可用。
+- `UI-PPL-046`：Live Preview parser、marker visibility resolver、display/source round-trip 和 formatting commands 必须位于 shared SwiftUI layer；AppKit/UIKit 不得进入 shared target。macOS 和 iOS 对同一 fixture 必须产生相同 Markdown backing string、syntax spans 和 format-toggle 结果。VoiceOver、Dynamic Type、Dark Mode、Reduce Motion/Transparency 以及 paste/cut/select-all 必须通过。
 
 ### 7.2 GitHub 原文 Source Reader
 

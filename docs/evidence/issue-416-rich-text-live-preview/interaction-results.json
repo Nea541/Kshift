@@ -1,0 +1,80 @@
+{
+  "issue": 416,
+  "generatedAt": "2026-12-14T05:27:58Z",
+  "result": "review",
+  "environment": {
+    "macos": "27.0.1 (26A434)",
+    "iosSimulator": "iPhone 18 Pro / iOS 27.0",
+    "swift": "6.4.2",
+    "xcode": "27.2"
+  },
+  "checks": [
+    {
+      "name": "default Live Preview mode",
+      "pass": true
+    },
+    {
+      "name": "format toolbar visible in popover and detail layout",
+      "pass": true
+    },
+    {
+      "name": "nine selection-aware format commands",
+      "pass": true,
+      "commands": [
+        "bold",
+        "italic",
+        "strikethrough",
+        "inlineCode",
+        "heading",
+        "bulletList",
+        "numberedList",
+        "quote",
+        "link"
+      ]
+    },
+    {
+      "name": "inactive Markdown markers hidden",
+      "pass": true
+    },
+    {
+      "name": "caret/selection reveals active Markdown markers",
+      "pass": true
+    },
+    {
+      "name": "rendered bullet uses display-only bullet glyph",
+      "pass": true
+    },
+    {
+      "name": "backing Markdown source remains dash list syntax",
+      "pass": true
+    },
+    {
+      "name": "source mode remains available",
+      "pass": true
+    },
+    {
+      "name": "selection formatting and toggle tests",
+      "pass": true,
+      "tests": 14
+    },
+    {
+      "name": "macOS accessibility audit",
+      "pass": true,
+      "element_count": 375,
+      "interactive_element_count": 68,
+      "issue_count": 0
+    },
+    {
+      "name": "iOS UI test",
+      "pass": true,
+      "tests": 1
+    }
+  ],
+  "screenshots": [
+    "before-source-preview.png",
+    "after-live-preview-light.png",
+    "after-source-mode-light.png",
+    "after-ios-live-preview-hidden-markers.png",
+    "after-ios-live-preview-active-markers.png"
+  ]
+}

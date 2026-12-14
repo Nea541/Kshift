@@ -45,23 +45,39 @@ final class KshiftIOSUITests: XCTestCase {
         title.tap()
         title.typeText("Markdown preview task")
 
-        let markdownEditor = app.textViews["markdown-editor"].firstMatch
+        let markdownEditor = app.textViews["markdown-live-preview-editor"].firstMatch
         XCTAssertTrue(markdownEditor.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["markdown-format-toolbar"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        XCTAssertTrue(
+            app.descendants(matching: .any)["markdown-format-bold"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
 
         markdownEditor.tap()
         markdownEditor.typeText("# Details\n\n- First item\n- **Second item**")
 
-        let previewMode = app.buttons["预览"].firstMatch
-        XCTAssertTrue(previewMode.waitForExistence(timeout: 5), app.debugDescription)
-        previewMode.tap()
+        let livePreviewScreenshot = XCTAttachment(screenshot: app.screenshot())
+        livePreviewScreenshot.name = "Markdown Live Preview active markers - iOS"
+        livePreviewScreenshot.lifetime = .keepAlways
+        add(livePreviewScreenshot)
 
-        let preview = app.scrollViews["markdown-preview"].firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 5), app.debugDescription)
+        title.tap()
+        let hiddenMarkersScreenshot = XCTAttachment(screenshot: app.screenshot())
+        hiddenMarkersScreenshot.name = "Markdown Live Preview hidden markers - iOS"
+        hiddenMarkersScreenshot.lifetime = .keepAlways
+        add(hiddenMarkersScreenshot)
 
-        let renderedHeading = app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "Details"))
-            .firstMatch
-        XCTAssertTrue(renderedHeading.waitForExistence(timeout: 5), app.debugDescription)
+        let sourceMode = app.buttons["源码"].firstMatch
+        XCTAssertTrue(sourceMode.waitForExistence(timeout: 5), app.debugDescription)
+        sourceMode.tap()
+
+        let source = app.textViews["markdown-source-editor"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testEditTaskUsesAnchoredPopover() throws {
@@ -85,7 +101,7 @@ final class KshiftIOSUITests: XCTestCase {
 
         let status = app.descendants(matching: .any)["task-status"].firstMatch
         let dueDate = app.descendants(matching: .any)["task-due-date"].firstMatch
-        let notes = app.scrollViews["markdown-preview"].firstMatch
+        let notes = app.textViews["markdown-live-preview-editor"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(dueDate.exists, app.debugDescription)
         XCTAssertTrue(notes.exists, app.debugDescription)

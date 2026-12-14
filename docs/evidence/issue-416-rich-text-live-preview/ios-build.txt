@@ -1,0 +1,6 @@
+Command:
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
+  -derivedDataPath $PWD/build/DerivedData-iOS build
+
+Result: BUILD SUCCEEDED

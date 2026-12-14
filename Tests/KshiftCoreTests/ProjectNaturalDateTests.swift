@@ -114,6 +114,37 @@ final class ProjectNaturalDateTests: XCTestCase {
     }
     #endif
 
+    func testFormattedMarkdownNotesAreSavedAsVerbatimSource() async throws {
+        let project = ProjectSummary(
+            id: "project-markdown", name: "Markdown", code: "MD", colorHex: "#0A84FF",
+            timeZone: "UTC", memberIDs: Fixture.people.map(\.id), revision: 1
+        )
+        let task = Fixture.task(
+            id: "markdown-task", projectID: project.id, title: "Live Preview",
+            dateValue: "2026-11-15"
+        )
+        let snapshot = ProjectSnapshot(project: project, people: Fixture.people, tasks: [task], audit: [])
+        let client = FakeKshiftClient(projects: [project], snapshots: [project.id: snapshot])
+        let preferences = PlannerViewPreferencesStore(keyPrefix: "kshift.tests.\(UUID())")
+        defer { preferences.remove(projectID: project.id) }
+        let model = AppModel(
+            client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            userTimeZone: .gmt, preferencesStore: preferences
+        )
+        await model.bootstrap()
+
+        var draft = model.editDraft(for: task)
+        draft.notes = "# Release\n\n- Confirm **stage**\n- Update `copy`"
+        let saved = await model.saveTask(draft)
+        XCTAssertTrue(saved)
+        let envelopes = await client.recordedEnvelopes
+        guard case let .update(update)? = envelopes.last?.command else {
+            return XCTFail("expected update")
+        }
+        XCTAssertEqual(update.notes, draft.notes)
+        XCTAssertEqual(MarkdownBlockParser.parse(update.notes).first, .heading(level: 1, text: "Release"))
+    }
+
     func testReadingAndSavingTaskKeepsUnsetStartUntilExplicitEdit() async throws {
         let project = ProjectSummary(
             id: "project-kiritimati", name: "Kiritimati", code: "KIRI", colorHex: "#0A84FF",
