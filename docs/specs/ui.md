@@ -123,7 +123,7 @@ flowchart TB
 - `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
 - `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
 - `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
-- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部使用 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；快照位于导航内容后；personal profile row 固定底部。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
+- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部使用 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
 
 ## 4.2 R3 计划深度 UI
 
@@ -219,6 +219,7 @@ flowchart TB
 - `QA-UI-010`：Markdown Live Preview 必须通过 parser/marker-visibility/format-command 单元测试、TaskEditor save/reopen round-trip、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit。未验证 IME、undo/redo 或 marker reveal 的实现不得发布。
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。
+- `QA-UI-013`：Regular macOS workspace snapshot 与 People Schedule adaptive toolbar 必须通过结构测试、真实 App Before/After、Snapshot popover 交互、AX audit 和 1142pt 窄窗口截图。必须验证 Sidebar 不再包含快照卡片、Snapshot 入口全局唯一、窄窗口使用双行分组且右侧 utility controls 无裁切。
 
 ## 7.1 人员排期工作区
 
@@ -261,7 +262,7 @@ flowchart TB
 - `UI-PPL-037`：Compact PeopleSchedule 必须在 schedule toolbar 下方显示固定的 week strip。Week strip 只列出有任务的周，并始终包含本周和所选周。每个 week chip 显示日期范围和任务数量；跨周任务在每个重叠的周计数。Tap week chip 必须切换到 week period 并显示该周。Week chip 文字必须使用 strong text color，selection 使用 tint 和 accent border，并支持 Dynamic Type。Compact task bar 必须显示完整日期范围。
 - `UI-PPL-038`：Compact `NavigationStack` 不承载 toolbar items 时，必须使用 `.toolbarVisibility(.hidden, for: .automatic)` 隐藏空 navigation bar。Project title 必须直接位于 status bar 下方。System search 必须保留在 bottom toolbar 并保持可用。
 - `UI-PPL-039`：Compact PeopleSchedule 的纵向人员列表末尾必须保留不小于 floating add button 直径加两倍外边距（`FloatingAddButtonMetrics.clearance`，当前 88pt）的底部 inset。滚动到底部时，最后一张人员卡片必须完整位于 floating add button 上方并保持可交互；标准字号、Accessibility XXXL 和 Dark Mode 均适用。Floating add button 的 48pt 视觉尺寸和 44pt 最小触控目标不变。
-- `UI-PPL-040`：Regular macOS PeopleSchedule 不得在窗口 chrome 之后重复绘制项目标题和日期大标题；人员排期必须使用单一内容工具区。工具区 leading 顺序为 `负荷矩阵 / 时间轴` 展示分段、上一周期 / 今天 / 下一周期、当前范围与任务人数；trailing 顺序为周 / 月、密度、排序和设置。窗口级搜索、筛选、刷新和新建保留在系统 toolbar，不得在排期工具区重复绘制。窗口 toolbar 与排期 toolbar 的 accessibility identifier 必须全局唯一；AX audit 必须拒绝重复 identifier。
+- `UI-PPL-040`：Regular macOS PeopleSchedule 不得在窗口 chrome 之后重复绘制项目标题和日期大标题；人员排期必须使用单一内容工具区。工具区 leading 顺序为 `负荷矩阵 / 时间轴` 展示分段、上一周期 / 今天 / 下一周期、当前范围与任务人数；trailing 顺序为周 / 月、密度、排序和设置。Regular PeopleSchedule 必须使用 `ViewThatFits(in: .horizontal)`：宽窗口使用 Navigation → Display → Count → Utility 单行；宽度不足时使用 Navigation + Count 第一行、Display + Utility 第二行。禁止用横向 ScrollView 隐藏或裁切右侧 utility group；所有工具组必须在 1142pt 及更窄窗口可达。窗口级搜索、筛选、刷新和新建保留在系统 toolbar，不得在排期工具区重复绘制。窗口 toolbar 与排期 toolbar 的 accessibility identifier 必须全局唯一；AX audit 必须拒绝重复 identifier。
 - `UI-PPL-041`：PeopleSchedule 的 `负荷矩阵` 与 `时间轴` 必须共享同一 selected date、schedule period、filter、sort、person rows 和 task snapshot。时间轴保留既有任务条、Quick Edit、拖拽改期、人员重分配、状态菜单、路标和键盘/VoiceOver 行为。负荷矩阵必须显示每个人员 × 自然日的任务数，空白格点击创建带当前人员/日期的 TaskDraft，任务摘要点击复用 Quick Edit。切换展示形态不得改变任务事实或写入 revision。
 - `UI-PPL-042`：Regular macOS 时间轴的多日任务条必须按自然日列对齐，绘制内部日分隔、起止边界和跨度标签；当任务条宽度至少 `220pt` 时显示 `N 天` 或等价范围标签，并按所有可见 trailing label、间距和 padding 求和预留空间，禁止与标题重叠。macOS pointer density 的 hit target 不得跨入相邻 lane；hover resize boundaries 必须限制在当前 lane 和任务条可见高度内，不得制造额外纵向留白。日分隔、跨度标签和 resize boundary 不得改变任务事实、拖拽区域或 VoiceOver 标签。Compact 任务条不要求日分隔或往返边界。
 - `UI-PPL-043`：Task editor 的 Markdown workspace 必须提供 `Live Preview` 与 `源码` 两种模式。`Live Preview` 是新建和已有任务的默认模式；`源码` 是原始 Markdown escape hatch。Markdown source 是唯一持久化 truth，attributed presentation 不得写回 `description_markdown`。完整 sheet 与 quick-edit popover 必须复用同一 Live Preview 编辑面。
