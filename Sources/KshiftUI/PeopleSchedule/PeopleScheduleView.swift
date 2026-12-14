@@ -620,6 +620,7 @@ struct PeopleScheduleView: View {
     private var scheduleDisplayGroup: some View {
         KshiftToolbarGroup(
             role: .display,
+            surface: .plain,
             identifier: "schedule-display-group",
             namespace: toolbarGlassNamespace
         ) {

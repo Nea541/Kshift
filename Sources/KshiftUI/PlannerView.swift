@@ -330,6 +330,7 @@ struct PlannerView: View {
         KshiftToolbarGlassRow(groupSpacing: 10) {
             KshiftToolbarGroup(
                 role: .display,
+                surface: .plain,
                 identifier: "planner-display-group",
                 namespace: toolbarGlassNamespace
             ) {

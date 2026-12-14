@@ -1,0 +1,26 @@
+{
+  "root_cause": "KshiftToolbarGroup always applied a glass surface around system segmented controls that already own a native surface.",
+  "fix": "Added KshiftToolbarGroupSurface.glass/plain; plain groups only arrange controls and never add another glass capsule.",
+  "work_list": {
+    "layout_picker": "single native segmented surface",
+    "source_scope_picker": "single native segmented surface; red-box nested capsule removed",
+    "button_groups": "filter/more and primary create retain their grouped glass surfaces"
+  },
+  "people_schedule": {
+    "display_controls": "presentation and period segmented controls use plain semantic grouping",
+    "utility_group": "sort/filter/settings retain one glass capsule"
+  },
+  "iPhone": {
+    "view_picker": "native segmented surface only",
+    "touch_targets": "44pt core target test passes"
+  },
+  "accessibility": {
+    "macOS_ax": "PASS — 282 elements / 28 interactive / 0 issues",
+    "identifiers": "work-list-layout-group, work-list-scope-group, work-list-filter-group, work-list-primary-group remain available"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual pass",
+    "Physical-device Increase Contrast manual pass",
+    "Windows gpui toolbar parity (out of scope)"
+  ]
+}

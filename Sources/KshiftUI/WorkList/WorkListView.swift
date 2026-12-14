@@ -171,6 +171,7 @@ struct WorkListView: View {
     private var layoutToolbarGroup: some View {
         KshiftToolbarGroup(
             role: .display,
+            surface: .plain,
             identifier: "work-list-layout-group",
             namespace: toolbarGlassNamespace
         ) {
@@ -181,6 +182,7 @@ struct WorkListView: View {
     private var scopeToolbarGroup: some View {
         KshiftToolbarGroup(
             role: .display,
+            surface: .plain,
             identifier: "work-list-scope-group",
             namespace: toolbarGlassNamespace
         ) {

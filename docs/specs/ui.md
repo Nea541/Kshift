@@ -192,6 +192,7 @@ flowchart TB
 - `UI-GLS-011`：Conditional toolbar controls 必须使用稳定的 `glassEffectID` 和原生 container transition。开启 Reduce Motion 时必须关闭 morph 动画；不得通过重建整个 toolbar 或替换 selected control 来触发动画。
 - `UI-GLS-012`：iPad regular 与 iPhone compact 的系统 toolbar 必须使用多个 `ToolbarItemGroup` 表达语义组，并在组之间使用 `ToolbarSpacer`。禁止把 view picker、filter、refresh、audit 和 primary create 全部塞入同一个 `ToolbarItemGroup`。Compact overflow 只能吸收低频 secondary actions，`新建` 保持独立且可单手到达。
 - `UI-GLS-013`：People Schedule、Work List、Board、Calendar 和 Table 必须复用同一 toolbar group primitives 与 `Navigation / Period → View / Display → Utility → Primary` 顺序。允许因可用宽度折叠控件，但不得改变组的语义或让某一组跨场景变成不同含义。
+- `UI-GLS-014`：系统已提供自身表面的控件不得再套 toolbar glass group。Segmented `Picker`、DatePicker、系统 search field 和自带材质的 Menu 必须作为 standalone control 或 plain group 排列；禁止在系统 segmented capsule 外再绘制玻璃胶囊。`KshiftToolbarGroup` 必须支持 `surface: .glass / .plain`，plain group 只负责顺序和间距，不创建第二个容器。
 
 ## 6. 无障碍与性能
 
@@ -220,6 +221,7 @@ flowchart TB
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。
 - `QA-UI-013`：Regular macOS workspace snapshot 与 People Schedule adaptive toolbar 必须通过结构测试、真实 App Before/After、Snapshot popover 交互、AX audit 和 1142pt 窄窗口截图。必须验证 Sidebar 不再包含快照卡片、Snapshot 入口全局唯一、窄窗口使用双行分组且右侧 utility controls 无裁切。
+- `QA-UI-014`：Toolbar surface 测试必须验证 segmented `Picker` 外部没有第二个玻璃胶囊，同时纯裸按钮组仍形成连续 glass cluster。Work List layout/scope、People Schedule presentation/period 和 compact Planner view picker 必须覆盖 Light、Dark、Accessibility 与 1142pt 截图。
 
 ## 7.1 人员排期工作区
 

@@ -20,6 +20,26 @@ final class ToolbarCompositionTests: XCTestCase {
     }
   }
 
+  func testSurfaceOwningControlsUsePlainGroups() throws {
+    let primitive = try source("Sources/KshiftUI/Styles/KshiftGlassStyle.swift")
+    XCTAssertTrue(primitive.contains("public enum KshiftToolbarGroupSurface"))
+    XCTAssertTrue(primitive.contains("case plain"))
+    XCTAssertTrue(primitive.contains("surface: KshiftToolbarGroupSurface = .glass"))
+
+    let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
+    XCTAssertEqual(workList.components(separatedBy: "surface: .plain").count - 1, 2)
+    XCTAssertTrue(workList.contains("identifier: \"work-list-layout-group\""))
+    XCTAssertTrue(workList.contains("identifier: \"work-list-scope-group\""))
+
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    XCTAssertTrue(schedule.contains("surface: .plain"))
+    XCTAssertTrue(schedule.contains("identifier: \"schedule-display-group\""))
+
+    let planner = try source("Sources/KshiftUI/PlannerView.swift")
+    XCTAssertTrue(planner.contains("surface: .plain"))
+    XCTAssertTrue(planner.contains("identifier: \"planner-display-group\""))
+  }
+
   func testNavigationScenesComposeSemanticGroupsInStableOrder() throws {
     let expectations: [(String, [String])] = [
       (
