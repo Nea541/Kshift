@@ -1,0 +1,103 @@
+{
+  "captured_from": "Debug App on macOS 27.2 / iPhone 18 Pro iOS 27.0 / iPad Pro 13-inch iOS 27.0",
+  "screenshots": [
+    {
+      "file": "before-board-light.png",
+      "role": "before-shared-workspace-toolbar",
+      "pixel_width": 2560,
+      "pixel_height": 1600,
+      "sha256": "c0b6386d440b4dd16fece5589fc0dcae507d0d5fdad00d254f46c602194420ac"
+    },
+    {
+      "file": "before-people-schedule-light.png",
+      "role": "before-people-schedule-toolbar",
+      "pixel_width": 2560,
+      "pixel_height": 1600,
+      "sha256": "ac90691a6a7bc88be033b32817c649f140ffd4f927873e65c1f83f44dc6d7de1"
+    },
+    {
+      "file": "before-work-list-light.png",
+      "role": "before-work-list-toolbar",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "ecd1c79b3137d3d22b47a7b8deb1a78534a314511a2752a3e10d383cc6a9b7c5"
+    },
+    {
+      "file": "after-board-light-1180x845.png",
+      "role": "after-macos-board",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "f3c70290e9db35ff2dc943f25a103ae506e27b5d8fa068587b0057cda648f86b"
+    },
+    {
+      "file": "after-calendar-light-1180x845.png",
+      "role": "after-macos-calendar",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "2a4990a753bc32c3ffeca8021b44fefa9853cab33a754952ed098f27f1575ea2"
+    },
+    {
+      "file": "after-table-light-1180x845.png",
+      "role": "after-macos-table",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "0418a8f8d782788287d657c5927b8f37317c692156ca13e41c2286b480f17b68"
+    },
+    {
+      "file": "after-people-schedule-light-1180x845.png",
+      "role": "after-macos-people-schedule",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "e791ad567ad9a71f573f670ce2ab764f32942a62e1f102d82f675aca7c3d8764"
+    },
+    {
+      "file": "after-work-list-light-1180x845.png",
+      "role": "after-macos-work-list",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "7d9164dd10d6020948be3283da3bd9d57f200f3ce205ec4e66febbad20ba3fd5"
+    },
+    {
+      "file": "after-work-list-dark-1180x845.png",
+      "role": "after-macos-dark",
+      "pixel_width": 2360,
+      "pixel_height": 1690,
+      "sha256": "a0f230de6dfb3151f0de9f2f7482447554e68de0deb86476739bc6d23849b3e2"
+    },
+    {
+      "file": "after-ios-people-schedule-light.png",
+      "role": "after-iphone-people-schedule",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "4432ea53ff030210b33be28b75e350a82bb492b13c8d052a7ccb25b4837415f1"
+    },
+    {
+      "file": "after-ios-people-schedule-dark.png",
+      "role": "after-iphone-dark",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "192098eb87a3661348feaa38289ba39c119b68ab57de76320167c0459ec84c53"
+    },
+    {
+      "file": "after-ios-work-list-light.png",
+      "role": "after-iphone-work-list",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "2cbc5d83af3f7efeba899d0cd386df71196ac2f2a436da084ee4ca96740ea072"
+    },
+    {
+      "file": "after-ios-board-light.png",
+      "role": "after-iphone-board",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "d3d4c9b58fbc1560695fdadee5ff16c9827e23666ccc09cf3180a14f016fd0f8"
+    },
+    {
+      "file": "after-ipad-people-schedule-light.png",
+      "role": "after-ipad-people-schedule-two-row",
+      "pixel_width": 2064,
+      "pixel_height": 2752,
+      "sha256": "3795f3837db5c1e83eab9bbf5508d26f809f7c0027da05c017135cc5dac25746"
+    }
+  ]
+}

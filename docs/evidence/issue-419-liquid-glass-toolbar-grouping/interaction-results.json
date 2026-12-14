@@ -1,0 +1,51 @@
+{
+  "scope": "Issue #419 semantic Liquid Glass toolbar grouping",
+  "macOS": {
+    "shared_workspace_toolbar": {
+      "navigation_group": "previous, today, next and date picker form one continuous capsule",
+      "utility_group": "filter and refresh form one separate capsule",
+      "primary_group": "new task is an isolated accent capsule at trailing edge",
+      "scenes_verified": [
+        "board",
+        "calendar",
+        "table"
+      ]
+    },
+    "people_schedule": {
+      "navigation_group": "previous, today, next and date picker",
+      "display_group": "presentation, period and density",
+      "utility_group": "sort, filter and settings",
+      "primary_action": "floating add button remains physically isolated"
+    },
+    "work_list": {
+      "row_1": "layout group and isolated primary create action",
+      "row_2": "search, source-scope group, filter/more utility group"
+    }
+  },
+  "iPad": {
+    "people_schedule_toolbar": "reflowed to two semantic rows; no horizontal clipping",
+    "groups_visible": [
+      "navigation",
+      "display",
+      "utility"
+    ]
+  },
+  "iPhone": {
+    "people_schedule_toolbar": "navigation and utility groups remain on separate sides of the same row",
+    "work_list_toolbar": "display/primary row plus search/scope/utility row",
+    "primary_action": "floating add button remains isolated",
+    "dark_mode": "verified"
+  },
+  "accessibility": {
+    "macOS_people_schedule_audit": "PASS 322 elements, 49 interactive, 0 issues",
+    "macOS_board_audit": "PASS 309 elements, 40 interactive, 0 issues",
+    "ios_accessibility_audit": "PASS 1/1",
+    "ios_accessibility_xxxl": "PASS with schedule-content-scroll target",
+    "toolbar_hit_targets": "App-owned toolbar controls retain at least 44pt outer targets"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual pass",
+    "Physical-device Reduce Transparency / Increase Contrast visual pass",
+    "Windows gpui toolbar grouping (out of scope)"
+  ]
+}

@@ -26,6 +26,7 @@ struct WorkListView: View {
     @State private var isShowingGitHubCreate = false
     @State private var newViewName = ""
     @FocusState private var listHasFocus: Bool
+    @Namespace private var toolbarGlassNamespace
 
     private let initialLayout: WorkListLayout?
     private let availableWidth: CGFloat?
@@ -130,47 +131,84 @@ struct WorkListView: View {
     private var usesCompactToolbar: Bool {
         if horizontalSizeClass == .compact { return true }
         guard let availableWidth else { return false }
-        return availableWidth < 900
+        return availableWidth < 1_000
     }
 
     private var regularToolbar: some View {
-        HStack(spacing: 8) {
-            layoutPicker
+        KshiftToolbarGlassRow(groupSpacing: 12) {
+            layoutToolbarGroup
+
             Spacer(minLength: 4)
+
             searchField
                 .frame(minWidth: 140, idealWidth: 240, maxWidth: 340)
                 .layoutPriority(1)
-            sourceScopePicker
-            GlassEffectContainer(spacing: 6) {
-                HStack(spacing: 6) {
-                    filterButton
-                        .labelStyle(.iconOnly)
-                    workListOptionsMenu
-                }
-            }
-            toolbarActions
+
+            scopeToolbarGroup
+            filteringToolbarGroup
+            primaryToolbarGroup
         }
-        .frame(minHeight: 34)
+        .frame(minHeight: 44)
     }
 
     private var compactToolbar: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                layoutPicker
+            KshiftToolbarGlassRow(groupSpacing: 10) {
+                layoutToolbarGroup
                 Spacer(minLength: 8)
-                toolbarActions
+                primaryToolbarGroup
             }
-            HStack(spacing: 8) {
+
+            KshiftToolbarGlassRow(groupSpacing: 10) {
                 searchField
-                sourceScopePicker
-                GlassEffectContainer(spacing: 6) {
-                    HStack(spacing: 6) {
-                        filterButton
-                            .labelStyle(.iconOnly)
-                        workListOptionsMenu
-                    }
-                }
+                    .layoutPriority(1)
+                scopeToolbarGroup
+                filteringToolbarGroup
             }
+        }
+    }
+
+    private var layoutToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .display,
+            identifier: "work-list-layout-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            layoutPicker
+        }
+    }
+
+    private var scopeToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .display,
+            identifier: "work-list-scope-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            sourceScopePicker
+        }
+    }
+
+    private var filteringToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .utility,
+            identifier: "work-list-filter-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            HStack(spacing: 0) {
+                filterButton
+                    .labelStyle(.iconOnly)
+                workListOptionsMenu
+            }
+        }
+    }
+
+    private var primaryToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .primary,
+            identifier: "work-list-primary-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            githubCreateButton
         }
     }
 
@@ -183,13 +221,6 @@ struct WorkListView: View {
 
     private var selectedLayoutTitle: String {
         workListLayoutTitle(session.query.layout)
-    }
-
-    private var toolbarActions: some View {
-        GlassEffectContainer(spacing: 8) {
-            githubCreateButton
-        }
-        .fixedSize()
     }
 
     private var searchField: some View {
@@ -227,7 +258,7 @@ struct WorkListView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 150)
+        .frame(width: horizontalSizeClass == .compact ? 126 : 150)
         .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
         .accessibilityLabel("事项范围")
         .accessibilityValue(sourceScope.title)
@@ -320,7 +351,7 @@ struct WorkListView: View {
                     .padding(.horizontal, 4)
             }
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(KshiftCompactAccentGlassButtonStyle())
         .controlSize(.large)
         .accessibilityLabel("新建 GitHub 事项")
         .accessibilityIdentifier("work-list-create-github-item")

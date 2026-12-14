@@ -166,7 +166,7 @@ flowchart TB
 
 | 场景 | 必须使用 | 禁止行为 |
 | --- | --- | --- |
-| 窗口、侧栏、导航、标签栏、工具栏 | SwiftUI 系统组件 | 自绘替代系统材质 |
+| 窗口、侧栏、导航、标签栏、工具栏 | SwiftUI 系统组件；同一语义操作簇共用一个 `GlassEffectContainer`，不同操作簇使用明确间距或 `ToolbarSpacer` | 自绘替代系统材质、每个相邻控件各自形成玻璃块、无关动作融合成同一胶囊 |
 | Sheet、Popover、菜单 | 系统原生 Liquid Glass | 固定透明度和高光仿制 |
 | 主要操作按钮 | `.buttonStyle(.glassProminent)` | 自绘模糊背景 |
 | 次要操作和浮动操作 | `.buttonStyle(.glass)` 或原生 `.glassEffect(...)` | 每控件单独创建容器 |
@@ -187,6 +187,11 @@ flowchart TB
 - `UI-GLS-006`：超过实测预算时，优先保留导航和当前操作卡片。
 - `UI-GLS-007`：使用系统语义色和 tint。禁止用玻璃透明度承载状态含义。
 - `UI-GLS-008`：Window primaryAction toolbar 必须使用 one-level hierarchy。Secondary actions 使用 neutral `KshiftCompactGlassButtonStyle`。At most one primary action 使用 `KshiftCompactAccentGlassButtonStyle`。Visual height 必须为 34pt。Outer hit target 不得小于 44pt。Accent glass opacity 不得高于 `0.18` in Light Mode and `0.30` in Dark Mode。禁止 multiple `.glassProminent` actions。
+- `UI-GLS-009`：Toolbar controls 必须按语义而不是只按位置分组。`Navigation / Period`、`View / Display`、`Utility` 和 `Primary` 是可复用的四个操作簇；同一簇内相邻 secondary controls 必须共用一个 `GlassEffectContainer` 并形成连续胶囊。不同簇之间必须有至少 8pt 的视觉间距；系统 toolbar 必须使用 `ToolbarSpacer` 或等价原生分隔，禁止用负 spacing、自绘背景或伪分隔线制造组边界。
+- `UI-GLS-010`：每个导航场景最多有一个 primary action。`新建` 必须位于 trailing edge、使用独立容器和 accent glass，不得与刷新、筛选、排序、审计或 workflow action 合并。Conditional utility action 必须留在 secondary utility cluster；出现或隐藏时不得改变 primary action 的位置和语义。
+- `UI-GLS-011`：Conditional toolbar controls 必须使用稳定的 `glassEffectID` 和原生 container transition。开启 Reduce Motion 时必须关闭 morph 动画；不得通过重建整个 toolbar 或替换 selected control 来触发动画。
+- `UI-GLS-012`：iPad regular 与 iPhone compact 的系统 toolbar 必须使用多个 `ToolbarItemGroup` 表达语义组，并在组之间使用 `ToolbarSpacer`。禁止把 view picker、filter、refresh、audit 和 primary create 全部塞入同一个 `ToolbarItemGroup`。Compact overflow 只能吸收低频 secondary actions，`新建` 保持独立且可单手到达。
+- `UI-GLS-013`：People Schedule、Work List、Board、Calendar 和 Table 必须复用同一 toolbar group primitives 与 `Navigation / Period → View / Display → Utility → Primary` 顺序。允许因可用宽度折叠控件，但不得改变组的语义或让某一组跨场景变成不同含义。
 
 ## 6. 无障碍与性能
 
@@ -212,6 +217,7 @@ flowchart TB
 - `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。通过 UI 门禁不等于获得 Stable 签名或分发批准；发布范围由 [KS-RELEASE `REL-011`](release.md#4-单一写入者和-promote) 定义。
 - `QA-UI-009`：导航切换与页内视图模式性能矩阵必须通过 `scripts/navigation_transition_matrix.py`；所有 100× 行必须来自相同 fixture/environment/cache state 的 Release p50/p95，且 correctness 与 cache invalidation 通过。mixed/OS-bound 指标不得提升为 Kshift-owned 100×。
 - `QA-UI-010`：Markdown Live Preview 必须通过 parser/marker-visibility/format-command 单元测试、TaskEditor save/reopen round-trip、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit。未验证 IME、undo/redo 或 marker reveal 的实现不得发布。
+- `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 
 ## 7.1 人员排期工作区
 

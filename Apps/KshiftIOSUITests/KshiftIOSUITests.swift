@@ -566,6 +566,25 @@ final class KshiftIOSUITests: XCTestCase {
         done.tap()
     }
 
+    func testCompactScheduleToolbarKeepsSemanticGroupsSeparated() throws {
+        let app = launchPlannerWithDefaultView()
+        let navigation = app.descendants(matching: .any)["schedule-navigation-group"].firstMatch
+        let utility = app.descendants(matching: .any)["schedule-utility-group"].firstMatch
+        let primary = app.descendants(matching: .any)["add-task"].firstMatch
+
+        XCTAssertTrue(navigation.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(utility.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(primary.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertLessThan(navigation.frame.maxX, utility.frame.minX, app.debugDescription)
+        XCTAssertEqual(navigation.frame.minY, utility.frame.minY, accuracy: 2, app.debugDescription)
+        XCTAssertGreaterThan(primary.frame.minY, utility.frame.maxY, app.debugDescription)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "ios-compact-toolbar-semantic-groups"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testCoreActionsMeetMinimumTouchTargets() throws {
         let app = launchPlanner()
         // Frames at fractional origins report heights such as
@@ -717,6 +736,8 @@ final class KshiftIOSUITests: XCTestCase {
         )
         attachScreenshot(app, named: "ios-accessibility-xxxl-toolbar")
 
+        let scheduleScroll = app.scrollViews["schedule-content-scroll"].firstMatch
+        XCTAssertTrue(scheduleScroll.waitForExistence(timeout: 8), app.debugDescription)
         var visibleTask: XCUIElement?
         for _ in 0..<6 {
             let tasks = app.buttons.matching(
@@ -724,7 +745,7 @@ final class KshiftIOSUITests: XCTestCase {
             ).allElementsBoundByIndex
             visibleTask = tasks.first(where: { $0.isHittable })
             if visibleTask != nil { break }
-            app.swipeUp()
+            scheduleScroll.swipeUp()
         }
         XCTAssertNotNil(visibleTask, app.debugDescription)
         if let visibleTask {
