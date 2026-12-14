@@ -1,0 +1,56 @@
+{
+  "before": {
+    "single_lane_row_height_pt": 56,
+    "lane_pitch_compact_pt": 40,
+    "task_visual_height_pt": 36,
+    "task_hit_height_pt": 44,
+    "status_badge_pt": 22,
+    "horizontal_inset_pt": 8,
+    "corner_radius_pt": 10
+  },
+  "after_macos": {
+    "single_lane_row_height_pt": 36,
+    "lane_pitch_compact_pt": 32,
+    "task_visual_height_pt": 26,
+    "task_hit_height_pt": 32,
+    "status_badge_pt": 18,
+    "horizontal_inset_pt": 6,
+    "corner_radius_pt": 8
+  },
+  "after_touch": {
+    "task_visual_height_pt": 36,
+    "task_hit_height_pt": 44,
+    "lane_pitch_compact_pt": 40,
+    "status_badge_pt": 22
+  },
+  "capacity": {
+    "single_lane_rows_at_560pt": {
+      "before": 10,
+      "after": 15,
+      "gain_percent": 50
+    },
+    "lanes_at_640pt": {
+      "before": 16,
+      "after": 20,
+      "gain_percent": 25
+    },
+    "visual_height_reduction_percent": 27.8,
+    "single_lane_row_height_reduction_percent": 35.7
+  },
+  "interaction": {
+    "quick_edit": "PASS — compact Schedule launch window task opened task-editor-popover",
+    "drag_resize": "PASS — geometry and hit areas retained; existing PeopleSchedule resize tests pass",
+    "priority_badge": "PASS — visible at standard text; hidden at accessibility sizes to protect title readability while priority remains in accessibility label",
+    "overflow_marker": "PASS — lane height remains above marker minimum"
+  },
+  "accessibility": {
+    "macOS_ax": "PASS — 311 elements / 45 interactive / 0 issues",
+    "iOS_touch_targets": "PASS — core task controls at least 44pt",
+    "accessibility3_reduce_transparency": "PASS — no title/priority overlap"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual pass",
+    "Physical-device Increase Contrast manual pass",
+    "Windows gpui density (out of scope)"
+  ]
+}

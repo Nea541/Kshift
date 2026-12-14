@@ -801,38 +801,31 @@ struct PeopleScheduleView: View {
         }
     }
 
+    private var usesPointerDensity: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
+
     private var laneHeight: CGFloat {
-        let base: CGFloat = switch model.scheduleDensity {
-        case .compact: 40
-        case .standard: 48
-        case .comfortable: 56
-        }
-        return base * typeScale
+        ScheduleTaskMetrics.lanePitch(
+            density: model.scheduleDensity,
+            macOSPointer: usesPointerDensity
+        ) * typeScale
     }
 
     private var typeScale: CGFloat {
-        switch dynamicTypeSize {
-        case .xSmall: 0.86
-        case .small: 0.92
-        case .medium: 0.97
-        case .large: 1
-        case .xLarge: 1.08
-        case .xxLarge: 1.16
-        case .xxxLarge: 1.26
-        case .accessibility1: 1.4
-        case .accessibility2: 1.54
-        case .accessibility3: 1.68
-        case .accessibility4: 1.82
-        case .accessibility5: 1.96
-        @unknown default: 1
-        }
+        ScheduleTaskMetrics.typeScale(dynamicTypeSize)
     }
 
     private func rowHeight(for row: RuntimeScheduleRow) -> CGFloat {
         if model.collapsedSchedulePersonIDs.contains(row.id) {
-            return 58 * typeScale
+            return ScheduleTaskMetrics.collapsedRowHeight(macOSPointer: usesPointerDensity) * typeScale
         }
-        return max(56, CGFloat(max(row.laneCount, 1)) * laneHeight + 8)
+        let laneCount = CGFloat(max(row.laneCount, 1))
+        return ScheduleTaskMetrics.rowHeight(
+            laneCount: laneCount,
+            laneHeight: laneHeight,
+            macOSPointer: usesPointerDensity
+        )
     }
 
     private func scrollToStoredAnchor(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -1452,12 +1445,12 @@ private struct CompactScheduleTaskCapsule: View {
             }
         } label: {
             Color.clear
-                .frame(width: ScheduleTaskMetrics.hitHeight, height: ScheduleTaskMetrics.hitHeight)
+                .frame(width: hitHeight, height: hitHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(width: ScheduleTaskMetrics.hitHeight, height: ScheduleTaskMetrics.hitHeight)
+        .frame(width: hitHeight, height: hitHeight)
         .fixedSize(horizontal: true, vertical: true)
         .contentShape(Rectangle())
         .accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")
@@ -1685,7 +1678,30 @@ private struct PeopleScheduleTimelineRow: View {
     let scrollProxy: ScrollViewProxy
     let scrollToDay: (Date, ScrollViewProxy, Bool) -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Namespace private var glassNamespace
+
+    private var usesPointerDensity: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
+
+    private var taskVisualHeight: CGFloat {
+        ScheduleTaskMetrics.visualHeight(
+            for: model.scheduleDensity,
+            macOSPointer: usesPointerDensity
+        )
+    }
+
+    private var taskHitHeight: CGFloat {
+        ScheduleTaskMetrics.hitHeight(
+            for: model.scheduleDensity,
+            macOSPointer: usesPointerDensity
+        )
+    }
+
+    private var taskHorizontalInset: CGFloat {
+        ScheduleTaskMetrics.horizontalInset(macOSPointer: usesPointerDensity)
+    }
 
     private var collapsed: Bool {
         model.collapsedSchedulePersonIDs.contains(row.id)
@@ -1732,6 +1748,7 @@ private struct PeopleScheduleTimelineRow: View {
                             slice: slice,
                             dateWidth: dateWidth,
                             laneHeight: laneHeight,
+                            taskVisualHeight: taskVisualHeight,
                             horizontalOffset: horizontalOffset,
                             viewportWidth: viewportWidth,
                             scrollProxy: scrollProxy,
@@ -1739,14 +1756,14 @@ private struct PeopleScheduleTimelineRow: View {
                         )
                         .frame(
                             width: max(
-                                CGFloat(slice.dayCount) * dateWidth - ScheduleTaskMetrics.horizontalInset * 2,
+                                CGFloat(slice.dayCount) * dateWidth - taskHorizontalInset * 2,
                                 32
                             ),
-                            height: ScheduleTaskMetrics.visualHeight
+                            height: taskHitHeight
                         )
                         .offset(
-                            x: CGFloat(slice.startIndex) * dateWidth + ScheduleTaskMetrics.horizontalInset,
-                            y: CGFloat(slice.lane) * laneHeight + 2
+                            x: CGFloat(slice.startIndex) * dateWidth + taskHorizontalInset,
+                            y: CGFloat(slice.lane) * laneHeight + max((laneHeight - taskHitHeight) / 2, 0)
                         )
                         .glassEffectID(slice.id, in: glassNamespace)
                     }
@@ -1862,6 +1879,7 @@ private struct PeopleScheduleTaskCapsule: View {
     let slice: PeopleScheduleTaskSlice
     let dateWidth: CGFloat
     let laneHeight: CGFloat
+    let taskVisualHeight: CGFloat
     let horizontalOffset: CGFloat
     let viewportWidth: CGFloat
     let scrollProxy: ScrollViewProxy
@@ -1869,11 +1887,36 @@ private struct PeopleScheduleTaskCapsule: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editDraft: TaskDraft?
     @State private var isHovering = false
 
+    private var usesPointerDensity: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
+
+    private var taskHitHeight: CGFloat {
+        ScheduleTaskMetrics.hitHeight(
+            for: model.scheduleDensity,
+            macOSPointer: usesPointerDensity
+        )
+    }
+
+    private var taskHorizontalInset: CGFloat {
+        ScheduleTaskMetrics.horizontalInset(macOSPointer: usesPointerDensity)
+    }
+
+    private var statusFrame: CGFloat {
+        ScheduleTaskMetrics.statusSize(macOSPointer: usesPointerDensity)
+    }
+
+    private var contentLeading: CGFloat {
+        statusFrame + ScheduleTaskMetrics.contentSpacing
+    }
+
     private var taskWidth: CGFloat {
-        CGFloat(slice.dayCount) * dateWidth - ScheduleTaskMetrics.horizontalInset * 2
+        CGFloat(slice.dayCount) * dateWidth - taskHorizontalInset * 2
     }
 
     private var titleLeading: CGFloat {
@@ -1885,7 +1928,7 @@ private struct PeopleScheduleTaskCapsule: View {
             viewportWidth: viewportWidth
         )
         return min(
-            max(leading, ScheduleTaskMetrics.contentLeading),
+            max(leading, contentLeading),
             max(taskWidth - ScheduleTaskMetrics.trailingInset, 0)
         )
     }
@@ -1896,7 +1939,7 @@ private struct PeopleScheduleTaskCapsule: View {
 
     private var taskShape: RoundedRectangle {
         RoundedRectangle(
-            cornerRadius: ScheduleTaskMetrics.cornerRadius,
+            cornerRadius: ScheduleTaskMetrics.taskCornerRadius(macOSPointer: usesPointerDensity),
             style: .continuous
         )
     }
@@ -1910,7 +1953,8 @@ private struct PeopleScheduleTaskCapsule: View {
     }
 
     private var showsPriorityBadge: Bool {
-        taskWidth >= ScheduleTaskMetrics.priorityBadgeThreshold
+        !dynamicTypeSize.isAccessibilitySize
+            && taskWidth >= ScheduleTaskMetrics.priorityBadgeThreshold
     }
 
     private var showsSpanLabel: Bool {
@@ -1945,15 +1989,16 @@ private struct PeopleScheduleTaskCapsule: View {
                             ForEach(
                                 ScheduleTaskMetrics.dayDividerOffsets(
                                     dayCount: slice.dayCount,
-                                    dateWidth: dateWidth
+                                    dateWidth: dateWidth,
+                                    horizontalInset: taskHorizontalInset
                                 ),
                                 id: \.self
                             ) { offset in
                                 Rectangle()
                                     .fill(Color.primary.opacity(colorScheme == .dark ? 0.13 : 0.10))
                                     .frame(width: 0.5)
-                                    .frame(maxHeight: .infinity)
-                                    .padding(.vertical, 6)
+                                    .frame(height: taskVisualHeight)
+                                    .padding(.vertical, 4)
                                     .offset(x: offset)
                                     .accessibilityHidden(true)
                             }
@@ -1971,16 +2016,17 @@ private struct PeopleScheduleTaskCapsule: View {
                             .frame(
                                 width: PeopleScheduleLayout.clippedTitleWidth(
                                     taskWidth: geometry.size.width,
-                                    leadingInset: max(titleLeading, ScheduleTaskMetrics.contentLeading),
+                                    leadingInset: max(titleLeading, contentLeading),
                                     trailingInset: titleTrailingReservation
                                 ),
-                                height: geometry.size.height,
+                                height: taskVisualHeight,
                                 alignment: .leading
                             )
-                            .offset(x: max(titleLeading, ScheduleTaskMetrics.contentLeading))
+                            .clipped()
+                            .offset(x: max(titleLeading, contentLeading))
                             .accessibilityHidden(true)
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: ScheduleTaskMetrics.trailingContentSpacing) {
                             if showsSpanLabel {
                                 Text("\(slice.dayCount) 天")
                                     .font(.caption2.monospacedDigit().weight(.medium))
@@ -2007,21 +2053,25 @@ private struct PeopleScheduleTaskCapsule: View {
                                 }
                             }
                         }
-                        .padding(.trailing, 10)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        .padding(.trailing, ScheduleTaskMetrics.trailingPadding)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: taskVisualHeight, alignment: .trailing)
                         .accessibilityHidden(true)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: taskVisualHeight, alignment: .leading)
                     .clipShape(taskShape)
                     .contentShape(taskShape)
                 }
                 .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
+                .frame(height: taskVisualHeight)
                 .glassEffect(
                     .regular.tint(glassTint).interactive(),
                     in: taskShape
                 )
-                .contentShape(taskShape)
+                .frame(height: taskHitHeight)
+                .contentShape(Rectangle())
                 .accessibilityLabel("\(task.title)，\(task.priority.code)，\(task.status.title)，\(dateLabel)")
                 .accessibilityHint("编辑任务")
                 .accessibilityIdentifier("schedule-task-\(task.id)")
@@ -2036,7 +2086,7 @@ private struct PeopleScheduleTaskCapsule: View {
                 if isHovering {
                     Capsule()
                         .fill(palette.fill.opacity(0.85))
-                        .frame(width: 3, height: 18)
+                        .frame(width: 3, height: max(taskVisualHeight - 8, 12))
                         .padding(.leading, 3)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -2046,7 +2096,7 @@ private struct PeopleScheduleTaskCapsule: View {
                 if isHovering {
                     Capsule()
                         .fill(palette.fill.opacity(0.85))
-                        .frame(width: 3, height: 18)
+                        .frame(width: 3, height: max(taskVisualHeight - 8, 12))
                         .padding(.trailing, 3)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -2087,12 +2137,12 @@ private struct PeopleScheduleTaskCapsule: View {
             }
         } label: {
             Color.clear
-                .frame(width: ScheduleTaskMetrics.hitHeight, height: ScheduleTaskMetrics.hitHeight)
+                .frame(width: taskHitHeight, height: taskHitHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(width: ScheduleTaskMetrics.hitHeight, height: ScheduleTaskMetrics.hitHeight)
+        .frame(width: taskHitHeight, height: taskHitHeight)
         .fixedSize(horizontal: true, vertical: true)
         .contentShape(Rectangle())
         .accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")
@@ -2100,7 +2150,7 @@ private struct PeopleScheduleTaskCapsule: View {
     }
 
     private var statusBadge: some View {
-        ScheduleTaskStatusBadge(status: task.status)
+        ScheduleTaskStatusBadge(status: task.status, size: statusFrame)
     }
 
     private func resizeHandle(edge: ScheduleResizeEdge) -> some View {
@@ -2219,26 +2269,93 @@ private struct PeopleScheduleSettingsPopover: View {
 }
 
 enum ScheduleTaskMetrics {
+    // Touch defaults used by iPad and iPhone.
     static let horizontalInset: CGFloat = 8
     static let visualHeight: CGFloat = 36
     static let hitHeight: CGFloat = 44
     static let cornerRadius: CGFloat = 10
+    static let statusFrame: CGFloat = 22
+
     static let statusLeadingInset: CGFloat = 4
     static let contentSpacing: CGFloat = 3
     static let titleSpacing: CGFloat = 6
     /// Advance width of one 10pt semibold monospaced character.
     static let dateCharacterWidth: CGFloat = 6.1
     static let trailingInset: CGFloat = 6
-    static let statusFrame: CGFloat = 22
-    static let contentLeading: CGFloat = statusFrame + contentSpacing
     static let lightTintOpacity: Double = 0.14
     static let darkTintOpacity: Double = 0.24
     static let priorityBadgeThreshold: CGFloat = 132
     static let spanLabelThreshold: CGFloat = 220
     static let priorityBadgeReservation: CGFloat = 34
-    static let spanLabelReservation: CGFloat = 42
+    static let spanLabelReservation: CGFloat = 32
+    static let trailingContentSpacing: CGFloat = 6
+    static let trailingPadding: CGFloat = 10
 
-    static func dayDividerOffsets(dayCount: Int, dateWidth: CGFloat) -> [CGFloat] {
+    static func lanePitch(density: ScheduleDensity, macOSPointer: Bool) -> CGFloat {
+        if macOSPointer {
+            return switch density {
+            case .compact: 32
+            case .standard: 38
+            case .comfortable: 44
+            }
+        }
+        return switch density {
+        case .compact: 40
+        case .standard: 48
+        case .comfortable: 56
+        }
+    }
+
+    static func visualHeight(for density: ScheduleDensity, macOSPointer: Bool) -> CGFloat {
+        guard macOSPointer else { return visualHeight }
+        return switch density {
+        case .compact: 26
+        case .standard: 30
+        case .comfortable: 34
+        }
+    }
+
+    static func hitHeight(for density: ScheduleDensity, macOSPointer: Bool) -> CGFloat {
+        guard macOSPointer else { return hitHeight }
+        return switch density {
+        case .compact: 32
+        case .standard: 36
+        case .comfortable: 40
+        }
+    }
+
+    static func horizontalInset(macOSPointer: Bool) -> CGFloat {
+        macOSPointer ? 6 : horizontalInset
+    }
+
+    static func taskCornerRadius(macOSPointer: Bool) -> CGFloat {
+        macOSPointer ? 8 : cornerRadius
+    }
+
+    static func statusSize(macOSPointer: Bool) -> CGFloat {
+        macOSPointer ? 18 : statusFrame
+    }
+
+    static func collapsedRowHeight(macOSPointer: Bool) -> CGFloat {
+        macOSPointer ? 36 : 58
+    }
+
+    static func rowHeight(
+        laneCount: CGFloat,
+        laneHeight: CGFloat,
+        macOSPointer: Bool
+    ) -> CGFloat {
+        if macOSPointer {
+            return max(36, laneCount * laneHeight)
+        }
+        return max(56, laneCount * laneHeight + 8)
+    }
+
+    static func dayDividerOffsets(
+        dayCount: Int,
+        dateWidth: CGFloat,
+        horizontalInset: CGFloat = horizontalInset
+    ) -> [CGFloat] {
         guard dayCount > 1 else { return [] }
         return (1..<dayCount).map { CGFloat($0) * dateWidth - horizontalInset }
     }
@@ -2248,16 +2365,37 @@ enum ScheduleTaskMetrics {
     }
 
     static func trailingReservation(showSpanLabel: Bool, showPriorityBadge: Bool) -> CGFloat {
-        let values = [
+        let labels = [
             showSpanLabel ? spanLabelReservation : 0,
             showPriorityBadge ? priorityBadgeReservation : 0,
         ]
-        return max(values.max() ?? 0, trailingInset)
+        let contentWidth = labels.reduce(0, +)
+        let spacing = showSpanLabel && showPriorityBadge ? trailingContentSpacing : 0
+        return contentWidth + spacing + trailingPadding
+    }
+
+    static func typeScale(_ dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        switch dynamicTypeSize {
+        case .xSmall: 0.86
+        case .small: 0.92
+        case .medium: 0.97
+        case .large: 1
+        case .xLarge: 1.08
+        case .xxLarge: 1.16
+        case .xxxLarge: 1.26
+        case .accessibility1: 1.4
+        case .accessibility2: 1.54
+        case .accessibility3: 1.68
+        case .accessibility4: 1.82
+        case .accessibility5: 1.96
+        @unknown default: 1
+        }
     }
 }
 
 private struct ScheduleTaskStatusBadge: View {
     let status: TaskStatus
+    var size: CGFloat = ScheduleTaskMetrics.statusFrame
 
     private var symbol: String {
         switch status {
@@ -2291,13 +2429,13 @@ private struct ScheduleTaskStatusBadge: View {
             Circle().fill(accent)
             Circle()
                 .fill(Color.white.opacity(0.96))
-                .padding(2)
+                .padding(size >= 20 ? 2 : 1.5)
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .heavy))
+                .font(.system(size: max(size * 0.5, 8), weight: .heavy))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(glyph)
         }
-        .frame(width: ScheduleTaskMetrics.statusFrame, height: ScheduleTaskMetrics.statusFrame)
+        .frame(width: size, height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

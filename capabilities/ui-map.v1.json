@@ -643,7 +643,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail, quick edit and audit lookup from the shared snapshot, including macOS project-date accessibility and Markdown Live Preview editing",
+      "surface": "Task detail, compact macOS schedule quick edit and audit lookup from the shared snapshot, including project-date accessibility and Markdown Live Preview editing",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -703,7 +703,7 @@
       "id": "swiftui.task.update.move",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "People schedule drag, resize and reassignment",
+      "surface": "People schedule compact pointer-density task bars with drag, resize and reassignment",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".move(",
