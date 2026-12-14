@@ -35,6 +35,13 @@ func actions(_ element: AXUIElement) -> [String] {
   return names as? [String] ?? []
 }
 
+func isApplicationAccessibilityIdentifier(_ value: String) -> Bool {
+  guard let first = value.first, first.isLowercase else { return false }
+  return value.allSatisfy {
+    $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "."
+  }
+}
+
 let defaultExpectedIdentifiers: Set<String> = [
   "filter-button",
   "schedule-density",
@@ -85,6 +92,7 @@ var roleCounts: [String: Int] = [:]
 var issues: [String] = []
 var exemptions: [String: Int] = [:]
 var identifiers = Set<String>()
+var identifierCounts: [String: Int] = [:]
 var visited = Set<CFHashCode>()
 var elementCount = 0
 var interactiveElementCount = 0
@@ -100,7 +108,12 @@ func visit(_ element: AXUIElement, depth: Int) {
   let subrole = stringAttribute(element, "AXSubrole")
   let identifier = stringAttribute(element, "AXIdentifier")
   roleCounts[role, default: 0] += 1
-  if !identifier.isEmpty { identifiers.insert(identifier) }
+  if !identifier.isEmpty {
+    identifiers.insert(identifier)
+    if isApplicationAccessibilityIdentifier(identifier) {
+      identifierCounts[identifier, default: 0] += 1
+    }
+  }
   if role == "AXWindow" { windowCount += 1 }
 
   if interactiveRoles.contains(role) {
@@ -152,12 +165,23 @@ let missingIdentifiers = expectedIdentifiers.subtracting(identifiers).sorted()
 for identifier in missingIdentifiers {
   issues.append("core accessibility identifier is missing: \(identifier)")
 }
+let duplicateIdentifiers = identifierCounts
+  .filter { $0.value > 1 }
+  .keys
+  .sorted()
+for identifier in duplicateIdentifiers {
+  issues.append(
+    "accessibility identifier is duplicated: \(identifier) "
+      + "(count \(identifierCounts[identifier, default: 0]))"
+  )
+}
 
 let payload: [String: Any] = [
   "audit_passed": issues.isEmpty,
   "element_count": elementCount,
   "exemptions": exemptions,
   "expected_identifiers": expectedIdentifiers.sorted(),
+  "duplicate_identifiers": duplicateIdentifiers,
   "interactive_element_count": interactiveElementCount,
   "issue_count": issues.count,
   "issues": Array(Set(issues)).sorted(),

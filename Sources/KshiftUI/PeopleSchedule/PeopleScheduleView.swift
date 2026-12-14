@@ -603,7 +603,7 @@ struct PeopleScheduleView: View {
                 .accessibilityLabel("显示密度")
                 .accessibilityIdentifier("schedule-density")
 
-                PlannerUtilityControls(model: model)
+                PlannerUtilityControls(model: model, showsFilter: false)
 
                 Button {
                     isShowingSettings.toggle()
