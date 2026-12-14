@@ -66,6 +66,27 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow() throws {
+    let sidebar = try source("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
+    XCTAssertTrue(sidebar.contains("style: .macSidebar"))
+    XCTAssertFalse(sidebar.contains(".padding(.vertical, 8)"))
+
+    let switcher = try source("Sources/KshiftUI/Workspace/ProjectSwitcherView.swift")
+    for marker in [
+      "case macSidebar",
+      ".frame(width: 8, height: 8)",
+      ".frame(width: 20, height: 20)",
+      ".padding(.horizontal, 10)",
+      ".frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)",
+      ".accessibilityValue(projectSubtitle)",
+      ".modifier(ProjectSwitcherOptionalHelp(text: style == .macSidebar ? projectSubtitle : nil))",
+      "minHeight: 44",
+    ] {
+      XCTAssertTrue(switcher.contains(marker), "Missing compact macOS project switcher marker: \(marker)")
+    }
+    XCTAssertTrue(switcher.contains("Text(projectSubtitle)"), "iPad/regular sidebar must retain its subtitle")
+  }
+
   func testBareButtonGroupsRetainSharedGlassSurface() throws {
     let primitive = try source("Sources/KshiftUI/Styles/KshiftGlassStyle.swift")
     XCTAssertTrue(primitive.contains("public enum KshiftToolbarGroupSurface"))
