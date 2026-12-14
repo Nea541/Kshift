@@ -1,0 +1,4 @@
+PASS #427 [Bug] 用单层 Menu 胶囊替代 macOS 工具栏双层 segmented 选择器
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/427
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

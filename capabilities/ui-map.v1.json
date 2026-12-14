@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through adaptive semantic toolbar groups with single-surface native segmented controls",
+      "surface": "Planner search and filter projection through adaptive semantic toolbar groups with single-layer macOS menu capsules and native iOS segmented controls",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"

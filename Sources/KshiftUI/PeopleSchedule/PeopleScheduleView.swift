@@ -583,11 +583,16 @@ struct PeopleScheduleView: View {
                 Button {
                     model.selectScheduleToday()
                 } label: {
-                    Label("今天", systemImage: "calendar.badge.clock")
-                        .frame(minHeight: 34)
-                        .foregroundStyle(strongTextColor)
+                    if model.platformCapabilities.platform == .macOS {
+                        Image(systemName: "calendar.badge.clock")
+                            .frame(width: 30, height: 30)
+                    } else {
+                        Label("今天", systemImage: "calendar.badge.clock")
+                            .frame(minHeight: 34)
+                    }
                 }
                 .buttonStyle(KshiftCompactGlassButtonStyle())
+                .foregroundStyle(strongTextColor)
                 .accessibilityLabel("今天")
                 .accessibilityIdentifier("schedule-today")
 
@@ -617,48 +622,153 @@ struct PeopleScheduleView: View {
         }
     }
 
+    @ViewBuilder
     private var scheduleDisplayGroup: some View {
-        KshiftToolbarGroup(
-            role: .display,
-            surface: .plain,
-            identifier: "schedule-display-group",
-            namespace: toolbarGlassNamespace
-        ) {
-            HStack(spacing: 8) {
-                Picker("人员排期展示", selection: $model.schedulePresentation) {
-                    ForEach(PeopleSchedulePresentation.allCases) { presentation in
-                        Label(presentation.title, systemImage: presentation.symbol)
-                            .tag(presentation)
-                    }
+        if model.platformCapabilities.platform == .macOS {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "schedule-display-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    schedulePresentationMenu
+                    schedulePeriodMenu
+                    scheduleDensityMenu
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 156)
-                .accessibilityIdentifier("schedule-presentation")
+            }
+        } else {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "schedule-display-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 8) {
+                    Picker("人员排期展示", selection: $model.schedulePresentation) {
+                        ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                            Label(presentation.title, systemImage: presentation.symbol)
+                                .tag(presentation)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 156)
+                    .accessibilityIdentifier("schedule-presentation")
 
-                Picker("周期", selection: Binding(
-                    get: { model.schedulePeriod },
-                    set: { model.setSchedulePeriod($0) }
-                )) {
-                    ForEach(SchedulePeriod.allCases) { period in
-                        Text(period.title).tag(period)
+                    Picker("周期", selection: Binding(
+                        get: { model.schedulePeriod },
+                        set: { model.setSchedulePeriod($0) }
+                    )) {
+                        ForEach(SchedulePeriod.allCases) { period in
+                            Text(period.title).tag(period)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 132)
-                .accessibilityIdentifier("schedule-period")
+                    .pickerStyle(.segmented)
+                    .frame(width: 132)
+                    .accessibilityIdentifier("schedule-period")
 
-                Picker("密度", selection: $model.scheduleDensity) {
-                    ForEach(ScheduleDensity.allCases) { density in
-                        Text(density.title).tag(density)
+                    Picker("密度", selection: $model.scheduleDensity) {
+                        ForEach(ScheduleDensity.allCases) { density in
+                            Text(density.title).tag(density)
+                        }
                     }
+                    .pickerStyle(.menu)
+                    .frame(width: 100)
+                    .accessibilityLabel("显示密度")
+                    .accessibilityIdentifier("schedule-density")
                 }
-                .pickerStyle(.menu)
-                .frame(width: 100)
-                .accessibilityLabel("显示密度")
-                .accessibilityIdentifier("schedule-density")
             }
         }
+    }
+
+    private var schedulePresentationMenu: some View {
+        Menu {
+            ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                Button {
+                    model.schedulePresentation = presentation
+                } label: {
+                    HStack {
+                        Label(presentation.title, systemImage: presentation.symbol)
+                        if model.schedulePresentation == presentation {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            scheduleMenuLabel(
+                model.schedulePresentation.title,
+                symbol: model.schedulePresentation.symbol
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("人员排期展示")
+        .accessibilityValue(model.schedulePresentation.title)
+        .accessibilityIdentifier("schedule-presentation")
+    }
+
+    private var schedulePeriodMenu: some View {
+        Menu {
+            ForEach(SchedulePeriod.allCases) { period in
+                Button {
+                    model.setSchedulePeriod(period)
+                } label: {
+                    HStack {
+                        Text(period.title)
+                        if model.schedulePeriod == period {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            scheduleMenuLabel(model.schedulePeriod.title, symbol: "calendar")
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("周期")
+        .accessibilityValue(model.schedulePeriod.title)
+        .accessibilityIdentifier("schedule-period")
+    }
+
+    private var scheduleDensityMenu: some View {
+        Menu {
+            ForEach(ScheduleDensity.allCases) { density in
+                Button {
+                    model.scheduleDensity = density
+                } label: {
+                    HStack {
+                        Text(density.title)
+                        if model.scheduleDensity == density {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            scheduleMenuLabel(model.scheduleDensity.title, symbol: "slider.horizontal.3")
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("显示密度")
+        .accessibilityValue(model.scheduleDensity.title)
+        .accessibilityIdentifier("schedule-density")
+    }
+
+    private func scheduleMenuLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 6) {
+            Label(title, systemImage: symbol)
+                .font(.callout.weight(.semibold))
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .padding(.horizontal, 8)
+        .frame(minHeight: 34)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var scheduleCountLabel: some View {

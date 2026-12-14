@@ -1,0 +1,39 @@
+Building for debugging...
+[Computing dependencies]
+[2 / 4] KshiftCoreTests-product
+[3 / 4] KshiftCoreTests-product
+[4 / 4] KshiftCoreTests-product
+[5 / 6] KshiftFFITests-product
+[7 / 7] KshiftFFITests-product
+Build complete! (3.27 sec)
+Test Suite 'Selected tests' started at 2026-12-14 18:33:27.236.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-14 18:33:27.238.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-14 18:33:27.238.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 18:33:27.238.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-14 18:33:27.363.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-14 18:33:27.365.
+Test Suite 'ToolbarCompositionTests' started at 2026-12-14 18:33:27.365.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' passed (0.018 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.004 seconds).
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-14 18:33:27.403.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.038 (0.039) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-14 18:33:27.403.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.038 (0.039) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 18:33:27.403.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.038 (0.040) seconds
+Test Suite 'Selected tests' started at 2026-12-14 18:33:27.535.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-14 18:33:27.537.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-14 18:33:27.537.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 18:33:27.537.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

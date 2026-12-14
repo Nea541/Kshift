@@ -20,20 +20,58 @@ final class ToolbarCompositionTests: XCTestCase {
     }
   }
 
-  func testSurfaceOwningControlsUsePlainGroups() throws {
+  func testMacOSChoiceControlsUseSingleLayerMenuCapsules() throws {
+    let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
+    XCTAssertEqual(workList.components(separatedBy: "surface: .plain").count - 1, 2)
+    for marker in [
+      "if model.platformCapabilities.platform == .macOS",
+      "layoutMenu",
+      "sourceScopeMenu",
+      "layoutPicker",
+      "sourceScopePicker",
+      ".menuStyle(.button)",
+      ".buttonStyle(KshiftCompactGlassButtonStyle())",
+      ".accessibilityElement(children: .ignore)",
+      ".accessibilityLabel(title)",
+      "identifier: \"work-list-layout-group\"",
+      "identifier: \"work-list-scope-group\"",
+      "\"work-list-layout-picker\"",
+      "\"work-list-source-scope\"",
+      "session.query.layout == layout",
+      "sourceScope == scope",
+    ] {
+      XCTAssertTrue(workList.contains(marker), "Missing Work List single-layer menu marker: \(marker)")
+    }
+    XCTAssertTrue(workList.contains(".pickerStyle(.segmented)"), "iOS must keep native segmented controls")
+
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    for marker in [
+      "if model.platformCapabilities.platform == .macOS",
+      "schedulePresentationMenu",
+      "schedulePeriodMenu",
+      "scheduleDensityMenu",
+      ".accessibilityElement(children: .ignore)",
+      ".accessibilityLabel(title)",
+      "identifier: \"schedule-display-group\"",
+      "\"schedule-presentation\"",
+      "\"schedule-period\"",
+      "\"schedule-density\"",
+      "model.schedulePresentation == presentation",
+      "model.schedulePeriod == period",
+      "model.scheduleDensity == density",
+    ] {
+      XCTAssertTrue(schedule.contains(marker), "Missing People Schedule single-layer menu marker: \(marker)")
+    }
+    XCTAssertTrue(schedule.contains("surface: .plain"), "The iOS branch must keep native segmented controls as a plain group")
+    XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
+  }
+
+  func testBareButtonGroupsRetainSharedGlassSurface() throws {
     let primitive = try source("Sources/KshiftUI/Styles/KshiftGlassStyle.swift")
     XCTAssertTrue(primitive.contains("public enum KshiftToolbarGroupSurface"))
     XCTAssertTrue(primitive.contains("case plain"))
     XCTAssertTrue(primitive.contains("surface: KshiftToolbarGroupSurface = .glass"))
-
-    let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
-    XCTAssertEqual(workList.components(separatedBy: "surface: .plain").count - 1, 2)
-    XCTAssertTrue(workList.contains("identifier: \"work-list-layout-group\""))
-    XCTAssertTrue(workList.contains("identifier: \"work-list-scope-group\""))
-
-    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
-    XCTAssertTrue(schedule.contains("surface: .plain"))
-    XCTAssertTrue(schedule.contains("identifier: \"schedule-display-group\""))
+    XCTAssertTrue(primitive.contains("if groupRole == nil"))
 
     let planner = try source("Sources/KshiftUI/PlannerView.swift")
     XCTAssertTrue(planner.contains("surface: .plain"))

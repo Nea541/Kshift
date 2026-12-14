@@ -1,0 +1,55 @@
+{
+  "captured_from": "Final Issue #427 Debug builds on macOS 27.2 and iPhone 18 Pro iOS Simulator 27.0",
+  "macos_window_width_points": 1142,
+  "screenshots": [
+    {
+      "file": "before-work-list-segmented-track-light.png",
+      "role": "before-work-list-native-segmented-track-and-selection",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "98c4bf612c4dae3be1de706532908e45cc7a877a5bbe7627692a351c88fa28bd"
+    },
+    {
+      "file": "after-work-list-menu-capsules-light.png",
+      "role": "after-work-list-single-layer-menu-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "a27419a4d3712761b0231b1f9c479e2296c8a282036cc021d45863bce5e1d59f"
+    },
+    {
+      "file": "after-work-list-menu-capsules-dark.png",
+      "role": "after-work-list-single-layer-menu-dark",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "6ab11fd7f895716a9de2567344cf3d90c2277cc1fbcb2d4140502dc2413b35de"
+    },
+    {
+      "file": "after-work-list-menu-capsules-accessibility3.png",
+      "role": "after-work-list-accessibility3-reduce-transparency",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "9dac1969885bc10b8615da3ee05cdfae9577a2ed3c8df5204edd116ff9b44e25"
+    },
+    {
+      "file": "before-people-schedule-segmented-track-light.png",
+      "role": "before-people-schedule-native-segmented-track-and-selection",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "d08a09668e5cbe1f6497e2f26fd28ce24ae4468bce23d76e8a155e32bb82bc2f"
+    },
+    {
+      "file": "after-people-schedule-menu-capsules-light.png",
+      "role": "after-people-schedule-single-layer-menu-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "764b52f2370173bec97441981d6aab63bac8dcb73d04a5ef27d3bc0b3a33688e"
+    },
+    {
+      "file": "after-ios-native-segmented-controls.png",
+      "role": "after-ios-native-segmented-controls",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "4432ea53ff030210b33be28b75e350a82bb492b13c8d052a7ccb25b4837415f1"
+    }
+  ]
+}
