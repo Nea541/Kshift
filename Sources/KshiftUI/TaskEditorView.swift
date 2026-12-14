@@ -53,11 +53,7 @@ struct TaskEditorView: View {
         self.model = model
         self.presentation = presentation
         _draft = State(initialValue: initialDraft)
-        _markdownMode = State(
-            initialValue: initialDraft.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? .source
-                : .preview
-        )
+        _markdownMode = State(initialValue: .livePreview)
     }
 
     var body: some View {
@@ -99,48 +95,14 @@ struct TaskEditorView: View {
     }
 
     private var popoverMarkdownSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    popoverNotesLabel
-                    popoverMarkdownModePicker
-                }
-            } else {
-                HStack(spacing: 12) {
-                    popoverNotesLabel
-                    Spacer(minLength: 4)
-                    popoverMarkdownModePicker
-                }
-            }
-
-            MarkdownEditorView(
-                text: $draft.notes,
-                mode: markdownMode,
-                paneHeight: isCompactWidth ? 136 : 128,
-                showsBackground: false
-            )
-            .modifier(TaskPopoverInputSurface())
-        }
-    }
-
-    private var popoverNotesLabel: some View {
-        Text("描述")
-            .font(.callout.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var popoverMarkdownModePicker: some View {
-        Picker("Markdown 显示模式", selection: $markdownMode) {
-            ForEach(MarkdownViewMode.allCases) { mode in
-                Text(mode.title).tag(mode)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
-        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 136)
-        .accessibilityLabel("Markdown 显示模式")
-        .accessibilityIdentifier("markdown-mode")
+        MarkdownEditorView(
+            text: $draft.notes,
+            mode: $markdownMode,
+            title: "描述",
+            paneHeight: isCompactWidth ? 136 : 128,
+            showsBackground: false
+        )
+        .modifier(TaskPopoverInputSurface())
     }
 
     private var titleInput: some View {
@@ -507,33 +469,12 @@ struct TaskEditorView: View {
     }
 
     private func descriptionWorkspace(paneHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Text("描述")
-                    .font(.subheadline.weight(.semibold))
-
-                Spacer()
-
-                Picker("Markdown 显示模式", selection: $markdownMode) {
-                    ForEach(MarkdownViewMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 148)
-                .accessibilityLabel("Markdown 显示模式")
-                .accessibilityIdentifier("markdown-mode")
-            }
-
-            MarkdownFormattingToolbar(text: $draft.notes, mode: $markdownMode)
-
-            MarkdownEditorView(
-                text: $draft.notes,
-                mode: markdownMode,
-                paneHeight: paneHeight
-            )
-        }
+        MarkdownEditorView(
+            text: $draft.notes,
+            mode: $markdownMode,
+            title: "描述",
+            paneHeight: paneHeight
+        )
         .padding(12)
         .kshiftGlassCard(tint: Color.accentColor.opacity(0.07))
     }
@@ -1116,96 +1057,6 @@ struct TaskEditorView: View {
         } else {
             draft.assigneeIDs.append(id)
         }
-    }
-}
-
-private struct MarkdownFormattingToolbar: View {
-    @Binding var text: String
-    @Binding var mode: MarkdownViewMode
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    formatButton("粗体", symbol: "bold") {
-                        insert("**", suffix: "**")
-                    }
-                    formatButton("斜体", symbol: "italic") {
-                        insert("*", suffix: "*")
-                    }
-                    formatButton("下划线", symbol: "underline") {
-                        insert("<u>", suffix: "</u>")
-                    }
-                    formatButton("删除线", symbol: "strikethrough") {
-                        insert("~~", suffix: "~~")
-                    }
-                    formatButton("行内代码", symbol: "chevron.left.forwardslash.chevron.right") {
-                        insert("`", suffix: "`")
-                    }
-                    formatButton("标题", symbol: "textformat.size.larger") {
-                        insertBlock("## 标题")
-                    }
-                    formatButton("无序列表", symbol: "list.bullet") {
-                        insertBlock("- 项目")
-                    }
-                    formatButton("有序列表", symbol: "list.number") {
-                        insertBlock("1. 项目")
-                    }
-                    formatButton("引用", symbol: "quote.opening") {
-                        insertBlock("> 引用")
-                    }
-                    formatButton("链接", symbol: "link") {
-                        insert("[标题](https://)")
-                    }
-                    formatButton("图片", symbol: "photo") {
-                        insertBlock("![图片](https://)")
-                    }
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            Text("\(text.count) 字符")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
-                .fixedSize()
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(
-            .primary.opacity(0.035),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
-    }
-
-    private func formatButton(
-        _ title: String,
-        symbol: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.callout.weight(.medium))
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .help(title)
-        .accessibilityLabel(title)
-    }
-
-    private func insert(_ prefix: String, suffix: String = "") {
-        mode = .source
-        text += "\(prefix)文本\(suffix)"
-    }
-
-    private func insertBlock(_ value: String) {
-        mode = .source
-        if !text.isEmpty, !text.hasSuffix("\n") {
-            text += "\n"
-        }
-        text += value
     }
 }
 

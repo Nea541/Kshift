@@ -1,0 +1,13 @@
+Command:
+KSHIFT_FFI_PATH=<worktree>/.build/ffi/macos/libkshift_ffi.a swift test
+
+Result: PASS
+- KshiftCoreTests: 183 tests, 11 skipped, 0 failures
+- KshiftFFITests: 3 tests, 0 failures
+- KshiftAdapterBoundaryTests: 6 tests, 0 failures
+- Swift Testing: 7 tests in 2 suites, 0 failures
+- Platform: arm64e-apple-macos14.0
+
+Focused:
+- MarkdownEditorTests: 14 tests, 0 failures
+- ProjectNaturalDateTests: 4 tests, 0 failures

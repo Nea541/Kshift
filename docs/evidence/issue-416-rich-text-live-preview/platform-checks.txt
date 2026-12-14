@@ -1,0 +1,14 @@
+./scripts/check-platform-boundaries.sh
+PASS — 2 platforms / 62 mappings / 15 exceptions
+
+python3 scripts/check_capability_catalog.py
+PASS — 69 capabilities / 50 RPCs
+
+python3 scripts/check_reverse_coverage.py
+PASS — 69 capabilities / 50 RPCs / 50 client methods / 57 FFI symbols
+
+bash scripts/test-cli-contract.sh
+PASS
+
+python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 415 --issue 416 --issue 417
+PASS — 3 subjects, 0 errors, 0 warnings

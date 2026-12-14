@@ -37,9 +37,14 @@ func actions(_ element: AXUIElement) -> [String] {
 
 func isApplicationAccessibilityIdentifier(_ value: String) -> Bool {
   guard let first = value.first, first.isLowercase else { return false }
+  guard value.contains("-") || value.contains("_") else { return false }
   return value.allSatisfy {
     $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "."
   }
+}
+
+func isAppKitSystemIdentifier(_ value: String) -> Bool {
+  !value.isEmpty && !isApplicationAccessibilityIdentifier(value)
 }
 
 let defaultExpectedIdentifiers: Set<String> = [
@@ -137,7 +142,8 @@ func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
     }
 
     if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
-       !nativeScrollChrome.contains(subrole), let ownSize = sizeAttribute(element) {
+       !nativeScrollChrome.contains(subrole), !isAppKitSystemIdentifier(identifier),
+       let ownSize = sizeAttribute(element) {
       let effectiveSize = (role == "AXTextField"
         && (ownSize.width < 20 || ownSize.height < 20)
         && parentSize != nil)
