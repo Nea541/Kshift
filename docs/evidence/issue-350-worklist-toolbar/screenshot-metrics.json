@@ -1,0 +1,65 @@
+{
+  "issue": 350,
+  "iteration": "work-list-toolbar-simplification",
+  "generatedAt": "2026-12-14T03:15:51Z",
+  "captureMethod": "Computer Use native macOS app screenshot",
+  "windowHeightNote": "The requested 800/1000-point heights were clamped by the active display/window environment to 845 points; filenames record the actual captured height.",
+  "screenshots": [
+    {
+      "file": "before-worklist-toolbar-crop.png",
+      "source": "User-provided before screenshot",
+      "pixelSize": [
+        1814,
+        370
+      ],
+      "logicalPoints": [
+        907,
+        185
+      ],
+      "deviceScaleFactor": 2,
+      "sha256": "725a5def080b4dca3fe367a618fa98ddfd0c43c34a3c9329008f940fb10c7110"
+    },
+    {
+      "file": "after-worklist-light-1180x845.png",
+      "source": "Kshift-macOS Debug, light appearance",
+      "pixelSize": [
+        2360,
+        1690
+      ],
+      "logicalPoints": [
+        1180,
+        845
+      ],
+      "deviceScaleFactor": 2,
+      "sha256": "0bb673e8f6329f65f52750668dd702d1cd7ba7c79abb6ac94c4442688f1ea094"
+    },
+    {
+      "file": "after-worklist-light-1440x845.png",
+      "source": "Kshift-macOS Debug, light appearance",
+      "pixelSize": [
+        2880,
+        1690
+      ],
+      "logicalPoints": [
+        1440,
+        845
+      ],
+      "deviceScaleFactor": 2,
+      "sha256": "e7138ccbc09c8a101af49f331bcfc39ae592fb32ead447eb3e7fbeba5c0ca364"
+    },
+    {
+      "file": "after-worklist-more-menu-light.png",
+      "source": "Kshift-macOS Debug, native More menu open",
+      "pixelSize": [
+        2360,
+        1690
+      ],
+      "logicalPoints": [
+        1180,
+        845
+      ],
+      "deviceScaleFactor": 2,
+      "sha256": "66f9476781fbc1eacbde54561e50c2782b52097a647364a0ce9c739898ec5928"
+    }
+  ]
+}
