@@ -168,25 +168,47 @@ struct WorkListView: View {
         }
     }
 
+    @ViewBuilder
     private var layoutToolbarGroup: some View {
-        KshiftToolbarGroup(
-            role: .display,
-            surface: .plain,
-            identifier: "work-list-layout-group",
-            namespace: toolbarGlassNamespace
-        ) {
-            layoutPicker
+        if model.platformCapabilities.platform == .macOS {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "work-list-layout-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                layoutMenu
+            }
+        } else {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "work-list-layout-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                layoutPicker
+            }
         }
     }
 
+    @ViewBuilder
     private var scopeToolbarGroup: some View {
-        KshiftToolbarGroup(
-            role: .display,
-            surface: .plain,
-            identifier: "work-list-scope-group",
-            namespace: toolbarGlassNamespace
-        ) {
-            sourceScopePicker
+        if model.platformCapabilities.platform == .macOS {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "work-list-scope-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                sourceScopeMenu
+            }
+        } else {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "work-list-scope-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                sourceScopePicker
+            }
         }
     }
 
@@ -267,6 +289,31 @@ struct WorkListView: View {
         .accessibilityIdentifier("work-list-source-scope")
     }
 
+    private var sourceScopeMenu: some View {
+        Menu {
+            ForEach(WorkItemSourceScope.allCases) { scope in
+                Button {
+                    sourceScopeBinding.wrappedValue = scope
+                } label: {
+                    HStack {
+                        Label(scope.title, systemImage: scope == .demand ? "tray.full" : "square.stack.3d.up")
+                        if sourceScope == scope {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            toolbarMenuLabel(sourceScope.title, symbol: sourceScope == .demand ? "tray.full" : "square.stack.3d.up")
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
+        .accessibilityLabel("事项范围")
+        .accessibilityValue(sourceScope.title)
+        .accessibilityIdentifier("work-list-source-scope")
+    }
+
     private var sourceScope: WorkItemSourceScope {
         session.query.filter.sourceKinds == [.discussion] ? .demand : .all
     }
@@ -296,6 +343,46 @@ struct WorkListView: View {
         .help("切换当前业务对象的展示形态")
         .accessibilityLabel("展示形态")
         .accessibilityValue(selectedLayoutTitle)
+    }
+
+    private var layoutMenu: some View {
+        Menu {
+            ForEach(orderedLayouts, id: \.self) { layout in
+                Button {
+                    session.query.layout = layout
+                } label: {
+                    HStack {
+                        Label(workListLayoutTitle(layout), systemImage: layout.symbol)
+                        if session.query.layout == layout {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            toolbarMenuLabel(selectedLayoutTitle, symbol: session.query.layout.symbol)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("切换当前业务对象的展示形态")
+        .accessibilityLabel("展示形态")
+        .accessibilityValue(selectedLayoutTitle)
+        .accessibilityIdentifier("work-list-layout-picker")
+    }
+
+    private func toolbarMenuLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 6) {
+            Label(title, systemImage: symbol)
+                .font(.callout.weight(.semibold))
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .padding(.horizontal, 8)
+        .frame(minHeight: 34)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var orderedLayouts: [WorkListLayout] {
