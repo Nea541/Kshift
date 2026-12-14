@@ -20,6 +20,11 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
         let slices: [PeopleScheduleTaskSlice]
     }
 
+    private enum FixtureDueDateMode {
+        case spreadAcrossFixtureMonth
+        case sameSelectedDay
+    }
+
     func testRuntimeIndexMatchesLegacyProjectionAndCachesByRevision() async throws {
         let context = try await makeFixtureContext(peopleCount: 8, tasksPerPerson: 6)
         defer { context.cleanup() }
@@ -75,6 +80,169 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
                 "sort mismatch for \(sortOption.rawValue)"
             )
         }
+    }
+
+    func testRuntimeBoardProjectionMatchesLegacyAcrossFiltersSortsDatesAndCaches() async throws {
+        let context = try await makeFixtureContext(peopleCount: 8, tasksPerPerson: 12)
+        defer { context.cleanup() }
+        let model = context.model
+
+        var assigneeFilter = TaskFilter()
+        assigneeFilter.assigneeIDs = ["person-00", "unassigned"]
+        var personOnlyFilter = TaskFilter()
+        personOnlyFilter.assigneeIDs = ["person-03"]
+        var unassignedOnlyFilter = TaskFilter()
+        unassignedOnlyFilter.assigneeIDs = ["unassigned"]
+        var statusFilter = TaskFilter()
+        statusFilter.statuses = [.todo, .inProgress, .blocked]
+        var priorityFilter = TaskFilter()
+        priorityFilter.priorities = [.high, .urgent]
+        var combinedFilter = TaskFilter()
+        combinedFilter.assigneeIDs = ["person-01", "person-02", "unassigned"]
+        combinedFilter.statuses = [.blocked, .done]
+        combinedFilter.priorities = [.high, .urgent]
+        combinedFilter.tags = ["macos"]
+
+        let filterCases: [(String, String, TaskFilter)] = [
+            ("default", "", TaskFilter()),
+            ("assignee-and-unassigned", "", assigneeFilter),
+            ("assignee-person-only", "", personOnlyFilter),
+            ("unassigned-only", "", unassignedOnlyFilter),
+            ("status", "", statusFilter),
+            ("priority", "task", priorityFilter),
+            ("tag", "", {
+                var filter = TaskFilter()
+                filter.tags = ["macos"]
+                return filter
+            }()),
+            ("combined", "synthetic", combinedFilter),
+        ]
+        let dates = ["2026-11-13", "2026-11-14", "2026-11-17"].compactMap {
+            KshiftDate.date(from: $0, calendar: model.projectCalendar)
+        }
+        XCTAssertEqual(dates.count, 3)
+
+        model.resetRuntimeIndexPerformanceCounters()
+        for (filterName, searchText, filter) in filterCases {
+            model.searchText = searchText
+            model.filter = filter
+            for sortOption in TaskSortOption.allCases {
+                model.sortOption = sortOption
+                for date in dates {
+                    model.selectDate(date)
+                    assertBoardColumns(
+                        model.columns,
+                        equal: legacyBoardColumns(model),
+                        context: "\(filterName), \(sortOption.rawValue), \(model.selectedDateString)"
+                    )
+                }
+            }
+        }
+
+        await model.refresh()
+        model.searchText = ""
+        model.filter = TaskFilter()
+        model.sortOption = .manual
+        model.selectDate(dates[0])
+        model.resetRuntimeIndexPerformanceCounters()
+
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 1)
+        for _ in 0..<5 {
+            _ = model.columns
+        }
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 1)
+
+        model.sortOption = .priority
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 2)
+
+        model.filter.priorities = [.urgent]
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 3)
+
+        model.searchText = "task"
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 4)
+
+        model.selectDate(dates[1])
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 5)
+
+        let previousGeneration = model.runtimeTaskDataGeneration
+        await model.refresh()
+        XCTAssertGreaterThan(model.runtimeTaskDataGeneration, previousGeneration)
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 6)
+    }
+
+    func testNavigationBoardBenchmarkBeforeAfter() async throws {
+        guard ProcessInfo.processInfo.environment["KSHIFT_NAVIGATION_BENCHMARK"] == "1" else {
+            throw XCTSkip("set KSHIFT_NAVIGATION_BENCHMARK=1 to run the Board projection benchmark")
+        }
+
+        let context = try await makeBoardBenchmarkContext()
+        defer { context.cleanup() }
+        let model = context.model
+        let selectedDate = try XCTUnwrap(
+            KshiftDate.date(from: "2026-11-13", calendar: model.projectCalendar)
+        )
+        model.selectDate(selectedDate)
+
+        XCTAssertEqual(model.people.count, 50)
+        XCTAssertEqual(model.selectedDateTasks.count, 1_000)
+        assertBoardColumns(model.columns, equal: legacyBoardColumns(model))
+        model.resetRuntimeIndexPerformanceCounters()
+        model.searchText = "reset-board-cache"
+        model.searchText = ""
+        _ = model.columns
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 1)
+
+        var sink = 0
+        for _ in 0..<5 {
+            consume(legacyBoardColumns(model), sink: &sink)
+            consume(model.columns, sink: &sink)
+        }
+
+        var beforeSamples: [Double] = []
+        var afterSamples: [Double] = []
+        for _ in 0..<30 {
+            let start = DispatchTime.now().uptimeNanoseconds
+            let columns = legacyBoardColumns(model)
+            let end = DispatchTime.now().uptimeNanoseconds
+            beforeSamples.append(Double(end - start))
+            consume(columns, sink: &sink)
+        }
+        for _ in 0..<30 {
+            let start = DispatchTime.now().uptimeNanoseconds
+            let columns = model.columns
+            let end = DispatchTime.now().uptimeNanoseconds
+            afterSamples.append(Double(end - start))
+            consume(columns, sink: &sink)
+        }
+
+        XCTAssertGreaterThan(sink, 0)
+        XCTAssertEqual(model.runtimeBoardProjectionBuildCount, 1)
+        let before = percentiles(beforeSamples)
+        let after = percentiles(afterSamples)
+        let multiAssigneeCount = model.selectedDateTasks.count { $0.assigneeIDs.count > 1 }
+        let unassignedCount = model.selectedDateTasks.count(where: \.assigneeIDs.isEmpty)
+        print(
+            String(
+                format: "NAV_BOARD_NS before_p50_ns=%.0f before_p95_ns=%.0f after_p50_ns=%.0f after_p95_ns=%.0f p50_ratio=%.2f p95_ratio=%.2f people=%d tasks=%d selected_day_tasks=%d multi_assignee=%d unassigned=%d board_build=%d scope=app_owned_projection",
+                before.p50,
+                before.p95,
+                after.p50,
+                after.p95,
+                before.p50 / after.p50,
+                before.p95 / after.p95,
+                model.people.count,
+                model.tasks.count,
+                model.selectedDateTasks.count,
+                multiAssigneeCount,
+                unassignedCount,
+                model.runtimeBoardProjectionBuildCount
+            ))
     }
 
     func testLargeFixtureBeforeAfter() async throws {
@@ -212,9 +380,18 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
         try await makeFixtureContext(peopleCount: 50, tasksPerPerson: 20)
     }
 
+    private func makeBoardBenchmarkContext() async throws -> LargeFixtureContext {
+        try await makeFixtureContext(
+            peopleCount: 50,
+            tasksPerPerson: 20,
+            dueDateMode: .sameSelectedDay
+        )
+    }
+
     private func makeFixtureContext(
         peopleCount: Int,
-        tasksPerPerson: Int
+        tasksPerPerson: Int,
+        dueDateMode: FixtureDueDateMode = .spreadAcrossFixtureMonth
     ) async throws -> LargeFixtureContext {
         let people = (0..<peopleCount).map { index in
             Person(
@@ -239,6 +416,13 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
             for taskIndex in 0..<tasksPerPerson {
                 let day = (taskIndex * 3 + personIndex) % 30 + 1
                 let startDay = max(1, day - (taskIndex % 4))
+                let dueDate: String
+                switch dueDateMode {
+                case .spreadAcrossFixtureMonth:
+                    dueDate = String(format: "2026-11-%02d", day)
+                case .sameSelectedDay:
+                    dueDate = "2026-11-13"
+                }
                 let assigneeIDs: [String]
                 if (personIndex + taskIndex).isMultiple(of: 17) {
                     assigneeIDs = []
@@ -259,7 +443,7 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
                         status: TaskStatus.allCases[taskIndex % TaskStatus.allCases.count],
                         priority: TaskPriority.allCases[taskIndex % TaskPriority.allCases.count],
                         assigneeIDs: assigneeIDs,
-                        dueDate: String(format: "2026-11-%02d", day),
+                        dueDate: dueDate,
                         startsOn: String(format: "2026-11-%02d", startDay),
                         tags: taskIndex.isMultiple(of: 4) ? ["ios"] : ["macos"],
                         position: Int64(taskIndex * 1024),
@@ -331,6 +515,44 @@ final class RuntimeIndexPerformanceTests: XCTestCase {
 
     private func consume(_ values: [Int], sink: inout Int) {
         sink &+= values.reduce(0, +)
+    }
+
+    private func consume(_ columns: [PersonColumn], sink: inout Int) {
+        sink &+= columns.count + columns.reduce(0) { $0 + $1.tasks.count }
+    }
+
+    private func assertBoardColumns(
+        _ columns: [PersonColumn],
+        equal legacyColumns: [PersonColumn],
+        context: String = "",
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let suffix = context.isEmpty ? "" : " (\(context))"
+        XCTAssertEqual(columns.map(\.id), legacyColumns.map(\.id), suffix, file: file, line: line)
+        guard columns.count == legacyColumns.count else { return }
+        for (column, legacy) in zip(columns, legacyColumns) {
+            XCTAssertEqual(column.person, legacy.person, suffix, file: file, line: line)
+            XCTAssertEqual(column.tasks, legacy.tasks, suffix, file: file, line: line)
+        }
+    }
+
+    private func legacyBoardColumns(_ model: AppModel) -> [PersonColumn] {
+        let selectedDateTasks = model.selectedDateTasks
+        var result = model.people.map { person in
+            PersonColumn(
+                id: person.id,
+                person: person,
+                tasks: selectedDateTasks
+                    .filter { $0.assigneeIDs.contains(person.id) }
+                    .sorted(by: manualSort)
+            )
+        }
+        let unassigned = selectedDateTasks.filter(\.assigneeIDs.isEmpty).sorted(by: manualSort)
+        if !unassigned.isEmpty || model.filter.assigneeIDs.isEmpty {
+            result.append(PersonColumn(id: "unassigned", person: nil, tasks: unassigned))
+        }
+        return result
     }
 
     private func legacyScheduleSnapshot(_ model: AppModel) -> [LegacyScheduleSnapshot] {

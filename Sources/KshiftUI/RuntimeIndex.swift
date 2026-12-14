@@ -122,6 +122,20 @@ struct RuntimeFilteredTaskIndex: Sendable {
     }
 }
 
+/// Immutable Board columns for one filtered query, selected day, and project
+/// time zone. The projection groups the selected day once instead of filtering
+/// the full day for every person on every SwiftUI body evaluation.
+struct RuntimeBoardProjection: Sendable {
+    let key: RuntimeBoardProjectionKey
+    let columns: [PersonColumn]
+}
+
+struct RuntimeBoardProjectionKey: Hashable, Sendable {
+    let query: RuntimeTaskQueryKey
+    let selectedDateString: String
+    let projectTimeZoneIdentifier: String
+}
+
 /// UI-ready schedule rows for one data/query/range revision. Day cells are
 /// pre-grouped and sorted once, so a matrix body evaluation does not rescan the
 /// row's slices for every person × day intersection.
@@ -232,6 +246,62 @@ extension AppModel {
         return next
     }
 
+    var runtimeBoardProjection: RuntimeBoardProjection {
+        let filteredIndex = runtimeFilteredTaskIndex
+        let key = RuntimeBoardProjectionKey(
+            query: filteredIndex.key,
+            selectedDateString: selectedDateString,
+            projectTimeZoneIdentifier: projectTimeZone.identifier
+        )
+        if let runtimeBoardProjectionCache, runtimeBoardProjectionCache.key == key {
+            return runtimeBoardProjectionCache
+        }
+
+        let people = runtimeTaskDataIndex.people
+        var personIndicesByID: [String: [Int]] = [:]
+        for (index, person) in people.enumerated() {
+            personIndicesByID[person.id, default: []].append(index)
+        }
+
+        var tasksByPersonIndex = Array(repeating: [TaskItem](), count: people.count)
+        var unassigned: [TaskItem] = []
+        for task in filteredIndex.tasksByDueDate[key.selectedDateString] ?? [] {
+            if task.assigneeIDs.isEmpty {
+                unassigned.append(task)
+                continue
+            }
+
+            var seenAssigneeIDs: Set<String> = []
+            for assigneeID in task.assigneeIDs where seenAssigneeIDs.insert(assigneeID).inserted {
+                for index in personIndicesByID[assigneeID] ?? [] {
+                    tasksByPersonIndex[index].append(task)
+                }
+            }
+        }
+
+        var columns = people.indices.map { index in
+            PersonColumn(
+                id: people[index].id,
+                person: people[index],
+                tasks: tasksByPersonIndex[index].sorted(by: RuntimeTaskOrdering.manual)
+            )
+        }
+        if !unassigned.isEmpty || filter.assigneeIDs.isEmpty {
+            columns.append(
+                PersonColumn(
+                    id: "unassigned",
+                    person: nil,
+                    tasks: unassigned.sorted(by: RuntimeTaskOrdering.manual)
+                )
+            )
+        }
+
+        let next = RuntimeBoardProjection(key: key, columns: columns)
+        runtimeBoardProjectionCache = next
+        runtimeBoardProjectionBuildCount &+= 1
+        return next
+    }
+
     func runtimeScheduleRows() -> [RuntimeScheduleRow] {
         let filteredIndex = runtimeFilteredTaskIndex
         let days = scheduleDays
@@ -276,6 +346,7 @@ extension AppModel {
         runtimeTaskDataIndexBuildCount = 0
         runtimeFilteredTaskIndexBuildCount = 0
         runtimeScheduleProjectionBuildCount = 0
+        runtimeBoardProjectionBuildCount = 0
     }
 
     private func makeRuntimeScheduleRow(

@@ -36,6 +36,12 @@ private struct WorkListBoardPresentationCacheKey: Hashable {
     let today: String
 }
 
+private struct WorkListTimelineProjectionCacheKey: Hashable {
+    let presentation: WorkListPresentationCacheKey
+    let timeZoneIdentifier: String
+    let workItemToday: String
+}
+
 private struct WorkListBoardPresentationCache {
     let key: WorkListBoardPresentationCacheKey
     let presentation: WorkItemPresentation
@@ -79,15 +85,19 @@ final class WorkListSession: ObservableObject {
     private var cachedPreviewPresentationKey: WorkListPresentationCacheKey?
     private var cachedPreviewPresentation: WorkItemPresentation?
     private var cachedBoardPresentation: WorkListBoardPresentationCache?
+    private var cachedTimelineProjectionKey: WorkListTimelineProjectionCacheKey?
+    private var cachedTimelineProjection: WorkTimelineProjection?
 
     private(set) var projectionBuildCount = 0
     private(set) var presentationBuildCount = 0
     private(set) var previewPresentationBuildCount = 0
     private(set) var boardPresentationBuildCount = 0
+    private(set) var timelineProjectionBuildCount = 0
     private(set) var projectionReadCount = 0
     private(set) var presentationReadCount = 0
     private(set) var previewPresentationReadCount = 0
     private(set) var boardPresentationReadCount = 0
+    private(set) var timelineProjectionReadCount = 0
 
     init(
         model: AppModel,
@@ -164,6 +174,33 @@ final class WorkListSession: ObservableObject {
     var boardRowsByStatus: [WorkItemStatus: [WorkItemRow]] {
         boardPresentationReadCount += 1
         return boardPresentationCache().rowsByStatus
+    }
+
+    var timelineProjection: WorkTimelineProjection {
+        timelineProjectionReadCount += 1
+        let timeZone = model.projectTimeZone
+        let workItemToday = model.workItemToday
+        // Layout and selection are intentionally absent from this key. Timeline
+        // geometry changes only when the presentation inputs or project day do.
+        let key = WorkListTimelineProjectionCacheKey(
+            presentation: presentationCacheKey(for: query),
+            timeZoneIdentifier: timeZone.identifier,
+            workItemToday: workItemToday
+        )
+        if cachedTimelineProjectionKey == key, let cachedTimelineProjection {
+            return cachedTimelineProjection
+        }
+
+        let projection = WorkTimelineProjection(
+            rows: presentation.flatRows,
+            timeZone: timeZone,
+            projectToday: model.projectToday,
+            workItemToday: workItemToday
+        )
+        cachedTimelineProjectionKey = key
+        cachedTimelineProjection = projection
+        timelineProjectionBuildCount += 1
+        return projection
     }
 
     var aggregate: WorkItemAggregate {
