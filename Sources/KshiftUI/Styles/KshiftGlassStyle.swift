@@ -23,6 +23,11 @@ public enum KshiftToolbarGroupRole: String, Sendable {
   case primary
 }
 
+public enum KshiftToolbarGroupSurface: Sendable {
+  case glass
+  case plain
+}
+
 private struct KshiftToolbarGroupRoleKey: EnvironmentKey {
   static let defaultValue: KshiftToolbarGroupRole? = nil
 }
@@ -38,6 +43,7 @@ public extension EnvironmentValues {
 /// single native Liquid Glass surface; separate clusters never merge.
 public struct KshiftToolbarGroup<Content: View>: View {
   private let role: KshiftToolbarGroupRole
+  private let surface: KshiftToolbarGroupSurface
   private let identifier: String
   private let namespace: Namespace.ID?
   private let content: Content
@@ -48,11 +54,13 @@ public struct KshiftToolbarGroup<Content: View>: View {
 
   public init(
     role: KshiftToolbarGroupRole,
+    surface: KshiftToolbarGroupSurface = .glass,
     identifier: String,
     namespace: Namespace.ID? = nil,
     @ViewBuilder content: () -> Content
   ) {
     self.role = role
+    self.surface = surface
     self.identifier = identifier
     self.namespace = namespace
     self.content = content()
@@ -60,30 +68,39 @@ public struct KshiftToolbarGroup<Content: View>: View {
 
   public var body: some View {
     Group {
-      if reduceTransparency {
-        groupedContent
-          .background(shape.fill(.background))
-          .overlay {
-            shape.strokeBorder(
-              Color.primary.opacity(colorSchemeContrast == .increased ? 1 : 0.2),
-              lineWidth: colorSchemeContrast == .increased ? 2 : 1
-            )
-          }
-      } else {
-        groupedContent
-          .glassEffect(glass, in: shape)
+      switch surface {
+      case .glass:
+        glassContent
+          .modifier(KshiftOptionalGlassEffectID(id: identifier, namespace: namespace))
+          .environment(\.kshiftToolbarGroupRole, role)
+      case .plain:
+        content
+          .frame(minHeight: 44)
       }
     }
-    .modifier(KshiftOptionalGlassEffectID(id: identifier, namespace: namespace))
-    .environment(\.kshiftToolbarGroupRole, role)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(identifier)
   }
 
-  private var groupedContent: some View {
-    content
-      .padding(.horizontal, 2)
-      .frame(minHeight: 44)
+  @ViewBuilder
+  private var glassContent: some View {
+    if reduceTransparency {
+      content
+        .padding(.horizontal, 2)
+        .frame(minHeight: 44)
+        .background(shape.fill(.background))
+        .overlay {
+          shape.strokeBorder(
+            Color.primary.opacity(colorSchemeContrast == .increased ? 1 : 0.2),
+            lineWidth: colorSchemeContrast == .increased ? 2 : 1
+          )
+        }
+    } else {
+      content
+        .padding(.horizontal, 2)
+        .frame(minHeight: 44)
+        .glassEffect(glass, in: shape)
+    }
   }
 
   private var shape: Capsule {
