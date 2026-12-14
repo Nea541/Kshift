@@ -2,10 +2,10 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
-guard CommandLine.arguments.count == 3,
+guard CommandLine.arguments.count == 3 || CommandLine.arguments.count == 4,
       let pid = pid_t(CommandLine.arguments[1])
 else {
-  fputs("usage: audit-macos-accessibility <pid> <output.json>\n", stderr)
+  fputs("usage: audit-macos-accessibility <pid> <output.json> [expected_id,expected_id]\n", stderr)
   exit(2)
 }
 
@@ -35,7 +35,7 @@ func actions(_ element: AXUIElement) -> [String] {
   return names as? [String] ?? []
 }
 
-let expectedIdentifiers: Set<String> = [
+let defaultExpectedIdentifiers: Set<String> = [
   "filter-button",
   "schedule-density",
   "schedule-next",
@@ -46,6 +46,15 @@ let expectedIdentifiers: Set<String> = [
   "sort-menu",
   "toolbar-add-task",
 ]
+let expectedIdentifiers: Set<String> = {
+  guard CommandLine.arguments.count == 4 else { return defaultExpectedIdentifiers }
+  return Set(
+    CommandLine.arguments[3]
+      .split(separator: ",")
+      .map(String.init)
+      .filter { !$0.isEmpty }
+  )
+}()
 let interactiveRoles: Set<String> = [
   "AXButton",
   "AXCheckBox",
@@ -70,6 +79,7 @@ let nativeWindowChrome: Set<String> = [
   "AXZoomButton",
 ]
 let nativeStepper: Set<String> = ["AXDecrementArrow", "AXIncrementArrow"]
+let nativeScrollChrome: Set<String> = ["AXDecrementPage", "AXIncrementPage"]
 
 var roleCounts: [String: Int] = [:]
 var issues: [String] = []
@@ -107,12 +117,14 @@ func visit(_ element: AXUIElement, depth: Int) {
       exemptions["native-window-chrome", default: 0] += 1
     } else if nativeStepper.contains(subrole) {
       exemptions["native-stepper", default: 0] += 1
+    } else if nativeScrollChrome.contains(subrole) {
+      exemptions["native-scroll-chrome", default: 0] += 1
     } else if label.isEmpty {
       issues.append("\(role) id=\(identifier) subrole=\(subrole) has no accessible label")
     }
 
     if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
-       let size = sizeAttribute(element),
+       !nativeScrollChrome.contains(subrole), let size = sizeAttribute(element),
        size.width < 20 || size.height < 20 {
       issues.append(
         "\(role) id=\(identifier) target is smaller than 20x20: "

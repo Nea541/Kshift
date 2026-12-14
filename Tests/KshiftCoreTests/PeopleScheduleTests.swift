@@ -76,6 +76,31 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(decoded.schedulePresentation, .timeline)
     }
 
+    func testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry() {
+        XCTAssertEqual(ScheduleTaskMetrics.cornerRadius, 10)
+        XCTAssertEqual(ScheduleTaskMetrics.hitHeight, 44)
+        XCTAssertEqual(ScheduleTaskMetrics.statusFrame, 22)
+        XCTAssertEqual(ScheduleTaskMetrics.lightTintOpacity, 0.14, accuracy: 0.0001)
+        XCTAssertEqual(ScheduleTaskMetrics.darkTintOpacity, 0.24, accuracy: 0.0001)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.dayDividerOffsets(dayCount: 4, dateWidth: 96),
+            [88, 184, 280]
+        )
+        XCTAssertTrue(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 220, dayCount: 4)
+        )
+        XCTAssertFalse(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 320, dayCount: 1)
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.trailingReservation(
+                showSpanLabel: true,
+                showPriorityBadge: true
+            ),
+            42
+        )
+    }
+
     func testDistinctMatrixTasksIncludeEachIntersectingDayOnce() {
         let calendar = projectCalendar
         let days = makeDays(start: "2026-11-13", count: 3, calendar: calendar)

@@ -1,0 +1,147 @@
+{
+  "accessibility": {
+    "audit_passed": true,
+    "element_count": 313,
+    "interactive_element_count": 49,
+    "issue_count": 0,
+    "native_chrome_exemptions": {
+      "scroll": 2,
+      "stepper": 4,
+      "window": 3
+    }
+  },
+  "app_mode": "KSHIFT_DEMO_MODE=1",
+  "issue": 383,
+  "iteration": "timeline-task-bar-refinement",
+  "limitations": [
+    "1440x1000 AX resize was clamped to 1440x845 by the current display work area; the exact 1180x800 capture is included.",
+    "Hover resize-boundary visual is implemented, but pointer-hover capture was not available through the current CUA primitive.",
+    "Quick Edit is an existing editor; its AX audit was not used as the schedule-surface pass because it contains pre-existing tag/editor control findings."
+  ],
+  "screenshots": [
+    {
+      "actual_ax_size": null,
+      "id": "before_user_crop",
+      "note": "User-provided crop used as visual before reference; not a full-window capture.",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/before-timeline-crop.png",
+      "png_height": 292,
+      "png_width": 492,
+      "requested": null
+    },
+    {
+      "actual_ax_size": {
+        "height": 845,
+        "width": 1440
+      },
+      "id": "light_1440",
+      "ocr_text": "● Launch Room x\nLaunch Room\nFOCUS・本地项目\n固定导航\n8人员排期\n工作列表\n品00 看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n负荷矩阵\n时间轴\n09人员\nMia Chen\n编辑者三三301円\nNoah Li\n编辑者\n三20 1\n未分配\n无负责人\nく\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n8\n1/3\n图今天\nMon\n14\nTue\n15\n） Schedule launch window\n\" Ship brief\n• Done item\n• VoiceOver\n2026/12/14\n6项任务・3人\n周期\nWed\n16\nThu\n17\n4天•PO\nFri\n18\n• Tomorow\n月\nQ 搜索任务\n紧凑\n密度\nSat\n19\nSun\n20\nMon\n21\nTue\n22\nC\nWed\n23\nThu\n24",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/timeline-light-1440x845.png",
+      "pid": 48452,
+      "png_height": 1914,
+      "png_width": 3104,
+      "requested": {
+        "height": 1000,
+        "width": 1440
+      },
+      "sha256": "58977d789783ed4a585e2c9afe98ee8652e3d8a73a5eaf3b3b1ff79344e9890e",
+      "window_number": 25004
+    },
+    {
+      "actual_ax_size": {
+        "height": 800,
+        "width": 1180
+      },
+      "id": "light_1180",
+      "ocr_text": "Launch Room ×\nLaunch Room\nFOCUS・本地项目\n固定导航\n•人员排期\n工作列表\n800\n看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n负荷矩阵\n时间轴\n28人员\n3\nMia Chen\n编辑者：301円1\nNoah Li\n编辑者\n：=20 1\n未分配\n无负责人\n8\n1/3\nC\n围今天\nMon\n14\nTue\n15\nSchedule launch window\n） Ship brief\nV Done item\nVoiceOver\n2026/12/14\nWed\n16\nQ搜索任务\n6 项任务・3人\nThu\n17\n4天\n● PO\n周期\n周\nFri\n18\n月\n密度\nSat\n19\n↑↓\nSun\n20\n十\nMon\n21\n• Tomorow",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/timeline-light-1180x800.png",
+      "pid": 48452,
+      "png_height": 1824,
+      "png_width": 2584,
+      "requested": {
+        "height": 800,
+        "width": 1180
+      },
+      "sha256": "c736cc56cabae66cf6fe912a8ca57477328b3f89dff7499b8a037656f316e1d4",
+      "window_number": 25004
+    },
+    {
+      "actual_ax_size": {
+        "height": 845,
+        "width": 1440
+      },
+      "id": "dark_1440",
+      "ocr_text": "Launch Room\n十\nLaunch Room\nFOCUS•本地项目\n固定导航\n•人员排期\n工作列表\n品00 看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n负荷矩阵\n时间轴\nMia Chen\n编辑者\n：=3010\nNoah Li\n编辑者\n未分配\n无负责人\n=201\n：= 1\n收藏\n① 项目审计\n。。交付链路样例\n1 当前快照\nRevision\n今日完成\n1/3\nQ 搜索任务\n紧凑\n圖今天\nMon\n14\nTue\n15\n） Schedule launch window\n0 Ship brief\n） Done item\nO VoiceOver\n2026/12/14\n今6项任务・3人\nWed\n16\nThu\n17\n4天\n•PO\n周期\n周\nFri\n18\n月\n密度\nSat\n19\n↑↓\nSun\n20\nMon\n21\nTue\n22\n• Tomorrow\n+\nWed\n23\nThu\n24",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/timeline-dark-1440x845.png",
+      "pid": 49988,
+      "png_height": 1782,
+      "png_width": 2972,
+      "requested": {
+        "height": 1000,
+        "width": 1440
+      },
+      "sha256": "b2054503249bc7297feccf2f2fdff9f5717bfdfe20805a7c7d07982a7f943dcb",
+      "window_number": 25014
+    },
+    {
+      "actual_ax_size": {
+        "height": 800,
+        "width": 1180
+      },
+      "id": "dark_1180",
+      "ocr_text": "Launch Room\nFOCUS•本地项目\n固定导航\n20S人员排期\n工作列表\n品0口 看板\n日历\n田\n表格\n当前团队\nMia Chen\nNoah Li\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n2\n8\n1/3\nLaunch Room\n负荷矩阵\n时间轴\n2人员\nMia Chen\n编辑者\n=30 1月 1\nNoah Li\n编辑者\n未分配\n无负责人\n：=20 1\nQ\n搜索任务\n6 项任务・3人\nc\n国今天\nMon\n14\nTue\n15\nSchedule launch window\nShip brief\n） Done item\nVoiceOver\n2026/12/14\n周期\nWed\n16\nThu\n17\n周\nFri\n18\n月\n密度紧湊\nSat\n19\n↑↓\nSun\n20\nMon\n21\n4天\n● PO\n• Tomorrow",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/timeline-dark-1180x800.png",
+      "pid": 49988,
+      "png_height": 1692,
+      "png_width": 2452,
+      "requested": {
+        "height": 800,
+        "width": 1180
+      },
+      "sha256": "e72033d708080af44fe95b61ccbcee03b9c69661825dc1520b0beddf79cb12f9",
+      "window_number": 25014
+    },
+    {
+      "actual_ax_size": {
+        "height": 800,
+        "width": 1180
+      },
+      "id": "quick_edit_dark_1180",
+      "ocr_text": "Launch Room\nLaunch Room\nFOCUS•本地项目\n固定导航\n人员排期\n工作列表\n品00 看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n收藏\n①\n项目审计\n交付链路样例\n1 当前快照\nRevision\n今日完成\n1/3\n负荷矩阵\n时间轴\n8人员\nMia Chen\n编辑者\n：=30 1P\nNoah Li\n编辑者\n：20 1\n未分配\n无负责人\n：= 1\n图今天\nMon\n14\nTue\n15\nSchedule launch window\nShip brief\n～ Done item\nO voiceover\nQ 搜索任务\n2026/12/14\n令 6项任务•3人\nWed\n16\nThu\n17\n4天\n● PO\n• Tomorow\n编辑任务\n任务标题\nSchedule launch window\n状态\n进行中\n开始日期\n2026/12/14合\n描述\n输入 Markdown\n标签\n#launch ×\n#schedule ×\n优先级\n紧急\n截止日期\n负责人\n%0 Mia Chen\n圖2026/12/17令\n源码 预览\n+ 添加标签\n取消\n保存",
+      "output": "docs/evidence/people-schedule/timeline-bar-refinement/quick-edit-dark-1180x800.png",
+      "pid": 49988,
+      "png_height": 1798,
+      "png_width": 2864,
+      "requested": {
+        "height": 800,
+        "width": 1180
+      },
+      "sha256": "0e696f7a6f44425c35fb91bdea5c375975e912a96a46a05679273895d75c3967",
+      "window_number": 25057
+    }
+  ],
+  "states": [
+    {
+      "action": "open Launch Room",
+      "result": "PeopleSchedule opened with 6 tasks across 3 people"
+    },
+    {
+      "action": "select today",
+      "result": "December 14, 2026 selected; 6 tasks / 3 people"
+    },
+    {
+      "action": "inspect multi-day task",
+      "result": "Schedule launch window exposes AX label 2026-12-14 to 2026-12-17; visual bar shows internal day dividers, 4 天 and P0 badge"
+    },
+    {
+      "action": "click task bar",
+      "result": "Quick Edit popover opened for Schedule launch window with status, priority, assignee, start/due date, markdown and tags"
+    },
+    {
+      "action": "close Quick Edit",
+      "result": "returned to the same schedule state"
+    }
+  ],
+  "surface": "PeopleSchedule timeline",
+  "verified_at": "2026-12-14",
+  "window_mode": "macOS Debug"
+}

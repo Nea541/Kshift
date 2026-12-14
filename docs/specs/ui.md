@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-05"
+updated: "2026-12-14"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -217,7 +217,7 @@ flowchart TB
 - `UI-PPL-003`：人员行必须显示头像、姓名、角色、任务数、进行中数量、P0 数量和折叠按钮。
 - `UI-PPL-004`：人员列默认宽度为 `196pt`。日期列宽度必须限制在 `96pt` 至 `360pt`。
 - `UI-PPL-005`：密度必须包含紧凑、标准和宽松。默认密度为紧凑。
-- `UI-PPL-006`：任务条必须使用 SwiftUI `Button`、`.buttonStyle(.plain)` 和原生 `.glassEffect(.regular.tint(...).interactive(), in: Capsule(style: .continuous))`。Light Mode 的 tint opacity 必须为 `0.28`。Dark Mode 的 tint opacity 必须为 `0.45`。任务条使用 36pt 视觉高度和单行标题。日期 slice 的水平 inset 必须为 8pt。标题宽度必须按任务条剩余宽度计算，使用 tail truncation，并 clip 到胶囊边界。紧凑、标准和宽松密度的任务行间距分别为 40pt、48pt 和 56pt。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止纯黑背景、自绘玻璃、渐变、模糊和阴影。P0 徽章使用 `#D92D3A`，P1 徽章使用 `#FFC400`，P2 徽章使用 `#0066FF`，P3 徽章使用 `#5F6368`。结构和标题必须保持 WCAG AA 对比度。
+- `UI-PPL-006`：常规 macOS 时间轴任务条必须使用 SwiftUI `Button`、`.buttonStyle(.plain)` 和原生 `.glassEffect(.regular.tint(...).interactive(), in: RoundedRectangle(cornerRadius: 10, style: .continuous))`；compact 任务条继续使用 `Capsule(style: .continuous)`。Regular timeline Light Mode 的 tint opacity 必须为 `0.14`，Dark Mode 必须为 `0.24`；整条任务条不得使用高饱和大色块。任务条使用 36pt 视觉高度和单行标题，外部 hit target 不得小于 44pt。日期 slice 的水平 inset 必须为 8pt。标题宽度必须按任务条剩余宽度计算，使用 tail truncation，并 clip 到圆角矩形边界。紧凑、标准和宽松密度的任务行间距分别为 40pt、48pt 和 56pt。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止纯黑背景、自绘玻璃、渐变、模糊和阴影。P0 徽章使用 `#D92D3A`，P1 徽章使用 `#FFC400`，P2 徽章使用 `#0066FF`，P3 徽章使用 `#5F6368`；priority badge 仅用于表达优先级，状态语义继续由 `UI-PPL-017` 的独立状态徽章表达。结构和标题必须保持 WCAG AA 对比度。
 - `UI-PPL-007`：已完成任务使用完成状态图标表达。禁止降低整条任务条的文本对比度。状态控件使用原生菜单显示状态文字和图标。悬停不得自动打开状态菜单。
 - `UI-PPL-008`：任务泳道必须避免重叠。任务排序先使用优先级，再使用状态权重。
 - `UI-PPL-009`：横向裁切任务必须把标题吸附到视口可见边缘。完整可见任务必须把标题放回任务起点。
@@ -228,7 +228,7 @@ flowchart TB
 - `UI-PPL-014`：人员排期必须提供网格语义、图标按钮标签、键盘焦点、悬停预览和 Reduce Motion 行为。
 - `UI-PPL-015`：`compact` 水平尺寸类必须使用按人员分组的纵向任务列表。任务条必须使用 UI-PPL-006 的全宽原生染色玻璃、`Capsule(style: .continuous)` 和单行标题。常规水平尺寸类继续使用人员×日期时间轴。
 - `UI-PPL-016`：人员排期模式不得显示重复的 `SummaryStrip`。Regular horizontal-size class 的任务数量显示在排期工具栏。Compact horizontal-size class 的任务数量显示在排期内容区顶部，只统计当前周期内的任务。人员分组标题显示各自的任务数量。
-- `UI-PPL-017`：任务状态徽章必须使用 26pt 外框、3pt 状态语义色环、白色中性内盘和 `13pt` heavy 状态符号。`todo` 使用 `circle.dashed` 和 `#8E8E93`/`#4B4B50`。`inProgress` 使用 `clock.fill` 和 `#0A84FF`/`#0057C8`。`blocked` 使用 `exclamationmark.octagon.fill` 和 `#FF453A`/`#A61B1B`。`done` 使用 `checkmark` 和 `#30D158`/`#0F7A3D`。优先级继续由 task bar tint 表达。状态菜单保持 44pt 触控区域。
+- `UI-PPL-017`：任务状态徽章必须使用 22pt 外框、2pt 状态语义色环、白色中性内盘和 `11pt` heavy 状态符号。`todo` 使用 `circle.dashed` 和 `#8E8E93`/`#4B4B50`。`inProgress` 使用 `clock.fill` 和 `#0A84FF`/`#0057C8`。`blocked` 使用 `exclamationmark.octagon.fill` 和 `#FF453A`/`#A61B1B`。`done` 使用 `checkmark` 和 `#30D158`/`#0F7A3D`。优先级由独立 priority badge 表达，不得把 blocked 红色与 P0 红色合并为同一状态语义。状态菜单保持 44pt 触控区域。
 - `UI-PPL-018`：Planner toolbar 和 PeopleSchedule toolbar 的 action buttons 必须使用 `KshiftCompactGlassButtonStyle`。Visual height 必须为 34pt。Outer hit target 不得小于 44pt。Content 必须使用 primary color。Glass 必须使用 neutral `.glassEffect(.regular.interactive())`。禁止 accent-tinted `.buttonStyle(.glass)` 和 oversized glass container。Schedule toolbar 的 vertical padding 必须为 4pt，minimum height 必须为 52pt。
 - `UI-PPL-019`：macOS work area 必须将 vertical wheel route 到 nearest vertical scroll view。Shift + wheel 必须 route 到 nearest horizontal scroll view。Wheel routing 必须保留 precise scrolling deltas。Event handling 必须位于 `KshiftAppKitAdapter`。
 - `UI-PPL-020`：Click blank schedule day cell 必须使用 clicked person 和 clicked date 创建 local `TaskDraft`。交互必须打开 `TaskEditorView` 的 `popover` presentation。Popover default size 必须为 560pt × 580pt。Popup layout 必须使用 responsive assignee row 和 two-date row。该交互不得设置 root `editorDraft` 或复用 sheet presentation。
@@ -253,6 +253,7 @@ flowchart TB
 - `UI-PPL-039`：Compact PeopleSchedule 的纵向人员列表末尾必须保留不小于 floating add button 直径加两倍外边距（`FloatingAddButtonMetrics.clearance`，当前 88pt）的底部 inset。滚动到底部时，最后一张人员卡片必须完整位于 floating add button 上方并保持可交互；标准字号、Accessibility XXXL 和 Dark Mode 均适用。Floating add button 的 48pt 视觉尺寸和 44pt 最小触控目标不变。
 - `UI-PPL-040`：Regular macOS PeopleSchedule 不得在窗口 chrome 之后重复绘制项目标题和日期大标题；人员排期必须使用单一内容工具区。工具区 leading 顺序为 `负荷矩阵 / 时间轴` 展示分段、上一周期 / 今天 / 下一周期、当前范围与任务人数；trailing 顺序为周 / 月、密度、排序、筛选和设置。窗口级搜索、刷新和新建保留在系统 toolbar，不重复绘制。
 - `UI-PPL-041`：PeopleSchedule 的 `负荷矩阵` 与 `时间轴` 必须共享同一 selected date、schedule period、filter、sort、person rows 和 task snapshot。时间轴保留既有任务条、Quick Edit、拖拽改期、人员重分配、状态菜单、路标和键盘/VoiceOver 行为。负荷矩阵必须显示每个人员 × 自然日的任务数，空白格点击创建带当前人员/日期的 TaskDraft，任务摘要点击复用 Quick Edit。切换展示形态不得改变任务事实或写入 revision。
+- `UI-PPL-042`：Regular macOS 时间轴的多日任务条必须按自然日列对齐，绘制内部日分隔、起止边界和跨度标签；当任务条宽度至少 `220pt` 时显示 `N 天` 或等价范围标签，并为标签预留 trailing 空间，禁止与标题重叠。hover 时左右 resize boundaries 必须可见，但不得扩大 44pt hit target 之外的视觉噪音。日分隔、跨度标签和 resize boundary 不得改变任务事实、拖拽区域或 VoiceOver 标签。Compact 任务条不要求日分隔或往返边界。
 
 ### 7.2 GitHub 原文 Source Reader
 
