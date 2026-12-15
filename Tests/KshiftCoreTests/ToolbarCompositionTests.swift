@@ -66,6 +66,23 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth() throws {
+    let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
+    for marker in [
+      "static let compactContentWidthThreshold: CGFloat = 860",
+      "static let regularSearchMinWidth: CGFloat = 160",
+      "static let regularSearchIdealWidth: CGFloat = 260",
+      "static let regularSearchMaxWidth: CGFloat = 360",
+      "horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize",
+      "availableWidth < WorkListToolbarMetrics.compactContentWidthThreshold",
+      "maxWidth: WorkListToolbarMetrics.regularSearchMaxWidth",
+      "Spacer(minLength: 8)",
+    ] {
+      XCTAssertTrue(workList.contains(marker), "Missing regular Work List toolbar marker: \(marker)")
+    }
+    XCTAssertFalse(workList.contains("availableWidth < 1_000"))
+  }
+
   func testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow() throws {
     let sidebar = try source("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
     XCTAssertTrue(sidebar.contains("style: .macSidebar"))

@@ -2,6 +2,13 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
+private enum WorkListToolbarMetrics {
+    static let compactContentWidthThreshold: CGFloat = 860
+    static let regularSearchMinWidth: CGFloat = 160
+    static let regularSearchIdealWidth: CGFloat = 260
+    static let regularSearchMaxWidth: CGFloat = 360
+}
+
 private enum WorkItemSourceScope: String, CaseIterable, Identifiable {
     case demand
     case all
@@ -129,20 +136,26 @@ struct WorkListView: View {
     }
 
     private var usesCompactToolbar: Bool {
-        if horizontalSizeClass == .compact { return true }
+        if horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize {
+            return true
+        }
         guard let availableWidth else { return false }
-        return availableWidth < 1_000
+        return availableWidth < WorkListToolbarMetrics.compactContentWidthThreshold
     }
 
     private var regularToolbar: some View {
         KshiftToolbarGlassRow(groupSpacing: 12) {
             layoutToolbarGroup
 
-            Spacer(minLength: 4)
-
             searchField
-                .frame(minWidth: 140, idealWidth: 240, maxWidth: 340)
+                .frame(
+                    minWidth: WorkListToolbarMetrics.regularSearchMinWidth,
+                    idealWidth: WorkListToolbarMetrics.regularSearchIdealWidth,
+                    maxWidth: WorkListToolbarMetrics.regularSearchMaxWidth
+                )
                 .layoutPriority(1)
+
+            Spacer(minLength: 8)
 
             scopeToolbarGroup
             filteringToolbarGroup

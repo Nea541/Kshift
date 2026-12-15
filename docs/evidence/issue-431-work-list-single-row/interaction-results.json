@@ -1,0 +1,44 @@
+{
+  "root_cause": "The Work List compact threshold used availableWidth < 1000pt. With a 226pt sidebar in a 1142pt window, the content area is about 915pt, so standard type incorrectly used the two-row compact toolbar.",
+  "fix": "Standard regular macOS now stays single-row until content width is below 860pt. Accessibility Dynamic Type and iOS compact still use two rows.",
+  "regular_single_row": {
+    "window_width_points": 1142,
+    "content_width_points": 915,
+    "search_frame": "360x34pt (maximum)",
+    "control_y_positions": "layout/search/scope/filter/new all y=106pt",
+    "order": [
+      "List Menu",
+      "Search",
+      "Scope Menu",
+      "Filter+More",
+      "New"
+    ]
+  },
+  "reflow": {
+    "accessibility": "two rows",
+    "content_width_below_860pt": "two rows",
+    "ios_compact": "two rows"
+  },
+  "accessibility": {
+    "macos_ax": "PASS — 277 elements / 24 interactive / 0 issues",
+    "identifiers": [
+      "project-switcher",
+      "work-list-layout-picker",
+      "work-list-search",
+      "work-list-source-scope",
+      "work-list-filter",
+      "work-list-create-github-item"
+    ]
+  },
+  "tests": {
+    "toolbar_composition": "PASS — 7/7",
+    "swift": "PASS — 194 KshiftCore tests, 11 skipped, 0 failures; 6 adapter tests; 7 Swift Testing tests",
+    "ios_ui": "PASS — 2/2"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual reading",
+    "Physical-device Increase Contrast manual visual acceptance",
+    "Exhaustive pixel assertions at arbitrary widths",
+    "Windows gpui toolbar parity (out of scope)"
+  ]
+}

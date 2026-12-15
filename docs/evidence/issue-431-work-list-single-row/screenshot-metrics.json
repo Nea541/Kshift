@@ -1,0 +1,49 @@
+{
+  "captured_from": "Final Issue #431 macOS Debug build on macOS 27.2",
+  "macos_window_width_points": 1142,
+  "work_list_content_width_points": 915,
+  "screenshots": [
+    {
+      "file": "before-user-annotation.png",
+      "role": "before-user-annotation",
+      "pixel_width": 1146,
+      "pixel_height": 158,
+      "sha256": "150ed86c250e5cff69f96ffdc214d1ebe4b5f1129bd797b555ccf28d089fc2de"
+    },
+    {
+      "file": "before-work-list-two-row-light.png",
+      "role": "before-full-window-two-row",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "c4a4350100b2f06b084b1ee19e627c8b5e66ac0587c5ae404db62ef304fdefc4"
+    },
+    {
+      "file": "after-work-list-single-row-light.png",
+      "role": "after-full-window-single-row-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "5ba502e7e9345c3255e736d61706b9b0cf95f8c0784962f2f9fd42590ec8cad7"
+    },
+    {
+      "file": "after-work-list-single-row-dark.png",
+      "role": "after-full-window-single-row-dark",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "6b0baac52c9ee7272d3155102b4f60d72c6af69a9f97452dd1e5760f92aeb941"
+    },
+    {
+      "file": "after-work-list-toolbar-accessibility3.png",
+      "role": "after-accessibility3-two-row-fallback",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "96542541ca4344662af95d08cd36f523e44020b2c9b23fb1f20be1000c1c1011"
+    },
+    {
+      "file": "before-after-work-list-toolbar.png",
+      "role": "before-after-toolbar-comparison",
+      "pixel_width": 964,
+      "pixel_height": 362,
+      "sha256": "bd1d3bc8b34088f0beb0b2ae8bb5ccada82250396dba7bb5ceb52223b05b72df"
+    }
+  ]
+}
