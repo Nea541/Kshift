@@ -81,7 +81,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 | macOS AX audit | `swift scripts/audit-macos-accessibility.swift` | PASS — 381 elements / 72 interactive / 0 issues |
 | R0 | `./scripts/check-r0.sh` | PASS |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS — 69 capabilities / 50 RPCs |
-| Platform / UI boundaries | `./scripts/check-platform-boundaries.sh`、`python3 scripts/check_ui_capability_boundaries.py` | PASS |
+| Platform / UI boundaries | `./scripts/check-platform-boundaries.sh`、`python3 scripts/check_ui_capability_boundaries.py`、`python3 scripts/test_check_ui_capability_boundaries.py` | PASS — 26 UI boundary tests |
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS — 69 capabilities / 50 RPCs |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 435` | PASS — 0 errors / 0 warnings |
@@ -100,6 +100,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 - [catalog.txt](catalog.txt)
 - [platform-boundaries.txt](platform-boundaries.txt)
 - [ui-boundaries.txt](ui-boundaries.txt)
+- [ui-boundary-tests.txt](ui-boundary-tests.txt)
 - [reverse-coverage.txt](reverse-coverage.txt)
 - [cli-contract.txt](cli-contract.txt)
 - [issue-relations.txt](issue-relations.txt)
