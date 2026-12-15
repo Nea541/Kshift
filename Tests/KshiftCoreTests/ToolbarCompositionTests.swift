@@ -66,6 +66,25 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testScheduleMatrixUsesDensityMetricsAndOverflowAccess() throws {
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    for marker in [
+      "ScheduleTaskMetrics.matrixRowHeight(",
+      "ScheduleTaskMetrics.matrixTaskPartition(",
+      "ScheduleTaskMetrics.matrixTaskRowHeight(",
+      "private var overflowTaskMenu: some View",
+      #"schedule-matrix-add-\(row.id)-\(dayIdentifier)"#,
+      #"schedule-matrix-overflow-\(row.id)-\(dayIdentifier)"#,
+      "taskPartition.overflow",
+    ] {
+      XCTAssertTrue(schedule.contains(marker), "Missing compact matrix marker: \(marker)")
+    }
+    XCTAssertFalse(
+      schedule.contains("max(84 * typeScale, ScheduleTaskMetrics.hitHeight + 16)"),
+      "The matrix must not keep the legacy fixed 84pt row height"
+    )
+  }
+
   func testMarkdownEditorUsesSingleSurfaceGroupedToolbarAndNativeModeControl() throws {
     let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
     for marker in [

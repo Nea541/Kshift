@@ -223,7 +223,7 @@ flowchart TB
 - `QA-UI-018`：Markdown 描述编辑器必须通过结构测试和真实 App Before/After 验证：macOS 使用单层 mode Menu、iOS 保留 segmented control，字符计数仅在非空时显示，工具栏按 inline/block/link 分组且 inactive 图标保持主文本对比度，父级编辑 surface 内不得出现嵌套圆角背景，空内容聚焦时仍显示 placeholder；同时覆盖 Light、Dark、Accessibility 3、AX audit 和 save/reopen round-trip。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
-- `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。
+- `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。负荷矩阵必须另行验证 macOS compact `48pt` 基础行高、每格最多 2 条任务摘要与原生 `+N` overflow Menu、相对旧固定 `84pt` 行高的可见人员行容量提升至少 25%，以及 Light、Dark、Accessibility 3 下无裁切。
 - `QA-UI-013`：Regular macOS workspace snapshot 与 People Schedule adaptive toolbar 必须通过结构测试、真实 App Before/After、Snapshot popover 交互、AX audit 和 1142pt 窄窗口截图。必须验证 Sidebar 不再包含快照卡片、Snapshot 入口全局唯一、窄窗口使用双行分组且右侧 utility controls 无裁切。
 - `QA-UI-014`：Toolbar surface 测试必须验证 macOS 多选项工具栏使用单层 Menu 胶囊，Menu 外没有第二层玻璃或 segmented 轨道；iOS 继续验证原生 segmented `Picker` 位于 plain group；纯裸按钮组仍形成连续 glass cluster。Work List layout/scope、People Schedule presentation/period/density 和 compact Planner view picker 必须覆盖 Light、Dark、Accessibility 与 1142pt 截图（平台适用时）。
 
@@ -283,6 +283,8 @@ flowchart TB
 - `UI-PPL-046`：Live Preview parser、marker visibility resolver、display/source round-trip 和 formatting commands 必须位于 shared SwiftUI layer；AppKit/UIKit 不得进入 shared target。macOS 和 iOS 对同一 fixture 必须产生相同 Markdown backing string、syntax spans 和 format-toggle 结果。VoiceOver、Dynamic Type、Dark Mode、Reduce Motion/Transparency 以及 paste/cut/select-all 必须通过。
 
 - `UI-PPL-047`：Task editor 和 quick-edit 的 Markdown workspace 必须形成单一编辑 surface：header、格式工具栏和编辑画布由同一个外层容器承载，子区域不得再添加嵌套圆角背景。空描述即使 editor 已聚焦也必须显示可操作 placeholder；placeholder 在输入后消失，不得依赖失焦才出现。
+
+- `UI-PPL-049`：Regular macOS 负荷矩阵必须复用 `model.scheduleDensity` 的 density metrics：macOS pointer compact / standard / comfortable 的基础人员行高分别为 `48pt` / `60pt` / `84pt`，并随 Dynamic Type 缩放；iPad regular 基础行高分别不低于 `56pt` / `64pt` / `84pt`。compact 与 standard 每个单元格最多直接显示 2 条任务摘要，comfortable 最多 3 条；超出上限的任务必须通过原生 `+N` Menu 访问并复用 Quick Edit。矩阵行不得固定为 `84pt` 导致空行或低任务行浪费垂直空间；空白格 hover `+`、任务摘要 Quick Edit、拖拽改期/改派、任务语义色、行/列分隔保持不变，且任务摘要与 overflow Menu 不得裁切或重叠。
 
 ### 7.2 GitHub 原文 Source Reader
 
