@@ -1,0 +1,4 @@
+PASS #433 [Task] 将 macOS 侧边栏折叠按钮贴齐右侧
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/433
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

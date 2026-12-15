@@ -123,7 +123,7 @@ flowchart TB
 - `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
 - `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
 - `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
-- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部使用 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
+- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；展开态 sidebar toggle 必须贴齐侧边栏右侧，并与内容区 8pt inset 对齐；折叠态恢复按钮保留在 workspace titlebar 左侧；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部使用 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
 
 - `UI-WS-010`：Regular macOS Full-Height Sidebar 顶部 ProjectSwitcher 必须是 44pt 单行入口，只常驻显示项目色点、项目名和切换 chevron；项目 code、Repository 名称、binding/freshness 与授权状态不得长期占据第二行，必须通过原生 help、accessibility value 和项目切换 Popover 提供。项目色点必须占用与导航图标相同的 20pt column，项目名与下方导航标签使用相同的 10pt spacing、左内边距和水平基线；整行 hit target 不得小于 44pt。该紧凑样式不得应用到 iOS/iPad regular Sidebar。
 
@@ -228,6 +228,8 @@ flowchart TB
 - `QA-UI-015`：Regular macOS Full-Height Sidebar ProjectSwitcher 必须通过结构测试、真实 App Before/After、Light/Dark/Accessibility 3、1142pt 窗口和 AX audit；必须验证 44pt 行高、项目名与导航标签对齐、无常驻副标题、完整 help/AX value，以及 iOS/iPad regular 原样式不变。
 
 - `QA-UI-016`：Regular macOS Work List 必须在 1142pt 窗口、标准字号下通过真实 App 截图和结构测试验证单行工具栏；搜索框不超过 360pt，`新建` 位于 trailing edge。还必须验证 Accessibility 3 与内容宽度小于 860pt 时回退两行、控件无 overlap/clipping、全部既有 AX identifier 可达。
+
+- `QA-UI-017`：Regular macOS Full-Height Sidebar 展开态必须通过结构测试、真实 App Before/After、Light/Dark/Accessibility 3 与 AX audit 验证 sidebar toggle 位于右侧 8pt inset；同时验证折叠态恢复入口、44pt hit target、help、快捷键和唯一 `mac-sidebar-toggle` identifier。
 
 ## 7.1 人员排期工作区
 

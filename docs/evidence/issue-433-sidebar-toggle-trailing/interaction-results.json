@@ -1,0 +1,37 @@
+{
+  "root_cause": "The expanded sidebar titlebar placed sidebarToggleButton before the flexible Spacer, leaving the toggle next to the traffic-light clearance instead of on the sidebar trailing edge.",
+  "fix": "The titlebar order is now traffic-light clearance, Spacer, sidebarToggleButton with 8pt trailing padding. Collapsed-state titlebar behavior is unchanged.",
+  "expanded_state": {
+    "toggle_ax_role": "AXButton",
+    "toggle_ax_frame": "44x44pt",
+    "toggle_ax_actions": [
+      "AXPress"
+    ],
+    "trailing_inset_points": 8,
+    "same_horizontal_baseline_as_traffic_lights": true
+  },
+  "collapsed_state": {
+    "restore_toggle_location": "workspace titlebar leading side",
+    "ax_press": "PASS",
+    "screenshot": "after-toggle-right-collapsed.png"
+  },
+  "accessibility": {
+    "macos_ax": "PASS — 277 elements / 24 interactive / 0 issues",
+    "identifier": "mac-sidebar-toggle",
+    "help": [
+      "收起侧边栏",
+      "展开侧边栏"
+    ],
+    "keyboard_shortcut": "Command-Control-S"
+  },
+  "tests": {
+    "toolbar_composition": "PASS — 8/8",
+    "swift": "PASS — 195 KshiftCore tests, 11 skipped, 0 failures; 6 adapter tests; 7 Swift Testing tests",
+    "ios_ui": "PASS — 1/1 touch-target test"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual reading",
+    "Physical-device Increase Contrast manual visual acceptance",
+    "Frame-by-frame collapse animation recording"
+  ]
+}
