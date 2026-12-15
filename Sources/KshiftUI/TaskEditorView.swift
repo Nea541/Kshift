@@ -100,7 +100,8 @@ struct TaskEditorView: View {
             mode: $markdownMode,
             title: "描述",
             paneHeight: isCompactWidth ? 136 : 128,
-            showsBackground: false
+            showsBackground: false,
+            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented
         )
         .modifier(TaskPopoverInputSurface())
     }
@@ -473,7 +474,9 @@ struct TaskEditorView: View {
             text: $draft.notes,
             mode: $markdownMode,
             title: "描述",
-            paneHeight: paneHeight
+            paneHeight: paneHeight,
+            showsBackground: false,
+            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented
         )
         .padding(12)
         .kshiftGlassCard(tint: Color.accentColor.opacity(0.07))
