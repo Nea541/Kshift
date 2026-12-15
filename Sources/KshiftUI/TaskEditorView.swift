@@ -325,9 +325,17 @@ struct TaskEditorView: View {
         .pickerStyle(.menu)
         .labelsHidden()
         .fixedSize()
+        .offset(x: statusPickerLeadingCompensation)
         .accessibilityLabel("任务状态")
         .accessibilityValue(draft.status.title)
         .accessibilityIdentifier("task-status")
+    }
+
+    // AppKit's borderless menu Picker reserves a leading inset around its
+    // image + title. Pull it back so the visible status dot shares the same
+    // left axis as the segmented, date and text controls in the grouped form.
+    private var statusPickerLeadingCompensation: CGFloat {
+        model.platformCapabilities.platform == .macOS && !isCompactWidth ? -16 : 0
     }
 
     @MainActor
@@ -411,16 +419,14 @@ struct TaskEditorView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(assigneeSummary)
-                .frame(
-                    maxWidth: 320,
-                    minHeight: isCompactWidth ? 44 : 22,
-                    alignment: .leading
-                )
+                .padding(.vertical, isCompactWidth ? 13 : 3)
+                .contentShape(Rectangle())
+                .frame(maxWidth: 320, alignment: .leading)
             }
             .menuStyle(.button)
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
-            .frame(minHeight: isCompactWidth ? 44 : 22, alignment: .leading)
+            .frame(minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
             .accessibilityLabel("任务负责人")
             .accessibilityValue(assigneeSummary)
             .accessibilityIdentifier("task-assignee")

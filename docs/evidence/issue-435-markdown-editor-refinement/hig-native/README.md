@@ -12,14 +12,14 @@ keywords:
   - Form
   - Task Editor
   - Accessibility
-description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、小时/天工时分组与详情模式大视口的最终证据。
+description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、小时/天工时分组、详情模式大视口与第七轮共享左轴对齐的最终证据。
 ---
 
 # Issue #435 — HIG Native Task Editor Refactor
 
 ## 结论
 
-第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第六轮复核完成紧凑化、详情模式与 popover 同步修正：
+第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第七轮复核完成紧凑化、详情模式、popover 同步与共享左轴对齐修正：
 
 - 内容区不再使用渐变、`ultraThinMaterial`、`GlassEffectContainer` 或 `kshiftGlassCard`；分组表单使用系统圆角分组容器与内缩分隔线。
 - `ClassicTaskFormRowStyle` 在非合并行中保持标签右对齐 `88pt` + `8pt` 间距 + 控件左对齐；regular macOS sheet 使用紧凑合并行，compact 与 Accessibility 大字号回退垂直行。
@@ -31,6 +31,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - 详情模式描述编辑视口增大到 `448pt`（compact 为 `360pt`），移除了“编辑基于任务版本”这类内部元数据行；validation/conflict 等可操作状态提示仍保留。
 - 新建任务与 quick-edit 的 anchored popover 已与 sheet 共用同一套 `Form(.grouped)` 和原生控件；旧三列卡片、自定义圆角输入壳与 `popoverFieldGroup` 已移除。regular popover 为 `560×660`，compact anchored popover 为 `320×420` 并在 Form 内滚动。
 - Footer 使用原生 bordered / borderedProminent 按钮；中性次要操作使用 `.tint(.primary)`，Save 使用唯一主 accent，Delete 保留语义红。
+- 第七轮对齐修正：保留原生状态 `Picker(.menu)` 与逐项语义色圆点，仅在 macOS regular 使用 `-16pt` leading compensation 抵消 AppKit 菜单的内部前导 inset；负责人 Menu 改为 `.buttonStyle(.plain)`，以 `24pt`（compact `44pt`）最小可点击高度与 3pt/13pt 垂直内边距保持可见头像与相邻控件共用同一左轴。
 
 ## Before
 
@@ -41,6 +42,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [第三轮反馈 · 日期与工时分占三行](before-separate-rows.png)
 - [第五轮反馈 · 详情模式编辑视口与多余版本元数据行](before-detail-round5.png)
 - [第六轮反馈 · 新建任务仍为旧三列卡片布局](before-new-task-popover-round6.png)
+- [第七轮反馈 · 新建任务菜单控件可见左缘错位](before-alignment-round7.png)
 
 ## After
 
@@ -55,6 +57,12 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [After · 新建任务 Popover（HIG grouped form）](after-new-task-popover-round6.png)
 - [After · 新建任务 Popover Dark](after-new-task-popover-dark-round6.png)
 - [After · 新建任务 Popover Accessibility 3](after-new-task-popover-accessibility3-round6.png)
+- [After · 第七轮新建任务 Popover（共享可见左轴）](after-alignment-new-task-round7.png)
+- [After · 第七轮字段裁剪（标签右缘 / 控件左缘对齐）](after-alignment-fields-round7.png)
+- [After · 第七轮状态菜单（语义色圆点 + checkmark）](after-alignment-status-menu-round7.png)
+- [After · 第七轮详情 Sheet 对齐](after-alignment-sheet-round7.png)
+- [After · 第七轮 Dark 对齐](after-alignment-dark-round7.png)
+- [After · 第七轮 Accessibility 3 对齐](after-alignment-accessibility3-round7.png)
 
 ## 实现
 
@@ -68,6 +76,8 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
   - `scheduleDurationRow`：`开始日期` + `截止日期` + `工时` 同一行。
   - `assigneeFormRow`：原生 menu，包含头像、姓名和 chevron。
   - `statusDotImage(for:)` 使用 `ImageRenderer` 生成彩色圆点，状态当前值与菜单选项分别使用 `.secondary` / `.blue` / `.orange` / `.green` 语义色。
+  - `statusPicker` 保持原生 `Picker(.menu)`；`statusPickerLeadingCompensation` 仅在 macOS regular 返回 `-16pt`，抵消 AppKit borderless menu 为 image + title 保留的内部前导 inset，使可见状态圆点与下方头像、日期控件、工时输入框的左轴一致；compact 与 iOS 返回 `0`，不改变系统默认布局。
+  - 负责人 Menu 使用 `.menuStyle(.button)`、`.buttonStyle(.plain)`、`.menuIndicator(.hidden)`；label 垂直内边距为 regular `3pt` / compact `13pt`，最小高度为 regular `24pt` / compact `44pt`，既移除 bordered button 的可见 padding，也满足 AX pointer target 要求。
   - `TaskDurationUnit` 提供 `小时 / 天` 分组、`hoursPerDay = 8`、显示值换算与整天边界映射；`TextField` + 原生 `Stepper` + segmented Picker 组合为工时控件。
   - 移除 `editorStatusMessages` 中的静态“编辑基于任务版本”行；状态区只在 validation/conflict 时显示。popover 将 validation 保留在固定 footer、conflict 保留在表单内，避免重复提示。
   - Footer 使用 `.bordered` / `.borderedProminent`；移除 `sheetBackdrop` 渐变、`GlassEffectContainer` 表单底板和 `kshiftGlassCard`。
@@ -89,15 +99,16 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 | macOS Debug build | `xcodebuild -scheme Kshift-macOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS Debug build | `xcodebuild -scheme Kshift-iOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS UI tests | `testEditTaskUsesAnchoredPopover`、`testNewTaskPopoverUsesHIGGroupedForm`、`testTaskMarkdownEditorWritesAndPreviewsBlocks`、`testTaskDetailPanelShowsReferenceModesAndActions` | PASS — 4/4 |
-| macOS AX audit | `swift scripts/audit-macos-accessibility.swift`（新建任务 popover 打开） | PASS — 365 elements / 71 interactive / 0 issues |
+| macOS AX audit（regular） | `swift scripts/audit-macos-accessibility.swift`（最终 macOS Debug build，新建任务 popover 打开） | PASS — 358 elements / 66 interactive / 0 issues |
+| macOS AX audit（Accessibility 3） | `swift scripts/audit-macos-accessibility.swift`（Accessibility 3，新建任务 popover 打开） | PASS — 362 elements / 71 interactive / 0 issues |
 | R0 | `./scripts/check-r0.sh` | PASS |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS — 69 capabilities / 50 RPCs |
 | Platform / UI boundaries | `./scripts/check-platform-boundaries.sh`、`python3 scripts/check_ui_capability_boundaries.py`、`python3 scripts/test_check_ui_capability_boundaries.py` | PASS — 26 UI boundary tests |
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS — 69 capabilities / 50 RPCs |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 435` | PASS — 0 errors / 0 warnings |
-| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 21` | PASS — expected count match |
-| Manual interaction | 真实 Debug App | PASS — 新建任务 popover 已使用 HIG grouped form 并完整显示标签；优先级/状态、日期/工时与工时 `天 → 小时` 正常；Light/Dark/Accessibility 3 与 iOS compact anchored popover 均无塌陷 |
+| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 22` | PASS — expected count match |
+| Manual interaction | 真实 Debug App | PASS — 新建任务 popover 与详情 sheet 的标签右缘、控件左缘已对齐；状态圆点、负责人头像、日期控件、工时输入框共用可见左轴；状态菜单保留逐项语义色圆点与当前 checkmark；Light/Dark/Accessibility 3 与 iOS compact anchored popover 均无塌陷 |
 
 原始输出：
 
@@ -107,6 +118,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [ios-build.txt](ios-build.txt)
 - [ios-tests.txt](ios-tests.txt)
 - [ax-audit.json](ax-audit.json)
+- [ax-audit-accessibility3.json](ax-audit-accessibility3.json)
 - [r0.txt](r0.txt)
 - [catalog.txt](catalog.txt)
 - [platform-boundaries.txt](platform-boundaries.txt)
