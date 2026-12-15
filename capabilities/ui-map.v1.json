@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task editor save for a new task launched from the isolated primary Liquid Glass toolbar action",
+      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, native priority/status, assignee, date, duration, and tag controls",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor and quick-edit save for an existing task, including HIG grouped native form with borderless title, shared Markdown real-time preview/source workspace, compact combined priority/status and schedule/duration rows, semantic status colors, native hours/days duration grouping, system background, and preservation of an unset starts_on until explicitly edited",
+      "surface": "Task editor sheet and anchored quick-edit popover save for an existing task, using the same HIG grouped native form as new-task creation with borderless title, shared Markdown real-time preview/source workspace, native priority/status, assignee, date, duration, and tag controls, semantic status colors, hours/days grouping, and preservation of an unset starts_on until explicitly edited",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("

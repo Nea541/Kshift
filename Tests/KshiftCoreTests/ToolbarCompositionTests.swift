@@ -187,6 +187,44 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority) {\n                ForEach(TaskPriority.allCases)"), "Priority picker must use the compact P0/P1/P2/P3 order")
   }
 
+  func testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    for marker in [
+      "private var popoverFormContent: some View",
+      "taskEditorForm(",
+      "paneHeight: 96",
+      "scheduleLayout: usesStackedFormRows ? .stacked : .popover",
+      "showsValidationMessage: false",
+      "private func taskEditorForm(",
+      "scheduleLayout == .stacked",
+      "priorityStatusRow",
+      "startDueDateRow",
+      "durationFormRow",
+      "presentation == .anchoredPopover ? 320 : nil",
+      "presentation == .anchoredPopover ? 420 : nil",
+      "presentation: .anchoredPopover",
+      "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
+      "height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 660",
+      ".formStyle(.grouped)",
+      ".labeledContentStyle(ClassicTaskFormRowStyle())",
+      ".accessibilityIdentifier(\"task-editor-popover\")",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing HIG popover form marker: \(marker)")
+    }
+    for forbidden in [
+      "TaskPopoverInputSurface",
+      "TaskMetadataControlLabel",
+      "popoverPropertyFields",
+      "popoverFieldGroup",
+      "metadataFieldGroup",
+      "fieldGroup(",
+      "popoverMarkdownSection",
+      "ScrollView {\n                popoverFields",
+    ] {
+      XCTAssertFalse(taskEditor.contains(forbidden), "Task editor popover must not retain legacy card form marker: \(forbidden)")
+    }
+  }
+
   func testMacExpandedSidebarToggleSitsAtTrailingEdge() throws {
     let shell = try source("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
     for marker in [
