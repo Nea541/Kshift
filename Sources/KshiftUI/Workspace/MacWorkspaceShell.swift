@@ -69,9 +69,10 @@ struct MacWorkspaceShell<Detail: View>: View {
                     .frame(width: MacWorkspaceShellMetrics.trafficLightClearance)
                     .accessibilityHidden(true)
 
-                sidebarToggleButton
-
                 Spacer(minLength: 0)
+
+                sidebarToggleButton
+                    .padding(.trailing, 8)
             }
             .frame(height: MacWorkspaceShellMetrics.titlebarHeight)
 

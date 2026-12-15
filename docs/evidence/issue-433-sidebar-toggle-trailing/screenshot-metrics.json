@@ -1,0 +1,55 @@
+{
+  "captured_from": "Final Issue #433 macOS Debug build on macOS 27.2",
+  "macos_window_width_points": 1142,
+  "screenshots": [
+    {
+      "file": "before-user-annotation.png",
+      "role": "before-user-annotation",
+      "pixel_width": 308,
+      "pixel_height": 128,
+      "sha256": "11447dad2e41726cdd48c97c167fd5e4028fefad289f30f13922f19f2aaff8da"
+    },
+    {
+      "file": "before-toggle-left-light.png",
+      "role": "before-full-window-toggle-left",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "5ba502e7e9345c3255e736d61706b9b0cf95f8c0784962f2f9fd42590ec8cad7"
+    },
+    {
+      "file": "after-toggle-right-light.png",
+      "role": "after-full-window-toggle-trailing-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "7577f22931252fa66cd2413f85d40256218f8a9e410c60bfe883e3c2d7248120"
+    },
+    {
+      "file": "after-toggle-right-dark.png",
+      "role": "after-full-window-toggle-trailing-dark",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "15e30a8436f7728704abff58300d972d194ca9f9ec07bd2cb252283ab1f2ad46"
+    },
+    {
+      "file": "after-toggle-right-accessibility3.png",
+      "role": "after-accessibility3",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "43ecd0e65d92d912564da0fb9171ffb40cd3c0d3395f0fa56499804088789811"
+    },
+    {
+      "file": "after-toggle-right-collapsed.png",
+      "role": "after-collapsed-workspace-toggle",
+      "pixel_width": 2508,
+      "pixel_height": 1914,
+      "sha256": "a4b94024ed8233e8c5b92c92cbc0dc49b9e4a047a2d4ba7a18f4a06e6a17408e"
+    },
+    {
+      "file": "before-after-sidebar-toggle.png",
+      "role": "before-after-comparison",
+      "pixel_width": 668,
+      "pixel_height": 512,
+      "sha256": "237bcde63fd2e6ed1f15a3168a983edbe925e55fe68af5d19342405bc90821c8"
+    }
+  ]
+}

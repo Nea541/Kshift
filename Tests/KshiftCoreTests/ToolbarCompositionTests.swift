@@ -66,6 +66,20 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testMacExpandedSidebarToggleSitsAtTrailingEdge() throws {
+    let shell = try source("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+    for marker in [
+      "Spacer(minLength: 0)",
+      "sidebarToggleButton",
+      ".padding(.trailing, 8)",
+      ".accessibilityIdentifier(\"mac-sidebar-toggle\")",
+    ] {
+      XCTAssertTrue(shell.contains(marker), "Missing trailing sidebar toggle marker: \(marker)")
+    }
+    let fixedSequence = "sidebarToggleButton\n\n                Spacer(minLength: 0)"
+    XCTAssertFalse(shell.contains(fixedSequence), "Expanded sidebar toggle must not precede the trailing Spacer")
+  }
+
   func testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth() throws {
     let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
     for marker in [
