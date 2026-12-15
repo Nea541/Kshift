@@ -220,6 +220,8 @@ flowchart TB
 - `QA-UI-008`：Windows Preview 必须通过 `UI-WIN-001` 至 `UI-WIN-005`。通过 UI 门禁不等于获得 Stable 签名或分发批准；发布范围由 [KS-RELEASE `REL-011`](release.md#4-单一写入者和-promote) 定义。
 - `QA-UI-009`：导航切换与页内视图模式性能矩阵必须通过 `scripts/navigation_transition_matrix.py`；所有 100× 行必须来自相同 fixture/environment/cache state 的 Release p50/p95，且 correctness 与 cache invalidation 通过。mixed/OS-bound 指标不得提升为 Kshift-owned 100×。
 - `QA-UI-010`：Markdown Live Preview 必须通过 parser/marker-visibility/format-command 单元测试、TaskEditor save/reopen round-trip、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit。未验证 IME、undo/redo 或 marker reveal 的实现不得发布。
+- `QA-UI-018`：Markdown 描述编辑器必须通过结构测试和真实 App Before/After 验证：macOS 使用单层 mode Menu、iOS 保留 segmented control，字符计数仅在非空时显示，工具栏按 inline/block/link 分组且 inactive 图标保持主文本对比度，父级编辑 surface 内不得出现嵌套圆角背景，空内容聚焦时仍显示 placeholder；同时覆盖 Light、Dark、Accessibility 3、AX audit 和 save/reopen round-trip。
+
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。
 - `QA-UI-013`：Regular macOS workspace snapshot 与 People Schedule adaptive toolbar 必须通过结构测试、真实 App Before/After、Snapshot popover 交互、AX audit 和 1142pt 窄窗口截图。必须验证 Sidebar 不再包含快照卡片、Snapshot 入口全局唯一、窄窗口使用双行分组且右侧 utility controls 无裁切。
@@ -277,8 +279,10 @@ flowchart TB
 - `UI-PPL-042`：Regular macOS 时间轴的多日任务条必须按自然日列对齐，绘制内部日分隔、起止边界和跨度标签；当任务条宽度至少 `220pt` 时显示 `N 天` 或等价范围标签，并按所有可见 trailing label、间距和 padding 求和预留空间，禁止与标题重叠。macOS pointer density 的 hit target 不得跨入相邻 lane；hover resize boundaries 必须限制在当前 lane 和任务条可见高度内，不得制造额外纵向留白。日分隔、跨度标签和 resize boundary 不得改变任务事实、拖拽区域或 VoiceOver 标签。Compact 任务条不要求日分隔或往返边界。
 - `UI-PPL-043`：Task editor 的 Markdown workspace 必须提供 `Live Preview` 与 `源码` 两种模式。`Live Preview` 是新建和已有任务的默认模式；`源码` 是原始 Markdown escape hatch。Markdown source 是唯一持久化 truth，attributed presentation 不得写回 `description_markdown`。完整 sheet 与 quick-edit popover 必须复用同一 Live Preview 编辑面。
 - `UI-PPL-044`：Live Preview 的非活动 syntax 不得显示 Markdown 控制标记，包括 heading prefix、quote marker、emphasis/strikethrough delimiter、inline-code delimiter 和 link destination。非活动 bullet 可以显示 rendered `•`，但 backing string 必须保持 Markdown `-`；当 caret 或 selection 进入对应 block/span 时，该范围必须显露原始标记，且 selection、caret、IME composition 和 undo stack 不得跳变或丢失。Marker 显隐只能改变 presentation mapping/attributes，不得改变 backing string。
-- `UI-PPL-045`：Markdown formatting toolbar 必须位于模式 picker 下方并作用于当前 selection：有选区时 wrap/replace selection；无选区时插入可继续输入的结构；重复应用同一格式必须安全 toggle off。工具栏至少包含 bold、italic、strikethrough、inline code、heading、bullet list、numbered list、quote 和 link。Toolbar 不得强制切换到源码，不得把内容追加到文档末尾。所有按钮必须提供 accessibility label/help/value、至少 44pt 触控目标，并保持 macOS keyboard shortcut 可用。
+- `UI-PPL-045`：Markdown formatting toolbar 必须位于模式 picker 下方并作用于当前 selection：有选区时 wrap/replace selection；无选区时插入可继续输入的结构；重复应用同一格式必须安全 toggle off。工具栏至少包含 bold、italic、strikethrough、inline code、heading、bullet list、numbered list、quote 和 link，并按 inline formatting、block formatting、link 三个语义组排列，组间使用原生 divider。macOS mode control 必须使用单层原生 Menu，iOS 可保留 segmented control。字符计数只在内容非空时显示，并位于 header trailing 信息位。Toolbar 不得强制切换到源码，不得把内容追加到文档末尾。当父级已经提供编辑 surface 时，toolbar 和 editor 不得再绘制第二层圆角灰底。所有按钮必须提供 accessibility label/help/value、至少 44pt 触控目标，并保持 macOS keyboard shortcut 可用。
 - `UI-PPL-046`：Live Preview parser、marker visibility resolver、display/source round-trip 和 formatting commands 必须位于 shared SwiftUI layer；AppKit/UIKit 不得进入 shared target。macOS 和 iOS 对同一 fixture 必须产生相同 Markdown backing string、syntax spans 和 format-toggle 结果。VoiceOver、Dynamic Type、Dark Mode、Reduce Motion/Transparency 以及 paste/cut/select-all 必须通过。
+
+- `UI-PPL-047`：Task editor 和 quick-edit 的 Markdown workspace 必须形成单一编辑 surface：header、格式工具栏和编辑画布由同一个外层容器承载，子区域不得再添加嵌套圆角背景。空描述即使 editor 已聚焦也必须显示可操作 placeholder；placeholder 在输入后消失，不得依赖失焦才出现。
 
 ### 7.2 GitHub 原文 Source Reader
 

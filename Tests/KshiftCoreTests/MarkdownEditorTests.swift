@@ -4,12 +4,13 @@ import XCTest
 
 @MainActor
 final class MarkdownEditorTests: XCTestCase {
-    func testSourcePlaceholderHidesWhenEditorIsFocusedOrHasText() {
+    func testPlaceholderRemainsVisibleForFocusedEmptyEditorAndHidesWithText() {
         XCTAssertTrue(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: false))
-        XCTAssertFalse(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: true))
+        XCTAssertTrue(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: true))
         XCTAssertFalse(MarkdownEditorView.shouldShowPlaceholder(for: "Description", isFocused: false))
         XCTAssertTrue(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: false))
-        XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: true))
+        XCTAssertTrue(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: true))
+        XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: true))
     }
 
     func testMarkdownBlockParserPreservesDocumentStructure() {

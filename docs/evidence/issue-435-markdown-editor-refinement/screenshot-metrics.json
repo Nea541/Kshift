@@ -1,0 +1,61 @@
+{
+  "captured_from": "Final Issue #435 macOS Debug build on macOS 27.2",
+  "screenshots": [
+    {
+      "file": "before-user-annotation.png",
+      "role": "before-user-annotation",
+      "pixel_width": 710,
+      "pixel_height": 310,
+      "sha256": "076b1b90b7facb94416596a496a05592d664f66521332d8293448099111c9443"
+    },
+    {
+      "file": "after-live-preview-light-full.png",
+      "role": "after-light-full-window",
+      "pixel_width": 2508,
+      "pixel_height": 1914,
+      "sha256": "e16ca351d38763960dd34848417e47b24937279551101062fdab78eb9a714c06"
+    },
+    {
+      "file": "after-live-preview-dark-full.png",
+      "role": "after-dark-full-window",
+      "pixel_width": 2508,
+      "pixel_height": 1914,
+      "sha256": "7484064ee62354c9ce0d299fa3bd4bb6b2cdea12dcffcf05a95b417acfcd6d72"
+    },
+    {
+      "file": "after-live-preview-accessibility3-full.png",
+      "role": "after-accessibility3-full-window",
+      "pixel_width": 2508,
+      "pixel_height": 1914,
+      "sha256": "ad019d35be57748a59dfe9cba0361a0805e3ebd65beef0b81ea25c7654efac3b"
+    },
+    {
+      "file": "after-live-preview-light-crop.png",
+      "role": "after-light-editor-crop",
+      "pixel_width": 1700,
+      "pixel_height": 870,
+      "sha256": "9d12c5f15fe1333191b053e949e34c34d0caaf5fb9e2a1c18ba52e9645fa4b7a"
+    },
+    {
+      "file": "after-live-preview-dark-crop.png",
+      "role": "after-dark-editor-crop",
+      "pixel_width": 1700,
+      "pixel_height": 870,
+      "sha256": "9bcb42d6ee9c64faedcec4d939262309f733be824350d37486d672d66cc28fbb"
+    },
+    {
+      "file": "after-live-preview-accessibility3-crop.png",
+      "role": "after-accessibility3-editor-crop",
+      "pixel_width": 1700,
+      "pixel_height": 870,
+      "sha256": "7cd4cb3da74e5d6ef01fda55002cdfff37926b49699614887661b75f4db7849d"
+    },
+    {
+      "file": "before-after-markdown-editor.png",
+      "role": "before-after-comparison",
+      "pixel_width": 754,
+      "pixel_height": 795,
+      "sha256": "213b3544b446fd9f385412daf72d4b3fbeace4007f9c81a45d9601233137f80c"
+    }
+  ]
+}

@@ -66,6 +66,31 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testMarkdownEditorUsesSingleSurfaceGroupedToolbarAndNativeModeControl() throws {
+    let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
+    for marker in [
+      "enum MarkdownModeControlStyle",
+      "case menu",
+      "case segmented",
+      "characterCount: showsHeader || text.isEmpty ? nil : text.count",
+      "private static let commandGroups",
+      "[.bold, .italic, .strikethrough, .inlineCode]",
+      "[.heading, .bulletList, .numberedList, .quote]",
+      "[.link]",
+      "Color.primary.opacity(0.78)",
+      "shouldShowSourcePlaceholder(for text: String, isFocused: Bool) -> Bool",
+      "shouldShowLivePlaceholder(for text: String, isFocused: Bool) -> Bool",
+      "输入描述，或使用工具栏添加格式",
+    ] {
+      XCTAssertTrue(editor.contains(marker), "Missing Markdown editor refinement marker: \(marker)")
+    }
+    XCTAssertEqual(editor.components(separatedBy: ".primary.opacity(0.035)").count - 1, 0)
+
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
+    XCTAssertTrue(taskEditor.contains("showsBackground: false"))
+  }
+
   func testMacExpandedSidebarToggleSitsAtTrailingEdge() throws {
     let shell = try source("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
     for marker in [

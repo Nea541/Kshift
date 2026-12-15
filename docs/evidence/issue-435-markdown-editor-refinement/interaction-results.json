@@ -1,0 +1,38 @@
+{
+  "root_cause": "The editor rendered an outer TaskEditor glass card plus a separate toolbar background and editor background, while using a segmented mode track, showing a zero character count and hiding the empty placeholder after focus.",
+  "fix": "The editor now owns one surface; macOS mode selection uses a single-layer Menu, iOS keeps segmented control, the toolbar is grouped without its own background, and empty placeholders remain visible until input.",
+  "display": {
+    "macos_mode_control": "single-layer native Menu with mode symbol and chevron",
+    "ios_mode_control": "native segmented control",
+    "character_count": "hidden when empty; shown in header when non-empty",
+    "format_groups": [
+      "inline: bold italic strikethrough inline code",
+      "block: heading bullet numbered quote",
+      "link"
+    ],
+    "empty_placeholder": "输入描述，或使用工具栏添加格式",
+    "nested_editor_background": false
+  },
+  "accessibility": {
+    "macos_ax": "PASS — 385 elements / 84 interactive / 0 issues",
+    "identifiers": [
+      "markdown-mode",
+      "markdown-format-toolbar",
+      "markdown-format-bold",
+      "markdown-format-link",
+      "markdown-live-preview-editor",
+      "task-title"
+    ],
+    "duplicate_identifiers": []
+  },
+  "tests": {
+    "markdown_and_toolbar": "PASS — 23/23",
+    "swift": "PASS — 196 KshiftCore tests, 11 skipped, 0 failures; 6 adapter tests; 7 Swift Testing tests",
+    "ios_markdown": "PASS — 1/1"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual reading",
+    "Physical-device Increase Contrast manual visual acceptance",
+    "Complete manual IME and Undo-Redo matrix"
+  ]
+}
