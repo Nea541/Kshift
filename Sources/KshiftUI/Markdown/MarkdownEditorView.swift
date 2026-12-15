@@ -336,11 +336,11 @@ struct MarkdownEditorView: View {
     }
 
     static func shouldShowSourcePlaceholder(for text: String, isFocused: Bool) -> Bool {
-        text.isEmpty
+        text.isEmpty && !isFocused
     }
 
     static func shouldShowLivePlaceholder(for text: String, isFocused: Bool) -> Bool {
-        text.isEmpty
+        text.isEmpty && !isFocused
     }
 
     static func shouldShowPlaceholder(for text: String, isFocused: Bool) -> Bool {

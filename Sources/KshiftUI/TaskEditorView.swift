@@ -6,6 +6,38 @@ enum TaskEditorPresentation {
     case popover
 }
 
+enum TaskDurationUnit: String, CaseIterable, Identifiable {
+    case hours
+    case days
+
+    static let hoursPerDay = 8
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .hours: "小时"
+        case .days: "天"
+        }
+    }
+
+    func displayValue(days: Int) -> Int {
+        switch self {
+        case .days: days
+        case .hours: days * Self.hoursPerDay
+        }
+    }
+
+    func days(forDisplayValue value: Int) -> Int {
+        switch self {
+        case .days:
+            max(value, 1)
+        case .hours:
+            max((value + Self.hoursPerDay - 1) / Self.hoursPerDay, 1)
+        }
+    }
+}
+
 private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
     case compact
     case detail
@@ -33,12 +65,14 @@ struct TaskEditorView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
     @State private var tagInput = ""
     @State private var validationMessage: String?
     @State private var isSaving = false
     @State private var layoutMode: TaskEditorLayoutMode = .compact
+    @State private var durationUnit: TaskDurationUnit = .days
     @State private var isShowingHistory = false
     @State private var isDuplicating = false
     private let presentation: TaskEditorPresentation
@@ -406,15 +440,23 @@ struct TaskEditorView: View {
             }
 
             Section {
-                priorityFormRow
-                statusFormRow
+                if usesStackedFormRows {
+                    priorityFormRow
+                    statusFormRow
+                } else {
+                    priorityStatusRow
+                }
             }
 
             Section {
                 assigneeFormRow
-                startDateFormRow
-                dueDateFormRow
-                durationFormRow
+                if usesStackedFormRows {
+                    startDateFormRow
+                    dueDateFormRow
+                    durationFormRow
+                } else {
+                    scheduleDurationRow
+                }
             }
 
             Section("标签") {
@@ -459,39 +501,90 @@ struct TaskEditorView: View {
 
     private var priorityFormRow: some View {
         LabeledContent("优先级") {
-            Picker("优先级", selection: $draft.priority) {
-                ForEach(orderedPriorities, id: \.self) { priority in
-                    Text(priority.code).tag(priority)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("任务优先级")
-            .accessibilityValue(draft.priority.title)
-            .accessibilityIdentifier("task-priority")
+            priorityPicker
         }
+    }
+
+    private var priorityPicker: some View {
+        Picker("优先级", selection: $draft.priority) {
+            ForEach(orderedPriorities, id: \.self) { priority in
+                Text(priority.code).tag(priority)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("任务优先级")
+        .accessibilityValue(draft.priority.title)
+        .accessibilityIdentifier("task-priority")
     }
 
     private var statusFormRow: some View {
         LabeledContent("状态") {
-            Picker("状态", selection: $draft.status) {
-                ForEach(TaskStatus.allCases) { status in
-                    Label {
-                        Text(status.title)
-                    } icon: {
-                        Image(systemName: "circle.fill")
-                            .foregroundStyle(status.tint)
-                    }
-                    .tag(status)
+            statusPicker
+        }
+    }
+
+    private var statusPicker: some View {
+        Picker("状态", selection: $draft.status) {
+            ForEach(TaskStatus.allCases) { status in
+                Label {
+                    Text(status.title)
+                } icon: {
+                    statusDotImage(for: status)
+                        .accessibilityHidden(true)
                 }
+                .tag(status)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("任务状态")
-            .accessibilityValue(draft.status.title)
-            .accessibilityIdentifier("task-status")
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("任务状态")
+        .accessibilityValue(draft.status.title)
+        .accessibilityIdentifier("task-status")
+    }
+
+    @MainActor
+    private func statusDotImage(for status: TaskStatus) -> Image {
+        let renderer = ImageRenderer(
+            content: Circle()
+                .fill(status.tint)
+                .frame(width: 9, height: 9)
+                .environment(\.colorScheme, colorScheme)
+        )
+        renderer.scale = 2
+        if let image = renderer.cgImage {
+            return Image(decorative: image, scale: 2)
+        }
+        return Image(systemName: "circle.fill")
+    }
+
+    private var priorityStatusRow: some View {
+        HStack(alignment: .center, spacing: 20) {
+            classicInlineField("优先级", labelWidth: 88) {
+                priorityPicker
+            }
+            classicInlineField("状态", labelWidth: 44) {
+                statusPicker
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func classicInlineField<Content: View>(
+        _ title: String,
+        labelWidth: CGFloat = 88,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(title)
+                .font(.callout)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.trailing)
+                .frame(width: labelWidth, alignment: .trailing)
+            content()
         }
     }
 
@@ -551,27 +644,51 @@ struct TaskEditorView: View {
 
     private var startDateFormRow: some View {
         LabeledContent("开始日期") {
-            formDatePicker(
-                "开始日期",
-                selection: Binding(
-                    get: { draft.startDate ?? draft.dueDate },
-                    set: { draft.startDate = $0 }
-                ),
-                isPlaceholder: draft.startDate == nil,
-                identifier: "task-start-date"
-            )
+            startDatePickerControl
         }
     }
 
     private var dueDateFormRow: some View {
         LabeledContent("截止日期") {
-            formDatePicker(
-                "截止日期",
-                selection: $draft.dueDate,
-                isPlaceholder: false,
-                identifier: "task-due-date"
-            )
+            dueDatePickerControl
         }
+    }
+
+    private var startDatePickerControl: some View {
+        formDatePicker(
+            "开始日期",
+            selection: Binding(
+                get: { draft.startDate ?? draft.dueDate },
+                set: { draft.startDate = $0 }
+            ),
+            isPlaceholder: draft.startDate == nil,
+            identifier: "task-start-date"
+        )
+    }
+
+    private var dueDatePickerControl: some View {
+        formDatePicker(
+            "截止日期",
+            selection: $draft.dueDate,
+            isPlaceholder: false,
+            identifier: "task-due-date"
+        )
+    }
+
+    private var scheduleDurationRow: some View {
+        HStack(alignment: .center, spacing: 20) {
+            classicInlineField("开始日期", labelWidth: 88) {
+                startDatePickerControl
+            }
+            classicInlineField("截止日期", labelWidth: 64) {
+                dueDatePickerControl
+            }
+            classicInlineField("工时", labelWidth: 36) {
+                durationControl
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func formDatePicker(
@@ -594,22 +711,52 @@ struct TaskEditorView: View {
 
     private var durationFormRow: some View {
         LabeledContent("工时") {
-            HStack(spacing: 6) {
-                TextField("工时", value: durationBinding, format: .number)
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 56)
-                    .accessibilityLabel("工时天数")
-                Stepper("调整工时", value: durationBinding, in: 1...365)
-                    .labelsHidden()
-                Text("天")
-                    .foregroundStyle(.secondary)
-            }
+            durationControl
         }
     }
 
-    private var durationBinding: Binding<Int> {
+    private var durationControl: some View {
+        HStack(spacing: 6) {
+            TextField("工时", value: durationDisplayBinding, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 52)
+                .accessibilityLabel("工时")
+                .accessibilityValue("\(durationDisplayedValue) \(durationUnit.title)")
+            Stepper("调整工时", value: durationDaysStepBinding, in: 1...365)
+                .labelsHidden()
+                .accessibilityLabel("调整工时")
+                .accessibilityValue("\(durationDisplayedValue) \(durationUnit.title)")
+            Picker("工时单位", selection: $durationUnit) {
+                ForEach(TaskDurationUnit.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("工时单位")
+            .accessibilityValue(durationUnit.title)
+            .accessibilityIdentifier("task-duration-unit")
+        }
+        .help("1 天按 8 小时换算；保存为起止日期")
+    }
+
+    private var durationDisplayedValue: Int {
+        durationUnit.displayValue(days: durationDays)
+    }
+
+    private var durationDisplayBinding: Binding<Int> {
+        Binding(
+            get: { durationDisplayedValue },
+            set: { newValue in
+                updateDurationDays(durationUnit.days(forDisplayValue: newValue))
+            }
+        )
+    }
+
+    private var durationDaysStepBinding: Binding<Int> {
         Binding(
             get: { durationDays },
             set: { updateDurationDays($0) }
@@ -866,6 +1013,10 @@ struct TaskEditorView: View {
 
     private var isCompactWidth: Bool {
         horizontalSizeClass == .compact
+    }
+
+    private var usesStackedFormRows: Bool {
+        isCompactWidth || dynamicTypeSize.isAccessibilitySize
     }
 
     private var markdownPaneHeight: CGFloat {

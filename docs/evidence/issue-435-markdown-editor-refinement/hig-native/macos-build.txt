@@ -68,8 +68,8 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: 76b5c252b35d3f92cf88bf5f61362068
-Build description path: /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/XCBuildData/76b5c252b35d3f92cf88bf5f61362068.xcbuilddata
+Build description signature: a58f38499a1b42f6888a45f2f5b011bd
+Build description path: /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/XCBuildData/a58f38499a1b42f6888a45f2f5b011bd.xcbuilddata
 ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKStatCaches.noindex/macosx27.2-26B118-9aa026f88bf9ed31cff8761912ac5bd1a7ff82d74745d5ef33555b35c4238456.sdkstatcache
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKStatCaches.noindex/macosx27.2-26B118-9aa026f88bf9ed31cff8761912ac5bd1a7ff82d74745d5ef33555b35c4238456.sdkstatcache
@@ -82,7 +82,7 @@ SwiftEmitModule normal arm64 Emitting\ module\ for\ KshiftUI (in target 'KshiftU
 
 SwiftCompile normal arm64 (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
-    
+
 
 SwiftDriverJobDiscovery normal arm64 Emitting module for KshiftUI (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
 
@@ -98,13 +98,313 @@ Copy /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/buil
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI.abi.json /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/KshiftUI.swiftmodule/arm64-apple-macos.abi.json
 
+Copy /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/KshiftUI.swiftmodule/arm64-apple-macos.swiftmodule /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI.swiftmodule (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI.swiftmodule /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/KshiftUI.swiftmodule/arm64-apple-macos.swiftmodule
+
+SwiftCompile normal arm64 Compiling\ MarkdownEditorView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Markdown/MarkdownEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Markdown/MarkdownEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile MarkdownEditorView.swift
+
 SwiftCompile normal arm64 Compiling\ TaskEditorView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
 
 SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
     builtin-SwiftPerFileCompile TaskEditorView.swift
 
+SwiftDriverJobDiscovery normal arm64 Compiling MarkdownEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
 SwiftDriverJobDiscovery normal arm64 Compiling TaskEditorView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 Compiling\ KshiftPlanDepthFeatureView.swift,\ KshiftReportExporter.swift,\ PlannerView.swift,\ ProjectAuditView.swift,\ ProjectDatePickerPresentation.swift,\ RuntimeEnvironment.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftReportExporter.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlannerView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ProjectAuditView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ProjectDatePickerPresentation.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/RuntimeEnvironment.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftPlanDepthFeatureView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftReportExporter.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftReportExporter.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlannerView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile PlannerView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ProjectAuditView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ProjectAuditView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ProjectDatePickerPresentation.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ProjectDatePickerPresentation.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/RuntimeEnvironment.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile RuntimeEnvironment.swift
+
+SwiftCompile normal arm64 Compiling\ KshiftSemanticColor.swift,\ TaskCard.swift,\ TaskCreationButton.swift,\ TaskDetailView.swift,\ TaskPreviewPanel.swift,\ TaskTableView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Styles/KshiftSemanticColor.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskCard.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskCreationButton.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskDetailView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskPreviewPanel.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskTableView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Styles/KshiftSemanticColor.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftSemanticColor.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskCard.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskCard.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskCreationButton.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskCreationButton.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskDetailView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskDetailView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskPreviewPanel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskPreviewPanel.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskTableView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskTableView.swift
+
+SwiftCompile normal arm64 Compiling\ TaskTagsView.swift,\ Theme.swift,\ GitHubWriteController.swift,\ GitHubWriteViews.swift,\ WorkBoardLayout.swift,\ WorkItemPeek.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskTagsView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Theme.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/GitHubWriteController.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/GitHubWriteViews.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkBoardLayout.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkItemPeek.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/TaskTagsView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile TaskTagsView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Theme.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/GitHubWriteController.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile GitHubWriteController.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/GitHubWriteViews.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile GitHubWriteViews.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkBoardLayout.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkBoardLayout.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkItemPeek.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkItemPeek.swift
+
+SwiftCompile normal arm64 Compiling\ KshiftAppSettingsView.swift,\ SidebarView.swift,\ SourceReaderHosts.swift,\ SourceReaderViews.swift,\ SourceReaderWindowRegistry.swift,\ KshiftGlassStyle.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Settings/KshiftAppSettingsView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SidebarView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderHosts.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderViews.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderWindowRegistry.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Styles/KshiftGlassStyle.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Settings/KshiftAppSettingsView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftAppSettingsView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SidebarView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile SidebarView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderHosts.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile SourceReaderHosts.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderViews.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile SourceReaderViews.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/SourceReader/SourceReaderWindowRegistry.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile SourceReaderWindowRegistry.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Styles/KshiftGlassStyle.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftGlassStyle.swift
+
+SwiftCompile normal arm64 Compiling\ WorkTableLayout.swift,\ WorkTimelineLayout.swift,\ WorkTimelineProjection.swift,\ WorkflowCockpitView.swift,\ WorkflowContextViews.swift,\ WorkflowMatrixView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTableLayout.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTimelineLayout.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTimelineProjection.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowCockpitView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowContextViews.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowMatrixView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTableLayout.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkTableLayout.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTimelineLayout.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkTimelineLayout.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkTimelineProjection.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkTimelineProjection.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowCockpitView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowCockpitView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowContextViews.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowContextViews.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowMatrixView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowMatrixView.swift
+
+SwiftCompile normal arm64 Compiling\ WorkListFilterPopover.swift,\ WorkListRestoration.swift,\ WorkListRow.swift,\ WorkListSession.swift,\ WorkListStyle.swift,\ WorkListView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListFilterPopover.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListRestoration.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListRow.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListSession.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListStyle.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListFilterPopover.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListFilterPopover.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListRestoration.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListRestoration.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListRow.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListRow.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListSession.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListSession.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListStyle.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListStyle.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/WorkList/WorkListView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkListView.swift
+
+SwiftCompile normal arm64 Compiling\ KshiftRootView.swift,\ MarkdownLivePreview.swift,\ P0E2EProbe.swift,\ PeopleScheduleLayout.swift,\ PeopleScheduleView.swift,\ DeliveryPipelineView.swift,\ KshiftPlanDepthFeatureModel.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/KshiftRootView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Markdown/MarkdownLivePreview.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/P0E2EProbe.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PeopleSchedule/PeopleScheduleLayout.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/KshiftRootView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftRootView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Markdown/MarkdownLivePreview.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile MarkdownLivePreview.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/P0E2EProbe.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile P0E2EProbe.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PeopleSchedule/PeopleScheduleLayout.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile PeopleScheduleLayout.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile PeopleScheduleView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile DeliveryPipelineView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/PlanDepth/KshiftPlanDepthFeatureModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftPlanDepthFeatureModel.swift
+
+SwiftCompile normal arm64 Compiling\ WorkflowRailView.swift,\ WorkflowRepositoryBindingView.swift,\ WorkflowS3HandoffView.swift,\ GitHubImportFlowModel.swift,\ GitHubImportFlowView.swift,\ MacFullHeightSidebarView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowRailView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowS3HandoffView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/GitHubImportFlowView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowRailView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowRailView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowRepositoryBindingView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowRepositoryBindingView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workflow/WorkflowS3HandoffView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkflowS3HandoffView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile GitHubImportFlowModel.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/GitHubImportFlowView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile GitHubImportFlowView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile MacFullHeightSidebarView.swift
+
+SwiftCompile normal arm64 Compiling\ MacSnapshotStatusControl.swift,\ MacWorkspaceShell.swift,\ ProjectLauncherView.swift,\ ProjectSwitcherView.swift,\ ProjectTabBar.swift,\ WorkspaceModel.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacSnapshotStatusControl.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacWorkspaceShell.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectLauncherView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectSwitcherView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectTabBar.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/WorkspaceModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacSnapshotStatusControl.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile MacSnapshotStatusControl.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/MacWorkspaceShell.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile MacWorkspaceShell.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectLauncherView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ProjectLauncherView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectSwitcherView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ProjectSwitcherView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/ProjectTabBar.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ProjectTabBar.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Workspace/WorkspaceModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile WorkspaceModel.swift
+
+SwiftCompile normal arm64 Compiling\ AppModel.swift,\ BoardView.swift,\ CalendarView.swift,\ KshiftSemanticBadge.swift,\ ConflictBanner.swift,\ FilterPopover.swift,\ KshiftAccessibilityOverrides.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/AppModel.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/BoardView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/CalendarView.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Components/KshiftSemanticBadge.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ConflictBanner.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/FilterPopover.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/KshiftAccessibilityOverrides.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/AppModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile AppModel.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/BoardView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile BoardView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/CalendarView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile CalendarView.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/Components/KshiftSemanticBadge.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftSemanticBadge.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/ConflictBanner.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile ConflictBanner.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/FilterPopover.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile FilterPopover.swift
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Sources/KshiftUI/KshiftAccessibilityOverrides.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
+    builtin-SwiftPerFileCompile KshiftAccessibilityOverrides.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling MacSnapshotStatusControl.swift, MacWorkspaceShell.swift, ProjectLauncherView.swift, ProjectSwitcherView.swift, ProjectTabBar.swift, WorkspaceModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling KshiftSemanticColor.swift, TaskCard.swift, TaskCreationButton.swift, TaskDetailView.swift, TaskPreviewPanel.swift, TaskTableView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling KshiftAppSettingsView.swift, SidebarView.swift, SourceReaderHosts.swift, SourceReaderViews.swift, SourceReaderWindowRegistry.swift, KshiftGlassStyle.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling WorkflowRailView.swift, WorkflowRepositoryBindingView.swift, WorkflowS3HandoffView.swift, GitHubImportFlowModel.swift, GitHubImportFlowView.swift, MacFullHeightSidebarView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppModel.swift, BoardView.swift, CalendarView.swift, KshiftSemanticBadge.swift, ConflictBanner.swift, FilterPopover.swift, KshiftAccessibilityOverrides.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling WorkTableLayout.swift, WorkTimelineLayout.swift, WorkTimelineProjection.swift, WorkflowCockpitView.swift, WorkflowContextViews.swift, WorkflowMatrixView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling TaskTagsView.swift, Theme.swift, GitHubWriteController.swift, GitHubWriteViews.swift, WorkBoardLayout.swift, WorkItemPeek.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling WorkListFilterPopover.swift, WorkListRestoration.swift, WorkListRow.swift, WorkListSession.swift, WorkListStyle.swift, WorkListView.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling KshiftPlanDepthFeatureView.swift, KshiftReportExporter.swift, PlannerView.swift, ProjectAuditView.swift, ProjectDatePickerPresentation.swift, RuntimeEnvironment.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
+
+SwiftDriverJobDiscovery normal arm64 Compiling KshiftRootView.swift, MarkdownLivePreview.swift, P0E2EProbe.swift, PeopleScheduleLayout.swift, PeopleScheduleView.swift, DeliveryPipelineView.swift, KshiftPlanDepthFeatureModel.swift (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
 
 SwiftDriver\ Compilation KshiftUI normal arm64 com.apple.xcode.tools.swift.compiler (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
@@ -117,8 +417,8 @@ Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/
 ExtractAppIntentsMetadata (in target 'KshiftUI' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name KshiftUI --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk --xcode-version 27B52 --platform-family macOS --deployment-target 26.0 --bundle-identifier issue-435-markdown-editor-refinement.KshiftUI --output /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/KshiftUI.appintents --target-triple arm64-apple-macos26.0 --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/KshiftUI.o --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/KshiftUI.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/KshiftUI.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/KshiftUI-t.build/Objects-normal/arm64/KshiftUI.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-15 15:53:31.103 appintentsmetadataprocessor[69378:66560859] Starting App Intents metadata extraction
-2026-12-15 15:53:31.189 appintentsmetadataprocessor[69378:66560859] Extracted no relevant App Intents symbols, skipping writing output
+2026-12-15 16:39:46.180 appintentsmetadataprocessor[16099:66712409] Starting App Intents metadata extraction
+2026-12-15 16:39:46.315 appintentsmetadataprocessor[16099:66712409] Extracted no relevant App Intents symbols, skipping writing output
 
 note: Run script build phase 'Build Rust FFI' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
 PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Script-0F73623F6BE08B0695053CD3.sh (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
@@ -331,7 +631,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export FIXED_FILES_DIR\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/FixedFiles
     export FRAMEWORKS_FOLDER_PATH\=Kshift-macOS.app/Contents/Frameworks
     export FRAMEWORK_FLAG_PREFIX\=-framework
-    export FRAMEWORK_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\ 
+    export FRAMEWORK_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\
     export FRAMEWORK_VERSION\=A
     export FULL_PRODUCT_NAME\=Kshift-macOS.app
     export FUSE_BUILD_PHASES\=YES
@@ -370,7 +670,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export HEADERMAP_INCLUDES_PROJECT_HEADERS\=YES
     export HEADERMAP_USES_FRAMEWORK_PREFIX_ENTRIES\=YES
     export HEADERMAP_USES_VFS\=NO
-    export HEADER_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/include\ 
+    export HEADER_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/include\
     export HOME\=/Users/wyz
     export HOST_ARCH\=arm64
     export HOST_PLATFORM\=macosx
@@ -434,7 +734,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export LIBRARY_FLAG_NOSPACE\=YES
     export LIBRARY_FLAG_PREFIX\=-l
     export LIBRARY_KEXT_INSTALL_PATH\=/Library/Extensions
-    export LIBRARY_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\ 
+    export LIBRARY_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\
     export LINKER_DISPLAYS_MANGLED_NAMES\=NO
     export LINK_FILE_LIST_normal_arm64\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.LinkFileList
     export LINK_OBJC_RUNTIME\=YES
@@ -484,10 +784,10 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export ONLY_ARCH\=arm64
     export OS\=MACOS
     export OSAC\=/usr/bin/osacompile
-    export OTHER_CFLAGS\=-fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftCore.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftFFI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftUI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftPresentation.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftAppKitAdapter.modulemap\ 
-    export OTHER_CPLUSPLUSFLAGS\=-fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftCore.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftFFI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftUI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftPresentation.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftAppKitAdapter.modulemap\ 
+    export OTHER_CFLAGS\=-fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftCore.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftFFI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftUI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftPresentation.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftAppKitAdapter.modulemap\
+    export OTHER_CPLUSPLUSFLAGS\=-fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftCore.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftFFI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftUI.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftPresentation.modulemap\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/GeneratedModuleMaps/KshiftAppKitAdapter.modulemap\
     export OTHER_LDFLAGS\=\ -lkshift_ffi\ -L\ /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/target/debug
-    export OTHER_SWIFT_FLAGS\=-Xcc\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\ 
+    export OTHER_SWIFT_FLAGS\=-Xcc\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\
     export PACKAGE_TYPE\=com.apple.package-type.wrapper.application
     export PASCAL_STRINGS\=YES
     export PATH\=/Applications/Xcode.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/local/bin:/Applications/Xcode.app/Contents/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/usr/local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/wyz/.codex/tmp/arg0-macos/codex-arg0mFUxx0:/Users/wyz/bin:/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin:/Users/wyz/.local/bin:/Users/wyz/.orbstack/bin
@@ -550,7 +850,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export RESCHEDULE_INDEPENDENT_HEADERS_PHASES\=YES
     export REZ_COLLECTOR_DIR\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/ResourceManagerResources
     export REZ_OBJECTS_DIR\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/ResourceManagerResources/Objects
-    export REZ_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\ 
+    export REZ_SEARCH_PATHS\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug\
     export RPATH_ORIGIN\=@loader_path
     export RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES\=NO
     export RUNTIME_EXCEPTION_ALLOW_JIT\=NO
@@ -733,8 +1033,52 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export arch\=undefined_arch
     export variant\=normal
     /bin/sh -c /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Script-0F73623F6BE08B0695053CD3.sh
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+   Compiling ring v0.17.14
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-client)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-ffi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.57s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/.build/ffi/macos/libkshift_ffi.a
+
+SwiftDriver Kshift-macOS normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_macOS -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKStatCaches.noindex/macosx27.2-26B118-9aa026f88bf9ed31cff8761912ac5bd1a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Kshift_macOS (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftCompile normal arm64 (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+
+
+SwiftCompile normal arm64 Compiling\ KshiftMacOSApp.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Apps/KshiftMacOS/KshiftMacOSApp.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Apps/KshiftMacOS/KshiftMacOSApp.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-SwiftPerFileCompile KshiftMacOSApp.swift
+
+SwiftCompile normal arm64 Compiling\ MacReleaseEvidence.swift /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Apps/KshiftMacOS/MacReleaseEvidence.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftCompile normal arm64 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Apps/KshiftMacOS/MacReleaseEvidence.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-SwiftPerFileCompile MacReleaseEvidence.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling MacReleaseEvidence.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftDriverJobDiscovery normal arm64 Compiling KshiftMacOSApp.swift (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftDriver\ Compilation Kshift-macOS normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_macOS -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKStatCaches.noindex/macosx27.2-26B118-9aa026f88bf9ed31cff8761912ac5bd1a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Kshift_macOS (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+
+SwiftDriver\ Compilation\ Requirements Kshift-macOS normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_macOS -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKStatCaches.noindex/macosx27.2-26B118-9aa026f88bf9ed31cff8761912ac5bd1a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
 
 Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS.debug.dylib normal (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
@@ -749,11 +1093,15 @@ Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/../Frameworks -rdynamic -Xlinker -no_deduplicate -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS-ExecutorLinkFileList-normal-arm64.txt /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS.debug.dylib -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS
 
+Copy /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift_macOS.swiftmodule/arm64-apple-macos.abi.json /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS.abi.json (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift_macOS.abi.json /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift_macOS.swiftmodule/arm64-apple-macos.abi.json
+
 ExtractAppIntentsMetadata (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name Kshift_macOS --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk --xcode-version 27B52 --platform-family macOS --deployment-target 26.0 --bundle-identifier com.wyz541.kshift.mac --output /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/MacOS/Kshift-macOS --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Kshift-macOS.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/Objects-normal/arm64/Kshift-macOS.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-15 15:53:33.083 appintentsmetadataprocessor[69434:66561109] Starting App Intents metadata extraction
-2026-12-15 15:53:33.085 appintentsmetadataprocessor[69434:66561109] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2026-12-15 16:40:12.419 appintentsmetadataprocessor[17302:66715551] Starting App Intents metadata extraction
+2026-12-15 16:40:12.423 appintentsmetadataprocessor[17302:66715551] warning: Metadata extraction skipped, no AppIntents.framework dependency found
 
 CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
@@ -764,11 +1112,11 @@ ProcessInfoPlistFile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-infoPlistUtility /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/empty-Kshift-macOS.plist -producttype com.apple.product-type.application -genpkginfo /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/Kshift.build/Debug/Kshift-macOS.build/assetcatalog_generated_info.plist -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Products/Debug/Kshift-macOS.app/Contents/Info.plist
 
-PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules
-
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
 
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules
 
 ** BUILD SUCCEEDED **
 

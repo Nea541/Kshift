@@ -11,26 +11,26 @@
    Compiling tracing-core v0.1.36
    Compiling tempfile v3.27.0
    Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-domain)
-   Compiling tracing v0.1.44
    Compiling indexmap v2.14.2
+   Compiling tracing v0.1.44
    Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-core)
    Compiling h2 v0.4.20
    Compiling petgraph v0.7.1
    Compiling tower v0.5.3
    Compiling rustls-webpki v0.103.17
-   Compiling rustls v0.23.46
    Compiling axum v0.8.9
+   Compiling rustls v0.23.46
    Compiling prost-build v0.13.5
    Compiling tonic-build v0.13.1
-   Compiling hyper v1.12.0
    Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-contract)
+   Compiling hyper v1.12.0
    Compiling hyper-util v0.1.21
    Compiling tokio-rustls v0.26.6
    Compiling hyper-timeout v0.5.2
    Compiling tonic v0.13.1
    Compiling tonic-health v0.13.1
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-client)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.12s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.83s
    Compiling h2 v0.4.20
    Compiling prost-build v0.13.5
    Compiling tower v0.5.3
@@ -45,5 +45,5 @@
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-client)
    Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-mcp)
    Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-cli)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.47s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.81s
 CLI contract checks passed
