@@ -31,7 +31,7 @@ Read-only snapshot. The command does not fetch, prune, remove, rename, or delete
 | task | manual-review | #429 | `issue/429-sidebar-project-switcher` | `41c9fb62e4e4` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-429-sidebar-project-switcher` |
 | task | manual-review | #431 | `issue/431-work-list-single-row` | `c8b5d3461c62` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-431-work-list-single-row` |
 | task | manual-review | #433 | `issue/433-sidebar-toggle-trailing` | `0a9bf6d2591c` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-433-sidebar-toggle-trailing` |
-| task | active | #435 | `issue/435-markdown-editor-refinement` | `175496c28348` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement` |
+| task | active | #435 | `issue/435-markdown-editor-refinement` | `ccc35f999965` | yes | no | present | 0 | `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement` |
 
 ## Manual review reasons
 

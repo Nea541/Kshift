@@ -17,7 +17,7 @@ description: 记录 Markdown 描述编辑器与 Task editor 从玻璃卡片到 H
 
 # Issue #435 — Markdown Editor Surface Refinement
 
-> **最终状态（2026-12-15）**：第二次终态复验否决了玻璃卡片方案，最终实现已按 Apple HIG 重构为系统背景上的原生分组表单与经典中轴线对齐，并完成第三轮紧凑行布局、状态语义色、占位符聚焦隐藏与小时/天工时分组迭代。最终截图、AX、构建与测试证据见 [hig-native/README.md](hig-native/README.md)。
+> **最终状态（2026-12-15）**：第二次终态复验否决了玻璃卡片方案，最终实现已按 Apple HIG 重构为系统背景上的原生分组表单与经典中轴线对齐，并完成第三轮紧凑行布局、状态语义色、占位符聚焦隐藏、小时/天工时分组以及详情模式大视口与内部元数据清理。最终截图、AX、构建与测试证据见 [hig-native/README.md](hig-native/README.md)。
 
 
 ## 结论

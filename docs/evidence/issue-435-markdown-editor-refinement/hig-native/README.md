@@ -12,7 +12,7 @@ keywords:
   - Form
   - Task Editor
   - Accessibility
-description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局与小时/天工时分组的最终证据。
+description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、小时/天工时分组与详情模式大视口的最终证据。
 ---
 
 # Issue #435 — HIG Native Task Editor Refactor
@@ -28,6 +28,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 - 状态当前值与菜单选项使用逐项语义色圆点：待处理灰、进行中蓝、受阻橙、已完成绿；不再全部沿用同一 accent 色。
 - `优先级` + `状态` 在 regular macOS 合并为一行；`开始日期` + `截止日期` + `工时` 合并为一行；`负责人` 保持独立行。
 - 工时提供原生 segmented 单位组 `小时 / 天`；在现有起止日期模型下按 `1 天 = 8 小时` 显示与换算，保存仍按整天边界写入起止日期。
+- 详情模式描述编辑视口增大到 `448pt`（compact 为 `360pt`），移除了“编辑基于任务版本”这类内部元数据行；validation/conflict 等可操作状态提示仍保留。
 - Footer 使用原生 bordered / borderedProminent 按钮；中性次要操作使用 `.tint(.primary)`，Save 使用唯一主 accent，Delete 保留语义红。
 
 ## Before
@@ -37,6 +38,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 - [第三轮反馈 · 占位符与光标重叠](before-placeholder-overlap.png)
 - [第三轮反馈 · 状态菜单颜色未区分](before-status-colors.png)
 - [第三轮反馈 · 日期与工时分占三行](before-separate-rows.png)
+- [第五轮反馈 · 详情模式编辑视口与多余版本元数据行](before-detail-round5.png)
 
 ## After
 
@@ -47,18 +49,19 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 - [After · 工时切换为小时（4 天 = 32 小时）](after-duration-hours.png)
 - [After · Dark 完整窗口](after-dark-full.png)
 - [After · Accessibility 3](after-accessibility3-full.png)
-- [After · 详情模式](after-detail-full.png)
+- [After · 详情模式（448pt 大视口，无版本元数据行）](after-detail-full.png)
 
 ## 实现
 
 - `TaskEditorView`
-  - `compactSheetContent` / `detailSheetContent` 使用 SwiftUI 原生 `Form(.grouped)` 与系统语义背景。
+  - `compactSheetContent` / `detailSheetContent` 使用 SwiftUI 原生 `Form(.grouped)` 与系统语义背景；详情模式编辑视口为 regular `448pt` / compact `360pt`。
   - `ClassicTaskFormRowStyle` 保持经典中轴线对齐；Accessibility 大字号下纵向堆叠。
   - `priorityStatusRow`：`优先级` + `状态` 同一行。
   - `scheduleDurationRow`：`开始日期` + `截止日期` + `工时` 同一行。
   - `assigneeFormRow`：原生 menu，包含头像、姓名和 chevron。
   - `statusDotImage(for:)` 使用 `ImageRenderer` 生成彩色圆点，状态当前值与菜单选项分别使用 `.secondary` / `.blue` / `.orange` / `.green` 语义色。
   - `TaskDurationUnit` 提供 `小时 / 天` 分组、`hoursPerDay = 8`、显示值换算与整天边界映射；`TextField` + 原生 `Stepper` + segmented Picker 组合为工时控件。
+  - 移除 `editorStatusMessages` 中的静态“编辑基于任务版本”行；`hasEditorStatusMessages` 只在 validation/conflict 时显示状态区。
   - Footer 使用 `.bordered` / `.borderedProminent`；移除 `sheetBackdrop` 渐变、`GlassEffectContainer` 表单底板和 `kshiftGlassCard`。
 - `MarkdownEditorView`
   - 模式统一为中文 `实时预览` / `源码`；macOS 为轻量文本 Menu，iOS 保留 segmented control。
@@ -78,7 +81,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 | macOS Debug build | `xcodebuild -scheme Kshift-macOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS Debug build | `xcodebuild -scheme Kshift-iOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS UI tests | `testTaskMarkdownEditorWritesAndPreviewsBlocks`、`testTaskDetailPanelShowsReferenceModesAndActions` | PASS — 2/2 |
-| macOS AX audit | `swift scripts/audit-macos-accessibility.swift` | PASS — 381 elements / 72 interactive / 0 issues |
+| macOS AX audit | `swift scripts/audit-macos-accessibility.swift` | PASS — 377 elements / 72 interactive / 0 issues |
 | R0 | `./scripts/check-r0.sh` | PASS |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS — 69 capabilities / 50 RPCs |
 | Platform / UI boundaries | `./scripts/check-platform-boundaries.sh`、`python3 scripts/check_ui_capability_boundaries.py`、`python3 scripts/test_check_ui_capability_boundaries.py` | PASS — 26 UI boundary tests |
@@ -86,7 +89,7 @@ description: 记录 Task editor sheet 从玻璃卡片重构为系统分组表单
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 435` | PASS — 0 errors / 0 warnings |
 | Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 21` | PASS — expected count match |
-| Manual interaction | 真实 Debug App | PASS — 聚焦即隐藏占位符；状态菜单四色圆点可区分；优先级/状态与日期/工时各同一行；工时 `天 4 → 小时 32` |
+| Manual interaction | 真实 Debug App | PASS — 聚焦即隐藏占位符；状态菜单四色圆点可区分；优先级/状态与日期/工时各同一行；工时 `天 4 → 小时 32`；详情模式大视口且无版本元数据行 |
 
 原始输出：
 

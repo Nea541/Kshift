@@ -789,7 +789,7 @@ struct TaskEditorView: View {
     private var detailSheetContent: some View {
         Form {
             Section {
-                descriptionWorkspace(paneHeight: 260)
+                descriptionWorkspace(paneHeight: isCompactWidth ? 360 : 448)
             }
 
             if hasEditorStatusMessages {
@@ -806,20 +806,11 @@ struct TaskEditorView: View {
     }
 
     private var hasEditorStatusMessages: Bool {
-        draft.taskID != nil || validationMessage != nil || model.conflict != nil
+        validationMessage != nil || model.conflict != nil
     }
 
     @ViewBuilder
     private var editorStatusMessages: some View {
-        if draft.taskID != nil {
-            Label(
-                "编辑基于任务版本 \(draft.expectedVersion)",
-                systemImage: "lock.shield"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-
         if let validationMessage {
             Label(validationMessage, systemImage: "exclamationmark.triangle.fill")
                 .font(.callout)

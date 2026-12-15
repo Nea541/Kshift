@@ -18,8 +18,8 @@
    Compiling petgraph v0.7.1
    Compiling tower v0.5.3
    Compiling rustls-webpki v0.103.17
-   Compiling axum v0.8.9
    Compiling rustls v0.23.46
+   Compiling axum v0.8.9
    Compiling prost-build v0.13.5
    Compiling tonic-build v0.13.1
    Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-contract)
@@ -30,7 +30,7 @@
    Compiling tonic v0.13.1
    Compiling tonic-health v0.13.1
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-client)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.83s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.53s
    Compiling h2 v0.4.20
    Compiling prost-build v0.13.5
    Compiling tower v0.5.3
@@ -45,5 +45,5 @@
    Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-client)
    Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-mcp)
    Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/crates/kshift-cli)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.81s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.96s
 CLI contract checks passed

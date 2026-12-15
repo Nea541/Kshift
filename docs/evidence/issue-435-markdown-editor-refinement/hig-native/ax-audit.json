@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 381,
+  "element_count" : 377,
   "exemptions" : {
     "native-scroll-chrome" : 2,
     "native-stepper" : 10,
@@ -37,7 +37,7 @@
     "AXApplication" : 1,
     "AXButton" : 56,
     "AXDateTimeArea" : 3,
-    "AXGroup" : 20,
+    "AXGroup" : 19,
     "AXHeading" : 5,
     "AXImage" : 3,
     "AXIncrementor" : 4,
@@ -50,10 +50,10 @@
     "AXPopUpButton" : 1,
     "AXRadioButton" : 8,
     "AXRadioGroup" : 3,
-    "AXScrollArea" : 9,
+    "AXScrollArea" : 7,
     "AXScrollBar" : 2,
     "AXSheet" : 1,
-    "AXStaticText" : 20,
+    "AXStaticText" : 19,
     "AXTextArea" : 1,
     "AXTextField" : 4,
     "AXUnknown" : 2,

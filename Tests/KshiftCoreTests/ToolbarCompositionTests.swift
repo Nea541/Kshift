@@ -113,9 +113,11 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
     XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
     XCTAssertTrue(taskEditor.contains("paneHeight: 96"))
-    XCTAssertTrue(taskEditor.contains("descriptionWorkspace(paneHeight: 260)"))
+    XCTAssertTrue(taskEditor.contains("descriptionWorkspace(paneHeight: isCompactWidth ? 360 : 448)"))
     XCTAssertTrue(taskEditor.contains("private var markdownPaneHeight: CGFloat {\n        132\n    }"))
     XCTAssertTrue(taskEditor.contains("headerLeadingInset: 8"))
+    XCTAssertFalse(taskEditor.contains("编辑基于任务版本"), "Task editor must not expose internal task version metadata")
+    XCTAssertFalse(taskEditor.contains("draft.taskID != nil || validationMessage != nil"), "Status sections must only appear for actionable validation or conflict messages")
   }
 
   func testTaskEditorSheetUsesHIGGroupedFormAndNativeControls() throws {
