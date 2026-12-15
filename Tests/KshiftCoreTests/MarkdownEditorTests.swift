@@ -13,6 +13,23 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: true))
     }
 
+    func testMarkdownModeTitlesAndToolbarMetricsUseCompactChineseContract() {
+        XCTAssertEqual(MarkdownViewMode.livePreview.title, "实时预览")
+        XCTAssertEqual(MarkdownViewMode.source.title, "源码")
+        XCTAssertEqual(MarkdownToolbarMetrics.itemSpacing, 2)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerHeight, 16)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerPadding, 4)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerOpacity, 0.28, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.inactiveForegroundOpacity, 0.86, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.hoverBackgroundOpacity, 0.065, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.buttonHitSize, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.buttonVisualSize, 26)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.rowHeight, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.buttonHitSize, 44)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.buttonVisualSize, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.rowHeight, 44)
+    }
+
     func testMarkdownBlockParserPreservesDocumentStructure() {
         let blocks = MarkdownBlockParser.parse(
             """

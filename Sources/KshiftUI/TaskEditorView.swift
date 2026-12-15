@@ -32,8 +32,6 @@ struct TaskEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
@@ -99,9 +97,10 @@ struct TaskEditorView: View {
             text: $draft.notes,
             mode: $markdownMode,
             title: "描述",
-            paneHeight: isCompactWidth ? 136 : 128,
+            paneHeight: 96,
             showsBackground: false,
-            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented
+            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented,
+            toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch
         )
         .modifier(TaskPopoverInputSurface())
     }
@@ -114,26 +113,10 @@ struct TaskEditorView: View {
             axis: .vertical
         )
         .textFieldStyle(.plain)
+        .labelsHidden()
         .lineLimit(1...3)
         .accessibilityLabel("任务标题")
         .accessibilityIdentifier("task-title")
-    }
-
-    private var titleField: some View {
-        titleInput
-            .font(.title3.weight(.semibold))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-            .background(
-                .primary.opacity(0.04),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(.separator, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
     }
 
     private var popoverPropertyFields: some View {
@@ -413,60 +396,52 @@ struct TaskEditorView: View {
     }
 
     private var compactSheetContent: some View {
-        ScrollView {
-            GlassEffectContainer(spacing: 14) {
-                compactSheetFields
-                    .frame(maxWidth: 760, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 18)
+        Form {
+            Section {
+                titleInput
+                    .font(.title2.weight(.semibold))
+                    .textFieldStyle(.plain)
+                    .padding(.vertical, 4)
+                descriptionWorkspace(paneHeight: markdownPaneHeight)
             }
-        }
-    }
 
-    private var compactSheetFields: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            fieldGroup("任务名称") {
-                titleField
+            Section {
+                priorityFormRow
+                statusFormRow
             }
-            .padding(14)
-            .kshiftGlassCard(tint: Color.accentColor.opacity(0.08))
 
-            descriptionWorkspace(paneHeight: markdownPaneHeight)
-
-            HStack(alignment: .top, spacing: 16) {
-                priorityStrip
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                statusStrip
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            Section {
+                assigneeFormRow
+                startDateFormRow
+                dueDateFormRow
+                durationFormRow
             }
-            .padding(14)
-            .kshiftGlassCard()
 
-            compactMetadataFields
-                .padding(14)
-                .kshiftGlassCard(tint: Color.blue.opacity(0.06))
-
-            fieldGroup("标签") {
-                TaskTagEditor(tags: $draft.tags, input: $tagInput)
+            Section("标签") {
+                TaskTagEditor(tags: $draft.tags, input: $tagInput, showsContainer: false)
             }
-            .padding(14)
-            .kshiftGlassCard(tint: Color.orange.opacity(0.07))
 
-            editorStatusMessages
+            if hasEditorStatusMessages {
+                Section {
+                    editorStatusMessages
+                }
+            }
 
             if draft.taskID != nil, let recentHistoryText {
-                fieldGroup("最近历史") {
+                Section("最近历史") {
                     Text(recentHistoryText)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .accessibilityIdentifier("task-detail-history-summary")
                 }
-                .padding(14)
-                .kshiftGlassCard()
             }
         }
+        .formStyle(.grouped)
+        .labeledContentStyle(ClassicTaskFormRowStyle())
+        .scrollContentBackground(.hidden)
+        .background(.background)
+        .accessibilityIdentifier("task-editor-form")
     }
 
     private func descriptionWorkspace(paneHeight: CGFloat) -> some View {
@@ -476,136 +451,215 @@ struct TaskEditorView: View {
             title: "描述",
             paneHeight: paneHeight,
             showsBackground: false,
-            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented
+            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented,
+            toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch,
+            headerLeadingInset: 8
         )
-        .padding(12)
-        .kshiftGlassCard(tint: Color.accentColor.opacity(0.07))
     }
 
-    private var priorityStrip: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("优先级")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 4) {
+    private var priorityFormRow: some View {
+        LabeledContent("优先级") {
+            Picker("优先级", selection: $draft.priority) {
                 ForEach(orderedPriorities, id: \.self) { priority in
-                    let isSelected = draft.priority == priority
-                    Button {
-                        draft.priority = priority
-                    } label: {
-                        Text(priority.code)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(isSelected ? selectedPriorityForeground : priority.tint)
-                            .frame(maxWidth: .infinity, minHeight: metadataControlHeight)
-                            .background(
-                                isSelected ? priority.tint : Color.primary.opacity(0.045),
-                                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(priority.code) \(priority.title)")
-                    .accessibilityValue(isSelected ? "已选择" : "未选择")
+                    Text(priority.code).tag(priority)
                 }
             }
-            .padding(3)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("任务优先级")
+            .accessibilityValue(draft.priority.title)
+            .accessibilityIdentifier("task-priority")
         }
     }
 
-    private var statusStrip: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("状态")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 4) {
+    private var statusFormRow: some View {
+        LabeledContent("状态") {
+            Picker("状态", selection: $draft.status) {
                 ForEach(TaskStatus.allCases) { status in
-                    let isSelected = draft.status == status
-                    Button {
-                        draft.status = status
-                    } label: {
+                    Label {
                         Text(status.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(isSelected ? Color.white : status.tint)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, minHeight: metadataControlHeight)
-                            .background(
-                                isSelected ? status.tint : Color.primary.opacity(0.045),
-                                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            )
+                    } icon: {
+                        Image(systemName: "circle.fill")
+                            .foregroundStyle(status.tint)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(status.title)
-                    .accessibilityValue(isSelected ? "已选择" : "未选择")
+                    .tag(status)
                 }
             }
-            .padding(3)
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .accessibilityLabel("任务状态")
+            .accessibilityValue(draft.status.title)
+            .accessibilityIdentifier("task-status")
+        }
+    }
+
+    private var assigneeFormRow: some View {
+        LabeledContent("负责人") {
+            Menu {
+                Button {
+                    draft.assigneeIDs.removeAll()
+                } label: {
+                    Label(
+                        "未分配",
+                        systemImage: draft.assigneeIDs.isEmpty
+                            ? "checkmark"
+                            : "person.crop.circle.badge.questionmark"
+                    )
+                }
+                ForEach(model.people) { person in
+                    Button {
+                        toggleAssignee(person.id)
+                    } label: {
+                        Label(
+                            person.name,
+                            systemImage: draft.assigneeIDs.contains(person.id)
+                                ? "checkmark.circle.fill"
+                                : "circle"
+                        )
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    assigneePickerAvatar
+                    Text(assigneeSummary)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(assigneeSummary)
+                .frame(
+                    maxWidth: 320,
+                    minHeight: isCompactWidth ? 44 : 22,
+                    alignment: .leading
+                )
+            }
+            .menuStyle(.button)
+            .buttonStyle(.bordered)
+            .menuIndicator(.hidden)
+            .frame(minHeight: isCompactWidth ? 44 : 22, alignment: .leading)
+            .accessibilityLabel("任务负责人")
+            .accessibilityValue(assigneeSummary)
+            .accessibilityIdentifier("task-assignee")
+        }
+    }
+
+    private var startDateFormRow: some View {
+        LabeledContent("开始日期") {
+            formDatePicker(
+                "开始日期",
+                selection: Binding(
+                    get: { draft.startDate ?? draft.dueDate },
+                    set: { draft.startDate = $0 }
+                ),
+                isPlaceholder: draft.startDate == nil,
+                identifier: "task-start-date"
+            )
+        }
+    }
+
+    private var dueDateFormRow: some View {
+        LabeledContent("截止日期") {
+            formDatePicker(
+                "截止日期",
+                selection: $draft.dueDate,
+                isPlaceholder: false,
+                identifier: "task-due-date"
+            )
+        }
+    }
+
+    private func formDatePicker(
+        _ title: String,
+        selection: Binding<Date>,
+        isPlaceholder: Bool,
+        identifier: String
+    ) -> some View {
+        DatePicker(title, selection: selection, displayedComponents: .date)
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .modifier(ProjectDatePickerPresentation(
+                date: selection.wrappedValue,
+                calendar: model.projectCalendar,
+                usesMacProjectCalendar: model.platformCapabilities.platform == .macOS,
+                isPlaceholder: isPlaceholder
+            ))
+            .accessibilityIdentifier(identifier)
+    }
+
+    private var durationFormRow: some View {
+        LabeledContent("工时") {
+            HStack(spacing: 6) {
+                TextField("工时", value: durationBinding, format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 56)
+                    .accessibilityLabel("工时天数")
+                Stepper("调整工时", value: durationBinding, in: 1...365)
+                    .labelsHidden()
+                Text("天")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var durationBinding: Binding<Int> {
+        Binding(
+            get: { durationDays },
+            set: { updateDurationDays($0) }
+        )
+    }
+
+    private var selectedAssignees: [Person] {
+        draft.assigneeIDs.compactMap { id in
+            model.people.first(where: { $0.id == id })
         }
     }
 
     @ViewBuilder
-    private var compactMetadataFields: some View {
-        if isCompactWidth {
-            VStack(spacing: 14) {
-                assigneeField
-                HStack(alignment: .top, spacing: 14) {
-                    startDateField
-                    dueDateField
-                }
-                durationField
-            }
+    private var assigneePickerAvatar: some View {
+        if let person = selectedAssignees.first {
+            PersonAvatar(person: person, size: 18)
         } else {
-            HStack(alignment: .top, spacing: 12) {
-                assigneeField
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                startDateField
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                dueDateField
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                durationField
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private var durationField: some View {
-        fieldGroup("工时（天）") {
-            TextField(
-                "工时",
-                value: Binding(
-                    get: { durationDays },
-                    set: { updateDurationDays($0) }
+            PersonAvatar(
+                person: Person(
+                    id: "unassigned",
+                    name: "未分配",
+                    initials: "—",
+                    colorHex: "#8E8E93"
                 ),
-                format: .number
+                size: 18
             )
-            .textFieldStyle(.plain)
-            .font(.callout.weight(.medium))
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: metadataControlHeight, alignment: .leading)
-            .background(
-                .primary.opacity(0.045),
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(.separator, lineWidth: 1)
-            }
-            .accessibilityLabel("工时天数")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var detailSheetContent: some View {
-        GlassEffectContainer(spacing: 14) {
-            VStack(alignment: .leading, spacing: 12) {
-                descriptionWorkspace(paneHeight: isCompactWidth ? 340 : 380)
-                editorStatusMessages
-                Spacer(minLength: 0)
+        Form {
+            Section {
+                descriptionWorkspace(paneHeight: 260)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            if hasEditorStatusMessages {
+                Section {
+                    editorStatusMessages
+                }
+            }
         }
+        .formStyle(.grouped)
+        .labeledContentStyle(ClassicTaskFormRowStyle())
+        .scrollContentBackground(.hidden)
+        .background(.background)
+        .accessibilityIdentifier("task-editor-form")
+    }
+
+    private var hasEditorStatusMessages: Bool {
+        draft.taskID != nil || validationMessage != nil || model.conflict != nil
     }
 
     @ViewBuilder
@@ -632,65 +686,66 @@ struct TaskEditorView: View {
     }
 
     private var sheetFooter: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                if currentTask != nil {
-                    Button {
-                        isShowingHistory = true
-                    } label: {
-                        Label("历史", systemImage: "clock.arrow.circlepath")
-                    }
-                    .buttonStyle(KshiftCompactGlassButtonStyle())
-                    .accessibilityIdentifier("task-history-button")
-
-                    Button {
-                        duplicateTask()
-                    } label: {
-                        if isDuplicating {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Label("复制", systemImage: "square.on.square")
-                        }
-                    }
-                    .buttonStyle(KshiftCompactGlassButtonStyle())
-                    .disabled(isSaving || isDuplicating)
-                    .accessibilityIdentifier("duplicate-task")
-
-                    Button(role: .destructive) {
-                        deleteCurrentTask()
-                    } label: {
-                        Label("删除", systemImage: "trash")
-                    }
-                    .buttonStyle(.glass)
-                    .tint(.red)
-                    .disabled(isSaving || isDuplicating)
-                    .accessibilityIdentifier("delete-task")
+        HStack(spacing: 8) {
+            if currentTask != nil {
+                Button {
+                    isShowingHistory = true
+                } label: {
+                    Label("历史", systemImage: "clock.arrow.circlepath")
                 }
-
-                Spacer()
-
-                Button("取消") { dismiss() }
-                    .buttonStyle(KshiftCompactGlassButtonStyle())
-                    .disabled(isSaving)
-                    .accessibilityIdentifier("cancel-task-editor")
+                .buttonStyle(.bordered)
+                .tint(.primary)
+                .accessibilityIdentifier("task-history-button")
 
                 Button {
-                    save()
+                    duplicateTask()
                 } label: {
-                    if isSaving {
+                    if isDuplicating {
                         ProgressView().controlSize(.small)
                     } else {
-                        Text("保存")
+                        Label("复制", systemImage: "square.on.square")
                     }
                 }
-                .buttonStyle(KshiftCompactAccentGlassButtonStyle())
-                .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityIdentifier("save-task")
+                .buttonStyle(.bordered)
+                .tint(.primary)
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("duplicate-task")
+
+                Button(role: .destructive) {
+                    deleteCurrentTask()
+                } label: {
+                    Label("删除", systemImage: "trash")
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("delete-task")
             }
+
+            Spacer()
+
+            Button("取消") { dismiss() }
+                .buttonStyle(.bordered)
+                .tint(.primary)
+                .disabled(isSaving)
+                .accessibilityIdentifier("cancel-task-editor")
+
+            Button {
+                save()
+            } label: {
+                if isSaving {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Text("保存")
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("save-task")
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
+        .background(.bar)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(.separator.opacity(0.7))
@@ -752,16 +807,8 @@ struct TaskEditorView: View {
         return "\(entry.summary) · \(model.actorName(for: entry.actorID))"
     }
 
-    private var metadataControlHeight: CGFloat {
-        isCompactWidth ? 44 : 34
-    }
-
     private var orderedPriorities: [TaskPriority] {
         [.urgent, .high, .medium, .low]
-    }
-
-    private var selectedPriorityForeground: Color {
-        draft.priority == .high ? .black : .white
     }
 
     private var durationDays: Int {
@@ -822,10 +869,7 @@ struct TaskEditorView: View {
     }
 
     private var markdownPaneHeight: CGFloat {
-        if isCompactWidth {
-            return 180
-        }
-        return 220
+        132
     }
 
     private var dueDateField: some View {
@@ -852,10 +896,7 @@ struct TaskEditorView: View {
             width: isCompactWidth ? nil : 800,
             height: isCompactWidth ? nil : 720
         )
-        .background {
-            sheetBackdrop
-        }
-        .presentationBackground(.clear)
+        .background(.background)
         .interactiveDismissDisabled(isSaving)
         .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
             taskHistoryPopover
@@ -864,40 +905,6 @@ struct TaskEditorView: View {
 
     private var titleText: String {
         draft.isNew ? "新建任务" : "修改任务"
-    }
-
-    @ViewBuilder
-    private var sheetBackdrop: some View {
-        ZStack {
-            if reduceTransparency {
-                Rectangle()
-                    .fill(.background)
-            } else {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-
-                RadialGradient(
-                    colors: [
-                        Color.accentColor.opacity(colorScheme == .dark ? 0.22 : 0.16),
-                        .clear,
-                    ],
-                    center: .topTrailing,
-                    startRadius: 20,
-                    endRadius: 500
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.orange.opacity(colorScheme == .dark ? 0.12 : 0.08),
-                        .clear,
-                    ],
-                    center: .bottomLeading,
-                    startRadius: 20,
-                    endRadius: 440
-                )
-            }
-        }
-        .ignoresSafeArea()
     }
 
     private var popoverBody: some View {
@@ -1099,6 +1106,33 @@ private struct ClassicTitlebarCloseButton: View {
         }
         .accessibilityLabel("关闭")
         .accessibilityHint("关闭任务详情面板")
+    }
+}
+
+private struct ClassicTaskFormRowStyle: LabeledContentStyle {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    configuration.label
+                        .font(.callout)
+                    configuration.content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 8) {
+                    configuration.label
+                        .font(.callout)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 88, alignment: .trailing)
+                    configuration.content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
     }
 }
 

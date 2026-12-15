@@ -8,7 +8,7 @@ enum MarkdownViewMode: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .livePreview: "Live Preview"
+        case .livePreview: "实时预览"
         case .source: "源码"
         }
     }
@@ -26,20 +26,50 @@ enum MarkdownModeControlStyle: Sendable {
     case menu
 }
 
+struct MarkdownToolbarMetrics: Equatable, Sendable {
+    let buttonHitSize: CGFloat
+    let buttonVisualSize: CGFloat
+    let iconSize: CGFloat
+
+    static let pointer = MarkdownToolbarMetrics(
+        buttonHitSize: 32,
+        buttonVisualSize: 26,
+        iconSize: 13
+    )
+    static let touch = MarkdownToolbarMetrics(
+        buttonHitSize: 44,
+        buttonVisualSize: 32,
+        iconSize: 14
+    )
+
+    static let itemSpacing: CGFloat = 2
+    static let groupDividerHeight: CGFloat = 16
+    static let groupDividerPadding: CGFloat = 4
+    static let groupDividerOpacity: Double = 0.28
+    static let inactiveForegroundOpacity: Double = 0.86
+    static let activeBackgroundOpacity: Double = 0.16
+    static let hoverBackgroundOpacity: Double = 0.065
+
+    var rowHeight: CGFloat { buttonHitSize }
+}
+
 struct MarkdownEditorView: View {
     @Binding var text: String
     @Binding var mode: MarkdownViewMode
     let title: String
     var showsHeader = true
     var showsToolbar = true
-    var paneHeight: CGFloat = 220
+    var paneHeight: CGFloat = 176
     var showsBackground = true
     var modeControlStyle: MarkdownModeControlStyle = .segmented
+    var toolbarMetrics: MarkdownToolbarMetrics = .pointer
+    var headerLeadingInset: CGFloat = 12
 
     @State private var liveText: AttributedString
     @State private var liveSelection = AttributedTextSelection()
     @State private var activeFormats: Set<MarkdownFormattingCommand> = []
     @State private var stylingTask: Task<Void, Never>?
+    @State private var isModeControlHovered = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isLiveFocused: Bool
     @FocusState private var isSourceFocused: Bool
@@ -50,9 +80,11 @@ struct MarkdownEditorView: View {
         title: String = "描述",
         showsHeader: Bool = true,
         showsToolbar: Bool = true,
-        paneHeight: CGFloat = 220,
+        paneHeight: CGFloat = 176,
         showsBackground: Bool = true,
-        modeControlStyle: MarkdownModeControlStyle = .segmented
+        modeControlStyle: MarkdownModeControlStyle = .segmented,
+        toolbarMetrics: MarkdownToolbarMetrics = .pointer,
+        headerLeadingInset: CGFloat = 12
     ) {
         _text = text
         _mode = mode
@@ -62,6 +94,8 @@ struct MarkdownEditorView: View {
         self.paneHeight = paneHeight
         self.showsBackground = showsBackground
         self.modeControlStyle = modeControlStyle
+        self.toolbarMetrics = toolbarMetrics
+        self.headerLeadingInset = headerLeadingInset
         _liveText = State(
             initialValue: MarkdownLivePreviewStyler.style(
                 text.wrappedValue,
@@ -74,14 +108,21 @@ struct MarkdownEditorView: View {
         VStack(alignment: .leading, spacing: 0) {
             if showsHeader {
                 header
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 6)
             }
-            if mode == .livePreview && showsToolbar {
-                MarkdownFormattingToolbar(
-                    activeFormats: activeFormats,
-                    characterCount: showsHeader || text.isEmpty ? nil : text.count,
-                    onCommand: applyFormat
-                )
+            if showsToolbar {
+                Group {
+                    if mode == .livePreview {
+                        MarkdownFormattingToolbar(
+                            activeFormats: activeFormats,
+                            characterCount: showsHeader || text.isEmpty ? nil : text.count,
+                            metrics: toolbarMetrics,
+                            onCommand: applyFormat
+                        )
+                    } else {
+                        sourceModeNote
+                    }
+                }
                 Divider()
                     .opacity(0.55)
             }
@@ -130,29 +171,39 @@ struct MarkdownEditorView: View {
     private var header: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 6) {
-                headerTitle
+                HStack(spacing: 6) {
+                    headerTitle
+                    headerCharacterCount
+                }
                 modePicker
             }
         } else {
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 headerTitle
-                if !text.isEmpty {
-                    Text("\(text.count) 字符")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.tertiary)
-                        .fixedSize()
-                }
+                headerCharacterCount
                 Spacer(minLength: 4)
                 modePicker
-                    .frame(width: modeControlStyle == .segmented ? 190 : nil)
+                    .frame(width: modeControlStyle == .segmented ? 176 : nil)
             }
         }
     }
 
     private var headerTitle: some View {
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.secondary)
+            .padding(.leading, headerLeadingInset)
             .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var headerCharacterCount: some View {
+        if !text.isEmpty {
+            Text("\(text.count) 字符")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
     }
 
     @ViewBuilder
@@ -184,22 +235,24 @@ struct MarkdownEditorView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 7) {
-                    Label(mode.title, systemImage: mode.symbol)
-                        .font(.callout.weight(.medium))
+                HStack(spacing: 4) {
+                    Text(mode.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary.opacity(0.78))
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(mode.title)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 30)
+                .padding(.horizontal, 7)
+                .frame(minHeight: 26)
                 .background(
-                    Color.primary.opacity(0.055),
+                    isModeControlHovered ? Color.primary.opacity(0.06) : Color.clear,
                     in: Capsule(style: .continuous)
                 )
                 .contentShape(Capsule(style: .continuous))
+                .onHover { isModeControlHovered = $0 }
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -207,6 +260,21 @@ struct MarkdownEditorView: View {
             .accessibilityValue(mode.title)
             .accessibilityIdentifier("markdown-mode")
         }
+    }
+
+    private var sourceModeNote: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+            Text("源码模式 · 直接编辑 Markdown")
+                .font(.caption)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.secondary)
+        .frame(minHeight: toolbarMetrics.rowHeight)
+        .padding(.horizontal, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("markdown-source-mode-note")
     }
 
     @ViewBuilder
@@ -231,16 +299,16 @@ struct MarkdownEditorView: View {
             .focused($isLiveFocused)
             .overlay(alignment: .topLeading) {
                 if Self.shouldShowLivePlaceholder(for: text, isFocused: isLiveFocused) {
-                    Text("输入描述，或使用工具栏添加格式")
+                    Text("输入描述，说明背景、范围或验收标准…")
                         .font(.body)
-                        .foregroundStyle(showsBackground ? .tertiary : .secondary)
-                        .padding(.horizontal, 16)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 11)
                         .padding(.vertical, 14)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
             }
-            .accessibilityLabel("Markdown Live Preview")
+            .accessibilityLabel("Markdown 实时预览")
             .accessibilityValue(activeFormats.map(\.title).sorted().joined(separator: "、"))
             .accessibilityIdentifier("markdown-live-preview-editor")
     }
@@ -256,8 +324,8 @@ struct MarkdownEditorView: View {
                 if Self.shouldShowSourcePlaceholder(for: text, isFocused: isSourceFocused) {
                     Text("输入 Markdown 源码")
                         .font(.system(.body, design: .monospaced))
-                        .foregroundStyle(showsBackground ? .tertiary : .secondary)
-                        .padding(.horizontal, 16)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 11)
                         .padding(.vertical, 16)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -345,6 +413,7 @@ struct MarkdownEditorView: View {
 struct MarkdownFormattingToolbar: View {
     let activeFormats: Set<MarkdownFormattingCommand>
     let characterCount: Int?
+    let metrics: MarkdownToolbarMetrics
     let onCommand: (MarkdownFormattingCommand) -> Void
 
     private static let commandGroups: [[MarkdownFormattingCommand]] = [
@@ -356,20 +425,7 @@ struct MarkdownFormattingToolbar: View {
     var body: some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(Array(Self.commandGroups.enumerated()), id: \.offset) { index, group in
-                        if index > 0 {
-                            Divider()
-                                .frame(height: 20)
-                                .padding(.horizontal, 2)
-                        }
-                        HStack(spacing: 1) {
-                            ForEach(group) { command in
-                                formatButton(command)
-                            }
-                        }
-                    }
-                }
+                commandGroups
             }
 
             Spacer(minLength: 4)
@@ -377,45 +433,112 @@ struct MarkdownFormattingToolbar: View {
             if let characterCount {
                 Text("\(characterCount) 字符")
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize()
             }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: metrics.rowHeight)
         .padding(.horizontal, 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("markdown-format-toolbar")
     }
 
-    @ViewBuilder
-    private func formatButton(_ command: MarkdownFormattingCommand) -> some View {
-        let isActive = activeFormats.contains(command)
-        let button = Button {
-            onCommand(command)
-        } label: {
-            Image(systemName: command.symbol)
-                .font(.callout.weight(.medium))
-                .frame(width: 30, height: 30)
-                .background(
-                    isActive ? Color.accentColor.opacity(0.16) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                )
-                .contentShape(Rectangle())
+    private var commandGroups: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(Self.commandGroups.enumerated()), id: \.offset) { index, group in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.primary.opacity(MarkdownToolbarMetrics.groupDividerOpacity))
+                        .frame(
+                            width: 1,
+                            height: MarkdownToolbarMetrics.groupDividerHeight
+                        )
+                        .padding(.horizontal, MarkdownToolbarMetrics.groupDividerPadding)
+                }
+                HStack(spacing: MarkdownToolbarMetrics.itemSpacing) {
+                    ForEach(group) { command in
+                        MarkdownFormatButton(
+                            command: command,
+                            isActive: activeFormats.contains(command),
+                            metrics: metrics,
+                            onCommand: onCommand
+                        )
+                    }
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(isActive ? Color.accentColor : Color.primary.opacity(0.78))
-        .frame(minWidth: 44, minHeight: 44)
-        .help(command.title)
-        .accessibilityLabel(command.title)
-        .accessibilityValue(isActive ? "已应用" : "未应用")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-        .accessibilityIdentifier(command.accessibilityIdentifier)
+    }
+}
 
+private struct MarkdownFormatButton: View {
+    let command: MarkdownFormattingCommand
+    let isActive: Bool
+    let metrics: MarkdownToolbarMetrics
+    let onCommand: (MarkdownFormattingCommand) -> Void
+
+    @State private var isHovering = false
+
+    @ViewBuilder
+    var body: some View {
         if let shortcut = command.keyboardShortcut {
             button.keyboardShortcut(shortcut)
         } else {
             button
         }
+    }
+
+    private var button: some View {
+        Button {
+            onCommand(command)
+        } label: {
+            commandIcon
+                .frame(
+                    width: metrics.buttonVisualSize,
+                    height: metrics.buttonVisualSize
+                )
+                .background(
+                    buttonBackground,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .frame(
+                    width: metrics.buttonHitSize,
+                    height: metrics.buttonHitSize
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(
+            isActive
+                ? Color.accentColor
+                : Color.primary.opacity(MarkdownToolbarMetrics.inactiveForegroundOpacity)
+        )
+        .onHover { isHovering = $0 }
+        .help(command.title)
+        .accessibilityLabel(command.title)
+        .accessibilityValue(isActive ? "已应用" : "未应用")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityIdentifier(command.accessibilityIdentifier)
+    }
+
+    @ViewBuilder
+    private var commandIcon: some View {
+        if command == .heading {
+            Text("H")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+        } else {
+            Image(systemName: command.symbol)
+                .font(.system(size: metrics.iconSize, weight: .semibold))
+        }
+    }
+
+    private var buttonBackground: Color {
+        if isActive {
+            return Color.accentColor.opacity(MarkdownToolbarMetrics.activeBackgroundOpacity)
+        }
+        if isHovering {
+            return Color.primary.opacity(MarkdownToolbarMetrics.hoverBackgroundOpacity)
+        }
+        return .clear
     }
 }
 

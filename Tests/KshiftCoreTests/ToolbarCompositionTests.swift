@@ -66,29 +66,105 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
-  func testMarkdownEditorUsesSingleSurfaceGroupedToolbarAndNativeModeControl() throws {
+  func testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl() throws {
     let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
     for marker in [
       "enum MarkdownModeControlStyle",
       "case menu",
       "case segmented",
+      "struct MarkdownToolbarMetrics",
+      "static let pointer = MarkdownToolbarMetrics",
+      "static let touch = MarkdownToolbarMetrics",
+      "static let itemSpacing: CGFloat = 2",
+      "static let groupDividerHeight: CGFloat = 16",
+      "static let groupDividerPadding: CGFloat = 4",
+      "static let groupDividerOpacity: Double = 0.28",
+      "static let inactiveForegroundOpacity: Double = 0.86",
+      "static let hoverBackgroundOpacity: Double = 0.065",
+      "case .livePreview: \"实时预览\"",
+      "case .source: \"源码\"",
+      "isModeControlHovered ? Color.primary.opacity(0.06) : Color.clear",
       "characterCount: showsHeader || text.isEmpty ? nil : text.count",
       "private static let commandGroups",
       "[.bold, .italic, .strikethrough, .inlineCode]",
       "[.heading, .bulletList, .numberedList, .quote]",
       "[.link]",
-      "Color.primary.opacity(0.78)",
+      "MarkdownToolbarMetrics.itemSpacing",
+      "MarkdownToolbarMetrics.groupDividerHeight",
+      "MarkdownToolbarMetrics.groupDividerPadding",
+      "MarkdownToolbarMetrics.groupDividerOpacity",
+      "Color.primary.opacity(MarkdownToolbarMetrics.hoverBackgroundOpacity)",
+      "Color.primary.opacity(MarkdownToolbarMetrics.inactiveForegroundOpacity)",
+      "markdown-source-mode-note",
+      "源码模式 · 直接编辑 Markdown",
       "shouldShowSourcePlaceholder(for text: String, isFocused: Bool) -> Bool",
       "shouldShowLivePlaceholder(for text: String, isFocused: Bool) -> Bool",
-      "输入描述，或使用工具栏添加格式",
+      "输入描述，说明背景、范围或验收标准…",
     ] {
       XCTAssertTrue(editor.contains(marker), "Missing Markdown editor refinement marker: \(marker)")
     }
     XCTAssertEqual(editor.components(separatedBy: ".primary.opacity(0.035)").count - 1, 0)
+    XCTAssertFalse(editor.contains("#if os"), "Shared Markdown editor must select platform metrics without conditional OS compilation")
+    XCTAssertFalse(editor.contains("\"Live Preview\""), "UI strings must not mix English Live Preview with Chinese 源码")
 
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
     XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
+    XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
+    XCTAssertTrue(taskEditor.contains("paneHeight: 96"))
+    XCTAssertTrue(taskEditor.contains("descriptionWorkspace(paneHeight: 260)"))
+    XCTAssertTrue(taskEditor.contains("private var markdownPaneHeight: CGFloat {\n        132\n    }"))
+    XCTAssertTrue(taskEditor.contains("headerLeadingInset: 8"))
+  }
+
+  func testTaskEditorSheetUsesHIGGroupedFormAndNativeControls() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    for marker in [
+      "Form {",
+      ".formStyle(.grouped)",
+      ".labeledContentStyle(ClassicTaskFormRowStyle())",
+      "private struct ClassicTaskFormRowStyle: LabeledContentStyle",
+      ".frame(width: 88, alignment: .trailing)",
+      "HStack(alignment: .center, spacing: 8)",
+      ".scrollContentBackground(.hidden)",
+      "titleInput\n                    .font(.title2.weight(.semibold))\n                    .textFieldStyle(.plain)",
+      "LabeledContent(\"优先级\")",
+      "Picker(\"优先级\", selection: $draft.priority)",
+      ".pickerStyle(.segmented)",
+      ".fixedSize()",
+      "ForEach(orderedPriorities, id: \\.self)",
+      "LabeledContent(\"状态\")",
+      "Picker(\"状态\", selection: $draft.status)",
+      ".pickerStyle(.menu)",
+      "LabeledContent(\"负责人\")",
+      "chevron.up.chevron.down",
+      "LabeledContent(\"开始日期\")",
+      "LabeledContent(\"截止日期\")",
+      ".datePickerStyle(.compact)",
+      "LabeledContent(\"工时\")",
+      "TextField(\"工时\", value: durationBinding, format: .number)",
+      "Stepper(\"调整工时\", value: durationBinding, in: 1...365)",
+      "Text(\"天\")",
+      ".accessibilityIdentifier(\"task-editor-form\")",
+      "buttonStyle(.borderedProminent)",
+      ".background(.background)",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing HIG grouped form marker: \(marker)")
+    }
+    for forbidden in [
+      "kshiftGlassCard",
+      "GlassEffectContainer",
+      "ultraThinMaterial",
+      "RadialGradient",
+      "sheetBackdrop",
+      "priorityStrip",
+      "statusStrip",
+      "compactMetadataFields",
+      "selectedPriorityForeground",
+    ] {
+      XCTAssertFalse(taskEditor.contains(forbidden), "Task editor sheet must not retain legacy glass/card form marker: \(forbidden)")
+    }
+    XCTAssertFalse(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority) {\n                ForEach(TaskPriority.allCases)"), "Priority picker must use the compact P0/P1/P2/P3 order")
   }
 
   func testMacExpandedSidebarToggleSitsAtTrailingEdge() throws {

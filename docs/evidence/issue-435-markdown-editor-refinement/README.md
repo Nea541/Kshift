@@ -12,10 +12,13 @@ keywords:
   - SwiftUI
   - macOS
   - Accessibility
-description: 记录 Markdown 描述编辑器消除嵌套灰底、改造模式菜单、分组格式工具栏与空状态提示的 Before/After、AX 和跨平台回归证据。
+description: 记录 Markdown 描述编辑器与 Task editor 从玻璃卡片到 HIG 原生分组表单的迭代证据。
 ---
 
 # Issue #435 — Markdown Editor Surface Refinement
+
+> **最终状态（2026-12-15）**：第二次终态复验否决了玻璃卡片方案，最终实现已按 Apple HIG 重构为系统背景上的原生分组表单与经典中轴线对齐。最终截图、AX、构建与测试证据见 [hig-native/README.md](hig-native/README.md)。
+
 
 ## 结论
 

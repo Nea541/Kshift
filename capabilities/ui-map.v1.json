@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor and quick-edit save for an existing task, including single-surface Markdown Live Preview/source modes, platform-native mode controls, grouped selection-aware formatting toolbar, and preservation of an unset starts_on until explicitly edited",
+      "surface": "Task editor and quick-edit save for an existing task, including HIG grouped native form with borderless title, shared Markdown 实时预览/source workspace, native Picker/DatePicker/Stepper property rows, system background, and preservation of an unset starts_on until explicitly edited",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
