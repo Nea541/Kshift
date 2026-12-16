@@ -55,6 +55,19 @@ final class DeliveryPipelineTests: XCTestCase {
         )
     }
 
+    func testNextConditionDisplayMergesBlockerDuplicatesWithoutMutatingSnapshot() throws {
+        let snapshot = try fixture()
+        let displayed = DeliveryPipelineView.nextConditionsExcludingBlockers(in: snapshot)
+
+        XCTAssertEqual(snapshot.nextConditions.count, 2)
+        XCTAssertEqual(displayed.map(\.ruleCode), ["GRAPH-0803"])
+        let blocker = try XCTUnwrap(snapshot.allRules.first { $0.ruleCode == "FRESH-0802" })
+        XCTAssertEqual(
+            DeliveryPipelineView.nextCondition(for: blocker, in: snapshot)?.conditionID,
+            "fix_review:FRESH-0802"
+        )
+    }
+
     func testWireEnumsDecodeNumericAndProtoNames() throws {
         let numeric = Data(#"2"#.utf8)
         let named = Data(#""PIPELINE_RULE_RESULT_STALE""#.utf8)
@@ -291,7 +304,7 @@ final class DeliveryPipelineTests: XCTestCase {
                     ),
                     size: CGSize(width: 1_180, height: 760),
                     name: "pipeline-entry-\(kind.rawValue)",
-                    expectedVisibleText: [selectedNode.title, selectedStage.title]
+                    expectedVisibleText: [selectedNode.title, visibleStageTitle(selectedStage)]
                 )
                 XCTAssertGreaterThan(rendered.count, 10_000)
             } else {
@@ -367,25 +380,57 @@ final class DeliveryPipelineTests: XCTestCase {
             "Sources/KshiftUI/Pipeline/DeliveryPipelineView.swift"
         ), encoding: .utf8)
         for marker in [
+            "List {",
+            "Section {",
+            "Picker(",
+            ".pickerStyle(.menu)",
             #"accessibilityIdentifier("delivery-pipeline-view")"#,
+            #"accessibilityIdentifier("delivery-pipeline-summary")"#,
+            #"accessibilityIdentifier("delivery-pipeline-path")"#,
+            #"accessibilityIdentifier("delivery-pipeline-main")"#,
+            #"accessibilityIdentifier("delivery-pipeline-status-sidebar")"#,
+            #"accessibilityIdentifier("delivery-pipeline-narrow-list")"#,
             #"accessibilityIdentifier("delivery-stage-rail")"#,
             #"accessibilityIdentifier("delivery-node-rail")"#,
             #"accessibilityIdentifier("delivery-pipeline-node-filter")"#,
             #"accessibilityIdentifier("delivery-pipeline-result-filter")"#,
             #"accessibilityIdentifier("delivery-pipeline-matrix")"#,
-            #".accessibilityLabel("阶段 \(stage.ordinal)，\(title(forStage: stage.stageID))，\(stage.state.title)")"#,
+            #"accessibilityIdentifier("delivery-pipeline-current-blockers")"#,
+            #"accessibilityIdentifier("delivery-pipeline-identity")"#,
+            #"accessibilityIdentifier("delivery-pipeline-acceptance-identity")"#,
+            #"accessibilityIdentifier("delivery-graph-details")"#,
+            #"accessibilityIdentifier("delivery-stage-\(stage.stageID)")"#,
+            #"accessibilityIdentifier("delivery-node-\(node.nodeID)")"#,
+            #"accessibilityIdentifier("delivery-rule-\(rule.ruleCode)")"#,
+            #"accessibilityIdentifier("delivery-condition-\(condition.conditionID)")"#,
+            #"accessibilityIdentifier("delivery-blocker-\(blocker.ruleCode)")"#,
+            #"accessibilityIdentifier("delivery-compliance-\(compliance.title.lowercased())")"#,
+            #".accessibilityLabel("阶段 \(stage.ordinal)，\(title)，\(stage.state.title)")"#,
             #".accessibilityLabel("节点 \(node.ordinal)，\(node.title)，\(node.state.title)")"#,
             ".accessibilityAddTraits(.isHeader)",
+            ".accessibilityAddTraits(isSelected ? .isSelected : [])",
             ".frame(minHeight: 44)",
-            ".frame(minHeight: 70)",
-            ".frame(minHeight: 40)",
             ".disabled(!model.canRefresh)",
         ] {
             XCTAssertTrue(source.contains(marker), "Missing accessibility/layout marker: \(marker)")
         }
-        for forbidden in ["GitHubWrite", "Execute", "S3", "transition workItem", "advanceNode"] {
-            XCTAssertFalse(source.contains(forbidden), "Pipeline view must stay read-only: \(forbidden)")
+        for forbidden in [
+            "GitHubWrite", "Execute", "S3", "transition workItem", "advanceNode",
+            "regularMaterial", "thinMaterial", "ultraThinMaterial", "GlassEffectContainer",
+            "RoundedRectangle", "Capsule(", "LazyHStack", "ScrollView(.horizontal)",
+            "StageTile", "NodeTile", "PipelineSection(",
+        ] {
+            XCTAssertFalse(source.contains(forbidden), "Pipeline view violates HIG/read-only contract: \(forbidden)")
         }
+        let peekSource = try String(contentsOf: root.appendingPathComponent(
+            "Sources/KshiftUI/WorkList/WorkItemPeek.swift"
+        ), encoding: .utf8)
+        XCTAssertTrue(peekSource.contains(".background(.background)"))
+        XCTAssertEqual(
+            peekSource.components(separatedBy: ".background(.bar)").count - 1,
+            2,
+            "Peek materials must stay limited to the header and mode toolbar."
+        )
     }
 
     func testAcceptanceIdentityAccessibilityIsOptInOnly() throws {
@@ -416,7 +461,7 @@ final class DeliveryPipelineTests: XCTestCase {
     }
 
     func testWorkListPeekAddsOneReadOnlyPipelineEntry() async throws {
-        let snapshot = try fixture()
+        let snapshot = try snapshot(try fixture(), projectID: Fixture.focus.id)
         let client = Fixture.client()
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "k332-\(UUID().uuidString)"))
         let model = AppModel(
@@ -470,9 +515,20 @@ final class DeliveryPipelineTests: XCTestCase {
                     .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
                     .preferredColorScheme(.light),
                 size: CGSize(width: 540, height: 760),
-                name: "pipeline-after-work-item-peek"
+                name: "pipeline-after-work-item-peek",
+                expectedVisibleText: ["总体状态"]
+            )
+            let afterDark = try await capture(
+                peek
+                    .environment(\.kshiftDeliveryPipelineProvider, StaticPipelineProvider(snapshot: snapshot))
+                    .preferredColorScheme(.dark),
+                size: CGSize(width: 540, height: 760),
+                name: "pipeline-after-work-item-peek-dark",
+                expectedVisibleText: ["总体状态"],
+                appearance: .darkAqua
             )
             XCTAssertNotEqual(before, after)
+            XCTAssertNotEqual(after, afterDark)
         }
     }
 
@@ -492,6 +548,26 @@ final class DeliveryPipelineTests: XCTestCase {
                 .preferredColorScheme(.light),
             size: CGSize(width: 760, height: 1_260),
             name: "pipeline-after-narrow"
+        )
+        let dark = try await capture(
+            DeliveryPipelineView(snapshot: snapshot)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_180, height: 1_420),
+            name: "pipeline-after-dark",
+            appearance: .darkAqua
+        )
+        let accessibility = try await capture(
+            DeliveryPipelineView(snapshot: snapshot)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 760, height: 1_260),
+            name: "pipeline-after-accessibility3"
+        )
+        let regularFull = try await capture(
+            DeliveryPipelineView(snapshot: snapshot, initialNodeID: "fix_review")
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_180, height: 2_300),
+            name: "pipeline-after-regular-full"
         )
         let sheetModel = DeliveryPipelineViewModel(
             projectID: snapshot.projectID,
@@ -516,6 +592,40 @@ final class DeliveryPipelineTests: XCTestCase {
             size: CGSize(width: 1_180, height: 1_420),
             name: "pipeline-truncated-unknown"
         )
+        let loading = try await capture(
+            DeliveryPipelineHostView(
+                projectID: snapshot.projectID,
+                anchorObjectID: snapshot.anchorObjectID,
+                anchorTitle: "Loading fixture",
+                provider: SuspendingPipelineProvider()
+            )
+            .preferredColorScheme(.light),
+            size: CGSize(width: 860, height: 580),
+            name: "pipeline-loading",
+            expectedVisibleText: ["正在从 Core 读取统一裁决"]
+        )
+        let refreshModel = DeliveryPipelineViewModel(
+            projectID: snapshot.projectID,
+            anchorObjectID: snapshot.anchorObjectID,
+            anchorTitle: "Refresh failure fixture",
+            provider: PipelineStub(outputs: [
+                .success(snapshot),
+                .failure(.unavailable("temporary outage")),
+            ])
+        )
+        await refreshModel.load()
+        await refreshModel.load()
+        let refreshFailure = try await capture(
+            DeliveryPipelineHostView(
+                model: refreshModel,
+                initialNodeID: "fix_review",
+                loadOnAppear: false
+            )
+            .preferredColorScheme(.light),
+            size: CGSize(width: 1_180, height: 760),
+            name: "pipeline-refresh-failure",
+            expectedVisibleText: ["刷新失败，仍显示上次 Core 裁决"]
+        )
         let permission = try await capture(
             DeliveryPipelineStaticStateView(
                 title: "无权读取流水线",
@@ -527,12 +637,27 @@ final class DeliveryPipelineTests: XCTestCase {
         )
         XCTAssertGreaterThan(regular.count, 10_000)
         XCTAssertGreaterThan(narrow.count, 10_000)
+        XCTAssertGreaterThan(dark.count, 10_000)
+        XCTAssertGreaterThan(accessibility.count, 10_000)
+        XCTAssertGreaterThan(regularFull.count, 10_000)
         XCTAssertGreaterThan(truncated.count, 10_000)
+        XCTAssertGreaterThan(loading.count, 5_000)
+        XCTAssertGreaterThan(refreshFailure.count, 10_000)
         XCTAssertGreaterThan(productionSheet.count, 10_000)
         XCTAssertGreaterThan(permission.count, 2_000)
         XCTAssertNotEqual(regular, narrow)
+        XCTAssertNotEqual(regular, dark)
     }
     #endif
+
+    private func visibleStageTitle(_ stage: DeliveryPipelineStageSnapshot) -> String {
+        switch stage.stageID {
+        case "requirements_intake": return "需求补充"
+        case "development_plan": return "方案确认"
+        case "issue_work": return "Issue 执行"
+        default: return stage.title
+        }
+    }
 
     private func workItem(
         kind: WorkItemKind,
@@ -641,7 +766,8 @@ final class DeliveryPipelineTests: XCTestCase {
         _ view: V,
         size: CGSize,
         name: String,
-        expectedVisibleText: [String] = []
+        expectedVisibleText: [String] = [],
+        appearance: NSAppearance.Name = .aqua
     ) async throws -> Data {
         _ = NSApplication.shared
         let host = NSHostingView(rootView: view)
@@ -652,7 +778,7 @@ final class DeliveryPipelineTests: XCTestCase {
             defer: false
         )
         window.isReleasedWhenClosed = false
-        window.appearance = NSAppearance(named: .aqua)
+        window.appearance = NSAppearance(named: appearance)
         window.contentView = host
         window.setContentSize(size)
         window.orderBack(nil)
@@ -697,6 +823,18 @@ final class DeliveryPipelineTests: XCTestCase {
         }
     }
     #endif
+}
+
+private struct SuspendingPipelineProvider: DeliveryPipelineProviding {
+    func deliveryPipeline(
+        projectID: String,
+        anchorObjectID: String,
+        rulesetVersion: String?
+    ) async throws -> DeliveryPipelineSnapshot {
+        _ = (projectID, anchorObjectID, rulesetVersion)
+        try await Task.sleep(for: .seconds(30))
+        throw DeliveryPipelineError.unavailable("timed out")
+    }
 }
 
 private struct StaticPipelineProvider: DeliveryPipelineProviding {
