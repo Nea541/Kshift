@@ -1,0 +1,9 @@
+{
+  "completion_changed" : true,
+  "notes_button_pressed" : true,
+  "notes_sheet_opened" : true,
+  "passed" : true,
+  "toggle_button_pressed" : true,
+  "toggle_label_after" : "标记为待处理",
+  "toggle_label_before" : "标记为已完成"
+}

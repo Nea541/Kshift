@@ -1,0 +1,4 @@
+PASS #442 [Task] 按 Apple HIG 重构看板任务卡的信息层级、材质与交互
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/442
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
