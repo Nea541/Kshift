@@ -1,0 +1,4 @@
+PASS #445 [Bug] Work List 详情未显示状态工作流，错误回退到通用事项详情
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/445
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
