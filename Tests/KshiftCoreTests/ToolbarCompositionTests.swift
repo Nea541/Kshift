@@ -75,7 +75,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "characterCount: showsHeader || text.isEmpty ? nil : text.count",
       "private static let commandGroups",
       "[.bold, .italic, .strikethrough, .inlineCode]",
-      "[.heading, .bulletList, .numberedList, .quote]",
+      "[.heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote]",
       "[.link]",
       "Color.primary.opacity(0.78)",
       "shouldShowSourcePlaceholder(for text: String, isFocused: Bool) -> Bool",
@@ -89,6 +89,34 @@ final class ToolbarCompositionTests: XCTestCase {
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
     XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
+  }
+
+  func testMarkdownToolbarExposesTodoAndOrderedTodoCommands() throws {
+    let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
+    let livePreview = try source("Sources/KshiftUI/Markdown/MarkdownLivePreview.swift")
+    for marker in [
+      "case todoList",
+      "case orderedTodoList",
+      "case .todoList: \"待办事项\"",
+      "case .orderedTodoList: \"有序待办\"",
+      "markdown-format-\\(rawValue)",
+      "(.todoList, .todo)",
+      "(.orderedTodoList, .orderedTodo)",
+    ] {
+      XCTAssertTrue(livePreview.contains(marker), "Missing TODO Markdown marker: \(marker)")
+    }
+    for marker in [
+      "[.heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote]",
+      "private func formatIcon(_ command: MarkdownFormattingCommand)",
+      "Image(systemName: \"checklist\")",
+      "Image(systemName: \"list.number\")",
+      "Image(systemName: \"checkmark.square.fill\")",
+      "case let .todo(checked, text):",
+      "case let .orderedTodo(number, checked, text):",
+      "taskCheckbox(checked: checked)",
+    ] {
+      XCTAssertTrue(editor.contains(marker), "Missing TODO toolbar or renderer marker: \(marker)")
+    }
   }
 
   func testMacExpandedSidebarToggleSitsAtTrailingEdge() throws {

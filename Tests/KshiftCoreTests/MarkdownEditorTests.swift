@@ -13,6 +13,31 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: true))
     }
 
+    func testMarkdownTodoCommandTitlesAndAccessibilityIdentifiers() {
+        XCTAssertEqual(MarkdownFormattingCommand.todoList.title, "待办事项")
+        XCTAssertEqual(MarkdownFormattingCommand.orderedTodoList.title, "有序待办")
+        XCTAssertEqual(MarkdownFormattingCommand.todoList.accessibilityIdentifier, "markdown-format-todoList")
+        XCTAssertEqual(MarkdownFormattingCommand.orderedTodoList.accessibilityIdentifier, "markdown-format-orderedTodoList")
+    }
+
+    func testMarkdownBlockParserPreservesTodoAndOrderedTodoState() {
+        let blocks = MarkdownBlockParser.parse(
+            """
+            - [ ] First
+            * [x] Second
+            1. [ ] Third
+            2. [X] Fourth
+            """
+        )
+
+        XCTAssertEqual(blocks, [
+            .todo(checked: false, text: "First"),
+            .todo(checked: true, text: "Second"),
+            .orderedTodo(number: "1", checked: false, text: "Third"),
+            .orderedTodo(number: "2", checked: true, text: "Fourth"),
+        ])
+    }
+
     func testMarkdownBlockParserPreservesDocumentStructure() {
         let blocks = MarkdownBlockParser.parse(
             """
@@ -120,6 +145,51 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertEqual(plainQuote.text, "Body")
     }
 
+    func testTodoCommandsInsertToggleAndConvertListPrefixes() {
+        let todo = MarkdownFormattingEngine.apply(.todoList, to: "One", selection: 0..<0)
+        XCTAssertEqual(todo.text, "- [ ] One")
+        XCTAssertEqual(todo.selection, 6..<6)
+
+        let toggled = MarkdownFormattingEngine.apply(
+            .todoList,
+            to: todo.text,
+            selection: todo.selection
+        )
+        XCTAssertEqual(toggled.text, "One")
+
+        let ordered = MarkdownFormattingEngine.apply(
+            .orderedTodoList,
+            to: "One\nTwo",
+            selection: 0..<7
+        )
+        XCTAssertEqual(ordered.text, "1. [ ] One\n2. [ ] Two")
+        let orderedToggled = MarkdownFormattingEngine.apply(
+            .orderedTodoList,
+            to: ordered.text,
+            selection: ordered.selection
+        )
+        XCTAssertEqual(orderedToggled.text, "One\nTwo")
+
+        let numbered = MarkdownFormattingEngine.apply(
+            .numberedList,
+            to: "One\nTwo",
+            selection: 0..<7
+        )
+        let converted = MarkdownFormattingEngine.apply(
+            .todoList,
+            to: numbered.text,
+            selection: numbered.selection
+        )
+        XCTAssertEqual(converted.text, "- [ ] One\n- [ ] Two")
+
+        let orderedConverted = MarkdownFormattingEngine.apply(
+            .orderedTodoList,
+            to: converted.text,
+            selection: converted.selection
+        )
+        XCTAssertEqual(orderedConverted.text, "1. [ ] One\n2. [ ] Two")
+    }
+
     func testListCommandsApplyAcrossSelectedLines() {
         let bullet = MarkdownFormattingEngine.apply(
             .bulletList,
@@ -155,6 +225,29 @@ final class MarkdownEditorTests: XCTestCase {
         let result = MarkdownFormattingEngine.apply(.bold, to: source, selection: 0..<4)
         XCTAssertEqual(result.text, "**😀 hi**")
         XCTAssertEqual(result.selection, 2..<6)
+    }
+
+    func testLivePreviewRecognizesTodoAndOrderedTodoFormats() {
+        let source = "- [ ] Open\n1. [x] Done"
+        let document = MarkdownLivePreviewDocument.parse(source)
+
+        XCTAssertTrue(document.spans.contains { $0.kind == .todo(checked: false) })
+        XCTAssertTrue(document.spans.contains { $0.kind == .orderedTodo(checked: true) })
+        XCTAssertTrue(document.activeFormats(for: [0..<0]).contains(.todoList))
+        XCTAssertTrue(document.activeFormats(for: [11..<11]).contains(.orderedTodoList))
+
+        let styled = MarkdownLivePreviewStyler.style(source, selections: [])
+        XCTAssertEqual(String(styled.characters), source)
+        let orderedSpan = document.spans.first { $0.kind == .orderedTodo(checked: true) }!
+        let contentRange = styled.characters.index(
+            styled.startIndex,
+            offsetBy: orderedSpan.contentRange.lowerBound
+        )..<styled.characters.index(
+            styled.startIndex,
+            offsetBy: orderedSpan.contentRange.upperBound
+        )
+        XCTAssertEqual(styled[contentRange].strikethroughStyle, .single)
+        XCTAssertEqual(styled[contentRange].foregroundColor, .secondary)
     }
 
     func testActiveFormatsReflectCurrentSpan() {

@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-14"
+updated: "2026-12-16"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -221,6 +221,7 @@ flowchart TB
 - `QA-UI-009`：导航切换与页内视图模式性能矩阵必须通过 `scripts/navigation_transition_matrix.py`；所有 100× 行必须来自相同 fixture/environment/cache state 的 Release p50/p95，且 correctness 与 cache invalidation 通过。mixed/OS-bound 指标不得提升为 Kshift-owned 100×。
 - `QA-UI-010`：Markdown Live Preview 必须通过 parser/marker-visibility/format-command 单元测试、TaskEditor save/reopen round-trip、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit。未验证 IME、undo/redo 或 marker reveal 的实现不得发布。
 - `QA-UI-018`：Markdown 描述编辑器必须通过结构测试和真实 App Before/After 验证：macOS 使用单层 mode Menu、iOS 保留 segmented control，字符计数仅在非空时显示，工具栏按 inline/block/link 分组且 inactive 图标保持主文本对比度，父级编辑 surface 内不得出现嵌套圆角背景，空内容聚焦时仍显示 placeholder；同时覆盖 Light、Dark、Accessibility 3、AX audit 和 save/reopen round-trip。
+- `QA-UI-020`：Markdown TODO 与有序 TODO 必须通过 formatting-engine / parser / toolbar composition / Live Preview styler / read-only renderer 单元测试和真实 App Before/After 验证：工具栏包含 `待办事项` 与 `有序待办` 按钮及稳定 AX identifier；空行、单行、多行选区的插入、编号递增、重复切换与列表类型转换均正确；Light、Dark、Accessibility 3 下 checkbox 与标记无裁切，AX audit 0 issues；macOS / iOS Debug build、R0、catalog、platform/UI boundaries、CLI contract 与 reverse coverage 实际通过，未运行项必须写明原因。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。
@@ -283,6 +284,8 @@ flowchart TB
 - `UI-PPL-046`：Live Preview parser、marker visibility resolver、display/source round-trip 和 formatting commands 必须位于 shared SwiftUI layer；AppKit/UIKit 不得进入 shared target。macOS 和 iOS 对同一 fixture 必须产生相同 Markdown backing string、syntax spans 和 format-toggle 结果。VoiceOver、Dynamic Type、Dark Mode、Reduce Motion/Transparency 以及 paste/cut/select-all 必须通过。
 
 - `UI-PPL-047`：Task editor 和 quick-edit 的 Markdown workspace 必须形成单一编辑 surface：header、格式工具栏和编辑画布由同一个外层容器承载，子区域不得再添加嵌套圆角背景。空描述即使 editor 已聚焦也必须显示可操作 placeholder；placeholder 在输入后消失，不得依赖失焦才出现。
+
+- `UI-PPL-049`：shared Markdown formatting 必须支持 TODO 与有序 TODO。Toolbar block formatting 组在 bullet / numbered list 旁提供 `待办事项`（已创建 `- [ ] `）与 `有序待办`（已创建 `1. [ ] `、`2. [ ] ` 等递增前缀）命令；对当前行或多行选区应用时逐行写入前缀，再次应用同一命令必须移除完整前缀，在 bullet / numbered / todo / ordered todo 之间切换必须先移除旧列表标记，不得叠加双前缀。`MarkdownLivePreviewDocument` 必须识别无序 `- [ ]` / `* [ ]` / `+ [ ]`（含 `[x]` / `[X]`）与有序 `1. [ ]`（含 `[x]` / `[X]`）任务列表；Live Preview 必须返回对应 active format、保持 backing Markdown truth 与 selection / IME / undo 不变，render `[x]` 为完成态文本。`KshiftMarkdownText` 必须为两类 TODO 渲染可识别的 checkbox 图标，checked 项显示完成态；不得新增独立 Todo 数据模型或持久化合同。
 
 ### 7.2 GitHub 原文 Source Reader
 

@@ -1,0 +1,65 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5] KshiftUI
+[2 / 6] KshiftCoreTests-product
+[4 / 8] KshiftCoreTests-product
+[10 / 12] KshiftCoreTests-product
+[12 / 12] KshiftCoreTests-product
+Build complete! (2.58 sec)
+Test Suite 'Selected tests' started at 2026-12-16 11:55:05.583.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 11:55:05.584.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 11:55:05.584.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 11:55:05.584.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-16 11:55:05.689.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 11:55:05.690.
+Test Suite 'MarkdownEditorTests' started at 2026-12-16 11:55:05.690.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testBoldCommandWrapsSelectionAndTogglesOff]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testBoldCommandWrapsSelectionAndTogglesOff]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testHeadingAndQuoteCommandsToggleLinePrefixes]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testHeadingAndQuoteCommandsToggleLinePrefixes]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInactiveBulletUsesRenderedBulletWhileBackingSourceStaysMarkdown]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInactiveBulletUsesRenderedBulletWhileBackingSourceStaysMarkdown]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInlineCommandDoesNotToggleAnotherSpanOnTheSameLine]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInlineCommandDoesNotToggleAnotherSpanOnTheSameLine]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInlineCommandWithoutSelectionInsertsReusablePlaceholder]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testInlineCommandWithoutSelectionInsertsReusablePlaceholder]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLinkCommandUsesSelectedTextAndCanBeRemoved]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLinkCommandUsesSelectedTextAndCanBeRemoved]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testListCommandsApplyAcrossSelectedLines]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testListCommandsApplyAcrossSelectedLines]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLivePreviewDocumentParsesInlineAndBlockSpans]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLivePreviewDocumentParsesInlineAndBlockSpans]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLivePreviewRecognizesTodoAndOrderedTodoFormats]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testLivePreviewRecognizesTodoAndOrderedTodoFormats]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownBlockParserPreservesDocumentStructure]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownBlockParserPreservesDocumentStructure]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownBlockParserPreservesTodoAndOrderedTodoState]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownBlockParserPreservesTodoAndOrderedTodoState]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownTodoCommandTitlesAndAccessibilityIdentifiers]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkdownTodoCommandTitlesAndAccessibilityIdentifiers]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkerVisibilityFollowsCaretAndSelection]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkerVisibilityFollowsCaretAndSelection]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testPlaceholderRemainsVisibleForFocusedEmptyEditorAndHidesWithText]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testPlaceholderRemainsVisibleForFocusedEmptyEditorAndHidesWithText]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testStylerHidesInactiveMarkersAndRevealsActiveMarkers]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testStylerHidesInactiveMarkersAndRevealsActiveMarkers]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testTodoCommandsInsertToggleAndConvertListPrefixes]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testTodoCommandsInsertToggleAndConvertListPrefixes]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' started.
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' passed (0.000 seconds).
+Test Suite 'MarkdownEditorTests' passed at 2026-12-16 11:55:05.700.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 11:55:05.700.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 11:55:05.700.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.009 (0.011) seconds
+Test Suite 'Selected tests' started at 2026-12-16 11:55:05.811.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 11:55:05.812.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 11:55:05.812.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 11:55:05.812.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

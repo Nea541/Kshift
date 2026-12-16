@@ -349,7 +349,7 @@ struct MarkdownFormattingToolbar: View {
 
     private static let commandGroups: [[MarkdownFormattingCommand]] = [
         [.bold, .italic, .strikethrough, .inlineCode],
-        [.heading, .bulletList, .numberedList, .quote],
+        [.heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote],
         [.link],
     ]
 
@@ -388,13 +388,32 @@ struct MarkdownFormattingToolbar: View {
     }
 
     @ViewBuilder
+    private func formatIcon(_ command: MarkdownFormattingCommand) -> some View {
+        switch command {
+        case .todoList:
+            Image(systemName: "checklist")
+                .font(.callout.weight(.medium))
+        case .orderedTodoList:
+            ZStack(alignment: .bottomTrailing) {
+                Image(systemName: "list.number")
+                    .font(.callout.weight(.medium))
+                Image(systemName: "checkmark.square.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .offset(x: 3, y: 3)
+            }
+        default:
+            Image(systemName: command.symbol)
+                .font(.callout.weight(.medium))
+        }
+    }
+
+    @ViewBuilder
     private func formatButton(_ command: MarkdownFormattingCommand) -> some View {
         let isActive = activeFormats.contains(command)
         let button = Button {
             onCommand(command)
         } label: {
-            Image(systemName: command.symbol)
-                .font(.callout.weight(.medium))
+            formatIcon(command)
                 .frame(width: 30, height: 30)
                 .background(
                     isActive ? Color.accentColor.opacity(0.16) : Color.clear,
@@ -431,6 +450,8 @@ enum MarkdownBlock: Equatable {
     case paragraph(String)
     case bullet(String)
     case numbered(String, String)
+    case todo(checked: Bool, text: String)
+    case orderedTodo(number: String, checked: Bool, text: String)
     case quote(String)
     case code(String)
     case divider
@@ -479,6 +500,15 @@ enum MarkdownBlockParser {
                 blocks.append(heading)
                 continue
             }
+            if let task = parseTask(trimmed) {
+                flushParagraph()
+                if let number = task.orderedNumber {
+                    blocks.append(.orderedTodo(number: number, checked: task.checked, text: task.text))
+                } else {
+                    blocks.append(.todo(checked: task.checked, text: task.text))
+                }
+                continue
+            }
             if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("+ ") {
                 flushParagraph()
                 blocks.append(.bullet(String(trimmed.dropFirst(2))))
@@ -512,6 +542,53 @@ enum MarkdownBlockParser {
             level: level,
             text: String(content.dropFirst()).trimmingCharacters(in: .whitespaces)
         )
+    }
+
+    private struct ParsedTask {
+        let orderedNumber: String?
+        let checked: Bool
+        let text: String
+    }
+
+    private static func parseTask(_ line: String) -> ParsedTask? {
+        let characters = Array(line)
+
+        if characters.count >= 5,
+           let bullet = characters.first,
+           bullet == "-" || bullet == "*" || bullet == "+",
+           characters[1] == " ",
+           characters[2] == "[",
+           characters[4] == "]",
+           let checked = parseTaskCheck(characters[3]) {
+            let start = characters.count > 5 && characters[5] == " " ? 6 : 5
+            let text = start < characters.count ? String(characters[start...]) : ""
+            return ParsedTask(orderedNumber: nil, checked: checked, text: text)
+        }
+
+        guard let dot = characters.firstIndex(of: ".") else { return nil }
+        let number = characters[..<dot]
+        guard !number.isEmpty, number.allSatisfy(\.isNumber) else { return nil }
+        let spaceIndex = dot + 1
+        let bracketIndex = spaceIndex + 1
+        guard characters.indices.contains(spaceIndex),
+              characters[spaceIndex] == " ",
+              characters.indices.contains(bracketIndex + 2),
+              characters[bracketIndex] == "[",
+              characters[bracketIndex + 2] == "]",
+              let checked = parseTaskCheck(characters[bracketIndex + 1]) else { return nil }
+        let start = characters.indices.contains(bracketIndex + 3) && characters[bracketIndex + 3] == " "
+            ? bracketIndex + 4
+            : bracketIndex + 3
+        let text = start < characters.count ? String(characters[start...]) : ""
+        return ParsedTask(orderedNumber: String(number), checked: checked, text: text)
+    }
+
+    private static func parseTaskCheck(_ character: Character) -> Bool? {
+        switch character {
+        case " ": false
+        case "x", "X": true
+        default: nil
+        }
     }
 
     private static func parseNumbered(_ line: String) -> MarkdownBlock? {
@@ -567,6 +644,22 @@ struct KshiftMarkdownText: View {
                     .monospacedDigit()
                 inlineText(text)
             }
+        case let .todo(checked, text):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                taskCheckbox(checked: checked)
+                inlineText(text)
+                    .strikethrough(checked)
+                    .foregroundStyle(checked ? Color.secondary : Color.primary)
+            }
+        case let .orderedTodo(number, checked, text):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("\(number).")
+                    .monospacedDigit()
+                taskCheckbox(checked: checked)
+                inlineText(text)
+                    .strikethrough(checked)
+                    .foregroundStyle(checked ? Color.secondary : Color.primary)
+            }
         case let .quote(text):
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 2)
@@ -588,6 +681,12 @@ struct KshiftMarkdownText: View {
         case .divider:
             Divider()
         }
+    }
+
+    private func taskCheckbox(checked: Bool) -> some View {
+        Image(systemName: checked ? "checkmark.square.fill" : "square")
+            .foregroundStyle(checked ? Color.accentColor : Color.secondary)
+            .accessibilityLabel(checked ? "已完成" : "未完成")
     }
 
     private func inlineText(_ source: String) -> Text {
