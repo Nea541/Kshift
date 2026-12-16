@@ -1,0 +1,18 @@
+{
+  "before": {
+    "file": "before-worklist-detail.png",
+    "pixelWidth": 2284,
+    "pixelHeight": 1690,
+    "windowPointWidth": 1142,
+    "windowPointHeight": 845,
+    "scale": 2
+  },
+  "after": {
+    "file": "after-worklist-detail-workflow.png",
+    "pixelWidth": 1920,
+    "pixelHeight": 1546,
+    "sheetPointWidth": 960,
+    "sheetPointHeight": 773,
+    "scale": 2
+  }
+}

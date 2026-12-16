@@ -52,7 +52,7 @@
       if let pipelineFixtureProvider {
         pipelineProvider = pipelineFixtureProvider
       } else {
-        pipelineProvider = rust
+        pipelineProvider = client as? any DeliveryPipelineProviding
       }
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
