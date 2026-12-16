@@ -1,0 +1,9 @@
+UI capability boundary check passed: 2 platforms, 62 mappings, 15 exceptions.
+Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
+Platform boundary check passed.
+UI capability boundary check passed: 2 platforms, 62 mappings, 15 exceptions.
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.204s
+
+OK

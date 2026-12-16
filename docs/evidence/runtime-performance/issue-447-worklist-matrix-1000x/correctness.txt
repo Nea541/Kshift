@@ -1,0 +1,105 @@
+$ swift test --filter WorkListMatrixPerformanceTests/testIndexedProjectionMatchesLegacyForEveryMatrixSubitem
+Building for debugging...
+[Computing dependencies]
+[8 / 50] KshiftPresentation
+[10 / 51] KshiftPresentation
+[15 / 66] KshiftUIKitAdapter
+[17 / 59] KshiftFFI
+[20 / 53] KshiftAppKitAdapter
+[22 / 40] KshiftCore
+[25 / 40] KshiftUI
+[27 / 41] KshiftUI
+[30 / 39] KshiftCoreTests-product
+[32 / 41] KshiftCoreTests-product
+[36 / 40] KshiftCoreTests-product
+[38 / 40] KshiftCoreTests-product
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[695](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[696](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[697](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[698](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[699](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[701](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[703](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[704](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[705](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[706](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[707](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[708](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[709](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[710](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[711](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[712](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[713](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[714](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[715](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[716](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[717](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[39 / 40] KshiftCoreTests-product
+[40 / 42] KshiftCoreTests-product
+Build complete! (13.87 sec)
+Test Suite 'Selected tests' started at 2026-12-16 17:08:23.390.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 17:08:23.393.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 17:08:23.393.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:23.393.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' started at 2026-12-16 17:08:23.578.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 17:08:23.579.
+Test Suite 'WorkListMatrixPerformanceTests' started at 2026-12-16 17:08:23.579.
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testIndexedProjectionMatchesLegacyForEveryMatrixSubitem]' started.
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testIndexedProjectionMatchesLegacyForEveryMatrixSubitem]' passed (1.832 seconds).
+Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-16 17:08:25.412.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.832 (1.832) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 17:08:25.412.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.832 (1.832) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:25.412.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.832 (1.834) seconds
+Test Suite 'Selected tests' started at 2026-12-16 17:08:25.599.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 17:08:25.601.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 17:08:25.601.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:25.601.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+
+$ swift test --filter WorkItemProjectionTests
+Building for debugging...
+[Computing dependencies]
+[1 / 2]
+Build complete! (1.89 sec)
+Test Suite 'Selected tests' started at 2026-12-16 17:08:31.205.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 17:08:31.207.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 17:08:31.207.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:31.207.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' started at 2026-12-16 17:08:31.462.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 17:08:31.464.
+Test Suite 'WorkItemProjectionTests' started at 2026-12-16 17:08:31.464.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testBlocksBlockedByAndRelatedLinksDoNotCollapse]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testBlocksBlockedByAndRelatedLinksDoNotCollapse]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testCycleAndOrphanAreReportedAsDiagnosticsWithoutRecursing]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testCycleAndOrphanAreReportedAsDiagnosticsWithoutRecursing]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testFieldGroupingUsesTheSameFilteredWorkItems]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testFieldGroupingUsesTheSameFilteredWorkItems]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testHierarchyFilterIncludesAncestorContext]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testHierarchyFilterIncludesAncestorContext]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testMultipleParentsPreferNativeLinkAndExposeDiagnostic]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testMultipleParentsPreferNativeLinkAndExposeDiagnostic]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testNativeAndLocalHierarchyKindsRemainDistinct]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testNativeAndLocalHierarchyKindsRemainDistinct]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testReviewOverdueAndStaleAggregatesAreDerivedOnly]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testReviewOverdueAndStaleAggregatesAreDerivedOnly]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testTaskItemDecodesParentAndDependencyFields]' started.
+Test Case '-[KshiftCoreTests.WorkItemProjectionTests testTaskItemDecodesParentAndDependencyFields]' passed (0.001 seconds).
+Test Suite 'WorkItemProjectionTests' passed at 2026-12-16 17:08:31.471.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 17:08:31.471.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:31.471.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.006 (0.009) seconds
+Test Suite 'Selected tests' started at 2026-12-16 17:08:31.669.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 17:08:31.671.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 17:08:31.671.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:08:31.671.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds

@@ -1,0 +1,20 @@
+$ make mac-build
+exit_code=0
+
+## Rust FFI stage
+CARGO_HOME="/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/.build/cargo-home" ./scripts/build-ffi.sh all
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 42.55s
+Built /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/.build/ffi/macos/libkshift_ffi.a
+Built /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/.build/ffi/ios-simulator/libkshift_ffi.a
+Built /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/.build/ffi/macos/libkshift_ffi.a
+
+## Xcode build stage
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath "/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/build/DerivedData" build
+Ld /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/build/DerivedData/Build/Products/Debug/KshiftPresentation.o normal (in target 'KshiftPresentation' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift')
+Validate /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/build/DerivedData/Build/Products/Debug/Kshift-macOS.app (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Kshift.xcodeproj')
+RegisterWithLaunchServices /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/build/DerivedData/Build/Products/Debug/Kshift-macOS.app (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Kshift.xcodeproj')
+Touch /Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/build/DerivedData/Build/Products/Debug/Kshift-macOS.app (in target 'Kshift-macOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Kshift.xcodeproj')
+** BUILD SUCCEEDED **
+
+full raw log was captured in the worktree during the run and cleaned with the DerivedData output.

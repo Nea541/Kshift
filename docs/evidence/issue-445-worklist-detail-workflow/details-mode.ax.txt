@@ -1,0 +1,31 @@
+Window: "", App: Kshift Dev.
+0 sheet Secondary Actions: Raise
+	1 container work-item-peek
+		2 image Description: Conversation, ID: bubble.left.and.bubble.right
+		3 text 需求单 #211 RFC：Kshift GitHub 项目中枢
+		4 button Description: 关闭 Peek, ID: work-item-peek-close
+		5 text 流程视图
+		6 Description: 详情模式, 详情模式, ID: work-item-peek-mode
+			7 radio button Description: 交付链路, Value: 0
+			8 radio button Description: 事项详情, Value: 1
+		9 scroll area
+			10 image Description: Conversation, ID: bubble.left.and.bubble.right
+			11 text RFC：Kshift GitHub 项目中枢 状态 评审中 优先级 中
+			12 image Description: GitHub Discussion #211, ID: bubble.left.and.bubble.right
+			13 text GitHub Discussion #211 Discussion #211 KSHIFT 项目摘要 围绕终局画像、Tabs、List 和 Source Reader 形成共识。 父子关系 无直接父事项 依赖与其他关联 相关
+			14 image Description: Error, ID: exclamationmark.circle
+			15 text GitHub 项目操作层 状态 进行中 来源与新鲜度 来源 GitHub · wyz541/Kshift 新鲜度 最新 Review 等待 Review Checks 无检查 来源更新 Dec 6, 2026 at 21:46 最近同步 Dec 6, 2026 at 21:48
+			16 button Description: 打开 GitHub 原文, Help: 在新窗口打开 provider 原文, ID: work-item-open-source
+			17 menu button GitHub 写入…, Help: 为当前对象创建受控 GitHub operation, ID: work-item-github-write-menu
+			18 text Peek 只显示 Kshift 加工后的事实。原始正文、评论和编辑历史不在此处渲染。
+19 menu bar
+	20 Kshift-macOS
+	21 File
+	22 Edit
+	23 View
+	24 规划
+	25 原文
+	26 Window
+	27 Help
+
+The focused UI element is 0 sheet Secondary Actions: Raise

@@ -106,8 +106,13 @@ private struct BoardColumnView: View {
         GlassEffectContainer(spacing: 12) {
             LazyVStack(spacing: 12) {
                 ForEach(Array(column.tasks.prefix(maximumGlassCards))) { task in
-                    TaskCard(model: model, task: task, isSelected: model.selectedTaskIDs.contains(task.id))
-                        .glassEffectID(task.id, in: namespace)
+                    TaskCard(
+                        model: model,
+                        task: task,
+                        isSelected: model.selectedTaskIDs.contains(task.id),
+                        assigneeContext: column.person
+                    )
+                    .glassEffectID(task.id, in: namespace)
                 }
             }
         }
