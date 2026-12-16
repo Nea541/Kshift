@@ -43,9 +43,11 @@ struct WorkItemPeek: View {
     var body: some View {
         VStack(spacing: 0) {
             peekHeader
+                .background(.bar)
             Divider()
             if hasPipeline {
                 peekModeControl
+                    .background(.bar)
                 Divider()
                 if mode == .pipeline, let pipelineProvider, let pipelineDestination {
                     DeliveryPipelineHostView(
@@ -65,7 +67,7 @@ struct WorkItemPeek: View {
                 detailsContent
             }
         }
-        .background(.bar)
+        .background(.background)
         .onChange(of: item.id) { _, _ in
             mode = .pipeline
         }
@@ -88,11 +90,8 @@ struct WorkItemPeek: View {
     }
 
     private var peekModeControl: some View {
-        HStack(spacing: 10) {
-            Label("流程视图", systemImage: "point.3.connected.trianglepath.dotted")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
             Picker("详情模式", selection: $mode) {
                 ForEach(WorkItemPeekMode.allCases) { value in
                     Text(value.title).tag(value)
@@ -103,6 +102,7 @@ struct WorkItemPeek: View {
             .frame(width: 190)
             .accessibilityLabel("详情模式")
             .accessibilityIdentifier("work-item-peek-mode")
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
