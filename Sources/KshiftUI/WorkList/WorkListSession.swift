@@ -87,6 +87,8 @@ final class WorkListSession: ObservableObject {
     private var cachedBoardPresentation: WorkListBoardPresentationCache?
     private var cachedTimelineProjectionKey: WorkListTimelineProjectionCacheKey?
     private var cachedTimelineProjection: WorkTimelineProjection?
+    private var cachedTodayProjectDate: Date?
+    private var cachedTodayValue: String?
 
     private(set) var projectionBuildCount = 0
     private(set) var presentationBuildCount = 0
@@ -138,7 +140,7 @@ final class WorkListSession: ObservableObject {
         let presentation = projection.presentation(
             query: query,
             expandedItemIDs: expandedItemIDs,
-            today: model.workItemToday
+            today: currentWorkItemToday()
         )
         cachedPresentationKey = key
         cachedPresentation = presentation
@@ -158,7 +160,7 @@ final class WorkListSession: ObservableObject {
         let presentation = projection.presentation(
             query: previewQuery,
             expandedItemIDs: expandedItemIDs,
-            today: model.workItemToday
+            today: currentWorkItemToday()
         )
         cachedPreviewPresentationKey = key
         cachedPreviewPresentation = presentation
@@ -179,7 +181,7 @@ final class WorkListSession: ObservableObject {
     var timelineProjection: WorkTimelineProjection {
         timelineProjectionReadCount += 1
         let timeZone = model.projectTimeZone
-        let workItemToday = model.workItemToday
+        let workItemToday = currentWorkItemToday()
         // Layout and selection are intentionally absent from this key. Timeline
         // geometry changes only when the presentation inputs or project day do.
         let key = WorkListTimelineProjectionCacheKey(
@@ -215,6 +217,17 @@ final class WorkListSession: ObservableObject {
         model.workItemProjectionError != nil
     }
 
+    private func currentWorkItemToday() -> String {
+        let projectDate = model.projectToday
+        if cachedTodayProjectDate == projectDate, let cachedTodayValue {
+            return cachedTodayValue
+        }
+        let value = model.workItemToday
+        cachedTodayProjectDate = projectDate
+        cachedTodayValue = value
+        return value
+    }
+
     private var projectionCacheKey: WorkListProjectionCacheKey {
         WorkListProjectionCacheKey(
             projectID: model.snapshot?.project.id,
@@ -227,7 +240,7 @@ final class WorkListSession: ObservableObject {
             projection: projectionCacheKey,
             query: WorkListPresentationQueryKey(query),
             expandedItemIDsRevision: expandedItemIDsRevision,
-            today: model.workItemToday
+            today: currentWorkItemToday()
         )
     }
 
@@ -236,13 +249,13 @@ final class WorkListSession: ObservableObject {
             projection: projectionCacheKey,
             filter: query.filter,
             sort: query.sort,
-            today: model.workItemToday
+            today: currentWorkItemToday()
         )
         if let cachedBoardPresentation, cachedBoardPresentation.key == key {
             return cachedBoardPresentation
         }
 
-        let presentation = projection.boardPresentation(query: query, today: model.workItemToday)
+        let presentation = projection.boardPresentation(query: query, today: currentWorkItemToday())
         var rowsByStatus: [WorkItemStatus: [WorkItemRow]] = [:]
         for status in WorkItemStatus.allCases {
             rowsByStatus[status] = presentation.groups
