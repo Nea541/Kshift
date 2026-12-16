@@ -111,6 +111,11 @@ struct TaskCard: View {
 
                     if presentation.hasMetadata {
                         metadataRow
+                    } else {
+                        HStack(spacing: 0) {
+                            scheduleLabel
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -231,16 +236,7 @@ struct TaskCard: View {
                 statusLabel(status)
             }
 
-            Label(
-                isOverdue ? "\(planDateLabel) 逾期" : planDateLabel,
-                systemImage: "calendar"
-            )
-            .font(.caption2.monospacedDigit())
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .accessibilityHidden(true)
+            scheduleLabel
 
             if !presentation.sharedAssigneeNames.isEmpty {
                 Label(
@@ -360,6 +356,19 @@ struct TaskCard: View {
 
     private var completionTint: Color {
         colorScheme == .dark ? Color(hex: "#5FDD8B") : Color(hex: "#116B2C")
+    }
+
+    private var scheduleLabel: some View {
+        Label(
+            isOverdue ? "\(planDateLabel) 逾期" : planDateLabel,
+            systemImage: "calendar"
+        )
+        .font(.caption2.monospacedDigit())
+        .symbolRenderingMode(.monochrome)
+        .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .accessibilityHidden(true)
     }
 
     private var planDateLabel: String {
