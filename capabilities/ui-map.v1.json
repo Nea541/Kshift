@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, and tag controls",
+      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, and tag controls, including shared Markdown TODO and ordered-TODO formatting controls",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -643,7 +643,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail, compact macOS schedule quick edit and audit lookup from the shared snapshot, including project-date accessibility and Markdown Live Preview editing",
+      "surface": "Task detail, compact macOS schedule quick edit and audit lookup from the shared snapshot, including project-date accessibility and Markdown Live Preview rendering for unchecked/checked TODO and ordered-TODO items",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor sheet and anchored quick-edit popover save for an existing task, using the same HIG grouped native form as new-task creation with borderless title, shared Markdown real-time preview/source workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, semantic status colors, hours/days grouping, and preservation of an unset starts_on until explicitly edited",
+      "surface": "Task editor sheet and anchored quick-edit popover save for an existing task, using the same HIG grouped native form as new-task creation with borderless title, shared Markdown real-time preview/source workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, semantic status colors, hours/days grouping, and preservation of an unset starts_on until explicitly edited, including shared Markdown TODO and ordered-TODO formatting controls",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("

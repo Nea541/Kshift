@@ -106,7 +106,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "characterCount: showsHeader || text.isEmpty ? nil : text.count",
       "private static let commandGroups",
       "[.bold, .italic, .strikethrough, .inlineCode]",
-      "[.heading, .bulletList, .numberedList, .quote]",
+      "[.heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote]",
       "[.link]",
       "MarkdownToolbarMetrics.itemSpacing",
       "MarkdownToolbarMetrics.groupDividerHeight",
@@ -377,6 +377,34 @@ final class ToolbarCompositionTests: XCTestCase {
       "ScrollView {\n                popoverFields",
     ] {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor popover must not retain legacy card form marker: \(forbidden)")
+    }
+  }
+
+  func testMarkdownToolbarExposesTodoAndOrderedTodoCommands() throws {
+    let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
+    let livePreview = try source("Sources/KshiftUI/Markdown/MarkdownLivePreview.swift")
+    for marker in [
+      "case todoList",
+      "case orderedTodoList",
+      "case .todoList: \"待办事项\"",
+      "case .orderedTodoList: \"有序待办\"",
+      "markdown-format-\\(rawValue)",
+      "(.todoList, .todo)",
+      "(.orderedTodoList, .orderedTodo)",
+    ] {
+      XCTAssertTrue(livePreview.contains(marker), "Missing TODO Markdown marker: \(marker)")
+    }
+    for marker in [
+      "[.heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote]",
+      "private var commandIcon: some View",
+      "Image(systemName: \"checklist\")",
+      "Image(systemName: \"list.number\")",
+      "Image(systemName: \"checkmark.square.fill\")",
+      "case let .todo(checked, text):",
+      "case let .orderedTodo(number, checked, text):",
+      "taskCheckbox(checked: checked)",
+    ] {
+      XCTAssertTrue(editor.contains(marker), "Missing TODO toolbar or renderer marker: \(marker)")
     }
   }
 

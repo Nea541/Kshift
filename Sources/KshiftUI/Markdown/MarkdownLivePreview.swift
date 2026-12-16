@@ -9,6 +9,8 @@ enum MarkdownFormattingCommand: String, CaseIterable, Identifiable, Sendable {
     case heading
     case bulletList
     case numberedList
+    case todoList
+    case orderedTodoList
     case quote
     case link
 
@@ -23,6 +25,8 @@ enum MarkdownFormattingCommand: String, CaseIterable, Identifiable, Sendable {
         case .heading: "标题"
         case .bulletList: "无序列表"
         case .numberedList: "有序列表"
+        case .todoList: "待办事项"
+        case .orderedTodoList: "有序待办"
         case .quote: "引用"
         case .link: "链接"
         }
@@ -37,6 +41,8 @@ enum MarkdownFormattingCommand: String, CaseIterable, Identifiable, Sendable {
         case .heading: "textformat.size.larger"
         case .bulletList: "list.bullet"
         case .numberedList: "list.number"
+        case .todoList: "checklist"
+        case .orderedTodoList: "list.number"
         case .quote: "quote.opening"
         case .link: "link"
         }
@@ -59,6 +65,8 @@ enum MarkdownLivePreviewKind: Hashable, Sendable {
     case heading(level: Int)
     case bullet
     case numbered
+    case todo(checked: Bool)
+    case orderedTodo(checked: Bool)
     case quote
     case codeBlock
     case codeFence
@@ -162,6 +170,8 @@ struct MarkdownLivePreviewDocument: Equatable, Sendable {
             case .heading: formats.insert(.heading)
             case .bullet: formats.insert(.bulletList)
             case .numbered: formats.insert(.numberedList)
+            case .todo: formats.insert(.todoList)
+            case .orderedTodo: formats.insert(.orderedTodoList)
             case .quote: formats.insert(.quote)
             case .link: formats.insert(.link)
             case .codeBlock, .codeFence, .divider: break
@@ -178,7 +188,7 @@ struct MarkdownLivePreviewDocument: Equatable, Sendable {
             case .bold, .italic, .strikethrough, .inlineCode, .link:
                 rangeMatches = Self.intersects(selection, span.contentRange)
                     || Self.intersects(selection, span.markerRanges)
-            case .heading, .bulletList, .numberedList, .quote:
+            case .heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote:
                 rangeMatches = Self.intersects(selection, span.lineRange)
                     || Self.intersects(selection, span.markerRanges)
             }
@@ -213,6 +223,15 @@ struct MarkdownLivePreviewDocument: Equatable, Sendable {
                 lineRange: lineRange
             )
         }
+        if let task = taskPrefix(in: trimmed) {
+            let markerStart = lineStart + leadingWhitespace
+            return MarkdownLivePreviewSpan(
+                kind: task.kind,
+                contentRange: (markerStart + task.length)..<(lineStart + line.count),
+                markerRanges: [markerStart..<(markerStart + task.length)],
+                lineRange: lineRange
+            )
+        }
         if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("+ ") {
             let markerStart = lineStart + leadingWhitespace
             return MarkdownLivePreviewSpan(
@@ -241,6 +260,48 @@ struct MarkdownLivePreviewDocument: Equatable, Sendable {
             )
         }
         return nil
+    }
+
+    private static func taskPrefix(
+        in line: String
+    ) -> (kind: MarkdownLivePreviewKind, length: Int)? {
+        let characters = Array(line)
+
+        if characters.count >= 5,
+           let bullet = characters.first,
+           bullet == "-" || bullet == "*" || bullet == "+",
+           characters[1] == " ",
+           characters[2] == "[",
+           characters[4] == "]",
+           let checked = taskChecked(characters[3]) {
+            let length = characters.count > 5 && characters[5] == " " ? 6 : 5
+            return (.todo(checked: checked), length)
+        }
+
+        guard let dot = characters.firstIndex(of: ".") else { return nil }
+        let number = characters[..<dot]
+        guard !number.isEmpty, number.allSatisfy(\.isNumber) else { return nil }
+        let spaceIndex = dot + 1
+        let bracketIndex = spaceIndex + 1
+        guard characters.indices.contains(spaceIndex),
+              characters[spaceIndex] == " ",
+              characters.indices.contains(bracketIndex + 2),
+              characters[bracketIndex] == "[",
+              characters[bracketIndex + 2] == "]",
+              let checked = taskChecked(characters[bracketIndex + 1]) else { return nil }
+        let afterBracket = bracketIndex + 3
+        let length = characters.indices.contains(afterBracket) && characters[afterBracket] == " "
+            ? afterBracket + 1
+            : afterBracket
+        return (.orderedTodo(checked: checked), length)
+    }
+
+    private static func taskChecked(_ character: Character) -> Bool? {
+        switch character {
+        case " ": false
+        case "x", "X": true
+        default: nil
+        }
     }
 
     private static func inlineSpans(
@@ -300,7 +361,8 @@ struct MarkdownLivePreviewDocument: Equatable, Sendable {
         switch (command, kind) {
         case (.bold, .bold), (.italic, .italic), (.strikethrough, .strikethrough),
              (.inlineCode, .inlineCode), (.heading, .heading), (.bulletList, .bullet),
-             (.numberedList, .numbered), (.quote, .quote), (.link, .link):
+             (.numberedList, .numbered), (.todoList, .todo), (.orderedTodoList, .orderedTodo),
+             (.quote, .quote), (.link, .link):
             true
         default:
             false
@@ -337,7 +399,7 @@ enum MarkdownFormattingEngine {
             return applyInline(command, to: text, selection: selection, document: document)
         case .link:
             return applyLink(to: text, selection: selection, document: document)
-        case .heading, .bulletList, .numberedList, .quote:
+        case .heading, .bulletList, .numberedList, .todoList, .orderedTodoList, .quote:
             return applyBlock(command, to: text, selection: selection, document: document)
         }
     }
@@ -436,6 +498,8 @@ enum MarkdownFormattingEngine {
         case .heading: "## "
         case .bulletList: "- "
         case .numberedList: "\(itemIndex). "
+        case .todoList: "- [ ] "
+        case .orderedTodoList: "\(itemIndex). [ ] "
         case .quote: "> "
         default: ""
         }
@@ -447,7 +511,8 @@ enum MarkdownFormattingEngine {
     ) -> Bool {
         switch (command, kind) {
         case (.heading, .heading), (.bulletList, .bullet),
-             (.numberedList, .numbered), (.quote, .quote):
+             (.numberedList, .numbered), (.todoList, .todo), (.orderedTodoList, .orderedTodo),
+             (.quote, .quote):
             true
         default:
             false
@@ -456,7 +521,7 @@ enum MarkdownFormattingEngine {
 
     private static func isBlockKind(_ kind: MarkdownLivePreviewKind) -> Bool {
         switch kind {
-        case .heading, .bullet, .numbered, .quote: true
+        case .heading, .bullet, .numbered, .todo, .orderedTodo, .quote: true
         default: false
         }
     }
@@ -620,6 +685,18 @@ enum MarkdownLivePreviewStyler {
                     in: &result
                 )
                 result[range].font = .body
+            case .todo(let checked), .orderedTodo(let checked):
+                let content = plainSubstring(source, range: span.contentRange)
+                applyPresentationAttributes(
+                    fromMarkdown: "- \(content)",
+                    to: range,
+                    in: &result
+                )
+                result[range].font = .body
+                if checked {
+                    result[range].strikethroughStyle = .single
+                    result[range].foregroundColor = .secondary
+                }
             case .quote:
                 let content = plainSubstring(source, range: span.contentRange)
                 applyPresentationAttributes(
@@ -655,7 +732,7 @@ enum MarkdownLivePreviewStyler {
             for markerRange in span.markerRanges {
                 guard let range = attributedRange(markerRange, in: result) else { continue }
                 switch span.kind {
-                case .bullet, .numbered:
+                case .bullet, .numbered, .todo, .orderedTodo:
                     result[range].foregroundColor = .secondary
                     result[range].font = .body
                 default:
