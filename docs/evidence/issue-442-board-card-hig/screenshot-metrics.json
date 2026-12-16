@@ -1,0 +1,70 @@
+{
+  "capture_source": "Kshift Debug app bundled DemoKshiftClient",
+  "window_points": [
+    1142,
+    845
+  ],
+  "pixel_scale": 2,
+  "screenshots": [
+    {
+      "file": "after-board-accessibility3.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "1fbfbc15fbbf752b3a52df6d29c5f3b49a370cb4ce3de67625c88f760822f121"
+    },
+    {
+      "file": "after-board-dark.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "b442eb085586e67a2c0e964ddb16aeb5c11ee5569848786564d97c867c05b168"
+    },
+    {
+      "file": "after-board-hover-light.png",
+      "width": 2508,
+      "height": 1914,
+      "sha256": "923423ced59c388f76950cfbb712bb0d0de8b884b7e6a1c65b4b837ef9869a4d"
+    },
+    {
+      "file": "after-board-light.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "be4bf9316c71e9e00d791504b07e2951e701a5c9e56e2a6196bb3b736cf44c0c"
+    },
+    {
+      "file": "after-board-reduce-transparency-dark.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "c3f1fc1e54809b38b64803846f3e4693a0b58f53c3d8111d591d1e97e6cc976d"
+    },
+    {
+      "file": "after-board-reduce-transparency-light.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "f564e1609506e16a885f55d3642c39cf635cf45d09d7ab661d716621c9869a9e"
+    },
+    {
+      "file": "before-after-board-dark.png",
+      "width": 1738,
+      "height": 422,
+      "sha256": "72fc94ab6b4562076cadf20b8550714fc877803adf5a153c2d10c4ad298b1170"
+    },
+    {
+      "file": "before-after-board-light.png",
+      "width": 1738,
+      "height": 422,
+      "sha256": "753b64e613a52dfd22d68d706646cec8e17264397adeff64242341e95e064d37"
+    },
+    {
+      "file": "before-board-main-dark.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "392b3e24928b057bf978b52a31cdcc3b08b6efee6fa31801a5b1e7435a51ad9e"
+    },
+    {
+      "file": "before-board-main-light.png",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "6682591af784a06f8dd65ec9c1b37a6ec1e8cac4623799619f6c2d062235de2e"
+    }
+  ]
+}
