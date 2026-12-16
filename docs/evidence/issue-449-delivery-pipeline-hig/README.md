@@ -83,7 +83,7 @@ description: 记录 Work List Peek 交付链路界面按 Apple HIG 重构的 Bef
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS — 69 capabilities / 50 RPCs / 15 commands / 50 client methods / 57 FFI symbols / 21 utilities |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS — CLI contract checks passed |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 449` | PASS — 0 errors / 0 warnings |
-| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 9` | 待推送后记录 |
+| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 9` | PASS — 9 task worktrees；#449 active、clean、pushed、unmerged |
 
 原始输出：
 
@@ -99,6 +99,7 @@ description: 记录 Work List Peek 交付链路界面按 Apple HIG 重构的 Bef
 - [reverse-coverage.txt](reverse-coverage.txt)
 - [cli-contract.txt](cli-contract.txt)
 - [issue-relations.txt](issue-relations.txt)
+- [worktree-audit.txt](worktree-audit.txt)
 
 ## 证据边界
 
