@@ -269,6 +269,72 @@ final class WorkListSessionTests: XCTestCase {
         XCTAssertEqual(session.presentationBuildCount, 3)
     }
 
+    func testMatrixPresentationAndBoardCachesInvalidateForEveryQueryDimension() async throws {
+        let context = try await makeCachedSession(externalItemCount: 160)
+        defer { context.cleanup() }
+        let session = context.session
+        session.query = WorkItemQueryState(
+            filter: WorkItemFilter(),
+            groupingMode: .field,
+            groupField: .status,
+            sort: .manual,
+            layout: .list
+        )
+        session.expandedItemIDs = []
+
+        let first = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 1)
+        let selected = try XCTUnwrap(first.flatRows.first?.id)
+
+        session.query.filter = WorkItemFilter(statuses: [.blocked])
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 2)
+
+        session.query.groupingMode = .hierarchy
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 3)
+
+        session.query.groupField = .priority
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 4)
+
+        session.query.sort = .title
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 5)
+
+        session.expandedItemIDs.insert(selected)
+        _ = session.presentation
+        XCTAssertEqual(session.presentationBuildCount, 6)
+
+        session.query.layout = .board
+        _ = session.presentation
+        XCTAssertEqual(session.projectionBuildCount, 1)
+        XCTAssertEqual(session.presentationBuildCount, 6)
+
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 1)
+        session.query.filter = WorkItemFilter(priorities: [.urgent])
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 2)
+        session.query.sort = .recentlyUpdated
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 3)
+
+        session.select(selected)
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.boardPresentationBuildCount, 3)
+
+        context.model.externalWorkItems = []
+        context.model.externalWorkItemHierarchyLinks = []
+        context.model.externalWorkItemLinks = []
+        _ = session.presentation
+        _ = session.boardRowsByStatus
+        XCTAssertEqual(session.projectionBuildCount, 2)
+        XCTAssertEqual(session.presentationBuildCount, 7)
+        XCTAssertEqual(session.boardPresentationBuildCount, 4)
+    }
+
     func testBoardPresentationBuildsRowsByStatusOnceAndSelectionDoesNotInvalidate() async throws {
         let context = try await makeCachedSession(externalItemCount: 1_000)
         defer { context.cleanup() }

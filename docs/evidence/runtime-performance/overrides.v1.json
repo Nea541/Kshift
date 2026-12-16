@@ -39,7 +39,8 @@
     "project.snapshot": "narrow_path_achieved",
     "task.get": "narrow_path_achieved",
     "task.history": "narrow_path_achieved",
-    "workflow.pipeline.get": "missed"
+    "workflow.pipeline.get": "missed",
+    "work_item.search": "narrow_path_achieved"
   },
   "measurements": {
     "github.sync.reconcile": [
@@ -344,6 +345,305 @@
           "warmup_samples": 5,
           "metric": "server_core_warm_pipeline_wall_clock_ns"
         }
+      }
+    ],
+    "work_item.search": [
+      {
+        "id": "worklist-matrix-list-rows-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List List matrix: status grouping with priority sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List List matrix (status grouping, priority sort) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 473036833,
+          "p95_ns": 741403542,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5208,
+          "p95_ns": 5375,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-table-rows-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Table matrix: status/priority filtering, status grouping with due-date sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item filtered Work List Table matrix (status grouping, due-date sort) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 108998708,
+          "p95_ns": 123215709,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5292,
+          "p95_ns": 5459,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-search-status-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List search matrix: full-text search with status grouping. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List full-text search for \"delivery 7\" with status grouping and priority sort from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 115120584,
+          "p95_ns": 190216875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5250,
+          "p95_ns": 5375,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-priority-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List priority grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by WorkItemPriority and sorted by priority from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 417290917,
+          "p95_ns": 503352417,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4791,
+          "p95_ns": 4875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-assignee-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List assignee grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by assignee (including multi-assignee and unassigned rules) and sorted by title from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 443033250,
+          "p95_ns": 739123958,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4833,
+          "p95_ns": 15250,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-source-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List source grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by provider/kind source and sorted by due date from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 354513708,
+          "p95_ns": 608225291,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4666,
+          "p95_ns": 4750,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-hierarchy-subitems-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List hierarchy expansion and descendant aggregates. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List with 110 expanded hierarchy rows (10 roots and 100 mid-level parents) and per-row descendant aggregates from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 290248125,
+          "p95_ns": 356257250,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4667,
+          "p95_ns": 4833,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-board-status-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Board status columns. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item searched Work List Board presentation with status columns and recently-updated sort from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 77213875,
+          "p95_ns": 109848166,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4375,
+          "p95_ns": 4667,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-timeline-geometry-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Timeline date-range and bar geometry. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List Timeline projection (date range, day labels, today marker and bar geometry) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 570453583,
+          "p95_ns": 704303875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 10084,
+          "p95_ns": 10208,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
       }
     ]
   },

@@ -1,0 +1,62 @@
+Building for production...
+[Computing dependencies]
+[1 / 1]
+[2 / 6] KshiftCoreTests-product
+[3 / 7] KshiftCoreTests-product
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[695](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[696](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[697](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[698](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[699](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[701](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[703](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[704](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[705](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[706](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[707](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[708](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[709](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[710](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[711](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[712](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[713](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[714](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[715](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[716](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x/target/debug/libkshift_ffi.a[717](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[7 / 8] KshiftCoreTests-product
+[10 / 10] KshiftCoreTests-product
+Build complete! (32.14 sec)
+Test Suite 'Selected tests' started at 2026-12-16 17:05:38.068.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 17:05:38.071.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 17:05:38.071.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:05:38.071.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+Test Suite 'Selected tests' started at 2026-12-16 17:05:38.257.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 17:05:38.259.
+Test Suite 'WorkListMatrixPerformanceTests' started at 2026-12-16 17:05:38.259.
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks]' started.
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks]' passed (130.158 seconds).
+Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-16 17:07:48.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 130.158 (130.159) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 17:07:48.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 130.158 (130.159) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:07:48.418.
+	 Executed 1 test, with 0 failures (0 unexpected) in 130.158 (130.161) seconds
+WORKLIST_MATRIX_COLD_BUILD legacy_reference_p50_ns=52535125 legacy_reference_p95_ns=55104291 indexed_init_p50_ns=230468459 indexed_init_p95_ns=246747958 indexed_first_list_p50_ns=353771916 indexed_first_list_p95_ns=425235916 indexed_first_search_p50_ns=460066625 indexed_first_search_p95_ns=470361250 samples=5 warmups=0
+WORKLIST_MATRIX work_list.matrix.list_rows before_p50_ns=473036833 before_p95_ns=741403542 warm_p50_ns=5208 warm_p95_ns=5375 warm_p50_ratio=90828.88 warm_p95_ratio=137935.54 fresh_p50_ns=20015000 fresh_p95_ns=22312500 fresh_p50_ratio=23.63 fresh_p95_ratio=33.23 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.table_rows before_p50_ns=108998708 before_p95_ns=123215709 warm_p50_ns=5292 warm_p95_ns=5459 warm_p50_ratio=20596.88 warm_p95_ratio=22571.11 fresh_p50_ns=8169958 fresh_p95_ns=10682875 fresh_p50_ratio=13.34 fresh_p95_ratio=11.53 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.search_status before_p50_ns=115120584 before_p95_ns=190216875 warm_p50_ns=5250 warm_p95_ns=5375 warm_p50_ratio=21927.73 warm_p95_ratio=35389.19 fresh_p50_ns=54125541 fresh_p95_ns=78638500 fresh_p50_ratio=2.13 fresh_p95_ratio=2.42 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.group_priority before_p50_ns=417290917 before_p95_ns=503352417 warm_p50_ns=4791 warm_p95_ns=4875 warm_p50_ratio=87098.92 warm_p95_ratio=103251.78 fresh_p50_ns=16342958 fresh_p95_ns=17681291 fresh_p50_ratio=25.53 fresh_p95_ratio=28.47 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.group_assignee before_p50_ns=443033250 before_p95_ns=739123958 warm_p50_ns=4833 warm_p95_ns=15250 warm_p50_ratio=91668.37 warm_p95_ratio=48467.14 fresh_p50_ns=15788416 fresh_p95_ns=16990833 fresh_p50_ratio=28.06 fresh_p95_ratio=43.50 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.group_source before_p50_ns=354513708 before_p95_ns=608225291 warm_p50_ns=4666 warm_p95_ns=4750 warm_p50_ratio=75978.08 warm_p95_ratio=128047.43 fresh_p50_ns=16752041 fresh_p95_ns=22685292 fresh_p50_ratio=21.16 fresh_p95_ratio=26.81 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.hierarchy_subitems before_p50_ns=290248125 before_p95_ns=356257250 warm_p50_ns=4667 warm_p95_ns=4833 warm_p50_ratio=62191.58 warm_p95_ratio=73713.48 fresh_p50_ns=45118417 fresh_p95_ns=47696375 fresh_p50_ratio=6.43 fresh_p95_ratio=7.47 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.board_status before_p50_ns=77213875 before_p95_ns=109848166 warm_p50_ns=4375 warm_p95_ns=4667 warm_p50_ratio=17648.89 warm_p95_ratio=23537.21 fresh_p50_ns=40653250 fresh_p95_ns=46427542 fresh_p50_ratio=1.90 fresh_p95_ratio=2.37 class=narrow_path_achieved fresh_class=diagnostic_only
+WORKLIST_MATRIX work_list.matrix.timeline_geometry before_p50_ns=570453583 before_p95_ns=704303875 warm_p50_ns=10084 warm_p95_ns=10208 warm_p50_ratio=56570.17 warm_p95_ratio=68995.29 fresh_p50_ns=129647292 fresh_p95_ns=196509792 fresh_p50_ratio=4.40 fresh_p95_ratio=3.58 class=narrow_path_achieved fresh_class=diagnostic_only
+Test Suite 'Selected tests' started at 2026-12-16 17:07:48.607.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 17:07:48.609.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 17:07:48.609.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 17:07:48.609.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds

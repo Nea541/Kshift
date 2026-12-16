@@ -27,21 +27,22 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
             {
                 "capability_achieved": 0,
                 "missed": 4,
-                "narrow_path_achieved": 4,
-                "not_measured": 61,
+                "narrow_path_achieved": 5,
+                "not_measured": 60,
             },
         )
         self.assertEqual(
             result["measurement_state_counts"],
             {
                 "baseline_only": 3,
-                "before_after_measured": 8,
-                "unmeasured": 58,
+                "before_after_measured": 9,
+                "unmeasured": 57,
             },
         )
-        self.assertEqual(result["raw_measurement_count"], 9)
+        self.assertEqual(result["raw_measurement_count"], 18)
         self.assertEqual(result["catalog_rpc_count"], 50)
         self.assertEqual(result["baseline_observation_count"], 7)
+        self.assertEqual(result["narrow_observation_count"], 6)
         self.assertEqual(
             result["catalog_sha256"], hashlib.sha256(catalog_bytes).hexdigest()
         )
@@ -50,7 +51,7 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
     def test_every_measurement_has_raw_comparable_p50_and_p95(self):
         result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
         measured_rows = [row for row in result["capabilities"] if row["measurements"]]
-        self.assertEqual(len(measured_rows), 8)
+        self.assertEqual(len(measured_rows), 9)
         for row in measured_rows:
             self.assertTrue(row["measurements"])
             for measurement in row["measurements"]:
@@ -65,6 +66,37 @@ class RuntimePerformanceMatrixTests(unittest.TestCase):
                     )
                 self.assertTrue(measurement["correctness_passed"])
                 self.assertTrue(measurement["evidence"])
+
+    def test_work_item_search_records_worklist_matrix_narrow_paths(self):
+        result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
+        rows = {row["capability_id"]: row for row in result["capabilities"]}
+        row = rows["work_item.search"]
+        self.assertEqual(row["classification"], "narrow_path_achieved")
+        self.assertEqual(row["measurement_state"], "before_after_measured")
+        self.assertEqual(len(row["measurements"]), 9)
+        self.assertTrue(
+            all(measurement["scope_class"] == "narrow_path" for measurement in row["measurements"])
+        )
+        self.assertTrue(all(measurement["gate_eligible"] for measurement in row["measurements"]))
+        self.assertTrue(
+            all(measurement["correctness_passed"] for measurement in row["measurements"])
+        )
+        self.assertTrue(
+            all(
+                measurement["p50_speedup"] >= 1000
+                and measurement["p95_speedup"] >= 1000
+                for measurement in row["measurements"]
+            )
+        )
+        self.assertTrue(
+            all(
+                "WorkListSession cached" in measurement["scope"]
+                and "not a capability-level claim" in measurement["note"]
+                for measurement in row["measurements"]
+            )
+        )
+        self.assertNotEqual(row["classification"], "capability_achieved")
+        self.assertEqual(result["classification_counts"]["capability_achieved"], 0)
 
     def test_runtime_index_evidence_is_attached_to_task_search(self):
         result = matrix.build_matrix(matrix.CATALOG_PATH, matrix.OVERRIDES_PATH)
