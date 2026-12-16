@@ -2,6 +2,20 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
+private enum WorkItemPeekMode: String, CaseIterable, Identifiable {
+    case pipeline
+    case details
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .pipeline: "交付链路"
+        case .details: "事项详情"
+        }
+    }
+}
+
 struct WorkItemPeek: View {
     @ObservedObject var model: AppModel
     @ObservedObject var session: WorkListSession
@@ -10,7 +24,7 @@ struct WorkItemPeek: View {
 
     @Environment(\.kshiftOpenSourceAction) private var openSource
     @Environment(\.kshiftDeliveryPipelineProvider) private var pipelineProvider
-    @State private var isShowingPipeline = false
+    @State private var mode: WorkItemPeekMode = .pipeline
 
     private var projection: WorkItemProjection { session.projection }
 
@@ -22,60 +36,120 @@ struct WorkItemPeek: View {
         projection.aggregate(for: item.id, today: model.workItemToday)
     }
 
+    private var hasPipeline: Bool {
+        pipelineProvider != nil && pipelineDestination != nil
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             peekHeader
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    titleSection
-                    summarySection
-                    hierarchySection
-                    relationSection
-                    sourceSection
-                    actionSection
+            if hasPipeline {
+                peekModeControl
+                Divider()
+                if mode == .pipeline, let pipelineProvider, let pipelineDestination {
+                    DeliveryPipelineHostView(
+                        projectID: pipelineDestination.projectID,
+                        anchorObjectID: pipelineDestination.anchorObjectID,
+                        anchorTitle: pipelineDestination.anchorTitle,
+                        initialNodeID: pipelineDestination.initialNodeID,
+                        provider: pipelineProvider,
+                        showsHeader: false,
+                        onClose: onClose
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    detailsContent
                 }
-                .padding(16)
+            } else {
+                detailsContent
             }
         }
         .background(.bar)
+        .onChange(of: item.id) { _, _ in
+            mode = .pipeline
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-item-peek")
-        .sheet(isPresented: $isShowingPipeline) {
-            if let pipelineProvider, let pipelineDestination {
-                DeliveryPipelineHostView(
-                    projectID: pipelineDestination.projectID,
-                    anchorObjectID: pipelineDestination.anchorObjectID,
-                    anchorTitle: pipelineDestination.anchorTitle,
-                    initialNodeID: pipelineDestination.initialNodeID,
-                    provider: pipelineProvider
-                )
-                .frame(minWidth: 860, minHeight: 580)
-                .presentationSizing(.fitted)
+    }
+
+    private var detailsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                titleSection
+                summarySection
+                hierarchySection
+                relationSection
+                sourceSection
+                actionSection
             }
+            .padding(18)
         }
     }
 
-    private var peekHeader: some View {
-        HStack {
-            Label("项目上下文", systemImage: "sidebar.right")
-                .font(.caption.weight(.bold))
+    private var peekModeControl: some View {
+        HStack(spacing: 10) {
+            Label("流程视图", systemImage: "point.3.connected.trianglepath.dotted")
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            Spacer()
+            Spacer(minLength: 8)
+            Picker("详情模式", selection: $mode) {
+                ForEach(WorkItemPeekMode.allCases) { value in
+                    Text(value.title).tag(value)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 190)
+            .accessibilityLabel("详情模式")
+            .accessibilityIdentifier("work-item-peek-mode")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+
+    private var peekHeader: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(item.kind.tint.opacity(0.13))
+                Image(systemName: item.kind.symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(item.kind.tint)
+            }
+            .frame(width: 36, height: 36)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 7) {
+                    Text(item.kind == .discussion ? "需求单" : item.kind.title)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(item.kind.tint)
+                    if let number = item.source.metadata.number {
+                        Text("#\(number)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    WorkItemFreshnessBadge(source: item.source)
+                }
+                Text(item.title)
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
             Button {
                 onClose()
             } label: {
                 Image(systemName: "xmark")
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
+                    .frame(width: 20, height: 20)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KshiftCompactGlassButtonStyle())
             .accessibilityLabel("关闭 Peek")
             .accessibilityIdentifier("work-item-peek-close")
         }
         .padding(.horizontal, 14)
-        .frame(height: 46)
+        .padding(.vertical, 10)
     }
 
     private var titleSection: some View {
@@ -181,24 +255,6 @@ struct WorkItemPeek: View {
 
     private var actionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if pipelineDestination != nil, pipelineProvider != nil {
-                Button {
-                    isShowingPipeline = true
-                } label: {
-                    Label("查看统一流水线裁决", systemImage: "point.3.connected.trianglepath.dotted")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 9)
-                                .strokeBorder(Color.accentColor.opacity(0.4), lineWidth: 1)
-                        }
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .help("只读展示 11 Stage、15 Node、字段矩阵与 Core 裁决")
-                .accessibilityIdentifier("work-item-open-pipeline")
-            }
-
             if let taskID = model.localTaskID(for: item.id), let task = model.task(withID: taskID) {
                 Button {
                     model.presentDetails(task)

@@ -8,11 +8,15 @@ struct PlannerView: View {
     let project: ProjectSummary?
     private let onOpenPlanDepth: () -> Void
     private let onOpenProjectAudit: (() -> Void)?
+    private let onOpenWorkListAudit: (() -> Void)?
     private let workflowEntryTitle: String?
+    private let workListWorkflowTitle: String?
     private let onOpenWorkflow: () -> Void
+    private let hidesPlannerHeader: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
+    @Namespace private var toolbarGlassNamespace
 
     init(
         model: AppModel,
@@ -21,8 +25,11 @@ struct PlannerView: View {
         workListSession: WorkListSession,
         onOpenPlanDepth: @escaping () -> Void = {},
         onOpenProjectAudit: (() -> Void)? = nil,
+        onOpenWorkListAudit: (() -> Void)? = nil,
         workflowEntryTitle: String? = nil,
-        onOpenWorkflow: @escaping () -> Void = {}
+        workListWorkflowTitle: String? = nil,
+        onOpenWorkflow: @escaping () -> Void = {},
+        hidesPlannerHeader: Bool = false
     ) {
         self.model = model
         self.workspace = workspace
@@ -30,8 +37,11 @@ struct PlannerView: View {
         self.project = project
         self.onOpenPlanDepth = onOpenPlanDepth
         self.onOpenProjectAudit = onOpenProjectAudit
+        self.onOpenWorkListAudit = onOpenWorkListAudit
         self.workflowEntryTitle = workflowEntryTitle
+        self.workListWorkflowTitle = workListWorkflowTitle
         self.onOpenWorkflow = onOpenWorkflow
+        self.hidesPlannerHeader = hidesPlannerHeader
     }
 
     private var usesAccessibilityLayout: Bool {
@@ -48,15 +58,28 @@ struct PlannerView: View {
     }
 
     private var selectedDateTitle: String {
-        if model.viewMode == .workList {
-            return "Task · Issue · PR · Discussion · Commit"
+        switch model.viewMode {
+        case .workList:
+            return "需求工作台"
+        case .board:
+            return "全部任务 · \(model.filteredTasks.count) 项"
+        case .calendar:
+            return PlannerCalendarLayout.monthStart(
+                for: model.selectedDate,
+                calendar: model.projectCalendar
+            ).formatted(
+                Date.FormatStyle(timeZone: model.projectTimeZone)
+                    .year()
+                    .month(.wide)
+            )
+        case .peopleSchedule, .table:
+            return model.selectedDate.formatted(
+                Date.FormatStyle(timeZone: model.projectTimeZone)
+                    .weekday(.wide)
+                    .month(.wide)
+                    .day()
+            )
         }
-        return model.selectedDate.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone)
-                .weekday(.wide)
-                .month(.wide)
-                .day()
-        )
     }
 
     var body: some View {
@@ -64,7 +87,9 @@ struct PlannerView: View {
             if usesAccessibilityLayout && model.viewMode == .board {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 0) {
-                        plannerHeader
+                        if !hidesPlannerHeader {
+                            plannerHeader
+                        }
                         BoardView(model: model, scrollsWithinColumns: false)
                     }
                 }
@@ -74,38 +99,54 @@ struct PlannerView: View {
         }
     }
 
+    @ViewBuilder
     private var plannerHeader: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
-                .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
-                .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
+        if model.viewMode != .workList {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                    .padding(.horizontal, horizontalSizeClass == .compact ? 16 : 20)
+                    .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
+                    .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
 
-            if model.viewMode != .peopleSchedule && model.viewMode != .workList {
-                SummaryStrip(model: model)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 10)
+                if model.viewMode != .peopleSchedule {
+                    SummaryStrip(model: model)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                }
+
+                Divider()
+                    .opacity(0.5)
             }
-
-            Divider()
-                .opacity(0.5)
         }
     }
 
     private func plannerLayout(in size: CGSize) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            plannerHeader
+            if !hidesPlannerHeader,
+               !(model.viewMode == .peopleSchedule && horizontalSizeClass == .regular) {
+                plannerHeader
+            }
 
             Group {
                 switch model.viewMode {
                 case .peopleSchedule:
                     PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
                 case .workList:
-                    WorkListView(model: model, session: workListSession)
+                    WorkListView(
+                        model: model,
+                        session: workListSession,
+                        workflowActionTitle: workListWorkflowTitle,
+                        onOpenWorkflow: onOpenWorkflow,
+                        onOpenProjectAudit: onOpenWorkListAudit,
+                        availableWidth: size.width
+                    )
                 case .board:
                     BoardView(model: model)
                 case .calendar:
-                    CalendarView(model: model)
+                    CalendarView(
+                        model: model,
+                        showsMonthNavigation: !hidesPlannerHeader
+                    )
                 case .table:
                     TaskTableView(model: model)
                 }
@@ -156,7 +197,7 @@ struct PlannerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     projectHeading
                     Text(selectedDateTitle)
-                        .font(horizontalSizeClass == .compact ? .body.weight(.medium) : .title3.weight(.medium))
+                        .font(horizontalSizeClass == .compact ? .body.weight(.semibold) : .title3.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("selected-date")
@@ -230,7 +271,9 @@ struct PlannerView: View {
     @ViewBuilder
     private var plannerControls: some View {
         if model.viewMode == .workList {
-            viewModePicker
+            if horizontalSizeClass != .regular {
+                viewModePicker
+            }
         } else if model.viewMode == .peopleSchedule {
             // Compact People Schedule carries sort, filter, refresh and
             // settings in its own single toolbar row (UI-PPL-021), so the
@@ -241,17 +284,29 @@ struct PlannerView: View {
         } else if usesAccessibilityLayout {
             accessibilityControls
         } else if horizontalSizeClass == .regular {
-            HStack(spacing: 10) {
-                dateNavigation
-                Spacer()
-                PlannerUtilityControls(model: model)
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                KshiftToolbarGroup(
+                    role: .navigation,
+                    identifier: "planner-navigation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    dateNavigation
+                }
+
+                Spacer(minLength: 8)
+
+                KshiftToolbarGroup(
+                    role: .utility,
+                    identifier: "planner-utility-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    PlannerUtilityControls(model: model)
+                }
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                dateNavigation
-
-                viewModePicker
-
+                compactNavigationGroup
+                compactDisplayGroup
                 compactActionBar
             }
         }
@@ -259,12 +314,44 @@ struct PlannerView: View {
 
     private var accessibilityControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            dateStepButtons
-            datePickerControl
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "planner-navigation-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                VStack(alignment: .leading, spacing: 6) {
+                    dateStepButtons
+                    datePickerControl
+                }
+            }
 
-            viewModePicker
-
+            compactDisplayGroup
             compactActionBar
+        }
+    }
+
+    private var compactNavigationGroup: some View {
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "planner-navigation-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                dateNavigation
+            }
+        }
+    }
+
+    private var compactDisplayGroup: some View {
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "planner-display-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                viewModePicker
+            }
         }
     }
 
@@ -279,11 +366,18 @@ struct PlannerView: View {
     }
 
     private var compactActionBar: some View {
-        HStack(spacing: 8) {
-            filterButton
-            refreshButton
-            Spacer()
-            PlannerUtilityControls(model: model, showsFilter: false)
+        KshiftToolbarGlassRow(groupSpacing: 10) {
+            KshiftToolbarGroup(
+                role: .utility,
+                identifier: "planner-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    filterButton
+                    refreshButton
+                    PlannerUtilityControls(model: model, showsFilter: false)
+                }
+            }
         }
     }
 
@@ -431,25 +525,49 @@ struct PlannerUtilityControls: View {
 struct SummaryStrip: View {
     @ObservedObject var model: AppModel
 
+    private var scopedTasks: [TaskItem] {
+        switch model.viewMode {
+        case .board, .calendar, .table:
+            model.filteredTasks
+        case .peopleSchedule, .workList:
+            model.selectedDateTasks
+        }
+    }
+
+    private var completedCount: Int {
+        scopedTasks.filter { $0.status == .done }.count
+    }
+
+    private var blockedCount: Int {
+        scopedTasks.filter { $0.status == .blocked }.count
+    }
+
+    private var scopeTitle: String {
+        switch model.viewMode {
+        case .board, .calendar, .table: "匹配任务"
+        case .peopleSchedule, .workList: "当日任务"
+        }
+    }
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 SummaryMetric(
-                    title: "当日任务",
-                    value: String(model.selectedDateTasks.count),
+                    title: scopeTitle,
+                    value: String(scopedTasks.count),
                     symbol: "checklist",
                     tint: .blue
                 )
                 .accessibilityIdentifier("daily-task-count")
                 SummaryMetric(
                     title: "已完成",
-                    value: String(model.completedToday),
+                    value: String(completedCount),
                     symbol: "checkmark.circle.fill",
                     tint: .green
                 )
                 SummaryMetric(
                     title: "受阻",
-                    value: String(model.blockedToday),
+                    value: String(blockedCount),
                     symbol: "exclamationmark.octagon.fill",
                     tint: .orange
                 )
@@ -465,9 +583,9 @@ struct SummaryStrip: View {
     }
 
     private var completionPercent: Int {
-        guard !model.selectedDateTasks.isEmpty else { return 0 }
+        guard !scopedTasks.isEmpty else { return 0 }
         return Int(
-            (Double(model.completedToday) / Double(model.selectedDateTasks.count) * 100)
+            (Double(completedCount) / Double(scopedTasks.count) * 100)
                 .rounded()
         )
     }

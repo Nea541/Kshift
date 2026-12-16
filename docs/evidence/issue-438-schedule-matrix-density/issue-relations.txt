@@ -1,0 +1,4 @@
+PASS #438 [Task] 压缩 macOS 负荷矩阵行高并提高空间利用率
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/438
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

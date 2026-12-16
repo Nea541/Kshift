@@ -1,0 +1,4 @@
+iOS Simulator XCUITest: NOT RUN
+Reason: installed CoreSimulator (1174.21.0) is older than Xcode's required build (1215.3.0); xcodebuild cannot enumerate iPhone 18 Pro simulator devices.
+Compile evidence: generic arm64 iOS Simulator build succeeded (see ios-build.txt).
+Shared SwiftUI behavior is covered by swift test on macOS; physical/simulator touch and VoiceOver acceptance remains required before merge.

@@ -1,0 +1,1 @@
+Reverse coverage check passed: 69 capabilities, 50 RPCs, 15 command variants, 50 client methods, 57 FFI symbols, 21 utilities.

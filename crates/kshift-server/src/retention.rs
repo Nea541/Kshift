@@ -11,9 +11,10 @@ pub fn spawn(pool: PgPool, shutdown: CancellationToken) -> tokio::task::JoinHand
             tokio::select! {
                 _ = shutdown.cancelled() => return,
                 _ = interval.tick() => {
-                    match cleanup(&pool).await {
+                    match cleanup_counts(&pool).await {
                         Ok(counts) if counts.total() > 0 => {
                             tracing::info!(
+                                audit_revisions_backfilled = counts.audit_revisions,
                                 expired_events = counts.events,
                                 expired_commands = counts.commands,
                                 expired_github_events = counts.github_events,
@@ -38,6 +39,7 @@ pub fn spawn(pool: PgPool, shutdown: CancellationToken) -> tokio::task::JoinHand
 }
 
 struct CleanupCounts {
+    audit_revisions: u64,
     events: u64,
     commands: u64,
     github_events: u64,
@@ -51,7 +53,8 @@ struct CleanupCounts {
 
 impl CleanupCounts {
     fn total(&self) -> u64 {
-        self.events
+        self.audit_revisions
+            + self.events
             + self.commands
             + self.github_events
             + self.github_deliveries
@@ -63,8 +66,28 @@ impl CleanupCounts {
     }
 }
 
-async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
+/// Run all retention cleanup and persist recoverable audit revisions before
+/// deleting their outbox rows. Returns after the transaction commits.
+pub async fn cleanup(pool: &PgPool) -> anyhow::Result<()> {
+    cleanup_counts(pool).await.map(|_| ())
+}
+
+async fn cleanup_counts(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
     let mut tx = pool.begin().await?;
+    let audit_revisions = sqlx::query(
+        r#"
+        UPDATE kshift.audit_log a
+        SET project_revision = e.revision
+        FROM kshift.change_event e
+        WHERE a.project_revision IS NULL
+          AND e.project_id = a.project_id
+          AND e.command_id = a.command_id
+          AND e.expires_at <= now()
+        "#,
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
     let events = sqlx::query("DELETE FROM kshift.change_event WHERE expires_at <= now()")
         .execute(&mut *tx)
         .await?
@@ -127,6 +150,7 @@ async fn cleanup(pool: &PgPool) -> anyhow::Result<CleanupCounts> {
     .rows_affected();
     tx.commit().await?;
     Ok(CleanupCounts {
+        audit_revisions,
         events,
         commands,
         github_events,

@@ -1,0 +1,15 @@
+          role=AXButton id=project-switcher title= desc=切换项目，当前 Launch Room value=FOCUS · 本地项目 size=210x44 pos=323,96 actions=["AXPress"] path=/0/0/0/1/0
+      role=AXGroup id=work-list-view title= desc= value= size=915x801 pos=542,96 actions=[] path=/0/0/2
+        role=AXGroup id=work-list-toolbar title= desc= value= size=915x64 pos=542,96 actions=[] path=/0/0/2/0
+          role=AXGroup id=work-list-layout-group title= desc= value= size=86x44 pos=558,106 actions=[] path=/0/0/2/0/0
+            role=AXMenuButton id=work-list-layout-picker title=展示形态 desc= value=列表 size=86x44 pos=558,106 actions=["AXShowMenu", "AXPress"] path=/0/0/2/0/0/0
+          role=AXGroup id=work-list-search title= desc= value= size=360x34 pos=656,111 actions=[] path=/0/0/2/0/1
+            role=AXTextField id=work-list-search-field title= desc= value= size=318x16 pos=687,120 actions=["AXShowMenu", "AXConfirm"] path=/0/0/2/0/1/1
+          role=AXGroup id=work-list-scope-group title= desc= value= size=98x44 pos=1169,106 actions=[] path=/0/0/2/0/2
+            role=AXMenuButton id=work-list-source-scope title=事项范围 desc= value=需求单 size=98x44 pos=1169,106 actions=["AXShowMenu", "AXPress"] path=/0/0/2/0/2/0
+          role=AXGroup id=work-list-filter-group title= desc= value= size=92x44 pos=1280,106 actions=[] path=/0/0/2/0/3
+            role=AXButton id=work-list-filter title= desc=筛选 value= size=44x44 pos=1282,106 actions=["AXPress"] path=/0/0/2/0/3/0
+            role=AXMenuButton id=work-list-more title=更多操作 desc= value= size=44x44 pos=1326,106 actions=["AXShowMenu", "AXPress"] path=/0/0/2/0/3/1
+          role=AXGroup id=work-list-primary-group title= desc= value= size=57x44 pos=1384,106 actions=[] path=/0/0/2/0/4
+            role=AXButton id=work-list-create-github-item title= desc=新建 GitHub 事项 value=可用 size=57x44 pos=1384,106 actions=["AXPress"] path=/0/0/2/0/4/0
+        role=AXProgressIndicator id=work-list-status-bar title= desc=1 个需求单，完成率 0%，已完成 0，待评审 1，受阻 0，待同步 0 value= size=915x32 pos=542,865 actions=[] path=/0/0/2/2

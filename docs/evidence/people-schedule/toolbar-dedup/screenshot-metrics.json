@@ -1,0 +1,81 @@
+[
+  {
+    "id": "before_user_crop",
+    "note": "User-provided crop showing duplicate filter buttons; not a full-window capture.",
+    "output": "docs/evidence/people-schedule/toolbar-dedup/before-toolbar-crop.png",
+    "png_height": 189,
+    "png_width": 1504
+  },
+  {
+    "actual_ax_size": {
+      "height": 800,
+      "width": 1180
+    },
+    "id": "after_light_1180",
+    "ocr_text": "Launch Room ×\nLaunch Room\nFOCUS・本地项目\n固定导航\n•人员排期\n工作列表\n800\n看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n负荷矩阵\n时间轴\n28人员\n3\nMia Chen\n编辑者：301円1\nNoah Li\n编辑者\n：=20 1\n未分配\n无负责人\n8\n1/3\nQ 搜索任务\nC\n田今天\nMon\n14\nTue\n15\nSchedule launch window\n） Ship brief\nV Done item\nVoiceOver\n2026/12/14\n今6项任务・3人\nWed\n16\n周期\nThu\n17\n周\nFri\n18\n月\n密度\nSat\n19\n紧凑\n↑↓\nSun\n20\n十\nMon\n21\n4天\n● PO\n• Tomorow",
+    "output": "docs/evidence/people-schedule/toolbar-dedup/after-toolbar-light-1180x800.png",
+    "pid": 76672,
+    "png_height": 1824,
+    "png_width": 2584,
+    "requested": {
+      "height": 800,
+      "width": 1180
+    },
+    "sha256": "083aeb195f0eed0be9ea1e660ffea3dc0e4c44f751b729931a02a2458a55b84e",
+    "window_number": 25256
+  },
+  {
+    "actual_ax_size": {
+      "height": 845,
+      "width": 1440
+    },
+    "id": "after_light_1440",
+    "ocr_text": "● Launch Room x\nLaunch Room\nFOCUS・本地项目\n固定导航\n8人员排期\n工作列表\n品00 看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n负荷矩阵\n时间轴\n09人员\nMia Chen\n编辑者三三301円\nNoah Li\n编辑者\n三20 1\n未分配\n无负责人\nく\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n8\n1/3\n图今天\nMon\n14\nTue\n15\n） Schedule launch window\n\" Ship brief\n• Done item\n• VoiceOver\n2026/12/14\n今6项任务・3人\n周期\nWed\n16\nThu\n17\n4天•PO\nFri\n18\n• Tomorow\n月\nQ 搜索任务\n紧凑\n密度\nSat\n19\nSun\n20\nMon\n21\nTue\n22\nC\nWed\n23\nThu\n24",
+    "output": "docs/evidence/people-schedule/toolbar-dedup/after-toolbar-light-1440x845.png",
+    "pid": 76672,
+    "png_height": 1914,
+    "png_width": 3104,
+    "requested": {
+      "height": 1000,
+      "width": 1440
+    },
+    "sha256": "c188970c94c54b1bc6ef8e15e3bab9bd499d1c29a56fd0a1fa6a6ad06873a533",
+    "window_number": 25256
+  },
+  {
+    "actual_ax_size": {
+      "height": 800,
+      "width": 1180
+    },
+    "id": "after_dark_1180",
+    "ocr_text": "Launch Room ×\nLaunch Room\nFOCUS・本地项目\n固定导航\n•人员排期\n工作列表\n800\n看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n负荷矩阵\n时间轴\n28人员\n3\nMia Chen\n编辑者：301円1\nNoah Li\n编辑者\n：=20 1\n未分配\n无负责人\n8\n1/3\nC\n曲今天\nMon\n14\nTue\n15\nSchedule launch window\n） Ship brief\nV Done item\nVoiceover\n2026/12/14\nQ 搜索任务\n今6项任务・3人\nWed\n16\nThu\n17\n4天\n● PO\n周期\n周\nFri\n18\n月\n密度\nSat\n19\n↑↓\nSun\n20\n十\nMon\n21\n• Tomorow",
+    "output": "docs/evidence/people-schedule/toolbar-dedup/after-toolbar-dark-1180x800.png",
+    "pid": 75532,
+    "png_height": 1824,
+    "png_width": 2584,
+    "requested": {
+      "height": 800,
+      "width": 1180
+    },
+    "sha256": "baf02c07a5a44fadf0e2d611224b88167c7f827c794f580e0f1287d609bff47b",
+    "window_number": 25232
+  },
+  {
+    "actual_ax_size": {
+      "height": 845,
+      "width": 1440
+    },
+    "id": "after_dark_1440",
+    "ocr_text": "● Launch Room x\nLaunch Room\nFOCUS・本地项目\n固定导航\n8人员排期\n工作列表\n品00 看板\n日历\n表格\n当前团队\nMia Chen\nNoah Li\n负荷矩阵\n时间轴\n09人员\nMia Chen\n编辑者三三301円\nNoah Li\n编辑者\n三20 1\n未分配\n无负责人\nく\n收藏\n① 项目审计\n。。 交付链路样例\n① 当前快照\nRevision\n今日完成\n8\n1/3\n图今天\nMon\n14\nTue\n15\n） Schedule launch window\n\" Ship brief\n• Done item\n• VoiceOver\n2026/12/14\n今6项任务・3人\n周期\nWed\n16\nThu\n17\n4天•PO\nFri\n18\n• Tomorow\n月\nQ搜索任务\n紧凑\n密度\nSat\n19\nSun\n20\nMon\n21\nTue\n22\nC\nWed\n23\nThu\n24",
+    "output": "docs/evidence/people-schedule/toolbar-dedup/after-toolbar-dark-1440x845.png",
+    "pid": 75532,
+    "png_height": 1914,
+    "png_width": 3104,
+    "requested": {
+      "height": 1000,
+      "width": 1440
+    },
+    "sha256": "66b165f5f3fd7ea598c1d1c52b86dd9a0534792ef51ed04bfd137e061c2ed45e",
+    "window_number": 25232
+  }
+]

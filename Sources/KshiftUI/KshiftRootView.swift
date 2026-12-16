@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     public init(model: WorkspaceModel) {
         self.workspace = model
@@ -11,8 +12,11 @@ public struct KshiftRootView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            ProjectTabBar(workspace: workspace)
-            if let tab = workspace.activeTab,
+            if !usesFullHeightMacShell {
+                ProjectTabBar(workspace: workspace)
+            }
+            if !usesFullHeightMacShell,
+               let tab = workspace.activeTab,
                let binding = tab.githubBinding,
                shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
                 GitHubSyncStatusBanner(workspace: workspace, tab: tab)
@@ -31,6 +35,7 @@ public struct KshiftRootView: View {
                 )
             }
         }
+        .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
         .task { await workspace.bootstrap() }
         .alert("操作失败", isPresented: Binding(
             get: { workspace.errorMessage != nil },
@@ -42,15 +47,27 @@ public struct KshiftRootView: View {
         }
     }
 
-    private func shouldShowGitHubBanner(
-        binding: GitHubBindingSummary,
-        sync: GitHubSyncSnapshot?
-    ) -> Bool {
-        if !binding.permissionAllowed { return true }
-        switch sync?.binding.freshness ?? binding.freshness {
-        case .backfilling, .stale, .unauthorized, .error: return true
-        case .fresh, .disabled, .unknown: return false
-        }
+    private var usesFullHeightMacShell: Bool {
+        horizontalSizeClass == .regular
+            && workspace.platform.platform == .macOS
+            && workspace.activeModel != nil
+    }
+
+    private var usesMacFallbackTitlebarPadding: Bool {
+        horizontalSizeClass == .regular
+            && workspace.platform.platform == .macOS
+            && !usesFullHeightMacShell
+    }
+}
+
+private func shouldShowGitHubBanner(
+    binding: GitHubBindingSummary,
+    sync: GitHubSyncSnapshot?
+) -> Bool {
+    if !binding.permissionAllowed { return true }
+    switch sync?.binding.freshness ?? binding.freshness {
+    case .backfilling, .stale, .unauthorized, .error: return true
+    case .fresh, .disabled, .unknown: return false
     }
 }
 
@@ -202,6 +219,7 @@ struct ProjectWorkspaceContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.kshiftForcedDynamicTypeSize) private var forcedDynamicTypeSize
     @State private var isShowingFilters = false
     @State private var isShowingProjectAudit = false
@@ -211,8 +229,13 @@ struct ProjectWorkspaceContentView: View {
     @Environment(\.kshiftWorkflowCockpitReadProvider) private var workflowReadProvider
     @State private var isShowingWorkflowCockpit = false
     @State private var workflowHostSize = CGSize(width: 940, height: 620)
+    @Namespace private var toolbarGlassNamespace
 
-    init(model: AppModel, workspace: WorkspaceModel, workListSession: WorkListSession) {
+    init(
+        model: AppModel,
+        workspace: WorkspaceModel,
+        workListSession: WorkListSession
+    ) {
         self.model = model
         self.workspace = workspace
         self.workListSession = workListSession
@@ -238,13 +261,21 @@ struct ProjectWorkspaceContentView: View {
     }
 
     private var usesPlannerWorkflowEntry: Bool { model.platformCapabilities.platform == .iOS }
+    private var usesFullHeightMacShell: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
 
     var body: some View {
         rootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: "搜索任务")
+        .modifier(
+            WorkspaceSearchModifier(
+                text: $model.searchText,
+                isEnabled: !usesFullHeightMacShell && model.viewMode != .workList
+            )
+        )
         .toolbar {
-            if !usesPlannerWorkflowEntry, let workflowEntryTitle {
+            if !usesFullHeightMacShell, !usesPlannerWorkflowEntry, let workflowEntryTitle {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
                         isShowingWorkflowCockpit = true
@@ -256,67 +287,78 @@ struct ProjectWorkspaceContentView: View {
                     .accessibilityIdentifier("workflow-open")
                 }
             }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Picker("视图", selection: $model.viewMode) {
-                    ForEach(PlannerViewMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.symbol)
-                            .tag(mode)
+            if !usesFullHeightMacShell {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Picker("视图", selection: $model.viewMode) {
+                        ForEach(PlannerViewMode.allCases) { mode in
+                            Label(mode.title, systemImage: mode.symbol)
+                                .tag(mode)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel("规划视图")
                 }
-                .pickerStyle(.segmented)
-                .accessibilityLabel("规划视图")
 
-                Button {
-                    isShowingFilters.toggle()
-                } label: {
-                    Label("筛选", systemImage: model.filter.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                }
-                .labelStyle(.iconOnly)
-                .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
-                    FilterPopover(model: model)
-                }
-                .help("筛选任务")
+                ToolbarSpacer(.fixed)
 
-                Button {
-                    Swift.Task { await model.refresh() }
-                } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
-                }
-                .labelStyle(.iconOnly)
-                .help("刷新共享快照")
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        isShowingFilters.toggle()
+                    } label: {
+                        Label("筛选", systemImage: model.filter.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                        FilterPopover(model: model)
+                    }
+                    .help("筛选任务")
+                    .accessibilityIdentifier("workspace-filter-button")
 
-                Button {
-                    isShowingProjectAudit = true
-                } label: {
-                    Label("审计", systemImage: "clock.arrow.circlepath")
-                }
-                .labelStyle(.iconOnly)
-                .help("查看项目审计")
-                .accessibilityIdentifier("project-audit")
+                    Button {
+                        Swift.Task { await model.refresh() }
+                    } label: {
+                        Label("刷新", systemImage: "arrow.clockwise")
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("刷新共享快照")
+                    .accessibilityIdentifier("workspace-refresh-button")
 
-
-                Button {
-                    model.presentNewTask(assigneeIDs: [])
-                } label: {
-                    Label("新建任务", systemImage: "plus")
-                        .foregroundStyle(Color.accentColor)
+                    Button {
+                        isShowingProjectAudit = true
+                    } label: {
+                        Label("审计", systemImage: "clock.arrow.circlepath")
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("查看项目审计")
+                    .accessibilityIdentifier("project-audit")
                 }
-                .labelStyle(.iconOnly)
-                .tint(Color.accentColor)
-                .popover(
-                    item: newTaskDraftBinding,
-                    attachmentAnchor: .rect(.bounds),
-                    arrowEdge: .top
-                ) { draft in
-                    TaskEditorView(
-                        model: model,
-                        initialDraft: draft,
-                        presentation: .popover
+
+                ToolbarSpacer(.fixed)
+
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        model.presentNewTask(assigneeIDs: [])
+                    } label: {
+                        Label("新建任务", systemImage: "plus")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(Color.accentColor)
+                    .popover(
+                        item: newTaskDraftBinding,
+                        attachmentAnchor: .rect(.bounds),
+                        arrowEdge: .top
+                    ) { draft in
+                        TaskEditorView(
+                            model: model,
+                            initialDraft: draft,
+                            presentation: .popover
+                        )
+                    }
+                    .accessibilityIdentifier(
+                        dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
                     )
                 }
-                .accessibilityIdentifier(
-                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-                )
             }
         }
         .sheet(item: Binding(
@@ -428,7 +470,19 @@ struct ProjectWorkspaceContentView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        if horizontalSizeClass == .compact {
+        if usesFullHeightMacShell {
+            MacWorkspaceShell(
+                model: model,
+                workspace: workspace,
+                project: model.selectedProject,
+                workflowEntryTitle: workflowEntryTitle,
+                onOpenWorkflow: workflowEntryTitle == nil ? nil : { isShowingWorkflowCockpit = true },
+                onOpenPlanDepth: { isShowingPlanDepth = true },
+                onOpenProjectAudit: { isShowingProjectAudit = true }
+            ) {
+                macWorkspaceDetail
+            }
+        } else if horizontalSizeClass == .compact {
             NavigationStack {
                 // PlannerView draws its own project title, and the toolbar
                 // items above are attached outside this stack, so the compact
@@ -450,6 +504,232 @@ struct ProjectWorkspaceContentView: View {
                 planner
             }
             .navigationSplitViewStyle(.balanced)
+        }
+    }
+
+    private var macWorkspaceDetail: some View {
+        VStack(spacing: 0) {
+            if model.viewMode != .workList {
+                macWorkspaceToolbar
+            }
+
+            if let tab = workspace.activeTab,
+               let binding = tab.githubBinding,
+               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+            }
+
+            planner
+        }
+    }
+
+    private var macWorkspaceToolbar: some View {
+        KshiftToolbarGlassRow(groupSpacing: 12) {
+            if model.viewMode == .board || model.viewMode == .calendar || model.viewMode == .table {
+                KshiftToolbarGroup(
+                    role: .navigation,
+                    identifier: "mac-workspace-navigation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    if model.viewMode == .calendar {
+                        macCalendarDateControls
+                    } else {
+                        macPlannerDateControls
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            WorkspaceSearchField(text: $model.searchText)
+                .frame(minWidth: 170, idealWidth: 230, maxWidth: 300)
+                .accessibilityIdentifier("mac-workspace-search-group")
+
+            KshiftToolbarGroup(
+                role: .utility,
+                identifier: "mac-workspace-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 0) {
+                    Button {
+                        isShowingFilters.toggle()
+                    } label: {
+                        Image(systemName: model.filter.isActive
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle")
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(KshiftCompactGlassButtonStyle())
+                    .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+                        FilterPopover(model: model)
+                    }
+                    .help("筛选任务")
+                    .accessibilityLabel("筛选")
+                    .accessibilityIdentifier("mac-workspace-filter-button")
+
+                    Button {
+                        Swift.Task { await model.refresh() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(KshiftCompactGlassButtonStyle())
+                    .help("刷新共享快照")
+                    .accessibilityLabel("刷新")
+                    .accessibilityIdentifier("mac-workspace-refresh-button")
+                }
+            }
+
+            KshiftToolbarGroup(
+                role: .primary,
+                identifier: "mac-workspace-primary-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                Button {
+                    model.presentNewTask(assigneeIDs: [])
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(KshiftCompactAccentGlassButtonStyle())
+                .popover(
+                    item: newTaskDraftBinding,
+                    attachmentAnchor: .rect(.bounds),
+                    arrowEdge: .top
+                ) { draft in
+                    TaskEditorView(
+                        model: model,
+                        initialDraft: draft,
+                        presentation: .popover
+                    )
+                }
+                .accessibilityLabel("新建任务")
+                .accessibilityIdentifier(
+                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+                )
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .frame(minHeight: 54)
+        .background(.bar)
+        .overlay(alignment: .bottom) {
+            Divider()
+                .opacity(0.6)
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: model.viewMode)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mac-workspace-toolbar")
+    }
+
+    private var macCalendarDateControls: some View {
+        HStack(spacing: 0) {
+            Button {
+                shiftCalendarMonth(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("上个月")
+
+            Text(calendarMonthTitle)
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 112, minHeight: 28)
+                .contentTransition(.numericText())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("calendar-month-title")
+                .padding(.horizontal, 4)
+
+            Button {
+                shiftCalendarMonth(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("下个月")
+
+            Button {
+                model.selectToday()
+            } label: {
+                Text("今天")
+                    .frame(minHeight: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("今天")
+            .accessibilityIdentifier("calendar-today")
+        }
+    }
+
+    private var calendarMonthTitle: String {
+        PlannerCalendarLayout.monthStart(
+            for: model.selectedDate,
+            calendar: model.projectCalendar
+        ).formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month(.wide)
+        )
+    }
+
+    private func shiftCalendarMonth(_ amount: Int) {
+        model.selectDate(
+            PlannerCalendarLayout.shiftMonth(
+                from: model.selectedDate,
+                by: amount,
+                calendar: model.projectCalendar
+            )
+        )
+    }
+
+    private var macPlannerDateControls: some View {
+        HStack(spacing: 0) {
+            Button {
+                model.addDaysToSelection(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("前一天")
+
+            Button {
+                model.selectScheduleToday()
+            } label: {
+                Label("今天", systemImage: "calendar.badge.clock")
+                    .frame(minHeight: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("今天")
+
+            Button {
+                model.addDaysToSelection(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("后一天")
+
+            DatePicker(
+                "选择日期",
+                selection: Binding(
+                    get: { model.selectedDate },
+                    set: { model.selectDate($0) }
+                ),
+                displayedComponents: .date
+            )
+            .labelsHidden()
+            .modifier(ProjectDatePickerPresentation(
+                date: model.selectedDate,
+                calendar: model.projectCalendar,
+                usesMacProjectCalendar: true
+            ))
+            .accessibilityIdentifier("planner-date-picker")
+            .padding(.horizontal, 6)
+            .fixedSize()
         }
     }
 
@@ -490,9 +770,66 @@ struct ProjectWorkspaceContentView: View {
             workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
             onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil,
+            onOpenWorkListAudit: { isShowingProjectAudit = true },
             workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
-            onOpenWorkflow: { isShowingWorkflowCockpit = true }
+            workListWorkflowTitle: workflowEntryTitle,
+            onOpenWorkflow: { isShowingWorkflowCockpit = true },
+            hidesPlannerHeader: usesFullHeightMacShell
         )
     }
 
+}
+
+private struct WorkspaceSearchModifier: ViewModifier {
+    @Binding var text: String
+    let isEnabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.searchable(text: $text, placement: .toolbar, prompt: "搜索任务")
+        } else {
+            content
+        }
+    }
+}
+
+private struct WorkspaceSearchField: View {
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            TextField("搜索任务", text: $text)
+                .textFieldStyle(.plain)
+                .focused($isFocused)
+                .accessibilityLabel("搜索任务")
+                .accessibilityIdentifier("workspace-search-field")
+
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("清除搜索")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .background(Color.primary.opacity(0.055), in: Capsule(style: .continuous))
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+    }
 }

@@ -331,6 +331,7 @@ final class WorkspaceModelTests: XCTestCase {
         await first.bootstrap()
         let workList = try XCTUnwrap(first.activeTab?.workListSession)
         workList.synchronizeWithProject()
+        workList.applyFilter(WorkItemFilter())
         workList.query.layout = .table
         let selected = try XCTUnwrap(workList.presentation.flatRows.last?.id)
         workList.select(selected)

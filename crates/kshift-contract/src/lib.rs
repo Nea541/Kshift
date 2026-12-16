@@ -48,6 +48,7 @@ use domain::{
     ProjectMember, ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch,
     TaskPriority, TaskStatus,
 };
+use kshift_core::{TaskHistoryProjection, TaskSummaryProjection};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -517,6 +518,51 @@ pub fn project_snapshot_to_proto(value: &ProjectSnapshot) -> v1::GetProjectSnaps
         generated_at: Some(datetime_to_timestamp(value.generated_at)),
         audit: value
             .audit
+            .iter()
+            .map(project_audit_entry_to_proto)
+            .collect(),
+    }
+}
+
+/// Convert one compact task-get projection to its revision-pinned wire shape.
+pub fn task_summary_response_to_proto(
+    revision: u64,
+    value: &TaskSummaryProjection,
+) -> v1::GetTaskResponse {
+    v1::GetTaskResponse {
+        schema_version: domain::SCHEMA_VERSION.to_string(),
+        revision,
+        task: Some(v1::TaskSummary {
+            id: value.id.to_string(),
+            title: value.title.clone(),
+            status: task_status_to_proto(value.status) as i32,
+            priority: task_priority_to_proto(value.priority) as i32,
+            assignee_ids: value.assignee_ids.iter().map(ToString::to_string).collect(),
+            planned_on: value.planned_on.format("%Y-%m-%d").to_string(),
+            starts_on: value
+                .starts_on
+                .map(|date| date.format("%Y-%m-%d").to_string()),
+            due_on: value.due_on.map(|date| date.format("%Y-%m-%d").to_string()),
+            parent_task_id: value.parent_task_id.map(|task_id| task_id.to_string()),
+            dependency_task_ids: value
+                .dependency_task_ids
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            version: value.version,
+        }),
+    }
+}
+
+/// Convert one bounded task-history projection to its wire shape.
+pub fn task_history_response_to_proto(value: &TaskHistoryProjection) -> v1::GetTaskHistoryResponse {
+    v1::GetTaskHistoryResponse {
+        schema_version: domain::SCHEMA_VERSION.to_string(),
+        revision: value.revision,
+        project_id: value.project_id.to_string(),
+        task_id: value.task_id.to_string(),
+        entries: value
+            .entries
             .iter()
             .map(project_audit_entry_to_proto)
             .collect(),

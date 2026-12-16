@@ -35,7 +35,7 @@ public enum WorkItemKind: String, Codable, CaseIterable, Identifiable, Hashable,
         case .pullRequest: "Pull Request"
         case .discussion: "Discussion"
         case .commit: "Commit"
-        case .review: "Review"
+        case .review: "评审"
         case .checkRun: "Check"
         }
     }
@@ -103,7 +103,7 @@ public enum WorkItemStatus: String, Codable, CaseIterable, Identifiable, Hashabl
         switch self {
         case .todo: "待处理"
         case .inProgress: "进行中"
-        case .review: "Review"
+        case .review: "评审中"
         case .blocked: "受阻"
         case .done: "已完成"
         }
@@ -174,9 +174,9 @@ public enum WorkItemFreshness: String, Codable, CaseIterable, Identifiable, Hash
 
     public var title: String {
         switch self {
-        case .fresh: "Fresh"
+        case .fresh: "最新"
         case .backfilling: "回填中"
-        case .stale: "Stale"
+        case .stale: "已过期"
         case .unauthorized: "未授权"
         case .error: "同步错误"
         case .disabled: "已停用"
@@ -574,20 +574,36 @@ public struct WorkItemPresentation: Hashable, Sendable {
     }
 
     static func combine(_ items: [WorkItem], today: String?) -> WorkItemAggregate {
-        WorkItemAggregate(
-            total: items.count,
-            done: items.filter { $0.status == .done }.count,
-            blocked: items.filter { $0.status == .blocked }.count,
-            overdue: items.filter { item in
-                guard let today, let due = item.dueDate else { return false }
-                return due < today && item.status != .done
-            }.count,
-            review: items.filter {
-                $0.status == .review
-                    || $0.source.metadata.reviewState == .pending
-                    || $0.source.metadata.reviewState == .changesRequested
-            }.count,
-            stale: items.filter { !$0.source.freshness.isFresh || $0.source.isTruncated }.count
+        var total = 0
+        var done = 0
+        var blocked = 0
+        var overdue = 0
+        var review = 0
+        var stale = 0
+        for item in items {
+            total += 1
+            if item.status == .done { done += 1 }
+            if item.status == .blocked { blocked += 1 }
+            if let today, let due = item.dueDate,
+               due < today, item.status != .done {
+                overdue += 1
+            }
+            if item.status == .review
+                || item.source.metadata.reviewState == .pending
+                || item.source.metadata.reviewState == .changesRequested {
+                review += 1
+            }
+            if !item.source.freshness.isFresh || item.source.isTruncated {
+                stale += 1
+            }
+        }
+        return WorkItemAggregate(
+            total: total,
+            done: done,
+            blocked: blocked,
+            overdue: overdue,
+            review: review,
+            stale: stale
         )
     }
 }
@@ -690,7 +706,7 @@ public enum WorkListColumn: String, Codable, CaseIterable, Identifiable, Hashabl
         case .dueDate: "日期"
         case .source: "来源"
         case .freshness: "新鲜度"
-        case .review: "Review"
+        case .review: "评审中"
         }
     }
 }
@@ -777,6 +793,18 @@ public struct WorkItemQueryState: Codable, Hashable, Sendable {
         self.sort = sort
         self.layout = layout
         self.visibleColumns = visibleColumns
+    }
+
+    /// Discussions are the canonical demand ticket in a GitHub-first project.
+    /// Keep the generic default available for saved views, but start a fresh
+    /// Work List with the demand source selected and no execution noise.
+    public static var discussionFirst: WorkItemQueryState {
+        WorkItemQueryState(
+            filter: WorkItemFilter(sourceKinds: [.discussion]),
+            groupingMode: .field,
+            groupField: .source,
+            sort: .recentlyUpdated
+        )
     }
 }
 

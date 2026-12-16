@@ -93,7 +93,7 @@ struct WorkListFilterPopover: View {
 
             Divider()
             HStack {
-                Text("\(session.projection.presentation(query: WorkItemQueryState(filter: draft, groupingMode: session.query.groupingMode, groupField: session.query.groupField, sort: session.query.sort, layout: session.query.layout, visibleColumns: session.query.visibleColumns), expandedItemIDs: session.expandedItemIDs, today: model.workItemToday).flatRows.count) 项")
+                Text("\(session.previewPresentation(for: previewQuery).flatRows.count) 项")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -109,6 +109,17 @@ struct WorkListFilterPopover: View {
         }
         .frame(width: 360, height: 620)
         .accessibilityIdentifier("work-list-filter-popover")
+    }
+
+    private var previewQuery: WorkItemQueryState {
+        WorkItemQueryState(
+            filter: draft,
+            groupingMode: session.query.groupingMode,
+            groupField: session.query.groupField,
+            sort: session.query.sort,
+            layout: session.query.layout,
+            visibleColumns: session.query.visibleColumns
+        )
     }
 
     private func filterSection<Content: View>(

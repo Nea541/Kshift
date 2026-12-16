@@ -1,0 +1,72 @@
+{
+  "issue": 416,
+  "generatedAt": "2026-12-14T05:27:58Z",
+  "deviceScaleFactorNote": "macOS screenshots are 2x Retina; iOS XCTest screenshots are 3x.",
+  "screenshots": [
+    {
+      "file": "before-source-preview.png",
+      "source": "User-provided before reference",
+      "pixelSize": [
+        675,
+        242
+      ],
+      "logicalPoints": [
+        675,
+        242
+      ],
+      "sha256": "bf72dbbd02d0ddfb80ac83e1bd8747a674ea4c04a4548749b09bda7efe168ea8"
+    },
+    {
+      "file": "after-live-preview-light.png",
+      "source": "Kshift-macOS Debug, Live Preview toolbar",
+      "pixelSize": [
+        2360,
+        1690
+      ],
+      "logicalPoints": [
+        1180,
+        845
+      ],
+      "sha256": "f19e9289267f3d0fac1a92872cc092795c9a9fbd57cbc96328f71d87d861ff18"
+    },
+    {
+      "file": "after-source-mode-light.png",
+      "source": "Kshift-macOS Debug, source mode",
+      "pixelSize": [
+        2360,
+        1690
+      ],
+      "logicalPoints": [
+        1180,
+        845
+      ],
+      "sha256": "57eeea403e816aba687be520a1309e938ec4eafd8bf1a1ee7189b130086c5eea"
+    },
+    {
+      "file": "after-ios-live-preview-hidden-markers.png",
+      "source": "XCTest attachment, iPhone 18 Pro simulator",
+      "pixelSize": [
+        1206,
+        2622
+      ],
+      "logicalPoints": [
+        402,
+        874
+      ],
+      "sha256": "3492b4c54eb6cb549e6b11e847e10b37785c0de16153a38e66ea690994d86100"
+    },
+    {
+      "file": "after-ios-live-preview-active-markers.png",
+      "source": "XCTest attachment, active Markdown line",
+      "pixelSize": [
+        1206,
+        2622
+      ],
+      "logicalPoints": [
+        402,
+        874
+      ],
+      "sha256": "f36401555c2f79f1c28a2e55ccbc6c3a27359140aae7c66a0da76a950a10fa5d"
+    }
+  ]
+}

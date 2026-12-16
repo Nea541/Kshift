@@ -52,7 +52,7 @@
       if let pipelineFixtureProvider {
         pipelineProvider = pipelineFixtureProvider
       } else {
-        pipelineProvider = rust
+        pipelineProvider = client as? any DeliveryPipelineProviding
       }
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
@@ -151,6 +151,7 @@
           }
       }
       .defaultSize(width: 1_180, height: 800)
+      .windowStyle(.hiddenTitleBar)
       .windowToolbarStyle(.unifiedCompact)
       .commands {
         KshiftPlannerCommands(model: model)

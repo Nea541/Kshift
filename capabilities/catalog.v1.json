@@ -6310,8 +6310,8 @@
         "unavailable": "retry"
       },
       "exposure": {
-        "grpc": "derived",
-        "core": "derived",
+        "grpc": "active",
+        "core": "active",
         "client": "active",
         "ffi": "not_applicable",
         "cli": "active",
@@ -6320,17 +6320,14 @@
       },
       "bindings": {
         "grpc": {
-          "rpc": "GetProjectSnapshot",
-          "derived": true
+          "rpc": "GetProjectOverview"
         },
         "command_variant": null,
         "core_api": {
-          "method": "project_snapshot",
-          "derived": true
+          "method": "project_overview"
         },
         "client": {
-          "method": "get_snapshot",
-          "projection": "project_overview"
+          "method": "get_project_overview"
         },
         "ffi_symbol": null,
         "mcp_tool": "get_project_overview",
@@ -6947,8 +6944,8 @@
         "not_found": "refresh_snapshot"
       },
       "exposure": {
-        "grpc": "derived",
-        "core": "derived",
+        "grpc": "active",
+        "core": "active",
         "client": "active",
         "ffi": "not_applicable",
         "cli": "active",
@@ -6957,17 +6954,14 @@
       },
       "bindings": {
         "grpc": {
-          "rpc": "GetProjectSnapshot",
-          "derived": true
+          "rpc": "GetTask"
         },
         "command_variant": null,
         "core_api": {
-          "method": "project_snapshot",
-          "derived": true
+          "method": "task_summary"
         },
         "client": {
-          "method": "get_snapshot",
-          "projection": "task_summary"
+          "method": "get_task"
         },
         "ffi_symbol": null,
         "mcp_tool": "get_task",
@@ -7050,8 +7044,8 @@
         "unavailable": "retry"
       },
       "exposure": {
-        "grpc": "derived",
-        "core": "derived",
+        "grpc": "active",
+        "core": "active",
         "client": "active",
         "ffi": "not_applicable",
         "cli": "active",
@@ -7060,17 +7054,14 @@
       },
       "bindings": {
         "grpc": {
-          "rpc": "GetProjectSnapshot",
-          "derived": true
+          "rpc": "GetTaskHistory"
         },
         "command_variant": null,
         "core_api": {
-          "method": "project_snapshot",
-          "derived": true
+          "method": "task_history"
         },
         "client": {
-          "method": "get_snapshot",
-          "projection": "task_history"
+          "method": "get_task_history"
         },
         "ffi_symbol": null,
         "mcp_tool": null,

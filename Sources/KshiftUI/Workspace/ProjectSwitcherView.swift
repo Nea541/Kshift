@@ -3,6 +3,7 @@ import SwiftUI
 
 enum ProjectSwitcherStyle: Equatable {
     case sidebar
+    case macSidebar
     case title
 }
 
@@ -18,12 +19,18 @@ struct ProjectSwitcherButton: View {
             isPresented = true
         } label: {
             label
-                .frame(maxWidth: style == .sidebar ? .infinity : nil, minHeight: 44, alignment: .leading)
+                .frame(
+                    maxWidth: usesSidebarLayout ? .infinity : nil,
+                    minHeight: 44,
+                    alignment: .leading
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("切换项目，当前 \(project?.name ?? "新项目")")
+        .accessibilityValue(projectSubtitle)
         .accessibilityIdentifier("project-switcher")
+        .modifier(ProjectSwitcherOptionalHelp(text: style == .macSidebar ? projectSubtitle : nil))
         .modifier(
             ProjectSwitcherPresentationModifier(
                 isPresented: $isPresented,
@@ -56,6 +63,26 @@ struct ProjectSwitcherButton: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
+        case .macSidebar:
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(Color(hex: project?.colorHex ?? "#8E8E93"))
+                    .frame(width: 8, height: 8)
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+
+                Text(project?.name ?? "新项目")
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         case .title:
             HStack(spacing: 8) {
                 Text(project?.name ?? "新项目")
@@ -66,6 +93,10 @@ struct ProjectSwitcherButton: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var usesSidebarLayout: Bool {
+        style == .sidebar || style == .macSidebar
     }
 
     private var projectSubtitle: String {
@@ -89,6 +120,19 @@ struct ProjectSwitcherButton: View {
         case .error: "同步失败"
         case .disabled: "同步已停用"
         case .unknown: "状态未知"
+        }
+    }
+}
+
+private struct ProjectSwitcherOptionalHelp: ViewModifier {
+    let text: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let text {
+            content.help(text)
+        } else {
+            content
         }
     }
 }

@@ -1,0 +1,4736 @@
+{
+  "baseline_observation_count": 7,
+  "capabilities": [
+    {
+      "active_surfaces": [],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "attachment.add",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "not_applicable",
+        "core": "planned",
+        "ffi": "not_applicable",
+        "grpc": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391
+      ],
+      "status": "active",
+      "summary": "Add one attachment to an authoritative task through the attachment Core port",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-attachment.add",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "event.watch",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392
+      ],
+      "status": "active",
+      "summary": "Watch ordered project change events and recover from revision gaps",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-event.watch",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Publish N ordered changes and measure delivery latency from source revision to observed revision.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.authorization.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read the current user GitHub App authorization status",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.authorization.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.authorization.register",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Register one user GitHub authorization after server-side OAuth",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.authorization.register",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.bindings.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "derived"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "List GitHub repository bindings and permission intersection for one project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.bindings.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.comment.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Create one GitHub Issue or Discussion comment",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.comment.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.connection.configure",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Configure one server-side GitHub App connection by secret references",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.connection.configure",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.connections.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "List configured GitHub App connections for an administrator",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.connections.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.discussion.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Create one GitHub Discussion",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.discussion.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.issue.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Create one GitHub Issue",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.issue.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.issue.set_assignees",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Replace GitHub Issue or PR assignees",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.issue.set_assignees",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.issue.set_labels",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Replace GitHub Issue or PR labels",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.issue.set_labels",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.issue.set_milestone",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Set or clear a GitHub Issue or PR milestone",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.issue.set_milestone",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.issue.set_state",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Close or reopen a GitHub Issue",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.issue.set_state",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.objects.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "derived"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "List bounded authorized GitHub object projections for one project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.objects.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.operation.abandon",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Abandon an unresolved GitHub operation without resend",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.operation.abandon",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.operation.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read one durable GitHub operation",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.operation.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.operation.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "List bounded durable GitHub operations",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.operation.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.operation.reconcile",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Request read-only reconciliation for an unknown GitHub operation",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.operation.reconcile",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.operation.retry",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Retry a definite retryable GitHub operation failure",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.operation.retry",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.pull_request.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Create a GitHub PR from existing branch refs",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.pull_request.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.repositories.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "List repositories visible to both the App installation and current user",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.repositories.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "github.repository.bind",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Bind one GitHub repository to an existing project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.repository.bind",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "github.repository.import",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Import or reuse one stable GitHub repository binding and project",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.repository.import",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.source.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read one paginated raw GitHub source document and comments",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.source.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "github.sync.reconcile",
+      "classification": "missed",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "derived"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+            "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+            "metric": "postgresql_apply_page_wall_clock_ns",
+            "p50_ns": 39332500,
+            "p95_ns": 42172416,
+            "samples": 30,
+            "warmup_samples": 1
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+            "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+            "metric": "postgresql_apply_page_wall_clock_ns",
+            "p50_ns": 137852084,
+            "p95_ns": 146856292,
+            "samples": 30,
+            "warmup_samples": 1
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+            "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+          ],
+          "gate_eligible": false,
+          "id": "apply-page-set-based-postgresql",
+          "operation": "Apply a deterministic 50-object, 400-relation, 10-tombstone page into a seeded PostgreSQL 18 binding.",
+          "p50_speedup": 3.504788,
+          "p95_speedup": 3.482283,
+          "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Queue a bounded GitHub polling reconciliation for one binding",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.sync.reconcile",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.sync.status.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "derived"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read backfill checkpoints and freshness for one GitHub binding",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.sync.status.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "github.watch",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Watch ordered GitHub projection changes and reset boundaries",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-github.watch",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "mcp"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21341000,
+          "p95_ns": 22480083,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.85816,
+          "workload_id": "cli-mindmap-get"
+        }
+      ],
+      "capability_id": "mindmap.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "derived",
+        "ffi": "not_applicable",
+        "grpc": "derived",
+        "mcp": "active",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392
+      ],
+      "status": "active",
+      "summary": "Read the revision-pinned task graph as a bounded mind-map projection",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-mindmap.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "plan.predictions",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read natural-date critical-path predictions at one project revision",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.predictions",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "plan.report",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Build one revision-pinned plan-depth work report",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.report",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "plan.rollback",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Restore one retained plan revision as a new revision",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.rollback",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "plan.snapshot",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read one revisioned plan-depth snapshot and caller role",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.snapshot",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "plan.task.linked_reschedule",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Commit one confirmed parent/descendant date shift",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.task.linked_reschedule",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "plan.task.linked_reschedule_preview",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read the authorized, bounded date changes for a linked reschedule",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.task.linked_reschedule_preview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "plan.task.reschedule",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Reschedule one plan task and append a reschedule event",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.task.reschedule",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "plan.task.set_status",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "forbidden",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Set one plan task status with optimistic concurrency",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-plan.task.set_status",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 22056500,
+          "p95_ns": 23250667,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 45.338109,
+          "workload_id": "cli-project-audit"
+        }
+      ],
+      "capability_id": "project.audit",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "derived",
+        "ffi": "not_applicable",
+        "grpc": "derived",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [
+        {
+          "after": "0.479 ms",
+          "before": "10.978 ms",
+          "catalog_capability_id": "project.audit",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-391-audit-query.md",
+            "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+          ],
+          "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+          "id": "project-audit-postgresql-slice",
+          "metric": "pgbench single-client SQL latency average",
+          "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+          "speedup": 22.92,
+          "status": "missed"
+        }
+      ],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read the revision-bound project audit projection",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.audit",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "project.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Create one project for the authenticated administrator",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "mcp",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21304917,
+          "p95_ns": 22944250,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.937522,
+          "workload_id": "cli-project-list"
+        }
+      ],
+      "capability_id": "project.list",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "baseline_only",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "List projects visible to the authenticated identity",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.list",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "project.member.add",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392
+      ],
+      "status": "active",
+      "summary": "Add or update one project member",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.member.add",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "mcp"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21542458,
+          "p95_ns": 22621708,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 46.419958,
+          "workload_id": "cli-project-overview"
+        }
+      ],
+      "capability_id": "project.overview",
+      "classification": "missed",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+            "fixture_id": "issue-391-project-overview-p5k-v1",
+            "metric": "server_core_postgresql_wall_clock_ns",
+            "p50_ns": 822625,
+            "p95_ns": 1016375,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+            "fixture_id": "issue-391-project-overview-p5k-v1",
+            "metric": "server_core_postgresql_wall_clock_ns",
+            "p50_ns": 24266583,
+            "p95_ns": 27208791,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-391-project-overview/README.md",
+            "docs/evidence/issue-391-project-overview/benchmark.json",
+            "docs/evidence/issue-391-project-overview/verification.txt"
+          ],
+          "gate_eligible": true,
+          "id": "compact-server-projection-p5k",
+          "operation": "Read one project overview from the deterministic P5K fixture before and after replacing full-snapshot loading with a direct compact projection.",
+          "p50_speedup": 29.498961,
+          "p95_speedup": 26.770425,
+          "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392
+      ],
+      "status": "active",
+      "summary": "Read one compact project overview",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.overview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "project.snapshot",
+      "classification": "narrow_path_achieved",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+            "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+            "metric": "client_cache_canonical_json_reuse_ns_per_call",
+            "p50_ns": 14.328125,
+            "p95_ns": 29.296875,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+            "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+            "metric": "client_cache_canonical_json_reuse_ns_per_call",
+            "p50_ns": 4437438.8125,
+            "p95_ns": 4655384.765625,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-392-client-ffi-performance/round2.md",
+            "docs/evidence/issue-392-client-ffi-performance/round2.json",
+            "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "snapshot-client-cache-canonical-json-warm",
+          "note": "Adapter-only path. FFI-owned-buffer subpath remains below target at 28.11x p50 / 25.27x p95; no full capability claim.",
+          "operation": "Read canonical JSON for a cached 2,048-task snapshot through the warm client cache instead of deep-cloning the normalized snapshot and serializing it again.",
+          "p50_speedup": 309701.291167,
+          "p95_speedup": 158903.8,
+          "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [
+        {
+          "after": "157873.703125 ns/call",
+          "before": "4437438.8125 ns/call",
+          "catalog_capability_id": "project.snapshot",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-392-client-ffi-performance/round2.md",
+            "docs/evidence/issue-392-client-ffi-performance/round2.json"
+          ],
+          "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+          "id": "project-snapshot-ffi-owned-buffer",
+          "metric": "cached canonical JSON plus required owned C-buffer materialization",
+          "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+          "speedup": 28.107523,
+          "status": "missed"
+        }
+      ],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read one revisioned project snapshot visible to the authenticated identity",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-project.snapshot",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "task.batch_update",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Atomically update a bounded set of tasks",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.batch_update",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "task.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Create one task in an authorized project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "task.delete",
+      "classification": "not_measured",
+      "effect": "destructive",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Delete one task with optimistic concurrency",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.delete",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Measure the capability at its narrowest stable local boundary using a deterministic fixture.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 23614333,
+          "p95_ns": 36915375,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 42.347163,
+          "workload_id": "cli-task-get"
+        }
+      ],
+      "capability_id": "task.get",
+      "classification": "narrow_path_achieved",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+            "fixture_id": "issue-391-task-reads-p5k-v1",
+            "metric": "core_api_postgresql_warm_wall_clock_ns",
+            "p50_ns": 107458,
+            "p95_ns": 169458,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+            "fixture_id": "issue-391-task-reads-p5k-v1",
+            "metric": "core_api_postgresql_warm_wall_clock_ns",
+            "p50_ns": 23106125,
+            "p95_ns": 25096875,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-391-task-reads/README.md",
+            "docs/evidence/issue-391-task-reads/benchmark.json",
+            "docs/evidence/issue-391-task-reads/repeatability.json"
+          ],
+          "gate_eligible": true,
+          "id": "task-get-compact-core-warm-p5k",
+          "note": "4-run repeatability: 3/4 passed both percentiles; one retained run missed p95 at 96.41x while p50 was 198.00x. Classification remains narrow_path_achieved, never capability_achieved.",
+          "operation": "Read the selected task summary from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+          "p50_speedup": 215.024707,
+          "p95_speedup": 148.100857,
+          "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read one task summary from an authorized project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 23185000,
+          "p95_ns": 25929958,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 43.131335,
+          "workload_id": "cli-task-history"
+        }
+      ],
+      "capability_id": "task.history",
+      "classification": "narrow_path_achieved",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+            "fixture_id": "issue-391-task-reads-p5k-v1",
+            "metric": "core_api_postgresql_warm_wall_clock_ns",
+            "p50_ns": 136375,
+            "p95_ns": 188625,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+            "fixture_id": "issue-391-task-reads-p5k-v1",
+            "metric": "core_api_postgresql_warm_wall_clock_ns",
+            "p50_ns": 22998791,
+            "p95_ns": 25377916,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-391-task-reads/README.md",
+            "docs/evidence/issue-391-task-reads/benchmark.json",
+            "docs/evidence/issue-391-task-reads/repeatability.json"
+          ],
+          "gate_eligible": true,
+          "id": "task-history-compact-core-warm-p5k",
+          "note": "4/4 repeat runs passed both percentiles; minimum observed p50/p95 was 168.64x / 133.32x.",
+          "operation": "Read task history from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+          "p50_speedup": 168.643747,
+          "p95_speedup": 134.541636,
+          "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Read one task history projected from the project audit stream",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.history",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "cli",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [
+        {
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+          ],
+          "metric": "self_owned_wall_clock",
+          "p50_ns": 21835125,
+          "p95_ns": 24644625,
+          "reason": "baseline only; no comparable optimized after result exists",
+          "samples": 30,
+          "surface": "cli",
+          "throughput_per_second": 45.797769,
+          "workload_id": "cli-task-search"
+        }
+      ],
+      "capability_id": "task.search",
+      "classification": "narrow_path_achieved",
+      "effect": "read",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "derived",
+        "ffi": "not_applicable",
+        "grpc": "derived",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 127750,
+            "p95_ns": 141834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 414412125,
+            "p95_ns": 644495834,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-people-schedule-warm",
+          "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+          "p50_speedup": 3243.930528,
+          "p95_speedup": 4544.015074,
+          "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 265375,
+            "p95_ns": 371958,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-393-runtime-index-release-swift-v1",
+            "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+            "metric": "swiftui_appmodel_derived_wall_clock_ns",
+            "p50_ns": 236320292,
+            "p95_ns": 362052041,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+            "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "runtime-index-calendar-warm",
+          "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+          "p50_speedup": 890.514525,
+          "p95_speedup": 973.368071,
+          "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Search tasks in one authorized project with bounded results",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.search",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "cli",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "task.update",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "active",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 391,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        391,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Update one task with optimistic concurrency",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-task.update",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "core",
+        "client",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "work_item.search",
+      "classification": "narrow_path_achieved",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 390,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 5208,
+            "p95_ns": 5375,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 473036833,
+            "p95_ns": 741403542,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-list-rows-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "10,006-item Work List List matrix (status grouping, priority sort) from the warm WorkListSession cache.",
+          "p50_speedup": 90828.884985,
+          "p95_speedup": 137935.542698,
+          "scope": "Work List List matrix: status grouping with priority sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 5292,
+            "p95_ns": 5459,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 108998708,
+            "p95_ns": 123215709,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-table-rows-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "10,006-item filtered Work List Table matrix (status grouping, due-date sort) from the warm WorkListSession cache.",
+          "p50_speedup": 20596.883598,
+          "p95_speedup": 22571.113574,
+          "scope": "Work List Table matrix: status/priority filtering, status grouping with due-date sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 5250,
+            "p95_ns": 5375,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 115120584,
+            "p95_ns": 190216875,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-search-status-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "10,006-item Work List full-text search for \"delivery 7\" with status grouping and priority sort from the warm WorkListSession cache.",
+          "p50_speedup": 21927.730286,
+          "p95_speedup": 35389.186047,
+          "scope": "Work List search matrix: full-text search with status grouping. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 4791,
+            "p95_ns": 4875,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 417290917,
+            "p95_ns": 503352417,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-group-priority-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "Broad-filtered 10,006-item Work List grouped by WorkItemPriority and sorted by priority from the warm WorkListSession cache.",
+          "p50_speedup": 87098.91818,
+          "p95_speedup": 103251.777846,
+          "scope": "Work List priority grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 4833,
+            "p95_ns": 15250,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 443033250,
+            "p95_ns": 739123958,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-group-assignee-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "Broad-filtered 10,006-item Work List grouped by assignee (including multi-assignee and unassigned rules) and sorted by title from the warm WorkListSession cache.",
+          "p50_speedup": 91668.373681,
+          "p95_speedup": 48467.144787,
+          "scope": "Work List assignee grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 4666,
+            "p95_ns": 4750,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 354513708,
+            "p95_ns": 608225291,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-group-source-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "Broad-filtered 10,006-item Work List grouped by provider/kind source and sorted by due date from the warm WorkListSession cache.",
+          "p50_speedup": 75978.077154,
+          "p95_speedup": 128047.429684,
+          "scope": "Work List source grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 4667,
+            "p95_ns": 4833,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 290248125,
+            "p95_ns": 356257250,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-hierarchy-subitems-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "10,006-item Work List with 110 expanded hierarchy rows (10 roots and 100 mid-level parents) and per-row descendant aggregates from the warm WorkListSession cache.",
+          "p50_speedup": 62191.58453,
+          "p95_speedup": 73713.48024,
+          "scope": "Work List hierarchy expansion and descendant aggregates. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 4375,
+            "p95_ns": 4667,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 77213875,
+            "p95_ns": 109848166,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-board-status-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "10,006-item searched Work List Board presentation with status columns and recently-updated sort from the warm WorkListSession cache.",
+          "p50_speedup": 17648.885714,
+          "p95_speedup": 23537.211485,
+          "scope": "Work List Board status columns. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        },
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 10084,
+            "p95_ns": 10208,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-447-macos-release-swift-v1",
+            "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+            "metric": "worklist_matrix_read_ns",
+            "p50_ns": 570453583,
+            "p95_ns": 704303875,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+            "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "worklist-matrix-timeline-geometry-warm",
+          "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim.",
+          "operation": "Broad-filtered 10,006-item Work List Timeline projection (date range, day labels, today marker and bar geometry) from the warm WorkListSession cache.",
+          "p50_speedup": 56570.168881,
+          "p95_speedup": 68995.28556,
+          "scope": "Work List Timeline date-range and bar geometry. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [
+        {
+          "after": "0.554209 ms for fifty warm cached reads",
+          "before": "2085.01725 ms for three uncached builds",
+          "catalog_capability_id": "work_item.search",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-393-swiftui-performance/README.md",
+            "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+          ],
+          "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+          "id": "worklist-presentation-cache-counter",
+          "metric": "10,006-item Work List projection/presentation cache reuse",
+          "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+          "status": "counter_proof"
+        }
+      ],
+      "performance_owner_issues": [
+        390,
+        392,
+        393
+      ],
+      "status": "active",
+      "summary": "Search the combined Kshift task and authorized GitHub work-item projection",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-work_item.search",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "workflow.binding.commit",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Confirm a new or existing workflow binding, or audit closure of an expired uncommitted command",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.binding.commit",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "workflow.binding.preview",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Authorize and preview the exact imported Discussion, source version and local impact",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.binding.preview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "workflow.binding.sources",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "List visible Discussions from the selected project’s Core-imported repository with a macOS operator session",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.binding.sources",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "workflow.evidence.record",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Record an immutable gate attestation from its authorized human DRI",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.evidence.record",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "workflow.gates.explain",
+      "classification": "missed",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+            "fixture_id": "issue-394-w64-workflow-facts-v1",
+            "metric": "workflow_provider_fact_db_slice_ns",
+            "p50_ns": 17091375,
+            "p95_ns": 21653125,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+            "fixture_id": "issue-394-w64-workflow-facts-v1",
+            "metric": "workflow_provider_fact_db_slice_ns",
+            "p50_ns": 68613125,
+            "p95_ns": 107149125,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+            "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+          ],
+          "gate_eligible": true,
+          "id": "workflow-provider-fact-read-w64",
+          "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+          "p50_speedup": 4.014488,
+          "p95_speedup": 4.948437,
+          "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Evaluate the active attempt gates against the pinned template",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.gates.explain",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi"
+      ],
+      "auth": "project_admin",
+      "baseline_observations": [],
+      "capability_id": "workflow.instance.create",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Register a projected Discussion as a workflow with its initial attempt",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.instance.create",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "workflow.instance.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read the active workflow prefix, locks and optional Discussion writeback status; consumed by macOS and read-only iOS cockpits",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.instance.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "workflow.pipeline.get",
+      "classification": "missed",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "before_after_measured",
+      "measurements": [
+        {
+          "after": {
+            "concurrency": 1,
+            "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+            "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+            "metric": "server_core_warm_pipeline_wall_clock_ns",
+            "p50_ns": 250125,
+            "p95_ns": 317125,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "baseline": {
+            "concurrency": 1,
+            "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+            "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+            "metric": "server_core_warm_pipeline_wall_clock_ns",
+            "p50_ns": 18540250,
+            "p95_ns": 19374250,
+            "samples": 30,
+            "warmup_samples": 5
+          },
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+            "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+            "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+          ],
+          "gate_eligible": true,
+          "id": "pipeline-immutable-cache-p256-w64-server-core",
+          "note": "Exact cold/warm JSON byte equality passed after cache invalidation and freshness safety tests. This is a warm server Core path, not a catalog capability-level result.",
+          "operation": "Read the deterministic P256+W64 delivery pipeline through the safety-reviewed immutable server Core cache after a cold build.",
+          "p50_speedup": 74.123938,
+          "p95_speedup": 61.093417,
+          "scope": "Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering.",
+          "scope_class": "narrow_path"
+        }
+      ],
+      "narrow_observations": [
+        {
+          "after": "1 statement",
+          "before": "768 statements",
+          "catalog_capability_id": "workflow.pipeline.get",
+          "correctness_passed": true,
+          "evidence": [
+            "docs/evidence/issue-394-workflow-sync-performance/README.md",
+            "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+          ],
+          "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+          "id": "workflow-pipeline-source-content-statements",
+          "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+          "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+          "speedup": 768,
+          "status": "submetric_achieved"
+        }
+      ],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read the unified delivery pipeline verdict over authorized GitHub facts",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.pipeline.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "mcp",
+        "ui"
+      ],
+      "auth": "authenticated",
+      "baseline_observations": [],
+      "capability_id": "workflow.template.get",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read the immutable Discussion delivery template and pin",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.template.get",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "automation_workload",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.automation.execute",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Execute one policy-authorized low-risk workflow transition without human confirmation",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.automation.execute",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "automation_workload",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.automation.prepare",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Prepare and persist a policy-authorized low-risk automation intent or an observe-only plan",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.automation.prepare",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client"
+      ],
+      "auth": "automation_workload",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.automation.recover",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Recover the exact automation receipt, persist a trusted recovery observation, or seal one expired uncommitted command",
+      "target": {
+        "external_bound": true,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.automation.recover",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "mcp"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.draft",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "not_applicable",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "not_applicable"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        394
+      ],
+      "status": "active",
+      "summary": "Validate and project a non-authorizing S3 command draft in an opted-in project",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.draft",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.execute",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Recheck and commit a workflow transition, audit receipt and Discussion intent",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.execute",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "mcp",
+        "ui"
+      ],
+      "auth": "project_viewer",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.preview",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "active",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Preview guards and rollback impact on a workflow revision without mutation",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.preview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.s3.challenge",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Issue a short-lived confirmation challenge for the reviewed impact, without a workflow write",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.s3.challenge",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.s3.commit",
+      "classification": "not_measured",
+      "effect": "write",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Verify and consume S3 confirmation transactionally or recover the exact receipt without writing",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.s3.commit",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run one deterministic typed command on a warmed fixture; measure end-to-end command round-trip and verify the resulting revision/evidence.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    },
+    {
+      "active_surfaces": [
+        "grpc",
+        "core",
+        "client",
+        "ffi",
+        "ui"
+      ],
+      "auth": "project_editor",
+      "baseline_observations": [],
+      "capability_id": "workflow.transition.s3.preview",
+      "classification": "not_measured",
+      "effect": "read",
+      "exposure": {
+        "cli": "not_applicable",
+        "client": "active",
+        "core": "active",
+        "ffi": "active",
+        "grpc": "active",
+        "mcp": "forbidden",
+        "ui": "active"
+      },
+      "measurement_owner_issue": 394,
+      "measurement_state": "unmeasured",
+      "measurements": [],
+      "narrow_observations": [],
+      "performance_owner_issues": [
+        392,
+        393,
+        394
+      ],
+      "status": "active",
+      "summary": "Read a Core recomputed S3 impact bound to the exact typed command",
+      "target": {
+        "external_bound": false,
+        "factor": 100,
+        "metric": "self_owned_p50_latency_ms",
+        "scope": "kshift_self_owned_overhead"
+      },
+      "workload": {
+        "after": null,
+        "baseline": null,
+        "concurrency": 1,
+        "evidence": [],
+        "fixture": "capability-specific deterministic fixture required",
+        "id": "default-workflow.transition.s3.preview",
+        "metric": "self_owned_p50_latency_ms",
+        "operation": "Run the capability repeatedly against a fixed warm snapshot and measure end-to-end response time.",
+        "samples": 30,
+        "status": "not_measured",
+        "warmup_samples": 5
+      }
+    }
+  ],
+  "capability_count": 69,
+  "catalog_path": "capabilities/catalog.v1.json",
+  "catalog_rpc_count": 50,
+  "catalog_sha256": "4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa",
+  "classification_counts": {
+    "capability_achieved": 0,
+    "missed": 4,
+    "narrow_path_achieved": 5,
+    "not_measured": 60
+  },
+  "evidence_inputs": [
+    {
+      "commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba",
+      "id": "issue-390-matrix-harness",
+      "paths": [
+        "docs/evidence/runtime-performance/README.md",
+        "docs/evidence/runtime-performance/baseline-2026-12-13.json",
+        "docs/evidence/runtime-performance/benchmark-plan.v1.json",
+        "docs/evidence/runtime-performance/existing-baselines.v1.json",
+        "docs/evidence/runtime-performance/overrides.v1.json",
+        "scripts/runtime_benchmark.py",
+        "scripts/runtime_capability_matrix.py"
+      ],
+      "pr": 396,
+      "title": "Runtime capability matrix and benchmark harness"
+    },
+    {
+      "commit": "03a2937b60a60b8c3eb925446437786868723389",
+      "id": "issue-392-mcp-warm-path",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt",
+        "docs/evidence/issue-392-client-ffi-performance/cli-contract.txt",
+        "docs/evidence/issue-392-client-ffi-performance/r0.txt"
+      ],
+      "pr": 397,
+      "title": "MCP tools cache and single-pass response encoding"
+    },
+    {
+      "commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+      "id": "issue-393-worklist-cache",
+      "paths": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt",
+        "docs/evidence/issue-393-swiftui-performance/cli-contract.txt"
+      ],
+      "pr": 398,
+      "title": "Work List presentation cache"
+    },
+    {
+      "commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7",
+      "id": "issue-391-audit-sql",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt",
+        "docs/evidence/runtime-performance/issue-391-SHA256SUMS"
+      ],
+      "pr": 399,
+      "title": "Bounded audit SQL and indexes"
+    },
+    {
+      "commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6",
+      "id": "issue-394-pipeline-source-batch",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ],
+      "pr": 400,
+      "title": "Pipeline source-content batching"
+    },
+    {
+      "commit": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+      "id": "issue-395-acceptance",
+      "paths": [
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.md",
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.json"
+      ],
+      "pr": 401,
+      "title": "Independent runtime performance acceptance"
+    },
+    {
+      "commit": "fd4bdab13291a776446f27013bbba0b50b89c94a",
+      "id": "issue-394-workflow-facts",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+      ],
+      "pr": 402,
+      "title": "Workflow provider fact batching"
+    },
+    {
+      "commit": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+      "id": "issue-391-project-overview",
+      "paths": [
+        "docs/evidence/issue-391-project-overview/README.md",
+        "docs/evidence/issue-391-project-overview/benchmark.json",
+        "docs/evidence/issue-391-project-overview/verification.txt",
+        "docs/evidence/issue-391-project-overview/r0.txt"
+      ],
+      "pr": 404,
+      "title": "Compact project.overview projection"
+    },
+    {
+      "commit": "089290a13571d6429ebd4981dfa8294440614449",
+      "id": "issue-393-runtime-index",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/SHA256SUMS"
+      ],
+      "pr": 405,
+      "title": "People Schedule and Calendar RuntimeIndex"
+    },
+    {
+      "commit": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
+      "id": "issue-394-apply-page",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+      ],
+      "pr": 406,
+      "title": "GitHub sync apply_page set-based writes"
+    },
+    {
+      "commit": "28e3d039d84ab212046e1ce2143307121fe69ad1",
+      "id": "issue-392-snapshot-client-cache-ffi",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json",
+        "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+      ],
+      "pr": 403,
+      "title": "Snapshot canonical JSON cache and FFI buffer ownership"
+    },
+    {
+      "commit": "e1cba2dca214eed81ada67e09c3ae4cecf762ab3",
+      "id": "issue-394-pipeline-immutable-cache",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+      ],
+      "pr": 407,
+      "title": "Bounded immutable workflow.pipeline.get cache"
+    },
+    {
+      "commit": "614e37c2ffb6619ee73d4af2498adbccb6ec820e",
+      "id": "issue-391-compact-task-reads",
+      "paths": [
+        "docs/evidence/issue-391-task-reads/README.md",
+        "docs/evidence/issue-391-task-reads/benchmark.json",
+        "docs/evidence/issue-391-task-reads/repeatability.json",
+        "docs/evidence/issue-391-task-reads/repeat-1.json",
+        "docs/evidence/issue-391-task-reads/repeat-2.json",
+        "docs/evidence/issue-391-task-reads/repeat-3.json"
+      ],
+      "pr": 409,
+      "title": "Compact task.get and task.history Core projections"
+    }
+  ],
+  "external_bound_count": 23,
+  "measurement_policy": {
+    "baseline_after_comparability_required": true,
+    "correctness_required": true,
+    "default_factor": 100,
+    "default_metric": "self_owned_p50_latency_ms",
+    "external_network_excluded_from_self_overhead": true,
+    "minimum_samples": 30,
+    "minimum_warmup_samples": 5,
+    "narrow_paths_cannot_satisfy_capability_achieved": true
+  },
+  "measurement_state_counts": {
+    "baseline_only": 3,
+    "before_after_measured": 9,
+    "unmeasured": 57
+  },
+  "narrow_observation_count": 6,
+  "narrow_observations": [
+    {
+      "after": "596.158 ns/call",
+      "before": "138104.658 ns/call",
+      "catalog_capability_id": null,
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ],
+      "gate_limit": "No 30-sample p50/p95 comparison; excludes process startup and stdio transport.",
+      "id": "mcp-tools-list-warm-adapter",
+      "metric": "in-process serialized JSON-RPC bytes per call",
+      "scope": "Warm cross-cutting MCP adapter path; not one of the 69 catalog capabilities.",
+      "speedup": 231.657657,
+      "status": "narrow_path_achieved"
+    },
+    {
+      "after": "956922.915 ns/call",
+      "before": "2092609.585 ns/call",
+      "catalog_capability_id": null,
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ],
+      "gate_limit": "No p50/p95 samples; representation-bound by the intentional text mirror plus structuredContent.",
+      "id": "mcp-tool-result-1mib",
+      "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+      "scope": "Cross-cutting MCP adapter representation path; not a catalog capability.",
+      "speedup": 2.186811,
+      "status": "missed"
+    },
+    {
+      "after": "0.479 ms",
+      "before": "10.978 ms",
+      "catalog_capability_id": "project.audit",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+      ],
+      "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+      "id": "project-audit-postgresql-slice",
+      "metric": "pgbench single-client SQL latency average",
+      "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+      "speedup": 22.92,
+      "status": "missed"
+    },
+    {
+      "after": "1 statement",
+      "before": "768 statements",
+      "catalog_capability_id": "workflow.pipeline.get",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ],
+      "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+      "id": "workflow-pipeline-source-content-statements",
+      "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+      "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+      "speedup": 768,
+      "status": "submetric_achieved"
+    },
+    {
+      "after": "0.554209 ms for fifty warm cached reads",
+      "before": "2085.01725 ms for three uncached builds",
+      "catalog_capability_id": "work_item.search",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      ],
+      "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+      "id": "worklist-presentation-cache-counter",
+      "metric": "10,006-item Work List projection/presentation cache reuse",
+      "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+      "status": "counter_proof"
+    },
+    {
+      "after": "157873.703125 ns/call",
+      "before": "4437438.8125 ns/call",
+      "catalog_capability_id": "project.snapshot",
+      "correctness_passed": true,
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json"
+      ],
+      "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+      "id": "project-snapshot-ffi-owned-buffer",
+      "metric": "cached canonical JSON plus required owned C-buffer materialization",
+      "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+      "speedup": 28.107523,
+      "status": "missed"
+    }
+  ],
+  "owner_counts": {
+    "390": 1,
+    "391": 24,
+    "392": 68,
+    "393": 53,
+    "394": 44
+  },
+  "pending_inputs": [],
+  "raw_measurement_count": 18,
+  "schema_version": 2
+}

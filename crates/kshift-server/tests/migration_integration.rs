@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use kshift_server::migration;
 
 mod common;
@@ -38,6 +40,177 @@ async fn migration_digest_mismatch_blocks_startup() {
         .await
         .expect_err("changed SQL migration must block startup");
     assert!(error.to_string().contains("migration checksum mismatch"));
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_performance_indexes_support_exact_lookup_and_ordering() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+
+    let definitions: Vec<(String, String)> = sqlx::query_as(
+        r#"
+        SELECT indexname, indexdef
+        FROM pg_indexes
+        WHERE schemaname = 'kshift'
+          AND indexname IN (
+              'change_event_project_command_idx',
+              'audit_project_time_idx'
+          )
+        ORDER BY indexname
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("performance indexes should be queryable");
+
+    assert_eq!(definitions.len(), 2);
+    let change_event = definitions
+        .iter()
+        .find(|(name, _)| name == "change_event_project_command_idx")
+        .expect("change-event command lookup index should exist");
+    assert!(change_event.1.contains("(project_id, command_id)"));
+    let audit = definitions
+        .iter()
+        .find(|(name, _)| name == "audit_project_time_idx")
+        .expect("audit ordering index should exist");
+    assert!(audit.1.contains("(project_id, occurred_at DESC, id DESC)"));
+
+    let actor = uuid::Uuid::new_v4();
+    let project = uuid::Uuid::new_v4();
+    let audit_id = uuid::Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.app_user(id,display_name,is_admin,is_active) VALUES($1,'audit label',false,true)",
+    )
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'audit label','UTC',1,$2,now(),now())",
+    )
+    .bind(project)
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.audit_log(
+            id,project_id,actor_id,client_id,command_id,command_name,
+            entity_type,entity_id,before_data,after_data,occurred_at
+        ) VALUES($1,$2,$3,$4,$5,'update_task','task',$6,$7,$8,now())
+        "#,
+    )
+    .bind(audit_id)
+    .bind(project)
+    .bind(actor)
+    .bind(uuid::Uuid::new_v4())
+    .bind(uuid::Uuid::new_v4())
+    .bind(uuid::Uuid::new_v4())
+    .bind(serde_json::json!({"title": false, "name": [], "display_name": "before"}))
+    .bind(serde_json::json!({"title": "after", "name": "ignored"}))
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let label: Option<String> =
+        sqlx::query_scalar("SELECT summary_label FROM kshift.audit_log WHERE id = $1")
+            .bind(audit_id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("generated audit summary label should be readable");
+    assert_eq!(label.as_deref(), Some("after"));
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn migration_0019_backfills_retained_audit_revisions() {
+    let Some(db) = common::TestDatabase::create_unmigrated(2).await else {
+        return;
+    };
+    sqlx::query("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='kshift_app') THEN CREATE ROLE kshift_app NOLOGIN; END IF; END $$;")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let through_0017 = sqlx::migrate::Migrator {
+        migrations: Cow::Owned(
+            migration::MIGRATOR
+                .iter()
+                .filter(|migration| migration.version <= 17)
+                .cloned()
+                .collect(),
+        ),
+        ..sqlx::migrate::Migrator::DEFAULT
+    };
+    through_0017
+        .run(&db.pool)
+        .await
+        .expect("migrations through 0017 should apply");
+
+    let actor = uuid::Uuid::new_v4();
+    let project = uuid::Uuid::new_v4();
+    let client = uuid::Uuid::new_v4();
+    let command = uuid::Uuid::new_v4();
+    let audit = uuid::Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.app_user(id,display_name,is_admin,is_active) VALUES($1,'migration audit',false,true)",
+    )
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'migration audit','UTC',42,$2,now(),now())",
+    )
+    .bind(project)
+    .bind(actor)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.change_event(
+            project_id,revision,schema_version,command_id,payload,created_at,expires_at
+        ) VALUES($1,42,3,$2,$3,now(),now() + interval '1 day')
+        "#,
+    )
+    .bind(project)
+    .bind(command)
+    .bind(vec![0_u8])
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.audit_log(
+            id,project_id,actor_id,client_id,command_id,command_name,
+            entity_type,entity_id,before_data,after_data,occurred_at,project_revision
+        ) VALUES($1,$2,$3,$4,$5,'update_task','task',$6,NULL,NULL,now(),NULL)
+        "#,
+    )
+    .bind(audit)
+    .bind(project)
+    .bind(actor)
+    .bind(client)
+    .bind(command)
+    .bind(uuid::Uuid::new_v4())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    migration::run(&db.pool)
+        .await
+        .expect("migration should backfill retained audit revisions");
+    let revision: Option<i64> =
+        sqlx::query_scalar("SELECT project_revision FROM kshift.audit_log WHERE id = $1")
+            .bind(audit)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(revision, Some(42));
 
     db.cleanup().await;
 }

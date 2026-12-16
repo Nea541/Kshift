@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "issue": 392,
+  "base_sha": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+  "environment": {
+    "host": "Apple M1 Max",
+    "os": "macOS 27.0.1",
+    "architecture": "arm64"
+  },
+  "fixture": {
+    "project_count": 1,
+    "task_count": 2048,
+    "member_count": 128,
+    "canonical_json_bytes": 6596806,
+    "cache_accounted_bytes": 13193612,
+    "deterministic": true
+  },
+  "cache_accounting": {
+    "normalized_snapshot_estimate_bytes": 6596806,
+    "canonical_json_bytes": 6596806,
+    "combined_estimate_bytes": 13193612,
+    "exact_budget_boundary_test": "PASS"
+  },
+  "benchmark": {
+    "samples": 30,
+    "iterations_per_sample": 64,
+    "interleaved": true,
+    "exact_output_equal": true,
+    "client_cache_json_reuse": {
+      "before_p50_ns": 4437438.8125,
+      "after_p50_ns": 14.328125,
+      "p50_speedup": 309701.29116684844,
+      "before_p95_ns": 4655384.765625,
+      "after_p95_ns": 29.296875,
+      "p95_speedup": 158903.8,
+      "status": "achieved_exact_path_only"
+    },
+    "ffi_owned_buffer_materialization": {
+      "before_p50_ns": 4437438.8125,
+      "after_p50_ns": 157873.703125,
+      "p50_speedup": 28.107523448579396,
+      "before_p95_ns": 4655384.765625,
+      "after_p95_ns": 184227.875,
+      "p95_speedup": 25.269708862597476,
+      "status": "missed"
+    }
+  },
+  "peak_memory": {
+    "benchmark_process_max_rss_bytes": 478117888,
+    "interpretation": "Benchmark allocator retention dominates; not a production steady-state RSS claim."
+  },
+  "scope": {
+    "capability_level_100x_claim": false,
+    "excluded": [
+      "client TLS/gRPC network latency",
+      "FFI process startup",
+      "full MCP stdio process latency",
+      "MCP duplicated text mirror and structuredContent protocol representation"
+    ]
+  }
+}

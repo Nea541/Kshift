@@ -18,6 +18,7 @@ final class PeopleScheduleTests: XCTestCase {
 
         XCTAssertEqual(model.viewMode, .peopleSchedule)
         XCTAssertEqual(model.schedulePeriod, .week)
+        XCTAssertEqual(model.schedulePresentation, .timeline)
         XCTAssertEqual(model.scheduleDensity, .compact)
         XCTAssertEqual(model.schedulePeopleColumnWidth, 196)
         XCTAssertEqual(model.scheduleDateColumnWidth, 96)
@@ -46,6 +47,7 @@ final class PeopleScheduleTests: XCTestCase {
         let first = context.model()
         await first.bootstrap()
         first.schedulePeriod = .month
+        first.schedulePresentation = .matrix
         first.scheduleDensity = .comfortable
         first.setSchedulePeopleColumnWidth(240)
         first.setScheduleDateColumnWidth(320)
@@ -57,12 +59,287 @@ final class PeopleScheduleTests: XCTestCase {
         await restored.bootstrap()
 
         XCTAssertEqual(restored.schedulePeriod, .month)
+        XCTAssertEqual(restored.schedulePresentation, .matrix)
         XCTAssertEqual(restored.scheduleDensity, .comfortable)
         XCTAssertEqual(restored.schedulePeopleColumnWidth, 240)
         XCTAssertEqual(restored.scheduleDateColumnWidth, 320)
         XCTAssertEqual(restored.selectedDateString, "2026-11-18")
         XCTAssertEqual(restored.scheduleScrollAnchorDayID, "2026-11-20")
         XCTAssertTrue(restored.collapsedSchedulePersonIDs.contains("person-noah"))
+    }
+
+    func testLegacyPreferencesDefaultToTimelinePresentation() throws {
+        let decoded = try JSONDecoder().decode(
+            PlannerViewPreferences.self,
+            from: Data("{}".utf8)
+        )
+        XCTAssertEqual(decoded.schedulePresentation, .timeline)
+    }
+
+    func testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry() {
+        XCTAssertEqual(ScheduleTaskMetrics.cornerRadius, 10)
+        XCTAssertEqual(ScheduleTaskMetrics.visualHeight, 36)
+        XCTAssertEqual(ScheduleTaskMetrics.hitHeight, 44)
+        XCTAssertEqual(ScheduleTaskMetrics.statusFrame, 22)
+        XCTAssertEqual(ScheduleTaskMetrics.lightTintOpacity, 0.14, accuracy: 0.0001)
+        XCTAssertEqual(ScheduleTaskMetrics.darkTintOpacity, 0.24, accuracy: 0.0001)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.dayDividerOffsets(dayCount: 4, dateWidth: 96),
+            [88, 184, 280]
+        )
+        XCTAssertTrue(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 220, dayCount: 4)
+        )
+        XCTAssertFalse(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 320, dayCount: 1)
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.trailingReservation(
+                showSpanLabel: true,
+                showPriorityBadge: true
+            ),
+            82
+        )
+    }
+
+    func testMacPointerDensityIsCompactWithoutReducingTouchTargets() {
+        XCTAssertEqual(
+            ScheduleTaskMetrics.lanePitch(density: .compact, macOSPointer: true),
+            32
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.visualHeight(for: .compact, macOSPointer: true),
+            26
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.hitHeight(for: .compact, macOSPointer: true),
+            32
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: true), 8)
+        XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: true), 6)
+        XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: true), 18)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 32,
+                macOSPointer: true
+            ),
+            36
+        )
+
+        XCTAssertEqual(
+            ScheduleTaskMetrics.lanePitch(density: .compact, macOSPointer: false),
+            40
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.visualHeight(for: .compact, macOSPointer: false),
+            36
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.hitHeight(for: .compact, macOSPointer: false),
+            44
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: false), 10)
+        XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: false), 8)
+        XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: false), 22)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 40,
+                macOSPointer: false
+            ),
+            56
+        )
+    }
+
+    func testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes() {
+        let availableHeight: CGFloat = 640
+        let previousLaneCount = Int(availableHeight / 40)
+        let compactLaneCount = Int(
+            availableHeight / ScheduleTaskMetrics.lanePitch(
+                density: .compact,
+                macOSPointer: true
+            )
+        )
+
+        XCTAssertGreaterThanOrEqual(
+            Double(compactLaneCount) / Double(previousLaneCount),
+            1.25
+        )
+        XCTAssertGreaterThanOrEqual(
+            Int(560 / ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 32,
+                macOSPointer: true
+            )),
+            Int(Double(Int(560 / 56)) * 1.25)
+        )
+    }
+
+    func testScheduleMatrixMetricsCompactRowsAndOverflowAccess() {
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            48
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .standard,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            60
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .comfortable,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            84
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: false,
+                typeScale: 1
+            ),
+            56
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .standard,
+                macOSPointer: false,
+                typeScale: 1
+            ),
+            64
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1.68
+            ),
+            80.64,
+            accuracy: 0.001
+        )
+
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixTaskRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            20
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.matrixCellSpacing(density: .compact), 2)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixCellVerticalPadding(
+                density: .compact,
+                macOSPointer: true
+            ),
+            3
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixCellVerticalPadding(
+                density: .compact,
+                macOSPointer: false
+            ),
+            4
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .compact), 2)
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .standard), 2)
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .comfortable), 3)
+
+        let compactCellHeight = 2 * 20 + 2 + 2 * 3
+        let standardCellHeight = 2 * 20 + 3 + 2 * 4
+        let comfortableCellHeight = 3 * 22 + 2 * 3 + 2 * 5
+        XCTAssertLessThanOrEqual(compactCellHeight, 48)
+        XCTAssertLessThanOrEqual(standardCellHeight, 60)
+        XCTAssertLessThanOrEqual(comfortableCellHeight, 84)
+
+        let availableHeight: CGFloat = 640
+        let baselineRowCount = Int(availableHeight / 84)
+        let compactRowCount = Int(
+            availableHeight / ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            )
+        )
+        XCTAssertGreaterThanOrEqual(
+            Double(compactRowCount) / Double(baselineRowCount),
+            1.25
+        )
+
+        let matrixTasks = (1...4).map { index in
+            task(
+                id: "task-matrix-\(index)",
+                title: "Matrix task \(index)",
+                start: "2026-11-13",
+                due: "2026-11-13"
+            )
+        }
+        let compactPartition = ScheduleTaskMetrics.matrixTaskPartition(
+            matrixTasks,
+            density: .compact
+        )
+        XCTAssertEqual(
+            compactPartition.visible.map(\.id),
+            ["task-matrix-1", "task-matrix-2"]
+        )
+        XCTAssertEqual(
+            compactPartition.overflow.map(\.id),
+            ["task-matrix-3", "task-matrix-4"]
+        )
+
+        let comfortablePartition = ScheduleTaskMetrics.matrixTaskPartition(
+            matrixTasks,
+            density: .comfortable
+        )
+        XCTAssertEqual(
+            comfortablePartition.visible.map(\.id),
+            ["task-matrix-1", "task-matrix-2", "task-matrix-3"]
+        )
+        XCTAssertEqual(
+            comfortablePartition.overflow.map(\.id),
+            ["task-matrix-4"]
+        )
+    }
+
+    func testDistinctMatrixTasksIncludeEachIntersectingDayOnce() {
+        let calendar = projectCalendar
+        let days = makeDays(start: "2026-11-13", count: 3, calendar: calendar)
+        let spanning = task(
+            id: "task-matrix-span",
+            title: "Spanning task",
+            start: "2026-11-13",
+            due: "2026-11-14"
+        )
+        let second = task(
+            id: "task-matrix-second",
+            title: "Second task",
+            start: "2026-11-14",
+            due: "2026-11-14"
+        )
+        let slices = PeopleScheduleLayout.slices(
+            for: [spanning, second],
+            days: days,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(
+            PeopleScheduleLayout.distinctTasks(on: 0, in: slices).map(\.id),
+            ["task-matrix-span"]
+        )
+        XCTAssertEqual(
+            Set(PeopleScheduleLayout.distinctTasks(on: 1, in: slices).map(\.id)),
+            Set(["task-matrix-span", "task-matrix-second"])
+        )
+        XCTAssertTrue(PeopleScheduleLayout.distinctTasks(on: 2, in: slices).isEmpty)
     }
 
     func testScheduleColumnWidthsClampToSpecifiedBounds() async throws {

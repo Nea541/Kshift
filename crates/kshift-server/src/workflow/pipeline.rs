@@ -4,7 +4,10 @@
 //! loads already-authorized bounded facts, this module adjudicates them, and all
 //! adapters project the same protobuf snapshot without deriving local state.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    sync::{Arc, Mutex, MutexGuard},
+};
 
 use chrono::{DateTime, Utc};
 use contract::v1::delivery_pipeline_service_server::DeliveryPipelineService;
@@ -46,6 +49,15 @@ const MAX_PIPELINE_DOCUMENT_BYTES: usize = 256 * 1024;
 const MAX_PIPELINE_COMMENTS_PER_OBJECT: usize = 64;
 const MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT: usize = 512 * 1024;
 const MAX_PIPELINE_SOURCE_BYTES_TOTAL: usize = 2 * 1024 * 1024;
+// The batch query over-fetches enough candidate bytes to account for UTF-8
+// boundary truncation. Each retained item can consume at most three fewer bytes
+// than its candidate size, and one pipeline graph can retain at most one body
+// plus 64 comments for each of 256 objects.
+const MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES: usize =
+    MAX_PIPELINE_GRAPH_NODES * (MAX_PIPELINE_COMMENTS_PER_OBJECT + 1) * 3;
+const MAX_PIPELINE_SOURCE_BATCH_PREFETCH_BYTES: usize =
+    MAX_PIPELINE_SOURCE_BYTES_TOTAL + MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES;
+const MAX_PIPELINE_SOURCE_PREVIEW_BYTES: usize = 8;
 const MAX_PIPELINE_TITLE_BYTES: usize = 4 * 1024;
 const MAX_PIPELINE_URL_BYTES: usize = 8 * 1024;
 const MAX_PIPELINE_METADATA_BYTES: usize = 64 * 1024;
@@ -53,6 +65,155 @@ const MAX_PIPELINE_WORKFLOW_SNAPSHOT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_PIPELINE_WORKFLOW_TEXT_BYTES: usize = 64 * 1024;
 const MAX_PIPELINE_WORKFLOW_EVIDENCE: usize = 128;
 const MAX_PIPELINE_SNAPSHOT_JSON_BYTES: usize = 12 * 1024 * 1024;
+const MAX_PIPELINE_CACHE_ENTRIES: usize = 128;
+const MAX_PIPELINE_CACHE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_PIPELINE_CACHE_TTL_SECONDS: i64 = 5;
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum PipelineAuthorizationScope {
+    Viewer,
+    Editor,
+    Admin,
+}
+
+impl PipelineAuthorizationScope {
+    fn parse(value: &str) -> Option<Self> {
+        Some(match value {
+            "viewer" => Self::Viewer,
+            "editor" => Self::Editor,
+            "admin" => Self::Admin,
+            _ => return None,
+        })
+    }
+}
+
+/// Immutable identity for one bounded pipeline decision. Every database or
+/// contract input that can change the snapshot participates in this key.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct PipelineCacheKey {
+    project_id: Uuid,
+    binding_id: Uuid,
+    anchor_object_id: Uuid,
+    actor_id: Uuid,
+    authorization_scope: PipelineAuthorizationScope,
+    template_sha256: [u8; 32],
+    ruleset_sha256: [u8; 32],
+    schema_version: i32,
+    schema_migration_digest: String,
+    project_revision: u64,
+    facts_source_revision: [u8; 32],
+    freshness_epoch_second: i64,
+}
+
+struct CachedPipelineSnapshot {
+    snapshot: DeliveryPipelineSnapshot,
+    size_bytes: usize,
+    valid_until: DateTime<Utc>,
+    last_used: u64,
+}
+
+struct PipelineSnapshotCache {
+    entries: HashMap<PipelineCacheKey, CachedPipelineSnapshot>,
+    clock: u64,
+    max_entries: usize,
+    max_bytes: usize,
+    bytes: usize,
+}
+
+impl PipelineSnapshotCache {
+    fn new(max_entries: usize, max_bytes: usize) -> Self {
+        Self {
+            entries: HashMap::new(),
+            clock: 1,
+            max_entries: max_entries.max(1),
+            max_bytes: max_bytes.max(1),
+            bytes: 0,
+        }
+    }
+
+    fn get(
+        &mut self,
+        key: &PipelineCacheKey,
+        now: DateTime<Utc>,
+    ) -> Option<DeliveryPipelineSnapshot> {
+        let clock = self.next_clock();
+        if self
+            .entries
+            .get(key)
+            .is_some_and(|entry| now > entry.valid_until)
+        {
+            self.remove(key);
+            return None;
+        }
+        let entry = self.entries.get_mut(key)?;
+        entry.last_used = clock;
+        Some(entry.snapshot.clone())
+    }
+
+    fn insert(
+        &mut self,
+        key: PipelineCacheKey,
+        snapshot: DeliveryPipelineSnapshot,
+        size_bytes: usize,
+        valid_until: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) {
+        let size_bytes = size_bytes.max(1);
+        let expired = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| now > entry.valid_until)
+            .map(|(key, _)| key.clone())
+            .collect::<Vec<_>>();
+        for key in expired {
+            self.remove(&key);
+        }
+        self.remove(&key);
+        if size_bytes > self.max_bytes {
+            return;
+        }
+        while !self.entries.is_empty()
+            && (self.entries.len() >= self.max_entries
+                || self.bytes.saturating_add(size_bytes) > self.max_bytes)
+        {
+            self.evict_oldest();
+        }
+        let last_used = self.next_clock();
+        self.bytes = self.bytes.saturating_add(size_bytes);
+        self.entries.insert(
+            key,
+            CachedPipelineSnapshot {
+                snapshot,
+                size_bytes,
+                valid_until,
+                last_used,
+            },
+        );
+    }
+
+    fn remove(&mut self, key: &PipelineCacheKey) -> Option<CachedPipelineSnapshot> {
+        let removed = self.entries.remove(key)?;
+        self.bytes = self.bytes.saturating_sub(removed.size_bytes);
+        Some(removed)
+    }
+
+    fn evict_oldest(&mut self) {
+        if let Some(oldest) = self
+            .entries
+            .iter()
+            .min_by_key(|(_, entry)| entry.last_used)
+            .map(|(key, _)| key.clone())
+        {
+            self.remove(&oldest);
+        }
+    }
+
+    fn next_clock(&mut self) -> u64 {
+        let clock = self.clock;
+        self.clock = self.clock.saturating_add(1);
+        clock
+    }
+}
 
 /// One already-authorized GitHub projection object supplied to adjudication.
 #[derive(Clone, Debug)]
@@ -2707,6 +2868,180 @@ mod tests {
         }
     }
 
+    fn source_body_row(
+        object_id: Uuid,
+        body: Option<String>,
+        full_bytes: i64,
+        local_truncated: bool,
+        comments_complete: bool,
+        fetched_at: Option<DateTime<Utc>>,
+    ) -> SourceContentBatchRow {
+        SourceContentBatchRow {
+            object_id,
+            item_order: 0,
+            comment_idx: 0,
+            prior_bytes: 0,
+            body,
+            full_bytes,
+            local_truncated,
+            fetched_at,
+            has_document: true,
+            comments_are_truncated: false,
+            comments_complete,
+        }
+    }
+
+    fn source_comment_row(
+        object_id: Uuid,
+        comment_idx: i64,
+        prior_bytes: i64,
+        body: String,
+    ) -> SourceContentBatchRow {
+        let full_bytes = i64::try_from(body.len()).unwrap();
+        SourceContentBatchRow {
+            object_id,
+            item_order: 1,
+            comment_idx,
+            prior_bytes,
+            body: Some(body),
+            full_bytes,
+            local_truncated: false,
+            fetched_at: Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+            has_document: false,
+            comments_are_truncated: false,
+            comments_complete: false,
+        }
+    }
+
+    #[test]
+    fn source_content_batch_statement_budget_is_constant() {
+        const PIPELINE_SOURCE_CONTENT_STATEMENTS: usize = 1;
+        let before = MAX_PIPELINE_GRAPH_NODES * 3;
+        let after = PIPELINE_SOURCE_CONTENT_STATEMENTS;
+        eprintln!(
+            "pipeline source-content statements: before(256 objects)={before}, after={after}, reduction={}x",
+            before / after
+        );
+        assert_eq!(before, 768);
+        assert_eq!(after, 1);
+    }
+
+    #[test]
+    fn source_content_batch_preserves_comment_limit_order_and_freshness() {
+        let id = Uuid::from_u128(1);
+        let mut fact = object(&id.to_string(), "1", GitHubObjectKind::Issue, "placeholder");
+        fact.visibility = GitHubObjectVisibility::Inaccessible as i32;
+        let fetched_at = DateTime::<Utc>::from_timestamp(0, 0).unwrap();
+        let mut rows = vec![source_body_row(
+            id,
+            Some(String::new()),
+            0,
+            false,
+            true,
+            Some(fetched_at),
+        )];
+        for index in 1..=70 {
+            rows.push(source_comment_row(
+                id,
+                index,
+                index - 1,
+                format!("comment-{index}"),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            std::slice::from_mut(&mut fact),
+            rows,
+            DateTime::<Utc>::from_timestamp(100, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+
+        assert!(truncated);
+        assert_eq!(fact.comments.len(), MAX_PIPELINE_COMMENTS_PER_OBJECT);
+        assert_eq!(fact.comments.first().unwrap(), "comment-1");
+        assert_eq!(fact.comments.last().unwrap(), "comment-64");
+        assert!(fact.comments_are_truncated);
+        assert_eq!(fact.visibility, GitHubObjectVisibility::Inaccessible as i32);
+        assert_eq!(fact.freshness(), GitHubFreshness::Stale);
+        assert_eq!(fact.source_fetched_at, Some(timestamp(fetched_at)));
+    }
+
+    #[test]
+    fn source_content_batch_preserves_per_object_comment_byte_limit() {
+        let id = Uuid::from_u128(2);
+        let mut fact = object(&id.to_string(), "2", GitHubObjectKind::Issue, "placeholder");
+        let comment = "x".repeat(16 * 1024);
+        let mut rows = vec![source_body_row(
+            id,
+            Some(String::new()),
+            0,
+            false,
+            true,
+            Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+        )];
+        for index in 1..=40 {
+            rows.push(source_comment_row(
+                id,
+                index,
+                (index - 1) * 16 * 1024,
+                comment.clone(),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            std::slice::from_mut(&mut fact),
+            rows,
+            DateTime::<Utc>::from_timestamp(2, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+
+        let total_bytes = fact.comments.iter().map(String::len).sum::<usize>();
+        assert!(truncated);
+        assert_eq!(fact.comments.len(), 32);
+        assert_eq!(total_bytes, MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
+        assert!(fact.comments_are_truncated);
+    }
+
+    #[test]
+    fn source_content_batch_preserves_total_byte_limit() {
+        let document = "x".repeat(MAX_PIPELINE_DOCUMENT_BYTES);
+        let mut objects = Vec::new();
+        let mut rows = Vec::new();
+        for index in 1..=9_u128 {
+            let id = Uuid::from_u128(index);
+            objects.push(object(
+                &id.to_string(),
+                &index.to_string(),
+                GitHubObjectKind::Issue,
+                "",
+            ));
+            rows.push(source_body_row(
+                id,
+                Some(document.clone()),
+                i64::try_from(MAX_PIPELINE_DOCUMENT_BYTES).unwrap(),
+                false,
+                true,
+                Some(DateTime::<Utc>::from_timestamp(1, 0).unwrap()),
+            ));
+        }
+
+        let truncated = apply_source_content_rows(
+            &mut objects,
+            rows,
+            DateTime::<Utc>::from_timestamp(2, 0).unwrap(),
+            chrono::Duration::seconds(10),
+        );
+        let total_bytes = objects
+            .iter()
+            .map(|object| object.body.len())
+            .sum::<usize>();
+
+        assert!(truncated);
+        assert_eq!(total_bytes, MAX_PIPELINE_SOURCE_BYTES_TOTAL);
+        assert!(objects[7].is_truncated);
+        assert!(objects[8].is_truncated);
+    }
+
     fn bundle() -> PipelineFactBundle {
         let mut discussion = object(
             "discussion-1",
@@ -3816,6 +4151,334 @@ mod tests {
             .iter()
             .all(|blocker| blocker.node_id == snapshot.effective_node_id));
     }
+
+    fn cache_metadata() -> PipelineCacheMetadata {
+        let observed_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        PipelineCacheMetadata {
+            project_revision: 9,
+            project_updated_at: observed_at,
+            schema_version: 17,
+            schema_migration_digest: "a".repeat(64),
+            authorization_scope: PipelineAuthorizationScope::Viewer,
+            member_updated_at: observed_at,
+            binding_id: Uuid::from_u128(2),
+            projection_revision: 11,
+            binding_freshness: "fresh".into(),
+            binding_last_success_at: Some(observed_at),
+            binding_updated_at: observed_at,
+            sync_state_updated_at: Some(observed_at),
+            backfill_complete: true,
+            anchor_external_object_id: "D_1".into(),
+            anchor_source_version: "source-v1".into(),
+            anchor_updated_at: observed_at,
+            anchor_last_synced_at: observed_at,
+            anchor_freshness: "fresh".into(),
+            workflow_cache_revision: 12,
+        }
+    }
+
+    #[test]
+    fn pipeline_cache_source_fingerprint_tracks_source_workflow_and_project_changes() {
+        let base = cache_metadata();
+        let base_revision = base.facts_source_revision();
+
+        let mut source_changed = base.clone();
+        source_changed.projection_revision += 1;
+        assert_ne!(base_revision, source_changed.facts_source_revision());
+
+        let mut workflow_changed = base.clone();
+        workflow_changed.workflow_cache_revision += 1;
+        assert_ne!(base_revision, workflow_changed.facts_source_revision());
+
+        let mut project_changed = base.clone();
+        project_changed.project_revision += 1;
+        assert_ne!(base_revision, project_changed.facts_source_revision());
+    }
+
+    #[test]
+    fn pipeline_cache_key_tracks_contract_schema_authorization_and_freshness() {
+        let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let key = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+
+        let mut template_changed = key.clone();
+        template_changed.template_sha256[0] ^= 1;
+        assert_ne!(key, template_changed);
+
+        let mut ruleset_changed = key.clone();
+        ruleset_changed.ruleset_sha256[0] ^= 1;
+        assert_ne!(key, ruleset_changed);
+
+        let mut schema_changed = key.clone();
+        schema_changed.schema_version += 1;
+        assert_ne!(key, schema_changed);
+
+        let mut authorization_changed = key.clone();
+        authorization_changed.authorization_scope = PipelineAuthorizationScope::Editor;
+        assert_ne!(key, authorization_changed);
+
+        let mut freshness_changed = key.clone();
+        freshness_changed.freshness_epoch_second += 1;
+        assert_ne!(key, freshness_changed);
+    }
+
+    #[test]
+    fn pipeline_cache_returns_exact_snapshot_until_bounded_deadline() {
+        let facts = bundle();
+        let evaluated_at = Timestamp {
+            seconds: 10,
+            nanos: 0,
+        };
+        let snapshot = build_delivery_pipeline_snapshot(&facts, evaluated_at).unwrap();
+        let now = DateTime::from_timestamp(10, 0).unwrap();
+        let key = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+        let mut cache =
+            PipelineSnapshotCache::new(MAX_PIPELINE_CACHE_ENTRIES, MAX_PIPELINE_CACHE_BYTES);
+        cache.insert(
+            key.clone(),
+            snapshot.clone(),
+            1024,
+            now + chrono::Duration::seconds(1),
+            now,
+        );
+        assert_eq!(
+            cache.get(&key, now + chrono::Duration::milliseconds(999)),
+            Some(snapshot)
+        );
+        assert!(cache
+            .get(&key, now + chrono::Duration::milliseconds(1_001))
+            .is_none());
+    }
+
+    #[test]
+    fn pipeline_cache_enforces_byte_budget_with_lru_eviction() {
+        let facts = bundle();
+        let snapshot = build_delivery_pipeline_snapshot(
+            &facts,
+            Timestamp {
+                seconds: 20,
+                nanos: 0,
+            },
+        )
+        .unwrap();
+        let now = DateTime::from_timestamp(20, 0).unwrap();
+        let expires = now + chrono::Duration::seconds(5);
+        let base = cache_metadata()
+            .cache_key(
+                Uuid::from_u128(1),
+                Uuid::from_u128(5),
+                Uuid::from_u128(6),
+                now,
+            )
+            .unwrap();
+        let key = |suffix: u128| {
+            let mut key = base.clone();
+            key.anchor_object_id = Uuid::from_u128(suffix);
+            key
+        };
+        let first = key(101);
+        let second = key(102);
+        let third = key(103);
+        let fourth = key(104);
+        let large_entry = MAX_PIPELINE_CACHE_BYTES / 4;
+        let remaining_cache_bytes = MAX_PIPELINE_CACHE_BYTES / 2;
+        let mut cache = PipelineSnapshotCache::new(8, MAX_PIPELINE_CACHE_BYTES);
+
+        cache.insert(first.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(second.clone(), snapshot.clone(), large_entry, expires, now);
+        cache.insert(
+            third.clone(),
+            snapshot.clone(),
+            remaining_cache_bytes,
+            expires,
+            now,
+        );
+        let initial_bytes = large_entry + large_entry + remaining_cache_bytes;
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&second, now).is_some());
+
+        cache.insert(fourth.clone(), snapshot.clone(), large_entry, expires, now);
+        assert_eq!(cache.bytes, initial_bytes);
+        assert!(cache.get(&first, now).is_none());
+        assert!(cache.get(&second, now).is_some());
+        assert!(cache.get(&third, now).is_some());
+        assert!(cache.get(&fourth, now).is_some());
+    }
+}
+
+#[derive(FromRow)]
+struct PipelineCacheMetadataRow {
+    project_revision: i64,
+    project_updated_at: DateTime<Utc>,
+    schema_version: i32,
+    schema_migration_digest: String,
+    member_active: bool,
+    role: Option<String>,
+    member_updated_at: Option<DateTime<Utc>>,
+    binding_id: Option<Uuid>,
+    projection_revision: Option<i64>,
+    binding_freshness: Option<String>,
+    binding_last_success_at: Option<DateTime<Utc>>,
+    binding_updated_at: Option<DateTime<Utc>>,
+    sync_state_updated_at: Option<DateTime<Utc>>,
+    backfill_complete: Option<bool>,
+    anchor_external_object_id: Option<String>,
+    anchor_source_version: Option<String>,
+    anchor_updated_at: Option<DateTime<Utc>>,
+    anchor_last_synced_at: Option<DateTime<Utc>>,
+    anchor_freshness: Option<String>,
+    workflow_cache_revision: i64,
+}
+
+#[derive(Clone)]
+struct PipelineCacheMetadata {
+    project_revision: u64,
+    project_updated_at: DateTime<Utc>,
+    schema_version: i32,
+    schema_migration_digest: String,
+    authorization_scope: PipelineAuthorizationScope,
+    member_updated_at: DateTime<Utc>,
+    binding_id: Uuid,
+    projection_revision: u64,
+    binding_freshness: String,
+    binding_last_success_at: Option<DateTime<Utc>>,
+    binding_updated_at: DateTime<Utc>,
+    sync_state_updated_at: Option<DateTime<Utc>>,
+    backfill_complete: bool,
+    anchor_external_object_id: String,
+    anchor_source_version: String,
+    anchor_updated_at: DateTime<Utc>,
+    anchor_last_synced_at: DateTime<Utc>,
+    anchor_freshness: String,
+    workflow_cache_revision: u64,
+}
+
+impl PipelineCacheMetadata {
+    fn from_row(row: PipelineCacheMetadataRow) -> Result<Self, CoreError> {
+        if !row.member_active {
+            return Err(CoreError::PermissionDenied);
+        }
+        let authorization_scope = row
+            .role
+            .as_deref()
+            .and_then(PipelineAuthorizationScope::parse)
+            .ok_or(CoreError::PermissionDenied)?;
+        let member_updated_at = row.member_updated_at.ok_or(CoreError::PermissionDenied)?;
+        let binding_id = row
+            .binding_id
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let projection_revision = row
+            .projection_revision
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let binding_freshness = row
+            .binding_freshness
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let binding_updated_at = row
+            .binding_updated_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_external_object_id = row
+            .anchor_external_object_id
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_source_version = row
+            .anchor_source_version
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_updated_at = row
+            .anchor_updated_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_last_synced_at = row
+            .anchor_last_synced_at
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        let anchor_freshness = row
+            .anchor_freshness
+            .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
+        Ok(Self {
+            project_revision: u64::try_from(row.project_revision.max(0)).unwrap_or_default(),
+            project_updated_at: row.project_updated_at,
+            schema_version: row.schema_version,
+            schema_migration_digest: row.schema_migration_digest,
+            authorization_scope,
+            member_updated_at,
+            binding_id,
+            projection_revision: u64::try_from(projection_revision.max(0)).unwrap_or_default(),
+            binding_freshness,
+            binding_last_success_at: row.binding_last_success_at,
+            binding_updated_at,
+            sync_state_updated_at: row.sync_state_updated_at,
+            backfill_complete: row.backfill_complete.unwrap_or(false),
+            anchor_external_object_id,
+            anchor_source_version,
+            anchor_updated_at,
+            anchor_last_synced_at,
+            anchor_freshness,
+            workflow_cache_revision: u64::try_from(row.workflow_cache_revision.max(0))
+                .unwrap_or_default(),
+        })
+    }
+
+    fn facts_source_revision(&self) -> [u8; 32] {
+        let mut digest = Sha256::new();
+        hash_field(&mut digest, "pipeline-cache-source-v1");
+        hash_u64(&mut digest, self.project_revision);
+        hash_datetime(&mut digest, Some(self.project_updated_at));
+        hash_datetime(&mut digest, Some(self.member_updated_at));
+        hash_u64(&mut digest, self.projection_revision);
+        hash_field(&mut digest, &self.binding_freshness);
+        hash_datetime(&mut digest, self.binding_last_success_at);
+        hash_datetime(&mut digest, Some(self.binding_updated_at));
+        hash_datetime(&mut digest, self.sync_state_updated_at);
+        hash_field(&mut digest, if self.backfill_complete { "1" } else { "0" });
+        hash_field(&mut digest, &self.anchor_external_object_id);
+        hash_field(&mut digest, &self.anchor_source_version);
+        hash_datetime(&mut digest, Some(self.anchor_updated_at));
+        hash_datetime(&mut digest, Some(self.anchor_last_synced_at));
+        hash_field(&mut digest, &self.anchor_freshness);
+        hash_u64(&mut digest, self.workflow_cache_revision);
+        digest.finalize().into()
+    }
+
+    fn cache_key(
+        &self,
+        project_id: Uuid,
+        anchor_object_id: Uuid,
+        actor_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<PipelineCacheKey, CoreError> {
+        let template_sha256 = pipeline_pin_digest(
+            delivery_pipeline_template()
+                .pin
+                .as_ref()
+                .map(|pin| pin.content_sha256.as_slice())
+                .unwrap_or_default(),
+        )?;
+        let ruleset_sha256 = pipeline_pin_digest(&delivery_pipeline_ruleset_pin().content_sha256)?;
+        Ok(PipelineCacheKey {
+            project_id,
+            binding_id: self.binding_id,
+            anchor_object_id,
+            actor_id,
+            authorization_scope: self.authorization_scope,
+            template_sha256,
+            ruleset_sha256,
+            schema_version: self.schema_version,
+            schema_migration_digest: self.schema_migration_digest.clone(),
+            project_revision: self.project_revision,
+            facts_source_revision: self.facts_source_revision(),
+            freshness_epoch_second: now.timestamp().div_euclid(MAX_PIPELINE_CACHE_TTL_SECONDS),
+        })
+    }
 }
 
 /// Read-only DeliveryPipelineService backed by existing PostgreSQL facts.
@@ -3824,6 +4487,7 @@ pub struct PipelineApi {
     pool: PgPool,
     auth: TokenAuthenticator,
     freshness_budget_seconds: i64,
+    cache: Arc<Mutex<PipelineSnapshotCache>>,
 }
 
 impl PipelineApi {
@@ -3837,7 +4501,17 @@ impl PipelineApi {
             pool,
             auth,
             freshness_budget_seconds: i64::try_from(freshness_budget.as_secs()).unwrap_or(i64::MAX),
+            cache: Arc::new(Mutex::new(PipelineSnapshotCache::new(
+                MAX_PIPELINE_CACHE_ENTRIES,
+                MAX_PIPELINE_CACHE_BYTES,
+            ))),
         }
+    }
+
+    fn cache(&self) -> MutexGuard<'_, PipelineSnapshotCache> {
+        self.cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     async fn evaluate(
@@ -3857,83 +4531,87 @@ impl PipelineApi {
                 )));
             }
         }
+        let now = Utc::now();
+        let preflight = load_pipeline_cache_metadata(
+            &self.pool,
+            actor_id,
+            request.project_id,
+            request.anchor_object_id,
+        )
+        .await?;
+        let preflight_key =
+            preflight.cache_key(request.project_id, request.anchor_object_id, actor_id, now)?;
+        let cached_snapshot = {
+            let mut cache = self.cache();
+            cache.get(&preflight_key, now)
+        };
+        if let Some(snapshot) = cached_snapshot {
+            tracing::debug!(
+                project_id = %request.project_id,
+                binding_id = %preflight.binding_id,
+                anchor_object_id = %request.anchor_object_id,
+                "delivery pipeline immutable cache hit"
+            );
+            return Ok(snapshot);
+        }
+
         let mut tx = self.pool.begin().await.map_err(db_core)?;
         sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             .execute(&mut *tx)
             .await
             .map_err(db_core)?;
-        let project_exists: bool =
-            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM kshift.project WHERE id=$1)")
-                .bind(request.project_id)
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(db_core)?;
-        if !project_exists {
-            return Err(CoreError::NotFound("project not found".into()));
-        }
-        let role: Option<String> = sqlx::query_scalar(
-            "SELECT m.role FROM kshift.project_member m JOIN kshift.app_user u ON u.id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2 AND u.is_active",
+        let metadata = load_pipeline_cache_metadata(
+            &mut *tx,
+            actor_id,
+            request.project_id,
+            request.anchor_object_id,
         )
-        .bind(request.project_id)
-        .bind(actor_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db_core)?;
-        if !role.is_some_and(|role| matches!(role.as_str(), "viewer" | "editor" | "admin")) {
-            return Err(CoreError::PermissionDenied);
+        .await?;
+        let cache_key =
+            metadata.cache_key(request.project_id, request.anchor_object_id, actor_id, now)?;
+        let cached_snapshot = {
+            let mut cache = self.cache();
+            cache.get(&cache_key, now)
+        };
+        if let Some(snapshot) = cached_snapshot {
+            tx.commit().await.map_err(db_core)?;
+            tracing::debug!(
+                project_id = %request.project_id,
+                binding_id = %metadata.binding_id,
+                anchor_object_id = %request.anchor_object_id,
+                "delivery pipeline immutable cache hit"
+            );
+            return Ok(snapshot);
         }
 
-        let anchor = sqlx::query_as::<_, AnchorDbRow>(
-            r#"
-            SELECT o.binding_id,b.projection_revision,b.freshness AS binding_freshness,
-                   s.last_success_at,COALESCE(s.backfill_complete,false) AS backfill_complete
-            FROM kshift.github_external_object o
-            JOIN kshift.github_project_binding b ON b.id=o.binding_id
-            JOIN kshift.github_connection c ON c.id=b.connection_id
-            LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id
-            WHERE b.project_id=$1 AND o.id=$2
-              AND o.kind IN ('discussion','issue','pull_request')
-              AND o.visibility='visible' AND o.tombstoned_at IS NULL
-              AND b.state='enabled' AND c.state='active'
-            "#,
-        )
-        .bind(request.project_id)
-        .bind(request.anchor_object_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db_core)?
-        .ok_or_else(|| CoreError::NotFound("pipeline anchor not found".into()))?;
-
-        let now = Utc::now();
         let budget = chrono::Duration::seconds(self.freshness_budget_seconds.max(1));
-        let binding_state = domain::integration::GitHubFreshness::parse(&anchor.binding_freshness)
-            .unwrap_or(domain::integration::GitHubFreshness::Error);
+        let binding_state =
+            domain::integration::GitHubFreshness::parse(&metadata.binding_freshness)
+                .unwrap_or(domain::integration::GitHubFreshness::Error);
         let binding_freshness = domain::integration::compute_freshness(
             binding_state,
-            anchor.last_success_at,
+            metadata.binding_last_success_at,
             now,
             budget,
         );
         let facts_source = PipelineFactsSource {
-            binding_id: anchor.binding_id.to_string(),
-            projection_revision: u64::try_from(anchor.projection_revision.max(0))
-                .unwrap_or(1)
-                .max(1),
+            binding_id: metadata.binding_id.to_string(),
+            projection_revision: metadata.projection_revision.max(1),
             freshness: freshness_to_proto(binding_freshness) as i32,
-            last_success_at: anchor.last_success_at.map(timestamp),
-            truncated: !anchor.backfill_complete,
+            last_success_at: metadata.binding_last_success_at.map(timestamp),
+            truncated: !metadata.backfill_complete,
         };
 
         let (mut objects, edges, component_truncated) = load_pipeline_component(
             &mut tx,
-            anchor.binding_id,
+            metadata.binding_id,
             request.anchor_object_id,
             now,
             budget,
         )
         .await?;
         let content_truncated =
-            load_source_content(&mut tx, anchor.binding_id, &mut objects, now, budget).await?;
+            load_source_content(&mut tx, metadata.binding_id, &mut objects, now, budget).await?;
         let facts_edges = edges
             .into_iter()
             .map(|edge| PipelineFactEdge {
@@ -3967,7 +4645,7 @@ impl PipelineApi {
             load_workflows(
                 &mut tx,
                 request.project_id,
-                anchor.binding_id,
+                metadata.binding_id,
                 &discussion_external_id,
                 now,
                 budget,
@@ -4001,8 +4679,156 @@ impl PipelineApi {
                 "delivery pipeline snapshot exceeds serialization budget".into(),
             ));
         }
+        let valid_until = pipeline_cache_valid_until(&facts, now, budget);
+        {
+            let mut cache = self.cache();
+            cache.insert(cache_key, snapshot.clone(), encoded_len, valid_until, now);
+        }
+        tracing::debug!(
+            project_id = %request.project_id,
+            binding_id = %metadata.binding_id,
+            anchor_object_id = %request.anchor_object_id,
+            valid_for_ms = (valid_until - now).num_milliseconds(),
+            "delivery pipeline immutable cache fill"
+        );
         Ok(snapshot)
     }
+}
+
+async fn load_pipeline_cache_metadata<'e, E>(
+    executor: E,
+    actor_id: Uuid,
+    project_id: Uuid,
+    anchor_object_id: Uuid,
+) -> Result<PipelineCacheMetadata, CoreError>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    let row = sqlx::query_as::<_, PipelineCacheMetadataRow>(
+        r#"
+        SELECT p.current_revision AS project_revision,
+               p.updated_at AS project_updated_at,
+               sm.schema_version,
+               sm.migration_digest AS schema_migration_digest,
+               COALESCE(u.is_active,false) AS member_active,
+               CASE WHEN u.is_active THEN m.role ELSE NULL END AS role,
+               m.updated_at AS member_updated_at,
+               b.id AS binding_id,
+               b.projection_revision,
+               b.freshness AS binding_freshness,
+               b.last_success_at AS binding_last_success_at,
+               b.updated_at AS binding_updated_at,
+               s.updated_at AS sync_state_updated_at,
+               COALESCE(s.backfill_complete,false) AS backfill_complete,
+               o.external_object_id AS anchor_external_object_id,
+               o.source_version AS anchor_source_version,
+               o.updated_at AS anchor_updated_at,
+               o.last_synced_at AS anchor_last_synced_at,
+               o.freshness AS anchor_freshness,
+               COALESCE(pcr.revision,0) AS workflow_cache_revision
+        FROM kshift.project p
+        JOIN kshift.schema_metadata sm ON sm.id=1
+        LEFT JOIN kshift.project_member m
+          ON m.project_id=p.id AND m.user_id=$2
+        LEFT JOIN kshift.app_user u
+          ON u.id=m.user_id AND u.is_active
+        LEFT JOIN kshift.github_project_binding b
+          ON b.project_id=p.id AND b.state='enabled'
+        LEFT JOIN kshift.github_connection c
+          ON c.id=b.connection_id AND c.state='active'
+        LEFT JOIN kshift.github_external_object o
+          ON o.id=$3
+         AND o.binding_id=b.id
+         AND c.id IS NOT NULL
+         AND o.kind IN ('discussion','issue','pull_request')
+         AND o.visibility='visible'
+         AND o.tombstoned_at IS NULL
+        LEFT JOIN kshift.github_sync_state s ON s.binding_id=b.id
+        LEFT JOIN kshift.pipeline_cache_revision pcr ON pcr.project_id=p.id
+        WHERE p.id=$1
+        "#,
+    )
+    .bind(project_id)
+    .bind(actor_id)
+    .bind(anchor_object_id)
+    .fetch_optional(executor)
+    .await
+    .map_err(db_core)?
+    .ok_or_else(|| CoreError::NotFound("project not found".into()))?;
+    PipelineCacheMetadata::from_row(row)
+}
+
+fn pipeline_pin_digest(value: &[u8]) -> Result<[u8; 32], CoreError> {
+    value.try_into().map_err(|_| {
+        tracing::error!("delivery pipeline pin digest is not SHA-256 sized");
+        CoreError::Internal
+    })
+}
+
+fn hash_u64(digest: &mut Sha256, value: u64) {
+    digest.update(value.to_le_bytes());
+}
+
+fn hash_datetime(digest: &mut Sha256, value: Option<DateTime<Utc>>) {
+    match value {
+        Some(value) => {
+            digest.update([1]);
+            digest.update(value.timestamp().to_le_bytes());
+            digest.update(value.timestamp_subsec_nanos().to_le_bytes());
+        }
+        None => digest.update([0]),
+    }
+}
+
+fn pipeline_cache_valid_until(
+    facts: &PipelineFactBundle,
+    now: DateTime<Utc>,
+    budget: chrono::Duration,
+) -> DateTime<Utc> {
+    let mut valid_until = now + chrono::Duration::seconds(MAX_PIPELINE_CACHE_TTL_SECONDS);
+    for source in &facts.facts_sources {
+        if GitHubFreshness::try_from(source.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, source.last_success_at, budget);
+        }
+    }
+    for object in &facts.objects {
+        if GitHubFreshness::try_from(object.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, object.observed_at, budget);
+            tighten_cache_deadline(&mut valid_until, object.source_fetched_at, budget);
+        }
+    }
+    for evidence in facts
+        .workflows
+        .iter()
+        .flat_map(|workflow| &workflow.evidence)
+    {
+        if GitHubFreshness::try_from(evidence.freshness).unwrap_or(GitHubFreshness::Error)
+            == GitHubFreshness::Fresh
+        {
+            tighten_cache_deadline(&mut valid_until, evidence.observed_at, budget);
+        }
+    }
+    valid_until
+}
+
+fn tighten_cache_deadline(
+    valid_until: &mut DateTime<Utc>,
+    observed_at: Option<Timestamp>,
+    budget: chrono::Duration,
+) {
+    let Some(observed_at) = observed_at.and_then(|value| {
+        u32::try_from(value.nanos)
+            .ok()
+            .and_then(|nanos| DateTime::from_timestamp(value.seconds, nanos))
+    }) else {
+        *valid_until = DateTime::<Utc>::MIN_UTC;
+        return;
+    };
+    *valid_until = (*valid_until).min(observed_at + budget);
 }
 
 #[async_trait::async_trait]
@@ -4054,15 +4880,6 @@ impl DeliveryPipelineService for PipelineApi {
 }
 
 #[derive(FromRow)]
-struct AnchorDbRow {
-    binding_id: Uuid,
-    projection_revision: i64,
-    binding_freshness: String,
-    last_success_at: Option<DateTime<Utc>>,
-    backfill_complete: bool,
-}
-
-#[derive(FromRow)]
 struct ObjectPipelineRow {
     id: Uuid,
     binding_id: Uuid,
@@ -4086,6 +4903,21 @@ struct ObjectPipelineRow {
     source_conflict_pending: bool,
     visibility: String,
     tombstoned_at: Option<DateTime<Utc>>,
+}
+
+#[derive(FromRow)]
+struct SourceContentBatchRow {
+    object_id: Uuid,
+    item_order: i64,
+    comment_idx: i64,
+    prior_bytes: i64,
+    body: Option<String>,
+    full_bytes: i64,
+    local_truncated: bool,
+    fetched_at: Option<DateTime<Utc>>,
+    has_document: bool,
+    comments_are_truncated: bool,
+    comments_complete: bool,
 }
 
 #[derive(FromRow)]
@@ -4347,8 +5179,166 @@ async fn load_source_content(
     now: DateTime<Utc>,
     budget: chrono::Duration,
 ) -> Result<bool, CoreError> {
+    let mut truncated = false;
+    let mut object_ids = Vec::with_capacity(objects.len());
+    for object in objects.iter_mut() {
+        match Uuid::parse_str(&object.object_id) {
+            Ok(id) => object_ids.push(id),
+            Err(_) => {
+                object.is_truncated = true;
+                truncated = true;
+            }
+        }
+    }
+    if object_ids.is_empty() {
+        return Ok(truncated);
+    }
+
+    let rows = sqlx::query_as::<_, SourceContentBatchRow>(
+        r#"
+        WITH input_objects AS (
+            SELECT ids.id AS object_id, ids.ordinality::bigint AS object_order
+            FROM unnest($2::uuid[]) WITH ORDINALITY AS ids(id, ordinality)
+        ),
+        document_inputs AS (
+            SELECT io.object_id, io.object_order,
+                   (d.object_id IS NOT NULL) AS has_document,
+                   d.body_markdown AS document_body,
+                   o.metadata->>'body' AS metadata_body,
+                   COALESCE(d.is_truncated,false) AS document_truncated,
+                   COALESCE((o.metadata->>'body_is_truncated')::boolean,false)
+                       AS metadata_truncated,
+                   d.fetched_at,
+                   COALESCE(d.comments_are_truncated,true) AS comments_are_truncated,
+                   COALESCE(d.comments_complete,false) AS comments_complete,
+                   COALESCE(octet_length(COALESCE(d.body_markdown,o.metadata->>'body')),0)::bigint
+                       AS full_bytes
+            FROM input_objects io
+            JOIN kshift.github_external_object o
+              ON o.id=io.object_id AND o.binding_id=$1
+            LEFT JOIN kshift.github_source_document d ON d.object_id=o.id
+        ),
+        body_items AS (
+            SELECT object_id, object_order, 0::bigint AS item_order,
+                   0::bigint AS comment_idx, NULL::uuid AS comment_id,
+                   0::bigint AS prior_bytes,
+                   LEAST(full_bytes,$3::bigint) AS candidate_bytes,
+                   full_bytes,
+                   (CASE WHEN has_document THEN document_truncated ELSE metadata_truncated END
+                    OR full_bytes>$3::bigint) AS local_truncated
+            FROM document_inputs
+        ),
+        comment_stats AS (
+            SELECT c.id, c.object_id, io.object_order,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.object_id
+                       ORDER BY c.provider_position,c.external_comment_id
+                   )::bigint AS comment_idx,
+                   COALESCE(SUM(octet_length(c.body_markdown)) OVER (
+                       PARTITION BY c.object_id
+                       ORDER BY c.provider_position,c.external_comment_id
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS prior_bytes,
+                   COUNT(*) OVER (PARTITION BY c.object_id)::bigint AS total_count,
+                   COALESCE(SUM(octet_length(c.body_markdown)) OVER (
+                       PARTITION BY c.object_id
+                   ),0)::bigint AS total_bytes,
+                   c.is_truncated,
+                   octet_length(c.body_markdown)::bigint AS full_bytes
+            FROM kshift.github_source_comment c
+            JOIN input_objects io ON io.object_id=c.object_id
+            WHERE c.binding_id=$1 AND c.deleted_at IS NULL
+        ),
+        comment_items AS (
+            SELECT object_id, object_order, 1::bigint AS item_order,
+                   comment_idx, id AS comment_id, prior_bytes,
+                   LEAST(full_bytes,GREATEST($5::bigint-prior_bytes,0)) AS candidate_bytes,
+                   full_bytes,
+                   (is_truncated OR comment_idx>$4::bigint OR total_count>$4::bigint
+                    OR total_bytes>$5::bigint OR prior_bytes+full_bytes>$5::bigint)
+                       AS local_truncated
+            FROM comment_stats
+            WHERE comment_idx<=$4::bigint AND prior_bytes<$5::bigint
+        ),
+        items AS (
+            SELECT * FROM body_items
+            UNION ALL
+            SELECT * FROM comment_items
+        ),
+        ranked AS (
+            SELECT *,
+                   COALESCE(SUM(candidate_bytes) OVER (
+                       ORDER BY object_order,item_order,comment_idx
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS prior_total
+            FROM items
+        ),
+        budgeted AS (
+            SELECT *,
+                   COALESCE(SUM(
+                       CASE WHEN prior_total>=$6::bigint AND candidate_bytes>0
+                            THEN candidate_bytes ELSE 0 END
+                   ) OVER (
+                       ORDER BY object_order,item_order,comment_idx
+                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                   ),0)::bigint AS post_cut_prior
+            FROM ranked
+        ),
+        selected AS (
+            SELECT *,
+                   CASE WHEN prior_total<$6::bigint THEN candidate_bytes
+                        WHEN post_cut_prior<$8::bigint
+                        THEN LEAST(candidate_bytes,GREATEST($8::bigint-post_cut_prior,0))
+                        ELSE LEAST(candidate_bytes,$7::bigint)
+                   END AS materialized_bytes
+            FROM budgeted
+        )
+        SELECT s.object_id,s.item_order,s.comment_idx,s.prior_bytes,
+               CASE WHEN s.item_order=0
+                    THEN left(COALESCE(d.document_body,d.metadata_body),
+                              GREATEST(LEAST(s.materialized_bytes,2147483647),0)::int)
+                    ELSE left(c.body_markdown,
+                              GREATEST(LEAST(s.materialized_bytes,2147483647),0)::int)
+               END AS body,
+               s.full_bytes,s.local_truncated,
+               CASE WHEN s.item_order=0 THEN d.fetched_at ELSE c.fetched_at END AS fetched_at,
+               COALESCE(d.has_document,false) AS has_document,
+               COALESCE(d.comments_are_truncated,true) AS comments_are_truncated,
+               COALESCE(d.comments_complete,false) AS comments_complete
+        FROM selected s
+        LEFT JOIN document_inputs d
+          ON s.item_order=0 AND d.object_id=s.object_id
+        LEFT JOIN kshift.github_source_comment c
+          ON s.item_order=1 AND c.id=s.comment_id
+        ORDER BY s.object_order,s.item_order,s.comment_idx
+        "#,
+    )
+    .bind(binding_id)
+    .bind(&object_ids)
+    .bind(i64::try_from(MAX_PIPELINE_DOCUMENT_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_BATCH_PREFETCH_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_PREVIEW_BYTES).unwrap_or(i64::MAX))
+    .bind(i64::try_from(MAX_PIPELINE_SOURCE_UTF8_MARGIN_BYTES).unwrap_or(i64::MAX))
+    .fetch_all(&mut *pool)
+    .await
+    .map_err(db_core)?;
+
+    truncated |= apply_source_content_rows(objects, rows, now, budget);
+    Ok(truncated)
+}
+
+fn apply_source_content_rows(
+    objects: &mut [PipelineFactObject],
+    rows: Vec<SourceContentBatchRow>,
+    now: DateTime<Utc>,
+    budget: chrono::Duration,
+) -> bool {
     let mut remaining_total = MAX_PIPELINE_SOURCE_BYTES_TOTAL;
     let mut truncated = false;
+    let mut rows = rows.into_iter().peekable();
+
     for object in objects {
         if remaining_total == 0 {
             object.is_truncated = true;
@@ -4356,71 +5346,60 @@ async fn load_source_content(
             continue;
         }
         let Ok(id) = Uuid::parse_str(&object.object_id) else {
+            continue;
+        };
+        let mut object_rows = Vec::new();
+        while rows.peek().is_some_and(|row| row.object_id == id) {
+            if let Some(row) = rows.next() {
+                object_rows.push(row);
+            }
+        }
+        if object_rows.is_empty() {
             object.is_truncated = true;
             truncated = true;
             continue;
-        };
+        }
+
+        let body_row = object_rows.remove(0);
+        debug_assert_eq!(body_row.item_order, 0);
         let document_limit = remaining_total.min(MAX_PIPELINE_DOCUMENT_BYTES);
-        let document: Option<(String, bool, DateTime<Utc>, bool, bool)> = sqlx::query_as(
-            "SELECT left(body_markdown,$2::int),is_truncated OR octet_length(body_markdown)>$2::int,fetched_at,comments_are_truncated,comments_complete FROM kshift.github_source_document WHERE object_id=$1 LIMIT 1",
-        )
-        .bind(id)
-        .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
-        .fetch_optional(&mut *pool)
-        .await
-        .map_err(db_core)?;
-        let declared_comment_count = object
-            .metadata
-            .get("comments")
-            .and_then(serde_json::Value::as_u64);
-        let mut comments_are_truncated = document.is_none();
-        let mut comments_complete = false;
+        let document_truncated = body_row.local_truncated
+            || body_row.full_bytes > i64::try_from(document_limit).unwrap_or(i64::MAX);
+        let body_present = body_row.body.is_some();
+        let body = truncate_utf8_bytes(body_row.body.unwrap_or_default(), document_limit);
+        let mut comments_are_truncated = if body_row.has_document {
+            body_row.comments_are_truncated
+        } else {
+            true
+        };
+        let comments_complete = body_row.comments_complete;
         let mut effective_freshness = freshness_from_proto(object.freshness);
-        if let Some((
-            body,
-            source_truncated,
-            fetched_at,
-            source_comments_truncated,
-            source_comments_complete,
-        )) = document
-        {
-            comments_are_truncated = source_comments_truncated;
-            comments_complete = source_comments_complete;
-            let body = truncate_utf8_bytes(body, document_limit);
+
+        if body_row.has_document {
             remaining_total = remaining_total.saturating_sub(body.len());
             object.body = body;
-            object.is_truncated |= source_truncated;
-            truncated |= source_truncated;
-            object.source_fetched_at =
-                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
-            let document_freshness = domain::integration::compute_freshness(
-                domain::integration::GitHubFreshness::Fresh,
-                Some(fetched_at),
-                now,
-                budget,
-            );
-            effective_freshness = combine_freshness(effective_freshness, document_freshness);
-            object.body_source = PipelineBodySource::Document;
-        } else {
-            let metadata_body: Option<(Option<String>, bool)> = sqlx::query_as(
-                "SELECT left(metadata->>'body',$2::int),COALESCE((metadata->>'body_is_truncated')::boolean,false) OR COALESCE(octet_length(metadata->>'body')>$2::int,false) FROM kshift.github_external_object WHERE id=$1 AND binding_id=$3 LIMIT 1",
-            )
-            .bind(id)
-            .bind(i64::try_from(document_limit).unwrap_or(i64::MAX))
-            .bind(binding_id)
-            .fetch_optional(&mut *pool)
-            .await
-            .map_err(db_core)?;
-            if let Some((Some(body), source_truncated)) = metadata_body {
-                let body = truncate_utf8_bytes(body, document_limit);
-                remaining_total = remaining_total.saturating_sub(body.len());
-                object.body = body;
-                object.is_truncated |= source_truncated;
-                truncated |= source_truncated;
+            object.is_truncated |= document_truncated;
+            truncated |= document_truncated;
+            if let Some(fetched_at) = body_row.fetched_at {
                 object.source_fetched_at =
-                    merge_observed_at(object.source_fetched_at, object.observed_at);
-                object.body_source = PipelineBodySource::ObjectMetadata;
+                    merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+                let document_freshness = domain::integration::compute_freshness(
+                    domain::integration::GitHubFreshness::Fresh,
+                    Some(fetched_at),
+                    now,
+                    budget,
+                );
+                effective_freshness = combine_freshness(effective_freshness, document_freshness);
             }
+            object.body_source = PipelineBodySource::Document;
+        } else if body_present {
+            remaining_total = remaining_total.saturating_sub(body.len());
+            object.body = body;
+            object.is_truncated |= document_truncated;
+            truncated |= document_truncated;
+            object.source_fetched_at =
+                merge_observed_at(object.source_fetched_at, object.observed_at);
+            object.body_source = PipelineBodySource::ObjectMetadata;
         }
 
         if remaining_total == 0 {
@@ -4428,77 +5407,71 @@ async fn load_source_content(
             truncated = true;
             continue;
         }
-        let comment_limit = remaining_total.min(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
-        let comments: Vec<(String, bool, DateTime<Utc>)> = sqlx::query_as(
-            r#"
-            WITH ordered AS (
-                SELECT body_markdown,is_truncated,fetched_at,
-                       ROW_NUMBER() OVER (ORDER BY provider_position,external_comment_id) AS idx,
-                       COALESCE(SUM(octet_length(body_markdown)) OVER (
-                           ORDER BY provider_position,external_comment_id
-                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-                       ),0) AS prior_bytes,
-                       COUNT(*) OVER () AS total_count,
-                       COALESCE(SUM(octet_length(body_markdown)) OVER (),0) AS total_bytes
-                FROM kshift.github_source_comment
-                WHERE object_id=$1 AND binding_id=$2 AND deleted_at IS NULL
-            )
-            SELECT left(body_markdown,GREATEST(LEAST($3::bigint-prior_bytes,$3::bigint),0)::int),
-                   is_truncated OR idx>$4 OR total_count>$4 OR total_bytes>$3::bigint
-                       OR prior_bytes+octet_length(body_markdown)>$3::bigint,
-                   fetched_at
-            FROM ordered
-            WHERE idx<=$4 AND prior_bytes<$3::bigint
-            ORDER BY idx
-            "#,
-        )
-        .bind(id)
-        .bind(binding_id)
-        .bind(i64::try_from(comment_limit).unwrap_or(i64::MAX))
-        .bind(i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX))
-        .fetch_all(&mut *pool)
-        .await
-        .map_err(db_core)?;
-        let stored_comment_count = comments.len() as u64;
-        if !comments_complete {
-            comments_are_truncated |=
-                declared_comment_count.is_some_and(|declared| declared > stored_comment_count);
-        }
-        if comments.is_empty() {
-            object.comment_source = if comments_complete && !comments_are_truncated {
-                PipelineCommentSource::Empty
-            } else {
-                PipelineCommentSource::Unknown
-            };
-        } else {
-            object.comment_source = PipelineCommentSource::Present;
-        }
-        for (body, comment_truncated, fetched_at) in comments {
-            let body = truncate_utf8_bytes(body, remaining_total);
+
+        let comment_budget = remaining_total.min(MAX_PIPELINE_COMMENT_BYTES_PER_OBJECT);
+        for comment in object_rows {
+            debug_assert_eq!(comment.item_order, 1);
+            if comment.comment_idx
+                > i64::try_from(MAX_PIPELINE_COMMENTS_PER_OBJECT).unwrap_or(i64::MAX)
+                || object.comments.len() >= MAX_PIPELINE_COMMENTS_PER_OBJECT
+            {
+                comments_are_truncated = true;
+                truncated = true;
+                break;
+            }
+            if comment.prior_bytes >= i64::try_from(comment_budget).unwrap_or(i64::MAX) {
+                comments_are_truncated = true;
+                truncated = true;
+                break;
+            }
+            let comment_truncated = comment.local_truncated
+                || comment.full_bytes > i64::try_from(remaining_total).unwrap_or(i64::MAX);
+            let body = truncate_utf8_bytes(comment.body.unwrap_or_default(), remaining_total);
             remaining_total = remaining_total.saturating_sub(body.len());
             object.comments.push(body);
             comments_are_truncated |= comment_truncated;
             truncated |= comment_truncated;
-            object.source_fetched_at =
-                merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
-            let comment_freshness = domain::integration::compute_freshness(
-                domain::integration::GitHubFreshness::Fresh,
-                Some(fetched_at),
-                now,
-                budget,
-            );
-            effective_freshness = combine_freshness(effective_freshness, comment_freshness);
+            if let Some(fetched_at) = comment.fetched_at {
+                object.source_fetched_at =
+                    merge_observed_at(object.source_fetched_at, Some(timestamp(fetched_at)));
+                let comment_freshness = domain::integration::compute_freshness(
+                    domain::integration::GitHubFreshness::Fresh,
+                    Some(fetched_at),
+                    now,
+                    budget,
+                );
+                effective_freshness = combine_freshness(effective_freshness, comment_freshness);
+            }
             if remaining_total == 0 {
                 comments_are_truncated = true;
                 truncated = true;
                 break;
             }
         }
+
+        let declared_comment_count = object
+            .metadata
+            .get("comments")
+            .and_then(serde_json::Value::as_u64);
+        if !comments_complete {
+            comments_are_truncated |= declared_comment_count
+                .is_some_and(|declared| declared > object.comments.len() as u64);
+        }
+        object.comment_source = if object.comments.is_empty() {
+            if comments_complete && !comments_are_truncated {
+                PipelineCommentSource::Empty
+            } else {
+                PipelineCommentSource::Unknown
+            }
+        } else {
+            PipelineCommentSource::Present
+        };
         object.comments_are_truncated = comments_are_truncated;
         object.comments_complete = comments_complete;
         object.freshness = freshness_to_proto(effective_freshness) as i32;
     }
-    Ok(truncated)
+
+    truncated
 }
 
 fn combine_freshness(

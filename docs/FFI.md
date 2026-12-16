@@ -3,7 +3,7 @@ slug: /docs/ffi
 title: Kshift FFI
 type: reference
 status: review
-updated: "2026-12-08"
+updated: "2026-12-13"
 keywords:
   - FFI
   - C ABI
@@ -38,6 +38,7 @@ description: 说明 Kshift C ABI 的函数、所有权、Swift 加载规则和�
 
 - Rust 返回的 `KshiftBuffer` 由 Rust 分配。
 - 调用方必须用 `kshift_buffer_free` 释放输出 buffer。
+- Swift bridge 使用 `Data(bytesNoCopy:)` 接管该 buffer；`Data` 的 custom deallocator 调用 `kshift_buffer_free`，避免先复制完整 JSON 再释放。
 - `KshiftClientHandle` 必须用 `kshift_client_destroy` 释放。
 - 同一 handle 的调用由 Rust `Mutex` 串行化。
 - panic 在 FFI 内捕获。panic 不跨 C ABI。

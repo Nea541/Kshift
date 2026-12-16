@@ -7,6 +7,7 @@ use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
 };
 use kshift_client::ProjectSummary;
+use kshift_core::{project_overview, ProjectOverviewProjection};
 use kshift_mcp::{McpBackend, McpError, McpServer};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -30,6 +31,15 @@ impl McpBackend for FakeBackend {
         } else {
             Err(McpError::PermissionDenied)
         }
+    }
+
+    async fn get_project_overview(
+        &self,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, McpError> {
+        self.get_snapshot(project_id)
+            .await
+            .map(|snapshot| project_overview(&snapshot))
     }
 
     async fn get_workflow_template(&self) -> Result<v1::GetWorkflowTemplateResponse, McpError> {
@@ -205,9 +215,28 @@ async fn initialize_and_tools_list_are_read_only() {
 }
 
 #[tokio::test]
+async fn tools_list_cache_is_stable_and_does_not_mutate_catalog() {
+    let catalog_before = serde_json::to_value(capability_catalog()).unwrap();
+    let first_server = McpServer::new(fixture());
+    let second_server = McpServer::new(fixture());
+
+    let first = call(&first_server, 21, "tools/list", json!({})).await;
+    let second = call(&second_server, 22, "tools/list", json!({})).await;
+
+    assert_eq!(first["result"], second["result"]);
+    assert_eq!(first["result"]["tools"].as_array().unwrap().len(), 11);
+    assert_eq!(
+        serde_json::to_value(capability_catalog()).unwrap(),
+        catalog_before
+    );
+}
+
+#[tokio::test]
 async fn read_tools_and_mind_map_are_bounded() {
     let backend = fixture();
     let project_id = backend.project_id;
+    let task_id = backend.snapshot.tasks[0].id;
+    let task_title = backend.snapshot.tasks[0].title.clone();
     let server = McpServer::new(backend);
 
     let overview = call(
@@ -220,6 +249,22 @@ async fn read_tools_and_mind_map_are_bounded() {
     assert_eq!(
         overview["result"]["structuredContent"]["task_count"],
         Value::from(2)
+    );
+
+    let task = call(
+        &server,
+        31,
+        "tools/call",
+        json!({"name": "get_task", "arguments": {"project_id": project_id, "task_id": task_id}}),
+    )
+    .await;
+    assert_eq!(
+        task["result"]["structuredContent"]["id"],
+        Value::String(task_id.to_string())
+    );
+    assert_eq!(
+        task["result"]["structuredContent"]["title"],
+        Value::String(task_title)
     );
 
     let search = call(

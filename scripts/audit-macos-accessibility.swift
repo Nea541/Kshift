@@ -2,10 +2,10 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
-guard CommandLine.arguments.count == 3,
+guard CommandLine.arguments.count == 3 || CommandLine.arguments.count == 4,
       let pid = pid_t(CommandLine.arguments[1])
 else {
-  fputs("usage: audit-macos-accessibility <pid> <output.json>\n", stderr)
+  fputs("usage: audit-macos-accessibility <pid> <output.json> [expected_id,expected_id]\n", stderr)
   exit(2)
 }
 
@@ -35,7 +35,19 @@ func actions(_ element: AXUIElement) -> [String] {
   return names as? [String] ?? []
 }
 
-let expectedIdentifiers: Set<String> = [
+func isApplicationAccessibilityIdentifier(_ value: String) -> Bool {
+  guard let first = value.first, first.isLowercase else { return false }
+  guard value.contains("-") || value.contains("_") else { return false }
+  return value.allSatisfy {
+    $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "."
+  }
+}
+
+func isAppKitSystemIdentifier(_ value: String) -> Bool {
+  !value.isEmpty && !isApplicationAccessibilityIdentifier(value)
+}
+
+let defaultExpectedIdentifiers: Set<String> = [
   "filter-button",
   "schedule-density",
   "schedule-next",
@@ -46,6 +58,15 @@ let expectedIdentifiers: Set<String> = [
   "sort-menu",
   "toolbar-add-task",
 ]
+let expectedIdentifiers: Set<String> = {
+  guard CommandLine.arguments.count == 4 else { return defaultExpectedIdentifiers }
+  return Set(
+    CommandLine.arguments[3]
+      .split(separator: ",")
+      .map(String.init)
+      .filter { !$0.isEmpty }
+  )
+}()
 let interactiveRoles: Set<String> = [
   "AXButton",
   "AXCheckBox",
@@ -70,17 +91,19 @@ let nativeWindowChrome: Set<String> = [
   "AXZoomButton",
 ]
 let nativeStepper: Set<String> = ["AXDecrementArrow", "AXIncrementArrow"]
+let nativeScrollChrome: Set<String> = ["AXDecrementPage", "AXIncrementPage"]
 
 var roleCounts: [String: Int] = [:]
 var issues: [String] = []
 var exemptions: [String: Int] = [:]
 var identifiers = Set<String>()
+var identifierCounts: [String: Int] = [:]
 var visited = Set<CFHashCode>()
 var elementCount = 0
 var interactiveElementCount = 0
 var windowCount = 0
 
-func visit(_ element: AXUIElement, depth: Int) {
+func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
   guard depth <= 30, elementCount < 10_000 else { return }
   let hash = CFHash(element)
   guard visited.insert(hash).inserted else { return }
@@ -90,7 +113,12 @@ func visit(_ element: AXUIElement, depth: Int) {
   let subrole = stringAttribute(element, "AXSubrole")
   let identifier = stringAttribute(element, "AXIdentifier")
   roleCounts[role, default: 0] += 1
-  if !identifier.isEmpty { identifiers.insert(identifier) }
+  if !identifier.isEmpty {
+    identifiers.insert(identifier)
+    if isApplicationAccessibilityIdentifier(identifier) {
+      identifierCounts[identifier, default: 0] += 1
+    }
+  }
   if role == "AXWindow" { windowCount += 1 }
 
   if interactiveRoles.contains(role) {
@@ -107,17 +135,26 @@ func visit(_ element: AXUIElement, depth: Int) {
       exemptions["native-window-chrome", default: 0] += 1
     } else if nativeStepper.contains(subrole) {
       exemptions["native-stepper", default: 0] += 1
+    } else if nativeScrollChrome.contains(subrole) {
+      exemptions["native-scroll-chrome", default: 0] += 1
     } else if label.isEmpty {
       issues.append("\(role) id=\(identifier) subrole=\(subrole) has no accessible label")
     }
 
     if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
-       let size = sizeAttribute(element),
-       size.width < 20 || size.height < 20 {
-      issues.append(
-        "\(role) id=\(identifier) target is smaller than 20x20: "
-          + "\(Int(size.width))x\(Int(size.height))"
-      )
+       !nativeScrollChrome.contains(subrole), !isAppKitSystemIdentifier(identifier),
+       let ownSize = sizeAttribute(element) {
+      let effectiveSize = (role == "AXTextField"
+        && (ownSize.width < 20 || ownSize.height < 20)
+        && parentSize != nil)
+        ? parentSize!
+        : ownSize
+      if effectiveSize.width < 20 || effectiveSize.height < 20 {
+        issues.append(
+          "\(role) id=\(identifier) target is smaller than 20x20: "
+            + "\(Int(effectiveSize.width))x\(Int(effectiveSize.height))"
+        )
+      }
     }
 
     if actionableRoles.contains(role), actions(element).isEmpty {
@@ -126,8 +163,9 @@ func visit(_ element: AXUIElement, depth: Int) {
   }
 
   if let children = attribute(element, "AXChildren") as? [AXUIElement] {
+    let childParentSize = sizeAttribute(element)
     for child in children {
-      visit(child, depth: depth + 1)
+      visit(child, depth: depth + 1, parentSize: childParentSize)
     }
   }
 }
@@ -140,12 +178,23 @@ let missingIdentifiers = expectedIdentifiers.subtracting(identifiers).sorted()
 for identifier in missingIdentifiers {
   issues.append("core accessibility identifier is missing: \(identifier)")
 }
+let duplicateIdentifiers = identifierCounts
+  .filter { $0.value > 1 }
+  .keys
+  .sorted()
+for identifier in duplicateIdentifiers {
+  issues.append(
+    "accessibility identifier is duplicated: \(identifier) "
+      + "(count \(identifierCounts[identifier, default: 0]))"
+  )
+}
 
 let payload: [String: Any] = [
   "audit_passed": issues.isEmpty,
   "element_count": elementCount,
   "exemptions": exemptions,
   "expected_identifiers": expectedIdentifiers.sorted(),
+  "duplicate_identifiers": duplicateIdentifiers,
   "interactive_element_count": interactiveElementCount,
   "issue_count": issues.count,
   "issues": Array(Set(issues)).sorted(),

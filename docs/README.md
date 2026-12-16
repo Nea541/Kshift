@@ -3,7 +3,7 @@ slug: /docs
 title: Kshift 文档
 type: reference
 status: active
-updated: "2026-12-02"
+updated: "2026-12-08"
 keywords:
   - 文档入口
   - Active Spec
@@ -46,6 +46,7 @@ description: 提供 Kshift Active Spec、决策过程、合同和历史材料的
 | 22 | [R4/R5](r4-r5/README.md) | 运维、部署、发布和验收 |
 | 23 | [Local Build](local-build.md) | DerivedData、Debug App 和 Test Runner 的本地规则 |
 | 24 | [Platform Capabilities](platform-capabilities.md) | 查看平台系统、本地偏好、future capability 和 Windows 缺口分类 |
+| 25 | [Interaction Demo](design/interaction-demo.md) | 用可交互静态 Demo 检查布局、状态、跨平台和恢复路径 |
 
 ## 状态说明
 

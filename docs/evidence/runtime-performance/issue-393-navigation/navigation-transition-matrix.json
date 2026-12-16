@@ -1,0 +1,576 @@
+{
+  "schema_version": 1,
+  "matrix_kind": "ui_transition",
+  "suite_id": "issue-393-navigation-transition-v1",
+  "generated_at": "2026-12-14T04:20:00Z",
+  "catalog_snapshot_sha256": "4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa",
+  "policy": {
+    "owned_gate_factor": 100,
+    "owned_samples_min": 30,
+    "owned_warmup_min": 5,
+    "percentile_method": "nearest_rank",
+    "mixed_metrics_cannot_satisfy_owned_gate": true,
+    "os_render_metrics_are_diagnostic_only": true,
+    "failures_invalidate_gate": true
+  },
+  "environment_profiles": {
+    "macos-release-swift-v1": {
+      "environment_id": "macos-release-swift-v1",
+      "platform": "macOS",
+      "host": "MacBookPro18,2 / Apple M1 Max / 64 GiB",
+      "os": "macOS 27.0.1 (26A434)",
+      "swift": "6.4.2",
+      "xcode": "27.2",
+      "build_configuration": "Release (-c release -Xswiftc -DDEBUG)",
+      "appearance": "not_applicable_for_data_projection",
+      "network": "disabled"
+    }
+  },
+  "fixtures": {
+    "F1000-Schedule": {
+      "fixture_sha256": "221b79ab58ff9073f97b58cdf0e4f329362cd299953b669e20e0c0b5ce7c6d42",
+      "tasks": 1000,
+      "people": 50,
+      "days": 30,
+      "description": "Existing RuntimeIndex fixture with multi-assignee and unassigned tasks."
+    },
+    "F1000-Board": {
+      "fixture_sha256": "75a68a9a41105e15d81b864c333e660845f2e9bae29663d5d3b8b0fff8cf0c06",
+      "tasks": 1000,
+      "people": 50,
+      "selected_day_tasks": 1000,
+      "multi_assignee": 141,
+      "unassigned": 58,
+      "description": "Dense selected-day Board fixture from RuntimeIndexPerformanceTests."
+    },
+    "F10K-WorkList": {
+      "fixture_sha256": "49f731d0c736bb15a4a4126ba155a8e995ed60a5724f320be7ab597225031eec",
+      "work_items": 10006,
+      "external_items": 10000,
+      "description": "Existing Work List large-cache fixture."
+    },
+    "F5000-Table": {
+      "fixture_sha256": "4c6566d2f577e8c927fc7e2c831a8832aee6a6eb4bd319b2635f3a401d10e2d5",
+      "tasks": 5000,
+      "filtered_tasks": 1250,
+      "sort": "priority",
+      "description": "Planner Table filter/sort fixture from NavigationTransitionPerformanceTests."
+    }
+  },
+  "rows": [
+    {
+      "row_id": "ui.page_switch.enter_people_schedule",
+      "transition": {
+        "kind": "page_switch",
+        "from": "work_list",
+        "to": "people_schedule"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_appmodel_schedule_preparation_ns",
+      "gate_metric": true,
+      "fixture_id": "F1000-Schedule",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 651181500,
+        "p95_ns": 760752125,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_appmodel_schedule_preparation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 196000,
+        "p95_ns": 241125,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_appmodel_schedule_preparation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 3322.35,
+        "p95": 3155.01
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "data_index": 1,
+        "filtered_index": 1,
+        "schedule_projection": 1
+      },
+      "claim_scope": "Warm People Schedule rows/person-day cells from the same immutable RuntimeIndex; excludes SwiftUI layout and rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/runtime-index-rerun.txt",
+        "Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.page_switch.enter_work_list",
+      "transition": {
+        "kind": "page_switch",
+        "from": "people_schedule",
+        "to": "work_list"
+      },
+      "related_capability_ids": [
+        "work_item.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_work_item_projection_presentation_ns",
+      "gate_metric": true,
+      "fixture_id": "F10K-WorkList",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 635675958,
+        "p95_ns": 738218500,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_projection_presentation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 90833,
+        "p95_ns": 125083,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_projection_presentation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 6998.29,
+        "p95": 5901.83
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "projection_build": 1,
+        "presentation_build": 1
+      },
+      "claim_scope": "Warm WorkItemProjection + list presentation path; excludes SwiftUI body/layout and network.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/NavigationTransitionPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.page_switch.enter_board",
+      "transition": {
+        "kind": "page_switch",
+        "from": "people_schedule",
+        "to": "board"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_planner_board_projection_ns",
+      "gate_metric": true,
+      "fixture_id": "F1000-Board",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 12541625,
+        "p95_ns": 14167334,
+        "fixture_id": "F1000-Board",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_planner_board_projection_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 13708,
+        "p95_ns": 17125,
+        "fixture_id": "F1000-Board",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_planner_board_projection_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 914.91,
+        "p95": 827.29
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "board_projection_build": 1
+      },
+      "claim_scope": "Warm Planner Board column projection; excludes SwiftUI columns/cards layout and rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.page_switch.enter_calendar",
+      "transition": {
+        "kind": "page_switch",
+        "from": "people_schedule",
+        "to": "calendar"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_calendar_month_count_preparation_ns",
+      "gate_metric": true,
+      "fixture_id": "F1000-Schedule",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 364503125,
+        "p95_ns": 509258459,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_calendar_month_count_preparation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 401083,
+        "p95_ns": 453375,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_calendar_month_count_preparation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 908.8,
+        "p95": 1123.26
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "data_index": 1,
+        "filtered_index": 1,
+        "schedule_projection": 1
+      },
+      "claim_scope": "Warm 30-day Calendar count preparation from the filtered due-date dictionary; excludes month-grid layout and rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/runtime-index-rerun.txt",
+        "Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.page_switch.enter_table",
+      "transition": {
+        "kind": "page_switch",
+        "from": "people_schedule",
+        "to": "table"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_planner_table_filter_sort_ns",
+      "gate_metric": true,
+      "fixture_id": "F5000-Table",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 71305875,
+        "p95_ns": 89051167,
+        "fixture_id": "F5000-Table",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_planner_table_filter_sort_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 57500,
+        "p95_ns": 71833,
+        "fixture_id": "F5000-Table",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_planner_table_filter_sort_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 1240.1,
+        "p95": 1239.7
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "filtered_index_build": 1
+      },
+      "claim_scope": "Warm Planner Table filtered/sorted task read; excludes SwiftUI table row layout and rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/NavigationTransitionPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.work_list.layout_switch.list",
+      "transition": {
+        "kind": "layout_switch",
+        "from": "list/table/timeline",
+        "to": "list/table/timeline"
+      },
+      "related_capability_ids": [
+        "work_item.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_work_item_projection_presentation_ns",
+      "gate_metric": true,
+      "fixture_id": "F10K-WorkList",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 635675958,
+        "p95_ns": 738218500,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_projection_presentation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 90833,
+        "p95_ns": 125083,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_projection_presentation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 6998.29,
+        "p95": 5901.83
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "projection_build": 1,
+        "presentation_build": 1
+      },
+      "claim_scope": "Shared Work List presentation reused across list/table/timeline; excludes view realization and layout.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/NavigationTransitionPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.work_list.layout_switch.board",
+      "transition": {
+        "kind": "layout_switch",
+        "from": "list/table/timeline",
+        "to": "board"
+      },
+      "related_capability_ids": [
+        "work_item.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_work_item_board_presentation_ns",
+      "gate_metric": true,
+      "fixture_id": "F10K-WorkList",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 625300959,
+        "p95_ns": 805184083,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_board_presentation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 93834,
+        "p95_ns": 110542,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_item_board_presentation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 6663.91,
+        "p95": 7283.97
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "projection_build": 1,
+        "board_presentation_build": 1
+      },
+      "claim_scope": "Warm Work List Board presentation derived from the same WorkItemProjection; excludes board layout/rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/NavigationTransitionPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.work_list.layout_switch.timeline",
+      "transition": {
+        "kind": "layout_switch",
+        "from": "list/table/board",
+        "to": "timeline"
+      },
+      "related_capability_ids": [
+        "work_item.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_work_timeline_geometry_ns",
+      "gate_metric": true,
+      "fixture_id": "F10K-WorkList",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 372976958,
+        "p95_ns": 461744959,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_timeline_geometry_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 95125,
+        "p95_ns": 138000,
+        "fixture_id": "F10K-WorkList",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_work_timeline_geometry_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 3920.91,
+        "p95": 3345.98
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "projection_build": 1,
+        "presentation_build": 1,
+        "timeline_projection_build": 1
+      },
+      "claim_scope": "Cached Work Timeline date parsing, range, labels and bar geometry; excludes SwiftUI timeline layout/rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt",
+        "Tests/KshiftCoreTests/WorkTimelineProjectionTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.people_schedule.presentation_switch",
+      "transition": {
+        "kind": "presentation_switch",
+        "from": "timeline",
+        "to": "matrix"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_appmodel_schedule_preparation_ns",
+      "gate_metric": true,
+      "fixture_id": "F1000-Schedule",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": 5,
+      "samples": 30,
+      "baseline": {
+        "p50_ns": 651181500,
+        "p95_ns": 760752125,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_appmodel_schedule_preparation_ns",
+        "cache_state": "warm"
+      },
+      "after": {
+        "p50_ns": 196000,
+        "p95_ns": 241125,
+        "fixture_id": "F1000-Schedule",
+        "environment_id": "macos-release-swift-v1",
+        "metric": "swiftui_appmodel_schedule_preparation_ns",
+        "cache_state": "warm"
+      },
+      "speedup": {
+        "p50": 3322.35,
+        "p95": 3155.01
+      },
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "data_index": 1,
+        "filtered_index": 1,
+        "schedule_projection": 1
+      },
+      "claim_scope": "Matrix/timeline switch reuses cached schedule rows; excludes picker action, layout and rendering.",
+      "classification": "narrow_path_achieved",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/runtime-index-rerun.txt",
+        "Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.people_schedule.period_switch",
+      "transition": {
+        "kind": "period_switch",
+        "from": "week",
+        "to": "month"
+      },
+      "related_capability_ids": [
+        "task.search"
+      ],
+      "ownership": "kshift_owned",
+      "metric": "swiftui_appmodel_schedule_projection_ns",
+      "gate_metric": true,
+      "fixture_id": "F1000-Schedule",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "cold",
+      "warmup_samples": 0,
+      "samples": 0,
+      "baseline": null,
+      "after": null,
+      "speedup": null,
+      "correctness_passed": true,
+      "cache_build_counters": {
+        "cold_schedule_projection_build": 1
+      },
+      "claim_scope": "A single cold probe measured 24,485,209 ns versus legacy schedule p50 651,181,500 ns (~26.59x). It is below the 100x gate and is not a 30-sample p50/p95 result.",
+      "classification": "not_measured",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/runtime-index-rerun.txt",
+        "Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift"
+      ]
+    },
+    {
+      "row_id": "ui.mixed.action_to_layout",
+      "transition": {
+        "kind": "mixed_ui",
+        "from": "sidebar_or_picker_action",
+        "to": "destination_first_layout"
+      },
+      "related_capability_ids": [
+        "task.search",
+        "work_item.search"
+      ],
+      "ownership": "mixed",
+      "metric": "mixed_action_to_layout_ns",
+      "gate_metric": false,
+      "fixture_id": "F10K-WorkList",
+      "environment_id": "macos-release-swift-v1",
+      "cache_state": "warm",
+      "warmup_samples": null,
+      "samples": null,
+      "baseline": null,
+      "after": null,
+      "speedup": null,
+      "correctness_passed": null,
+      "cache_build_counters": {},
+      "claim_scope": "Not measured in this round. Includes SwiftUI/AppKit event delivery, body/layout, accessibility tree and compositing; cannot satisfy the Kshift-owned 100x gate.",
+      "classification": "diagnostic_only",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-393-navigation/navigation-benchmarks.txt"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "issue": 385,
+  "result": "review",
+  "environment": {
+    "app": "Kshift-macOS Debug",
+    "architecture": "arm64",
+    "macos": "27.0.1 (26A434)",
+    "machine": "MacBookPro18,2 / Apple M1 Max / 64 GB",
+    "retina_capture_pixels": [2560, 1600]
+  },
+  "layout": {
+    "sidebar_width_points": 226,
+    "titlebar_height_points": 44,
+    "traffic_light_clearance_points": 74,
+    "window_control_count": 1,
+    "sidebar_toggle_count": 1
+  },
+  "automated_checks": [
+    {
+      "command": "swift build --target KshiftUI",
+      "result": "pass"
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test",
+      "result": "pass"
+    },
+    {
+      "command": "xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath $PWD/build/DerivedData build",
+      "result": "pass"
+    },
+    {
+      "command": "swift scripts/audit-macos-accessibility.swift <pid> accessibility-audit.json",
+      "result": "pass",
+      "element_count": 307,
+      "interactive_element_count": 43,
+      "issue_count": 0,
+      "missing_identifier_count": 0
+    },
+    {
+      "command": "./scripts/check-r0.sh",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/check_capability_catalog.py",
+      "result": "pass",
+      "capabilities": 69,
+      "rpcs": 47
+    },
+    {
+      "command": "./scripts/check-platform-boundaries.sh",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/check_reverse_coverage.py",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 385",
+      "result": "pass",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "manual_checks": [
+    {
+      "check": "full_height_sidebar",
+      "result": "pass",
+      "observed": "sidebar spans window top to bottom"
+    },
+    {
+      "check": "window_controls_and_toggle_alignment",
+      "result": "pass",
+      "observed": "traffic lights and the single sidebar toggle share the sidebar top baseline"
+    },
+    {
+      "check": "project_tabs_workspace_boundary",
+      "result": "pass",
+      "observed": "project tabs begin at the right workspace edge"
+    },
+    {
+      "check": "navigation_state_encoding",
+      "result": "pass",
+      "observed": "selected item uses an accent capsule; unselected items have no capsule background"
+    },
+    {
+      "check": "collapse_and_expand",
+      "result": "pass",
+      "observed": "workspace expands and the single toggle remains available"
+    },
+    {
+      "check": "project_switcher",
+      "result": "pass",
+      "observed": "native project switcher popover opened"
+    },
+    {
+      "check": "workspace_search",
+      "result": "pass",
+      "observed": "6 tasks -> 1 task for Ship -> 6 tasks after clear"
+    },
+    {
+      "check": "sidebar_favorite_audit",
+      "result": "pass",
+      "observed": "project audit sheet opened"
+    },
+    {
+      "check": "board_single_toolbar",
+      "result": "pass",
+      "observed": "duplicate planner title and global view picker were absent"
+    },
+    {
+      "check": "work_list_single_toolbar",
+      "result": "pass",
+      "observed": "mac shell global toolbar hidden; Work List toolbar remains"
+    }
+  ],
+  "screenshots": [
+    "before-light.png",
+    "after-window-light.png",
+    "after-window-dark.png",
+    "after-light-collapsed.png",
+    "after-board-light.png",
+    "after-accessibility3.png"
+  ]
+}

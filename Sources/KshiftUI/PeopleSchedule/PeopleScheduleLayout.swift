@@ -140,6 +140,20 @@ public enum PeopleScheduleLayout {
         (slices.map(\.lane).max() ?? -1) + 1
     }
 
+    /// Distinct tasks that intersect one matrix column. A task spanning
+    /// several days appears once in each intersecting day.
+    public static func distinctTasks(
+        on dayIndex: Int,
+        in slices: [PeopleScheduleTaskSlice]
+    ) -> [TaskItem] {
+        var seen: Set<String> = []
+        return slices.compactMap { slice in
+            guard dayIndex >= slice.startIndex, dayIndex <= slice.endIndex else { return nil }
+            guard seen.insert(slice.task.id).inserted else { return nil }
+            return slice.task
+        }
+    }
+
     public static func hiddenSuccessorMarkers(
         in slices: [PeopleScheduleTaskSlice],
         visibleStartIndex: Int,

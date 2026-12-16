@@ -475,6 +475,182 @@ fn object(
     }
 }
 
+const APPLY_PAGE_BENCHMARK_OBJECTS: usize = 50;
+const APPLY_PAGE_BENCHMARK_RELATIONS_PER_OBJECT: usize = 8;
+const APPLY_PAGE_BENCHMARK_SEED_OBJECTS: usize = 60;
+
+fn apply_page_benchmark_relations(
+    object_count: usize,
+) -> Vec<kshift_server::github::model::GitHubRelationData> {
+    const OFFSETS: [usize; APPLY_PAGE_BENCHMARK_RELATIONS_PER_OBJECT] =
+        [1, 7, 13, 19, 29, 37, 43, 47];
+    let mut relations = Vec::with_capacity(object_count * OFFSETS.len());
+    for index in 0..object_count {
+        for (edge, offset) in OFFSETS.into_iter().enumerate() {
+            relations.push(kshift_server::github::model::GitHubRelationData {
+                source_external_object_id: (1000 + index).to_string(),
+                target_external_object_id: (1000 + ((index + offset) % object_count)).to_string(),
+                relation_kind: if edge % 2 == 0 {
+                    "parent_of".to_owned()
+                } else {
+                    "blocked_by".to_owned()
+                },
+            });
+        }
+    }
+    relations
+}
+
+fn apply_page_benchmark_page(
+    object_count: usize,
+    source_version: &str,
+    updated_at: chrono::DateTime<Utc>,
+    tombstone_ids: &[String],
+) -> GitHubObjectPage {
+    let relations = apply_page_benchmark_relations(object_count);
+    let mut objects = Vec::with_capacity(object_count);
+    for index in 0..object_count {
+        let external_object_id = (1000 + index).to_string();
+        let native_relations = relations
+            .iter()
+            .filter(|relation| relation.source_external_object_id == external_object_id)
+            .map(|relation| {
+                serde_json::json!({
+                    "kind": relation.relation_kind,
+                    "target_external_object_id": relation.target_external_object_id,
+                    "authority": "github_native",
+                })
+            })
+            .collect::<Vec<_>>();
+        objects.push(GitHubObjectData {
+            kind: GitHubObjectKind::Issue,
+            external_object_id,
+            parent_external_object_id: None,
+            source_version: source_version.to_owned(),
+            title: Some(format!("Benchmark issue {index}")),
+            workflow_state: Some("open".to_owned()),
+            author_login: Some("benchmark-user".to_owned()),
+            source_url: format!("https://github.com/wyz541/Kshift/issues/{index}"),
+            external_updated_at: Some(updated_at),
+            metadata: serde_json::json!({
+                "number": 1000 + index,
+                "issue_type": "Task",
+                "sub_issue_count": APPLY_PAGE_BENCHMARK_RELATIONS_PER_OBJECT,
+                "blocked_by_count": APPLY_PAGE_BENCHMARK_RELATIONS_PER_OBJECT,
+                "native_relations": native_relations,
+            }),
+            is_truncated: false,
+        });
+    }
+    GitHubObjectPage {
+        repository: None,
+        objects,
+        relations,
+        relations_truncated: false,
+        tombstone_external_object_ids: tombstone_ids.to_vec(),
+        next_cursor: None,
+        exhausted: true,
+    }
+}
+
+async fn apply_page_semantic_sha256(pool: &sqlx::PgPool, binding_id: uuid::Uuid) -> String {
+    let snapshot: String = sqlx::query_scalar(
+        r#"
+        SELECT jsonb_build_object(
+            'projection_revision', (
+                SELECT projection_revision
+                FROM kshift.github_project_binding
+                WHERE id = $1
+            ),
+            'objects', COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                    'kind', object.kind,
+                    'external_object_id', object.external_object_id,
+                    'parent_external_object_id', object.parent_external_object_id,
+                    'source_version', object.source_version,
+                    'payload_digest', encode(object.payload_digest, 'hex'),
+                    'title', object.title,
+                    'workflow_state', object.workflow_state,
+                    'author_login', object.author_login,
+                    'source_url', object.source_url,
+                    'external_updated_at', CASE
+                        WHEN object.external_updated_at IS NULL THEN NULL
+                        ELSE to_char(object.external_updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+                    END,
+                    'freshness', object.freshness,
+                    'metadata', object.metadata,
+                    'is_truncated', object.is_truncated,
+                    'visibility', object.visibility,
+                    'tombstoned', object.tombstoned_at IS NOT NULL,
+                    'last_seen_generation', object.last_seen_generation,
+                    'source_document_dirty', object.source_document_dirty,
+                    'source_document_generation', object.source_document_generation,
+                    'source_conflict_pending', object.source_conflict_pending,
+                    'fact_source', object.fact_source
+                ) ORDER BY object.kind, object.external_object_id)
+                FROM kshift.github_external_object object
+                WHERE object.binding_id = $1
+            ), '[]'::jsonb),
+            'relations', COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                    'source_kind', source.kind,
+                    'source_external_object_id', source.external_object_id,
+                    'target_external_object_id', relation.target_external_object_id,
+                    'target_external_object_kind', target.kind,
+                    'target_external_object_id_resolved', target.external_object_id,
+                    'relation_kind', relation.relation_kind,
+                    'authority', relation.authority
+                ) ORDER BY source.kind, source.external_object_id,
+                           relation.relation_kind, relation.target_external_object_id)
+                FROM kshift.github_object_relation relation
+                JOIN kshift.github_external_object source
+                  ON source.id = relation.source_object_id
+                LEFT JOIN kshift.github_external_object target
+                  ON target.id = relation.target_object_id
+                WHERE relation.binding_id = $1
+            ), '[]'::jsonb),
+            'fact_invalidation_count', (
+                SELECT count(*)
+                FROM kshift.github_fact_invalidation
+                WHERE binding_id = $1
+            ),
+            'cursor', (
+                SELECT jsonb_build_object(
+                    'stream_kind', stream_kind,
+                    'scope_key', scope_key,
+                    'query_fingerprint', query_fingerprint,
+                    'scan_generation', scan_generation,
+                    'page_cursor', page_cursor,
+                    'etag', etag,
+                    'stream_completed', stream_completed
+                )
+                FROM kshift.github_sync_cursor
+                WHERE binding_id = $1 AND stream_kind = 'issue' AND scope_key = 'all'
+            )
+        )::text
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    format!("{:x}", Sha256::digest(snapshot.as_bytes()))
+}
+
+fn percentile_95(values: &[Duration]) -> Duration {
+    let mut ordered = values.to_vec();
+    ordered.sort_unstable();
+    let index = ((ordered.len() * 95).div_ceil(100)).saturating_sub(1);
+    ordered[index]
+}
+
+fn percentile_50(values: &[Duration]) -> Duration {
+    let mut ordered = values.to_vec();
+    ordered.sort_unstable();
+    let index = ((ordered.len() * 50).div_ceil(100)).saturating_sub(1);
+    ordered[index]
+}
+
 async fn setup_binding(
     db: &TestDatabase,
     admin_id: uuid::Uuid,
@@ -618,6 +794,415 @@ fn fixture_source(access: GitHubEffectiveAccess) -> Arc<FixtureSource> {
             provider_comment_count: 2,
         }),
     })
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn apply_page_batch_preserves_large_page_semantics() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Apply Page Batch Admin", true).await;
+    let (_, _, binding_id) = setup_binding(&db, admin_id).await;
+    let run_id = uuid::Uuid::new_v4();
+    let updated_v1 = chrono::DateTime::parse_from_rfc3339("2026-12-13T10:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let updated_v2 = chrono::DateTime::parse_from_rfc3339("2026-12-13T11:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let seed_page = apply_page_benchmark_page(
+        APPLY_PAGE_BENCHMARK_SEED_OBJECTS,
+        "benchmark-v1",
+        updated_v1,
+        &[],
+    );
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &seed_page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+
+    let local_source_id =
+        kshift_server::github::model::object_id(binding_id, GitHubObjectKind::Issue, "1000");
+    let local_target_id =
+        kshift_server::github::model::object_id(binding_id, GitHubObjectKind::Issue, "1001");
+    sqlx::query(
+        "DELETE FROM kshift.github_object_relation WHERE binding_id=$1 AND source_object_id=$2 AND relation_kind='parent_of' AND target_external_object_id='1001'",
+    )
+    .bind(binding_id)
+    .bind(local_source_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.github_object_relation(id,binding_id,source_object_id,target_external_object_id,target_object_id,relation_kind,authority,created_at) VALUES($1,$2,$3,'1001',$4,'parent_of','kshift_local',$5)",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .bind(binding_id)
+    .bind(local_source_id)
+    .bind(local_target_id)
+    .bind(Utc::now())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.github_fact_invalidation(binding_id,kind,external_object_id,invalidated_at,delivery_id,reason) VALUES($1,'issue','1001',$2,'delivery-batch','pull_request_review')",
+    )
+    .bind(binding_id)
+    .bind(Utc::now())
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    let tombstone_ids = (1050..1060)
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>();
+    let mut page = apply_page_benchmark_page(
+        APPLY_PAGE_BENCHMARK_OBJECTS,
+        "benchmark-v2",
+        updated_v2,
+        &tombstone_ids,
+    );
+    // Provider pages should be unique, but duplicate relation rows must remain
+    // idempotent rather than making the set-based upsert affect a row twice.
+    page.relations.push(page.relations[0].clone());
+    let outcome = repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 2,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(outcome.objects_seen, APPLY_PAGE_BENCHMARK_OBJECTS);
+    assert_eq!(outcome.objects_changed, 60);
+
+    let counts: (i64, i64, i64, i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            count(*),
+            count(*) FILTER (WHERE visibility = 'deleted'),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id = $1),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id = $1 AND authority = 'github_native'),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id = $1 AND target_object_id IS NOT NULL)
+        FROM kshift.github_external_object
+        WHERE binding_id = $1
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(counts, (60, 10, 480, 479, 480));
+
+    let local_authority: String = sqlx::query_scalar(
+        "SELECT authority FROM kshift.github_object_relation WHERE binding_id=$1 AND source_object_id=$2 AND relation_kind='parent_of' AND target_external_object_id='1001'",
+    )
+    .bind(binding_id)
+    .bind(local_source_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(local_authority, "kshift_local");
+
+    let invalidated_object: (String, String, bool, i64) = sqlx::query_as(
+        "SELECT source_version,freshness,source_document_dirty,source_document_generation FROM kshift.github_external_object WHERE binding_id=$1 AND kind='issue' AND external_object_id='1001'",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        invalidated_object,
+        ("benchmark-v2".to_owned(), "stale".to_owned(), true, 2)
+    );
+    let pending_invalidations: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM kshift.github_fact_invalidation WHERE binding_id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(pending_invalidations, 0);
+
+    let digest_after_first = apply_page_semantic_sha256(&db.pool, binding_id).await;
+    let revision_after_first: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 2,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let digest_after_repeat = apply_page_semantic_sha256(&db.pool, binding_id).await;
+    let revision_after_repeat: i64 = sqlx::query_scalar(
+        "SELECT projection_revision FROM kshift.github_project_binding WHERE id=$1",
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(digest_after_repeat, digest_after_first);
+    assert_eq!(revision_after_repeat, revision_after_first);
+
+    let retained_relation_id: uuid::Uuid = sqlx::query_scalar(
+        "SELECT id FROM kshift.github_object_relation WHERE binding_id=$1 AND source_object_id=$2 AND relation_kind='blocked_by' AND target_external_object_id='1007'",
+    )
+    .bind(binding_id)
+    .bind(local_source_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let mut replacement_page = page.clone();
+    replacement_page.relations.retain(|relation| {
+        relation.source_external_object_id != "1000" || relation.target_external_object_id == "1007"
+    });
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 2,
+            page: &replacement_page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let replaced_counts: (i64, i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id=$1),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id=$1 AND authority='github_native'),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id=$1 AND authority='kshift_local')
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(replaced_counts, (474, 473, 1));
+    let retained_after_replacement: uuid::Uuid = sqlx::query_scalar(
+        "SELECT id FROM kshift.github_object_relation WHERE binding_id=$1 AND source_object_id=$2 AND relation_kind='blocked_by' AND target_external_object_id='1007'",
+    )
+    .bind(binding_id)
+    .bind(local_source_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(retained_after_replacement, retained_relation_id);
+
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 2,
+            page: &page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+    let restored_counts: (i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id=$1),
+            (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id=$1 AND authority='github_native')
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(restored_counts, (480, 479));
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "manual PostgreSQL apply_page performance benchmark"]
+async fn apply_page_set_based_performance_benchmark() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    sqlx::query("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
+        .execute(&db.pool)
+        .await
+        .expect("pg_stat_statements must be available in the benchmark PostgreSQL cluster");
+    let admin_id = uuid::Uuid::new_v4();
+    db.seed_user(admin_id, "Apply Page Benchmark Admin", true)
+        .await;
+    let (project_id, _, binding_id) = setup_binding(&db, admin_id).await;
+    let run_id = uuid::Uuid::new_v4();
+    let updated_v1 = chrono::DateTime::parse_from_rfc3339("2026-12-13T10:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let updated_v2 = chrono::DateTime::parse_from_rfc3339("2026-12-13T11:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let seed_page = apply_page_benchmark_page(
+        APPLY_PAGE_BENCHMARK_SEED_OBJECTS,
+        "benchmark-v1",
+        updated_v1,
+        &[],
+    );
+    repository::apply_page(
+        &db.pool,
+        repository::ApplyPage {
+            binding_id,
+            run_id,
+            stream_kind: GitHubObjectKind::Issue,
+            scope_key: "all",
+            query_fingerprint: "issues:v1",
+            scan_generation: 1,
+            page: &seed_page,
+            freshness: GitHubFreshness::Fresh,
+            retention_days: 7,
+        },
+    )
+    .await
+    .unwrap();
+
+    let tombstone_ids = (1050..1060)
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>();
+    let benchmark_page = apply_page_benchmark_page(
+        APPLY_PAGE_BENCHMARK_OBJECTS,
+        "benchmark-v2",
+        updated_v2,
+        &tombstone_ids,
+    );
+    let apply = || {
+        repository::apply_page(
+            &db.pool,
+            repository::ApplyPage {
+                binding_id,
+                run_id,
+                stream_kind: GitHubObjectKind::Issue,
+                scope_key: "all",
+                query_fingerprint: "issues:v1",
+                scan_generation: 2,
+                page: &benchmark_page,
+                freshness: GitHubFreshness::Fresh,
+                retention_days: 7,
+            },
+        )
+    };
+    let warm = apply().await.unwrap();
+    let digest_after_warm = apply_page_semantic_sha256(&db.pool, binding_id).await;
+
+    let mut durations = Vec::with_capacity(30);
+    for _ in 0..30 {
+        let started = std::time::Instant::now();
+        apply().await.unwrap();
+        durations.push(started.elapsed());
+    }
+    let digest_after_samples = apply_page_semantic_sha256(&db.pool, binding_id).await;
+
+    sqlx::query("SELECT pg_stat_statements_reset()")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let _: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(sum(calls), 0)::bigint FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    apply().await.unwrap();
+    let statement_count: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(sum(calls), 0)::bigint FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    // The calibration SELECT itself is present in the next aggregate.
+    let statement_count = statement_count.saturating_sub(1);
+    let digest_after_counted_apply = apply_page_semantic_sha256(&db.pool, binding_id).await;
+
+    let object_counts: (i64, i64, i64) = sqlx::query_as(
+        r#"
+        SELECT count(*),
+               count(*) FILTER (WHERE visibility = 'deleted'),
+               (SELECT count(*) FROM kshift.github_object_relation WHERE binding_id = $1)
+        FROM kshift.github_external_object
+        WHERE binding_id = $1
+        "#,
+    )
+    .bind(binding_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+
+    assert_eq!(warm.objects_seen, APPLY_PAGE_BENCHMARK_OBJECTS);
+    assert_eq!(object_counts, (60, 10, 480));
+    assert_eq!(digest_after_samples, digest_after_warm);
+    assert_eq!(digest_after_counted_apply, digest_after_warm);
+
+    println!(
+        "APPLY_PAGE_BENCHMARK {}",
+        serde_json::json!({
+            "fixture": "postgresql18-local",
+            "objects": APPLY_PAGE_BENCHMARK_OBJECTS,
+            "seed_objects": APPLY_PAGE_BENCHMARK_SEED_OBJECTS,
+            "relations_per_object": APPLY_PAGE_BENCHMARK_RELATIONS_PER_OBJECT,
+            "page_relations": benchmark_page.relations.len(),
+            "stored_relations": object_counts.2,
+            "tombstones": tombstone_ids.len(),
+            "samples": durations.len(),
+            "p50_ms": percentile_50(&durations).as_secs_f64() * 1_000.0,
+            "p95_ms": percentile_95(&durations).as_secs_f64() * 1_000.0,
+            "sql_statements": statement_count,
+            "semantic_sha256": digest_after_warm,
+            "project_id": project_id,
+            "binding_id": binding_id,
+        })
+    );
+    assert_ne!(digest_after_warm, "");
+    db.cleanup().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

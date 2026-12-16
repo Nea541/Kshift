@@ -1,0 +1,119 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T03:29:37Z",
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day&v=toolbar4",
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "618888a891bc1f16cabbfaeb810535c8d48b950b8c2cbf6be3e56418174d65dd",
+  "layout": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "toolbar": {
+      "width": 339,
+      "height": 44
+    },
+    "objectPickerWidth": 131,
+    "newActionWidth": 108,
+    "horizontalOverflow": false
+  },
+  "interactiveSurfaces": {
+    "personalModal": true,
+    "matrixPopover": true,
+    "refreshFeedback": true,
+    "swipeNavigation": true
+  },
+  "checks": [
+    {
+      "name": "object picker visible",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "排期 action visible",
+      "pass": true,
+      "actual": "排期",
+      "expected": "排期"
+    },
+    {
+      "name": "refresh action visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new time block action visible",
+      "pass": true,
+      "actual": "新建时间块",
+      "expected": "新建时间块"
+    },
+    {
+      "name": "toolbar has no horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "document has no horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "排期 action keeps personal view",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "refresh shows feedback",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new action opens interaction modal",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "modal interface title",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "modal has editable title field",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "modal closes",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix filter interaction visible",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "matrix filter controls rendered",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "swipe still switches to stats",
+      "pass": true,
+      "actual": "stats",
+      "expected": "stats"
+    }
+  ],
+  "exceptions": []
+}

@@ -1,0 +1,118 @@
+{
+  "issue": 383,
+  "result": "review",
+  "environment": {
+    "app": "Kshift-macOS Debug",
+    "architecture": "arm64",
+    "display_capture_pixels": [
+      2560,
+      1600
+    ],
+    "macos": "27.0.1 (26A434)",
+    "machine": "MacBookPro18,2 / Apple M1 Max / 64 GB"
+  },
+  "launch_environment": {
+    "KSHIFT_DEMO_MODE": "1",
+    "KSHIFT_INITIAL_VIEW_MODE": "people_schedule",
+    "KSHIFT_RESET_PLANNER_VIEW_STATE": "1"
+  },
+  "automated_checks": [
+    {
+      "command": "swift build --target KshiftUI",
+      "result": "pass"
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test --filter PeopleScheduleTests",
+      "result": "pass",
+      "tests_executed": 19,
+      "failures": 0
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test",
+      "result": "pass"
+    },
+    {
+      "command": "xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath $PWD/build/DerivedData build",
+      "result": "pass"
+    },
+    {
+      "command": "swift scripts/audit-macos-accessibility.swift <pid> accessibility-audit.json",
+      "result": "pass",
+      "element_count": 383,
+      "interactive_element_count": 62,
+      "issue_count": 0,
+      "missing_identifier_count": 0
+    },
+    {
+      "command": "./scripts/check-r0.sh",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/check_capability_catalog.py",
+      "result": "pass"
+    },
+    {
+      "command": "./scripts/check-platform-boundaries.sh",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/check_reverse_coverage.py",
+      "result": "pass"
+    }
+  ],
+  "manual_checks": [
+    {
+      "check": "matrix_timeline_switch",
+      "result": "pass"
+    },
+    {
+      "check": "next_period_navigation",
+      "result": "pass",
+      "observed": "Dec 13-19 -> Dec 20-26"
+    },
+    {
+      "check": "today_navigation",
+      "result": "pass",
+      "observed": "restored Dec 13-19 and selected Dec 13"
+    },
+    {
+      "check": "p0_filter",
+      "result": "pass",
+      "observed": "6 tasks -> 1 task"
+    },
+    {
+      "check": "filter_reset",
+      "result": "pass",
+      "observed": "restored 6 tasks and manual order"
+    },
+    {
+      "check": "priority_sort_selection",
+      "result": "pass"
+    },
+    {
+      "check": "matrix_task_quick_edit",
+      "result": "pass",
+      "observed": "Ship brief opened the matching task editor"
+    },
+    {
+      "check": "matrix_blank_cell_create",
+      "result": "pass",
+      "observed": "Noah Li and Dec 14 prefilled into a new task draft"
+    },
+    {
+      "check": "direct_pointer_drag_reassignment",
+      "result": "not_run"
+    }
+  ],
+  "screenshots": [
+    "macos-timeline-light.png",
+    "macos-timeline-dark.png",
+    "macos-matrix-light.png",
+    "macos-matrix-dark.png",
+    "macos-matrix-quick-edit.png",
+    "macos-matrix-blank-cell-create.png",
+    "macos-timeline-filter-sort.png",
+    "macos-timeline-accessibility3.png",
+    "macos-matrix-accessibility3.png"
+  ]
+}

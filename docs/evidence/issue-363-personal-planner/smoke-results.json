@@ -1,0 +1,393 @@
+{
+  "pass": true,
+  "demoUrl": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light",
+  "viewport": "1440x1000",
+  "generatedAt": "2026-12-11T10:46:00.000Z",
+  "checks": [
+    {
+      "name": "personal default view",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal default space",
+      "pass": true,
+      "actual": "personal",
+      "expected": "personal"
+    },
+    {
+      "name": "personal pinned active",
+      "pass": true,
+      "actual": "page",
+      "expected": "page"
+    },
+    {
+      "name": "day blocks rendered",
+      "pass": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "name": "matrix 5x3 rendered",
+      "pass": true,
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "name": "pinned personal entry precedes team entries",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix popover starts hidden",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix trigger starts with all filter",
+      "pass": true,
+      "actual": "全部",
+      "expected": "全部"
+    },
+    {
+      "name": "matrix popover opens from hint button",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "matrix trigger reports expanded",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "matrix overlay does not change canvas width",
+      "pass": true,
+      "actual": 795,
+      "expected": 795
+    },
+    {
+      "name": "matrix first cell receives focus",
+      "pass": true,
+      "actual": "focus",
+      "expected": "focus"
+    },
+    {
+      "name": "matrix popover closes from close button",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix popover closes on outside click",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "matrix popover closes on Escape",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "Escape restores trigger focus",
+      "pass": true,
+      "actual": "toggle-personal-matrix",
+      "expected": "toggle-personal-matrix"
+    },
+    {
+      "name": "week has 7 day columns",
+      "pass": true,
+      "actual": "7",
+      "expected": "7"
+    },
+    {
+      "name": "week block count",
+      "pass": true,
+      "actual": 20,
+      "expected": 20
+    },
+    {
+      "name": "week list count",
+      "pass": true,
+      "actual": "20 项",
+      "expected": "20 项"
+    },
+    {
+      "name": "same activity type keeps same background",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "urgency marker distinguishes important",
+      "pass": true,
+      "actual": "!",
+      "expected": "!"
+    },
+    {
+      "name": "urgency marker distinguishes urgent",
+      "pass": true,
+      "actual": "!!",
+      "expected": "!!"
+    },
+    {
+      "name": "month calendar 42 cells",
+      "pass": true,
+      "actual": 42,
+      "expected": 42
+    },
+    {
+      "name": "month callout visible",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "matrix filter active",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "matrix filter label",
+      "pass": true,
+      "actual": "专注 × 紧急",
+      "expected": "专注 × 紧急"
+    },
+    {
+      "name": "matrix trigger shows active filter",
+      "pass": true,
+      "actual": "专注 × 紧急",
+      "expected": "专注 × 紧急"
+    },
+    {
+      "name": "matrix popover stays open while filtering",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal modal opened",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "personal modal closed after save",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "created block visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "created block selected in detail",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "personal block absent from team work list",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "team space selected",
+      "pass": true,
+      "actual": "team",
+      "expected": "team"
+    },
+    {
+      "name": "personal panel hidden in team",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "team work list visible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new label team",
+      "pass": true,
+      "actual": "新建",
+      "expected": "新建"
+    },
+    {
+      "name": "switched back to personal",
+      "pass": true,
+      "actual": "personal",
+      "expected": "personal"
+    },
+    {
+      "name": "personal panel visible after switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "new label personal",
+      "pass": true,
+      "actual": "新建时间块",
+      "expected": "新建时间块"
+    },
+    {
+      "name": "created block persists on switch",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project tab exits personal into team",
+      "pass": true,
+      "actual": "team",
+      "expected": "team"
+    },
+    {
+      "name": "project tab selects target project",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "project tab restores team work list",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "project tab hides personal planner",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no document horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no body horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "personal planner top row is toolbar only",
+      "pass": true,
+      "actual": {
+        "heroElement": false,
+        "titleElement": false,
+        "descriptionElement": false,
+        "contextBadgeElement": false,
+        "toolbarHeight": 43
+      },
+      "expected": {
+        "heroElement": false,
+        "titleElement": false,
+        "descriptionElement": false,
+        "contextBadgeElement": false,
+        "toolbarHeight": 43
+      }
+    }
+  ],
+  "exceptions": [],
+  "artifact_sha256": "11d71faa144295835ef3507b276cb8702b403aba36a66077b9ced0ae1e0f748f",
+  "layoutMetrics": {
+    "desktop_1440x1000": {
+      "toolbar": {
+        "x": 279,
+        "y": 193,
+        "w": 1107,
+        "h": 43
+      },
+      "matrix": {
+        "x": 1019.140625,
+        "y": 196,
+        "w": 108.375,
+        "h": 28
+      },
+      "granularity": {
+        "x": 1133.515625,
+        "y": 193,
+        "w": 120,
+        "h": 34
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    },
+    "desktop_1180x800": {
+      "toolbar": {
+        "x": 237,
+        "y": 193,
+        "w": 915,
+        "h": 43
+      },
+      "matrix": {
+        "x": 785.140625,
+        "y": 196,
+        "w": 108.375,
+        "h": 28
+      },
+      "granularity": {
+        "x": 899.515625,
+        "y": 193,
+        "w": 120,
+        "h": 34
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    },
+    "iphone_430x900_xxxl": {
+      "toolbar": {
+        "x": 30,
+        "y": 316,
+        "w": 369,
+        "h": 158
+      },
+      "matrix": {
+        "x": 30,
+        "y": 316,
+        "w": 369,
+        "h": 44
+      },
+      "granularity": {
+        "x": 30,
+        "y": 365,
+        "w": 369,
+        "h": 50
+      },
+      "hasHero": false,
+      "hasTitle": false,
+      "hasDescription": false,
+      "hasBadge": false,
+      "documentOverflow": false
+    }
+  }
+}

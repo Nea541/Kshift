@@ -24,7 +24,7 @@ TODAY = dt.date(2026, 12, 1)
 
 class UiCapabilityBoundaryTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.ui_map = json.loads((ROOT / "capabilities" / "ui-map.v1.json").read_text())
+        self.ui_map = json.loads((ROOT / "capabilities" / "ui-map.v1.json").read_text(encoding="utf-8"))
 
     def validate_fixture(self, name: str) -> None:
         MODULE.validate_repository(FIXTURES / name, today=TODAY)

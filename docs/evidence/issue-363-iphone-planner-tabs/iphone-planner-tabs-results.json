@@ -1,0 +1,278 @@
+{
+  "pass": true,
+  "generatedAt": "2026-12-13T02:55:31Z",
+  "demoUrls": {
+    "iphoneSchedule": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=day",
+    "iphoneStats": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=stats",
+    "iphoneDetail": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=dark&project=Customer%20Follow-up&page=detail&block=PB-009",
+    "iphoneMonth": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=iphone&theme=light&project=Launch%20Room&page=schedule&granularity=month",
+    "desktop": "http://127.0.0.1:8879/docs/design/kshift-interaction-demo.html?scenario=personalDay&platform=macos&theme=light&project=Launch%20Room&page=schedule"
+  },
+  "artifact": "docs/design/kshift-interaction-demo.html",
+  "artifactSha256": "25302470affaf596666654096155f1492d87045e8914e4a8419f8f54de86ee60",
+  "iphoneLayoutMetrics": {
+    "viewport": {
+      "width": 430,
+      "height": 900
+    },
+    "pageBodyHeight": 504,
+    "bottomNavigationHeight": 58,
+    "personalToolbarHeight": 55,
+    "monthGridWidth": 353,
+    "workspaceStatusbar": "hidden",
+    "viewTabs": "hidden",
+    "horizontalOverflow": false
+  },
+  "desktopChecks": {
+    "mobileNavigation": "hidden",
+    "statsVisible": true,
+    "detailVisible": true,
+    "longScheduleListPresent": false,
+    "statsTitle": "排期统计",
+    "allActivityTypesVisible": true,
+    "detailVisibilityVisible": true,
+    "horizontalOverflow": false,
+    "runtimeExceptions": []
+  },
+  "checks": [
+    {
+      "name": "iPhone bottom navigation visible",
+      "pass": true,
+      "actual": "grid",
+      "expected": "grid"
+    },
+    {
+      "name": "bottom navigation labels",
+      "pass": true,
+      "actual": [
+        "日程",
+        "统计",
+        "详情"
+      ],
+      "expected": [
+        "日程",
+        "统计",
+        "详情"
+      ]
+    },
+    {
+      "name": "workspace statusbar hidden on personal iPhone",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "personal view tabs hidden on iPhone",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "business object caption hidden on iPhone",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "matrix caption hidden in compact toolbar",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "matrix touch target",
+      "pass": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "name": "schedule page initially selected",
+      "pass": true,
+      "actual": [
+        "schedule"
+      ],
+      "expected": [
+        "schedule"
+      ]
+    },
+    {
+      "name": "only schedule page visible",
+      "pass": true,
+      "actual": [
+        "personal-page-schedule"
+      ],
+      "expected": [
+        "personal-page-schedule"
+      ]
+    },
+    {
+      "name": "page body fills available height",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "bottom nav below page body",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "no page-level horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no content horizontal overflow",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "no runtime exceptions on schedule",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "stats page selected",
+      "pass": true,
+      "actual": [
+        "stats"
+      ],
+      "expected": [
+        "stats"
+      ]
+    },
+    {
+      "name": "only stats page visible",
+      "pass": true,
+      "actual": [
+        "personal-page-stats"
+      ],
+      "expected": [
+        "personal-page-stats"
+      ]
+    },
+    {
+      "name": "stats content fits page",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stats planned duration",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stats urgency breakdown",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stats type breakdown",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "legacy schedule list removed",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "detail page selected",
+      "pass": true,
+      "actual": [
+        "detail"
+      ],
+      "expected": [
+        "detail"
+      ]
+    },
+    {
+      "name": "only detail page visible",
+      "pass": true,
+      "actual": [
+        "personal-page-detail"
+      ],
+      "expected": [
+        "personal-page-detail"
+      ]
+    },
+    {
+      "name": "detail content fits page",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "detail selected block",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "detail visibility",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "block tap opens detail page",
+      "pass": true,
+      "actual": [
+        "detail"
+      ],
+      "expected": [
+        "detail"
+      ]
+    },
+    {
+      "name": "block tap preserves selected time",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "month view remains schedule page",
+      "pass": true,
+      "actual": [
+        "schedule"
+      ],
+      "expected": [
+        "schedule"
+      ]
+    },
+    {
+      "name": "month grid fits iPhone width",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "month timeline has no horizontal overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "month uses compact count badges",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "month hides desktop event labels",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    }
+  ],
+  "exceptions": []
+}

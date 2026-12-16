@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "suite_id": "k390-runtime-capability-v1",
+  "environment_requirements": {
+    "same_hardware_required": true,
+    "same_os_required": true,
+    "same_fixture_required": true,
+    "warmup_samples_minimum": 5,
+    "measurement_samples_minimum": 30
+  },
+  "workloads": [
+    {
+      "id": "cli-project-list",
+      "capability_id": "project.list",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "project.list"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-project-overview",
+      "capability_id": "project.overview",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "project.overview", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\"}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-task-search",
+      "capability_id": "task.search",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "task.search", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\",\"query\":\"windows\",\"limit\":1}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-task-get",
+      "capability_id": "task.get",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "task.get", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\",\"task_id\":\"aaaaaaaa-0000-4000-8000-000000000001\"}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-mindmap-get",
+      "capability_id": "mindmap.get",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "mindmap.get", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\",\"node_limit\":1}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-project-audit",
+      "capability_id": "project.audit",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "project.audit", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\"}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    },
+    {
+      "id": "cli-task-history",
+      "capability_id": "task.history",
+      "surface": "cli",
+      "metric": "self_owned_wall_clock",
+      "command": ["./target/debug/kshift-cli", "call", "task.history", "--input", "{\"project_id\":\"11111111-2222-4333-8444-555555555555\",\"task_id\":\"aaaaaaaa-0000-4000-8000-000000000001\"}"],
+      "cwd": ".",
+      "env": {},
+      "samples": 30,
+      "warmup_samples": 5,
+      "timeout_seconds": 20
+    }
+  ]
+}
