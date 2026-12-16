@@ -66,7 +66,8 @@ After 截图为 960pt 宽详情弹窗（1920 × 1546 px @2x）；Before 截图�
 | 检查 | 命令 / 方法 | 实际结果 |
 | --- | --- | --- |
 | Demo provider 单测 | `swift test --filter DemoDeliveryPipelineTests` | PASS — 3/3；覆盖 Discussion/Issue/PR、规则集锁定/拒绝、未知锚点/非工作流拒绝、Codable 往返 |
-| 全量 Swift 测试 | `make swift-test` | PASS — 205 KshiftCore tests（11 skipped，0 failures）；6 adapter tests；7 Swift Testing tests |
+| 全量 Swift 测试 | `make swift-test` | PASS — 206 KshiftCore tests（11 skipped，0 failures）；6 adapter tests；7 Swift Testing tests |
+| Factory wiring 单测 | `swift test --filter KshiftClientFactoryTests` | PASS — 5/5；显式 Demo 模式返回 `DeliveryPipelineProviding` 并产出 blocked 快照 |
 | macOS Debug build | `make mac-build` | PASS — `BUILD SUCCEEDED` |
 | R0 / capability 检查 | `./scripts/check-r0.sh` | PASS — catalog、UI boundary、reverse coverage、CLI contract 等全部通过 |
 | 运行时 AX：默认模式 | 真实 `Kshift Dev` Work List 详情 | PASS — `work-item-peek-mode` 存在；“交付链路” Value=1；“事项详情” Value=0；`delivery-pipeline-view` 存在；阶段 2/节点 3 为阻塞 |
@@ -77,6 +78,7 @@ After 截图为 960pt 宽详情弹窗（1920 × 1546 px @2x）；Before 截图�
 原始输出：
 
 - [demo-delivery-pipeline-tests.txt](demo-delivery-pipeline-tests.txt)
+- [kshift-client-factory-tests.txt](kshift-client-factory-tests.txt)
 - [swift-tests.txt](swift-tests.txt)
 - [macos-build.txt](macos-build.txt)
 - [r0.txt](r0.txt)
