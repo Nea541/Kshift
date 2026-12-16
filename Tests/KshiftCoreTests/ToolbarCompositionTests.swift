@@ -149,19 +149,29 @@ final class ToolbarCompositionTests: XCTestCase {
       "@Binding var selection: TaskPriority",
       "let priorities: [TaskPriority]",
       "let usesExpandedTouchTarget: Bool",
-      "usesExpandedTouchTarget ? 36 : 40",
-      "usesExpandedTouchTarget ? 44 : 24",
-      ".foregroundStyle(priority.tint)",
-      ".fill(priority.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))",
-      "priority.tint.opacity(colorScheme == .dark ? 0.55 : 0.36)",
+      "TaskPrioritySegmentedControl(",
+      "TaskFormSegmentedControl(",
+      "TaskSegmentedOption(value: $0, label: $0.code, tint: $0.tint)",
+      "segmentWidth: usesExpandedTouchTarget ? 36 : 40",
+      "segmentHeight: usesExpandedTouchTarget ? 44 : 24",
+      "private struct TaskStatusSegmentedControl: View",
+      "@Binding var selection: TaskStatus",
+      "let statuses: [TaskStatus]",
+      "TaskStatusSegmentedControl(",
+      "selection: $draft.status",
+      "statuses: orderedStatuses",
+      "TaskSegmentedOption(value: $0, label: $0.title, tint: $0.tint)",
+      "segmentWidth: usesExpandedTouchTarget ? 50 : 56",
+      "accessibilityIdentifier: \"task-status\"",
+      "private struct TaskFormSegmentedControl<Value: Hashable>: View",
+      ".foregroundStyle(option.tint)",
+      ".fill(option.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))",
+      "option.tint.opacity(colorScheme == .dark ? 0.55 : 0.36)",
       ".accessibilityRepresentation {",
-      "Picker(\"优先级\", selection: $selection)",
+      "Picker(selection: $selection)",
       ".pickerStyle(.segmented)",
-      ".accessibilityValue(selection.title)",
-      ".accessibilityIdentifier(\"task-priority\")",
+      ".accessibilityIdentifier(accessibilityIdentifier)",
       "LabeledContent(\"状态\")",
-      "Picker(\"状态\", selection: $draft.status)",
-      ".pickerStyle(.menu)",
       "LabeledContent(\"负责人\")",
       "chevron.up.chevron.down",
       "LabeledContent(\"开始日期\")",
@@ -186,12 +196,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)",
       "classicInlineField(\"工时\", labelWidth: formShortLabelWidth)",
       ".lineLimit(1)\n                .multilineTextAlignment(.leading)\n                .frame(width: labelWidth, alignment: .leading)",
-      "statusDotImage(for status: TaskStatus)",
-      "ImageRenderer(",
-      ".fill(status.tint)",
-      "private var statusPickerLeadingCompensation: CGFloat",
-      "model.platformCapabilities.platform == .macOS && !isCompactWidth ? -16 : 0",
-      ".offset(x: statusPickerLeadingCompensation)",
+      "private var statusPicker: some View",
+      "TaskStatusSegmentedControl(",
       ".padding(.vertical, isCompactWidth ? 13 : 3)",
       "            .menuStyle(.button)\n            .buttonStyle(.plain)\n            .menuIndicator(.hidden)\n            .frame(minHeight: isCompactWidth ? 44 : 24, alignment: .leading)\n            .accessibilityLabel(\"任务负责人\")",
       ".accessibilityIdentifier(\"task-editor-form\")",
@@ -211,6 +217,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "compactMetadataFields",
       "selectedPriorityForeground",
       "Picker(\"优先级\", selection: $draft.priority)",
+      "Picker(\"状态\", selection: $draft.status)",
+      ".pickerStyle(.menu)",
+      "statusPickerLeadingCompensation",
       ".frame(width: 88, alignment: .trailing)",
       "labelWidth: 88",
       "labelWidth: 64",
@@ -235,23 +244,34 @@ final class ToolbarCompositionTests: XCTestCase {
       "All LabeledContent task-editor rows must share the primary label column"
     )
     XCTAssertTrue(taskEditor.contains("[.urgent, .high, .medium, .low]"), "Priority segments must keep the compact P0/P1/P2/P3 order")
+    XCTAssertTrue(taskEditor.contains("[.todo, .inProgress, .blocked, .done]"), "Status segments must keep the linear status order")
+    XCTAssertEqual(
+      taskEditor.components(separatedBy: "TaskFormSegmentedControl(").count - 1,
+      2,
+      "Priority and status must share the same flat segmented control implementation"
+    )
   }
 
   func testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility() throws {
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
     let theme = try source("Sources/KshiftUI/Theme.swift")
     for marker in [
+      "private struct TaskFormSegmentedControl<Value: Hashable>: View",
       "private struct TaskPrioritySegmentedControl: View",
       "@Binding var selection: TaskPriority",
       "let priorities: [TaskPriority]",
       "let usesExpandedTouchTarget: Bool",
-      ".foregroundStyle(priority.tint)",
-      ".fill(priority.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))",
-      "priority.tint.opacity(colorScheme == .dark ? 0.55 : 0.36)",
+      "TaskFormSegmentedControl(",
+      "TaskSegmentedOption(value: $0, label: $0.code, tint: $0.tint)",
+      "segmentWidth: usesExpandedTouchTarget ? 36 : 40",
+      "segmentHeight: usesExpandedTouchTarget ? 44 : 24",
+      ".foregroundStyle(option.tint)",
+      ".fill(option.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))",
+      "option.tint.opacity(colorScheme == .dark ? 0.55 : 0.36)",
       ".accessibilityRepresentation {",
-      "Picker(\"优先级\", selection: $selection)",
+      "Picker(selection: $selection)",
       ".pickerStyle(.segmented)",
-      ".accessibilityIdentifier(\"task-priority\")",
+      "accessibilityIdentifier: \"task-priority\"",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing priority segment marker: \(marker)")
     }
@@ -264,6 +284,40 @@ final class ToolbarCompositionTests: XCTestCase {
       XCTAssertTrue(theme.contains(marker), "TaskPriority tint mapping must keep a distinct semantic color: \(marker)")
     }
     XCTAssertFalse(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority)"), "Priority selector must not use a single-accent native Picker")
+  }
+
+  func testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    let theme = try source("Sources/KshiftUI/Theme.swift")
+    for marker in [
+      "private struct TaskFormSegmentedControl<Value: Hashable>: View",
+      "private struct TaskStatusSegmentedControl: View",
+      "@Binding var selection: TaskStatus",
+      "let statuses: [TaskStatus]",
+      "let usesExpandedTouchTarget: Bool",
+      "TaskFormSegmentedControl(",
+      "TaskSegmentedOption(value: $0, label: $0.title, tint: $0.tint)",
+      "segmentWidth: usesExpandedTouchTarget ? 50 : 56",
+      "segmentHeight: usesExpandedTouchTarget ? 44 : 24",
+      "selectionAnimationID: \"status-selection\"",
+      "accessibilityTitle: \"状态\"",
+      "accessibilityValue: selection.title",
+      "accessibilityIdentifier: \"task-status\"",
+      "Picker(selection: $selection)",
+      ".pickerStyle(.segmented)",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing status segment marker: \(marker)")
+    }
+    for marker in [
+      "case .todo: .secondary",
+      "case .inProgress: .blue",
+      "case .blocked: .orange",
+      "case .done: .green",
+    ] {
+      XCTAssertTrue(theme.contains(marker), "TaskStatus tint mapping must keep a distinct semantic color: \(marker)")
+    }
+    XCTAssertFalse(taskEditor.contains("Picker(\"状态\", selection: $draft.status)"), "Status selector must not use a dropdown menu")
+    XCTAssertFalse(taskEditor.contains("Picker(\"状态\", selection: $selection)"), "Status selector must use the shared flat segmented control")
   }
 
   func testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls() throws {

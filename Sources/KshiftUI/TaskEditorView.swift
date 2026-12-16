@@ -306,46 +306,12 @@ struct TaskEditorView: View {
     }
 
     private var statusPicker: some View {
-        Picker("状态", selection: $draft.status) {
-            ForEach(TaskStatus.allCases) { status in
-                Label {
-                    Text(status.title)
-                } icon: {
-                    statusDotImage(for: status)
-                        .accessibilityHidden(true)
-                }
-                .tag(status)
-            }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .fixedSize()
-        .offset(x: statusPickerLeadingCompensation)
-        .accessibilityLabel("任务状态")
-        .accessibilityValue(draft.status.title)
-        .accessibilityIdentifier("task-status")
-    }
-
-    // AppKit's borderless menu Picker reserves a leading inset around its
-    // image + title. Pull it back so the visible status dot shares the same
-    // left axis as the segmented, date and text controls in the grouped form.
-    private var statusPickerLeadingCompensation: CGFloat {
-        model.platformCapabilities.platform == .macOS && !isCompactWidth ? -16 : 0
-    }
-
-    @MainActor
-    private func statusDotImage(for status: TaskStatus) -> Image {
-        let renderer = ImageRenderer(
-            content: Circle()
-                .fill(status.tint)
-                .frame(width: 9, height: 9)
-                .environment(\.colorScheme, colorScheme)
+        TaskStatusSegmentedControl(
+            selection: $draft.status,
+            statuses: orderedStatuses,
+            usesExpandedTouchTarget: model.platformCapabilities.platform == .iOS || isCompactWidth
         )
-        renderer.scale = 2
-        if let image = renderer.cgImage {
-            return Image(decorative: image, scale: 2)
-        }
-        return Image(systemName: "circle.fill")
+        .fixedSize()
     }
 
     private var priorityStatusRow: some View {
@@ -744,6 +710,10 @@ struct TaskEditorView: View {
         [.urgent, .high, .medium, .low]
     }
 
+    private var orderedStatuses: [TaskStatus] {
+        [.todo, .inProgress, .blocked, .done]
+    }
+
     private var durationDays: Int {
         let start = draft.startDate ?? draft.dueDate
         return max(
@@ -1025,54 +995,64 @@ private struct ClassicTitlebarCloseButton: View {
     }
 }
 
-private struct TaskPrioritySegmentedControl: View {
-    @Binding var selection: TaskPriority
-    let priorities: [TaskPriority]
-    let usesExpandedTouchTarget: Bool
+private struct TaskSegmentedOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let label: String
+    let tint: Color
+
+    var id: Value { value }
+}
+
+private struct TaskFormSegmentedControl<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [TaskSegmentedOption<Value>]
+    let segmentWidth: CGFloat
+    let segmentHeight: CGFloat
+    let selectionAnimationID: String
+    let accessibilityTitle: String
+    let accessibilityValue: String
+    let accessibilityIdentifier: String
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var selectionNamespace
 
-    private var segmentWidth: CGFloat {
-        usesExpandedTouchTarget ? 36 : 40
-    }
-
-    private var segmentHeight: CGFloat {
-        usesExpandedTouchTarget ? 44 : 24
-    }
-
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(priorities, id: \.self) { priority in
-                let isSelected = priority == selection
+            ForEach(options) { option in
+                let isSelected = option.value == selection
                 Button {
                     guard !isSelected else { return }
                     if reduceMotion {
-                        selection = priority
+                        selection = option.value
                     } else {
                         withAnimation(.snappy(duration: 0.18)) {
-                            selection = priority
+                            selection = option.value
                         }
                     }
                 } label: {
-                    Text(priority.code)
+                    Text(option.label)
                         .font(.callout.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(priority.tint)
+                        .foregroundStyle(option.tint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(width: segmentWidth, height: segmentHeight)
                         .background {
                             if isSelected {
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(priority.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))
+                                    .fill(option.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))
                                     .overlay {
                                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                                             .strokeBorder(
-                                                priority.tint.opacity(colorScheme == .dark ? 0.55 : 0.36),
+                                                option.tint.opacity(colorScheme == .dark ? 0.55 : 0.36),
                                                 lineWidth: 0.75
                                             )
                                     }
                                     .padding(2)
-                                    .matchedGeometryEffect(id: "priority-selection", in: selectionNamespace)
+                                    .matchedGeometryEffect(
+                                        id: selectionAnimationID,
+                                        in: selectionNamespace
+                                    )
                             }
                         }
                         .contentShape(Rectangle())
@@ -1089,18 +1069,62 @@ private struct TaskPrioritySegmentedControl: View {
                 .strokeBorder(.separator.opacity(0.45), lineWidth: 0.5)
         }
         .accessibilityRepresentation {
-            Picker("优先级", selection: $selection) {
-                ForEach(priorities, id: \.self) { priority in
-                    Text(priority.code).tag(priority)
+            Picker(selection: $selection) {
+                ForEach(options) { option in
+                    Text(option.label).tag(option.value)
                 }
+            } label: {
+                Text(accessibilityTitle)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: segmentWidth * CGFloat(priorities.count), height: segmentHeight)
-            .accessibilityLabel("任务优先级")
-            .accessibilityValue(selection.title)
-            .accessibilityIdentifier("task-priority")
+            .frame(width: segmentWidth * CGFloat(options.count), height: segmentHeight)
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityValue(accessibilityValue)
+            .accessibilityIdentifier(accessibilityIdentifier)
         }
+    }
+}
+
+private struct TaskPrioritySegmentedControl: View {
+    @Binding var selection: TaskPriority
+    let priorities: [TaskPriority]
+    let usesExpandedTouchTarget: Bool
+
+    var body: some View {
+        TaskFormSegmentedControl(
+            selection: $selection,
+            options: priorities.map {
+                TaskSegmentedOption(value: $0, label: $0.code, tint: $0.tint)
+            },
+            segmentWidth: usesExpandedTouchTarget ? 36 : 40,
+            segmentHeight: usesExpandedTouchTarget ? 44 : 24,
+            selectionAnimationID: "priority-selection",
+            accessibilityTitle: "优先级",
+            accessibilityValue: selection.title,
+            accessibilityIdentifier: "task-priority"
+        )
+    }
+}
+
+private struct TaskStatusSegmentedControl: View {
+    @Binding var selection: TaskStatus
+    let statuses: [TaskStatus]
+    let usesExpandedTouchTarget: Bool
+
+    var body: some View {
+        TaskFormSegmentedControl(
+            selection: $selection,
+            options: statuses.map {
+                TaskSegmentedOption(value: $0, label: $0.title, tint: $0.tint)
+            },
+            segmentWidth: usesExpandedTouchTarget ? 50 : 56,
+            segmentHeight: usesExpandedTouchTarget ? 44 : 24,
+            selectionAnimationID: "status-selection",
+            accessibilityTitle: "状态",
+            accessibilityValue: selection.title,
+            accessibilityIdentifier: "task-status"
+        )
     }
 }
 
