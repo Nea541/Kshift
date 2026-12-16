@@ -176,6 +176,140 @@ final class PeopleScheduleTests: XCTestCase {
         )
     }
 
+    func testScheduleMatrixMetricsCompactRowsAndOverflowAccess() {
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            48
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .standard,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            60
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .comfortable,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            84
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: false,
+                typeScale: 1
+            ),
+            56
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .standard,
+                macOSPointer: false,
+                typeScale: 1
+            ),
+            64
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1.68
+            ),
+            80.64,
+            accuracy: 0.001
+        )
+
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixTaskRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            ),
+            20
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.matrixCellSpacing(density: .compact), 2)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixCellVerticalPadding(
+                density: .compact,
+                macOSPointer: true
+            ),
+            3
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.matrixCellVerticalPadding(
+                density: .compact,
+                macOSPointer: false
+            ),
+            4
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .compact), 2)
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .standard), 2)
+        XCTAssertEqual(ScheduleTaskMetrics.matrixVisibleTaskLimit(density: .comfortable), 3)
+
+        let compactCellHeight = 2 * 20 + 2 + 2 * 3
+        let standardCellHeight = 2 * 20 + 3 + 2 * 4
+        let comfortableCellHeight = 3 * 22 + 2 * 3 + 2 * 5
+        XCTAssertLessThanOrEqual(compactCellHeight, 48)
+        XCTAssertLessThanOrEqual(standardCellHeight, 60)
+        XCTAssertLessThanOrEqual(comfortableCellHeight, 84)
+
+        let availableHeight: CGFloat = 640
+        let baselineRowCount = Int(availableHeight / 84)
+        let compactRowCount = Int(
+            availableHeight / ScheduleTaskMetrics.matrixRowHeight(
+                density: .compact,
+                macOSPointer: true,
+                typeScale: 1
+            )
+        )
+        XCTAssertGreaterThanOrEqual(
+            Double(compactRowCount) / Double(baselineRowCount),
+            1.25
+        )
+
+        let matrixTasks = (1...4).map { index in
+            task(
+                id: "task-matrix-\(index)",
+                title: "Matrix task \(index)",
+                start: "2026-11-13",
+                due: "2026-11-13"
+            )
+        }
+        let compactPartition = ScheduleTaskMetrics.matrixTaskPartition(
+            matrixTasks,
+            density: .compact
+        )
+        XCTAssertEqual(
+            compactPartition.visible.map(\.id),
+            ["task-matrix-1", "task-matrix-2"]
+        )
+        XCTAssertEqual(
+            compactPartition.overflow.map(\.id),
+            ["task-matrix-3", "task-matrix-4"]
+        )
+
+        let comfortablePartition = ScheduleTaskMetrics.matrixTaskPartition(
+            matrixTasks,
+            density: .comfortable
+        )
+        XCTAssertEqual(
+            comfortablePartition.visible.map(\.id),
+            ["task-matrix-1", "task-matrix-2", "task-matrix-3"]
+        )
+        XCTAssertEqual(
+            comfortablePartition.overflow.map(\.id),
+            ["task-matrix-4"]
+        )
+    }
+
     func testDistinctMatrixTasksIncludeEachIntersectingDayOnce() {
         let calendar = projectCalendar
         let days = makeDays(start: "2026-11-13", count: 3, calendar: calendar)

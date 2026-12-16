@@ -116,7 +116,9 @@ struct PeopleScheduleView: View {
                                     day: day,
                                     dayIndex: index,
                                     width: columnWidth,
-                                    height: matrixRowHeight
+                                    height: matrixRowHeight,
+                                    usesPointerDensity: usesPointerDensity,
+                                    typeScale: typeScale
                                 )
                             }
                         }
@@ -157,7 +159,11 @@ struct PeopleScheduleView: View {
     }
 
     private var matrixRowHeight: CGFloat {
-        max(84 * typeScale, ScheduleTaskMetrics.hitHeight + 16)
+        ScheduleTaskMetrics.matrixRowHeight(
+            density: model.scheduleDensity,
+            macOSPointer: usesPointerDensity,
+            typeScale: typeScale
+        )
     }
 
     private var compactSchedule: some View {
@@ -1009,6 +1015,8 @@ private struct PeopleScheduleMatrixCell: View {
     let dayIndex: Int
     let width: CGFloat
     let height: CGFloat
+    let usesPointerDensity: Bool
+    let typeScale: CGFloat
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var draft: TaskDraft?
@@ -1016,6 +1024,32 @@ private struct PeopleScheduleMatrixCell: View {
 
     private var tasks: [TaskItem] {
         row.tasks(onDayIndex: dayIndex)
+    }
+
+    private var taskPartition: (visible: [TaskItem], overflow: [TaskItem]) {
+        ScheduleTaskMetrics.matrixTaskPartition(
+            tasks,
+            density: model.scheduleDensity
+        )
+    }
+
+    private var taskRowHeight: CGFloat {
+        ScheduleTaskMetrics.matrixTaskRowHeight(
+            density: model.scheduleDensity,
+            macOSPointer: usesPointerDensity,
+            typeScale: typeScale
+        )
+    }
+
+    private var cellSpacing: CGFloat {
+        ScheduleTaskMetrics.matrixCellSpacing(density: model.scheduleDensity)
+    }
+
+    private var cellVerticalPadding: CGFloat {
+        ScheduleTaskMetrics.matrixCellVerticalPadding(
+            density: model.scheduleDensity,
+            macOSPointer: usesPointerDensity
+        )
     }
 
     private var daySelected: Bool {
@@ -1044,22 +1078,23 @@ private struct PeopleScheduleMatrixCell: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityHint("创建任务")
-                .accessibilityIdentifier(cellIdentifier)
+                .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
             } else {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(tasks.prefix(3)) { task in
-                        taskButton(task)
-                    }
-                    if tasks.count > 3 {
-                        Text("+\(tasks.count - 3)")
-                            .font(.caption2.monospacedDigit().weight(.bold))
-                            .foregroundStyle(.secondary)
-                            .padding(.leading, 10)
+                VStack(alignment: .leading, spacing: cellSpacing) {
+                    ForEach(taskPartition.visible) { task in
+                        if task.id == taskPartition.visible.last?.id, !taskPartition.overflow.isEmpty {
+                            HStack(spacing: 4) {
+                                taskButton(task)
+                                overflowTaskMenu
+                            }
+                        } else {
+                            taskButton(task)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 5)
+                .padding(.vertical, cellVerticalPadding)
                 .frame(width: width, height: height, alignment: .topLeading)
 
                 Button {
@@ -1075,6 +1110,7 @@ private struct PeopleScheduleMatrixCell: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(5)
                 .accessibilityLabel("为\(rowTitle)在\(dayLabel)添加任务")
+                .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
             }
         }
         .background(cellBackground)
@@ -1120,7 +1156,7 @@ private struct PeopleScheduleMatrixCell: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: taskRowHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1128,6 +1164,31 @@ private struct PeopleScheduleMatrixCell: View {
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)")
         .accessibilityHint("编辑任务")
         .accessibilityIdentifier("schedule-matrix-task-\(row.id)-\(dayIdentifier)-\(task.id)")
+    }
+
+    private var overflowTaskMenu: some View {
+        Menu {
+            ForEach(taskPartition.overflow) { task in
+                Button {
+                    draft = model.editDraft(for: task)
+                } label: {
+                    Label(task.title, systemImage: task.status.symbol)
+                }
+            }
+        } label: {
+            Text("+\(taskPartition.overflow.count)")
+                .font(.caption2.monospacedDigit().weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 28, minHeight: taskRowHeight)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("另有 \(taskPartition.overflow.count) 项任务")
+        .accessibilityIdentifier("schedule-matrix-overflow-\(row.id)-\(dayIdentifier)")
     }
 
     private var assigneeIDs: [String] {
@@ -2461,6 +2522,94 @@ enum ScheduleTaskMetrics {
             return max(36, laneCount * laneHeight)
         }
         return max(56, laneCount * laneHeight + 8)
+    }
+
+    static func matrixRowHeight(
+        density: ScheduleDensity,
+        macOSPointer: Bool,
+        typeScale: CGFloat
+    ) -> CGFloat {
+        let base: CGFloat
+        if macOSPointer {
+            base = switch density {
+            case .compact: 48
+            case .standard: 60
+            case .comfortable: 84
+            }
+        } else {
+            base = switch density {
+            case .compact: 56
+            case .standard: 64
+            case .comfortable: 84
+            }
+        }
+        return base * typeScale
+    }
+
+    static func matrixTaskRowHeight(
+        density: ScheduleDensity,
+        macOSPointer: Bool,
+        typeScale: CGFloat
+    ) -> CGFloat {
+        let base: CGFloat
+        if macOSPointer {
+            base = switch density {
+            case .compact: 20
+            case .standard: 20
+            case .comfortable: 22
+            }
+        } else {
+            base = switch density {
+            case .compact: 20
+            case .standard: 22
+            case .comfortable: 22
+            }
+        }
+        return base * typeScale
+    }
+
+    static func matrixCellSpacing(density: ScheduleDensity) -> CGFloat {
+        switch density {
+        case .compact: 2
+        case .standard: 3
+        case .comfortable: 3
+        }
+    }
+
+    static func matrixCellVerticalPadding(
+        density: ScheduleDensity,
+        macOSPointer: Bool
+    ) -> CGFloat {
+        if macOSPointer {
+            return switch density {
+            case .compact: 3
+            case .standard: 4
+            case .comfortable: 5
+            }
+        }
+        return switch density {
+        case .compact: 4
+        case .standard: 5
+        case .comfortable: 5
+        }
+    }
+
+    static func matrixVisibleTaskLimit(density: ScheduleDensity) -> Int {
+        switch density {
+        case .compact, .standard: 2
+        case .comfortable: 3
+        }
+    }
+
+    static func matrixTaskPartition(
+        _ tasks: [TaskItem],
+        density: ScheduleDensity
+    ) -> (visible: [TaskItem], overflow: [TaskItem]) {
+        let limit = matrixVisibleTaskLimit(density: density)
+        return (
+            visible: Array(tasks.prefix(limit)),
+            overflow: Array(tasks.dropFirst(limit))
+        )
     }
 
     static func dayDividerOffsets(

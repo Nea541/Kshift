@@ -47,7 +47,7 @@ shared SwiftUI Markdown 编辑器现已支持两类任务列表：
   - block formatting tool group 增加两个 TODO 按钮，带 help、accessibility label/value、active 状态与稳定 identifier。
   - `MarkdownBlockParser` 新增 `.todo`、`.orderedTodo`；`KshiftMarkdownText` 使用原生 SF Symbol checkbox 渲染并区分完成态。
 - `docs/specs/ui.md`
-  - 新增 `UI-PPL-049` 和 `QA-UI-020`，约束 TODO / 有序 TODO 的插入、切换、marker 解析、Live Preview 与只读渲染。
+  - 新增 `UI-PPL-050` 和 `QA-UI-020`，约束 TODO / 有序 TODO 的插入、切换、marker 解析、Live Preview 与只读渲染。
 - `capabilities/ui-map.v1.json`
   - 更新 `swiftui.task.create`、`swiftui.task.get`、`swiftui.task.update.editor` 的 surface 描述（ASCII）。
 
@@ -98,4 +98,4 @@ shared SwiftUI Markdown 编辑器现已支持两类任务列表：
 
 ## 回滚
 
-移除 `todoList` / `orderedTodoList` 命令、TODO parser kind、`KshiftMarkdownText` checkbox 分支与对应 toolbar 按钮，并回退 `UI-PPL-049` / `QA-UI-020` 与 UI mapping 描述；不改动 Markdown backing string、任务保存合同或既有列表行为。
+移除 `todoList` / `orderedTodoList` 命令、TODO parser kind、`KshiftMarkdownText` checkbox 分支与对应 toolbar 按钮，并回退 `UI-PPL-050` / `QA-UI-020` 与 UI mapping 描述；不改动 Markdown backing string、任务保存合同或既有列表行为。

@@ -1,0 +1,59 @@
+# Worktree audit
+
+Read-only snapshot. The command does not fetch, prune, remove, rename, or delete.
+
+- Audit root: `~/repo/_worktrees/Kshift/issue-438-schedule-matrix-density`
+- Main worktree: `~/repo/Kshift`
+- Base: `origin/main` at `cf94ee6acdac36f8a33891cfd7cefea8e633dca6`
+- Counts: 22 task worktrees, 0 cleanup candidates, 21 manual review, 1 active
+- Expected task worktrees: `22` (match)
+
+| Role | Disposition | Issues | Branch | HEAD | Dirty | Merged | Remote | Unpushed | Path |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
+| main | retain | unknown | `main` | `791fe3a01c45` | no | yes | present | 0 | `~/repo/Kshift` |
+| task | manual-review | #350 | `issue/350-worklist-discussion-first` | `755bcf0f2e4d` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-350-worklist-discussion-first` |
+| task | manual-review | #363 | `issue/363-single-row-toolbar` | `edaadb2e4f9f` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-363-personal-toolbar-only` |
+| task | manual-review | #383 | `issue/383-people-schedule-map` | `eb4c8829a580` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-383-people-schedule-map` |
+| task | manual-review | #385 | `issue/385-full-height-sidebar` | `8ad60bb26108` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-385-full-height-sidebar` |
+| task | manual-review | #387 | `issue/387-board-calendar-polish` | `a1e367ea3b09` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-387-board-calendar-polish` |
+| task | manual-review | #390 | `issue/390-runtime-performance-matrix` | `fa99428403e2` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-390-runtime-performance-matrix` |
+| task | manual-review | #391 | `issue/391-server-data-performance` | `4f8884d6d374` | no | no | missing | 7 | `~/repo/_worktrees/Kshift/issue-391-server-data-performance` |
+| task | manual-review | #392 | `issue/392-client-ffi-performance` | `54ab092f196d` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-392-client-ffi-performance` |
+| task | manual-review | #393 | `issue/393-swiftui-performance` | `1997ba7d2bba` | no | no | missing | 4 | `~/repo/_worktrees/Kshift/issue-393-swiftui-performance` |
+| task | manual-review | #394 | `issue/394-workflow-sync-performance` | `c4264eddfea0` | no | no | missing | 4 | `~/repo/_worktrees/Kshift/issue-394-workflow-sync-performance` |
+| task | manual-review | #395 | `issue/395-runtime-performance-acceptance` | `5c19253d15a6` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-395-runtime-performance-acceptance` |
+| task | manual-review | #416 | `issue/416-markdown-live-preview` | `3de014de3833` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-416-markdown-live-preview` |
+| task | manual-review | #419 | `issue/419-liquid-glass-toolbar-grouping` | `c3090a32bd04` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-419-liquid-glass-toolbar-grouping` |
+| task | manual-review | #421 | `issue/421-schedule-density` | `74a096c14f7f` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-421-schedule-density` |
+| task | manual-review | #423 | `issue/423-snapshot-toolbar` | `936469916061` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-423-snapshot-toolbar` |
+| task | manual-review | #425 | `issue/425-double-capsule` | `37cb2cb8ad7e` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-425-double-capsule` |
+| task | manual-review | #427 | `issue/427-single-layer-toolbar` | `2c6d0bea738c` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-427-single-layer-toolbar` |
+| task | manual-review | #429 | `issue/429-sidebar-project-switcher` | `41c9fb62e4e4` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-429-sidebar-project-switcher` |
+| task | manual-review | #431 | `issue/431-work-list-single-row` | `c8b5d3461c62` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-431-work-list-single-row` |
+| task | manual-review | #433 | `issue/433-sidebar-toggle-trailing` | `0a9bf6d2591c` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-433-sidebar-toggle-trailing` |
+| task | manual-review | #435 | `issue/435-markdown-editor-refinement` | `27c00edacb4a` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement` |
+| task | active | #438 | `issue/438-schedule-matrix-density` | `d1e8b3eeaa45` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-438-schedule-matrix-density` |
+
+## Manual review reasons
+
+- `~/repo/_worktrees/Kshift/issue-350-worklist-discussion-first`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-363-personal-toolbar-only`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-383-people-schedule-map`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-385-full-height-sidebar`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-387-board-calendar-polish`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-390-runtime-performance-matrix`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-391-server-data-performance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-392-client-ffi-performance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-393-swiftui-performance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-394-workflow-sync-performance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-395-runtime-performance-acceptance`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-416-markdown-live-preview`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-419-liquid-glass-toolbar-grouping`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-421-schedule-density`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-423-snapshot-toolbar`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-425-double-capsule`: uncommitted-changes
+- `~/repo/_worktrees/Kshift/issue-427-single-layer-toolbar`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-429-sidebar-project-switcher`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-431-work-list-single-row`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-433-sidebar-toggle-trailing`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement`: unmerged-to-origin-main
