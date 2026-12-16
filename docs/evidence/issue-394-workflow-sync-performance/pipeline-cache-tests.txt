@@ -1,0 +1,150 @@
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-client)
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-server)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-cli)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-ffi)
+    Finished `release` profile [optimized] target(s) in 53.77s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
+test pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.53s
+
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
+test pipeline_cache_deadline_uses_source_fetched_at ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.03s
+
+    Finished `release` profile [optimized] target(s) in 0.18s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
+test pipeline_cache_revision_triggers_cover_all_fact_tables ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.32s
+
+    Finished `release` profile [optimized] target(s) in 0.16s
+     Running tests/pipeline_cache_integration.rs (target/release/deps/pipeline_cache_integration-2d069a2a107aa2de)
+
+running 1 test
+{
+  "cache_policy": "entries<=128; estimated_serialized_bytes<=64MiB; TTL<=5s; LRU",
+  "capability_id": "workflow.pipeline.get",
+  "capability_level_100x": false,
+  "classification": "narrow_server_core",
+  "cold_build": {
+    "label": "immutable_cache_miss",
+    "max_ns": 19401709,
+    "mean_ns": 18505753,
+    "min_ns": 17597208,
+    "p50_ns": 18540250,
+    "p95_ns": 19374250,
+    "sample_count": 30,
+    "samples_ns": [
+      18676834,
+      19196041,
+      19182417,
+      18630625,
+      18255041,
+      18540250,
+      17693583,
+      17971084,
+      18448083,
+      17779917,
+      18088625,
+      18263541,
+      18218041,
+      18039833,
+      17646834,
+      18108958,
+      17597208,
+      18578166,
+      19199416,
+      18940209,
+      18698750,
+      19374250,
+      18599792,
+      19017625,
+      19401709,
+      18688750,
+      18832209,
+      18430375,
+      18377875,
+      18696542
+    ],
+    "throughput_per_second": 53.9367052763582
+  },
+  "fixture": {
+    "graph_truncated": true,
+    "name": "P256+W64",
+    "object_count": 256,
+    "quarantined_count": 254,
+    "relation_count": 255,
+    "source_body_bytes": 930743,
+    "source_comment_count": 256,
+    "source_document_count": 256,
+    "workflow_attestation_count": 64,
+    "workflow_evidence_refs": 8
+  },
+  "measured_samples": 30,
+  "measurement_surface": "warm_server_core_only",
+  "p50_speedup": 74.1239380309845,
+  "p95_speedup": 61.09341742215215,
+  "path_classification": "narrow_path",
+  "same_cold_and_warm_output_exact": true,
+  "schema_version": 1,
+  "status": "narrow_path_missed",
+  "suite_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+  "surface": "server_core_api_local_postgresql",
+  "target_factor": 100,
+  "warm_cache_path": {
+    "label": "immutable_cache_hit",
+    "max_ns": 420292,
+    "mean_ns": 249290,
+    "min_ns": 154708,
+    "p50_ns": 250125,
+    "p95_ns": 317125,
+    "sample_count": 30,
+    "samples_ns": [
+      284667,
+      201833,
+      304833,
+      280417,
+      250292,
+      215042,
+      275791,
+      245709,
+      235208,
+      420292,
+      261584,
+      296042,
+      271042,
+      266875,
+      250125,
+      278125,
+      272458,
+      226583,
+      317125,
+      260542,
+      172917,
+      260458,
+      192584,
+      203500,
+      234958,
+      240417,
+      186041,
+      154708,
+      225833,
+      192708
+    ],
+    "throughput_per_second": 3998.0009995002497
+  },
+  "warmup_samples": 5
+}
+test pipeline_p256_w64_immutable_cache_benchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.27s

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "scope": "existing global references; not substituted for per-capability measurements",
+  "references": [
+    {
+      "id": "r4-r5-network-capacity-2026-11-16",
+      "source": "docs/r4-r5/evidence/2026-11-16-network-capacity.json",
+      "environment": {
+        "host": "Apple M1 Max, 64 GiB",
+        "os": "macOS 27.0.1",
+        "postgresql": "18.7",
+        "transport": "loopback TCP gRPC"
+      },
+      "measurements": {
+        "command_latency_ms_p50": 20.392291999999998,
+        "command_latency_ms_p95": 63.874083,
+        "command_latency_ms_max": 191.455875,
+        "network_event_delay_ms_p50": 522.0,
+        "network_event_delay_ms_p95": 994.0,
+        "network_event_delay_ms_max": 1031.0,
+        "process_rss_mb_peak": 148.484375
+      },
+      "limitations": [
+        "aggregate command latency, not one row per capability",
+        "load generator and server shared one process",
+        "loopback plaintext gRPC, not production TLS"
+      ]
+    },
+    {
+      "id": "ios-xctest-performance-2026-11-14",
+      "source": "docs/evidence/performance.md",
+      "environment": {
+        "device": "iPhone 18 Pro Simulator",
+        "os": "iOS 27.0 (24A434)",
+        "xcode": "27.2 (27B52)"
+      },
+      "measurements": {
+        "board_horizontal_scroll_seconds_mean": 2.952,
+        "drag_ship_brief_seconds": 1.674,
+        "sheet_open_close_seconds_mean": 7.357
+      },
+      "limitations": [
+        "XCTClockMetric includes automation and synthetic event waits",
+        "not frame-time or Instruments evidence",
+        "drag sample count is one"
+      ]
+    }
+  ]
+}

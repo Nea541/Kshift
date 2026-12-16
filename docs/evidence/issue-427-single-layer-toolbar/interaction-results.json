@@ -1,0 +1,37 @@
+{
+  "root_cause": "Native macOS segmented Picker draws its own outer track and inner selected-segment capsule even when its toolbar group has no glass surface.",
+  "fix": "macOS toolbar choice controls now use native Menu capsules inside one semantic KshiftToolbarGroup; iOS retains native segmented Picker controls in a plain group.",
+  "work_list": {
+    "macos_layout": "single-layer Menu capsule; current value shown; all layouts remain selectable with checkmarks",
+    "macos_source_scope": "single-layer Menu capsule; Discussion/all-item scope remains selectable",
+    "ios": "native segmented layout and source-scope Pickers retained in plain groups"
+  },
+  "people_schedule": {
+    "macos_display": "presentation, period and density Menu capsules share one semantic glass surface",
+    "macos_today": "icon-only in the regular toolbar with accessibility label 今天",
+    "ios": "native segmented presentation and period controls retained; density menu retained"
+  },
+  "accessibility": {
+    "work_list": "PASS — 277 elements / 24 interactive / 0 issues; AXMenuButtons keep 44pt height and AXPress/AXShowMenu actions",
+    "people_schedule": "PASS — 304 elements / 44 interactive / 0 issues; no duplicate identifiers",
+    "identifiers": [
+      "work-list-layout-picker",
+      "work-list-source-scope",
+      "schedule-presentation",
+      "schedule-period",
+      "schedule-density",
+      "schedule-today"
+    ]
+  },
+  "tests": {
+    "toolbar_composition": "PASS — 5/5",
+    "swift": "PASS — 192 KshiftCore tests, 11 skipped, 0 failures; 6 adapter tests; 7 Swift Testing tests",
+    "ios_ui": "PASS — 2/2 toolbar and touch-target tests"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual reading",
+    "Physical-device Increase Contrast manual visual acceptance",
+    "Dedicated recording of opening and selecting every Menu option",
+    "Windows gpui toolbar parity (out of scope)"
+  ]
+}

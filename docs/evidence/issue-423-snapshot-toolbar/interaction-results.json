@@ -1,0 +1,31 @@
+{
+  "decision": {
+    "snapshot_location": "Moved from sidebar navigation content to workspace titlebar trailing edge",
+    "reason": "Snapshot is project-level immutable state and belongs with project tabs/window status, not navigation or personal profile"
+  },
+  "macOS": {
+    "snapshot_entry": "R8 1/3 at normal titlebar width",
+    "snapshot_compact": "Icon-only when workspace titlebar width is below 860pt",
+    "snapshot_popover": "Revision 8 and today completion 1/3 visible; popover opens left of the trailing-edge button and stays inside the window",
+    "toolbar_wide": "Single row: Navigation → Display → Count → Utility",
+    "toolbar_1142": "Two semantic rows; all utility controls visible",
+    "toolbar_1000": "Two semantic rows; Snapshot collapses to icon-only; all utility controls visible",
+    "accessibility3_reduce_transparency": "No clipping or overlap"
+  },
+  "iPad": {
+    "regular_toolbar": "Uses the same ViewThatFits single-row/two-row strategy"
+  },
+  "iPhone": {
+    "compact_behavior": "Unchanged; semantic toolbar and 44pt targets pass"
+  },
+  "accessibility": {
+    "macOS_ax": "PASS — 310 elements / 46 interactive / 0 issues",
+    "snapshot_label": "当前快照，Revision 8，今日完成 1/3",
+    "snapshot_identifier": "workspace-snapshot-status"
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual pass",
+    "Physical-device Increase Contrast manual pass",
+    "Windows gpui layout parity (out of scope)"
+  ]
+}

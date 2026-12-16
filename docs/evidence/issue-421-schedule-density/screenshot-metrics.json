@@ -1,0 +1,41 @@
+{
+  "captured_from": "Kshift Debug App on macOS 27.2 and iPhone 18 Pro iOS 27.0",
+  "window": "1142×845pt macOS, iPhone portrait",
+  "screenshots": [
+    {
+      "file": "before-people-schedule-compact-light.png",
+      "role": "before-macos-1180x845",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "1ae61dc2703501f4b387965377f3210cda9e8c56fd7d020ba78bdfc44a5ee0b6"
+    },
+    {
+      "file": "after-people-schedule-compact-light.png",
+      "role": "after-macos-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "95732fcf16f1e5f6be8374223d3ee3ea39680a5fd910d8d67d89c13816db6555"
+    },
+    {
+      "file": "after-people-schedule-compact-dark.png",
+      "role": "after-macos-dark",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "20dda877c0128330868c1c2288786842a6b46de7cf93efe126567642a7c26538"
+    },
+    {
+      "file": "after-people-schedule-compact-accessibility3-reduce-transparency.png",
+      "role": "after-macos-accessibility3-reduce-transparency",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "a76581420737d325d33305acfe3f5193583b75c1f4787476352b17eb402b26c0"
+    },
+    {
+      "file": "after-ios-people-schedule-touch.png",
+      "role": "after-ios-touch-baseline",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "4432ea53ff030210b33be28b75e350a82bb492b13c8d052a7ccb25b4837415f1"
+    }
+  ]
+}

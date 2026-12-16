@@ -235,12 +235,12 @@ pub extern "C" fn kshift_client_get_snapshot(
         let slot = client_slot(client)?;
         let project_id = read_project_id(project_id_utf8)?;
         let cancel = resolve_cancel(cancel)?;
-        let snapshot = slot.runtime.block_on(slot.core.get_snapshot(
+        let snapshot_json = slot.runtime.block_on(slot.core.get_snapshot_json(
             project_id,
             Some(deadline(deadline_ms)),
             &cancel,
         ))?;
-        write_bounded_json(&snapshot, out_json, MAX_SNAPSHOT_BYTES)
+        write_bounded_bytes(&snapshot_json, out_json, MAX_SNAPSHOT_BYTES)
     })
 }
 
@@ -333,7 +333,6 @@ pub extern "C" fn kshift_client_list_github_work_items(
 }
 
 /// Return a cached project snapshot without a network request.
-/// Return a cached project snapshot without a network request.
 #[no_mangle]
 pub extern "C" fn kshift_client_get_cached_snapshot(
     client: *mut c_void,
@@ -343,13 +342,10 @@ pub extern "C" fn kshift_client_get_cached_snapshot(
     run(|| {
         let slot = client_slot(client)?;
         let project_id = read_project_id(project_id_utf8)?;
-        let snapshot =
-            slot.core
-                .cached_snapshot(project_id)
-                .ok_or(kshift_client::ClientError::CacheMiss(
-                    project_id.to_string(),
-                ))?;
-        write_bounded_json(&snapshot, out_json, MAX_SNAPSHOT_BYTES)
+        let snapshot_json = slot.core.cached_snapshot_json(project_id).ok_or(
+            kshift_client::ClientError::CacheMiss(project_id.to_string()),
+        )?;
+        write_bounded_bytes(&snapshot_json, out_json, MAX_SNAPSHOT_BYTES)
     })
 }
 
@@ -810,14 +806,36 @@ fn write_bounded_json<T: serde::Serialize>(
     limit: usize,
 ) -> Result<(), FfiError> {
     let bytes = serde_json::to_vec(value).map_err(|_| FfiError::Internal)?;
-    if bytes.len() > limit {
+    write_bounded_owned_bytes(bytes, output, limit)
+}
+
+fn write_bounded_bytes(
+    bytes: &[u8],
+    output: *mut KshiftBuffer,
+    limit: usize,
+) -> Result<(), FfiError> {
+    validate_bounded_bytes(bytes.len(), limit)?;
+    unsafe { write_buffer(bytes.to_vec(), output) }
+}
+
+fn write_bounded_owned_bytes(
+    bytes: Vec<u8>,
+    output: *mut KshiftBuffer,
+    limit: usize,
+) -> Result<(), FfiError> {
+    validate_bounded_bytes(bytes.len(), limit)?;
+    unsafe { write_buffer(bytes, output) }
+}
+
+fn validate_bounded_bytes(actual: usize, limit: usize) -> Result<(), FfiError> {
+    if actual > limit {
         return Err(FfiError::MessageTooLarge {
             field: "json_response",
-            actual: bytes.len(),
+            actual,
             limit,
         });
     }
-    unsafe { write_buffer(bytes, output) }
+    Ok(())
 }
 
 #[derive(Serialize)]

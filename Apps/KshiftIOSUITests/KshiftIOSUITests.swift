@@ -45,23 +45,39 @@ final class KshiftIOSUITests: XCTestCase {
         title.tap()
         title.typeText("Markdown preview task")
 
-        let markdownEditor = app.textViews["markdown-editor"].firstMatch
+        let markdownEditor = app.textViews["markdown-live-preview-editor"].firstMatch
         XCTAssertTrue(markdownEditor.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["markdown-format-toolbar"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
+        XCTAssertTrue(
+            app.descendants(matching: .any)["markdown-format-bold"]
+                .firstMatch.waitForExistence(timeout: 5),
+            app.debugDescription
+        )
 
         markdownEditor.tap()
         markdownEditor.typeText("# Details\n\n- First item\n- **Second item**")
 
-        let previewMode = app.buttons["预览"].firstMatch
-        XCTAssertTrue(previewMode.waitForExistence(timeout: 5), app.debugDescription)
-        previewMode.tap()
+        let livePreviewScreenshot = XCTAttachment(screenshot: app.screenshot())
+        livePreviewScreenshot.name = "Markdown Live Preview active markers - iOS"
+        livePreviewScreenshot.lifetime = .keepAlways
+        add(livePreviewScreenshot)
 
-        let preview = app.scrollViews["markdown-preview"].firstMatch
-        XCTAssertTrue(preview.waitForExistence(timeout: 5), app.debugDescription)
+        title.tap()
+        let hiddenMarkersScreenshot = XCTAttachment(screenshot: app.screenshot())
+        hiddenMarkersScreenshot.name = "Markdown Live Preview hidden markers - iOS"
+        hiddenMarkersScreenshot.lifetime = .keepAlways
+        add(hiddenMarkersScreenshot)
 
-        let renderedHeading = app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "Details"))
-            .firstMatch
-        XCTAssertTrue(renderedHeading.waitForExistence(timeout: 5), app.debugDescription)
+        let sourceMode = app.buttons["源码"].firstMatch
+        XCTAssertTrue(sourceMode.waitForExistence(timeout: 5), app.debugDescription)
+        sourceMode.tap()
+
+        let source = app.textViews["markdown-source-editor"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testEditTaskUsesAnchoredPopover() throws {
@@ -75,22 +91,30 @@ final class KshiftIOSUITests: XCTestCase {
 
         let edit = app.buttons["编辑"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+        let editHittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"),
+            object: edit
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [editHittable], timeout: 5),
+            .completed,
+            app.debugDescription
+        )
         edit.tap()
 
         let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
         let titleField = app.descendants(matching: .any)["task-title"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertGreaterThan(editor.frame.height, 200, "Popover collapsed: \(editor.frame)")
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["task-detail"].firstMatch.exists)
 
-        let status = app.descendants(matching: .any)["task-status"].firstMatch
-        let dueDate = app.descendants(matching: .any)["task-due-date"].firstMatch
-        let notes = app.scrollViews["markdown-preview"].firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(dueDate.exists, app.debugDescription)
-        XCTAssertTrue(notes.exists, app.debugDescription)
-        XCTAssertLessThan(status.frame.minY, dueDate.frame.minY)
-        XCTAssertLessThan(dueDate.frame.minY, notes.frame.minY)
+        let form = app.descendants(matching: .any)["task-editor-form"].firstMatch
+        let notes = app.textViews["markdown-live-preview-editor"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertLessThan(titleField.frame.minY, notes.frame.minY)
+        XCTAssertGreaterThan(form.frame.height, 100, "Form collapsed: \(form.frame)")
         XCTAssertTrue(app.buttons["save-task"].firstMatch.isHittable, app.debugDescription)
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -101,6 +125,33 @@ final class KshiftIOSUITests: XCTestCase {
         let cancel = app.buttons["取消"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5), app.debugDescription)
+    }
+
+    func testNewTaskPopoverUsesHIGGroupedForm() throws {
+        let app = launchPlanner()
+        let addTask = app.descendants(matching: .any)["add-task"].firstMatch
+        XCTAssertTrue(addTask.waitForExistence(timeout: 8), app.debugDescription)
+        addTask.tap()
+
+        let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
+        let form = app.descendants(matching: .any)["task-editor-form"].firstMatch
+        let title = app.descendants(matching: .any)["task-title"].firstMatch
+        let notes = app.textViews["markdown-live-preview-editor"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(form.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertLessThan(title.frame.minY, notes.frame.minY)
+        XCTAssertTrue(app.buttons["取消"].firstMatch.isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["save-task"].firstMatch.exists, app.debugDescription)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "New task HIG popover - iOS"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        app.buttons["取消"].firstMatch.tap()
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5), app.debugDescription)
     }
 
@@ -550,6 +601,25 @@ final class KshiftIOSUITests: XCTestCase {
         done.tap()
     }
 
+    func testCompactScheduleToolbarKeepsSemanticGroupsSeparated() throws {
+        let app = launchPlannerWithDefaultView()
+        let navigation = app.descendants(matching: .any)["schedule-navigation-group"].firstMatch
+        let utility = app.descendants(matching: .any)["schedule-utility-group"].firstMatch
+        let primary = app.descendants(matching: .any)["add-task"].firstMatch
+
+        XCTAssertTrue(navigation.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(utility.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(primary.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertLessThan(navigation.frame.maxX, utility.frame.minX, app.debugDescription)
+        XCTAssertEqual(navigation.frame.minY, utility.frame.minY, accuracy: 2, app.debugDescription)
+        XCTAssertGreaterThan(primary.frame.minY, utility.frame.maxY, app.debugDescription)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "ios-compact-toolbar-semantic-groups"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testCoreActionsMeetMinimumTouchTargets() throws {
         let app = launchPlanner()
         // Frames at fractional origins report heights such as
@@ -701,6 +771,8 @@ final class KshiftIOSUITests: XCTestCase {
         )
         attachScreenshot(app, named: "ios-accessibility-xxxl-toolbar")
 
+        let scheduleScroll = app.scrollViews["schedule-content-scroll"].firstMatch
+        XCTAssertTrue(scheduleScroll.waitForExistence(timeout: 8), app.debugDescription)
         var visibleTask: XCUIElement?
         for _ in 0..<6 {
             let tasks = app.buttons.matching(
@@ -708,7 +780,7 @@ final class KshiftIOSUITests: XCTestCase {
             ).allElementsBoundByIndex
             visibleTask = tasks.first(where: { $0.isHittable })
             if visibleTask != nil { break }
-            app.swipeUp()
+            scheduleScroll.swipeUp()
         }
         XCTAssertNotNil(visibleTask, app.debugDescription)
         if let visibleTask {

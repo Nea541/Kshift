@@ -1,0 +1,18 @@
+{
+  "issue": 445,
+  "mode": "KSHIFT_DEMO_MODE=1 without KSHIFT_PIPELINE_FIXTURE_PATH",
+  "defaultMode": "交付链路",
+  "secondaryMode": "事项详情",
+  "pipelineViewPresent": true,
+  "pipelineReportedStageCount": 11,
+  "pipelineReportedNodeCount": 15,
+  "visibleStageAXCount": 11,
+  "visibleNodeAXCount": 11,
+  "effectiveNode": "requirements_review",
+  "effectiveStageBlocked": true,
+  "detailsModeHidesPipeline": true,
+  "detailsModeShowsSummary": true,
+  "beforeHasPipeline": false,
+  "beforeHasModeControl": false,
+  "beforeShowsGenericSummary": true
+}

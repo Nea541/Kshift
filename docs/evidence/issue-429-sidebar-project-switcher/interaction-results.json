@@ -1,0 +1,36 @@
+{
+  "root_cause": "The macOS sidebar project row used the generic sidebar style plus 8pt vertical padding, yielding about 60pt height, a permanent code/local-project subtitle, and a title origin that did not align with navigation labels.",
+  "fix": "Added a macOS-only macSidebar ProjectSwitcher style: 44pt single-line row, 20pt color-dot icon column, 10pt spacing, project name and chevron only.",
+  "measurements": {
+    "before_row_height": "about 60pt (44pt button + 16pt outer vertical padding)",
+    "after_row_height_points": 44,
+    "after_title_x_points": 48,
+    "navigation_title_x_points": 48,
+    "project_switcher_ax_frame": "210x44pt"
+  },
+  "visibility_preservation": {
+    "visible": "project color dot, project name, up/down chevron",
+    "help_and_ax_value": "FOCUS · 本地项目 or Repository/freshness/authorization state",
+    "popover": "full project launcher remains unchanged"
+  },
+  "cross_platform": {
+    "ios": "generic .sidebar and .title styles unchanged; 44pt project-switcher touch target PASS",
+    "ipad_regular": "structural regression keeps .sidebar subtitle branch"
+  },
+  "accessibility": {
+    "macos_ax": "PASS — 277 elements / 24 interactive / 0 issues",
+    "project_switcher": "AXButton, 210x44pt, AXPress",
+    "duplicate_identifiers": []
+  },
+  "not_run": [
+    "Physical-device VoiceOver manual reading",
+    "Physical-device Increase Contrast manual visual acceptance",
+    "iPad regular screenshot",
+    "Windows gpui sidebar parity (out of scope)"
+  ],
+  "pre_existing_failure": {
+    "test": "testCompactProjectAuditShowsEmptyStateForOtherProject",
+    "status": "fails identically on baseline f6faa6f9 and this branch; unrelated project-audit project-switch flow",
+    "evidence": "ios-project-audit-baseline-failure.txt"
+  }
+}

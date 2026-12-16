@@ -13,6 +13,7 @@ struct WorkBoardLayout: View {
     }
 
     var body: some View {
+        let rowsByStatus = session.boardRowsByStatus
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 14) {
                 ForEach(WorkItemStatus.allCases) { status in
@@ -20,7 +21,7 @@ struct WorkBoardLayout: View {
                         model: model,
                         session: session,
                         status: status,
-                        rows: rows(for: status),
+                        rows: rowsByStatus[status] ?? [],
                         width: columnWidth
                     )
                     .id(status)
@@ -43,12 +44,6 @@ struct WorkBoardLayout: View {
         }
         .scrollIndicators(.visible)
         .accessibilityIdentifier("work-board-layout")
-    }
-
-    private func rows(for status: WorkItemStatus) -> [WorkItemRow] {
-        session.boardPresentation.groups
-            .first(where: { $0.key == status.rawValue })?
-            .rows ?? []
     }
 }
 

@@ -83,22 +83,22 @@ impl HostClient {
         let project_id =
             Uuid::parse_str(project_id).map_err(|error| format!("invalid project_id: {error}"))?;
         let cancel = CancellationToken::new();
-        let snapshot = self
+        let snapshot_json = self
             .runtime
-            .block_on(self.core.get_snapshot(project_id, None, &cancel))
+            .block_on(self.core.get_snapshot_json(project_id, None, &cancel))
             .map_err(|error| error.to_string())?;
-        bounded_json(&snapshot)
+        bounded_json_bytes(&snapshot_json)
     }
 
     /// Return a cached snapshot without a network request.
     pub fn cached_snapshot_json(&self, project_id: &str) -> Result<String, String> {
         let project_id =
             Uuid::parse_str(project_id).map_err(|error| format!("invalid project_id: {error}"))?;
-        let snapshot = self
+        let snapshot_json = self
             .core
-            .cached_snapshot(project_id)
+            .cached_snapshot_json(project_id)
             .ok_or_else(|| "snapshot is not cached".to_owned())?;
-        bounded_json(&snapshot)
+        bounded_json_bytes(&snapshot_json)
     }
 
     /// Execute one typed command and return the bounded command outcome JSON.
@@ -162,6 +162,16 @@ fn bounded_json<T: serde::Serialize>(value: &T) -> Result<String, String> {
         ));
     }
     Ok(text)
+}
+
+fn bounded_json_bytes(bytes: &[u8]) -> Result<String, String> {
+    if bytes.len() > MAX_HOST_JSON_BYTES {
+        return Err(format!(
+            "json_response exceeds {MAX_HOST_JSON_BYTES} bytes: {}",
+            bytes.len()
+        ));
+    }
+    String::from_utf8(bytes.to_vec()).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

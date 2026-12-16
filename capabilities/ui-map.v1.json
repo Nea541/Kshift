@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -563,7 +563,7 @@
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
       "capability": "project.list",
-      "surface": "Project picker initial load",
+      "surface": "Project picker initial load and compact macOS sidebar switcher projection",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.projects()"
@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task editor save for a new task",
+      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, and tag controls",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -643,7 +643,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail, quick edit and audit lookup from the shared snapshot, including macOS project-date accessibility in the editor",
+      "surface": "Task detail, compact macOS schedule quick edit and audit lookup from the shared snapshot, including project-date accessibility and Markdown Live Preview editing",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -653,8 +653,8 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection",
-      "source": "Sources/KshiftUI/AppModel.swift",
+      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and native iOS segmented controls",
+      "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
       ]
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor and quick-edit save for an existing task, preserving an unset starts_on until explicitly edited",
+      "surface": "Task editor sheet and anchored quick-edit popover save for an existing task, using the same HIG grouped native form as new-task creation with borderless title, shared Markdown real-time preview/source workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, semantic status colors, hours/days grouping, and preservation of an unset starts_on until explicitly edited",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
@@ -703,7 +703,7 @@
       "id": "swiftui.task.update.move",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "People schedule drag, resize and reassignment",
+      "surface": "People schedule compact pointer-density task bars with drag, resize and reassignment",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".move(",

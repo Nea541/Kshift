@@ -1,8 +1,16 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-13",
   "owner": "@wyz541",
   "items": [
+    {
+      "id": "client.snapshot.json",
+      "surface": "client",
+      "symbol": "get_snapshot_json",
+      "class": "local_utility",
+      "owner": "@wyz541",
+      "reason": "Returns canonical cached snapshot JSON to adapter hosts without changing the project.snapshot business contract."
+    },
     {
       "id": "client.token.clear",
       "surface": "client",

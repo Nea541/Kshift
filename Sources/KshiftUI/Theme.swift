@@ -128,7 +128,55 @@ struct GlassCardSurface: ViewModifier {
     }
 }
 
+struct BoardTaskCardSurface: ViewModifier {
+    let isSelected: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        Group {
+            if reduceTransparency || forceReduceTransparency {
+                content
+                    .padding(2)
+                    .background {
+                        shape
+                            .fill(.background)
+                            .overlay {
+                                shape.fill(
+                                    Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.03)
+                                )
+                            }
+                    }
+            } else {
+                content
+                    .padding(2)
+                    .background {
+                        shape
+                            .fill(.background)
+                            .opacity(colorScheme == .dark ? 0.0 : 0.62)
+                    }
+                    .glassEffect(.regular.interactive(), in: shape)
+            }
+        }
+        .overlay {
+            if isSelected {
+                shape.strokeBorder(.tint, lineWidth: 1.5)
+            } else if contrast == .increased {
+                shape.strokeBorder(.primary, lineWidth: 2)
+            }
+        }
+    }
+}
+
 extension View {
+    func kshiftBoardTaskCardSurface(isSelected: Bool) -> some View {
+        modifier(BoardTaskCardSurface(isSelected: isSelected))
+    }
+
     func kshiftContentBoard() -> some View {
         modifier(ContentBoard())
     }

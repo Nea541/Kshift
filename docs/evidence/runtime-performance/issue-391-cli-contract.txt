@@ -1,0 +1,82 @@
+   Compiling serde_core v1.0.229
+   Compiling either v1.19.0
+   Compiling anyhow v1.0.104
+   Compiling syn v3.0.10
+   Compiling libc v0.2.191
+   Compiling tracing-core v0.1.36
+   Compiling log v0.4.35
+   Compiling num-traits v0.2.19
+   Compiling getrandom v0.2.17
+   Compiling serde v1.0.229
+   Compiling itertools v0.14.0
+   Compiling bytes v1.12.1
+   Compiling ring v0.17.14
+   Compiling tracing v0.1.44
+   Compiling futures-channel v0.3.34
+   Compiling smallvec v1.16.5
+   Compiling sync_wrapper v1.0.2
+   Compiling serde_json v1.0.154
+   Compiling axum-core v0.5.6
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling rustls-webpki v0.103.17
+   Compiling errno v0.3.15
+   Compiling getrandom v0.4.3
+   Compiling prost-derive v0.13.5
+   Compiling rustix v1.1.6
+   Compiling rustls v0.23.46
+   Compiling uuid v1.29.2
+   Compiling tempfile v3.27.0
+   Compiling prost v0.13.5
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling async-trait v0.1.92
+   Compiling prost-types v0.13.5
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling thiserror v2.0.21
+   Compiling prost-build v0.13.5
+   Compiling tonic-build v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-contract)
+   Compiling chrono v0.4.45
+   Compiling chrono-tz v0.10.4
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling h2 v0.4.20
+   Compiling tower v0.5.3
+   Compiling tokio-stream v0.1.19
+   Compiling axum v0.8.9
+   Compiling hyper v1.12.0
+   Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-domain)
+   Compiling hyper-util v0.1.21
+   Compiling hyper-timeout v0.5.2
+   Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-core)
+   Compiling tonic v0.13.1
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.52s
+   Compiling prost-derive v0.13.5
+   Compiling tokio v1.54.1
+   Compiling prost v0.13.5
+   Compiling prost-types v0.13.5
+   Compiling prost-build v0.13.5
+   Compiling tonic-build v0.13.1
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-contract)
+   Compiling h2 v0.4.20
+   Compiling tower v0.5.3
+   Compiling tokio-stream v0.1.19
+   Compiling axum v0.8.9
+   Compiling hyper v1.12.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-timeout v0.5.2
+   Compiling tonic v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-391-server-data-performance/crates/kshift-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.37s
+CLI contract checks passed

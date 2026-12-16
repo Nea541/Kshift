@@ -1,0 +1,50 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 284,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "work-list-create-github-item",
+    "work-list-filter",
+    "work-list-more",
+    "work-list-search",
+    "work-list-search-field",
+    "work-list-source-scope",
+    "work-list-toolbar"
+  ],
+  "interactive_element_count" : 27,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 19,
+    "AXGroup" : 9,
+    "AXHeading" : 3,
+    "AXImage" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 195,
+    "AXOpaqueProviderGroup" : 1,
+    "AXProgressIndicator" : 2,
+    "AXRadioButton" : 6,
+    "AXRadioGroup" : 2,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 11,
+    "AXTextField" : 1,
+    "AXUnknown" : 4,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

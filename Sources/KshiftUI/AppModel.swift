@@ -179,7 +179,7 @@ public struct TaskDraft: Identifiable {
     public var isNew: Bool { taskID == nil }
 }
 
-public struct PersonColumn: Identifiable {
+public struct PersonColumn: Identifiable, Sendable {
     public let id: String
     public let person: Person?
     public let tasks: [TaskItem]
@@ -197,22 +197,40 @@ public struct ConflictNotice: Identifiable {
 @MainActor
 public final class AppModel: ObservableObject {
     @Published public private(set) var projects: [ProjectSummary] = []
-    @Published public private(set) var snapshot: ProjectSnapshot?
+    private(set) var workItemProjectionRevision: UInt64 = 0
+    @Published public private(set) var snapshot: ProjectSnapshot? {
+        didSet {
+            invalidateWorkItemProjection()
+            invalidateRuntimeTaskIndex()
+        }
+    }
     @Published public var selectedProjectID: String?
     @Published public var selectedDate = KshiftDate.startOfDay(.now) {
-        didSet { persistCurrentPreferences() }
+        didSet {
+            invalidateRuntimeBoardProjection()
+            persistCurrentPreferences()
+        }
     }
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
     @Published public var searchText = "" {
-        didSet { persistCurrentPreferences() }
+        didSet {
+            invalidateRuntimeQueryIndex()
+            persistCurrentPreferences()
+        }
     }
     @Published public var filter = TaskFilter() {
-        didSet { persistCurrentPreferences() }
+        didSet {
+            invalidateRuntimeQueryIndex()
+            persistCurrentPreferences()
+        }
     }
     @Published public var sortOption: TaskSortOption = .manual {
-        didSet { persistCurrentPreferences() }
+        didSet {
+            invalidateRuntimeQueryIndex()
+            persistCurrentPreferences()
+        }
     }
     @Published public var schedulePeriod: SchedulePeriod = .week {
         didSet { persistCurrentPreferences() }
@@ -252,9 +270,15 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var isLoading = false
     @Published public private(set) var hasLoaded = false
     @Published public private(set) var updateState: KshiftUpdateState = .idle
-    @Published public internal(set) var externalWorkItems: [WorkItem] = []
-    @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = []
-    @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = []
+    @Published public internal(set) var externalWorkItems: [WorkItem] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
+    @Published public internal(set) var externalWorkItemHierarchyLinks: [WorkItemHierarchyLink] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
+    @Published public internal(set) var externalWorkItemLinks: [WorkItemLink] = [] {
+        didSet { invalidateWorkItemProjection() }
+    }
     @Published public internal(set) var externalGitHubAccess: WorkItemGitHubAccess = .unknown
     @Published public internal(set) var workItemProjectionError: String?
 
@@ -269,6 +293,15 @@ public final class AppModel: ObservableObject {
     public let updateService: KshiftUpdateService
     private var hasBootstrapped = false
     private var isApplyingPreferences = false
+    var runtimeTaskDataGeneration: UInt64 = 0
+    var runtimeTaskDataIndexCache: RuntimeTaskDataIndex?
+    var runtimeFilteredTaskIndexCache: RuntimeFilteredTaskIndex?
+    var runtimeBoardProjectionCache: RuntimeBoardProjection?
+    var runtimeScheduleProjectionCache: RuntimeScheduleProjection?
+    var runtimeTaskDataIndexBuildCount = 0
+    var runtimeFilteredTaskIndexBuildCount = 0
+    var runtimeBoardProjectionBuildCount = 0
+    var runtimeScheduleProjectionBuildCount = 0
 
     public init(
         client: any KshiftClientProtocol,
@@ -345,35 +378,11 @@ public final class AppModel: ObservableObject {
     }
 
     public var filteredTasks: [TaskItem] {
-        let query = PlannerQuery.searchKey(searchText)
-        let selectedTags = Set(filter.tags.map(PlannerQuery.tagKey))
-        let filtered = tasks.filter { task in
-            if !query.isEmpty {
-                let haystack = "\(task.title) \(task.notes) \(task.tags.joined(separator: " "))"
-                guard PlannerQuery.matches(haystack, queryKey: query) else { return false }
-            }
-            if !filter.assigneeIDs.isEmpty {
-                let matches = task.assigneeIDs.isEmpty
-                    ? filter.assigneeIDs.contains("unassigned")
-                    : !filter.assigneeIDs.isDisjoint(with: task.assigneeIDs)
-                guard matches else { return false }
-            }
-            if !filter.statuses.isEmpty, !filter.statuses.contains(task.status) {
-                return false
-            }
-            if !filter.priorities.isEmpty, !filter.priorities.contains(task.priority) {
-                return false
-            }
-            if !selectedTags.isEmpty, !task.tags.contains(where: { selectedTags.contains(PlannerQuery.tagKey($0)) }) {
-                return false
-            }
-            return true
-        }
-        return sorted(filtered)
+        runtimeFilteredTaskIndex.tasks
     }
 
     public var selectedDateTasks: [TaskItem] {
-        filteredTasks.filter { $0.dueDate == selectedDateString }
+        runtimeFilteredTaskIndex.tasksByDueDate[selectedDateString] ?? []
     }
 
     public var availableTags: [String] {
@@ -425,20 +434,7 @@ public final class AppModel: ObservableObject {
     }
 
     public var columns: [PersonColumn] {
-        var result = people.map { person in
-            PersonColumn(
-                id: person.id,
-                person: person,
-                tasks: selectedDateTasks
-                    .filter { $0.assigneeIDs.contains(person.id) }
-                    .sorted(by: manualSort)
-            )
-        }
-        let unassigned = selectedDateTasks.filter(\.assigneeIDs.isEmpty).sorted(by: manualSort)
-        if !unassigned.isEmpty || filter.assigneeIDs.isEmpty {
-            result.append(PersonColumn(id: "unassigned", person: nil, tasks: unassigned))
-        }
-        return result
+        runtimeBoardProjection.columns
     }
 
     public var completedToday: Int {
@@ -719,7 +715,7 @@ public final class AppModel: ObservableObject {
 
     public func task(withID id: String?) -> TaskItem? {
         guard let id else { return nil }
-        return tasks.first(where: { $0.id == id })
+        return runtimeTaskDataIndex.tasksByID[id]
     }
 
     @discardableResult
@@ -918,7 +914,7 @@ public final class AppModel: ObservableObject {
 
     public func taskCount(on date: Date) -> Int {
         let key = KshiftDate.isoString(from: date, calendar: projectCalendar)
-        return filteredTasks.filter { $0.dueDate == key }.count
+        return runtimeFilteredTaskIndex.tasksByDueDate[key]?.count ?? 0
     }
 
     public func actorName(for actorID: String) -> String {
@@ -1169,34 +1165,29 @@ public final class AppModel: ObservableObject {
         )
     }
 
-    private func sorted(_ tasks: [TaskItem]) -> [TaskItem] {
-        switch sortOption {
-        case .manual:
-            tasks.sorted(by: manualSort)
-        case .priority:
-            tasks.sorted {
-                if $0.priority.sortOrder == $1.priority.sortOrder {
-                    return manualSort($0, $1)
-                }
-                return $0.priority.sortOrder < $1.priority.sortOrder
-            }
-        case .title:
-            PlannerQuery.byTitle(tasks, title: \.title)
-        case .recentlyUpdated:
-            PlannerQuery.recentlyUpdated(tasks, timestamp: \.updatedAt)
-        }
-    }
-
-    private func manualSort(_ lhs: TaskItem, _ rhs: TaskItem) -> Bool {
-        if lhs.position == rhs.position {
-            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
-        }
-        return lhs.position < rhs.position
-    }
-
     private func selectedTasksChanged() {
         if selectedTaskIDs.isEmpty {
             selectedTaskIDs.removeAll()
         }
+    }
+
+    private func invalidateWorkItemProjection() {
+        workItemProjectionRevision &+= 1
+    }
+
+    private func invalidateRuntimeTaskIndex() {
+        runtimeTaskDataGeneration &+= 1
+        runtimeTaskDataIndexCache = nil
+        invalidateRuntimeQueryIndex()
+    }
+
+    private func invalidateRuntimeQueryIndex() {
+        runtimeFilteredTaskIndexCache = nil
+        runtimeBoardProjectionCache = nil
+        runtimeScheduleProjectionCache = nil
+    }
+
+    private func invalidateRuntimeBoardProjection() {
+        runtimeBoardProjectionCache = nil
     }
 }

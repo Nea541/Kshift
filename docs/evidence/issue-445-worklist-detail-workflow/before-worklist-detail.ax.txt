@@ -1,0 +1,79 @@
+Window: "Kshift Dev", App: Kshift Dev.
+0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Opt
+	1 container
+		2 container mac-sidebar-column
+			3 button Description: 收起侧边栏, Value: 已展开, ID: mac-sidebar-toggle
+			4 container mac-full-height-sidebar
+				5 button Description: 切换项目，当前 Launch Room, ID: project-switcher
+				6 scroll area
+					7 heading 固定导航
+					8 button Description: 人员排期, ID: sidebar-view-mode-people_schedule
+					9 button (selected) Description: 工作列表, ID: sidebar-view-mode-work_list
+					10 button Description: 看板, ID: sidebar-view-mode-board
+					11 button Description: 日历, ID: sidebar-view-mode-calendar
+					12 button Description: 表格, ID: sidebar-view-mode-table
+					13 heading 当前团队
+					14 unknown Mia Chen，编辑者
+					15 unknown Noah Li，编辑者
+					16 heading 收藏
+					17 button Description: 计划深度, ID: sidebar-plan-depth
+					18 button Description: 项目审计, ID: project-audit
+					19 button Description: 交付链路样例, ID: sidebar-workflow
+					20 text 当前快照 Revision 8 今日完成 1/3
+					21 progress indicator Description: 今日任务完成进度, Value: 0.3333333333333333, Details: 1 项已完成，共 3 项
+				22 button Description: 设置, ID: settings-button
+		23 scroll area mac-workspace-titlebar
+			24 button Description: Launch Room，已加载, Value: 已激活, ID: project-tab-project-focus
+			25 button Description: 关闭 Launch Room Tab, ID: xmark
+			26 button Description: 新建项目 Tab, ID: new-project-tab
+		27 scroll area work-list-view
+			28 button Description: 新建 GitHub 事项, Help: 从当前 binding/repository 创建 Issue、Discussion 或已有分支 PR, Value: 可用, ID: work-list-create-github-item
+			29 image Description: Search, ID: work-list-search
+			30 text field (settable) Placeholder: 搜索事项、编号、作者, ID: work-list-search
+			31 button (selected) Description: List, ID: work-layout-list
+			32 button Description: Table, ID: work-layout-table
+			33 button Description: Board, ID: work-layout-board
+			34 button Description: Timeline, ID: work-layout-timeline
+			35 menu button 分组与排序, Help: 按来源分组, ID: work-list-grouping
+			36 button Description: 筛选, ID: work-list-filter
+			37 menu button 视图, ID: work-list-saved-views
+			38 menu button 展开与折叠, ID: chevron.up.chevron.down
+		39 scroll area work-list-view
+			40 text 事项 1 完成 0 阻塞 0 逾期 0 Review 1 Stale 0
+			41 progress indicator 0
+			42 text 0%
+		43 scroll area work-list-view
+			44 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+				45 text GITHUB DISCUSSION 1
+				46 unknown 子事项 1 项，完成 0 项，阻塞 0 项，逾期 0 项，Review 1 项，过期 0 项
+				47 container (selected) Description: GitHub Discussion，RFC：Kshift GitHub 项目中枢，层级 1，状态 Review，编号 211, Details: 已折叠, ID: work-item-github-discussion-discussion-211
+					48 text RFC：Kshift GitHub 项目中枢 #211 状态 Review 优先级 中
+					49 unknown 未分配
+					50 text —
+					51 image Description: GitHub Discussion #211, ID: bubble.left.and.bubble.right
+					52 text GitHub Discussion #211
+		53 container work-list-view
+			54 text 项目上下文
+			55 button Description: 关闭 Peek, ID: work-item-peek-close
+			56 scroll area
+				57 image Description: Conversation, ID: bubble.left.and.bubble.right
+				58 text RFC：Kshift GitHub 项目中枢 状态 Review 优先级 中
+				59 image Description: GitHub Discussion #211, ID: bubble.left.and.bubble.right
+				60 text GitHub Discussion #211 Discussion #211 KSHIFT 项目摘要 围绕终局画像、Tabs、List 和 Source Reader 形成共识。 父子关系 无直接父事项 依赖与其他关联 相关
+				61 image Description: Error, ID: exclamationmark.circle
+				62 text GitHub 项目操作层 状态 进行中 来源与新鲜度 来源 GitHub · wyz541/Kshift 新鲜度 Fresh Review 等待 Review Checks 无检查 来源更新 Dec 6, 2026 at 21:46 最近同步 Dec 6, 2026 at 21:48
+				63 button Description: 打开 GitHub 原文, Help: 在新窗口打开 provider 原文, ID: work-item-open-source
+				64 menu button GitHub 写入…, Help: 为当前对象创建受控 GitHub operation, ID: work-item-github-write-menu
+				65 text Peek 只显示 Kshift 加工后的事实。原始正文、评论和编辑历史不在此处渲染。
+	66 close button
+	67 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	68 minimize button
+69 menu bar
+	70 Kshift-macOS
+	71 File
+	72 Edit
+	73 View
+	74 规划
+	75 原文
+	76 Window
+	77 Help

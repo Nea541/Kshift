@@ -4,9 +4,12 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use chrono::{Duration, TimeZone, Utc};
 use contract::{error_detail, v1, KshiftService};
 use domain::SCHEMA_VERSION;
 use futures_util::StreamExt;
+use kshift_server::core_api::ExecutionContext;
+use serde_json::json;
 use tonic::Code;
 use uuid::Uuid;
 
@@ -58,6 +61,19 @@ async fn project_isolation_and_member_access_are_enforced() {
         .expect_err("non-member must not read the project");
     assert_eq!(denied.code(), Code::PermissionDenied);
 
+    let denied_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: Uuid::new_v4().to_string(),
+            },
+            api.token(member_id),
+        ))
+        .await
+        .expect_err("non-member must not reach task lookup");
+    assert_eq!(denied_task.code(), Code::PermissionDenied);
+
     api.api
         .execute_command(request(
             add_member(
@@ -96,6 +112,142 @@ async fn project_isolation_and_member_access_are_enforced() {
         .into_inner();
     assert_eq!(member_projects.projects.len(), 1);
     assert_eq!(member_projects.projects[0].id, project_id.to_string());
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn compact_project_overview_matches_snapshot_and_preserves_authorization() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    let member_id = Uuid::new_v4();
+    let outsider_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Overview Admin", true).await;
+    db.seed_user(member_id, "Overview Member", false).await;
+    db.seed_user(outsider_id, "Overview Outsider", false).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([
+            (admin_id, "overview-admin-token".to_owned()),
+            (member_id, "overview-member-token".to_owned()),
+            (outsider_id, "overview-outsider-token".to_owned()),
+        ]),
+    );
+    let project_id = Uuid::new_v4();
+
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Overview Project"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("admin should create the project");
+    api.api
+        .execute_command(request(
+            add_member(
+                project_id,
+                Uuid::new_v4(),
+                member_id,
+                v1::ProjectRole::Viewer,
+                1,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("admin should add the member");
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.task(
+            id,project_id,title,description_markdown,status,priority,planned_on,
+            version,created_by,updated_by,created_at,updated_at
+        )
+        SELECT
+            md5('overview-test-' || value)::uuid,
+            $1,
+            'Overview task ' || value,
+            repeat('x', 256),
+            (ARRAY['todo','in_progress','blocked','done'])[value],
+            value,
+            DATE '2026-01-01' + value,
+            1,
+            $2,
+            $2,
+            TIMESTAMPTZ '2026-01-01 00:00:00+00',
+            TIMESTAMPTZ '2026-01-01 00:00:00+00'
+        FROM generate_series(1, 4) AS value
+        "#,
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .execute(&db.pool)
+    .await
+    .expect("overview fixture tasks should insert");
+
+    let snapshot = api
+        .api
+        .get_project_snapshot(request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("snapshot should succeed")
+        .into_inner();
+    let overview = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(member_id),
+        ))
+        .await
+        .expect("member should read the compact overview")
+        .into_inner();
+
+    assert_eq!(overview.revision, snapshot.revision);
+    assert_eq!(
+        overview.project.as_ref().unwrap().id,
+        project_id.to_string()
+    );
+    assert_eq!(overview.member_count, snapshot.members.len() as u64);
+    assert_eq!(overview.task_count, snapshot.tasks.len() as u64);
+    assert_eq!(overview.status_counts.get("todo"), Some(&1));
+    assert_eq!(overview.status_counts.get("in_progress"), Some(&1));
+    assert_eq!(overview.status_counts.get("blocked"), Some(&1));
+    assert_eq!(overview.status_counts.get("done"), Some(&1));
+    assert_eq!(overview.priority_counts.get("none"), Some(&1));
+    assert_eq!(overview.priority_counts.get("low"), Some(&1));
+    assert_eq!(overview.priority_counts.get("medium"), Some(&1));
+    assert_eq!(overview.priority_counts.get("high"), Some(&1));
+
+    let outsider = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(outsider_id),
+        ))
+        .await
+        .expect_err("outsider must not read the overview");
+    assert_eq!(outsider.code(), Code::PermissionDenied);
+
+    let missing = api
+        .api
+        .get_project_overview(request(
+            v1::GetProjectOverviewRequest {
+                project_id: Uuid::new_v4().to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("admin must receive not_found for a missing project");
+    assert_eq!(missing.code(), Code::NotFound);
 
     db.cleanup().await;
 }
@@ -334,6 +486,536 @@ async fn snapshot_maps_task_history_and_project_audit() {
     assert_eq!(snapshot.audit[2].summary, "更新任务 Updated audit task");
     assert_eq!(snapshot.audit[2].revision, Some(3));
     assert_eq!(snapshot.audit[2].actor_id, admin_id.to_string());
+
+    let cached_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task read should prime the revision-pinned cache")
+        .into_inner();
+    let cached_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task history should prime the revision-pinned cache")
+        .into_inner();
+    assert_eq!(cached_task.revision, 3);
+    assert_eq!(cached_history.revision, 3);
+    assert_eq!(cached_history.entries.len(), 2);
+
+    api.api
+        .execute_command(request(
+            update_task_title(
+                project_id,
+                Uuid::new_v4(),
+                task_id,
+                "Cache invalidated",
+                3,
+                2,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task update should advance the project revision");
+
+    let refreshed_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task cache should refresh after a write")
+        .into_inner();
+    let refreshed_task = refreshed_task.task.expect("task summary is required");
+    assert_eq!(refreshed_task.title, "Cache invalidated");
+    assert_eq!(refreshed_task.version, 3);
+    let refreshed_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("history cache should refresh after a write")
+        .into_inner();
+    assert_eq!(refreshed_history.revision, 4);
+    assert_eq!(refreshed_history.entries.len(), 3);
+    assert_eq!(
+        refreshed_history.entries.last().unwrap().summary,
+        "更新任务 Cache invalidated"
+    );
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn snapshot_audit_preserves_bounded_order_revision_and_label_fallback() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Audit Bounds User", true).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(admin_id, "audit-bounds-token".to_owned())]),
+    );
+    let project_id = Uuid::new_v4();
+    let task_id = Uuid::new_v4();
+    let base = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.project(
+            id,name,time_zone,current_revision,created_by,created_at,updated_at
+        ) VALUES($1,'Audit Bounds','UTC',105,$2,$3,$3)
+        "#,
+    )
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.task(
+            id,project_id,title,description_markdown,status,priority,planned_on,
+            version,created_by,updated_by,created_at,updated_at
+        ) VALUES($1,$2,'Bounded audit task','','todo',3,DATE '2026-01-01',1,$3,$3,$4,$4)
+        "#,
+    )
+    .bind(task_id)
+    .bind(project_id)
+    .bind(admin_id)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    for index in 0..105_i64 {
+        let revision = index + 1;
+        let occurred_at = base + Duration::seconds(index);
+        let command_id = Uuid::new_v4();
+        let before_data = if index % 3 == 2 {
+            json!({
+                "title": 1,
+                "name": [],
+                "display_name": format!("before-display-{index}"),
+                "description_markdown": "b".repeat(8 * 1024),
+            })
+        } else {
+            json!({
+                "title": format!("before-title-{index}"),
+                "display_name": format!("before-display-{index}"),
+                "description_markdown": "b".repeat(8 * 1024),
+            })
+        };
+        let after_data = match index % 3 {
+            0 => json!({
+                "title": format!("after-title-{index}"),
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+            1 => json!({
+                "title": 7,
+                "name": format!("after-name-{index}"),
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+            _ => json!({
+                "title": false,
+                "name": [],
+                "display_name": null,
+                "description_markdown": "a".repeat(8 * 1024),
+            }),
+        };
+
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.audit_log(
+                id,project_id,actor_id,client_id,command_id,command_name,
+                entity_type,entity_id,before_data,after_data,occurred_at,project_revision
+            ) VALUES($1,$2,$3,$4,$5,'update_task','task',$6,$7,$8,$9,NULL)
+            "#,
+        )
+        .bind(Uuid::new_v4())
+        .bind(project_id)
+        .bind(admin_id)
+        .bind(Uuid::new_v4())
+        .bind(command_id)
+        .bind(task_id)
+        .bind(before_data)
+        .bind(after_data)
+        .bind(occurred_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.change_event(
+                project_id,revision,schema_version,command_id,payload,created_at,expires_at
+            ) VALUES($1,$2,$3,$4,$5,$6,$6)
+            "#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .bind(SCHEMA_VERSION as i32)
+        .bind(command_id)
+        .bind(vec![0_u8])
+        .bind(occurred_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    let snapshot = api
+        .api
+        .get_project_snapshot(request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("snapshot should include bounded audit data")
+        .into_inner();
+
+    assert_eq!(snapshot.audit.len(), 100);
+    for (offset, entry) in snapshot.audit.iter().enumerate() {
+        let index = offset as i64 + 5;
+        let expected_label = match index % 3 {
+            0 => format!("after-title-{index}"),
+            1 => format!("after-name-{index}"),
+            _ => format!("before-display-{index}"),
+        };
+        assert_eq!(entry.revision, Some((index + 1) as u64));
+        assert_eq!(entry.summary, format!("更新任务 {expected_label}"));
+    }
+    assert_eq!(snapshot.audit[0].revision, Some(6));
+    assert_eq!(snapshot.audit[99].revision, Some(105));
+
+    let context = ExecutionContext::new(admin_id, true, Uuid::new_v4());
+    let domain_snapshot =
+        <kshift_server::service::KshiftApi as kshift_server::core_api::CoreApi>::project_snapshot(
+            &api.api, &context, project_id,
+        )
+        .await
+        .expect("core snapshot should preserve audit data");
+    let history = kshift_core::task_history(&domain_snapshot, task_id)
+        .expect("bounded task history should be available");
+    assert_eq!(history.entries.len(), 100);
+    assert_eq!(history.entries[0].revision, Some(6));
+    assert_eq!(history.entries[99].revision, Some(105));
+
+    let domain_task = domain_snapshot
+        .tasks
+        .iter()
+        .find(|task| task.id == task_id)
+        .expect("task should remain in the snapshot");
+    let direct_task = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("compact task should succeed")
+        .into_inner();
+    assert_eq!(
+        direct_task,
+        contract::task_summary_response_to_proto(
+            domain_snapshot.project.current_revision,
+            &kshift_core::task_summary(domain_task),
+        )
+    );
+
+    let direct_history = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("compact history should succeed")
+        .into_inner();
+    assert_eq!(
+        direct_history,
+        contract::task_history_response_to_proto(&history)
+    );
+
+    let missing = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: Uuid::new_v4().to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("missing task must return not_found");
+    assert_eq!(missing.code(), Code::NotFound);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn task_history_rechecks_membership_after_warm_cache_at_same_revision() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    let viewer_id = Uuid::new_v4();
+    db.seed_user(admin_id, "History Admin", true).await;
+    db.seed_user(viewer_id, "History Viewer", false).await;
+    let tokens = HashMap::from([
+        (admin_id, "history-admin-token".to_owned()),
+        (viewer_id, "history-viewer-token".to_owned()),
+    ]);
+    let api = TestApi::create(db.pool.clone(), tokens.clone());
+    let project_id = Uuid::new_v4();
+
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "History Revocation"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("project should be created");
+    api.api
+        .execute_command(request(
+            add_member(
+                project_id,
+                Uuid::new_v4(),
+                viewer_id,
+                v1::ProjectRole::Viewer,
+                1,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("viewer should be added");
+    let task = created_task(
+        api.api
+            .execute_command(request(
+                create_task(
+                    project_id,
+                    Uuid::new_v4(),
+                    Uuid::new_v4(),
+                    "Revocation history",
+                    "",
+                    2,
+                ),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("task should be created")
+            .into_inner(),
+    );
+    let task_id = Uuid::parse_str(&task.id).unwrap();
+
+    let warm = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(viewer_id),
+        ))
+        .await
+        .expect("viewer should read history")
+        .into_inner();
+    assert_eq!(warm.revision, 3);
+
+    // Keep project revision unchanged so only the query-level membership check
+    // can prevent the warm cache entry from being returned.
+    sqlx::query("DELETE FROM kshift.project_member WHERE project_id = $1 AND user_id = $2")
+        .bind(project_id)
+        .bind(viewer_id)
+        .execute(&db.pool)
+        .await
+        .expect("viewer membership should be revoked");
+
+    let denied = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(viewer_id),
+        ))
+        .await
+        .expect_err("revoked viewer must not receive cached history");
+    assert_eq!(denied.code(), Code::PermissionDenied);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn task_history_cold_and_warm_match_after_outbox_retention() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Retention Admin", true).await;
+    let tokens = HashMap::from([(admin_id, "retention-admin-token".to_owned())]);
+    let api = TestApi::create(db.pool.clone(), tokens.clone());
+    let project_id = Uuid::new_v4();
+
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Retention History"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("project should be created");
+    let task = created_task(
+        api.api
+            .execute_command(request(
+                create_task(
+                    project_id,
+                    Uuid::new_v4(),
+                    Uuid::new_v4(),
+                    "Retention task",
+                    "",
+                    1,
+                ),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("task should be created")
+            .into_inner(),
+    );
+    let task_id = Uuid::parse_str(&task.id).unwrap();
+    api.api
+        .execute_command(request(
+            update_task_title(
+                project_id,
+                Uuid::new_v4(),
+                task_id,
+                "Retained revision",
+                2,
+                1,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task should be updated");
+
+    let (audit_id, command_id): (Uuid, Uuid) = sqlx::query_as(
+        r#"
+        SELECT id, command_id
+        FROM kshift.audit_log
+        WHERE project_id = $1 AND command_name = 'update_task'
+        ORDER BY occurred_at DESC, id DESC
+        LIMIT 1
+        "#,
+    )
+    .bind(project_id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("update audit should exist");
+    sqlx::query("UPDATE kshift.audit_log SET project_revision = NULL WHERE id = $1")
+        .bind(audit_id)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE kshift.change_event SET expires_at = now() - interval '1 second' WHERE project_id = $1 AND command_id = $2",
+    )
+    .bind(project_id)
+    .bind(command_id)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    let warm = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("warm history should return")
+        .into_inner();
+    assert_eq!(warm.revision, 3);
+    assert_eq!(warm.entries.last().unwrap().revision, Some(3));
+
+    kshift_server::retention::cleanup(&db.pool)
+        .await
+        .expect("retention cleanup should succeed");
+    let persisted_revision: Option<i64> =
+        sqlx::query_scalar("SELECT project_revision FROM kshift.audit_log WHERE id = $1")
+            .bind(audit_id)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(persisted_revision, Some(3));
+    let event_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM kshift.change_event WHERE project_id = $1 AND command_id = $2)",
+    )
+    .bind(project_id)
+    .bind(command_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert!(!event_exists, "expired outbox row should be deleted");
+
+    let warm_after = api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("warm history should remain valid")
+        .into_inner();
+    let cold_api = TestApi::create(db.pool.clone(), tokens);
+    let cold_after = cold_api
+        .api
+        .get_task_history(request(
+            v1::GetTaskHistoryRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            cold_api.token(admin_id),
+        ))
+        .await
+        .expect("cold history should still read the persisted revision")
+        .into_inner();
+    assert_eq!(warm_after, cold_after);
 
     db.cleanup().await;
 }

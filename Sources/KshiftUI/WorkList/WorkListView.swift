@@ -2,6 +2,13 @@ import KshiftCore
 import KshiftPresentation
 import SwiftUI
 
+private enum WorkListToolbarMetrics {
+    static let compactContentWidthThreshold: CGFloat = 860
+    static let regularSearchMinWidth: CGFloat = 160
+    static let regularSearchIdealWidth: CGFloat = 260
+    static let regularSearchMaxWidth: CGFloat = 360
+}
+
 private enum WorkItemSourceScope: String, CaseIterable, Identifiable {
     case demand
     case all
@@ -26,6 +33,7 @@ struct WorkListView: View {
     @State private var isShowingGitHubCreate = false
     @State private var newViewName = ""
     @FocusState private var listHasFocus: Bool
+    @Namespace private var toolbarGlassNamespace
 
     private let initialLayout: WorkListLayout?
     private let availableWidth: CGFloat?
@@ -83,7 +91,7 @@ struct WorkListView: View {
         .onChange(of: model.selectedProjectID) { _, _ in
             session.synchronizeWithProject()
         }
-        .onChange(of: model.workItems) { _, _ in
+        .onChange(of: model.workItemProjectionRevision) { _, _ in
             session.synchronizeWithProject()
         }
         .onDisappear { session.saveCurrentPreferences() }
@@ -107,6 +115,7 @@ struct WorkListView: View {
         } message: {
             Text("保存筛选、分组、排序、布局、列配置和展开状态。")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-view")
     }
 
@@ -122,45 +131,121 @@ struct WorkListView: View {
         .padding(.horizontal, horizontalSizeClass == .compact ? 12 : 16)
         .padding(.vertical, horizontalSizeClass == .compact ? 8 : 10)
         .background(.bar)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-toolbar")
     }
 
     private var usesCompactToolbar: Bool {
-        if horizontalSizeClass == .compact { return true }
+        if horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize {
+            return true
+        }
         guard let availableWidth else { return false }
-        return availableWidth < 900
+        return availableWidth < WorkListToolbarMetrics.compactContentWidthThreshold
     }
 
     private var regularToolbar: some View {
-        HStack(spacing: 8) {
-            layoutPicker
-            Spacer(minLength: 4)
+        KshiftToolbarGlassRow(groupSpacing: 12) {
+            layoutToolbarGroup
+
             searchField
-                .frame(minWidth: 140, idealWidth: 240, maxWidth: 340)
+                .frame(
+                    minWidth: WorkListToolbarMetrics.regularSearchMinWidth,
+                    idealWidth: WorkListToolbarMetrics.regularSearchIdealWidth,
+                    maxWidth: WorkListToolbarMetrics.regularSearchMaxWidth
+                )
                 .layoutPriority(1)
-            sourceScopePicker
-            filterButton
-                .labelStyle(.iconOnly)
-            workListOptionsMenu
-            toolbarActions
+
+            Spacer(minLength: 8)
+
+            scopeToolbarGroup
+            filteringToolbarGroup
+            primaryToolbarGroup
         }
-        .frame(minHeight: 34)
+        .frame(minHeight: 44)
     }
 
     private var compactToolbar: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                layoutPicker
+            KshiftToolbarGlassRow(groupSpacing: 10) {
+                layoutToolbarGroup
                 Spacer(minLength: 8)
-                toolbarActions
+                primaryToolbarGroup
             }
-            HStack(spacing: 8) {
+
+            KshiftToolbarGlassRow(groupSpacing: 10) {
                 searchField
+                    .layoutPriority(1)
+                scopeToolbarGroup
+                filteringToolbarGroup
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var layoutToolbarGroup: some View {
+        if model.platformCapabilities.platform == .macOS {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "work-list-layout-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                layoutMenu
+            }
+        } else {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "work-list-layout-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                layoutPicker
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var scopeToolbarGroup: some View {
+        if model.platformCapabilities.platform == .macOS {
+            KshiftToolbarGroup(
+                role: .display,
+                identifier: "work-list-scope-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                sourceScopeMenu
+            }
+        } else {
+            KshiftToolbarGroup(
+                role: .display,
+                surface: .plain,
+                identifier: "work-list-scope-group",
+                namespace: toolbarGlassNamespace
+            ) {
                 sourceScopePicker
+            }
+        }
+    }
+
+    private var filteringToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .utility,
+            identifier: "work-list-filter-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            HStack(spacing: 0) {
                 filterButton
                     .labelStyle(.iconOnly)
                 workListOptionsMenu
             }
+        }
+    }
+
+    private var primaryToolbarGroup: some View {
+        KshiftToolbarGroup(
+            role: .primary,
+            identifier: "work-list-primary-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            githubCreateButton
         }
     }
 
@@ -175,47 +260,6 @@ struct WorkListView: View {
         workListLayoutTitle(session.query.layout)
     }
 
-    private var toolbarActions: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 6) {
-                if let workflowActionTitle, let onOpenWorkflow {
-                    toolbarIconButton(
-                        title: workflowActionTitle,
-                        symbol: "point.3.connected.trianglepath.dotted",
-                        identifier: "workflow-open",
-                        action: onOpenWorkflow
-                    )
-                }
-                toolbarIconButton(
-                    title: "刷新",
-                    symbol: "arrow.clockwise",
-                    identifier: "work-list-refresh",
-                    action: { Swift.Task { await model.refresh() } }
-                )
-                githubCreateButton
-            }
-        }
-        .fixedSize()
-    }
-
-    private func toolbarIconButton(
-        title: String,
-        symbol: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .symbolRenderingMode(.monochrome)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 20, height: 20)
-        }
-        .buttonStyle(KshiftCompactGlassButtonStyle())
-        .help(title)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier)
-    }
-
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
@@ -228,6 +272,8 @@ struct WorkListView: View {
                 )
             )
             .textFieldStyle(.plain)
+            .frame(height: 20)
+            .accessibilityIdentifier("work-list-search-field")
         }
         .padding(.horizontal, 10)
         .frame(minWidth: 0, maxWidth: .infinity)
@@ -237,6 +283,7 @@ struct WorkListView: View {
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(.separator, lineWidth: 1)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("work-list-search")
     }
 
@@ -248,7 +295,32 @@ struct WorkListView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 150)
+        .frame(width: horizontalSizeClass == .compact ? 126 : 150)
+        .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
+        .accessibilityLabel("事项范围")
+        .accessibilityValue(sourceScope.title)
+        .accessibilityIdentifier("work-list-source-scope")
+    }
+
+    private var sourceScopeMenu: some View {
+        Menu {
+            ForEach(WorkItemSourceScope.allCases) { scope in
+                Button {
+                    sourceScopeBinding.wrappedValue = scope
+                } label: {
+                    HStack {
+                        Label(scope.title, systemImage: scope == .demand ? "tray.full" : "square.stack.3d.up")
+                        if sourceScope == scope {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            toolbarMenuLabel(sourceScope.title, symbol: sourceScope == .demand ? "tray.full" : "square.stack.3d.up")
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
         .help("需求单只显示 Discussion；Issue、PR、Check 和 Commit 可在「全部事项」中筛选和分组")
         .accessibilityLabel("事项范围")
         .accessibilityValue(sourceScope.title)
@@ -284,6 +356,46 @@ struct WorkListView: View {
         .help("切换当前业务对象的展示形态")
         .accessibilityLabel("展示形态")
         .accessibilityValue(selectedLayoutTitle)
+    }
+
+    private var layoutMenu: some View {
+        Menu {
+            ForEach(orderedLayouts, id: \.self) { layout in
+                Button {
+                    session.query.layout = layout
+                } label: {
+                    HStack {
+                        Label(workListLayoutTitle(layout), systemImage: layout.symbol)
+                        if session.query.layout == layout {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            toolbarMenuLabel(selectedLayoutTitle, symbol: session.query.layout.symbol)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("切换当前业务对象的展示形态")
+        .accessibilityLabel("展示形态")
+        .accessibilityValue(selectedLayoutTitle)
+        .accessibilityIdentifier("work-list-layout-picker")
+    }
+
+    private func toolbarMenuLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 6) {
+            Label(title, systemImage: symbol)
+                .font(.callout.weight(.semibold))
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .padding(.horizontal, 8)
+        .frame(minHeight: 34)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var orderedLayouts: [WorkListLayout] {
@@ -341,7 +453,7 @@ struct WorkListView: View {
                     .padding(.horizontal, 4)
             }
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(KshiftCompactAccentGlassButtonStyle())
         .controlSize(.large)
         .accessibilityLabel("新建 GitHub 事项")
         .accessibilityIdentifier("work-list-create-github-item")
@@ -356,11 +468,24 @@ struct WorkListView: View {
 
     private var workListOptionsMenu: some View {
         Menu {
-            if let onOpenProjectAudit {
-                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+            if let workflowActionTitle, let onOpenWorkflow {
+                Button(workflowActionTitle, systemImage: "point.3.connected.trianglepath.dotted") {
+                    onOpenWorkflow()
+                }
+                .accessibilityIdentifier("workflow-open")
                 Divider()
             }
 
+            Button("刷新", systemImage: "arrow.clockwise") {
+                Swift.Task { await model.refresh() }
+            }
+            .accessibilityIdentifier("work-list-refresh")
+
+            if let onOpenProjectAudit {
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+            }
+
+            Divider()
             Button("保存当前视图…", systemImage: "bookmark") {
                 isShowingSaveView = true
             }
@@ -437,18 +562,20 @@ struct WorkListView: View {
                 Button("重新载入视图") { session.synchronizeWithProject() }
             }
         } label: {
-            Image(systemName: "slider.horizontal.3")
+            Image(systemName: "ellipsis")
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.primary)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .frame(width: 20, height: 20)
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
         .tint(.secondary)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
-        .accessibilityLabel("显示与组织选项")
-        .accessibilityIdentifier("work-list-options")
+        .accessibilityLabel("更多操作")
+        .help("刷新、交付链路、项目审计、保存视图、排序、分组与列配置")
+        .accessibilityIdentifier("work-list-more")
     }
 
     @ViewBuilder

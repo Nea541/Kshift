@@ -143,10 +143,14 @@ private struct PlannerBoardColumnView: View {
 
     @ViewBuilder
     private var cardList: some View {
-        LazyVStack(spacing: 9) {
+        LazyVStack(spacing: 12) {
             ForEach(column.tasks) { task in
-                PlannerBoardCard(model: model, task: task)
-                    .id(task.id)
+                TaskCard(
+                    model: model,
+                    task: task,
+                    isSelected: model.selectedTaskIDs.contains(task.id)
+                )
+                .id(task.id)
             }
 
             if column.tasks.isEmpty {
@@ -168,131 +172,5 @@ private struct PlannerBoardColumnView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct PlannerBoardCard: View {
-    @ObservedObject var model: AppModel
-    let task: TaskItem
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Button {
-            model.presentDetails(task)
-        } label: {
-            cardContent
-        }
-        .buttonStyle(.plain)
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .draggable(task.id)
-        .contextMenu {
-            Button("查看详情") { model.presentDetails(task) }
-            Menu("移动到") {
-                ForEach(PlannerBoardLayout.statusOrder) { status in
-                    Button(status.title) {
-                        Swift.Task { await model.setStatus(task, to: status) }
-                    }
-                    .disabled(task.status == status)
-                }
-            }
-            Divider()
-            Button(task.status == .done ? "标记为待处理" : "标记为已完成") {
-                Swift.Task { await model.toggleDone(task) }
-            }
-            Button("删除", role: .destructive) { model.requestDelete(task) }
-        }
-        .accessibilityLabel(
-            "\(task.title)，\(task.status.title)，\(task.priority.code)，\(assigneeNames)，\(dateRangeLabel)"
-        )
-        .accessibilityHint("打开任务详情。拖拽到其他状态列可更新状态。")
-        .accessibilityIdentifier("board-card-\(task.id)")
-    }
-
-    private var cardContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
-                Circle()
-                    .fill(task.status.tint)
-                    .frame(width: 7, height: 7)
-                    .padding(.top, 6)
-                    .accessibilityHidden(true)
-
-                Text(task.title)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            HStack(spacing: 6) {
-                Text(task.priority.code)
-                    .font(.caption2.monospaced().weight(.bold))
-                    .foregroundStyle(task.priority.tint)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(task.priority.tint.opacity(colorScheme == .dark ? 0.18 : 0.11), in: Capsule())
-
-                if !task.tags.isEmpty {
-                    Text(task.tags[0])
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary.opacity(0.5), in: Capsule())
-                }
-
-                Spacer(minLength: 4)
-
-                AssigneeAvatarStack(people: assignees, size: 22)
-                    .accessibilityHidden(true)
-            }
-
-            HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                Text(dateRangeLabel)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(isOverdue ? Color.orange : .secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 2)
-                if isOverdue {
-                    Text("逾期")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.orange)
-                }
-            }
-        }
-        .padding(11)
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-        .kshiftGlassCard()
-    }
-
-    private var assignees: [Person] {
-        task.assigneeIDs.compactMap { id in
-            model.people.first(where: { $0.id == id })
-        }
-    }
-
-    private var assigneeNames: String {
-        task.assigneeIDs.isEmpty ? "未分配" : model.assigneeNames(for: task)
-    }
-
-    private var isOverdue: Bool {
-        task.status != .done && task.dueDate < model.workItemToday
-    }
-
-    private var dateRangeLabel: String {
-        guard let startDate = KshiftDate.date(from: task.scheduleStartDate, calendar: model.projectCalendar),
-              let dueDate = KshiftDate.date(from: task.scheduleEndDate, calendar: model.projectCalendar)
-        else { return task.scheduleEndDate }
-
-        let style = Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()
-        if model.projectCalendar.isDate(startDate, inSameDayAs: dueDate) {
-            return dueDate.formatted(style)
-        }
-        return "\(startDate.formatted(style))–\(dueDate.formatted(style))"
     }
 }

@@ -1,0 +1,53 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 309,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "mac-workspace-filter-button",
+    "mac-workspace-navigation-group",
+    "mac-workspace-refresh-button",
+    "mac-workspace-utility-group",
+    "settings-button",
+    "toolbar-add-task"
+  ],
+  "interactive_element_count" : 40,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 36,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 14,
+    "AXHeading" : 3,
+    "AXImage" : 2,
+    "AXIncrementor" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 3,
+    "AXMenuItem" : 194,
+    "AXOpaqueProviderGroup" : 4,
+    "AXProgressIndicator" : 1,
+    "AXScrollArea" : 6,
+    "AXScrollBar" : 1,
+    "AXStaticText" : 13,
+    "AXTextField" : 1,
+    "AXUnknown" : 2,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

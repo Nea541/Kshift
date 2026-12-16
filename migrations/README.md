@@ -14,6 +14,15 @@ Rules:
 The server refuses to start unless PostgreSQL major version 18 and the
 database migration digest match the embedded migrations.
 
+## Runtime read projections
+
+`0017_project_overview_covering_index.sql` adds the active-task overview index.
+`0019_audit_summary_label.sql` is numbered after #407's reserved `0018`. It
+materializes the existing bounded audit label fallback so snapshot and
+task-history reads no longer detoast before/after JSON for every returned audit
+row, and backfills recoverable audit revisions before retention can delete their
+outbox rows. Both migrations are additive and do not rewrite the wire schema.
+
 ## R3 migration
 
 `0002_plan_depth.sql` adds R3 snapshot, immutable history state and attachment
@@ -83,3 +92,8 @@ configuration, a GUI session credential, or part of an audit response.
 - `0013_github_webhook_facts.sql` adds signed webhook receipt fields, provider event idempotency, reconcile reason/timestamp and the derived `kshift.github_webhook_audit` view. It reuses `github_external_object` and `github_projection_event`; no raw webhook body or second fact store is added.
 
 - `0014_source_reader_comments.sql` adds Source Reader comment completeness/truncation state, opaque multi-page sync identity/cursor continuity, provider source URLs and soft tombstones for comments absent from an authoritative complete thread snapshot. Existing source documents default to incomplete so comments are not mistaken for known-empty until a successful refresh.
+
+- `0015_source_reader_page_response.sql` persists the last page's comment identities for restart-safe complete-thread reconciliation.
+- `0016_audit_performance_indexes.sql` indexes legacy audit revision recovery by `change_event(project_id, command_id)` and extends the bounded audit ordering index with its deterministic `id` tiebreaker. It does not change stored audit data or the 100-entry snapshot window.
+- `0017_project_overview_covering_index.sql` adds an active-task `(project_id, status, priority)` index so compact overview counts can use one index-only scan without changing task data or read semantics.
+- `0018_pipeline_cache_revision.sql` adds a project-scoped invalidation token maintained by statement-level transition-table triggers for project, source and workflow tables. Each changed SQL statement advances the project token once, covering direct source writes without per-row write amplification. The cache remains bounded by provider freshness and contains no second fact store.

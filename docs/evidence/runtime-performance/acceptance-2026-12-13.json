@@ -1,0 +1,3851 @@
+{
+  "schema_version": 2,
+  "acceptance_id": "issue-395-runtime-performance-acceptance-final-2026-12-14",
+  "feature_issue": 389,
+  "acceptance_issue": 395,
+  "reviewed_revision": "0602c8725ee020fd7d56ae2a2c581fc380c1d9ba",
+  "reviewed_branch": "issue/395-runtime-performance-acceptance",
+  "worktree": "/Users/wyz/repo/_worktrees/Kshift/issue-395-runtime-performance-acceptance",
+  "reviewed_at_utc": "2026-12-13T16:56:36Z",
+  "scope": {
+    "feature": "#389",
+    "tasks": [
+      "#390",
+      "#391",
+      "#392",
+      "#393",
+      "#394"
+    ],
+    "acceptance": "#395",
+    "merged_prs": [
+      {
+        "pr": 396,
+        "task": "#390",
+        "merge_commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba",
+        "title": "Runtime capability matrix and benchmark harness"
+      },
+      {
+        "pr": 397,
+        "task": "#392",
+        "merge_commit": "03a2937b60a60b8c3eb925446437786868723389",
+        "title": "MCP tools cache and single-pass response encoding"
+      },
+      {
+        "pr": 398,
+        "task": "#393",
+        "merge_commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+        "title": "Work List presentation cache"
+      },
+      {
+        "pr": 399,
+        "task": "#391",
+        "merge_commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7",
+        "title": "Bounded audit query and indexes"
+      },
+      {
+        "pr": 400,
+        "task": "#394",
+        "merge_commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6",
+        "title": "Pipeline source-content batching"
+      },
+      {
+        "pr": 401,
+        "task": "#395",
+        "merge_commit": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+        "title": "Preliminary independent acceptance, superseded by this final acceptance"
+      },
+      {
+        "pr": 402,
+        "task": "#394",
+        "merge_commit": "fd4bdab13291a776446f27013bbba0b50b89c94a",
+        "title": "Workflow provider-fact batching"
+      },
+      {
+        "pr": 403,
+        "task": "#392",
+        "merge_commit": "28e3d039d84ab212046e1ce2143307121fe69ad1",
+        "title": "Snapshot JSON cache and FFI buffer ownership"
+      },
+      {
+        "pr": 404,
+        "task": "#391",
+        "merge_commit": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+        "title": "Compact project.overview projection"
+      },
+      {
+        "pr": 405,
+        "task": "#393",
+        "merge_commit": "089290a13571d6429ebd4981dfa8294440614449",
+        "title": "People Schedule and Calendar RuntimeIndex"
+      },
+      {
+        "pr": 406,
+        "task": "#394",
+        "merge_commit": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
+        "title": "GitHub apply_page set-based writes"
+      },
+      {
+        "pr": 407,
+        "task": "#394",
+        "merge_commit": "e1cba2dca214eed81ada67e09c3ae4cecf762ab3",
+        "title": "Bounded workflow.pipeline.get cache after safety hardening"
+      },
+      {
+        "pr": 408,
+        "task": "#390",
+        "merge_commit": "0602c8725ee020fd7d56ae2a2c581fc380c1d9ba",
+        "title": "Final matrix integration"
+      },
+      {
+        "pr": 409,
+        "task": "#391",
+        "merge_commit": "614e37c2ffb6619ee73d4af2498adbccb6ec820e",
+        "title": "Compact task.get and task.history Core projections"
+      }
+    ]
+  },
+  "environment": {
+    "host": "Apple M1 Max",
+    "architecture": "arm64",
+    "os": "macOS 27.0.1",
+    "rust": "1.99.1",
+    "swift": "6.4.2",
+    "python": "3.9.6",
+    "postgresql": "18.6 (Homebrew, local socket)"
+  },
+  "coverage": {
+    "catalog_path": "capabilities/catalog.v1.json",
+    "catalog_sha256": "4ff94cea208889c8fd0a0353d1f8ec51ee5aebd3c7e921d678b8aa6331fd08aa",
+    "catalog_capability_count": 69,
+    "catalog_rpc_count": 50,
+    "expected_capability_count": 69,
+    "matrix_capability_count": 69,
+    "covered_capability_count": 69,
+    "missing_capability_ids": [],
+    "duplicate_capability_ids": [],
+    "classification_counts": {
+      "capability_achieved": 0,
+      "missed": 4,
+      "narrow_path_achieved": 4,
+      "not_measured": 61
+    },
+    "measurement_state_counts": {
+      "baseline_only": 3,
+      "before_after_measured": 8,
+      "unmeasured": 58
+    },
+    "raw_measurement_count": 9,
+    "baseline_observation_count": 7,
+    "narrow_observation_count": 6,
+    "external_bound_count": 23,
+    "owner_counts": {
+      "390": 1,
+      "391": 24,
+      "392": 68,
+      "393": 53,
+      "394": 44
+    },
+    "matrix_sha256": "4f21431215d66c0bf58d1c376451095e376a3676f7ab664cae1dd4cc44af3edf",
+    "coverage_matrix": [
+      {
+        "capability_id": "attachment.add",
+        "summary": "Add one attachment to an authoritative task through the attachment Core port",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "not_applicable",
+          "core": "planned",
+          "ffi": "not_applicable",
+          "grpc": "not_applicable",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "event.watch",
+        "summary": "Watch ordered project change events and recover from revision gaps",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.authorization.get",
+        "summary": "Read the current user GitHub App authorization status",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.authorization.register",
+        "summary": "Register one user GitHub authorization after server-side OAuth",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.bindings.list",
+        "summary": "List GitHub repository bindings and permission intersection for one project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.comment.create",
+        "summary": "Create one GitHub Issue or Discussion comment",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.connection.configure",
+        "summary": "Configure one server-side GitHub App connection by secret references",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.connections.list",
+        "summary": "List configured GitHub App connections for an administrator",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.discussion.create",
+        "summary": "Create one GitHub Discussion",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.issue.create",
+        "summary": "Create one GitHub Issue",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.issue.set_assignees",
+        "summary": "Replace GitHub Issue or PR assignees",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.issue.set_labels",
+        "summary": "Replace GitHub Issue or PR labels",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.issue.set_milestone",
+        "summary": "Set or clear a GitHub Issue or PR milestone",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.issue.set_state",
+        "summary": "Close or reopen a GitHub Issue",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.objects.list",
+        "summary": "List bounded authorized GitHub object projections for one project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.operation.abandon",
+        "summary": "Abandon an unresolved GitHub operation without resend",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.operation.get",
+        "summary": "Read one durable GitHub operation",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.operation.list",
+        "summary": "List bounded durable GitHub operations",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.operation.reconcile",
+        "summary": "Request read-only reconciliation for an unknown GitHub operation",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.operation.retry",
+        "summary": "Retry a definite retryable GitHub operation failure",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.pull_request.create",
+        "summary": "Create a GitHub PR from existing branch refs",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.repositories.list",
+        "summary": "List repositories visible to both the App installation and current user",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.repository.bind",
+        "summary": "Bind one GitHub repository to an existing project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.repository.import",
+        "summary": "Import or reuse one stable GitHub repository binding and project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.source.get",
+        "summary": "Read one paginated raw GitHub source document and comments",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.sync.reconcile",
+        "summary": "Queue a bounded GitHub polling reconciliation for one binding",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "missed",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+              "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+              "metric": "postgresql_apply_page_wall_clock_ns",
+              "p50_ns": 39332500,
+              "p95_ns": 42172416,
+              "samples": 30,
+              "warmup_samples": 1
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+              "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+              "metric": "postgresql_apply_page_wall_clock_ns",
+              "p50_ns": 137852084,
+              "p95_ns": 146856292,
+              "samples": 30,
+              "warmup_samples": 1
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+              "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+            ],
+            "gate_eligible": false,
+            "id": "apply-page-set-based-postgresql",
+            "operation": "Apply a deterministic 50-object, 400-relation, 10-tombstone page into a seeded PostgreSQL 18 binding.",
+            "p50_speedup": 3.504788,
+            "p95_speedup": 3.482283,
+            "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.sync.status.get",
+        "summary": "Read backfill checkpoints and freshness for one GitHub binding",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "derived"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "github.watch",
+        "summary": "Watch ordered GitHub projection changes and reset boundaries",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "mindmap.get",
+        "summary": "Read the revision-pinned task graph as a bounded mind-map projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "baseline_only",
+        "measurements": [],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 21341000,
+            "p95_ns": 22480083,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 46.85816,
+            "workload_id": "cli-mindmap-get"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.predictions",
+        "summary": "Read natural-date critical-path predictions at one project revision",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.report",
+        "summary": "Build one revision-pinned plan-depth work report",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.rollback",
+        "summary": "Restore one retained plan revision as a new revision",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.snapshot",
+        "summary": "Read one revisioned plan-depth snapshot and caller role",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.task.linked_reschedule",
+        "summary": "Commit one confirmed parent/descendant date shift",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.task.linked_reschedule_preview",
+        "summary": "Read the authorized, bounded date changes for a linked reschedule",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.task.reschedule",
+        "summary": "Reschedule one plan task and append a reschedule event",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "plan.task.set_status",
+        "summary": "Set one plan task status with optimistic concurrency",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "forbidden",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "project.audit",
+        "summary": "Read the revision-bound project audit projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "baseline_only",
+        "measurements": [],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 22056500,
+            "p95_ns": 23250667,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 45.338109,
+            "workload_id": "cli-project-audit"
+          }
+        ],
+        "narrow_observations": [
+          {
+            "after": "0.479 ms",
+            "before": "10.978 ms",
+            "catalog_capability_id": "project.audit",
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-391-audit-query.md",
+              "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+            ],
+            "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+            "id": "project-audit-postgresql-slice",
+            "metric": "pgbench single-client SQL latency average",
+            "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+            "speedup": 22.92,
+            "status": "missed"
+          }
+        ]
+      },
+      {
+        "capability_id": "project.create",
+        "summary": "Create one project for the authenticated administrator",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "project.list",
+        "summary": "List projects visible to the authenticated identity",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "baseline_only",
+        "measurements": [],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 21304917,
+            "p95_ns": 22944250,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 46.937522,
+            "workload_id": "cli-project-list"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "project.member.add",
+        "summary": "Add or update one project member",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "project.overview",
+        "summary": "Read one compact project overview",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "missed",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+              "fixture_id": "issue-391-project-overview-p5k-v1",
+              "metric": "server_core_postgresql_wall_clock_ns",
+              "p50_ns": 822625,
+              "p95_ns": 1016375,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+              "fixture_id": "issue-391-project-overview-p5k-v1",
+              "metric": "server_core_postgresql_wall_clock_ns",
+              "p50_ns": 24266583,
+              "p95_ns": 27208791,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-391-project-overview/README.md",
+              "docs/evidence/issue-391-project-overview/benchmark.json",
+              "docs/evidence/issue-391-project-overview/verification.txt"
+            ],
+            "gate_eligible": true,
+            "id": "compact-server-projection-p5k",
+            "operation": "Read one project overview from the deterministic P5K fixture before and after replacing full-snapshot loading with a direct compact projection.",
+            "p50_speedup": 29.498961,
+            "p95_speedup": 26.770425,
+            "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 21542458,
+            "p95_ns": 22621708,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 46.419958,
+            "workload_id": "cli-project-overview"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "project.snapshot",
+        "summary": "Read one revisioned project snapshot visible to the authenticated identity",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "narrow_path_achieved",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+              "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+              "metric": "client_cache_canonical_json_reuse_ns_per_call",
+              "p50_ns": 14.328125,
+              "p95_ns": 29.296875,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+              "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+              "metric": "client_cache_canonical_json_reuse_ns_per_call",
+              "p50_ns": 4437438.8125,
+              "p95_ns": 4655384.765625,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-392-client-ffi-performance/round2.md",
+              "docs/evidence/issue-392-client-ffi-performance/round2.json",
+              "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+            ],
+            "gate_eligible": true,
+            "id": "snapshot-client-cache-canonical-json-warm",
+            "note": "Adapter-only path. FFI-owned-buffer subpath remains below target at 28.11x p50 / 25.27x p95; no full capability claim.",
+            "operation": "Read canonical JSON for a cached 2,048-task snapshot through the warm client cache instead of deep-cloning the normalized snapshot and serializing it again.",
+            "p50_speedup": 309701.291167,
+            "p95_speedup": 158903.8,
+            "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [],
+        "narrow_observations": [
+          {
+            "after": "157873.703125 ns/call",
+            "before": "4437438.8125 ns/call",
+            "catalog_capability_id": "project.snapshot",
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-392-client-ffi-performance/round2.md",
+              "docs/evidence/issue-392-client-ffi-performance/round2.json"
+            ],
+            "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+            "id": "project-snapshot-ffi-owned-buffer",
+            "metric": "cached canonical JSON plus required owned C-buffer materialization",
+            "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+            "speedup": 28.107523,
+            "status": "missed"
+          }
+        ]
+      },
+      {
+        "capability_id": "task.batch_update",
+        "summary": "Atomically update a bounded set of tasks",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.create",
+        "summary": "Create one task in an authorized project",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.delete",
+        "summary": "Delete one task with optimistic concurrency",
+        "effect": "destructive",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.get",
+        "summary": "Read one task summary from an authorized project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "narrow_path_achieved",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+              "fixture_id": "issue-391-task-reads-p5k-v1",
+              "metric": "core_api_postgresql_warm_wall_clock_ns",
+              "p50_ns": 107458,
+              "p95_ns": 169458,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+              "fixture_id": "issue-391-task-reads-p5k-v1",
+              "metric": "core_api_postgresql_warm_wall_clock_ns",
+              "p50_ns": 23106125,
+              "p95_ns": 25096875,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ],
+            "gate_eligible": true,
+            "id": "task-get-compact-core-warm-p5k",
+            "note": "4-run repeatability: 3/4 passed both percentiles; one retained run missed p95 at 96.41x while p50 was 198.00x. Classification remains narrow_path_achieved, never capability_achieved.",
+            "operation": "Read the selected task summary from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+            "p50_speedup": 215.024707,
+            "p95_speedup": 148.100857,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 23614333,
+            "p95_ns": 36915375,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 42.347163,
+            "workload_id": "cli-task-get"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.history",
+        "summary": "Read one task history projected from the project audit stream",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "narrow_path_achieved",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+              "fixture_id": "issue-391-task-reads-p5k-v1",
+              "metric": "core_api_postgresql_warm_wall_clock_ns",
+              "p50_ns": 136375,
+              "p95_ns": 188625,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+              "fixture_id": "issue-391-task-reads-p5k-v1",
+              "metric": "core_api_postgresql_warm_wall_clock_ns",
+              "p50_ns": 22998791,
+              "p95_ns": 25377916,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ],
+            "gate_eligible": true,
+            "id": "task-history-compact-core-warm-p5k",
+            "note": "4/4 repeat runs passed both percentiles; minimum observed p50/p95 was 168.64x / 133.32x.",
+            "operation": "Read task history from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+            "p50_speedup": 168.643747,
+            "p95_speedup": 134.541636,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 23185000,
+            "p95_ns": 25929958,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 43.131335,
+            "workload_id": "cli-task-history"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.search",
+        "summary": "Search tasks in one authorized project with bounded results",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "derived",
+          "ffi": "not_applicable",
+          "grpc": "derived",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "cli",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "narrow_path_achieved",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-393-runtime-index-release-swift-v1",
+              "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+              "metric": "swiftui_appmodel_derived_wall_clock_ns",
+              "p50_ns": 127750,
+              "p95_ns": 141834,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-393-runtime-index-release-swift-v1",
+              "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+              "metric": "swiftui_appmodel_derived_wall_clock_ns",
+              "p50_ns": 414412125,
+              "p95_ns": 644495834,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ],
+            "gate_eligible": true,
+            "id": "runtime-index-people-schedule-warm",
+            "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+            "p50_speedup": 3243.930528,
+            "p95_speedup": 4544.015074,
+            "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "scope_class": "narrow_path"
+          },
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-393-runtime-index-release-swift-v1",
+              "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+              "metric": "swiftui_appmodel_derived_wall_clock_ns",
+              "p50_ns": 265375,
+              "p95_ns": 371958,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-393-runtime-index-release-swift-v1",
+              "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+              "metric": "swiftui_appmodel_derived_wall_clock_ns",
+              "p50_ns": 236320292,
+              "p95_ns": 362052041,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ],
+            "gate_eligible": true,
+            "id": "runtime-index-calendar-warm",
+            "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+            "p50_speedup": 890.514525,
+            "p95_speedup": 973.368071,
+            "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [
+          {
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/runtime-performance/baseline-2026-12-13.json"
+            ],
+            "metric": "self_owned_wall_clock",
+            "p50_ns": 21835125,
+            "p95_ns": 24644625,
+            "reason": "baseline only; no comparable optimized after result exists",
+            "samples": 30,
+            "surface": "cli",
+            "throughput_per_second": 45.797769,
+            "workload_id": "cli-task-search"
+          }
+        ],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "task.update",
+        "summary": "Update one task with optimistic concurrency",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "active",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "cli",
+          "ui"
+        ],
+        "measurement_owner_issue": 391,
+        "performance_owner_issues": [
+          391,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "work_item.search",
+        "summary": "Search the combined Kshift task and authorized GitHub work-item projection",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "not_applicable",
+          "mcp": "not_applicable",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "core",
+          "client",
+          "ui"
+        ],
+        "measurement_owner_issue": 390,
+        "performance_owner_issues": [
+          390,
+          392,
+          393
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": [
+          {
+            "after": "0.554209 ms for fifty warm cached reads",
+            "before": "2085.01725 ms for three uncached builds",
+            "catalog_capability_id": "work_item.search",
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-393-swiftui-performance/README.md",
+              "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+            ],
+            "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+            "id": "worklist-presentation-cache-counter",
+            "metric": "10,006-item Work List projection/presentation cache reuse",
+            "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+            "status": "counter_proof"
+          }
+        ]
+      },
+      {
+        "capability_id": "workflow.binding.commit",
+        "summary": "Confirm a new or existing workflow binding, or audit closure of an expired uncommitted command",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.binding.preview",
+        "summary": "Authorize and preview the exact imported Discussion, source version and local impact",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.binding.sources",
+        "summary": "List visible Discussions from the selected project’s Core-imported repository with a macOS operator session",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.evidence.record",
+        "summary": "Record an immutable gate attestation from its authorized human DRI",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.gates.explain",
+        "summary": "Evaluate the active attempt gates against the pinned template",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "missed",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+              "fixture_id": "issue-394-w64-workflow-facts-v1",
+              "metric": "workflow_provider_fact_db_slice_ns",
+              "p50_ns": 17091375,
+              "p95_ns": 21653125,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+              "fixture_id": "issue-394-w64-workflow-facts-v1",
+              "metric": "workflow_provider_fact_db_slice_ns",
+              "p50_ns": 68613125,
+              "p95_ns": 107149125,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+              "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+            ],
+            "gate_eligible": true,
+            "id": "workflow-provider-fact-read-w64",
+            "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+            "p50_speedup": 4.014488,
+            "p95_speedup": 4.948437,
+            "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.instance.create",
+        "summary": "Register a projected Discussion as a workflow with its initial attempt",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "planned"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.instance.get",
+        "summary": "Read the active workflow prefix, locks and optional Discussion writeback status; consumed by macOS and read-only iOS cockpits",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.pipeline.get",
+        "summary": "Read the unified delivery pipeline verdict over authorized GitHub facts",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "missed",
+        "measurement_state": "before_after_measured",
+        "measurements": [
+          {
+            "after": {
+              "concurrency": 1,
+              "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+              "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+              "metric": "server_core_warm_pipeline_wall_clock_ns",
+              "p50_ns": 250125,
+              "p95_ns": 317125,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "baseline": {
+              "concurrency": 1,
+              "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+              "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+              "metric": "server_core_warm_pipeline_wall_clock_ns",
+              "p50_ns": 18540250,
+              "p95_ns": 19374250,
+              "samples": 30,
+              "warmup_samples": 5
+            },
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+              "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+              "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+            ],
+            "gate_eligible": true,
+            "id": "pipeline-immutable-cache-p256-w64-server-core",
+            "note": "Exact cold/warm JSON byte equality passed after cache invalidation and freshness safety tests. This is a warm server Core path, not a catalog capability-level result.",
+            "operation": "Read the deterministic P256+W64 delivery pipeline through the safety-reviewed immutable server Core cache after a cold build.",
+            "p50_speedup": 74.123938,
+            "p95_speedup": 61.093417,
+            "scope": "Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering.",
+            "scope_class": "narrow_path"
+          }
+        ],
+        "baseline_observations": [],
+        "narrow_observations": [
+          {
+            "after": "1 statement",
+            "before": "768 statements",
+            "catalog_capability_id": "workflow.pipeline.get",
+            "correctness_passed": true,
+            "evidence": [
+              "docs/evidence/issue-394-workflow-sync-performance/README.md",
+              "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+            ],
+            "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+            "id": "workflow-pipeline-source-content-statements",
+            "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+            "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+            "speedup": 768,
+            "status": "submetric_achieved"
+          }
+        ]
+      },
+      {
+        "capability_id": "workflow.template.get",
+        "summary": "Read the immutable Discussion delivery template and pin",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.execute",
+        "summary": "Execute one policy-authorized low-risk workflow transition without human confirmation",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.prepare",
+        "summary": "Prepare and persist a policy-authorized low-risk automation intent or an observe-only plan",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.automation.recover",
+        "summary": "Recover the exact automation receipt, persist a trusted recovery observation, or seal one expired uncommitted command",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": true,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.draft",
+        "summary": "Validate and project a non-authorizing S3 command draft in an opted-in project",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "not_applicable",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "not_applicable"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "mcp"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.execute",
+        "summary": "Recheck and commit a workflow transition, audit receipt and Discussion intent",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.preview",
+        "summary": "Preview guards and rollback impact on a workflow revision without mutation",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "active",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "mcp",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.challenge",
+        "summary": "Issue a short-lived confirmation challenge for the reviewed impact, without a workflow write",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.commit",
+        "summary": "Verify and consume S3 confirmation transactionally or recover the exact receipt without writing",
+        "effect": "write",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      },
+      {
+        "capability_id": "workflow.transition.s3.preview",
+        "summary": "Read a Core recomputed S3 impact bound to the exact typed command",
+        "effect": "read",
+        "catalog_status": "active",
+        "exposure": {
+          "cli": "not_applicable",
+          "client": "active",
+          "core": "active",
+          "ffi": "active",
+          "grpc": "active",
+          "mcp": "forbidden",
+          "ui": "active"
+        },
+        "active_surfaces": [
+          "grpc",
+          "core",
+          "client",
+          "ffi",
+          "ui"
+        ],
+        "measurement_owner_issue": 394,
+        "performance_owner_issues": [
+          392,
+          393,
+          394
+        ],
+        "target": {
+          "external_bound": false,
+          "factor": 100,
+          "metric": "self_owned_p50_latency_ms",
+          "scope": "kshift_self_owned_overhead"
+        },
+        "classification": "not_measured",
+        "measurement_state": "unmeasured",
+        "measurements": [],
+        "baseline_observations": [],
+        "narrow_observations": []
+      }
+    ]
+  },
+  "classification_validation": {
+    "capability_achieved_count": 0,
+    "narrow_path_achieved_count": 4,
+    "narrow_measurement_count": 5,
+    "missed_count": 4,
+    "not_measured_count": 61,
+    "external_bound_count": 23,
+    "narrow_path_rows": [
+      {
+        "capability_id": "project.snapshot",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "snapshot-client-cache-canonical-json-warm",
+            "p50_speedup": 309701.291167,
+            "p95_speedup": 158903.8,
+            "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+            "evidence": [
+              "docs/evidence/issue-392-client-ffi-performance/round2.md",
+              "docs/evidence/issue-392-client-ffi-performance/round2.json",
+              "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.get",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "task-get-compact-core-warm-p5k",
+            "p50_speedup": 215.024707,
+            "p95_speedup": 148.100857,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.history",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "task-history-compact-core-warm-p5k",
+            "p50_speedup": 168.643747,
+            "p95_speedup": 134.541636,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.search",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 2,
+        "qualifying_measurements": [
+          {
+            "id": "runtime-index-people-schedule-warm",
+            "p50_speedup": 3243.930528,
+            "p95_speedup": 4544.015074,
+            "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ]
+          },
+          {
+            "id": "runtime-index-calendar-warm",
+            "p50_speedup": 890.514525,
+            "p95_speedup": 973.368071,
+            "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ]
+          }
+        ]
+      }
+    ],
+    "missed_rows": [
+      {
+        "capability_id": "github.sync.reconcile",
+        "classification": "missed",
+        "measurement_id": "apply-page-set-based-postgresql",
+        "p50_speedup": 3.504788,
+        "p95_speedup": 3.482283,
+        "gate_eligible": false,
+        "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+        "expected_scope_note": "PostgreSQL apply_page slice is 3.50x/3.48x and remains missed; provider RTT is excluded."
+      },
+      {
+        "capability_id": "project.overview",
+        "classification": "missed",
+        "measurement_id": "compact-server-projection-p5k",
+        "p50_speedup": 29.498961,
+        "p95_speedup": 26.770425,
+        "gate_eligible": true,
+        "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+        "expected_scope_note": "Compact server projection is 29.50x/26.77x and remains missed."
+      },
+      {
+        "capability_id": "workflow.gates.explain",
+        "classification": "missed",
+        "measurement_id": "workflow-provider-fact-read-w64",
+        "p50_speedup": 4.014488,
+        "p95_speedup": 4.948437,
+        "gate_eligible": true,
+        "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+        "expected_scope_note": "Provider-fact SQL slice is 4.01x/4.95x and remains missed."
+      },
+      {
+        "capability_id": "workflow.pipeline.get",
+        "classification": "missed",
+        "measurement_id": "pipeline-immutable-cache-p256-w64-server-core",
+        "p50_speedup": 74.123938,
+        "p95_speedup": 61.093417,
+        "gate_eligible": true,
+        "scope": "Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering.",
+        "expected_scope_note": "Safety-hardened warm server Core cache remains 74.12x/61.09x and is classified missed, not achieved."
+      }
+    ],
+    "promotion_rule": "A narrow-path measurement cannot be classified capability_achieved. Only gate-eligible catalog_capability measurements at >=100x for both p50 and p95 may use capability_achieved."
+  },
+  "scope_guards": {
+    "project.snapshot": {
+      "source_pr": 403,
+      "allowed_claim": "Client snapshot-cache canonical JSON reuse adapter path only.",
+      "observed_p50_p95_speedup": [
+        309701.291167,
+        158903.8
+      ],
+      "not_promoted": "Complete project.snapshot RPC, TLS/gRPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI are excluded. The FFI owned-buffer path is only 28.11x/25.27x."
+    },
+    "task.search": {
+      "source_pr": 405,
+      "allowed_claim": "Warm AppModel-derived People Schedule and Calendar computations only.",
+      "observed_p50_p95_speedup": [
+        [
+          3243.930528,
+          4544.015074
+        ],
+        [
+          890.514525,
+          973.368071
+        ]
+      ],
+      "not_promoted": "First build, SwiftUI layout, GPU, accessibility, launch, network and end-to-end rendering are excluded."
+    },
+    "task.get_and_task.history": {
+      "source_pr": 409,
+      "allowed_claim": "Core API warm paths on the P5K local PostgreSQL fixture only.",
+      "observed_p50_p95_speedup": {
+        "task.get": [
+          215.024707,
+          148.100857
+        ],
+        "task.history": [
+          168.643747,
+          134.541636
+        ]
+      },
+      "repeatability_misses": [
+        {
+          "capability_id": "task.get",
+          "run": 4,
+          "source": "repeat-3.json",
+          "p50_speedup": 198.0031847133758,
+          "p95_speedup": 96.41096762530555,
+          "status": "missed"
+        }
+      ],
+      "not_promoted": "CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering are excluded. The retained task.get repeat miss keeps the evidence honest and prevents capability-level promotion."
+    },
+    "workflow.pipeline.get": {
+      "source_pr": 407,
+      "classification": "missed",
+      "observed_p50_p95_speedup": [
+        74.123938,
+        61.093417
+      ],
+      "not_promoted": "Safety-hardened warm server Core cache misses the 100x gate and excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering."
+    }
+  },
+  "achieved_100x_items": {
+    "catalog_capability_level": [],
+    "narrow_capability_rows": [
+      {
+        "capability_id": "project.snapshot",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "snapshot-client-cache-canonical-json-warm",
+            "p50_speedup": 309701.291167,
+            "p95_speedup": 158903.8,
+            "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+            "evidence": [
+              "docs/evidence/issue-392-client-ffi-performance/round2.md",
+              "docs/evidence/issue-392-client-ffi-performance/round2.json",
+              "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.get",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "task-get-compact-core-warm-p5k",
+            "p50_speedup": 215.024707,
+            "p95_speedup": 148.100857,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.history",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 1,
+        "qualifying_measurements": [
+          {
+            "id": "task-history-compact-core-warm-p5k",
+            "p50_speedup": 168.643747,
+            "p95_speedup": 134.541636,
+            "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+            "evidence": [
+              "docs/evidence/issue-391-task-reads/README.md",
+              "docs/evidence/issue-391-task-reads/benchmark.json",
+              "docs/evidence/issue-391-task-reads/repeatability.json"
+            ]
+          }
+        ]
+      },
+      {
+        "capability_id": "task.search",
+        "classification": "narrow_path_achieved",
+        "measurement_count": 2,
+        "qualifying_measurements": [
+          {
+            "id": "runtime-index-people-schedule-warm",
+            "p50_speedup": 3243.930528,
+            "p95_speedup": 4544.015074,
+            "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ]
+          },
+          {
+            "id": "runtime-index-calendar-warm",
+            "p50_speedup": 890.514525,
+            "p95_speedup": 973.368071,
+            "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+            "evidence": [
+              "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+              "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+            ]
+          }
+        ]
+      }
+    ],
+    "non_promoted_narrow_observations": [
+      {
+        "id": "mcp-tools-list-warm-adapter",
+        "catalog_capability_id": null,
+        "status": "narrow_path_achieved",
+        "metric": "in-process serialized JSON-RPC bytes per call",
+        "before": "138104.658 ns/call",
+        "after": "596.158 ns/call",
+        "speedup": 231.657657,
+        "scope": "Warm cross-cutting MCP adapter path; not one of the 69 catalog capabilities.",
+        "gate_limit": "No 30-sample p50/p95 comparison; excludes process startup and stdio transport.",
+        "evidence": [
+          "docs/evidence/issue-392-client-ffi-performance/README.md",
+          "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+        ]
+      },
+      {
+        "id": "mcp-tool-result-1mib",
+        "catalog_capability_id": null,
+        "status": "missed",
+        "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+        "before": "2092609.585 ns/call",
+        "after": "956922.915 ns/call",
+        "speedup": 2.186811,
+        "scope": "Cross-cutting MCP adapter representation path; not a catalog capability.",
+        "gate_limit": "No p50/p95 samples; representation-bound by the intentional text mirror plus structuredContent.",
+        "evidence": [
+          "docs/evidence/issue-392-client-ffi-performance/README.md",
+          "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+        ]
+      },
+      {
+        "id": "project-audit-postgresql-slice",
+        "catalog_capability_id": "project.audit",
+        "status": "missed",
+        "metric": "pgbench single-client SQL latency average",
+        "before": "10.978 ms",
+        "after": "0.479 ms",
+        "speedup": 22.92,
+        "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+        "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-391-audit-query.md",
+          "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+        ]
+      },
+      {
+        "id": "workflow-pipeline-source-content-statements",
+        "catalog_capability_id": "workflow.pipeline.get",
+        "status": "submetric_achieved",
+        "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+        "before": "768 statements",
+        "after": "1 statement",
+        "speedup": 768,
+        "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+        "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/README.md",
+          "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+        ]
+      },
+      {
+        "id": "worklist-presentation-cache-counter",
+        "catalog_capability_id": "work_item.search",
+        "status": "counter_proof",
+        "metric": "10,006-item Work List projection/presentation cache reuse",
+        "before": "2085.01725 ms for three uncached builds",
+        "after": "0.554209 ms for fifty warm cached reads",
+        "speedup": null,
+        "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+        "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+        "evidence": [
+          "docs/evidence/issue-393-swiftui-performance/README.md",
+          "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+        ]
+      },
+      {
+        "id": "project-snapshot-ffi-owned-buffer",
+        "catalog_capability_id": "project.snapshot",
+        "status": "missed",
+        "metric": "cached canonical JSON plus required owned C-buffer materialization",
+        "before": "4437438.8125 ns/call",
+        "after": "157873.703125 ns/call",
+        "speedup": 28.107523,
+        "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+        "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+        "evidence": [
+          "docs/evidence/issue-392-client-ffi-performance/round2.md",
+          "docs/evidence/issue-392-client-ffi-performance/round2.json"
+        ]
+      }
+    ]
+  },
+  "baseline_only_capabilities": [
+    "mindmap.get",
+    "project.audit",
+    "project.list"
+  ],
+  "external_bound_capabilities": [
+    "github.authorization.get",
+    "github.authorization.register",
+    "github.comment.create",
+    "github.discussion.create",
+    "github.issue.create",
+    "github.issue.set_assignees",
+    "github.issue.set_labels",
+    "github.issue.set_milestone",
+    "github.issue.set_state",
+    "github.operation.abandon",
+    "github.operation.reconcile",
+    "github.operation.retry",
+    "github.pull_request.create",
+    "github.repositories.list",
+    "github.repository.import",
+    "github.source.get",
+    "github.sync.reconcile",
+    "github.sync.status.get",
+    "github.watch",
+    "workflow.binding.sources",
+    "workflow.transition.automation.execute",
+    "workflow.transition.automation.prepare",
+    "workflow.transition.automation.recover"
+  ],
+  "unmeasured_capabilities": {
+    "count": 61,
+    "capability_ids": [
+      "attachment.add",
+      "event.watch",
+      "github.authorization.get",
+      "github.authorization.register",
+      "github.bindings.list",
+      "github.comment.create",
+      "github.connection.configure",
+      "github.connections.list",
+      "github.discussion.create",
+      "github.issue.create",
+      "github.issue.set_assignees",
+      "github.issue.set_labels",
+      "github.issue.set_milestone",
+      "github.issue.set_state",
+      "github.objects.list",
+      "github.operation.abandon",
+      "github.operation.get",
+      "github.operation.list",
+      "github.operation.reconcile",
+      "github.operation.retry",
+      "github.pull_request.create",
+      "github.repositories.list",
+      "github.repository.bind",
+      "github.repository.import",
+      "github.source.get",
+      "github.sync.status.get",
+      "github.watch",
+      "mindmap.get",
+      "plan.predictions",
+      "plan.report",
+      "plan.rollback",
+      "plan.snapshot",
+      "plan.task.linked_reschedule",
+      "plan.task.linked_reschedule_preview",
+      "plan.task.reschedule",
+      "plan.task.set_status",
+      "project.audit",
+      "project.create",
+      "project.list",
+      "project.member.add",
+      "task.batch_update",
+      "task.create",
+      "task.delete",
+      "task.update",
+      "work_item.search",
+      "workflow.binding.commit",
+      "workflow.binding.preview",
+      "workflow.binding.sources",
+      "workflow.evidence.record",
+      "workflow.instance.create",
+      "workflow.instance.get",
+      "workflow.template.get",
+      "workflow.transition.automation.execute",
+      "workflow.transition.automation.prepare",
+      "workflow.transition.automation.recover",
+      "workflow.transition.draft",
+      "workflow.transition.execute",
+      "workflow.transition.preview",
+      "workflow.transition.s3.challenge",
+      "workflow.transition.s3.commit",
+      "workflow.transition.s3.preview"
+    ],
+    "reason": "No comparable capability-level before/after p50/p95 measurement exists. Baseline-only and narrow subpath evidence are not promotion evidence."
+  },
+  "migration_order": {
+    "migration_count": 19,
+    "duplicate_versions": [],
+    "versions_0018": [
+      "0018_pipeline_cache_revision.sql"
+    ],
+    "versions_0019": [
+      "0019_audit_summary_label.sql"
+    ],
+    "result": "PASS"
+  },
+  "independent_checks": [
+    {
+      "command": "python3 scripts/runtime_capability_matrix.py --check",
+      "result": "PASS",
+      "details": "69 capabilities; matrix is current."
+    },
+    {
+      "command": "PYTHONPATH=scripts python3 -m unittest test_runtime_performance_matrix test_runtime_benchmark",
+      "result": "PASS",
+      "details": "12 tests passed."
+    },
+    {
+      "command": "python3 scripts/check_capability_catalog.py && python3 scripts/check_reverse_coverage.py && python3 scripts/check_ui_capability_boundaries.py",
+      "result": "PASS",
+      "details": "69 capabilities / 50 RPCs / 50 client methods / 57 FFI symbols; UI boundaries passed."
+    },
+    {
+      "command": "migration filename uniqueness audit",
+      "result": "PASS",
+      "details": "19 migrations; no duplicate numeric versions; 0018_pipeline_cache_revision.sql and 0019_audit_summary_label.sql are unique."
+    },
+    {
+      "command": "acceptance JSON matrix/count/scope assertions",
+      "result": "PASS",
+      "details": "69 rows; classification counts 0/4/4/61; 5 narrow measurements; 23 external-bound; task.get repeat miss retained; workflow.pipeline.get 74.12x/61.09x remains missed."
+    },
+    {
+      "command": "evidence SHA256SUMS verification",
+      "result": "PASS",
+      "details": "All runtime-performance and Issue #391-#394 evidence manifests verified."
+    },
+    {
+      "command": "./scripts/check-r0.sh",
+      "result": "PASS",
+      "details": "R0 repository checks passed."
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS",
+      "details": "No whitespace errors."
+    }
+  ],
+  "remaining_gaps": [
+    "61 of 69 catalog capabilities remain not_measured at the capability boundary; 3 of those have baseline-only CLI observations.",
+    "The 23 external-bound capabilities still need separate Kshift-owned internal-overhead measurements; provider RTT cannot satisfy the 100x target.",
+    "Peak memory is incomplete across the program, and no Instruments frame, GPU, accessibility, launch or energy trace establishes an end-to-end UI 100x result.",
+    "No end-to-end CLI process/TLS/gRPC result demonstrates 100x. The ordinary one-shot CLI path is dominated by process/TLS startup.",
+    "workflow.pipeline.get has no end-to-end gRPC/TLS/client/FFI/MCP/UI result; its safety-hardened Core warm cache remains 74.12x/61.09x.",
+    "The task.get repeatability record retains one miss at p50 198.00x / p95 96.41x. This must remain visible in any future promotion review.",
+    "The MCP tools/list, Work List cache, audit SQL slice, pipeline source-content statement count and FFI owned-buffer result are narrow observations only and cannot be promoted."
+  ],
+  "claims": {
+    "blanket_all_capabilities_100x_claimed": false,
+    "catalog_capability_100x_achieved_count": 0,
+    "narrow_path_achieved_capability_count": 4,
+    "narrow_path_measurement_count": 5,
+    "missed_capability_count": 4,
+    "not_measured_capability_count": 61,
+    "external_bound_capability_count": 23,
+    "note": "Four catalog capability rows have five scope-limited narrow-path measurements at >=100x for both p50 and p95, but none is a capability-level 100x result. Final verdict is PASS WITH EXCEPTIONS."
+  },
+  "final_verdict": "PASS WITH EXCEPTIONS",
+  "verdict_rationale": "The 69/69 matrix, classification rules and merged evidence are reproducible and internally scoped. Four capability rows have five credible narrow-path >=100x measurements, but zero catalog capabilities meet the capability-level gate, 61 remain unmeasured, and end-to-end/peak-memory/Instruments evidence remains incomplete."
+}

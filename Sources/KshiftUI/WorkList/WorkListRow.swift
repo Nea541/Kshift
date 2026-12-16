@@ -317,13 +317,14 @@ struct WorkListHierarchyList: View {
     var compact = false
 
     var body: some View {
+        let presentation = session.presentation
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                diagnostics
-                if session.presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
+                diagnostics(presentation)
+                if presentation.groups.allSatisfy({ $0.rows.isEmpty }) {
                     emptyState
                 } else {
-                    ForEach(session.presentation.groups) { group in
+                    ForEach(presentation.groups) { group in
                         if group.key != "hierarchy" {
                             groupHeader(group)
                         }
@@ -378,15 +379,15 @@ struct WorkListHierarchyList: View {
     }
 
     @ViewBuilder
-    private var diagnostics: some View {
-        if !session.presentation.diagnostics.isEmpty {
+    private func diagnostics(_ presentation: WorkItemPresentation) -> some View {
+        if !presentation.diagnostics.isEmpty {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color(hex: "#FF9F0A"))
-                Text("检测到 \(session.presentation.diagnostics.count) 个层级问题")
+                Text("检测到 \(presentation.diagnostics.count) 个层级问题")
                     .font(.caption.weight(.semibold))
                 Spacer()
-                Text(session.presentation.diagnostics.first?.title ?? "")
+                Text(presentation.diagnostics.first?.title ?? "")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

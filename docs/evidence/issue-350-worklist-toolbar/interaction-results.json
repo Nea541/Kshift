@@ -1,0 +1,143 @@
+{
+  "issue": 350,
+  "iteration": "work-list-toolbar-simplification",
+  "result": "review",
+  "generatedAt": "2026-12-14T03:15:51Z",
+  "environment": {
+    "app": "Kshift-macOS Debug",
+    "architecture": "arm64",
+    "macos": "27.0.1 (26A434)",
+    "appearance": "light",
+    "demoMode": true,
+    "captureMethod": "Computer Use native macOS app screenshot"
+  },
+  "toolbar": {
+    "regularWidthSingleRow": true,
+    "highFrequencyActions": [
+      "work-list-source-scope",
+      "work-list-filter",
+      "work-list-more",
+      "work-list-create-github-item"
+    ],
+    "primaryAction": "work-list-create-github-item",
+    "primaryActionAtTrailingEdge": true,
+    "lowFrequencyActionsInMore": [
+      "workflow-open",
+      "work-list-refresh",
+      "project-audit",
+      "save-current-view",
+      "grouping-mode",
+      "grouping-field",
+      "sort-order",
+      "expand-collapse",
+      "table-columns"
+    ]
+  },
+  "checks": [
+    {
+      "name": "single toolbar row",
+      "pass": true,
+      "observed": "layout, search, scope, filter, More, New share one row"
+    },
+    {
+      "name": "one filter entry",
+      "pass": true,
+      "observed": "work-list-filter"
+    },
+    {
+      "name": "one More entry",
+      "pass": true,
+      "observed": "work-list-more"
+    },
+    {
+      "name": "one primary New action",
+      "pass": true,
+      "observed": "work-list-create-github-item at trailing edge"
+    },
+    {
+      "name": "native More menu opens",
+      "pass": true,
+      "observed": "workflow, refresh, audit, saved view, grouping, sorting, expand/collapse"
+    },
+    {
+      "name": "low-frequency actions removed from toolbar",
+      "pass": true,
+      "observed": "workflow and refresh only appear inside More"
+    },
+    {
+      "name": "accessibility audit",
+      "pass": true,
+      "observed": "0 issues, 0 missing identifiers, 0 duplicate identifiers"
+    }
+  ],
+  "accessibility": {
+    "auditPassed": true,
+    "elementCount": 284,
+    "interactiveElementCount": 27,
+    "issueCount": 0,
+    "duplicateIdentifiers": [],
+    "missingIdentifiers": [],
+    "expectedIdentifiers": [
+      "work-list-toolbar",
+      "work-list-search",
+      "work-list-search-field",
+      "work-list-source-scope",
+      "work-list-filter",
+      "work-list-more",
+      "work-list-create-github-item"
+    ]
+  },
+  "automatedChecks": [
+    {
+      "command": "swift build --target KshiftUI",
+      "result": "pass"
+    },
+    {
+      "command": "KSHIFT_FFI_PATH=$PWD/.build/ffi/macos/libkshift_ffi.a swift test --filter WorkList",
+      "result": "pass",
+      "tests": 15
+    },
+    {
+      "command": "xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination platform=macOS -derivedDataPath $PWD/build/DerivedData build",
+      "result": "pass"
+    },
+    {
+      "command": "swift scripts/audit-macos-accessibility.swift <pid> accessibility-audit.json <expected IDs>",
+      "result": "pass"
+    },
+    {
+      "command": "./scripts/check-r0.sh",
+      "result": "pass"
+    },
+    {
+      "command": "./scripts/check-platform-boundaries.sh",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/check_reverse_coverage.py",
+      "result": "pass",
+      "capabilities": 69,
+      "rpcs": 50
+    },
+    {
+      "command": "bash scripts/test-cli-contract.sh",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    },
+    {
+      "command": "python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 350",
+      "result": "pass",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "screenshots": [
+    "before-worklist-toolbar-crop.png",
+    "after-worklist-light-1180x845.png",
+    "after-worklist-light-1440x845.png",
+    "after-worklist-more-menu-light.png"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "captured_from": "Kshift Debug App on macOS 27.2; before images supplied by user from the same local app",
+  "screenshots": [
+    {
+      "file": "before-sidebar-snapshot.png",
+      "role": "before-sidebar-with-snapshot-card",
+      "pixel_width": 1455,
+      "pixel_height": 892,
+      "sha256": "5626c0d326ffa1c272d5ba8825fe3477db0ac15e52b65f444b17766353e1e341"
+    },
+    {
+      "file": "before-clipped-toolbar.png",
+      "role": "before-clipped-utility-group",
+      "pixel_width": 190,
+      "pixel_height": 120,
+      "sha256": "ac9a096c5098ea05c974409e6bef6f5c2d579ef0c74246b60969c1efb6077a67"
+    },
+    {
+      "file": "after-snapshot-toolbar-light-1142x845.png",
+      "role": "after-light-two-row-1142",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "fd2d3675405bb5a24e294052916dd6ad212fe86fe2888f74ae34577d562a646d"
+    },
+    {
+      "file": "after-snapshot-toolbar-narrow-1000x845.png",
+      "role": "after-narrow-icon-only-1000",
+      "pixel_width": 2000,
+      "pixel_height": 1690,
+      "sha256": "9be6cab20c5c3b5cd0ac3ba1525432e887524a13e71a07a6e276cf74880fe79a"
+    },
+    {
+      "file": "after-snapshot-toolbar-light-wide.png",
+      "role": "after-wide-single-row",
+      "pixel_width": 2744,
+      "pixel_height": 1690,
+      "sha256": "f6cd5d8bc41266c5b0ea220e440133df3cc1c95c126281efcc37b725116631a5"
+    },
+    {
+      "file": "after-snapshot-toolbar-dark-1142x845.png",
+      "role": "after-dark-two-row",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "91f1213ab66deb51dd48b3fd5a182648cae5878922396b66deca2d337f258737"
+    },
+    {
+      "file": "after-snapshot-toolbar-accessibility3.png",
+      "role": "after-accessibility3-reduce-transparency",
+      "pixel_width": 2000,
+      "pixel_height": 1690,
+      "sha256": "08dd9c5cbba4db1ecf1d4cbf5e3d1961a0e9327150d099ebf0dd3429c30d2261"
+    },
+    {
+      "file": "after-snapshot-popover.png",
+      "role": "after-snapshot-popover",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "7b2df8c9bf26e1c28de91082ac54cc44af21411acd2bf57308e9c49c4e377923"
+    }
+  ]
+}

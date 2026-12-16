@@ -76,6 +76,106 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(decoded.schedulePresentation, .timeline)
     }
 
+    func testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry() {
+        XCTAssertEqual(ScheduleTaskMetrics.cornerRadius, 10)
+        XCTAssertEqual(ScheduleTaskMetrics.visualHeight, 36)
+        XCTAssertEqual(ScheduleTaskMetrics.hitHeight, 44)
+        XCTAssertEqual(ScheduleTaskMetrics.statusFrame, 22)
+        XCTAssertEqual(ScheduleTaskMetrics.lightTintOpacity, 0.14, accuracy: 0.0001)
+        XCTAssertEqual(ScheduleTaskMetrics.darkTintOpacity, 0.24, accuracy: 0.0001)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.dayDividerOffsets(dayCount: 4, dateWidth: 96),
+            [88, 184, 280]
+        )
+        XCTAssertTrue(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 220, dayCount: 4)
+        )
+        XCTAssertFalse(
+            ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 320, dayCount: 1)
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.trailingReservation(
+                showSpanLabel: true,
+                showPriorityBadge: true
+            ),
+            82
+        )
+    }
+
+    func testMacPointerDensityIsCompactWithoutReducingTouchTargets() {
+        XCTAssertEqual(
+            ScheduleTaskMetrics.lanePitch(density: .compact, macOSPointer: true),
+            32
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.visualHeight(for: .compact, macOSPointer: true),
+            26
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.hitHeight(for: .compact, macOSPointer: true),
+            32
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: true), 8)
+        XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: true), 6)
+        XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: true), 18)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 32,
+                macOSPointer: true
+            ),
+            36
+        )
+
+        XCTAssertEqual(
+            ScheduleTaskMetrics.lanePitch(density: .compact, macOSPointer: false),
+            40
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.visualHeight(for: .compact, macOSPointer: false),
+            36
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.hitHeight(for: .compact, macOSPointer: false),
+            44
+        )
+        XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: false), 10)
+        XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: false), 8)
+        XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: false), 22)
+        XCTAssertEqual(
+            ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 40,
+                macOSPointer: false
+            ),
+            56
+        )
+    }
+
+    func testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes() {
+        let availableHeight: CGFloat = 640
+        let previousLaneCount = Int(availableHeight / 40)
+        let compactLaneCount = Int(
+            availableHeight / ScheduleTaskMetrics.lanePitch(
+                density: .compact,
+                macOSPointer: true
+            )
+        )
+
+        XCTAssertGreaterThanOrEqual(
+            Double(compactLaneCount) / Double(previousLaneCount),
+            1.25
+        )
+        XCTAssertGreaterThanOrEqual(
+            Int(560 / ScheduleTaskMetrics.rowHeight(
+                laneCount: 1,
+                laneHeight: 32,
+                macOSPointer: true
+            )),
+            Int(Double(Int(560 / 56)) * 1.25)
+        )
+    }
+
     func testDistinctMatrixTasksIncludeEachIntersectingDayOnce() {
         let calendar = projectCalendar
         let days = makeDays(start: "2026-11-13", count: 3, calendar: calendar)

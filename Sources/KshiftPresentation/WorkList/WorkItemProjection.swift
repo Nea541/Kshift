@@ -1,5 +1,116 @@
 import Foundation
 
+private struct WorkItemSearchDocument: Sendable {
+    let normalizedText: String
+    let normalizedLabels: Set<String>
+    let assigneeIDs: Set<String>
+}
+
+private struct WorkItemAggregateLookup: Sendable {
+    let tinByID: [WorkItemID: Int]
+    let subtreeSizeByID: [WorkItemID: Int]
+    let donePrefix: [Int]
+    let blockedPrefix: [Int]
+    let reviewPrefix: [Int]
+    let stalePrefix: [Int]
+    let overduePrefix: [Int]?
+
+    func aggregate(for id: WorkItemID) -> WorkItemAggregate {
+        guard let tin = tinByID[id],
+              let size = subtreeSizeByID[id],
+              size > 1
+        else {
+            return WorkItemAggregate()
+        }
+        let start = tin + 1
+        let end = tin + size
+        let overdue = overduePrefix.map { $0[end] - $0[start] } ?? 0
+        return WorkItemAggregate(
+            total: end - start,
+            done: donePrefix[end] - donePrefix[start],
+            blocked: blockedPrefix[end] - blockedPrefix[start],
+            overdue: overdue,
+            review: reviewPrefix[end] - reviewPrefix[start],
+            stale: stalePrefix[end] - stalePrefix[start]
+        )
+    }
+}
+
+private struct WorkItemSortIndex: Sendable {
+    let order: [Int]
+    let rankByID: [WorkItemID: Int]
+}
+
+/// Lazily materialized query indexes shared by value copies of one projection.
+/// The immutable source arrays are captured at init; cached query products are
+/// guarded so `WorkItemProjection` remains safe to share across tasks.
+private final class WorkItemProjectionCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private let uniqueItems: [WorkItem]
+    private let inputRankByID: [WorkItemID: Int]
+    private var sortIndexes: [WorkItemSortOption: WorkItemSortIndex] = [:]
+    private var storedSearchDocuments: [WorkItemSearchDocument]?
+
+    init(uniqueItems: [WorkItem], inputRankByID: [WorkItemID: Int]) {
+        self.uniqueItems = uniqueItems
+        self.inputRankByID = inputRankByID
+    }
+
+    func sortIndex(for option: WorkItemSortOption) -> WorkItemSortIndex {
+        lock.lock()
+        defer { lock.unlock() }
+        if let existing = sortIndexes[option] {
+            return existing
+        }
+        let ordered = Array(uniqueItems.indices).sorted { lhs, rhs in
+            WorkItemProjection.compareForSort(
+                uniqueItems[lhs],
+                uniqueItems[rhs],
+                option: option,
+                inputRankByID: inputRankByID
+            )
+        }
+        var ranks: [WorkItemID: Int] = [:]
+        ranks.reserveCapacity(ordered.count)
+        for (rank, index) in ordered.enumerated() {
+            ranks[uniqueItems[index].id] = rank
+        }
+        let result = WorkItemSortIndex(order: ordered, rankByID: ranks)
+        sortIndexes[option] = result
+        return result
+    }
+
+    func searchDocuments() -> [WorkItemSearchDocument] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let storedSearchDocuments {
+            return storedSearchDocuments
+        }
+        var documents: [WorkItemSearchDocument] = []
+        documents.reserveCapacity(uniqueItems.count)
+        for item in uniqueItems {
+            let searchable = [
+                item.title,
+                item.summary,
+                item.source.displayName,
+                item.labels.joined(separator: " "),
+                item.source.metadata.authorLogin ?? "",
+                item.source.metadata.branch ?? "",
+                item.source.metadata.shortSHA ?? "",
+            ].joined(separator: " ")
+            documents.append(
+                WorkItemSearchDocument(
+                    normalizedText: WorkItemProjection.normalized(searchable),
+                    normalizedLabels: Set(item.labels.map(WorkItemProjection.normalized)),
+                    assigneeIDs: Set(item.assigneeIDs)
+                )
+            )
+        }
+        storedSearchDocuments = documents
+        return documents
+    }
+}
+
 /// Pure hierarchy and relation projection over one already-authorized work
 /// item page. It never mutates item state and never performs I/O.
 public struct WorkItemProjection: Sendable {
@@ -16,6 +127,15 @@ public struct WorkItemProjection: Sendable {
     private let linksBySourceID: [WorkItemID: [WorkItemLink]]
     private let linksByTargetID: [WorkItemID: [WorkItemLink]]
     private let cyclicItemIDs: Set<WorkItemID>
+    private let uniqueItems: [WorkItem]
+    private let lazyIndex: WorkItemProjectionCache
+    private let eulerItems: [WorkItem]
+    private let tinByID: [WorkItemID: Int]
+    private let subtreeSizeByID: [WorkItemID: Int]
+    private let donePrefix: [Int]
+    private let blockedPrefix: [Int]
+    private let reviewPrefix: [Int]
+    private let stalePrefix: [Int]
 
     public init(
         items: [WorkItem],
@@ -34,6 +154,17 @@ public struct WorkItemProjection: Sendable {
         }
         self.itemsByID = itemsByID
         self.inputRankByID = inputRankByID
+
+        // Keep one canonical item per ID (the last occurrence, matching the
+        // legacy itemsByID projection) in input order.
+        let uniqueItems = items.enumerated().compactMap { index, item in
+            inputRankByID[item.id] == index ? item : nil
+        }
+        self.uniqueItems = uniqueItems
+        self.lazyIndex = WorkItemProjectionCache(
+            uniqueItems: uniqueItems,
+            inputRankByID: inputRankByID
+        )
 
         var diagnostics: [WorkItemDiagnostic] = []
         var groupedByChild: [WorkItemID: [WorkItemHierarchyLink]] = [:]
@@ -57,18 +188,24 @@ public struct WorkItemProjection: Sendable {
         self.hierarchyLinksByChildID = hierarchyLinksByChildID
 
         var effectiveParentByID: [WorkItemID: WorkItemID] = [:]
+        effectiveParentByID.reserveCapacity(groupedByChild.count)
         for (child, childLinks) in groupedByChild {
-            let uniqueParents = Set(childLinks.map(\.parent))
+            // The native-sub-issue preference is the first matching link in
+            // input order. Avoid allocating/sorting temporary collections for
+            // the common one-link case.
+            if childLinks.count == 1, let only = childLinks.first {
+                effectiveParentByID[child] = only.parent
+                continue
+            }
+            var uniqueParents = Set<WorkItemID>()
+            uniqueParents.reserveCapacity(childLinks.count)
+            for link in childLinks {
+                uniqueParents.insert(link.parent)
+            }
             if uniqueParents.count > 1 {
                 diagnostics.append(.multipleParents(item: child, links: childLinks))
             }
-            let ordered = childLinks.enumerated().sorted { lhs, rhs in
-                let lhsPriority = lhs.element.kind == .nativeSubIssue ? 0 : 1
-                let rhsPriority = rhs.element.kind == .nativeSubIssue ? 0 : 1
-                if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
-                return lhs.offset < rhs.offset
-            }
-            if let first = ordered.first?.element {
+            if let first = childLinks.first(where: { $0.kind == .nativeSubIssue }) ?? childLinks.first {
                 effectiveParentByID[child] = first.parent
             }
         }
@@ -98,10 +235,88 @@ public struct WorkItemProjection: Sendable {
         self.cyclicItemIDs = cyclicItemIDs
 
         var childrenByParentID: [WorkItemID: [WorkItemID]] = [:]
+        childrenByParentID.reserveCapacity(effectiveParentByID.count)
         for (child, parent) in effectiveParentByID {
             childrenByParentID[parent, default: []].append(child)
         }
-        self.childrenByParentID = childrenByParentID
+        for parent in Array(childrenByParentID.keys) {
+            childrenByParentID[parent]?.sort { lhs, rhs in
+                guard let left = itemsByID[lhs], let right = itemsByID[rhs] else {
+                    return lhs < rhs
+                }
+                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+            }
+        }
+        let sortedChildrenByParentID = childrenByParentID
+        self.childrenByParentID = sortedChildrenByParentID
+
+        // Flatten the effective forest into DFS preorder. Every subtree is a
+        // contiguous range, so per-row descendant aggregates become O(1) via
+        // prefix sums instead of recursive rescans for every matrix row.
+        let rootIDs = uniqueItems.compactMap { item -> WorkItemID? in
+            effectiveParentByID[item.id] == nil ? item.id : nil
+        }
+        var visitedIDs: Set<WorkItemID> = []
+        visitedIDs.reserveCapacity(itemsByID.count)
+        var eulerOrder: [WorkItemID] = []
+        eulerOrder.reserveCapacity(itemsByID.count)
+        func appendSubtree(_ root: WorkItemID) {
+            var stack: [WorkItemID] = [root]
+            while let id = stack.popLast() {
+                guard visitedIDs.insert(id).inserted else { continue }
+                eulerOrder.append(id)
+                if let children = sortedChildrenByParentID[id] {
+                    stack.append(contentsOf: children.reversed())
+                }
+            }
+        }
+        for root in rootIDs {
+            appendSubtree(root)
+        }
+        for item in uniqueItems where !visitedIDs.contains(item.id) {
+            appendSubtree(item.id)
+        }
+        let eulerItems = eulerOrder.compactMap { itemsByID[$0] }
+        var tinByID: [WorkItemID: Int] = [:]
+        tinByID.reserveCapacity(eulerOrder.count)
+        for (index, id) in eulerOrder.enumerated() {
+            tinByID[id] = index
+        }
+        var subtreeSizeByID: [WorkItemID: Int] = [:]
+        subtreeSizeByID.reserveCapacity(eulerOrder.count)
+        for id in eulerOrder {
+            subtreeSizeByID[id] = 1
+        }
+        for id in eulerOrder.reversed() {
+            guard let parent = effectiveParentByID[id],
+                  subtreeSizeByID[parent] != nil
+            else {
+                continue
+            }
+            subtreeSizeByID[parent, default: 0] += subtreeSizeByID[id, default: 0]
+        }
+        var donePrefix = [Int](repeating: 0, count: eulerItems.count + 1)
+        var blockedPrefix = [Int](repeating: 0, count: eulerItems.count + 1)
+        var reviewPrefix = [Int](repeating: 0, count: eulerItems.count + 1)
+        var stalePrefix = [Int](repeating: 0, count: eulerItems.count + 1)
+        for (index, item) in eulerItems.enumerated() {
+            let next = index + 1
+            donePrefix[next] = donePrefix[index] + (item.status == .done ? 1 : 0)
+            blockedPrefix[next] = blockedPrefix[index] + (item.status == .blocked ? 1 : 0)
+            let needsReview = item.status == .review
+                || item.source.metadata.reviewState == .pending
+                || item.source.metadata.reviewState == .changesRequested
+            reviewPrefix[next] = reviewPrefix[index] + (needsReview ? 1 : 0)
+            let isStale = !item.source.freshness.isFresh || item.source.isTruncated
+            stalePrefix[next] = stalePrefix[index] + (isStale ? 1 : 0)
+        }
+        self.eulerItems = eulerItems
+        self.tinByID = tinByID
+        self.subtreeSizeByID = subtreeSizeByID
+        self.donePrefix = donePrefix
+        self.blockedPrefix = blockedPrefix
+        self.reviewPrefix = reviewPrefix
+        self.stalePrefix = stalePrefix
 
         var linksBySourceID: [WorkItemID: [WorkItemLink]] = [:]
         var linksByTargetID: [WorkItemID: [WorkItemLink]] = [:]
@@ -128,7 +343,7 @@ public struct WorkItemProjection: Sendable {
     }
 
     public func childIDs(of id: WorkItemID) -> [WorkItemID] {
-        (childrenByParentID[id] ?? []).sorted(by: manualOrder)
+        childrenByParentID[id] ?? []
     }
 
     public func incomingLinks(for id: WorkItemID) -> [WorkItemLink] {
@@ -169,9 +384,31 @@ public struct WorkItemProjection: Sendable {
     }
 
     public func aggregate(for id: WorkItemID, today: String? = nil) -> WorkItemAggregate {
-        var visited: Set<WorkItemID> = [id]
-        let descendants = descendantItems(of: id, visited: &visited)
-        return WorkItemPresentation.combine(descendants, today: today)
+        guard let tin = tinByID[id],
+              let size = subtreeSizeByID[id],
+              size > 1
+        else {
+            return WorkItemAggregate()
+        }
+        let start = tin + 1
+        let end = tin + size
+        var overdue = 0
+        if let today {
+            for index in start..<end {
+                let item = eulerItems[index]
+                if item.status != .done, let due = item.dueDate, due < today {
+                    overdue += 1
+                }
+            }
+        }
+        return WorkItemAggregate(
+            total: end - start,
+            done: donePrefix[end] - donePrefix[start],
+            blocked: blockedPrefix[end] - blockedPrefix[start],
+            overdue: overdue,
+            review: reviewPrefix[end] - reviewPrefix[start],
+            stale: stalePrefix[end] - stalePrefix[start]
+        )
     }
 
     public func presentation(
@@ -179,16 +416,22 @@ public struct WorkItemProjection: Sendable {
         expandedItemIDs: Set<WorkItemID>,
         today: String?
     ) -> WorkItemPresentation {
-        let matched = Set(items.lazy.filter { matches($0, filter: query.filter, today: today) }.map(\.id))
+        let aggregates = aggregateLookup(today: today)
         if query.groupingMode == .hierarchy {
             return hierarchyPresentation(
                 query: query,
-                matchedItemIDs: matched,
+                matchedItemIDs: matchedItemIDs(for: query.filter, today: today),
                 expandedItemIDs: expandedItemIDs,
-                today: today
+                today: today,
+                aggregates: aggregates
             )
         }
-        return fieldPresentation(query: query, matchedItemIDs: matched, today: today)
+        return fieldPresentation(
+            query: query,
+            matchedItems: matchingItems(for: query.filter, sort: query.sort, today: today),
+            today: today,
+            aggregates: aggregates
+        )
     }
 
     /// Board always uses status columns while sharing the same filter and sort
@@ -200,8 +443,13 @@ public struct WorkItemProjection: Sendable {
         var boardQuery = query
         boardQuery.groupingMode = .field
         boardQuery.groupField = .status
-        let matched = Set(items.lazy.filter { matches($0, filter: query.filter, today: today) }.map(\.id))
-        return fieldPresentation(query: boardQuery, matchedItemIDs: matched, today: today)
+        let aggregates = aggregateLookup(today: today)
+        return fieldPresentation(
+            query: boardQuery,
+            matchedItems: matchingItems(for: query.filter, sort: query.sort, today: today),
+            today: today,
+            aggregates: aggregates
+        )
     }
 
     public func parentIDs() -> Set<WorkItemID> {
@@ -223,7 +471,8 @@ public struct WorkItemProjection: Sendable {
         query: WorkItemQueryState,
         matchedItemIDs: Set<WorkItemID>,
         expandedItemIDs: Set<WorkItemID>,
-        today: String?
+        today: String?,
+        aggregates: WorkItemAggregateLookup
     ) -> WorkItemPresentation {
         var included = matchedItemIDs
         for itemID in matchedItemIDs {
@@ -235,15 +484,23 @@ public struct WorkItemProjection: Sendable {
             }
         }
 
+        let ranks = lazyIndex.sortIndex(for: query.sort).rankByID
+        let comparator: (WorkItemID, WorkItemID) -> Bool = { lhs, rhs in
+            let leftRank = ranks[lhs] ?? Int.max
+            let rightRank = ranks[rhs] ?? Int.max
+            if leftRank != rightRank { return leftRank < rightRank }
+            return lhs < rhs
+        }
         let roots = included
             .filter { effectiveParentByID[$0] == nil || !included.contains(effectiveParentByID[$0]!) }
-            .sorted(by: sortComparator(query.sort))
+            .sorted(by: comparator)
 
         var rows: [WorkItemRow] = []
-        func append(_ id: WorkItemID, depth: Int, path: Set<WorkItemID>) {
-            var path = path
-            guard let item = itemsByID[id], path.insert(id).inserted else { return }
-            let allChildren = childIDs(of: id)
+        var visiting: Set<WorkItemID> = []
+        func append(_ id: WorkItemID, depth: Int) {
+            guard let item = itemsByID[id], visiting.insert(id).inserted else { return }
+            defer { visiting.remove(id) }
+            let allChildren = childrenByParentID[id] ?? []
             let visibleChildren = allChildren.filter { included.contains($0) }
             let isExpanded = expandedItemIDs.contains(id)
             rows.append(
@@ -253,22 +510,22 @@ public struct WorkItemProjection: Sendable {
                     hasChildren: !allChildren.isEmpty,
                     isExpanded: isExpanded,
                     isContextOnly: !matchedItemIDs.contains(id),
-                    aggregate: self.aggregate(for: id, today: today)
+                    aggregate: aggregates.aggregate(for: id)
                 )
             )
             guard isExpanded else { return }
-            for child in visibleChildren.sorted(by: sortComparator(query.sort)) {
-                append(child, depth: depth + 1, path: path)
+            for child in visibleChildren.sorted(by: comparator) {
+                append(child, depth: depth + 1)
             }
         }
-        var rootPath: Set<WorkItemID> = []
         for root in roots {
-            append(root, depth: 0, path: rootPath)
+            append(root, depth: 0)
         }
-        // Keep the cycle-breaking path scoped per branch.
-        rootPath.removeAll(keepingCapacity: false)
 
-        let aggregate = WorkItemPresentation.combine(included.compactMap { itemsByID[$0] }, today: today)
+        let aggregate = WorkItemPresentation.combine(
+            included.compactMap { itemsByID[$0] },
+            today: today
+        )
         return WorkItemPresentation(
             groups: [
                 WorkItemGroup(
@@ -284,38 +541,89 @@ public struct WorkItemProjection: Sendable {
 
     private func fieldPresentation(
         query: WorkItemQueryState,
-        matchedItemIDs: Set<WorkItemID>,
-        today: String?
+        matchedItems: [WorkItem],
+        today: String?,
+        aggregates: WorkItemAggregateLookup
     ) -> WorkItemPresentation {
-        let matchedItems = matchedItemIDs.compactMap { itemsByID[$0] }
-        let grouped: [(key: String, title: String, items: [WorkItem])]
+        var grouped: [(key: String, title: String, items: [WorkItem])]
         switch query.groupField {
         case .status:
-            grouped = WorkItemStatus.allCases.compactMap { status in
-                let values = matchedItems.filter { $0.status == status }
-                return values.isEmpty ? nil : (status.rawValue, status.title, values)
+            var todo: [WorkItem] = []
+            var inProgress: [WorkItem] = []
+            var review: [WorkItem] = []
+            var blocked: [WorkItem] = []
+            var done: [WorkItem] = []
+            for item in matchedItems {
+                switch item.status {
+                case .todo: todo.append(item)
+                case .inProgress: inProgress.append(item)
+                case .review: review.append(item)
+                case .blocked: blocked.append(item)
+                case .done: done.append(item)
+                }
+            }
+            let buckets: [(WorkItemStatus, [WorkItem])] = [
+                (.todo, todo),
+                (.inProgress, inProgress),
+                (.review, review),
+                (.blocked, blocked),
+                (.done, done),
+            ]
+            grouped = buckets.compactMap { status, items in
+                items.isEmpty ? nil : (status.rawValue, status.title, items)
             }
         case .priority:
-            grouped = WorkItemPriority.allCases.compactMap { priority in
-                let values = matchedItems.filter { $0.priority == priority }
-                return values.isEmpty ? nil : (priority.rawValue, priority.title, values)
+            var none: [WorkItem] = []
+            var low: [WorkItem] = []
+            var medium: [WorkItem] = []
+            var high: [WorkItem] = []
+            var urgent: [WorkItem] = []
+            for item in matchedItems {
+                switch item.priority {
+                case .none: none.append(item)
+                case .low: low.append(item)
+                case .medium: medium.append(item)
+                case .high: high.append(item)
+                case .urgent: urgent.append(item)
+                }
+            }
+            let buckets: [(WorkItemPriority, [WorkItem])] = [
+                (.none, none),
+                (.low, low),
+                (.medium, medium),
+                (.high, high),
+                (.urgent, urgent),
+            ]
+            grouped = buckets.compactMap { priority, items in
+                items.isEmpty ? nil : (priority.rawValue, priority.title, items)
             }
         case .assignee:
-            var values: [(String, String, [WorkItem])] = []
-            let assigned = Set(matchedItems.flatMap(\.assigneeIDs)).sorted()
-            for assignee in assigned {
-                let items = matchedItems.filter { $0.assigneeIDs.contains(assignee) }
-                if !items.isEmpty { values.append((assignee, assignee, items)) }
+            var byAssignee: [String: [WorkItem]] = [:]
+            var unassigned: [WorkItem] = []
+            for item in matchedItems {
+                if item.assigneeIDs.isEmpty {
+                    unassigned.append(item)
+                    continue
+                }
+                var seenAssignees: Set<String> = []
+                for assignee in item.assigneeIDs where seenAssignees.insert(assignee).inserted {
+                    byAssignee[assignee, default: []].append(item)
+                }
             }
-            let unassigned = matchedItems.filter(\.assigneeIDs.isEmpty)
-            if !unassigned.isEmpty { values.append(("unassigned", "未分配", unassigned)) }
-            grouped = values
+            grouped = byAssignee.keys.sorted().map { assignee in
+                (assignee, assignee, byAssignee[assignee] ?? [])
+            }
+            if !unassigned.isEmpty {
+                grouped.append(("unassigned", "未分配", unassigned))
+            }
         case .source:
-            let keys = Set(matchedItems.map { "\($0.source.provider.rawValue).\($0.kind.rawValue)" })
-                .sorted()
-            grouped = keys.compactMap { key in
-                let values = matchedItems.filter { "\($0.source.provider.rawValue).\($0.kind.rawValue)" == key }
-                guard let first = values.first else { return nil }
+            var bySource: [String: [WorkItem]] = [:]
+            for item in matchedItems {
+                let key = "\(item.source.provider.rawValue).\(item.kind.rawValue)"
+                bySource[key, default: []].append(item)
+            }
+            grouped = bySource.keys.sorted().compactMap { key in
+                guard let values = bySource[key], let first = values.first else { return nil }
                 let title = first.source.provider == .kshift
                     ? "Kshift \(first.kind.title)"
                     : "GitHub \(first.kind.title)"
@@ -324,132 +632,193 @@ public struct WorkItemProjection: Sendable {
         }
 
         let groups = grouped.map { group in
-            let sorted = group.items.sorted(by: itemSortComparator(query.sort))
-            return WorkItemGroup(
+            WorkItemGroup(
                 key: group.key,
                 title: group.title,
-                rows: sorted.map { item in
+                rows: group.items.map { item in
                     WorkItemRow(
                         item: item,
                         depth: 0,
-                        hasChildren: !childIDs(of: item.id).isEmpty,
+                        hasChildren: childrenByParentID[item.id]?.isEmpty == false,
                         isExpanded: false,
-                        aggregate: aggregate(for: item.id, today: today)
+                        aggregate: aggregates.aggregate(for: item.id)
                     )
                 },
-                aggregate: WorkItemPresentation.combine(sorted, today: today)
+                aggregate: WorkItemPresentation.combine(group.items, today: today)
             )
         }
         return WorkItemPresentation(groups: groups, diagnostics: diagnostics)
     }
 
-    private func matches(_ item: WorkItem, filter: WorkItemFilter, today: String?) -> Bool {
+    private struct MatchContext {
+        let filter: WorkItemFilter
+        let normalizedQuery: String
+        let normalizedLabels: Set<String>
+
+        var needsSearchDocuments: Bool {
+            !normalizedQuery.isEmpty || !filter.labels.isEmpty || !filter.assigneeIDs.isEmpty
+        }
+    }
+
+    private func matchContext(for filter: WorkItemFilter) -> MatchContext {
+        MatchContext(
+            filter: filter,
+            normalizedQuery: Self.normalized(filter.searchText),
+            normalizedLabels: Set(filter.labels.map(Self.normalized))
+        )
+    }
+
+    private func matchedItemIDs(
+        for filter: WorkItemFilter,
+        today: String?
+    ) -> Set<WorkItemID> {
+        let context = matchContext(for: filter)
+        let documents = context.needsSearchDocuments ? lazyIndex.searchDocuments() : nil
+        var matched: Set<WorkItemID> = []
+        matched.reserveCapacity(uniqueItems.count)
+        for index in uniqueItems.indices {
+            if matches(
+                item: uniqueItems[index],
+                document: documents?[index],
+                context: context,
+                today: today
+            ) {
+                matched.insert(uniqueItems[index].id)
+            }
+        }
+        return matched
+    }
+
+    private func matchingItems(
+        for filter: WorkItemFilter,
+        sort: WorkItemSortOption,
+        today: String?
+    ) -> [WorkItem] {
+        let context = matchContext(for: filter)
+        let order = lazyIndex.sortIndex(for: sort).order
+        let documents = context.needsSearchDocuments ? lazyIndex.searchDocuments() : nil
+        var matched: [WorkItem] = []
+        matched.reserveCapacity(uniqueItems.count)
+        for index in order {
+            let item = uniqueItems[index]
+            if matches(
+                item: item,
+                document: documents?[index],
+                context: context,
+                today: today
+            ) {
+                matched.append(item)
+            }
+        }
+        return matched
+    }
+
+    private func matches(
+        item: WorkItem,
+        document: WorkItemSearchDocument?,
+        context: MatchContext,
+        today: String?
+    ) -> Bool {
+        let filter = context.filter
         guard item.source.visibility == .visible else { return false }
         if !filter.sourceKinds.isEmpty, !filter.sourceKinds.contains(item.kind) { return false }
         if !filter.statuses.isEmpty, !filter.statuses.contains(item.status) { return false }
         if !filter.priorities.isEmpty, !filter.priorities.contains(item.priority) { return false }
         if !filter.assigneeIDs.isEmpty {
-            let matchesUnassigned = item.assigneeIDs.isEmpty && filter.assigneeIDs.contains("unassigned")
-            if !matchesUnassigned && item.assigneeIDs.isEmpty { return false }
-            if !item.assigneeIDs.isEmpty && Set(item.assigneeIDs).isDisjoint(with: filter.assigneeIDs) {
-                return false
+            if item.assigneeIDs.isEmpty {
+                if !filter.assigneeIDs.contains("unassigned") { return false }
+            } else {
+                let assignees = document?.assigneeIDs ?? Set(item.assigneeIDs)
+                if assignees.isDisjoint(with: filter.assigneeIDs) {
+                    return false
+                }
             }
         }
         if !filter.labels.isEmpty {
-            let itemLabels = Set(item.labels.map(Self.normalized))
-            let requested = Set(filter.labels.map(Self.normalized))
-            if itemLabels.isDisjoint(with: requested) { return false }
+            guard let document,
+                  !document.normalizedLabels.isDisjoint(with: context.normalizedLabels)
+            else {
+                return false
+            }
         }
-        if filter.onlyOverdue, !isOverdue(item, today: today) { return false }
-        if filter.onlyStale, item.source.freshness.isFresh && !item.source.isTruncated { return false }
-        if filter.onlyNeedsReview, !needsReview(item) { return false }
-        let query = Self.normalized(filter.searchText)
-        guard !query.isEmpty else { return true }
-        let haystack = Self.normalized(
-            [
-                item.title,
-                item.summary,
-                item.source.displayName,
-                item.labels.joined(separator: " "),
-                item.source.metadata.authorLogin ?? "",
-                item.source.metadata.branch ?? "",
-                item.source.metadata.shortSHA ?? "",
-            ].joined(separator: " ")
+        if filter.onlyOverdue {
+            guard item.status != .done, let today, let due = item.dueDate, due < today else {
+                return false
+            }
+        }
+        if filter.onlyStale, item.source.freshness.isFresh && !item.source.isTruncated {
+            return false
+        }
+        if filter.onlyNeedsReview {
+            let needsReview = item.status == .review
+                || item.source.metadata.reviewState == .pending
+                || item.source.metadata.reviewState == .changesRequested
+            if !needsReview { return false }
+        }
+        if !context.normalizedQuery.isEmpty {
+            guard let document,
+                  document.normalizedText.contains(context.normalizedQuery)
+            else {
+                return false
+            }
+        }
+        return true
+    }
+
+    private func aggregateLookup(today: String?) -> WorkItemAggregateLookup {
+        var overduePrefix: [Int]?
+        if let today {
+            var prefix = [Int](repeating: 0, count: eulerItems.count + 1)
+            for (index, item) in eulerItems.enumerated() {
+                let overdue = item.status != .done
+                    && item.dueDate.map { $0 < today } == true
+                prefix[index + 1] = prefix[index] + (overdue ? 1 : 0)
+            }
+            overduePrefix = prefix
+        }
+        return WorkItemAggregateLookup(
+            tinByID: tinByID,
+            subtreeSizeByID: subtreeSizeByID,
+            donePrefix: donePrefix,
+            blockedPrefix: blockedPrefix,
+            reviewPrefix: reviewPrefix,
+            stalePrefix: stalePrefix,
+            overduePrefix: overduePrefix
         )
-        return haystack.contains(query)
     }
 
-    private func descendantItems(
-        of id: WorkItemID,
-        visited: inout Set<WorkItemID>
-    ) -> [WorkItem] {
-        var result: [WorkItem] = []
-        for child in childIDs(of: id) where visited.insert(child).inserted {
-            if let item = itemsByID[child] { result.append(item) }
-            result.append(contentsOf: descendantItems(of: child, visited: &visited))
-        }
-        return result
-    }
-
-    private func sortComparator(_ option: WorkItemSortOption) -> (WorkItemID, WorkItemID) -> Bool {
-        { [itemsByID, inputRankByID] lhs, rhs in
-            guard let left = itemsByID[lhs], let right = itemsByID[rhs] else { return lhs < rhs }
-            switch option {
-            case .manual:
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .priority:
-                if left.priority.order != right.priority.order { return left.priority.order < right.priority.order }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .title:
-                let result = left.title.localizedStandardCompare(right.title)
-                if result != .orderedSame { return result == .orderedAscending }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .dueDate:
-                let leftDue = left.dueDate ?? "9999-12-31"
-                let rightDue = right.dueDate ?? "9999-12-31"
-                if leftDue != rightDue { return leftDue < rightDue }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .recentlyUpdated:
-                let leftDate = left.updatedAt ?? .distantPast
-                let rightDate = right.updatedAt ?? .distantPast
-                if leftDate != rightDate { return leftDate > rightDate }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+    fileprivate static func compareForSort(
+        _ left: WorkItem,
+        _ right: WorkItem,
+        option: WorkItemSortOption,
+        inputRankByID: [WorkItemID: Int]
+    ) -> Bool {
+        switch option {
+        case .manual:
+            return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+        case .priority:
+            if left.priority.order != right.priority.order {
+                return left.priority.order < right.priority.order
             }
+            return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+        case .title:
+            let result = left.title.localizedStandardCompare(right.title)
+            if result != .orderedSame { return result == .orderedAscending }
+            return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+        case .dueDate:
+            let leftDue = left.dueDate ?? "9999-12-31"
+            let rightDue = right.dueDate ?? "9999-12-31"
+            if leftDue != rightDue { return leftDue < rightDue }
+            return Self.manualOrder(left, right, inputRankByID: inputRankByID)
+        case .recentlyUpdated:
+            let leftDate = left.updatedAt ?? .distantPast
+            let rightDate = right.updatedAt ?? .distantPast
+            if leftDate != rightDate { return leftDate > rightDate }
+            return Self.manualOrder(left, right, inputRankByID: inputRankByID)
         }
     }
 
-    private func itemSortComparator(_ option: WorkItemSortOption) -> (WorkItem, WorkItem) -> Bool {
-        { [inputRankByID] left, right in
-            switch option {
-            case .manual:
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .priority:
-                if left.priority.order != right.priority.order { return left.priority.order < right.priority.order }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .title:
-                let result = left.title.localizedStandardCompare(right.title)
-                if result != .orderedSame { return result == .orderedAscending }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .dueDate:
-                let leftDue = left.dueDate ?? "9999-12-31"
-                let rightDue = right.dueDate ?? "9999-12-31"
-                if leftDue != rightDue { return leftDue < rightDue }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            case .recentlyUpdated:
-                let leftDate = left.updatedAt ?? .distantPast
-                let rightDate = right.updatedAt ?? .distantPast
-                if leftDate != rightDate { return leftDate > rightDate }
-                return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-            }
-        }
-    }
-
-    private func manualOrder(_ lhs: WorkItemID, _ rhs: WorkItemID) -> Bool {
-        guard let left = itemsByID[lhs], let right = itemsByID[rhs] else { return lhs < rhs }
-        return Self.manualOrder(left, right, inputRankByID: inputRankByID)
-    }
-
-    private static func manualOrder(
+    fileprivate static func manualOrder(
         _ left: WorkItem,
         _ right: WorkItem,
         inputRankByID: [WorkItemID: Int]
@@ -461,7 +830,7 @@ public struct WorkItemProjection: Sendable {
         return left.id < right.id
     }
 
-    private static func normalized(_ value: String) -> String {
+    fileprivate static func normalized(_ value: String) -> String {
         value
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             .trimmingCharacters(in: .whitespacesAndNewlines)

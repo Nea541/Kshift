@@ -1,0 +1,122 @@
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-server)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-394-workflow-sync-performance/crates/kshift-mcp)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.31s
+     Running unittests src/lib.rs (target/debug/deps/kshift_server-73c79f3e887ca5af)
+
+running 4 tests
+pipeline source-content statements: before(256 objects)=768, after=1, reduction=768x
+test workflow::pipeline::tests::source_content_batch_statement_budget_is_constant ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_total_byte_limit ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_comment_limit_order_and_freshness ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_per_object_comment_byte_limit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/kshift_server-3c4994fbb68a7060)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli_write_conformance.rs (target/debug/deps/cli_write_conformance-a2e13451ede0447d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/core_api_conformance.rs (target/debug/deps/core_api_conformance-a8525af086918a7d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/core_api_plan_conformance.rs (target/debug/deps/core_api_plan_conformance-f8cb77ec2a38a584)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/github_http_transport.rs (target/debug/deps/github_http_transport-70f4c591dc16ccc6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/github_sync_integration.rs (target/debug/deps/github_sync_integration-959e40e2d886490b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/github_webhook_integration.rs (target/debug/deps/github_webhook_integration-d79c46da8973acf7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/github_write_integration.rs (target/debug/deps/github_write_integration-35656e3325f46c7f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+
+     Running tests/grpc_transport.rs (target/debug/deps/grpc_transport-da3490069a8d08ce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/legacy_plan_upgrade.rs (target/debug/deps/legacy_plan_upgrade-205b668d30b51d97)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/load_integration.rs (target/debug/deps/load_integration-f3dcc7c762e07de3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/migration_integration.rs (target/debug/deps/migration_integration-642757870c02b5e0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/pipeline_core_integration.rs (target/debug/deps/pipeline_core_integration-a305f001e6b38b37)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/plan_depth_transport.rs (target/debug/deps/plan_depth_transport-7bb80101b67d92d7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/restart_integration.rs (target/debug/deps/restart_integration-f5e934a2a0f7c6a1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/service_integration.rs (target/debug/deps/service_integration-ad34c02cdf20f4d9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running tests/token_lifecycle.rs (target/debug/deps/token_lifecycle-eb17a3c201a8fb74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/watch_tls_transport.rs (target/debug/deps/watch_tls_transport-5a538e2883785655)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

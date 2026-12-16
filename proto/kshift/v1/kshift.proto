@@ -285,6 +285,49 @@ message GetProjectSnapshotResponse {
   repeated ProjectAuditEntry audit = 8;
 }
 
+// GetProjectOverviewResponse returns compact counts without task payloads.
+message GetProjectOverviewResponse {
+  string schema_version = 1;
+  uint64 revision = 2;
+  Project project = 3;
+  google.protobuf.Timestamp generated_at = 4;
+  uint64 member_count = 5;
+  uint64 task_count = 6;
+  map<string, uint64> status_counts = 7;
+  map<string, uint64> priority_counts = 8;
+}
+
+// TaskSummary is the compact task.get projection without task body or audit data.
+message TaskSummary {
+  string id = 1;
+  string title = 2;
+  TaskStatus status = 3;
+  TaskPriority priority = 4;
+  repeated string assignee_ids = 5;
+  string planned_on = 6;
+  optional string starts_on = 7;
+  optional string due_on = 8;
+  optional string parent_task_id = 9;
+  repeated string dependency_task_ids = 10;
+  uint64 version = 11;
+}
+
+// GetTaskResponse returns one compact task summary at a project revision.
+message GetTaskResponse {
+  string schema_version = 1;
+  uint64 revision = 2;
+  TaskSummary task = 3;
+}
+
+// GetTaskHistoryResponse returns the bounded task slice of project audit.
+message GetTaskHistoryResponse {
+  string schema_version = 1;
+  uint64 revision = 2;
+  string project_id = 3;
+  string task_id = 4;
+  repeated ProjectAuditEntry entries = 5;
+}
+
 // CommandResult is the committed outcome of a write.
 message CommandResult {
   string command_id = 1;
@@ -303,6 +346,23 @@ message ListProjectsResponse {
 // GetProjectSnapshotRequest starts or refreshes a project view.
 message GetProjectSnapshotRequest {
   string project_id = 1;
+}
+
+// GetProjectOverviewRequest selects one authorized project.
+message GetProjectOverviewRequest {
+  string project_id = 1;
+}
+
+// GetTaskRequest selects one authorized task summary.
+message GetTaskRequest {
+  string project_id = 1;
+  string task_id = 2;
+}
+
+// GetTaskHistoryRequest selects one authorized task's bounded history.
+message GetTaskHistoryRequest {
+  string project_id = 1;
+  string task_id = 2;
 }
 
 // ExecuteCommandRequest wraps one idempotent typed command.
@@ -666,6 +726,9 @@ message GetPlanDepthReportResponse {
 service KshiftService {
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
   rpc GetProjectSnapshot(GetProjectSnapshotRequest) returns (GetProjectSnapshotResponse);
+  rpc GetProjectOverview(GetProjectOverviewRequest) returns (GetProjectOverviewResponse);
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  rpc GetTaskHistory(GetTaskHistoryRequest) returns (GetTaskHistoryResponse);
   rpc ExecuteCommand(ExecuteCommandRequest) returns (ExecuteCommandResponse);
   rpc WatchProjectChanges(WatchProjectChangesRequest) returns (stream WatchProjectChangesResponse);
   rpc GetPlanDepthSnapshot(GetPlanDepthSnapshotRequest) returns (GetPlanDepthSnapshotResponse);

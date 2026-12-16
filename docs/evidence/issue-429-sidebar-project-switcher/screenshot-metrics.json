@@ -1,0 +1,55 @@
+{
+  "captured_from": "Final Issue #429 Debug builds on macOS 27.2 and iPhone 18 Pro iOS Simulator 27.0",
+  "macos_window_width_points": 1142,
+  "screenshots": [
+    {
+      "file": "before-user-annotation.png",
+      "role": "before-user-annotation",
+      "pixel_width": 278,
+      "pixel_height": 176,
+      "sha256": "3856c08e7cce1a0207423fc8df143db51c9319dfaefa18153999039aaeef5a92"
+    },
+    {
+      "file": "before-work-list-project-row-light.png",
+      "role": "before-full-window-project-row",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "a27419a4d3712761b0231b1f9c479e2296c8a282036cc021d45863bce5e1d59f"
+    },
+    {
+      "file": "after-work-list-project-row-light.png",
+      "role": "after-full-window-light",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "c4a4350100b2f06b084b1ee19e627c8b5e66ac0587c5ae404db62ef304fdefc4"
+    },
+    {
+      "file": "after-work-list-project-row-dark.png",
+      "role": "after-full-window-dark",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "6858fc0c25ca791458a67f17a90dbf411961d4bcc20d9c485c9d9eb71352d017"
+    },
+    {
+      "file": "after-work-list-project-row-accessibility3.png",
+      "role": "after-full-window-accessibility3",
+      "pixel_width": 2284,
+      "pixel_height": 1690,
+      "sha256": "c4a4350100b2f06b084b1ee19e627c8b5e66ac0587c5ae404db62ef304fdefc4"
+    },
+    {
+      "file": "before-after-project-row.png",
+      "role": "before-after-comparison",
+      "pixel_width": 992,
+      "pixel_height": 390,
+      "sha256": "e95f2365a61f1d9373e417eec6b7d03cc70378bd90126874b1ea4972f1c7bf7c"
+    },
+    {
+      "file": "after-ios-project-switcher-unchanged.png",
+      "role": "after-ios-project-switcher-unchanged",
+      "pixel_width": 1206,
+      "pixel_height": 2622,
+      "sha256": "4432ea53ff030210b33be28b75e350a82bb492b13c8d052a7ccb25b4837415f1"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ use kshift_client::{
     AuthToken, ClientConfig, ClientError, KshiftClient, ProjectSummary, DEFAULT_DEADLINE,
     MAX_RESPONSE_BYTES,
 };
+use kshift_core::{ProjectOverviewProjection, TaskSummaryProjection};
 use thiserror::Error;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -115,6 +116,29 @@ pub trait McpBackend: Send + Sync {
 
     /// Read one authorized project snapshot.
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError>;
+
+    /// Read one compact authorized project overview.
+    async fn get_project_overview(
+        &self,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, McpError>;
+
+    /// Read one compact authorized task summary.
+    async fn get_task(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskSummaryProjection, McpError> {
+        let snapshot = self.get_snapshot(project_id).await?;
+        let task = snapshot
+            .tasks
+            .iter()
+            .find(|task| task.id == task_id)
+            .ok_or_else(|| {
+                McpError::NotFound(format!("task {task_id} was not found in project"))
+            })?;
+        Ok(kshift_core::task_summary(task))
+    }
 
     /// Read the unified delivery-pipeline verdict over authorized GitHub facts.
     async fn get_delivery_pipeline(
@@ -233,6 +257,27 @@ impl McpBackend for KshiftBackend {
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError> {
         self.client
             .get_snapshot(project_id, None, &self.cancellation)
+            .await
+            .map_err(McpError::from)
+    }
+
+    async fn get_project_overview(
+        &self,
+        project_id: Uuid,
+    ) -> Result<ProjectOverviewProjection, McpError> {
+        self.client
+            .get_project_overview(project_id, None, &self.cancellation)
+            .await
+            .map_err(McpError::from)
+    }
+
+    async fn get_task(
+        &self,
+        project_id: Uuid,
+        task_id: Uuid,
+    ) -> Result<TaskSummaryProjection, McpError> {
+        self.client
+            .get_task(project_id, task_id, None, &self.cancellation)
             .await
             .map_err(McpError::from)
     }

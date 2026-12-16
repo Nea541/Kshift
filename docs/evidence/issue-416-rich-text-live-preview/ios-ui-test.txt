@@ -1,0 +1,11 @@
+Command:
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
+  -derivedDataPath $PWD/build/DerivedData-iOS -parallel-testing-enabled NO \
+  -only-testing:Kshift-iOS-PlannerUITests/KshiftIOSUITests/testTaskMarkdownEditorWritesAndPreviewsBlocks test
+
+Result: TEST SUCCEEDED
+- 1 test, 0 failures, 32.901 s
+- Live Preview editor and format toolbar exist
+- Active-marker and hidden-marker screenshots attached
+- Source mode editor exists after switching

@@ -1,0 +1,898 @@
+{
+  "schema_version": 2,
+  "targets": {
+    "default_factor": 100,
+    "default_metric": "self_owned_p50_latency_ms",
+    "default_samples": 30,
+    "warmup_samples": 5
+  },
+  "external_bound_ids": [
+    "github.authorization.get",
+    "github.authorization.register",
+    "github.comment.create",
+    "github.discussion.create",
+    "github.issue.create",
+    "github.issue.set_assignees",
+    "github.issue.set_labels",
+    "github.issue.set_milestone",
+    "github.issue.set_state",
+    "github.operation.abandon",
+    "github.operation.reconcile",
+    "github.operation.retry",
+    "github.pull_request.create",
+    "github.repositories.list",
+    "github.repository.import",
+    "github.source.get",
+    "github.sync.reconcile",
+    "github.sync.status.get",
+    "github.watch",
+    "workflow.binding.sources",
+    "workflow.transition.automation.execute",
+    "workflow.transition.automation.prepare",
+    "workflow.transition.automation.recover"
+  ],
+  "classifications": {
+    "github.sync.reconcile": "missed",
+    "project.overview": "missed",
+    "workflow.gates.explain": "missed",
+    "task.search": "narrow_path_achieved",
+    "project.snapshot": "narrow_path_achieved",
+    "task.get": "narrow_path_achieved",
+    "task.history": "narrow_path_achieved",
+    "workflow.pipeline.get": "missed",
+    "work_item.search": "narrow_path_achieved"
+  },
+  "measurements": {
+    "github.sync.reconcile": [
+      {
+        "id": "apply-page-set-based-postgresql",
+        "scope_class": "narrow_path",
+        "scope": "PostgreSQL apply_page object/relation/tombstone write path; excludes GitHub RTT, worker scheduling and the complete sync RPC.",
+        "operation": "Apply a deterministic 50-object, 400-relation, 10-tombstone page into a seeded PostgreSQL 18 binding.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+          "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 137852084,
+          "p95_ns": 146856292,
+          "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+          "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 1,
+          "metric": "postgresql_apply_page_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 39332500,
+          "p95_ns": 42172416,
+          "fixture_id": "issue-394-apply-page-50-objects-400-relations-10-tombstones-v1",
+          "environment_id": "issue-394-apply-page-postgresql18-local-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 1,
+          "metric": "postgresql_apply_page_wall_clock_ns"
+        }
+      }
+    ],
+    "project.overview": [
+      {
+        "id": "compact-server-projection-p5k",
+        "scope_class": "narrow_path",
+        "scope": "Server Core/PostgreSQL compact projection; excludes gRPC, client, CLI, MCP and UI.",
+        "operation": "Read one project overview from the deterministic P5K fixture before and after replacing full-snapshot loading with a direct compact projection.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-project-overview/README.md",
+          "docs/evidence/issue-391-project-overview/benchmark.json",
+          "docs/evidence/issue-391-project-overview/verification.txt"
+        ],
+        "baseline": {
+          "p50_ns": 24266583,
+          "p95_ns": 27208791,
+          "fixture_id": "issue-391-project-overview-p5k-v1",
+          "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_postgresql_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 822625,
+          "p95_ns": 1016375,
+          "fixture_id": "issue-391-project-overview-p5k-v1",
+          "environment_id": "issue-391-project-overview-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_postgresql_wall_clock_ns"
+        }
+      }
+    ],
+    "workflow.gates.explain": [
+      {
+        "id": "workflow-provider-fact-read-w64",
+        "scope_class": "narrow_path",
+        "scope": "Workflow provider-fact database read slice only; excludes gRPC/TLS, PostgreSQL connection setup, roster loading and the complete workflow gates RPC.",
+        "operation": "Evaluate 64 attestations with 512 provider-fact references before and after set-based fact loading.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+          "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 68613125,
+          "p95_ns": 107149125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        },
+        "after": {
+          "p50_ns": 17091375,
+          "p95_ns": 21653125,
+          "fixture_id": "issue-394-w64-workflow-facts-v1",
+          "environment_id": "issue-394-workflow-facts-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "workflow_provider_fact_db_slice_ns"
+        }
+      }
+    ],
+    "task.search": [
+      {
+        "id": "runtime-index-people-schedule-warm",
+        "scope_class": "narrow_path",
+        "scope": "Warm AppModel-derived People Schedule rows and person/day cells only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+        "operation": "Compute People Schedule rows and all person/day cells for a 1,000-task, 50-person, 30-day fixture from the immutable RuntimeIndex.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+          "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 414412125,
+          "p95_ns": 644495834,
+          "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 127750,
+          "p95_ns": 141834,
+          "fixture_id": "issue-393-runtime-index-f1000-schedule-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        }
+      },
+      {
+        "id": "runtime-index-calendar-warm",
+        "scope_class": "narrow_path",
+        "scope": "Warm 30-day Calendar count derivation only; excludes first build, SwiftUI layout, GPU, accessibility, launch and network.",
+        "operation": "Compute all 30 visible calendar-day counts for a 1,000-task, 50-person fixture from the filtered due-date index.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+          "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 236320292,
+          "p95_ns": 362052041,
+          "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 265375,
+          "p95_ns": 371958,
+          "fixture_id": "issue-393-runtime-index-f1000-calendar-v1",
+          "environment_id": "issue-393-runtime-index-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "swiftui_appmodel_derived_wall_clock_ns"
+        }
+      }
+    ],
+    "project.snapshot": [
+      {
+        "id": "snapshot-client-cache-canonical-json-warm",
+        "scope_class": "narrow_path",
+        "scope": "Client snapshot-cache canonical JSON reuse only; excludes TLS/gRPC, complete snapshot RPC, FFI owned-buffer materialization, MCP stdio, process startup, network and UI.",
+        "operation": "Read canonical JSON for a cached 2,048-task snapshot through the warm client cache instead of deep-cloning the normalized snapshot and serializing it again.",
+        "correctness_passed": true,
+        "note": "Adapter-only path. FFI-owned-buffer subpath remains below target at 28.11x p50 / 25.27x p95; no full capability claim.",
+        "evidence": [
+          "docs/evidence/issue-392-client-ffi-performance/round2.md",
+          "docs/evidence/issue-392-client-ffi-performance/round2.json",
+          "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 4437438.8125,
+          "p95_ns": 4655384.765625,
+          "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+          "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "client_cache_canonical_json_reuse_ns_per_call"
+        },
+        "after": {
+          "p50_ns": 14.328125,
+          "p95_ns": 29.296875,
+          "fixture_id": "issue-392-cached-snapshot-2048-tasks-128-members-v1",
+          "environment_id": "issue-392-client-cache-release-apple-m1-max-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "client_cache_canonical_json_reuse_ns_per_call"
+        }
+      }
+    ],
+    "task.get": [
+      {
+        "scope_class": "narrow_path",
+        "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-task-reads/README.md",
+          "docs/evidence/issue-391-task-reads/benchmark.json",
+          "docs/evidence/issue-391-task-reads/repeatability.json"
+        ],
+        "id": "task-get-compact-core-warm-p5k",
+        "operation": "Read the selected task summary from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+        "note": "4-run repeatability: 3/4 passed both percentiles; one retained run missed p95 at 96.41x while p50 was 198.00x. Classification remains narrow_path_achieved, never capability_achieved.",
+        "baseline": {
+          "p50_ns": 23106125,
+          "p95_ns": 25096875,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 107458,
+          "p95_ns": 169458,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        }
+      }
+    ],
+    "task.history": [
+      {
+        "scope_class": "narrow_path",
+        "scope": "Core API warm read path on local PostgreSQL P5K; excludes CLI process startup, TLS/gRPC transport, FFI framing, MCP stdio and UI rendering.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/issue-391-task-reads/README.md",
+          "docs/evidence/issue-391-task-reads/benchmark.json",
+          "docs/evidence/issue-391-task-reads/repeatability.json"
+        ],
+        "id": "task-history-compact-core-warm-p5k",
+        "operation": "Read task history from the P5K fixture after replacing full-snapshot loading with the compact revision-pinned Core path.",
+        "note": "4/4 repeat runs passed both percentiles; minimum observed p50/p95 was 168.64x / 133.32x.",
+        "baseline": {
+          "p50_ns": 22998791,
+          "p95_ns": 25377916,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 136375,
+          "p95_ns": 188625,
+          "fixture_id": "issue-391-task-reads-p5k-v1",
+          "environment_id": "issue-391-task-reads-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "core_api_postgresql_warm_wall_clock_ns"
+        }
+      }
+    ],
+    "workflow.pipeline.get": [
+      {
+        "id": "pipeline-immutable-cache-p256-w64-server-core",
+        "scope_class": "narrow_path",
+        "scope": "Server Core API with immutable warm cache on local PostgreSQL only; excludes gRPC/TLS, client/FFI, MCP process boundaries and UI rendering.",
+        "operation": "Read the deterministic P256+W64 delivery pipeline through the safety-reviewed immutable server Core cache after a cold build.",
+        "correctness_passed": true,
+        "note": "Exact cold/warm JSON byte equality passed after cache invalidation and freshness safety tests. This is a warm server Core path, not a catalog capability-level result.",
+        "evidence": [
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+          "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+        ],
+        "baseline": {
+          "p50_ns": 18540250,
+          "p95_ns": 19374250,
+          "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+          "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_warm_pipeline_wall_clock_ns"
+        },
+        "after": {
+          "p50_ns": 250125,
+          "p95_ns": 317125,
+          "fixture_id": "issue-394-pipeline-immutable-cache-p256-w64-v1",
+          "environment_id": "issue-394-pipeline-cache-postgresql18-release-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "server_core_warm_pipeline_wall_clock_ns"
+        }
+      }
+    ],
+    "work_item.search": [
+      {
+        "id": "worklist-matrix-list-rows-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List List matrix: status grouping with priority sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List List matrix (status grouping, priority sort) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 473036833,
+          "p95_ns": 741403542,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5208,
+          "p95_ns": 5375,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-table-rows-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Table matrix: status/priority filtering, status grouping with due-date sort. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item filtered Work List Table matrix (status grouping, due-date sort) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 108998708,
+          "p95_ns": 123215709,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5292,
+          "p95_ns": 5459,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-search-status-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List search matrix: full-text search with status grouping. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List full-text search for \"delivery 7\" with status grouping and priority sort from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 115120584,
+          "p95_ns": 190216875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 5250,
+          "p95_ns": 5375,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-priority-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List priority grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by WorkItemPriority and sorted by priority from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 417290917,
+          "p95_ns": 503352417,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4791,
+          "p95_ns": 4875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-assignee-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List assignee grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by assignee (including multi-assignee and unassigned rules) and sorted by title from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 443033250,
+          "p95_ns": 739123958,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4833,
+          "p95_ns": 15250,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-group-source-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List source grouping matrix. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List grouped by provider/kind source and sorted by due date from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 354513708,
+          "p95_ns": 608225291,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4666,
+          "p95_ns": 4750,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-hierarchy-subitems-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List hierarchy expansion and descendant aggregates. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item Work List with 110 expanded hierarchy rows (10 roots and 100 mid-level parents) and per-row descendant aggregates from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 290248125,
+          "p95_ns": 356257250,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4667,
+          "p95_ns": 4833,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-board-status-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Board status columns. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "10,006-item searched Work List Board presentation with status columns and recently-updated sort from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 77213875,
+          "p95_ns": 109848166,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 4375,
+          "p95_ns": 4667,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      },
+      {
+        "id": "worklist-matrix-timeline-geometry-warm",
+        "scope_class": "narrow_path",
+        "scope": "Work List Timeline date-range and bar geometry. Warm WorkListSession cached read only; baseline is the legacy full matrix presentation rebuild over a prebuilt reference index. Excludes WorkItemProjection construction, fresh query rebuild, SwiftUI layout/rendering, Accessibility, GPU and network.",
+        "operation": "Broad-filtered 10,006-item Work List Timeline projection (date range, day labels, today marker and bar geometry) from the warm WorkListSession cache.",
+        "correctness_passed": true,
+        "evidence": [
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/README.md",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/worklist-matrix-1000x.json",
+          "docs/evidence/runtime-performance/issue-447-worklist-matrix-1000x/benchmark.txt"
+        ],
+        "baseline": {
+          "p50_ns": 570453583,
+          "p95_ns": 704303875,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "after": {
+          "p50_ns": 10084,
+          "p95_ns": 10208,
+          "fixture_id": "issue-447-worklist-matrix-f10006-v1",
+          "environment_id": "issue-447-macos-release-swift-v1",
+          "concurrency": 1,
+          "samples": 30,
+          "warmup_samples": 5,
+          "metric": "worklist_matrix_read_ns"
+        },
+        "note": "Issue #447 warm cached subitem reaches p50/p95 >= 1000x; fresh presentation rebuild is diagnostic only (1.90x-28.06x p50, 2.37x-43.50x p95) and is not a capability-level claim."
+      }
+    ]
+  },
+  "narrow_observations": [
+    {
+      "id": "mcp-tools-list-warm-adapter",
+      "catalog_capability_id": null,
+      "status": "narrow_path_achieved",
+      "metric": "in-process serialized JSON-RPC bytes per call",
+      "before": "138104.658 ns/call",
+      "after": "596.158 ns/call",
+      "speedup": 231.657657,
+      "correctness_passed": true,
+      "scope": "Warm cross-cutting MCP adapter path; not one of the 69 catalog capabilities.",
+      "gate_limit": "No 30-sample p50/p95 comparison; excludes process startup and stdio transport.",
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ]
+    },
+    {
+      "id": "mcp-tool-result-1mib",
+      "catalog_capability_id": null,
+      "status": "missed",
+      "metric": "in-process JSON-RPC line encoding for a 1 MiB tool result",
+      "before": "2092609.585 ns/call",
+      "after": "956922.915 ns/call",
+      "speedup": 2.186811,
+      "correctness_passed": true,
+      "scope": "Cross-cutting MCP adapter representation path; not a catalog capability.",
+      "gate_limit": "No p50/p95 samples; representation-bound by the intentional text mirror plus structuredContent.",
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt"
+      ]
+    },
+    {
+      "id": "project-audit-postgresql-slice",
+      "catalog_capability_id": "project.audit",
+      "status": "missed",
+      "metric": "pgbench single-client SQL latency average",
+      "before": "10.978 ms",
+      "after": "0.479 ms",
+      "speedup": 22.92,
+      "correctness_passed": true,
+      "scope": "PostgreSQL bounded-audit SQL slice only; excludes auth, Core conversion, gRPC, client and UI.",
+      "gate_limit": "Latency average only; no raw p50/p95 comparison and no capability-wide boundary.",
+      "evidence": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt"
+      ]
+    },
+    {
+      "id": "workflow-pipeline-source-content-statements",
+      "catalog_capability_id": "workflow.pipeline.get",
+      "status": "submetric_achieved",
+      "metric": "sequential source-content SQL statements for a 256-object bounded graph",
+      "before": "768 statements",
+      "after": "1 statement",
+      "speedup": 768,
+      "correctness_passed": true,
+      "scope": "Source-document/comment statement budget only; not pipeline graph traversal or end-to-end latency.",
+      "gate_limit": "Statement count only; the five-object integration was approximately flat and no max-graph p50/p95 exists.",
+      "evidence": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ]
+    },
+    {
+      "id": "worklist-presentation-cache-counter",
+      "catalog_capability_id": "work_item.search",
+      "status": "counter_proof",
+      "metric": "10,006-item Work List projection/presentation cache reuse",
+      "before": "2085.01725 ms for three uncached builds",
+      "after": "0.554209 ms for fifty warm cached reads",
+      "correctness_passed": true,
+      "scope": "App-owned repeated Work List presentation read; excludes complete UI frame and visual latency.",
+      "gate_limit": "The workloads are not directly comparable as before/after; no raw p50/p95 or Instruments frame trace.",
+      "evidence": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt"
+      ]
+    },
+    {
+      "id": "project-snapshot-ffi-owned-buffer",
+      "catalog_capability_id": "project.snapshot",
+      "status": "missed",
+      "metric": "cached canonical JSON plus required owned C-buffer materialization",
+      "before": "4437438.8125 ns/call",
+      "after": "157873.703125 ns/call",
+      "speedup": 28.107523,
+      "correctness_passed": true,
+      "scope": "FFI-owned-buffer subpath of project.snapshot; excludes full client/TLS/gRPC/FFI capability and process startup.",
+      "gate_limit": "p95 speedup is 25.27x; retained as subpath information and never used to claim the parent adapter 100x result.",
+      "evidence": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json"
+      ]
+    }
+  ],
+  "evidence_inputs": [
+    {
+      "id": "issue-390-matrix-harness",
+      "pr": 396,
+      "commit": "34dc4e6df874b8becba99e3af49440c8fcbbcbba",
+      "title": "Runtime capability matrix and benchmark harness",
+      "paths": [
+        "docs/evidence/runtime-performance/README.md",
+        "docs/evidence/runtime-performance/baseline-2026-12-13.json",
+        "docs/evidence/runtime-performance/benchmark-plan.v1.json",
+        "docs/evidence/runtime-performance/existing-baselines.v1.json",
+        "docs/evidence/runtime-performance/overrides.v1.json",
+        "scripts/runtime_benchmark.py",
+        "scripts/runtime_capability_matrix.py"
+      ]
+    },
+    {
+      "id": "issue-392-mcp-warm-path",
+      "pr": 397,
+      "commit": "03a2937b60a60b8c3eb925446437786868723389",
+      "title": "MCP tools cache and single-pass response encoding",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/README.md",
+        "docs/evidence/issue-392-client-ffi-performance/warm-path-benchmark.txt",
+        "docs/evidence/issue-392-client-ffi-performance/cli-contract.txt",
+        "docs/evidence/issue-392-client-ffi-performance/r0.txt"
+      ]
+    },
+    {
+      "id": "issue-393-worklist-cache",
+      "pr": 398,
+      "commit": "8eae7d35235f1f7435906d6b9fe2c79a94db9cd3",
+      "title": "Work List presentation cache",
+      "paths": [
+        "docs/evidence/issue-393-swiftui-performance/README.md",
+        "docs/evidence/issue-393-swiftui-performance/large-cache-benchmark.txt",
+        "docs/evidence/issue-393-swiftui-performance/cli-contract.txt"
+      ]
+    },
+    {
+      "id": "issue-391-audit-sql",
+      "pr": 399,
+      "commit": "a0fdc262936fb217cdf3d623621bc1ce213f80b7",
+      "title": "Bounded audit SQL and indexes",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-391-audit-query.md",
+        "docs/evidence/runtime-performance/issue-391-cli-contract.txt",
+        "docs/evidence/runtime-performance/issue-391-SHA256SUMS"
+      ]
+    },
+    {
+      "id": "issue-394-pipeline-source-batch",
+      "pr": 400,
+      "commit": "67d8190a3ba1eb5be0fbf853fa8991a91cafa7b6",
+      "title": "Pipeline source-content batching",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/README.md",
+        "docs/evidence/issue-394-workflow-sync-performance/source-batch-tests.txt"
+      ]
+    },
+    {
+      "id": "issue-395-acceptance",
+      "pr": 401,
+      "commit": "2ae3140dbfe3d6f1a489ac2b3db501572d90f6a8",
+      "title": "Independent runtime performance acceptance",
+      "paths": [
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.md",
+        "docs/evidence/runtime-performance/acceptance-2026-12-13.json"
+      ]
+    },
+    {
+      "id": "issue-394-workflow-facts",
+      "pr": 402,
+      "commit": "fd4bdab13291a776446f27013bbba0b50b89c94a",
+      "title": "Workflow provider fact batching",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/workflow-fact-batch-benchmark.txt"
+      ]
+    },
+    {
+      "id": "issue-391-project-overview",
+      "pr": 404,
+      "commit": "057c49efa994d03fb3a16579b70d9aa3c0c07dd0",
+      "title": "Compact project.overview projection",
+      "paths": [
+        "docs/evidence/issue-391-project-overview/README.md",
+        "docs/evidence/issue-391-project-overview/benchmark.json",
+        "docs/evidence/issue-391-project-overview/verification.txt",
+        "docs/evidence/issue-391-project-overview/r0.txt"
+      ]
+    },
+    {
+      "id": "issue-393-runtime-index",
+      "pr": 405,
+      "commit": "089290a13571d6429ebd4981dfa8294440614449",
+      "title": "People Schedule and Calendar RuntimeIndex",
+      "paths": [
+        "docs/evidence/runtime-performance/issue-393-runtime-index/README.md",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/benchmark.txt",
+        "docs/evidence/runtime-performance/issue-393-runtime-index/SHA256SUMS"
+      ]
+    },
+    {
+      "id": "issue-394-apply-page",
+      "pr": 406,
+      "commit": "e3ef1bf84396d536c11c24d7fe01809c59b856df",
+      "title": "GitHub sync apply_page set-based writes",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch.md",
+        "docs/evidence/issue-394-workflow-sync-performance/apply-page-batch-benchmark.txt"
+      ]
+    },
+    {
+      "id": "issue-392-snapshot-client-cache-ffi",
+      "pr": 403,
+      "commit": "28e3d039d84ab212046e1ce2143307121fe69ad1",
+      "title": "Snapshot canonical JSON cache and FFI buffer ownership",
+      "paths": [
+        "docs/evidence/issue-392-client-ffi-performance/round2.md",
+        "docs/evidence/issue-392-client-ffi-performance/round2.json",
+        "docs/evidence/issue-392-client-ffi-performance/round2-benchmark.txt"
+      ]
+    },
+    {
+      "id": "issue-394-pipeline-immutable-cache",
+      "pr": 407,
+      "commit": "e1cba2dca214eed81ada67e09c3ae4cecf762ab3",
+      "title": "Bounded immutable workflow.pipeline.get cache",
+      "paths": [
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache.md",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-benchmark.json",
+        "docs/evidence/issue-394-workflow-sync-performance/pipeline-cache-tests.txt"
+      ]
+    },
+    {
+      "id": "issue-391-compact-task-reads",
+      "pr": 409,
+      "commit": "614e37c2ffb6619ee73d4af2498adbccb6ec820e",
+      "title": "Compact task.get and task.history Core projections",
+      "paths": [
+        "docs/evidence/issue-391-task-reads/README.md",
+        "docs/evidence/issue-391-task-reads/benchmark.json",
+        "docs/evidence/issue-391-task-reads/repeatability.json",
+        "docs/evidence/issue-391-task-reads/repeat-1.json",
+        "docs/evidence/issue-391-task-reads/repeat-2.json",
+        "docs/evidence/issue-391-task-reads/repeat-3.json"
+      ]
+    }
+  ],
+  "pending_inputs": []
+}

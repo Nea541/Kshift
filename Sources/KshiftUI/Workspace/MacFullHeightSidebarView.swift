@@ -13,9 +13,8 @@ struct MacFullHeightSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ProjectSwitcherButton(workspace: workspace, project: project)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+            ProjectSwitcherButton(workspace: workspace, project: project, style: .macSidebar)
+                .padding(.horizontal, 8)
 
             Divider()
                 .opacity(0.55)
@@ -27,8 +26,6 @@ struct MacFullHeightSidebarView: View {
                         sidebarDivider
                         favoritesSection
                     }
-                    sidebarDivider
-                    TimelineSummaryCard(model: model)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 10)
@@ -261,19 +258,5 @@ private struct OptionalKeyboardShortcutModifier: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-private struct TimelineSummaryCard: View {
-    @ObservedObject var model: AppModel
-
-    var body: some View {
-        TimelineSummary(model: model)
-            .padding(10)
-            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .strokeBorder(.separator.opacity(0.42), lineWidth: 0.5)
-            }
     }
 }

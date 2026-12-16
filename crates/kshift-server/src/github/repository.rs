@@ -1364,73 +1364,75 @@ fn same_object_content(existing: &ExistingObjectObservation, incoming: &GitHubOb
             == metadata_without_managed_keys(&incoming.metadata, incoming.kind)
 }
 
-/// Apply one normalized stream page atomically.
-pub async fn apply_page(
-    pool: &PgPool,
-    request: ApplyPage<'_>,
-) -> Result<ApplyPageOutcome, ApiError> {
-    let mut tx = pool
-        .begin()
-        .await
-        .map_err(|error| database_error(error, "begin GitHub projection apply"))?;
-    lock_projection_state(&mut tx, request.binding_id, true).await?;
-    let now = Utc::now();
-    let connection_id = sqlx::query_scalar::<_, Uuid>(
-        "SELECT connection_id FROM kshift.github_project_binding WHERE id = $1",
-    )
-    .bind(request.binding_id)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| database_error(error, "load binding connection"))?;
-    let mut changed_ids = Vec::new();
-    let mut changed = 0_usize;
-    let mut repository_changed = false;
-    if let Some(repository) = request.page.repository.as_ref() {
-        let digest =
-            Sha256::digest(serde_json::to_vec(repository).map_err(|_| ApiError::Internal)?)
-                .to_vec();
-        let rows = sqlx::query(
-            r#"
-            UPDATE kshift.github_repository
-            SET full_name = $2, visibility = $3, default_branch = $4, archived = $5,
-                source_url = $6, external_updated_at = $7, last_synced_at = $8,
-                metadata_sha256 = $9, updated_at = $8
-            WHERE connection_id = $10 AND repository_id = $1
-              AND (metadata_sha256 IS DISTINCT FROM $9 OR full_name <> $2)
-            "#,
-        )
-        .bind(repository.repository_id)
-        .bind(&repository.full_name)
-        .bind(&repository.visibility)
-        .bind(&repository.default_branch)
-        .bind(repository.archived)
-        .bind(&repository.source_url)
-        .bind(repository.external_updated_at)
-        .bind(now)
-        .bind(digest)
-        .bind(connection_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| command_database_error(error, "update GitHub repository projection"))?
-        .rows_affected();
-        if rows > 0 {
-            repository_changed = true;
-            changed += usize::try_from(rows).unwrap_or(usize::MAX);
-        }
-    }
+// The batch path preserves the legacy per-row conflict/freshness matrix while
+// collapsing bounded page writes into set-based statements. Malformed pages with
+// duplicate object identities use the legacy sequential path below.
+#[derive(Clone, Copy)]
+struct ObjectBatchInput<'a> {
+    object: &'a GitHubObjectData,
+    id: Uuid,
+    digest: &'a [u8],
+    pending_invalidation: bool,
+}
 
-    lock_binding_for_projection_update(&mut tx, request.binding_id).await?;
-    for object in &request.page.objects {
-        let object_id = object_id(request.binding_id, object.kind, &object.external_object_id);
+#[derive(Debug, sqlx::FromRow)]
+struct ExistingBatchObjectObservation {
+    kind: String,
+    external_object_id: String,
+    source_version: String,
+    payload_digest: Vec<u8>,
+    title: Option<String>,
+    workflow_state: Option<String>,
+    author_login: Option<String>,
+    source_url: String,
+    external_updated_at: Option<DateTime<Utc>>,
+    metadata: serde_json::Value,
+}
+
+fn object_batch_key(kind: &str, external_object_id: &str) -> (String, String) {
+    (kind.to_owned(), external_object_id.to_owned())
+}
+
+fn object_batch_input_json(input: &ObjectBatchInput<'_>) -> serde_json::Value {
+    serde_json::json!({
+        "id": input.id,
+        "kind": input.object.kind.as_str(),
+        "external_object_id": input.object.external_object_id,
+        "parent_external_object_id": input.object.parent_external_object_id,
+        "source_version": input.object.source_version,
+        "payload_digest_hex": hex::encode(input.digest),
+        "title": input.object.title,
+        "workflow_state": input.object.workflow_state,
+        "author_login": input.object.author_login,
+        "source_url": input.object.source_url,
+        "external_updated_at": input.object.external_updated_at,
+        "metadata": input.object.metadata,
+        "is_truncated": input.object.is_truncated,
+        "pending_invalidation": input.pending_invalidation,
+    })
+}
+
+async fn apply_page_objects_individually(
+    tx: &mut Transaction<'_, Postgres>,
+    binding_id: Uuid,
+    objects: &[GitHubObjectData],
+    freshness: GitHubFreshness,
+    scan_generation: u64,
+    now: DateTime<Utc>,
+) -> Result<(usize, Vec<String>), ApiError> {
+    let mut changed = 0_usize;
+    let mut changed_ids = Vec::new();
+    for object in objects {
+        let object_id = object_id(binding_id, object.kind, &object.external_object_id);
         let payload = serde_json::to_vec(object).map_err(|_| ApiError::Internal)?;
         let digest = Sha256::digest(&payload).to_vec();
         let pending_invalidation = sqlx::query_scalar::<_, bool>(
             "DELETE FROM kshift.github_fact_invalidation WHERE binding_id=$1 AND kind=$2 AND external_object_id=$3 RETURNING true",
         )
-        .bind(request.binding_id)
+        .bind(binding_id)
         .bind(object.kind.as_str())
         .bind(&object.external_object_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut **tx)
         .await
         .map_err(|error| database_error(error, "take pending GitHub fact invalidation"))?
         .unwrap_or(false);
@@ -1490,7 +1492,7 @@ pub async fn apply_page(
             "#,
         )
         .bind(object_id)
-        .bind(request.binding_id)
+        .bind(binding_id)
         .bind(object.kind.as_str())
         .bind(&object.external_object_id)
         .bind(&object.parent_external_object_id)
@@ -1502,13 +1504,13 @@ pub async fn apply_page(
         .bind(&object.source_url)
         .bind(object.external_updated_at)
         .bind(now)
-        .bind(request.freshness.as_str())
+        .bind(freshness.as_str())
         .bind(&object.metadata)
         .bind(object.is_truncated)
-        .bind(to_i64(request.scan_generation)?)
+        .bind(to_i64(scan_generation)?)
         .bind(pending_invalidation)
         .bind(i64::from(pending_invalidation))
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut **tx)
         .await
         .map_err(|error| command_database_error(error, "upsert GitHub projection object"))?;
         if let Some(inserted_id) = result {
@@ -1524,10 +1526,10 @@ pub async fn apply_page(
                 FOR UPDATE
                 "#,
             )
-            .bind(request.binding_id)
+            .bind(binding_id)
             .bind(object.kind.as_str())
             .bind(&object.external_object_id)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut **tx)
             .await
             .map_err(|error| database_error(error, "load GitHub object observation"))?;
             let incoming_is_current = (
@@ -1576,11 +1578,11 @@ pub async fn apply_page(
                 WHERE binding_id = $1 AND kind = $2 AND external_object_id = $6
                 "#,
             )
-            .bind(request.binding_id)
+            .bind(binding_id)
             .bind(object.kind.as_str())
-            .bind(to_i64(request.scan_generation)?)
+            .bind(to_i64(scan_generation)?)
             .bind(now)
-            .bind(request.freshness.as_str())
+            .bind(freshness.as_str())
             .bind(&object.external_object_id)
             .bind(pending_invalidation)
             .bind(object.external_updated_at)
@@ -1590,12 +1592,624 @@ pub async fn apply_page(
             .bind(metadata_update)
             .bind(digest_update)
             .bind(incoming_is_current)
-            .execute(&mut *tx)
+            .execute(&mut **tx)
             .await
             .map_err(|error| command_database_error(error, "refresh GitHub object observation"))?;
         }
     }
+    Ok((changed, changed_ids))
+}
 
+async fn apply_page_objects_batch(
+    tx: &mut Transaction<'_, Postgres>,
+    binding_id: Uuid,
+    objects: &[GitHubObjectData],
+    freshness: GitHubFreshness,
+    scan_generation: u64,
+    now: DateTime<Utc>,
+) -> Result<(usize, Vec<String>), ApiError> {
+    if objects.is_empty() {
+        return Ok((0, Vec::new()));
+    }
+    let mut keys = HashSet::with_capacity(objects.len());
+    if objects.iter().any(|object| {
+        !keys.insert(object_batch_key(
+            object.kind.as_str(),
+            &object.external_object_id,
+        ))
+    }) {
+        return apply_page_objects_individually(
+            tx,
+            binding_id,
+            objects,
+            freshness,
+            scan_generation,
+            now,
+        )
+        .await;
+    }
+
+    let prepared = objects
+        .iter()
+        .map(|object| {
+            let payload = serde_json::to_vec(object).map_err(|_| ApiError::Internal)?;
+            Ok((
+                object,
+                object_id(binding_id, object.kind, &object.external_object_id),
+                Sha256::digest(&payload).to_vec(),
+            ))
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    let input_json = serde_json::Value::Array(
+        prepared
+            .iter()
+            .map(|(object, id, digest)| {
+                object_batch_input_json(&ObjectBatchInput {
+                    object,
+                    id: *id,
+                    digest,
+                    pending_invalidation: false,
+                })
+            })
+            .collect(),
+    );
+    let deleted_invalidations = sqlx::query_as::<_, (String, String)>(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($2::jsonb) AS row(
+                kind text,
+                external_object_id text
+            )
+        )
+        DELETE FROM kshift.github_fact_invalidation AS invalidation
+        USING input
+        WHERE invalidation.binding_id = $1
+          AND invalidation.kind = input.kind
+          AND invalidation.external_object_id = input.external_object_id
+        RETURNING invalidation.kind, invalidation.external_object_id
+        "#,
+    )
+    .bind(binding_id)
+    .bind(&input_json)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "take pending GitHub fact invalidations"))?;
+    let pending_invalidations = deleted_invalidations.into_iter().collect::<HashSet<_>>();
+    let upsert_input_json = serde_json::Value::Array(
+        prepared
+            .iter()
+            .map(|(object, id, digest)| {
+                object_batch_input_json(&ObjectBatchInput {
+                    object,
+                    id: *id,
+                    digest,
+                    pending_invalidation: pending_invalidations.contains(&object_batch_key(
+                        object.kind.as_str(),
+                        &object.external_object_id,
+                    )),
+                })
+            })
+            .collect(),
+    );
+    let upserted = sqlx::query_as::<_, (String, String)>(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($5::jsonb) AS row(
+                id uuid,
+                kind text,
+                external_object_id text,
+                parent_external_object_id text,
+                source_version text,
+                payload_digest_hex text,
+                title text,
+                workflow_state text,
+                author_login text,
+                source_url text,
+                external_updated_at timestamptz,
+                metadata jsonb,
+                is_truncated boolean,
+                pending_invalidation boolean
+            )
+        )
+        INSERT INTO kshift.github_external_object (
+            id, binding_id, kind, external_object_id, parent_external_object_id,
+            source_version, payload_digest, title, workflow_state, author_login,
+            source_url, external_updated_at, last_synced_at, freshness, metadata,
+            is_truncated, visibility, tombstoned_at, last_seen_generation,
+            created_at, updated_at, source_document_dirty,
+            source_document_generation
+        )
+        SELECT input.id,$1,input.kind,input.external_object_id,input.parent_external_object_id,
+               input.source_version,decode(input.payload_digest_hex,'hex'),input.title,
+               input.workflow_state,input.author_login,input.source_url,
+               input.external_updated_at,$4,
+               CASE WHEN input.pending_invalidation OR input.is_truncated
+                    THEN 'stale' ELSE $2 END,
+               input.metadata,input.is_truncated,'visible',NULL,$3,$4,$4,
+               input.pending_invalidation,
+               CASE WHEN input.pending_invalidation THEN 1 ELSE 0 END
+        FROM input
+        ON CONFLICT (binding_id, kind, external_object_id) DO UPDATE SET
+            parent_external_object_id = EXCLUDED.parent_external_object_id,
+            source_version = EXCLUDED.source_version,
+            payload_digest = EXCLUDED.payload_digest,
+            title = EXCLUDED.title,
+            workflow_state = EXCLUDED.workflow_state,
+            author_login = EXCLUDED.author_login,
+            source_url = EXCLUDED.source_url,
+            external_updated_at = EXCLUDED.external_updated_at,
+            last_synced_at = EXCLUDED.last_synced_at,
+            freshness = CASE WHEN kshift.github_external_object.source_document_dirty
+                                  OR EXCLUDED.source_document_dirty
+                                  OR EXCLUDED.is_truncated
+                             THEN 'stale' ELSE EXCLUDED.freshness END,
+            source_document_dirty = kshift.github_external_object.source_document_dirty
+                                  OR EXCLUDED.source_document_dirty,
+            source_document_generation = kshift.github_external_object.source_document_generation
+                + 1 + CASE WHEN EXCLUDED.source_document_generation > 0 THEN 1 ELSE 0 END,
+            source_conflict_pending = false,
+            fact_source = 'poll',
+            metadata = EXCLUDED.metadata,
+            is_truncated = EXCLUDED.is_truncated,
+            visibility = 'visible',
+            tombstoned_at = NULL,
+            last_seen_generation = EXCLUDED.last_seen_generation,
+            updated_at = EXCLUDED.updated_at
+        WHERE (
+                COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                EXCLUDED.source_version
+            ) > (
+                COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                kshift.github_external_object.source_version
+            )
+            OR (
+                COALESCE(EXCLUDED.external_updated_at, 'epoch'::timestamptz),
+                EXCLUDED.source_version
+            ) = (
+                COALESCE(kshift.github_external_object.external_updated_at, 'epoch'::timestamptz),
+                kshift.github_external_object.source_version
+            ) AND kshift.github_external_object.source_conflict_pending
+        RETURNING kind, external_object_id
+        "#,
+    )
+    .bind(binding_id)
+    .bind(freshness.as_str())
+    .bind(to_i64(scan_generation)?)
+    .bind(now)
+    .bind(&upsert_input_json)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| command_database_error(error, "batch upsert GitHub projection objects"))?;
+    let mut changed = upserted.len();
+    let upserted_keys = upserted.into_iter().collect::<HashSet<_>>();
+    let mut changed_ids = prepared
+        .iter()
+        .filter(|(object, _, _)| {
+            upserted_keys.contains(&object_batch_key(
+                object.kind.as_str(),
+                &object.external_object_id,
+            ))
+        })
+        .map(|(_, id, _)| object_id_string(*id))
+        .collect::<Vec<_>>();
+
+    let fallback_json = serde_json::Value::Array(
+        prepared
+            .iter()
+            .filter(|(object, _, _)| {
+                !upserted_keys.contains(&object_batch_key(
+                    object.kind.as_str(),
+                    &object.external_object_id,
+                ))
+            })
+            .map(|(object, id, digest)| {
+                object_batch_input_json(&ObjectBatchInput {
+                    object,
+                    id: *id,
+                    digest,
+                    pending_invalidation: pending_invalidations.contains(&object_batch_key(
+                        object.kind.as_str(),
+                        &object.external_object_id,
+                    )),
+                })
+            })
+            .collect(),
+    );
+    let fallback_count = fallback_json.as_array().map_or(0, Vec::len);
+    if fallback_count == 0 {
+        return Ok((changed, changed_ids));
+    }
+
+    let existing = sqlx::query_as::<_, ExistingBatchObjectObservation>(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($2::jsonb) AS row(
+                kind text,
+                external_object_id text
+            )
+        )
+        SELECT object.kind, object.external_object_id, object.source_version,
+               object.payload_digest, object.title, object.workflow_state,
+               object.author_login, object.source_url, object.external_updated_at,
+               object.metadata
+        FROM kshift.github_external_object AS object
+        JOIN input
+          ON input.kind = object.kind
+         AND input.external_object_id = object.external_object_id
+        WHERE object.binding_id = $1
+        ORDER BY object.id
+        FOR UPDATE OF object
+        "#,
+    )
+    .bind(binding_id)
+    .bind(&fallback_json)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "load GitHub object observations for batch refresh"))?;
+    let existing = existing
+        .into_iter()
+        .map(|row| (object_batch_key(&row.kind, &row.external_object_id), row))
+        .collect::<HashMap<_, _>>();
+
+    let mut fallback_updates = Vec::with_capacity(fallback_count);
+    for (object, _, digest) in prepared.iter().filter(|(object, _, _)| {
+        !upserted_keys.contains(&object_batch_key(
+            object.kind.as_str(),
+            &object.external_object_id,
+        ))
+    }) {
+        let key = object_batch_key(object.kind.as_str(), &object.external_object_id);
+        let existing = existing.get(&key).ok_or(ApiError::Internal)?;
+        let existing_observation = ExistingObjectObservation {
+            source_version: existing.source_version.clone(),
+            payload_digest: existing.payload_digest.clone(),
+            title: existing.title.clone(),
+            workflow_state: existing.workflow_state.clone(),
+            author_login: existing.author_login.clone(),
+            source_url: existing.source_url.clone(),
+            external_updated_at: existing.external_updated_at,
+            metadata: existing.metadata.clone(),
+        };
+        let incoming_is_current = (
+            object.external_updated_at.as_ref(),
+            object.source_version.as_str(),
+        ) >= (
+            existing.external_updated_at.as_ref(),
+            existing.source_version.as_str(),
+        );
+        let authoritative =
+            incoming_is_current && same_object_content(&existing_observation, object);
+        if authoritative && existing.payload_digest != *digest {
+            changed += 1;
+            changed_ids.push(object_id_string(object_id(
+                binding_id,
+                object.kind,
+                &object.external_object_id,
+            )));
+        }
+        fallback_updates.push(serde_json::json!({
+            "kind": object.kind.as_str(),
+            "external_object_id": object.external_object_id,
+            "external_updated_at": object.external_updated_at,
+            "source_version": object.source_version,
+            "is_truncated": object.is_truncated,
+            "authoritative": authoritative,
+            "incoming_is_current": incoming_is_current,
+            "pending_invalidation": pending_invalidations.contains(&key),
+            "metadata": authoritative.then_some(&object.metadata),
+            "payload_digest_hex": authoritative.then(|| hex::encode(digest)),
+        }));
+    }
+
+    sqlx::query(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($5::jsonb) AS row(
+                kind text,
+                external_object_id text,
+                external_updated_at timestamptz,
+                source_version text,
+                is_truncated boolean,
+                authoritative boolean,
+                incoming_is_current boolean,
+                pending_invalidation boolean,
+                metadata jsonb,
+                payload_digest_hex text
+            )
+        )
+        UPDATE kshift.github_external_object AS object
+        SET last_seen_generation = CASE
+                WHEN input.authoritative THEN $2 ELSE object.last_seen_generation END,
+            last_synced_at = CASE
+                WHEN input.authoritative THEN $3 ELSE object.last_synced_at END,
+            updated_at = $3,
+            is_truncated = CASE
+                WHEN input.authoritative THEN input.is_truncated ELSE object.is_truncated END,
+            metadata = CASE
+                WHEN input.authoritative THEN input.metadata ELSE object.metadata END,
+            payload_digest = CASE
+                WHEN input.authoritative THEN decode(input.payload_digest_hex,'hex')
+                ELSE object.payload_digest END,
+            freshness = CASE
+                WHEN object.source_document_dirty OR input.pending_invalidation
+                  OR (input.incoming_is_current AND NOT input.authoritative)
+                  OR ((
+                        COALESCE(input.external_updated_at,'epoch'::timestamptz),
+                        input.source_version
+                      ) >= (
+                        COALESCE(object.external_updated_at,'epoch'::timestamptz),
+                        object.source_version
+                      ) AND input.is_truncated)
+                THEN 'stale'
+                WHEN (COALESCE(input.external_updated_at,'epoch'::timestamptz), input.source_version) >=
+                     (COALESCE(object.external_updated_at,'epoch'::timestamptz), object.source_version)
+                THEN $4 ELSE object.freshness
+            END,
+            source_conflict_pending = object.source_conflict_pending
+                OR (input.incoming_is_current AND NOT input.authoritative),
+            source_document_dirty = object.source_document_dirty
+                OR input.pending_invalidation,
+            source_document_generation = object.source_document_generation
+                + CASE WHEN input.pending_invalidation THEN 1 ELSE 0 END
+        FROM input
+        WHERE object.binding_id = $1
+          AND object.kind = input.kind
+          AND object.external_object_id = input.external_object_id
+        "#,
+    )
+    .bind(binding_id)
+    .bind(to_i64(scan_generation)?)
+    .bind(now)
+    .bind(freshness.as_str())
+    .bind(serde_json::Value::Array(fallback_updates))
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| command_database_error(error, "batch refresh GitHub object observations"))?;
+    Ok((changed, changed_ids))
+}
+
+fn relation_batch_input_json(
+    binding_id: Uuid,
+    stream_kind: GitHubObjectKind,
+    relations: &[super::model::GitHubRelationData],
+) -> serde_json::Value {
+    let mut identities = HashSet::with_capacity(relations.len());
+    serde_json::Value::Array(
+        relations
+            .iter()
+            .filter_map(|relation| {
+                let source_id =
+                    object_id(binding_id, stream_kind, &relation.source_external_object_id);
+                let identity = (
+                    source_id,
+                    relation.relation_kind.clone(),
+                    relation.target_external_object_id.clone(),
+                );
+                identities.insert(identity).then(|| {
+                    serde_json::json!({
+                        "id": Uuid::new_v4(),
+                        "source_object_id": source_id,
+                        "target_external_object_id": relation.target_external_object_id,
+                        "relation_kind": relation.relation_kind,
+                    })
+                })
+            })
+            .collect(),
+    )
+}
+
+async fn apply_page_relation_replacements_batch(
+    tx: &mut Transaction<'_, Postgres>,
+    binding_id: Uuid,
+    replace_source_ids: &[Uuid],
+    relation_rows: &serde_json::Value,
+) -> Result<(), ApiError> {
+    if replace_source_ids.is_empty() {
+        return Ok(());
+    }
+    sqlx::query(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($3::jsonb) AS row(
+                source_object_id uuid,
+                target_external_object_id text,
+                relation_kind text
+            )
+        )
+        DELETE FROM kshift.github_object_relation AS relation
+        WHERE relation.binding_id = $1
+          AND relation.source_object_id = ANY($2)
+          AND relation.authority = 'github_native'
+          AND relation.relation_kind IN ('parent_of', 'blocked_by')
+          AND NOT EXISTS (
+                SELECT 1
+                FROM input
+                WHERE input.source_object_id = relation.source_object_id
+                  AND input.relation_kind = relation.relation_kind
+                  AND input.target_external_object_id = relation.target_external_object_id
+              )
+        "#,
+    )
+    .bind(binding_id)
+    .bind(replace_source_ids)
+    .bind(relation_rows)
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| database_error(error, "replace GitHub issue relations"))?;
+    Ok(())
+}
+
+async fn apply_page_relations_batch(
+    tx: &mut Transaction<'_, Postgres>,
+    binding_id: Uuid,
+    relation_rows: &serde_json::Value,
+    now: DateTime<Utc>,
+) -> Result<(), ApiError> {
+    if relation_rows.as_array().is_some_and(Vec::is_empty) {
+        return Ok(());
+    }
+    sqlx::query(
+        r#"
+        WITH input AS (
+            SELECT *
+            FROM jsonb_to_recordset($2::jsonb) AS row(
+                id uuid,
+                source_object_id uuid,
+                target_external_object_id text,
+                relation_kind text
+            )
+        )
+        INSERT INTO kshift.github_object_relation (
+            id, binding_id, source_object_id, target_external_object_id,
+            target_object_id, relation_kind, authority, created_at
+        )
+        SELECT input.id,$1,input.source_object_id,input.target_external_object_id,
+               target.id,input.relation_kind,'github_native',$3
+        FROM input
+        JOIN kshift.github_external_object AS source
+          ON source.id = input.source_object_id
+         AND source.binding_id = $1
+        LEFT JOIN kshift.github_external_object AS target
+          ON target.binding_id = $1
+         AND target.external_object_id = input.target_external_object_id
+         AND target.kind = 'issue'
+        ON CONFLICT (binding_id, source_object_id, relation_kind, target_external_object_id)
+        DO UPDATE SET target_object_id = EXCLUDED.target_object_id
+        WHERE kshift.github_object_relation.authority = 'github_native'
+          AND kshift.github_object_relation.target_object_id IS DISTINCT FROM EXCLUDED.target_object_id
+        "#,
+    )
+    .bind(binding_id)
+    .bind(relation_rows)
+    .bind(now)
+    .execute(&mut **tx)
+    .await
+    .map_err(|error| command_database_error(error, "batch upsert GitHub relations"))?;
+    Ok(())
+}
+
+async fn apply_page_tombstones_batch(
+    tx: &mut Transaction<'_, Postgres>,
+    binding_id: Uuid,
+    object_kind: GitHubObjectKind,
+    tombstones: &[String],
+    now: DateTime<Utc>,
+) -> Result<(usize, Vec<String>), ApiError> {
+    if tombstones.is_empty() {
+        return Ok((0, Vec::new()));
+    }
+    let tombstoned = sqlx::query_scalar::<_, String>(
+        r#"
+        UPDATE kshift.github_external_object
+        SET visibility = 'deleted',
+            tombstoned_at = COALESCE(tombstoned_at, $3),
+            freshness = $4,
+            source_conflict_pending = false,
+            source_document_dirty = false,
+            updated_at = $3
+        WHERE binding_id = $1 AND kind = $2 AND external_object_id = ANY($5)
+          AND (
+                visibility = 'visible'
+                OR (visibility = 'deleted' AND source_conflict_pending)
+              )
+        RETURNING external_object_id
+        "#,
+    )
+    .bind(binding_id)
+    .bind(object_kind.as_str())
+    .bind(now)
+    .bind(GitHubFreshness::Fresh.as_str())
+    .bind(tombstones)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|error| command_database_error(error, "batch tombstone GitHub objects"))?;
+    Ok((
+        tombstoned.len(),
+        tombstoned
+            .into_iter()
+            .map(|external_object_id| format!("tombstone:{external_object_id}"))
+            .collect(),
+    ))
+}
+
+/// Apply one normalized stream page atomically.
+pub async fn apply_page(
+    pool: &PgPool,
+    request: ApplyPage<'_>,
+) -> Result<ApplyPageOutcome, ApiError> {
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| database_error(error, "begin GitHub projection apply"))?;
+    lock_projection_state(&mut tx, request.binding_id, true).await?;
+    let now = Utc::now();
+    let connection_id = sqlx::query_scalar::<_, Uuid>(
+        "SELECT connection_id FROM kshift.github_project_binding WHERE id = $1",
+    )
+    .bind(request.binding_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| database_error(error, "load binding connection"))?;
+    let mut changed_ids = Vec::new();
+    let mut changed = 0_usize;
+    let mut repository_changed = false;
+    if let Some(repository) = request.page.repository.as_ref() {
+        let digest =
+            Sha256::digest(serde_json::to_vec(repository).map_err(|_| ApiError::Internal)?)
+                .to_vec();
+        let rows = sqlx::query(
+            r#"
+            UPDATE kshift.github_repository
+            SET full_name = $2, visibility = $3, default_branch = $4, archived = $5,
+                source_url = $6, external_updated_at = $7, last_synced_at = $8,
+                metadata_sha256 = $9, updated_at = $8
+            WHERE connection_id = $10 AND repository_id = $1
+              AND (metadata_sha256 IS DISTINCT FROM $9 OR full_name <> $2)
+            "#,
+        )
+        .bind(repository.repository_id)
+        .bind(&repository.full_name)
+        .bind(&repository.visibility)
+        .bind(&repository.default_branch)
+        .bind(repository.archived)
+        .bind(&repository.source_url)
+        .bind(repository.external_updated_at)
+        .bind(now)
+        .bind(digest)
+        .bind(connection_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| command_database_error(error, "update GitHub repository projection"))?
+        .rows_affected();
+        if rows > 0 {
+            repository_changed = true;
+            changed += usize::try_from(rows).unwrap_or(usize::MAX);
+        }
+    }
+
+    lock_binding_for_projection_update(&mut tx, request.binding_id).await?;
+    let (objects_changed, object_changed_ids) = apply_page_objects_batch(
+        &mut tx,
+        request.binding_id,
+        &request.page.objects,
+        request.freshness,
+        request.scan_generation,
+        now,
+    )
+    .await?;
+    changed += objects_changed;
+    changed_ids.extend(object_changed_ids);
+
+    let relation_rows = relation_batch_input_json(
+        request.binding_id,
+        request.stream_kind,
+        &request.page.relations,
+    );
     // Replace only native edges for observed issue sources; local edges are independent.
     if request.stream_kind == GitHubObjectKind::Issue {
         let sources: Vec<Uuid> = request
@@ -1608,9 +2222,13 @@ pub async fn apply_page(
             })
             .map(|object| object_id(request.binding_id, object.kind, &object.external_object_id))
             .collect();
-        sqlx::query("DELETE FROM kshift.github_object_relation WHERE binding_id = $1 AND source_object_id = ANY($2) AND authority = 'github_native' AND relation_kind IN ('parent_of', 'blocked_by')")
-            .bind(request.binding_id).bind(&sources).execute(&mut *tx).await
-            .map_err(|error| database_error(error, "replace GitHub issue relations"))?;
+        apply_page_relation_replacements_batch(
+            &mut tx,
+            request.binding_id,
+            &sources,
+            &relation_rows,
+        )
+        .await?;
         // A native relation may be observed before its target's top-level page.
         sqlx::query(
             r#"
@@ -1628,86 +2246,18 @@ pub async fn apply_page(
         .await
         .map_err(|error| database_error(error, "resolve deferred GitHub issue relations"))?;
     }
-    for relation in &request.page.relations {
-        let source_id = object_id(
-            request.binding_id,
-            request.stream_kind,
-            &relation.source_external_object_id,
-        );
-        let source_exists = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM kshift.github_external_object WHERE id = $1)",
-        )
-        .bind(source_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "check relation source"))?;
-        if !source_exists {
-            continue;
-        }
-        let target_id = sqlx::query_scalar::<_, Uuid>(
-            "SELECT id FROM kshift.github_external_object WHERE binding_id = $1 AND external_object_id = $2 AND kind = 'issue'",
-        )
-        .bind(request.binding_id)
-        .bind(&relation.target_external_object_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|error| database_error(error, "resolve relation target"))?;
-        sqlx::query(
-            r#"
-            INSERT INTO kshift.github_object_relation (
-                id, binding_id, source_object_id, target_external_object_id,
-                target_object_id, relation_kind, authority, created_at
-            )
-            VALUES ($1,$2,$3,$4,$5,$6,'github_native',$7)
-            ON CONFLICT (binding_id, source_object_id, relation_kind, target_external_object_id)
-            DO UPDATE SET target_object_id = EXCLUDED.target_object_id
-            WHERE kshift.github_object_relation.authority = 'github_native'
-            "#,
-        )
-        .bind(Uuid::new_v4())
-        .bind(request.binding_id)
-        .bind(source_id)
-        .bind(&relation.target_external_object_id)
-        .bind(target_id)
-        .bind(&relation.relation_kind)
-        .bind(now)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| command_database_error(error, "upsert GitHub relation"))?;
-    }
+    apply_page_relations_batch(&mut tx, request.binding_id, &relation_rows, now).await?;
 
-    for tombstone in &request.page.tombstone_external_object_ids {
-        let object_kind = request.stream_kind.as_str();
-        let rows = sqlx::query(
-            r#"
-            UPDATE kshift.github_external_object
-            SET visibility = 'deleted',
-                tombstoned_at = COALESCE(tombstoned_at, $3),
-                freshness = $4,
-                source_conflict_pending = false,
-                source_document_dirty = false,
-                updated_at = $3
-            WHERE binding_id = $1 AND kind = $2 AND external_object_id = $5
-              AND (
-                    visibility = 'visible'
-                    OR (visibility = 'deleted' AND source_conflict_pending)
-                  )
-            "#,
-        )
-        .bind(request.binding_id)
-        .bind(object_kind)
-        .bind(now)
-        .bind(GitHubFreshness::Fresh.as_str())
-        .bind(tombstone)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| command_database_error(error, "tombstone GitHub object"))?
-        .rows_affected();
-        if rows > 0 {
-            changed += usize::try_from(rows).unwrap_or(usize::MAX);
-            changed_ids.push(format!("tombstone:{tombstone}"));
-        }
-    }
+    let (tombstones_changed, tombstone_changed_ids) = apply_page_tombstones_batch(
+        &mut tx,
+        request.binding_id,
+        request.stream_kind,
+        &request.page.tombstone_external_object_ids,
+        now,
+    )
+    .await?;
+    changed += tombstones_changed;
+    changed_ids.extend(tombstone_changed_ids);
 
     let revision = if changed > 0 {
         let revision = sqlx::query_scalar::<_, i64>(

@@ -1,0 +1,5 @@
+Command:
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug \
+  -destination 'platform=macOS' -derivedDataPath $PWD/build/DerivedData build
+
+Result: BUILD SUCCEEDED
