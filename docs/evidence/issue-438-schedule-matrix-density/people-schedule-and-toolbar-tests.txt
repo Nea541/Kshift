@@ -1,0 +1,100 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 4]
+[2 / 4] KshiftCoreTests-product
+[4 / 6] KshiftCoreTests-product
+[10 / 11] KshiftCoreTests-product
+[12 / 12] KshiftCoreTests-product
+[13 / 14] KshiftFFITests-product
+[16 / 16] KshiftUI-product
+Build complete! (2.92 sec)
+Test Suite 'Selected tests' started at 2026-12-15 19:36:01.405.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-15 19:36:01.407.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-15 19:36:01.407.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-15 19:36:01.407.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' started at 2026-12-15 19:36:01.517.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-15 19:36:01.518.
+Test Suite 'PeopleScheduleTests' started at 2026-12-15 19:36:01.518.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testClippedTitleWidthStaysInsideTaskBounds]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testClippedTitleWidthStaysInsideTaskBounds]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testDistinctMatrixTasksIncludeEachIntersectingDayOnce]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testDistinctMatrixTasksIncludeEachIntersectingDayOnce]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testExplicitViewModeIsRestoredPerProject]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testExplicitViewModeIsRestoredPerProject]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testHiddenSuccessorMarkersAreAtMostOnePerLaneAndMutuallyExclusive]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testHiddenSuccessorMarkersAreAtMostOnePerLaneAndMutuallyExclusive]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' passed (0.022 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyPreferencesDefaultToTimelinePresentation]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyPreferencesDefaultToTimelinePresentation]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacPointerDensityIsCompactWithoutReducingTouchTargets]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacPointerDensityIsCompactWithoutReducingTouchTargets]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMarkerFocusMovesPeriodAndScrollAnchorToTaskStart]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMarkerFocusMovesPeriodAndScrollAnchorToTaskStart]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMoveScheduleTaskUpdatesAssigneeAndPreservesDuration]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMoveScheduleTaskUpdatesAssigneeAndPreservesDuration]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPeopleScheduleIsDefaultWithoutSavedViewMode]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPeopleScheduleIsDefaultWithoutSavedViewMode]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPriorityAndStatusOrderingWithinSameStartDay]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPriorityAndStatusOrderingWithinSameStartDay]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testResizeScheduleTaskClampsCrossDayInvariant]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testResizeScheduleTaskClampsCrossDayInvariant]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleColumnWidthsClampToSpecifiedBounds]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleColumnWidthsClampToSpecifiedBounds]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' passed (0.026 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testSearchMatchesDescriptionAndTagsAndTagFilterNarrowsResults]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testSearchMatchesDescriptionAndTagsAndTagFilterNarrowsResults]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testStickyTitleMovesFromTaskStartToViewportEdge]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testStickyTitleMovesFromTaskStartToViewportEdge]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTasksAndKeepIncludedEmptyWeeks]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTasksAndKeepIncludedEmptyWeeks]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' passed (0.004 seconds).
+Test Suite 'PeopleScheduleTests' passed at 2026-12-15 19:36:01.601.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 0.081 (0.083) seconds
+Test Suite 'ToolbarCompositionTests' started at 2026-12-15 19:36:01.601.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' passed (0.015 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesSingleSurfaceGroupedToolbarAndNativeModeControl]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesSingleSurfaceGroupedToolbarAndNativeModeControl]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' passed (0.002 seconds).
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-15 19:36:01.649.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.047 (0.048) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-15 19:36:01.649.
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.128 (0.131) seconds
+Test Suite 'Selected tests' passed at 2026-12-15 19:36:01.649.
+	 Executed 33 tests, with 0 failures (0 unexpected) in 0.128 (0.132) seconds
+Test Suite 'Selected tests' started at 2026-12-15 19:36:01.758.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-15 19:36:01.760.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-15 19:36:01.760.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-15 19:36:01.760.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

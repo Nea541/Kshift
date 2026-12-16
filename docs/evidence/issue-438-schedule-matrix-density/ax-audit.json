@@ -1,0 +1,52 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 516,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "people-schedule-view",
+    "schedule-density",
+    "schedule-matrix-add-person-mia-2026-12-01",
+    "schedule-matrix-person-mia-2026-12-01",
+    "schedule-period",
+    "schedule-person-person-mia",
+    "schedule-presentation"
+  ],
+  "interactive_element_count" : 140,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 134,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 105,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 5,
+    "AXMenuItem" : 195,
+    "AXOpaqueProviderGroup" : 1,
+    "AXScrollArea" : 3,
+    "AXScrollBar" : 1,
+    "AXStaticText" : 34,
+    "AXTextField" : 1,
+    "AXUnknown" : 5,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
