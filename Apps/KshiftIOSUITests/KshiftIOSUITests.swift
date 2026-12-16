@@ -91,22 +91,30 @@ final class KshiftIOSUITests: XCTestCase {
 
         let edit = app.buttons["编辑"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+        let editHittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"),
+            object: edit
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [editHittable], timeout: 5),
+            .completed,
+            app.debugDescription
+        )
         edit.tap()
 
         let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
         let titleField = app.descendants(matching: .any)["task-title"].firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertGreaterThan(editor.frame.height, 200, "Popover collapsed: \(editor.frame)")
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["task-detail"].firstMatch.exists)
 
-        let status = app.descendants(matching: .any)["task-status"].firstMatch
-        let dueDate = app.descendants(matching: .any)["task-due-date"].firstMatch
+        let form = app.descendants(matching: .any)["task-editor-form"].firstMatch
         let notes = app.textViews["markdown-live-preview-editor"].firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(dueDate.exists, app.debugDescription)
-        XCTAssertTrue(notes.exists, app.debugDescription)
-        XCTAssertLessThan(status.frame.minY, dueDate.frame.minY)
-        XCTAssertLessThan(dueDate.frame.minY, notes.frame.minY)
+        XCTAssertTrue(form.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertLessThan(titleField.frame.minY, notes.frame.minY)
+        XCTAssertGreaterThan(form.frame.height, 100, "Form collapsed: \(form.frame)")
         XCTAssertTrue(app.buttons["save-task"].firstMatch.isHittable, app.debugDescription)
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -117,6 +125,33 @@ final class KshiftIOSUITests: XCTestCase {
         let cancel = app.buttons["取消"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5), app.debugDescription)
+    }
+
+    func testNewTaskPopoverUsesHIGGroupedForm() throws {
+        let app = launchPlanner()
+        let addTask = app.descendants(matching: .any)["add-task"].firstMatch
+        XCTAssertTrue(addTask.waitForExistence(timeout: 8), app.debugDescription)
+        addTask.tap()
+
+        let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
+        let form = app.descendants(matching: .any)["task-editor-form"].firstMatch
+        let title = app.descendants(matching: .any)["task-title"].firstMatch
+        let notes = app.textViews["markdown-live-preview-editor"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(form.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertLessThan(title.frame.minY, notes.frame.minY)
+        XCTAssertTrue(app.buttons["取消"].firstMatch.isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["save-task"].firstMatch.exists, app.debugDescription)
+
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "New task HIG popover - iOS"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        app.buttons["取消"].firstMatch.tap()
         XCTAssertTrue(editor.waitForNonExistence(timeout: 5), app.debugDescription)
     }
 

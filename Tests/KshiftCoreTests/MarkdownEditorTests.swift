@@ -4,13 +4,43 @@ import XCTest
 
 @MainActor
 final class MarkdownEditorTests: XCTestCase {
-    func testPlaceholderRemainsVisibleForFocusedEmptyEditorAndHidesWithText() {
+    func testPlaceholderShowsOnlyForUnfocusedEmptyEditorAndHidesOnFocusOrText() {
         XCTAssertTrue(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: false))
-        XCTAssertTrue(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: true))
+        XCTAssertFalse(MarkdownEditorView.shouldShowPlaceholder(for: "", isFocused: true))
         XCTAssertFalse(MarkdownEditorView.shouldShowPlaceholder(for: "Description", isFocused: false))
         XCTAssertTrue(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: false))
-        XCTAssertTrue(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: true))
+        XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "", isFocused: true))
+        XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: false))
         XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: true))
+    }
+
+    func testDurationUnitGroupsHoursAndDaysUsingEightHourWorkday() {
+        XCTAssertEqual(TaskDurationUnit.hoursPerDay, 8)
+        XCTAssertEqual(TaskDurationUnit.days.displayValue(days: 4), 4)
+        XCTAssertEqual(TaskDurationUnit.hours.displayValue(days: 4), 32)
+        XCTAssertEqual(TaskDurationUnit.days.days(forDisplayValue: 4), 4)
+        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 32), 4)
+        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 20), 3)
+        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 0), 1)
+        XCTAssertEqual(TaskDurationUnit.hours.title, "小时")
+        XCTAssertEqual(TaskDurationUnit.days.title, "天")
+    }
+
+    func testMarkdownModeTitlesAndToolbarMetricsUseCompactChineseContract() {
+        XCTAssertEqual(MarkdownViewMode.livePreview.title, "实时预览")
+        XCTAssertEqual(MarkdownViewMode.source.title, "源码")
+        XCTAssertEqual(MarkdownToolbarMetrics.itemSpacing, 2)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerHeight, 16)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerPadding, 4)
+        XCTAssertEqual(MarkdownToolbarMetrics.groupDividerOpacity, 0.28, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.inactiveForegroundOpacity, 0.86, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.hoverBackgroundOpacity, 0.065, accuracy: 0.0001)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.buttonHitSize, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.buttonVisualSize, 26)
+        XCTAssertEqual(MarkdownToolbarMetrics.pointer.rowHeight, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.buttonHitSize, 44)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.buttonVisualSize, 32)
+        XCTAssertEqual(MarkdownToolbarMetrics.touch.rowHeight, 44)
     }
 
     func testMarkdownBlockParserPreservesDocumentStructure() {
