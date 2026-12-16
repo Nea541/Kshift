@@ -574,20 +574,36 @@ public struct WorkItemPresentation: Hashable, Sendable {
     }
 
     static func combine(_ items: [WorkItem], today: String?) -> WorkItemAggregate {
-        WorkItemAggregate(
-            total: items.count,
-            done: items.filter { $0.status == .done }.count,
-            blocked: items.filter { $0.status == .blocked }.count,
-            overdue: items.filter { item in
-                guard let today, let due = item.dueDate else { return false }
-                return due < today && item.status != .done
-            }.count,
-            review: items.filter {
-                $0.status == .review
-                    || $0.source.metadata.reviewState == .pending
-                    || $0.source.metadata.reviewState == .changesRequested
-            }.count,
-            stale: items.filter { !$0.source.freshness.isFresh || $0.source.isTruncated }.count
+        var total = 0
+        var done = 0
+        var blocked = 0
+        var overdue = 0
+        var review = 0
+        var stale = 0
+        for item in items {
+            total += 1
+            if item.status == .done { done += 1 }
+            if item.status == .blocked { blocked += 1 }
+            if let today, let due = item.dueDate,
+               due < today, item.status != .done {
+                overdue += 1
+            }
+            if item.status == .review
+                || item.source.metadata.reviewState == .pending
+                || item.source.metadata.reviewState == .changesRequested {
+                review += 1
+            }
+            if !item.source.freshness.isFresh || item.source.isTruncated {
+                stale += 1
+            }
+        }
+        return WorkItemAggregate(
+            total: total,
+            done: done,
+            blocked: blocked,
+            overdue: overdue,
+            review: review,
+            stale: stale
         )
     }
 }

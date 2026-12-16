@@ -3,7 +3,7 @@ slug: /evidence/runtime-performance
 title: Kshift runtime capability performance matrix
 type: report
 status: in_progress
-updated: "2026-12-14"
+updated: "2026-12-16"
 keywords:
   - performance
   - capability matrix
@@ -11,7 +11,7 @@ keywords:
   - 100x
   - p50
   - p95
-description: 记录 Kshift 69 项 runtime capability 的可比性能证据、baseline、narrow-path 结果和 100x 分类。
+description: 记录 Kshift 69 项 runtime capability 的可比性能证据、baseline、narrow-path 结果、100x 分类与 Work List 1000x 子项。
 ---
 
 # Kshift runtime capability performance matrix
@@ -20,9 +20,9 @@ description: 记录 Kshift 69 项 runtime capability 的可比性能证据、bas
 
 矩阵继续覆盖 catalog 的全部 **69 项 capability**，并将 merged evidence 按测量边界重新归类。当前没有任何 catalog capability 达到 capability-level 100×。
 
-- Classification：`capability_achieved=0`、`narrow_path_achieved=4`、`missed=4`、`not_measured=61`
-- Measurement state：`before_after_measured=8`、`baseline_only=3`、`unmeasured=58`
-- Comparable before/after measurements：9（位于 8 项 capability）
+- Classification：`capability_achieved=0`、`narrow_path_achieved=5`、`missed=4`、`not_measured=60`
+- Measurement state：`before_after_measured=9`、`baseline_only=3`、`unmeasured=57`
+- Comparable before/after measurements：18（位于 9 项 capability）
 - Baseline observations：7
 - Narrow / non-capability observations：6
 - External-bound capabilities：23
@@ -39,6 +39,15 @@ Issue #393 Round 3 adds a separate UI transition matrix for navigation page prep
 - 1 Week↔Month cold probe remains `not_measured` at ~26.59× because it lacks a 30-sample p50/p95 gate.
 - Real action-to-first-layout remains `diagnostic_only`; SwiftUI layout, Accessibility, compositing and GPU time are not counted as Kshift-owned 100×.
 - This transition matrix does not promote any catalog capability from `not_measured` in the canonical 69-capability matrix.
+
+### Work List matrix 1000× narrow paths
+
+Issue #447 adds the Work List matrix subitem evidence: [`issue-447-worklist-matrix-1000x/README.md`](issue-447-worklist-matrix-1000x/README.md).
+
+- 9 Kshift-owned warm cached matrix subitems pass p50/p95 ≥ **1000×** on the deterministic 10,006-item fixture with 5 warm-ups and 30 samples.
+- The gate compares the warm `WorkListSession` cached read with the legacy full presentation rebuild over a prebuilt reference index; it excludes SwiftUI layout, Accessibility, rendering, GPU and network.
+- Fresh presentation rebuild is diagnostic only at **1.90×–28.06× p50 / 2.37×–43.50× p95**; cold projection and first-query diagnostics are not 1000×.
+- `work_item.search` is recorded as `narrow_path_achieved` for the 100× runtime matrix; it is not promoted to `capability_achieved`.
 
 ## 分类口径
 
@@ -68,6 +77,15 @@ Issue #393 Round 3 adds a separate UI transition matrix for navigation page prep
 | `task.history` | compact Core task history | Core API warm path on P5K; excludes TLS/FFI/MCP/UI | 22.998791 / 25.377916 ms | 0.136375 / 0.188625 ms | 168.64× / 134.54× | yes | PASS |
 | `task.search` | People Schedule warm RuntimeIndex | AppModel-derived task filtering/index reads only | 414.412125 / 644.495834 ms | 0.127750 / 0.141834 ms | 3,243.93× / 4,544.02× | yes | PASS |
 | `task.search` | Calendar warm RuntimeIndex | AppModel-derived task filtering/index reads only | 236.320292 / 362.052041 ms | 0.265375 / 0.371958 ms | 890.51× / 973.37× | yes | PASS |
+| `work_item.search` | List rows + status grouping | Warm WorkListSession cached List matrix read; excludes cold/fresh rebuild | 473.036833 ms / 741.403542 ms | 5.208 µs / 5.375 µs | 90,828.88× / 137,935.54× | yes | PASS |
+| `work_item.search` | Table rows + status filtering | Warm WorkListSession cached Table matrix read; excludes cold/fresh rebuild | 108.998708 ms / 123.215709 ms | 5.292 µs / 5.459 µs | 20,596.88× / 22,571.11× | yes | PASS |
+| `work_item.search` | Search + status grouping | Warm WorkListSession cached search matrix read; excludes cold/fresh rebuild | 115.120584 ms / 190.216875 ms | 5.250 µs / 5.375 µs | 21,927.73× / 35,389.19× | yes | PASS |
+| `work_item.search` | Priority grouping | Warm WorkListSession cached priority groups; excludes cold/fresh rebuild | 417.290917 ms / 503.352417 ms | 4.791 µs / 4.875 µs | 87,098.92× / 103,251.78× | yes | PASS |
+| `work_item.search` | Assignee grouping | Warm WorkListSession cached assignee groups; excludes cold/fresh rebuild | 443.033250 ms / 739.123958 ms | 4.833 µs / 15.250 µs | 91,668.37× / 48,467.14× | yes | PASS |
+| `work_item.search` | Source grouping | Warm WorkListSession cached source groups; excludes cold/fresh rebuild | 354.513708 ms / 608.225291 ms | 4.666 µs / 4.750 µs | 75,978.08× / 128,047.43× | yes | PASS |
+| `work_item.search` | Hierarchy + descendant aggregates | Warm WorkListSession cached hierarchy matrix; excludes cold/fresh rebuild | 290.248125 ms / 356.257250 ms | 4.667 µs / 4.833 µs | 62,191.58× / 73,713.48× | yes | PASS |
+| `work_item.search` | Board status columns | Warm WorkListSession cached Board projection; excludes cold/fresh rebuild | 77.213875 ms / 109.848166 ms | 4.375 µs / 4.667 µs | 17,648.89× / 23,537.21× | yes | PASS |
+| `work_item.search` | Timeline geometry | Warm WorkListSession cached Timeline projection; excludes cold/fresh rebuild | 570.453583 ms / 704.303875 ms | 10.084 µs / 10.208 µs | 56,570.17× / 68,995.29× | yes | PASS |
 | `workflow.gates.explain` | W64 provider-fact read | PostgreSQL fact-read slice | 68.613125 / 107.149125 ms | 17.091375 / 21.653125 ms | 4.01× / 4.95× | yes | PASS |
 | `workflow.pipeline.get` | immutable pipeline cache | Warm server Core only; excludes gRPC/TLS/FFI/MCP/UI | 18.540250 / 19.374250 ms | 0.250125 / 0.317125 ms | 74.12× / 61.09× | yes | PASS |
 | `github.sync.reconcile` | `apply_page` set-based writes | PostgreSQL write path; 1 warm-up | 137.852084 / 146.856292 ms | 39.332500 / 42.172416 ms | 3.50× / 3.48× | no | PASS |
@@ -79,6 +97,7 @@ Issue #393 Round 3 adds a separate UI transition matrix for navigation page prep
 - `task.history` 的 4 次重复运行均通过，但仍是 Core API warm path。
 - `task.search` 的两个 RuntimeIndex 测量属于 AppModel-derived task filtering，不代表完整 RPC。
 - `workflow.pipeline.get` 是安全修复后的 warm server Core cache，74.12× / 61.09×，因此是 `missed`。
+- `work_item.search` 的 9 条 Work List 矩阵测量仅覆盖 warm cached narrow path（1000×）；fresh rebuild 仅 1.90×–28.06× p50 / 2.37×–43.50× p95，且完整 capability 边界未测，因此 classification 是 `narrow_path_achieved` 而非 `capability_achieved`。
 
 ## Narrow / non-capability evidence
 
@@ -148,4 +167,5 @@ python3 scripts/check_capability_catalog.py
 - SwiftUI：#393
 - Workflow/Pipeline/Sync：#394
 - Acceptance：#395
+- Work List matrix 1000×：#447
 - Final acceptance evidence: [PASS WITH EXCEPTIONS](acceptance-2026-12-13.md)

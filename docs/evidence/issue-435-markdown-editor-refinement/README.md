@@ -3,7 +3,7 @@ slug: /evidence/issue-435-markdown-editor-refinement
 title: Issue #435 — Markdown Editor Surface Refinement
 type: evidence
 status: review
-updated: "2026-12-15"
+updated: "2026-12-16"
 owner: "@wyz541"
 keywords:
   - Markdown
@@ -12,10 +12,13 @@ keywords:
   - SwiftUI
   - macOS
   - Accessibility
-description: 记录 Markdown 描述编辑器消除嵌套灰底、改造模式菜单、分组格式工具栏与空状态提示的 Before/After、AX 和跨平台回归证据。
+description: 记录 Markdown 描述编辑器与 Task editor 从玻璃卡片到 HIG 原生分组表单的迭代证据。
 ---
 
 # Issue #435 — Markdown Editor Surface Refinement
+
+> **最终状态（2026-12-16）**：第二次终态复验否决了玻璃卡片方案，最终实现已按 Apple HIG 重构为系统背景上的原生分组表单与经典中轴线对齐，并完成第三轮紧凑行布局、状态语义色、占位符聚焦隐藏、小时/天工时分组、详情模式大视口与内部元数据清理，以及新建任务/quick-edit Popover 的 HIG grouped form 同步；第七轮消除了状态 Picker 的 AppKit 内部前导 inset 与负责人 bordered menu padding，使状态圆点、头像、日期控件和工时输入框共用同一可见左轴；第八轮将标签列改为固定宽度左对齐，收窄 macOS 标签列并让标签左缘与控件左缘分别形成连续轴线；第九轮进一步把 regular popover 的 `开始日期 / 截止日期 / 工时` 合并为同一行，并将常规 popover 调整为 `640×620` 以避免压缩或裁切原生控件；第十轮将优先级分段选择器改为 P0 红 / P1 橙 / P2 蓝 / P3 中性灰的逐项语义色，并让选中态跟随当前优先级而非统一蓝色；第十一轮进一步把状态从下拉菜单改为与优先级共用同一套紧凑平铺分段控件（待处理灰 / 进行中蓝 / 受阻橙 / 已完成绿），状态选中态使用当前状态语义色浅底与描边，并同步更新 UI Spec、UI capability mapping 与 AX 语义。最终截图、AX、构建与测试证据见 [hig-native/README.md](hig-native/README.md)。
+
 
 ## 结论
 
