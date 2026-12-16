@@ -20,13 +20,8 @@ type FactResult<T> = Result<T, FactError>;
 pub(crate) fn issue_fact(value: &Value) -> FactResult<GitHubObjectData> {
     let number = required_u64(value, "number")?;
     let (source_version, updated_at) = required_timestamp(value, &["updated_at"])?;
-    let body = bounded_text(
-        value
-            .get("body")
-            .and_then(Value::as_str)
-            .unwrap_or_default(),
-        MAX_FACT_BODY_BYTES,
-    );
+    let body = bounded_text(text_field(value, "body")?, MAX_FACT_BODY_BYTES);
+    let comment_count = optional_u64_field(value, "comments")?;
     Ok(GitHubObjectData {
         kind: GitHubObjectKind::Issue,
         external_object_id: number.to_string(),
@@ -47,7 +42,7 @@ pub(crate) fn issue_fact(value: &Value) -> FactResult<GitHubObjectData> {
             "labels": string_array(value.get("labels"), "name"),
             "assignees": string_array(value.get("assignees"), "login"),
             "milestone": value.pointer("/milestone/title").and_then(Value::as_str),
-            "comments": value.get("comments").and_then(Value::as_u64).unwrap_or(0),
+            "comments": comment_count,
             "issue_type": value.pointer("/type/name").and_then(Value::as_str),
             "state_reason": value.get("state_reason"),
             "created_at": value.get("created_at"),
@@ -62,13 +57,7 @@ pub(crate) fn issue_fact(value: &Value) -> FactResult<GitHubObjectData> {
 pub(crate) fn discussion_fact(value: &Value) -> FactResult<GitHubObjectData> {
     let id = discussion_identity(value)?;
     let (source_version, updated_at) = required_timestamp(value, &["updatedAt", "updated_at"])?;
-    let body = bounded_text(
-        value
-            .get("body")
-            .and_then(Value::as_str)
-            .unwrap_or_default(),
-        MAX_FACT_BODY_BYTES,
-    );
+    let body = bounded_text(text_field(value, "body")?, MAX_FACT_BODY_BYTES);
     let answer_chosen_at = value
         .get("answerChosenAt")
         .or_else(|| value.get("answer_chosen_at"));
@@ -151,13 +140,7 @@ fn discussion_source_url(value: &Value) -> FactResult<String> {
 pub(crate) fn pull_request_fact(value: &Value) -> FactResult<GitHubObjectData> {
     let number = required_u64(value, "number")?;
     let (source_version, updated_at) = required_timestamp(value, &["updated_at"])?;
-    let body = bounded_text(
-        value
-            .get("body")
-            .and_then(Value::as_str)
-            .unwrap_or_default(),
-        MAX_FACT_BODY_BYTES,
-    );
+    let body = bounded_text(text_field(value, "body")?, MAX_FACT_BODY_BYTES);
     let merged_at = optional_timestamp(value, &["merged_at"]);
     Ok(GitHubObjectData {
         kind: GitHubObjectKind::PullRequest,
@@ -268,6 +251,25 @@ fn required_string(value: &Value, field: &str) -> FactResult<String> {
         .ok_or(FactError("required provider string identity is missing"))
 }
 
+fn text_field<'a>(value: &'a Value, field: &str) -> FactResult<&'a str> {
+    match value.get(field) {
+        Some(Value::Null) => Ok(""),
+        Some(Value::String(value)) => Ok(value),
+        Some(_) => Err(FactError("provider text field has invalid type")),
+        None => Err(FactError("required provider text field is missing")),
+    }
+}
+
+fn optional_u64_field(value: &Value, field: &str) -> FactResult<Option<u64>> {
+    match value.get(field) {
+        Some(Value::Null) | None => Ok(None),
+        Some(value) => value
+            .as_u64()
+            .map(Some)
+            .ok_or(FactError("provider numeric field has invalid type")),
+    }
+}
+
 fn optional_string(value: &Value, field: &str) -> Option<String> {
     value.get(field).and_then(Value::as_str).map(str::to_owned)
 }
@@ -310,4 +312,46 @@ fn bounded_text(value: &str, max_bytes: usize) -> (String, bool) {
         end -= 1;
     }
     (value[..end].to_owned(), true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn issue_json(body: Option<Value>) -> Value {
+        let mut value = json!({
+            "number": 1,
+            "html_url": "https://github.com/o/r/issues/1",
+            "updated_at": "2026-12-09T00:00:00Z",
+            "comments": 0
+        });
+        if let Some(body) = body {
+            value
+                .as_object_mut()
+                .expect("issue fixture is an object")
+                .insert("body".to_owned(), body);
+        }
+        value
+    }
+
+    #[test]
+    fn missing_body_is_not_an_explicit_empty_body() {
+        assert!(issue_fact(&issue_json(None)).is_err());
+        assert!(issue_fact(&issue_json(Some(Value::Number(7.into())))).is_err());
+    }
+
+    #[test]
+    fn explicit_null_body_is_empty_and_missing_comment_count_stays_unknown() {
+        let fact = issue_fact(&issue_json(Some(Value::Null))).unwrap();
+        assert_eq!(fact.metadata["body"], "");
+        assert_eq!(fact.metadata["comments"], 0);
+
+        let mut without_count = issue_json(Some(json!("body")));
+        without_count
+            .as_object_mut()
+            .expect("issue fixture is an object")
+            .remove("comments");
+        let fact = issue_fact(&without_count).unwrap();
+        assert!(fact.metadata["comments"].is_null());
+    }
 }

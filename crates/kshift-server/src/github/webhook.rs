@@ -1773,7 +1773,7 @@ mod tests {
         });
         let string_id = json!({
             "id": "D_string", "node_id": "D_node",
-            "updatedAt": required["updatedAt"], "url": required["url"]
+            "body": "", "updatedAt": required["updatedAt"], "url": required["url"]
         });
         assert_eq!(
             discussion_fact(&string_id).unwrap().external_object_id,
@@ -1782,7 +1782,7 @@ mod tests {
 
         let node_id = json!({
             "id": 11506774_u64, "node_id": "D_node",
-            "updatedAt": required["updatedAt"], "url": required["url"]
+            "body": "", "updatedAt": required["updatedAt"], "url": required["url"]
         });
         assert_eq!(
             discussion_fact(&node_id).unwrap().external_object_id,
@@ -1791,7 +1791,7 @@ mod tests {
 
         let numeric_id = json!({
             "id": 11506774_u64,
-            "updatedAt": required["updatedAt"], "url": required["url"]
+            "body": "", "updatedAt": required["updatedAt"], "url": required["url"]
         });
         assert_eq!(
             discussion_fact(&numeric_id).unwrap().external_object_id,
