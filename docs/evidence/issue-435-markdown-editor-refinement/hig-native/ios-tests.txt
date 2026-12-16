@@ -71,8 +71,8 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: ad45ab0f7a7a66d6ecfd2120fe7f67d9
-Build description path: /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/XCBuildData/ad45ab0f7a7a66d6ecfd2120fe7f67d9.xcbuilddata
+Build description signature: 9968d4a536db14288d87c565f516bd26
+Build description path: /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/XCBuildData/9968d4a536db14288d87c565f516bd26.xcbuilddata
 ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
@@ -476,7 +476,7 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     export OTHER_SWIFT_FLAGS\=-Xcc\ -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap\
     export PACKAGE_TYPE\=com.apple.package-type.wrapper.application
     export PASCAL_STRINGS\=YES
-    export PATH\=/Applications/Xcode.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/local/bin:/Applications/Xcode.app/Contents/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/usr/local/bin:/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/wyz/.codex/tmp/arg0-macos/codex-arg0mFUxx0:/Users/wyz/bin:/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin:/Users/wyz/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/Users/wyz/.orbstack/bin
+    export PATH\=/Applications/Xcode.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/local/bin:/Applications/Xcode.app/Contents/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/usr/local/bin:/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/wyz/.codex/tmp/arg0-macos/codex-arg0cV6gx7:/Users/wyz/bin:/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin:/Users/wyz/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/Users/wyz/.orbstack/bin
     export PATH_PREFIXES_EXCLUDED_FROM_HEADER_DEPENDENCIES\=/usr/include\ /usr/local/include\ /System/Library/Frameworks\ /System/Library/PrivateFrameworks\ /Applications/Xcode.app/Contents/Developer/Headers\ /Applications/Xcode.app/Contents/Developer/SDKs\ /Applications/Xcode.app/Contents/Developer/Platforms
     export PBDEVELOPMENTPLIST_PATH\=Kshift-iOS.app/pbdevelopment.plist
     export PER_ARCH_MODULE_FILE_DIR\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/undefined_arch
@@ -718,25 +718,25 @@ PhaseScriptExecution Build\ Rust\ FFI /Users/wyz/repo/_worktrees/Kshift/issue-43
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/.build/ffi/ios-simulator/libkshift_ffi.a
 
-SwiftDriver Kshift-iOS-PlannerTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
-    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
-    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_iOS_PlannerTests -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
-
 Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Kshift-iOS.debug.dylib normal (in target 'Kshift-iOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -filelist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS.LinkFileList -install_name @rpath/Kshift-iOS.debug.dylib -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift.swiftmodule -lkshift_ffi -L /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/target/debug -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Kshift-iOS.debug.dylib
+
+SwiftDriver Kshift-iOS-PlannerTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_iOS_PlannerTests -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
 
 ProcessInfoPlistFile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Info.plist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/empty-Kshift-iOS.plist (in target 'Kshift-iOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-infoPlistUtility /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/empty-Kshift-iOS.plist -producttype com.apple.product-type.application -genpkginfo /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/assetcatalog_generated_info.plist -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Info.plist
 
-SwiftDriver\ Compilation\ Requirements Kshift-iOS-PlannerTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
-    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
-    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_iOS_PlannerTests -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
-
 SwiftDriver\ Compilation Kshift-iOS-PlannerTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_iOS_PlannerTests -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver\ Compilation\ Requirements Kshift-iOS-PlannerTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Kshift_iOS_PlannerTests -Onone @/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/include/module.modulemap -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios26.0-simulator -g -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex -sdk-module-cache-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-generated-files.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-own-target-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-8b8c682fad50976b64e9634545de9ac8-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests-project-headers.hmap -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources/arm64 -Xcc -I/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests-Swift.h -working-directory /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement -experimental-emit-module-separately -disable-cmo
 
 ConstructStubExecutorLinkFileList /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Kshift-iOS-ExecutorLinkFileList-normal-arm64.txt (in target 'Kshift-iOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
@@ -754,22 +754,22 @@ CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refine
 ExtractAppIntentsMetadata (in target 'Kshift-iOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name Kshift --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 26.0 --bundle-identifier com.wyz541.kshift.ios --output /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app --target-triple arm64-apple-ios26.0-simulator --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Kshift-iOS --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Kshift-iOS.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Kshift-iOS.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS.build/Objects-normal/arm64/Kshift-iOS.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-15 20:13:03.009 appintentsmetadataprocessor[36373:67436622] Starting App Intents metadata extraction
-2026-12-15 20:13:03.010 appintentsmetadataprocessor[36373:67436622] warning: Metadata extraction skipped, no AppIntents.framework dependency found
-
-ProcessInfoPlistFile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/empty-Kshift-iOS-PlannerTests.plist (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
-    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
-    builtin-infoPlistUtility /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/empty-Kshift-iOS-PlannerTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist
+2026-12-16 09:49:01.024 appintentsmetadataprocessor[99903:69199535] Starting App Intents metadata extraction
+2026-12-16 09:49:01.026 appintentsmetadataprocessor[99903:69199535] warning: Metadata extraction skipped, no AppIntents.framework dependency found
 
 Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Kshift-iOS-PlannerTests normal (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.LinkFileList -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -bundle_loader /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Kshift-iOS -Xlinker -object_path_lto -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift_iOS_PlannerTests.swiftmodule -lkshift_ffi -L /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/target/debug -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/Kshift-iOS.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Kshift-iOS-PlannerTests
 
+ProcessInfoPlistFile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/empty-Kshift-iOS-PlannerTests.plist (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    builtin-infoPlistUtility /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/empty-Kshift-iOS-PlannerTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist
+
 ExtractAppIntentsMetadata (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name Kshift_iOS_PlannerTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 26.0 --bundle-identifier com.wyz541.kshift.Kshift-iOS-PlannerTests --output /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest --target-triple arm64-apple-ios26.0-simulator --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Kshift-iOS-PlannerTests --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Objects-normal/arm64/Kshift-iOS-PlannerTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-15 20:13:03.390 appintentsmetadataprocessor[36377:67436642] Starting App Intents metadata extraction
-2026-12-15 20:13:03.391 appintentsmetadataprocessor[36377:67436642] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2026-12-16 09:49:01.355 appintentsmetadataprocessor[99907:69199552] Starting App Intents metadata extraction
+2026-12-16 09:49:01.356 appintentsmetadataprocessor[99907:69199552] warning: Metadata extraction skipped, no AppIntents.framework dependency found
 
 CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
@@ -778,9 +778,9 @@ CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refine
 AppIntentsSSUTraining (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist --temp-dir-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/ssu --bundle-id com.wyz541.kshift.Kshift-iOS-PlannerTests --product-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest --extracted-metadata-path /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Metadata.appintents --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerTests.build/Kshift-iOS-PlannerTests.DependencyMetadataFileList --source-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest/Info.plist --archive-ssu-assets
-2026-12-15 20:13:03.422 appintentsnltrainingprocessor[36378:67436650] Parsing options for appintentsnltrainingprocessor
-2026-12-15 20:13:03.422 appintentsnltrainingprocessor[36378:67436650] Starting AppIntents SSU YAML Generation
-2026-12-15 20:13:03.423 appintentsnltrainingprocessor[36378:67436650] No AppShortcuts found - Skipping.
+2026-12-16 09:49:01.389 appintentsnltrainingprocessor[99908:69199553] Parsing options for appintentsnltrainingprocessor
+2026-12-16 09:49:01.390 appintentsnltrainingprocessor[99908:69199553] Starting AppIntents SSU YAML Generation
+2026-12-16 09:49:01.392 appintentsnltrainingprocessor[99908:69199553] No AppShortcuts found - Skipping.
 
 CodeSign /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS.app/PlugIns/Kshift-iOS-PlannerTests.xctest (in target 'Kshift-iOS-PlannerTests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
@@ -827,345 +827,362 @@ ProcessInfoPlistFile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-infoPlistUtility /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/empty-Kshift-iOS-PlannerUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Info.plist
 
+Ld /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Kshift-iOS-PlannerUITests normal (in target 'Kshift-iOS-PlannerUITests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios26.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift_iOS_PlannerUITests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Kshift-iOS-PlannerUITests.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Kshift-iOS-PlannerUITests.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Kshift-iOS-PlannerUITests
+
 CopySwiftLibs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest (in target 'Kshift-iOS-PlannerUITests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
     cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
     builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Kshift-iOS-PlannerUITests --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Frameworks --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/PlugIns --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/SystemExtensions --scan-folder /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
 
-PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+ExtractAppIntentsMetadata (in target 'Kshift-iOS-PlannerUITests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.sDmskS/Metal.xctoolchain --module-name Kshift_iOS_PlannerUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 26.0 --bundle-identifier com.wyz541.kshift.Kshift-iOS-PlannerUITests --output /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest --target-triple arm64-apple-ios26.0-simulator --binary-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest/Kshift-iOS-PlannerUITests --dependency-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests_dependency_info.dat --stringsdata-file /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests.SwiftFileList --metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Kshift-iOS-PlannerUITests.DependencyMetadataFileList --static-metadata-file-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Kshift-iOS-PlannerUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/Kshift.build/Debug-iphonesimulator/Kshift-iOS-PlannerUITests.build/Objects-normal/arm64/Kshift-iOS-PlannerUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-16 09:49:01.891 appintentsmetadataprocessor[99921:69199603] Starting App Intents metadata extraction
+2026-12-16 09:49:01.892 appintentsmetadataprocessor[99921:69199603] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CodeSign /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest (in target 'Kshift-iOS-PlannerUITests' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
+    cd /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement
+
+    Signing Identity:     "Sign to Run Locally"
+
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Products/Debug-iphonesimulator/Kshift-iOS-PlannerUITests-Runner.app/PlugIns/Kshift-iOS-PlannerUITests.xctest
 
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/SDKExplicitPrecompiledModules
 
 PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/ExplicitPrecompiledModules
 
+PruneExplicitPrecompiledModules /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
 note: Run script build phase 'Build Rust FFI' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'Kshift-iOS' from project 'Kshift' at path '/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Kshift.xcodeproj')
-2026-12-15 20:13:05.419954+0800 Kshift-iOS-PlannerUITests-Runner[36387:67436837] [Default] Running tests...
+2026-12-16 09:49:03.326889+0800 Kshift-iOS-PlannerUITests-Runner[99927:69199760] [Default] Running tests...
     t =      nans Interface orientation changed to Portrait
-Test Suite 'Selected tests' started at 2026-12-15 20:13:09.475.
-Test Suite 'Kshift-iOS-PlannerUITests.xctest' started at 2026-12-15 20:13:09.476.
-Test Suite 'KshiftIOSUITests' started at 2026-12-15 20:13:09.476.
+Test Suite 'Selected tests' started at 2026-12-16 09:49:07.259.
+Test Suite 'Kshift-iOS-PlannerUITests.xctest' started at 2026-12-16 09:49:07.260.
+Test Suite 'KshiftIOSUITests' started at 2026-12-16 09:49:07.261.
 Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testEditTaskUsesAnchoredPopover]' started.
-    t =     0.00s Start Test at 2026-12-15 20:13:09.477
-    t =     0.02s Set Up
-    t =     0.02s     Setting device orientation to Portrait
-    t =     0.03s         Wait for com.apple.springboard to idle
-    t =     0.06s Open com.wyz541.kshift.ios
-    t =     0.06s     Launch com.wyz541.kshift.ios
-2026-12-15 20:13:09.882 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-2026-12-15 20:13:09.889 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: no debugger version
-    t =     1.07s         Setting up automation session
-objc[36387]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.MUsdup/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109c0c398) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.MUsdup/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109d44310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
-    t =     4.51s         Wait for com.wyz541.kshift.ios to idle
-    t =     7.14s Waiting 8.0s for Any (First Match) to exist
-    t =     8.15s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     8.15s         Checking existence of `Any (First Match)`
-    t =     8.25s Waiting 8.0s for "task-task-launch-brief" Any to exist
-    t =     9.28s     Checking `Expect predicate `existsNoRetry == 1` for object "task-task-launch-brief" Any`
-    t =     9.28s         Checking existence of `"task-task-launch-brief" Any`
-    t =     9.52s Waiting 5.0s for "任务操作" Button to exist
-    t =    10.55s     Checking `Expect predicate `existsNoRetry == 1` for object "任务操作" Button`
-    t =    10.55s         Checking existence of `"任务操作" Button`
-    t =    10.75s Tap "任务操作" Button
-    t =    10.75s     Wait for com.wyz541.kshift.ios to idle
-    t =    10.75s     Find the "任务操作" Button
-    t =    10.95s     Check for interrupting elements affecting "任务操作" Button
-    t =    11.01s     Synthesize event
-    t =    11.31s     Wait for com.wyz541.kshift.ios to idle
-    t =    12.59s Waiting 5.0s for "编辑" Button to exist
-    t =    13.62s     Checking `Expect predicate `existsNoRetry == 1` for object "编辑" Button`
-    t =    13.63s         Checking existence of `"编辑" Button`
-    t =    14.70s Checking `Expect predicate `hittable == 1` for object "编辑" Button`
-    t =    14.70s     Find the "编辑" Button
-    t =    14.76s Tap "pencil" Button
-    t =    14.76s     Wait for com.wyz541.kshift.ios to idle
-    t =    15.15s     Find the "pencil" Button
-    t =    15.18s     Check for interrupting elements affecting "pencil" Button
-    t =    15.23s     Synthesize event
-    t =    15.52s     Wait for com.wyz541.kshift.ios to idle
-    t =    17.12s Waiting 8.0s for "task-editor-popover" Any to exist
-    t =    18.15s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-popover" Any`
-    t =    18.15s         Checking existence of `"task-editor-popover" Any`
-    t =    18.36s Find the "task-editor-popover" Any
-    t =    18.56s Waiting 5.0s for "task-title" Any to exist
-    t =    19.59s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
-    t =    19.59s         Checking existence of `"task-title" Any`
-    t =    19.90s Checking existence of `"task-detail" Any`
-    t =    20.22s Waiting 5.0s for "task-editor-form" Any to exist
-    t =    21.25s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-form" Any`
-    t =    21.25s         Checking existence of `"task-editor-form" Any`
-    t =    21.48s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
-    t =    22.52s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
-    t =    22.52s         Checking existence of `"markdown-live-preview-editor" TextView`
-    t =    22.67s Find the "task-title" Any
-    t =    22.99s Find the "markdown-live-preview-editor" TextView
-    t =    23.14s Find the "task-editor-form" Any
-    t =    23.36s Find the "save-task" Button
-    t =    23.49s Find the Target Application 'com.wyz541.kshift.ios'
-    t =    23.67s Added attachment named 'Edit task popover - iOS'
-    t =    23.67s Waiting 5.0s for "取消" Button to exist
-    t =    24.69s     Checking `Expect predicate `existsNoRetry == 1` for object "取消" Button`
-    t =    24.69s         Checking existence of `"取消" Button`
-    t =    24.82s Tap "取消" Button
-    t =    24.82s     Wait for com.wyz541.kshift.ios to idle
-    t =    24.83s     Find the "取消" Button
-    t =    24.95s     Check for interrupting elements affecting "取消" Button
-    t =    25.00s     Synthesize event
-    t =    25.29s     Wait for com.wyz541.kshift.ios to idle
-    t =    25.73s Waiting 5.0s for "task-editor-popover" Other to not exist
-    t =    26.76s     Checking `Expect predicate `existsNoRetry == 0` for object "task-editor-popover" Other`
-    t =    26.76s         Checking existence of `"task-editor-popover" Other`
-    t =    27.01s Tear Down
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testEditTaskUsesAnchoredPopover]' passed (27.279 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testNewTaskPopoverUsesHIGGroupedForm]' started.
-    t =     0.00s Start Test at 2026-12-15 20:13:36.757
-    t =     0.02s Set Up
-    t =     0.02s     Setting device orientation to Portrait
-    t =     0.03s         Wait for com.wyz541.kshift.ios to idle
-    t =     0.03s Open com.wyz541.kshift.ios
-    t =     0.03s     Launch com.wyz541.kshift.ios
-    t =     0.03s         Terminate com.wyz541.kshift.ios:36436
-2026-12-15 20:13:37.844 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-2026-12-15 20:13:37.844 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: no debugger version
-    t =     1.30s         Setting up automation session
-    t =     4.52s         Wait for com.wyz541.kshift.ios to idle
-    t =     6.98s Waiting 8.0s for Any (First Match) to exist
-    t =     8.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     8.01s         Checking existence of `Any (First Match)`
-    t =     8.10s Waiting 8.0s for "add-task" Any to exist
-    t =     9.13s     Checking `Expect predicate `existsNoRetry == 1` for object "add-task" Any`
-    t =     9.13s         Checking existence of `"add-task" Any`
-    t =     9.22s Tap "add-task" Any
-    t =     9.22s     Wait for com.wyz541.kshift.ios to idle
-    t =     9.22s     Find the "add-task" Any
-    t =     9.27s     Check for interrupting elements affecting "add-task" Button
-    t =     9.33s     Synthesize event
-    t =     9.63s     Wait for com.wyz541.kshift.ios to idle
-    t =    10.10s Waiting 8.0s for "task-editor-popover" Any to exist
-    t =    11.13s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-popover" Any`
-    t =    11.13s         Checking existence of `"task-editor-popover" Any`
-    t =    11.19s Waiting 5.0s for "task-editor-form" Any to exist
-    t =    12.24s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-form" Any`
-    t =    12.24s         Checking existence of `"task-editor-form" Any`
-    t =    12.29s Waiting 5.0s for "task-title" Any to exist
-    t =    13.33s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
-    t =    13.33s         Checking existence of `"task-title" Any`
-    t =    13.54s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
-    t =    14.56s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
-    t =    14.56s         Checking existence of `"markdown-live-preview-editor" TextView`
-    t =    14.66s Find the "task-title" Any
-    t =    14.82s Find the "markdown-live-preview-editor" TextView
-    t =    14.91s Find the "取消" Button
-    t =    14.95s Checking existence of `"save-task" Button`
-    t =    14.98s Find the Target Application 'com.wyz541.kshift.ios'
-    t =    15.16s Added attachment named 'New task HIG popover - iOS'
-    t =    15.16s Tap "取消" Button
-    t =    15.16s     Wait for com.wyz541.kshift.ios to idle
-    t =    15.16s     Find the "取消" Button
-    t =    15.19s     Check for interrupting elements affecting "取消" Button
-    t =    15.25s     Synthesize event
-    t =    15.55s     Wait for com.wyz541.kshift.ios to idle
-    t =    15.98s Waiting 5.0s for "task-editor-popover" Any to not exist
-    t =    17.00s     Checking `Expect predicate `existsNoRetry == 0` for object "task-editor-popover" Any`
-    t =    17.00s         Checking existence of `"task-editor-popover" Any`
-    t =    17.27s Tear Down
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testNewTaskPopoverUsesHIGGroupedForm]' passed (17.521 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskDetailPanelShowsReferenceModesAndActions]' started.
-    t =     0.00s Start Test at 2026-12-15 20:13:54.288
-    t =     0.02s Set Up
-    t =     0.02s     Setting device orientation to Portrait
-    t =     0.03s         Wait for com.wyz541.kshift.ios to idle
-    t =     0.03s Open com.wyz541.kshift.ios
-    t =     0.03s     Launch com.wyz541.kshift.ios
-    t =     0.03s         Terminate com.wyz541.kshift.ios:36773
-2026-12-15 20:13:55.364 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-2026-12-15 20:13:55.364 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: no debugger version
-    t =     1.29s         Setting up automation session
-    t =     4.42s         Wait for com.wyz541.kshift.ios to idle
-    t =     6.97s Waiting 8.0s for Any (First Match) to exist
-    t =     8.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     8.00s         Checking existence of `Any (First Match)`
-    t =     8.10s Waiting 8.0s for "task-task-launch-brief" Any to exist
-    t =     9.12s     Checking `Expect predicate `existsNoRetry == 1` for object "task-task-launch-brief" Any`
-    t =     9.12s         Checking existence of `"task-task-launch-brief" Any`
-    t =     9.35s Waiting 5.0s for "任务操作" Button to exist
-    t =    10.37s     Checking `Expect predicate `existsNoRetry == 1` for object "任务操作" Button`
-    t =    10.37s         Checking existence of `"任务操作" Button`
-    t =    10.57s Tap "任务操作" Button
-    t =    10.57s     Wait for com.wyz541.kshift.ios to idle
-    t =    10.57s     Find the "任务操作" Button
-    t =    10.77s     Check for interrupting elements affecting "任务操作" Button
-    t =    10.84s     Synthesize event
-    t =    11.14s     Wait for com.wyz541.kshift.ios to idle
-    t =    12.41s Waiting 5.0s for "查看历史和详情" Button to exist
-    t =    13.44s     Checking `Expect predicate `existsNoRetry == 1` for object "查看历史和详情" Button`
-    t =    13.44s         Checking existence of `"查看历史和详情" Button`
-    t =    13.48s Tap "查看历史和详情" Button
-    t =    13.48s     Wait for com.wyz541.kshift.ios to idle
-    t =    13.49s     Find the "查看历史和详情" Button
-    t =    13.52s     Check for interrupting elements affecting "clock" Button
-    t =    13.57s     Synthesize event
-    t =    13.87s     Wait for com.wyz541.kshift.ios to idle
-    t =    15.65s Waiting 8.0s for "task-detail" Any to exist
-    t =    16.66s     Checking `Expect predicate `existsNoRetry == 1` for object "task-detail" Any`
-    t =    16.67s         Checking existence of `"task-detail" Any`
-    t =    16.73s Waiting 5.0s for "task-panel-titlebar" Any to exist
-    t =    17.76s     Checking `Expect predicate `existsNoRetry == 1` for object "task-panel-titlebar" Any`
-    t =    17.76s         Checking existence of `"task-panel-titlebar" Any`
-    t =    17.80s Waiting 5.0s for Any (First Match) to exist
-    t =    18.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    18.83s         Checking existence of `Any (First Match)`
-    t =    18.86s Waiting 5.0s for Any (First Match) to exist
-    t =    19.89s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    19.89s         Checking existence of `Any (First Match)`
-    t =    19.93s Find the "task-panel-titlebar" Any
-    t =    19.97s Find the "task-panel-titlebar" Other
-    t =    20.01s Find the "task-detail" Any
-    t =    20.07s Find the "task-panel-titlebar" Other
-    t =    20.11s Find the Any (First Match)
-    t =    20.14s Find the "task-detail" StaticText
-    t =    20.20s Find the Any (First Match)
-    t =    20.23s Find the "task-detail" StaticText
-    t =    20.29s Waiting 5.0s for "task-title" TextField to exist
-    t =    21.31s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" TextField`
-    t =    21.31s         Checking existence of `"task-title" TextField`
-    t =    21.41s Waiting 5.0s for Any (First Match) to exist
-    t =    22.43s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    22.43s         Checking existence of `Any (First Match)`
-    t =    22.46s Waiting 5.0s for Any (First Match) to exist
-    t =    23.49s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    23.49s         Checking existence of `Any (First Match)`
-    t =    23.52s Waiting 5.0s for Any (First Match) to exist
-    t =    24.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    24.55s         Checking existence of `Any (First Match)`
-    t =    24.61s Waiting 5.0s for "详情" Any to exist
-    t =    25.63s     Checking `Expect predicate `existsNoRetry == 1` for object "详情" Any`
-    t =    25.63s         Checking existence of `"详情" Any`
-    t =    25.73s Tap "详情" Any
-    t =    25.73s     Wait for com.wyz541.kshift.ios to idle
-    t =    25.73s     Find the "详情" Any
-    t =    25.86s     Check for interrupting elements affecting "详情" Button
-    t =    25.94s     Synthesize event
-    t =    26.24s     Wait for com.wyz541.kshift.ios to idle
-    t =    27.56s Waiting 5.0s for Any (First Match) to exist
-    t =    28.58s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    28.58s         Checking existence of `Any (First Match)`
-    t =    28.67s Waiting 5.0s for "简约" Any to exist
-    t =    29.70s     Checking `Expect predicate `existsNoRetry == 1` for object "简约" Any`
-    t =    29.71s         Checking existence of `"简约" Any`
-    t =    29.79s Tap "简约" Any
-    t =    29.79s     Wait for com.wyz541.kshift.ios to idle
-    t =    29.79s     Find the "简约" Any
-    t =    29.87s     Check for interrupting elements affecting "简约" Button
-    t =    29.93s     Synthesize event
-    t =    30.23s     Wait for com.wyz541.kshift.ios to idle
-    t =    31.63s Waiting 5.0s for "task-title" TextField to exist
-    t =    32.67s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" TextField`
-    t =    32.67s         Checking existence of `"task-title" TextField`
-    t =    32.76s Tear Down
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskDetailPanelShowsReferenceModesAndActions]' passed (33.024 seconds).
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskMarkdownEditorWritesAndPreviewsBlocks]' started.
-    t =     0.00s Start Test at 2026-12-15 20:14:27.313
+    t =     0.00s Start Test at 2026-12-16 09:49:07.264
     t =     0.03s Set Up
     t =     0.03s     Setting device orientation to Portrait
+    t =     0.04s         Wait for com.apple.springboard to idle
+    t =     0.07s Open com.wyz541.kshift.ios
+    t =     0.07s     Launch com.wyz541.kshift.ios
+2026-12-16 09:49:07.465 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:49:07.465 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.82s         Setting up automation session
+objc[99927]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.MUsdup/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109f8c398) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.1.434.0.MUsdup/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.0.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a65c310). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     3.95s         Wait for com.wyz541.kshift.ios to idle
+    t =     6.47s Waiting 8.0s for Any (First Match) to exist
+    t =     7.51s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.51s         Checking existence of `Any (First Match)`
+    t =     7.59s Waiting 8.0s for "task-task-launch-brief" Any to exist
+    t =     8.62s     Checking `Expect predicate `existsNoRetry == 1` for object "task-task-launch-brief" Any`
+    t =     8.63s         Checking existence of `"task-task-launch-brief" Any`
+    t =     8.84s Waiting 5.0s for "任务操作" Button to exist
+    t =     9.87s     Checking `Expect predicate `existsNoRetry == 1` for object "任务操作" Button`
+    t =     9.87s         Checking existence of `"任务操作" Button`
+    t =    10.06s Tap "任务操作" Button
+    t =    10.06s     Wait for com.wyz541.kshift.ios to idle
+    t =    10.06s     Find the "任务操作" Button
+    t =    10.25s     Check for interrupting elements affecting "任务操作" Button
+    t =    10.32s     Synthesize event
+    t =    10.62s     Wait for com.wyz541.kshift.ios to idle
+    t =    11.88s Waiting 5.0s for "编辑" Button to exist
+    t =    12.90s     Checking `Expect predicate `existsNoRetry == 1` for object "编辑" Button`
+    t =    12.90s         Checking existence of `"编辑" Button`
+    t =    13.97s Checking `Expect predicate `hittable == 1` for object "编辑" Button`
+    t =    13.97s     Find the "编辑" Button
+    t =    14.08s Tap "pencil" Button
+    t =    14.08s     Wait for com.wyz541.kshift.ios to idle
+    t =    14.52s     Find the "pencil" Button
+    t =    14.55s     Check for interrupting elements affecting "pencil" Button
+    t =    14.59s     Synthesize event
+    t =    14.89s     Wait for com.wyz541.kshift.ios to idle
+    t =    16.48s Waiting 8.0s for "task-editor-popover" Any to exist
+    t =    17.51s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-popover" Any`
+    t =    17.51s         Checking existence of `"task-editor-popover" Any`
+    t =    17.70s Find the "task-editor-popover" Any
+    t =    17.89s Waiting 5.0s for "task-title" Any to exist
+    t =    18.92s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    18.92s         Checking existence of `"task-title" Any`
+    t =    19.23s Checking existence of `"task-detail" Any`
+    t =    19.54s Waiting 5.0s for "task-editor-form" Any to exist
+    t =    20.56s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-form" Any`
+    t =    20.56s         Checking existence of `"task-editor-form" Any`
+    t =    20.76s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
+    t =    21.79s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
+    t =    21.79s         Checking existence of `"markdown-live-preview-editor" TextView`
+    t =    21.92s Find the "task-title" Any
+    t =    22.21s Find the "markdown-live-preview-editor" TextView
+    t =    22.33s Find the "task-editor-form" Any
+    t =    22.62s Find the "save-task" Button
+    t =    22.73s Find the Target Application 'com.wyz541.kshift.ios'
+    t =    22.91s Added attachment named 'Edit task popover - iOS'
+    t =    22.91s Waiting 5.0s for "取消" Button to exist
+    t =    23.93s     Checking `Expect predicate `existsNoRetry == 1` for object "取消" Button`
+    t =    23.94s         Checking existence of `"取消" Button`
+    t =    24.05s Tap "取消" Button
+    t =    24.05s     Wait for com.wyz541.kshift.ios to idle
+    t =    24.05s     Find the "取消" Button
+    t =    24.20s     Check for interrupting elements affecting "取消" Button
+    t =    24.26s     Synthesize event
+    t =    24.57s     Wait for com.wyz541.kshift.ios to idle
+    t =    24.98s Waiting 5.0s for "task-editor-popover" Other to not exist
+    t =    26.01s     Checking `Expect predicate `existsNoRetry == 0` for object "task-editor-popover" Other`
+    t =    26.01s         Checking existence of `"task-editor-popover" Other`
+    t =    26.24s Tear Down
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testEditTaskUsesAnchoredPopover]' passed (26.500 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testNewTaskPopoverUsesHIGGroupedForm]' started.
+    t =     0.00s Start Test at 2026-12-16 09:49:33.764
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
     t =     0.03s         Wait for com.wyz541.kshift.ios to idle
-    t =     0.04s Open com.wyz541.kshift.ios
-    t =     0.04s     Launch com.wyz541.kshift.ios
-    t =     0.04s         Terminate com.wyz541.kshift.ios:36909
-2026-12-15 20:14:28.446 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-2026-12-15 20:14:28.447 xcodebuild[36257:67436046] [MT] IDELaunchParametersSnapshot: no debugger version
-    t =     1.35s         Setting up automation session
-    t =     4.45s         Wait for com.wyz541.kshift.ios to idle
-    t =     7.00s Waiting 8.0s for Any (First Match) to exist
-    t =     8.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =     8.02s         Checking existence of `Any (First Match)`
-    t =     8.11s Waiting 8.0s for Button (First Match) to exist
-    t =     9.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
-    t =     9.13s         Checking existence of `Button (First Match)`
-    t =     9.23s Tap Button (First Match)
-    t =     9.23s     Wait for com.wyz541.kshift.ios to idle
-    t =     9.23s     Find the Button (First Match)
-    t =     9.29s     Check for interrupting elements affecting "为Mia Chen添加任务" Button
-    t =     9.34s     Synthesize event
-    t =     9.64s     Wait for com.wyz541.kshift.ios to idle
-    t =    10.12s Waiting 5.0s for "task-title" Any to exist
-    t =    11.13s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
-    t =    11.13s         Checking existence of `"task-title" Any`
-    t =    11.33s Waiting 8.0s for "task-title" Any to exist
-    t =    12.35s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
-    t =    12.35s         Checking existence of `"task-title" Any`
-    t =    12.54s Waiting 5.0s for "task-title" Any to exist
-    t =    13.57s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
-    t =    13.57s         Checking existence of `"task-title" Any`
-    t =    13.76s Tap "task-title" Any
-    t =    13.76s     Wait for com.wyz541.kshift.ios to idle
-    t =    13.77s     Find the "task-title" Any
-    t =    13.96s     Check for interrupting elements affecting "task-title" TextField
-    t =    14.05s     Synthesize event
-    t =    14.35s     Wait for com.wyz541.kshift.ios to idle
-    t =    14.68s Type 'Markdown preview t...' into "task-title" TextField
-    t =    14.68s     Wait for com.wyz541.kshift.ios to idle
-    t =    14.68s     Find the "task-title" TextField
-    t =    14.96s     Check for interrupting elements affecting "task-title" TextField
-    t =    15.06s     Synthesize event
-    t =    15.62s     Wait for com.wyz541.kshift.ios to idle
-    t =    15.63s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
-    t =    16.65s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
-    t =    16.65s         Checking existence of `"markdown-live-preview-editor" TextView`
-    t =    16.77s Waiting 5.0s for "markdown-format-toolbar" Any to exist
-    t =    17.79s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-format-toolbar" Any`
-    t =    17.79s         Checking existence of `"markdown-format-toolbar" Any`
-    t =    18.06s Waiting 5.0s for "markdown-format-bold" Any to exist
-    t =    19.09s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-format-bold" Any`
-    t =    19.09s         Checking existence of `"markdown-format-bold" Any`
-    t =    19.44s Tap "markdown-live-preview-editor" TextView
-    t =    19.44s     Wait for com.wyz541.kshift.ios to idle
-    t =    19.45s     Find the "markdown-live-preview-editor" TextView
-    t =    19.56s     Check for interrupting elements affecting "markdown-live-preview-editor" TextView
-    t =    19.63s     Synthesize event
-    t =    19.93s     Wait for com.wyz541.kshift.ios to idle
-    t =    19.96s Type '# Details
+    t =     0.03s Open com.wyz541.kshift.ios
+    t =     0.03s     Launch com.wyz541.kshift.ios
+    t =     0.03s         Terminate com.wyz541.kshift.ios:99979
+2026-12-16 09:49:34.837 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:49:34.837 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.28s         Setting up automation session
+    t =     4.12s         Wait for com.wyz541.kshift.ios to idle
+    t =     6.52s Waiting 8.0s for Any (First Match) to exist
+    t =     7.56s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.56s         Checking existence of `Any (First Match)`
+    t =     7.63s Waiting 8.0s for "add-task" Any to exist
+    t =     8.67s     Checking `Expect predicate `existsNoRetry == 1` for object "add-task" Any`
+    t =     8.67s         Checking existence of `"add-task" Any`
+    t =     8.74s Tap "add-task" Any
+    t =     8.74s     Wait for com.wyz541.kshift.ios to idle
+    t =     8.74s     Find the "add-task" Any
+    t =     8.78s     Check for interrupting elements affecting "add-task" Button
+    t =     8.85s     Synthesize event
+    t =     9.14s     Wait for com.wyz541.kshift.ios to idle
+    t =     9.56s Waiting 8.0s for "task-editor-popover" Any to exist
+    t =    10.60s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-popover" Any`
+    t =    10.60s         Checking existence of `"task-editor-popover" Any`
+    t =    10.63s Waiting 5.0s for "task-editor-form" Any to exist
+    t =    11.65s     Checking `Expect predicate `existsNoRetry == 1` for object "task-editor-form" Any`
+    t =    11.66s         Checking existence of `"task-editor-form" Any`
+    t =    11.70s Waiting 5.0s for "task-title" Any to exist
+    t =    12.73s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    12.73s         Checking existence of `"task-title" Any`
+    t =    12.93s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
+    t =    13.95s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
+    t =    13.95s         Checking existence of `"markdown-live-preview-editor" TextView`
+    t =    14.04s Find the "task-title" Any
+    t =    14.23s Find the "markdown-live-preview-editor" TextView
+    t =    14.31s Find the "取消" Button
+    t =    14.35s Checking existence of `"save-task" Button`
+    t =    14.37s Find the Target Application 'com.wyz541.kshift.ios'
+    t =    14.54s Added attachment named 'New task HIG popover - iOS'
+    t =    14.54s Tap "取消" Button
+    t =    14.54s     Wait for com.wyz541.kshift.ios to idle
+    t =    14.54s     Find the "取消" Button
+    t =    14.57s     Check for interrupting elements affecting "取消" Button
+    t =    14.62s     Synthesize event
+    t =    14.92s     Wait for com.wyz541.kshift.ios to idle
+    t =    15.33s Waiting 5.0s for "task-editor-popover" Any to not exist
+    t =    16.36s     Checking `Expect predicate `existsNoRetry == 0` for object "task-editor-popover" Any`
+    t =    16.36s         Checking existence of `"task-editor-popover" Any`
+    t =    16.60s Tear Down
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testNewTaskPopoverUsesHIGGroupedForm]' passed (16.846 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskDetailPanelShowsReferenceModesAndActions]' started.
+    t =     0.00s Start Test at 2026-12-16 09:49:50.611
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.03s         Wait for com.wyz541.kshift.ios to idle
+    t =     0.03s Open com.wyz541.kshift.ios
+    t =     0.03s     Launch com.wyz541.kshift.ios
+    t =     0.03s         Terminate com.wyz541.kshift.ios:469
+2026-12-16 09:49:51.682 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:49:51.682 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.28s         Setting up automation session
+    t =     4.27s         Wait for com.wyz541.kshift.ios to idle
+    t =     6.75s Waiting 8.0s for Any (First Match) to exist
+    t =     7.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.77s         Checking existence of `Any (First Match)`
+    t =     7.85s Waiting 8.0s for "task-task-launch-brief" Any to exist
+    t =     8.88s     Checking `Expect predicate `existsNoRetry == 1` for object "task-task-launch-brief" Any`
+    t =     8.88s         Checking existence of `"task-task-launch-brief" Any`
+    t =     9.09s Waiting 5.0s for "任务操作" Button to exist
+    t =    10.11s     Checking `Expect predicate `existsNoRetry == 1` for object "任务操作" Button`
+    t =    10.11s         Checking existence of `"任务操作" Button`
+    t =    10.30s Tap "任务操作" Button
+    t =    10.30s     Wait for com.wyz541.kshift.ios to idle
+    t =    10.30s     Find the "任务操作" Button
+    t =    10.49s     Check for interrupting elements affecting "任务操作" Button
+    t =    10.56s     Synthesize event
+    t =    10.86s     Wait for com.wyz541.kshift.ios to idle
+    t =    12.11s Waiting 5.0s for "查看历史和详情" Button to exist
+    t =    13.15s     Checking `Expect predicate `existsNoRetry == 1` for object "查看历史和详情" Button`
+    t =    13.15s         Checking existence of `"查看历史和详情" Button`
+    t =    13.19s Tap "查看历史和详情" Button
+    t =    13.19s     Wait for com.wyz541.kshift.ios to idle
+    t =    13.19s     Find the "查看历史和详情" Button
+    t =    13.23s     Check for interrupting elements affecting "clock" Button
+    t =    13.27s     Synthesize event
+    t =    13.56s     Wait for com.wyz541.kshift.ios to idle
+    t =    15.37s Waiting 8.0s for "task-detail" Any to exist
+    t =    16.39s     Checking `Expect predicate `existsNoRetry == 1` for object "task-detail" Any`
+    t =    16.39s         Checking existence of `"task-detail" Any`
+    t =    16.46s Waiting 5.0s for "task-panel-titlebar" Any to exist
+    t =    17.48s     Checking `Expect predicate `existsNoRetry == 1` for object "task-panel-titlebar" Any`
+    t =    17.48s         Checking existence of `"task-panel-titlebar" Any`
+    t =    17.51s Waiting 5.0s for Any (First Match) to exist
+    t =    18.53s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    18.54s         Checking existence of `Any (First Match)`
+    t =    18.56s Waiting 5.0s for Any (First Match) to exist
+    t =    19.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    19.59s         Checking existence of `Any (First Match)`
+    t =    19.63s Find the "task-panel-titlebar" Any
+    t =    19.67s Find the "task-panel-titlebar" Other
+    t =    19.70s Find the "task-detail" Any
+    t =    19.76s Find the "task-panel-titlebar" Other
+    t =    19.79s Find the Any (First Match)
+    t =    19.82s Find the "task-detail" StaticText
+    t =    19.88s Find the Any (First Match)
+    t =    19.92s Find the "task-detail" StaticText
+    t =    19.97s Waiting 5.0s for "task-title" TextField to exist
+    t =    21.01s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" TextField`
+    t =    21.01s         Checking existence of `"task-title" TextField`
+    t =    21.11s Waiting 5.0s for Any (First Match) to exist
+    t =    22.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    22.14s         Checking existence of `Any (First Match)`
+    t =    22.16s Waiting 5.0s for Any (First Match) to exist
+    t =    23.18s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    23.18s         Checking existence of `Any (First Match)`
+    t =    23.21s Waiting 5.0s for Any (First Match) to exist
+    t =    24.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    24.23s         Checking existence of `Any (First Match)`
+    t =    24.26s Waiting 5.0s for "详情" Any to exist
+    t =    25.29s     Checking `Expect predicate `existsNoRetry == 1` for object "详情" Any`
+    t =    25.29s         Checking existence of `"详情" Any`
+    t =    25.38s Tap "详情" Any
+    t =    25.38s     Wait for com.wyz541.kshift.ios to idle
+    t =    25.38s     Find the "详情" Any
+    t =    25.46s     Check for interrupting elements affecting "详情" Button
+    t =    25.54s     Synthesize event
+    t =    25.83s     Wait for com.wyz541.kshift.ios to idle
+    t =    27.16s Waiting 5.0s for Any (First Match) to exist
+    t =    28.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    28.17s         Checking existence of `Any (First Match)`
+    t =    28.24s Waiting 5.0s for "简约" Any to exist
+    t =    29.26s     Checking `Expect predicate `existsNoRetry == 1` for object "简约" Any`
+    t =    29.26s         Checking existence of `"简约" Any`
+    t =    29.34s Tap "简约" Any
+    t =    29.34s     Wait for com.wyz541.kshift.ios to idle
+    t =    29.34s     Find the "简约" Any
+    t =    29.42s     Check for interrupting elements affecting "简约" Button
+    t =    29.47s     Synthesize event
+    t =    29.77s     Wait for com.wyz541.kshift.ios to idle
+    t =    31.20s Waiting 5.0s for "task-title" TextField to exist
+    t =    32.22s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" TextField`
+    t =    32.22s         Checking existence of `"task-title" TextField`
+    t =    32.31s Tear Down
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskDetailPanelShowsReferenceModesAndActions]' passed (32.698 seconds).
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskMarkdownEditorWritesAndPreviewsBlocks]' started.
+    t =     0.00s Start Test at 2026-12-16 09:50:23.309
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Portrait
+    t =     0.02s         Wait for com.wyz541.kshift.ios to idle
+    t =     0.03s Open com.wyz541.kshift.ios
+    t =     0.03s     Launch com.wyz541.kshift.ios
+    t =     0.03s         Terminate com.wyz541.kshift.ios:1959
+2026-12-16 09:50:24.438 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:50:24.438 xcodebuild[99780:69198914] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.34s         Setting up automation session
+    t =     4.16s         Wait for com.wyz541.kshift.ios to idle
+    t =     6.63s Waiting 8.0s for Any (First Match) to exist
+    t =     7.68s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =     7.68s         Checking existence of `Any (First Match)`
+    t =     7.75s Waiting 8.0s for Button (First Match) to exist
+    t =     8.77s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     8.77s         Checking existence of `Button (First Match)`
+    t =     8.86s Tap Button (First Match)
+    t =     8.86s     Wait for com.wyz541.kshift.ios to idle
+    t =     8.87s     Find the Button (First Match)
+    t =     8.93s     Check for interrupting elements affecting "为Mia Chen添加任务" Button
+    t =     8.98s     Synthesize event
+    t =     9.28s     Wait for com.wyz541.kshift.ios to idle
+    t =     9.69s Waiting 5.0s for "task-title" Any to exist
+    t =    10.73s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    10.73s         Checking existence of `"task-title" Any`
+    t =    10.93s Waiting 8.0s for "task-title" Any to exist
+    t =    11.94s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    11.94s         Checking existence of `"task-title" Any`
+    t =    12.15s Waiting 5.0s for "task-title" Any to exist
+    t =    13.19s     Checking `Expect predicate `existsNoRetry == 1` for object "task-title" Any`
+    t =    13.19s         Checking existence of `"task-title" Any`
+    t =    13.36s Tap "task-title" Any
+    t =    13.36s     Wait for com.wyz541.kshift.ios to idle
+    t =    13.36s     Find the "task-title" Any
+    t =    13.54s     Check for interrupting elements affecting "task-title" TextField
+    t =    13.62s     Synthesize event
+    t =    13.92s     Wait for com.wyz541.kshift.ios to idle
+    t =    14.30s Type 'Markdown preview t...' into "task-title" TextField
+    t =    14.30s     Wait for com.wyz541.kshift.ios to idle
+    t =    14.33s     Find the "task-title" TextField
+    t =    14.63s     Check for interrupting elements affecting "task-title" TextField
+    t =    14.71s     Synthesize event
+    t =    15.28s     Wait for com.wyz541.kshift.ios to idle
+    t =    15.28s Waiting 5.0s for "markdown-live-preview-editor" TextView to exist
+    t =    16.31s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-live-preview-editor" TextView`
+    t =    16.31s         Checking existence of `"markdown-live-preview-editor" TextView`
+    t =    16.42s Waiting 5.0s for "markdown-format-toolbar" Any to exist
+    t =    17.45s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-format-toolbar" Any`
+    t =    17.45s         Checking existence of `"markdown-format-toolbar" Any`
+    t =    17.71s Waiting 5.0s for "markdown-format-bold" Any to exist
+    t =    18.74s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-format-bold" Any`
+    t =    18.74s         Checking existence of `"markdown-format-bold" Any`
+    t =    19.11s Tap "markdown-live-preview-editor" TextView
+    t =    19.11s     Wait for com.wyz541.kshift.ios to idle
+    t =    19.11s     Find the "markdown-live-preview-editor" TextView
+    t =    19.22s     Check for interrupting elements affecting "markdown-live-preview-editor" TextView
+    t =    19.28s     Synthesize event
+    t =    19.58s     Wait for com.wyz541.kshift.ios to idle
+    t =    19.58s Type '# Details
 
 - First...' into "markdown-live-preview-editor" TextView
-    t =    19.96s     Wait for com.wyz541.kshift.ios to idle
-    t =    19.96s     Find the "markdown-live-preview-editor" TextView
-    t =    20.08s     Check for interrupting elements affecting "markdown-live-preview-editor" TextView
-    t =    20.14s     Synthesize event
-    t =    21.03s     Wait for com.wyz541.kshift.ios to idle
-    t =    21.04s Find the Target Application 'com.wyz541.kshift.ios'
-    t =    21.21s Added attachment named 'Markdown Live Preview active markers - iOS'
-    t =    21.21s Tap "task-title" TextField
-    t =    21.21s     Wait for com.wyz541.kshift.ios to idle
-    t =    21.22s     Find the "task-title" TextField
-    t =    21.47s     Check for interrupting elements affecting "task-title" TextField
-    t =    21.56s     Synthesize event
-    t =    21.86s     Wait for com.wyz541.kshift.ios to idle
-    t =    21.95s Find the Target Application 'com.wyz541.kshift.ios'
-    t =    22.15s Added attachment named 'Markdown Live Preview hidden markers - iOS'
-    t =    22.15s Waiting 5.0s for "源码" Button to exist
-    t =    23.18s     Checking `Expect predicate `existsNoRetry == 1` for object "源码" Button`
-    t =    23.18s         Checking existence of `"源码" Button`
-    t =    23.33s Tap "源码" Button
-    t =    23.33s     Wait for com.wyz541.kshift.ios to idle
-    t =    23.34s     Find the "源码" Button
-    t =    23.50s     Check for interrupting elements affecting "源码" Button
-    t =    23.57s     Synthesize event
-    t =    23.87s     Wait for com.wyz541.kshift.ios to idle
-    t =    25.22s Waiting 5.0s for "markdown-source-editor" TextView to exist
-    t =    26.24s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-source-editor" TextView`
-    t =    26.24s         Checking existence of `"markdown-source-editor" TextView`
-    t =    26.36s Tear Down
-Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskMarkdownEditorWritesAndPreviewsBlocks]' passed (26.601 seconds).
-Test Suite 'KshiftIOSUITests' passed at 2026-12-15 20:14:53.914.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 104.426 (104.439) seconds
-Test Suite 'Kshift-iOS-PlannerUITests.xctest' passed at 2026-12-15 20:14:53.915.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 104.426 (104.440) seconds
-Test Suite 'Selected tests' passed at 2026-12-15 20:14:53.916.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 104.426 (104.442) seconds
-2026-12-15 20:14:54.223 xcodebuild[36257:67436046] [MT] IDETestOperationsObserverDebug: 110.446 elapsed -- Testing started completed.
-2026-12-15 20:14:54.223 xcodebuild[36257:67436046] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-12-15 20:14:54.223 xcodebuild[36257:67436046] [MT] IDETestOperationsObserverDebug: 110.446 sec, +110.446 sec -- end
+    t =    19.58s     Wait for com.wyz541.kshift.ios to idle
+    t =    19.58s     Find the "markdown-live-preview-editor" TextView
+    t =    19.69s     Check for interrupting elements affecting "markdown-live-preview-editor" TextView
+    t =    19.76s     Synthesize event
+    t =    20.65s     Wait for com.wyz541.kshift.ios to idle
+    t =    20.65s Find the Target Application 'com.wyz541.kshift.ios'
+    t =    20.82s Added attachment named 'Markdown Live Preview active markers - iOS'
+    t =    20.82s Tap "task-title" TextField
+    t =    20.82s     Wait for com.wyz541.kshift.ios to idle
+    t =    20.83s     Find the "task-title" TextField
+    t =    21.07s     Check for interrupting elements affecting "task-title" TextField
+    t =    21.16s     Synthesize event
+    t =    21.45s     Wait for com.wyz541.kshift.ios to idle
+    t =    21.47s Find the Target Application 'com.wyz541.kshift.ios'
+    t =    21.65s Added attachment named 'Markdown Live Preview hidden markers - iOS'
+    t =    21.65s Waiting 5.0s for "源码" Button to exist
+    t =    22.68s     Checking `Expect predicate `existsNoRetry == 1` for object "源码" Button`
+    t =    22.68s         Checking existence of `"源码" Button`
+    t =    22.83s Tap "源码" Button
+    t =    22.83s     Wait for com.wyz541.kshift.ios to idle
+    t =    22.84s     Find the "源码" Button
+    t =    22.98s     Check for interrupting elements affecting "源码" Button
+    t =    23.05s     Synthesize event
+    t =    23.35s     Wait for com.wyz541.kshift.ios to idle
+    t =    24.74s Waiting 5.0s for "markdown-source-editor" TextView to exist
+    t =    25.76s     Checking `Expect predicate `existsNoRetry == 1` for object "markdown-source-editor" TextView`
+    t =    25.76s         Checking existence of `"markdown-source-editor" TextView`
+    t =    25.87s Tear Down
+Test Case '-[Kshift_iOS_PlannerUITests.KshiftIOSUITests testTaskMarkdownEditorWritesAndPreviewsBlocks]' passed (26.108 seconds).
+Test Suite 'KshiftIOSUITests' passed at 2026-12-16 09:50:49.417.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 102.151 (102.157) seconds
+Test Suite 'Kshift-iOS-PlannerUITests.xctest' passed at 2026-12-16 09:50:49.418.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 102.151 (102.157) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 09:50:49.418.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 102.151 (102.159) seconds
+2026-12-16 09:50:49.719 xcodebuild[99780:69198914] [MT] IDETestOperationsObserverDebug: 107.795 elapsed -- Testing started completed.
+2026-12-16 09:50:49.719 xcodebuild[99780:69198914] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-16 09:50:49.719 xcodebuild[99780:69198914] [MT] IDETestOperationsObserverDebug: 107.795 sec, +107.795 sec -- end
 
 Test session results, code coverage, and logs:
-	/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Logs/Test/Test-Kshift-iOS-2026.12.15_20-12-59-+0800.xcresult
+	/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/build/DerivedData-iOS/Logs/Test/Test-Kshift-iOS-2026.12.16_09-48-58-+0800.xcresult
 
 ** TEST SUCCEEDED **
 

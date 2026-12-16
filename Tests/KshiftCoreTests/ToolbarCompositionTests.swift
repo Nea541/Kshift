@@ -125,9 +125,17 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "Form {",
       ".formStyle(.grouped)",
-      ".labeledContentStyle(ClassicTaskFormRowStyle())",
-      "private struct ClassicTaskFormRowStyle: LabeledContentStyle",
-      ".frame(width: 88, alignment: .trailing)",
+      ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
+      "private struct ClassicTaskFormRowStyle: LabeledContentStyle {\n    let labelWidth: CGFloat",
+      ".frame(width: labelWidth, alignment: .leading)",
+      "@ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52",
+      "@ScaledMetric(relativeTo: .callout) private var macOSShortFormLabelWidth: CGFloat = 32",
+      "@ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76",
+      "@ScaledMetric(relativeTo: .callout) private var iOSShortFormLabelWidth: CGFloat = 40",
+      "private var formPrimaryLabelWidth: CGFloat",
+      "model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth",
+      "private var formShortLabelWidth: CGFloat",
+      "model.platformCapabilities.platform == .macOS ? macOSShortFormLabelWidth : iOSShortFormLabelWidth",
       "HStack(alignment: .center, spacing: 8)",
       ".scrollContentBackground(.hidden)",
       "titleInput\n                    .font(.title2.weight(.semibold))\n                    .textFieldStyle(.plain)",
@@ -157,11 +165,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "isCompactWidth || dynamicTypeSize.isAccessibilitySize",
       "priorityStatusRow",
       "scheduleDurationRow",
-      "classicInlineField(\"优先级\", labelWidth: 88)",
-      "classicInlineField(\"状态\", labelWidth: 44)",
-      "classicInlineField(\"开始日期\", labelWidth: 88)",
-      "classicInlineField(\"截止日期\", labelWidth: 64)",
-      "classicInlineField(\"工时\", labelWidth: 36)",
+      "classicInlineField(\"优先级\", labelWidth: formPrimaryLabelWidth)",
+      "classicInlineField(\"状态\", labelWidth: formShortLabelWidth)",
+      "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)",
+      "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)",
+      "classicInlineField(\"工时\", labelWidth: formShortLabelWidth)",
+      ".lineLimit(1)\n                .multilineTextAlignment(.leading)\n                .frame(width: labelWidth, alignment: .leading)",
       "statusDotImage(for status: TaskStatus)",
       "ImageRenderer(",
       ".fill(status.tint)",
@@ -186,9 +195,29 @@ final class ToolbarCompositionTests: XCTestCase {
       "statusStrip",
       "compactMetadataFields",
       "selectedPriorityForeground",
+      ".frame(width: 88, alignment: .trailing)",
+      "labelWidth: 88",
+      "labelWidth: 64",
+      "labelWidth: 44",
+      "labelWidth: 36",
     ] {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor sheet must not retain legacy glass/card form marker: \(forbidden)")
     }
+    XCTAssertEqual(
+      taskEditor.components(separatedBy: "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
+      2,
+      "Both regular sheet and regular popover start-date fields must share the primary label column"
+    )
+    XCTAssertEqual(
+      taskEditor.components(separatedBy: "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
+      2,
+      "Both regular sheet and regular popover due-date fields must share the primary label column"
+    )
+    XCTAssertEqual(
+      taskEditor.components(separatedBy: ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))").count - 1,
+      2,
+      "All LabeledContent task-editor rows must share the primary label column"
+    )
     XCTAssertFalse(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority) {\n                ForEach(TaskPriority.allCases)"), "Priority picker must use the compact P0/P1/P2/P3 order")
   }
 
@@ -211,7 +240,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
       "height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 660",
       ".formStyle(.grouped)",
-      ".labeledContentStyle(ClassicTaskFormRowStyle())",
+      ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
       ".accessibilityIdentifier(\"task-editor-popover\")",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing HIG popover form marker: \(marker)")

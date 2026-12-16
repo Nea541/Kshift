@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 362,
+  "element_count" : 363,
   "exemptions" : {
     "native-scroll-chrome" : 2,
     "native-stepper" : 10,
@@ -48,7 +48,7 @@
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 5,
-    "AXMenuItem" : 194,
+    "AXMenuItem" : 195,
     "AXOpaqueProviderGroup" : 4,
     "AXPopover" : 1,
     "AXPopUpButton" : 1,

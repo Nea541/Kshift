@@ -73,6 +73,10 @@ struct TaskEditorView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52
+    @ScaledMetric(relativeTo: .callout) private var macOSShortFormLabelWidth: CGFloat = 32
+    @ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76
+    @ScaledMetric(relativeTo: .callout) private var iOSShortFormLabelWidth: CGFloat = 40
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
     @State private var tagInput = ""
@@ -265,7 +269,7 @@ struct TaskEditorView: View {
             }
         }
         .formStyle(.grouped)
-        .labeledContentStyle(ClassicTaskFormRowStyle())
+        .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))
         .scrollContentBackground(.hidden)
         .background(.background)
         .accessibilityIdentifier("task-editor-form")
@@ -355,10 +359,10 @@ struct TaskEditorView: View {
 
     private var priorityStatusRow: some View {
         HStack(alignment: .center, spacing: 20) {
-            classicInlineField("优先级", labelWidth: 88) {
+            classicInlineField("优先级", labelWidth: formPrimaryLabelWidth) {
                 priorityPicker
             }
-            classicInlineField("状态", labelWidth: 44) {
+            classicInlineField("状态", labelWidth: formShortLabelWidth) {
                 statusPicker
             }
             Spacer(minLength: 0)
@@ -366,17 +370,26 @@ struct TaskEditorView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var formPrimaryLabelWidth: CGFloat {
+        model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth
+    }
+
+    private var formShortLabelWidth: CGFloat {
+        model.platformCapabilities.platform == .macOS ? macOSShortFormLabelWidth : iOSShortFormLabelWidth
+    }
+
     private func classicInlineField<Content: View>(
         _ title: String,
-        labelWidth: CGFloat = 88,
+        labelWidth: CGFloat,
         @ViewBuilder content: () -> Content
     ) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Text(title)
                 .font(.callout)
                 .foregroundStyle(.primary)
-                .multilineTextAlignment(.trailing)
-                .frame(width: labelWidth, alignment: .trailing)
+                .lineLimit(1)
+                .multilineTextAlignment(.leading)
+                .frame(width: labelWidth, alignment: .leading)
             content()
         }
     }
@@ -468,13 +481,13 @@ struct TaskEditorView: View {
 
     private var scheduleDurationRow: some View {
         HStack(alignment: .center, spacing: 20) {
-            classicInlineField("开始日期", labelWidth: 88) {
+            classicInlineField("开始日期", labelWidth: formPrimaryLabelWidth) {
                 startDatePickerControl
             }
-            classicInlineField("截止日期", labelWidth: 64) {
+            classicInlineField("截止日期", labelWidth: formPrimaryLabelWidth) {
                 dueDatePickerControl
             }
-            classicInlineField("工时", labelWidth: 36) {
+            classicInlineField("工时", labelWidth: formShortLabelWidth) {
                 durationControl
             }
             Spacer(minLength: 0)
@@ -484,10 +497,10 @@ struct TaskEditorView: View {
 
     private var startDueDateRow: some View {
         HStack(alignment: .center, spacing: 20) {
-            classicInlineField("开始日期", labelWidth: 88) {
+            classicInlineField("开始日期", labelWidth: formPrimaryLabelWidth) {
                 startDatePickerControl
             }
-            classicInlineField("截止日期", labelWidth: 64) {
+            classicInlineField("截止日期", labelWidth: formPrimaryLabelWidth) {
                 dueDatePickerControl
             }
             Spacer(minLength: 0)
@@ -603,7 +616,7 @@ struct TaskEditorView: View {
             }
         }
         .formStyle(.grouped)
-        .labeledContentStyle(ClassicTaskFormRowStyle())
+        .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))
         .scrollContentBackground(.hidden)
         .background(.background)
         .accessibilityIdentifier("task-editor-form")
@@ -1035,6 +1048,7 @@ private struct ClassicTitlebarCloseButton: View {
 }
 
 private struct ClassicTaskFormRowStyle: LabeledContentStyle {
+    let labelWidth: CGFloat
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func makeBody(configuration: Configuration) -> some View {
@@ -1043,6 +1057,7 @@ private struct ClassicTaskFormRowStyle: LabeledContentStyle {
                 VStack(alignment: .leading, spacing: 4) {
                     configuration.label
                         .font(.callout)
+                        .multilineTextAlignment(.leading)
                     configuration.content
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -1051,8 +1066,9 @@ private struct ClassicTaskFormRowStyle: LabeledContentStyle {
                     configuration.label
                         .font(.callout)
                         .foregroundStyle(.primary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 88, alignment: .trailing)
+                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .frame(width: labelWidth, alignment: .leading)
                     configuration.content
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

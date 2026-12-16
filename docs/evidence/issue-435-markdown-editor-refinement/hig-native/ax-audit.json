@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 358,
+  "element_count" : 366,
   "exemptions" : {
     "native-scroll-chrome" : 2,
     "native-stepper" : 10,
@@ -28,7 +28,7 @@
     "task-tag-input",
     "task-title"
   ],
-  "interactive_element_count" : 66,
+  "interactive_element_count" : 71,
   "issue_count" : 0,
   "issues" : [
 
@@ -38,17 +38,17 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 52,
+    "AXButton" : 55,
     "AXDateTimeArea" : 3,
-    "AXGroup" : 19,
+    "AXGroup" : 22,
     "AXHeading" : 6,
-    "AXImage" : 3,
+    "AXImage" : 2,
     "AXIncrementor" : 4,
-    "AXMenu" : 13,
+    "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
-    "AXMenuButton" : 3,
-    "AXMenuItem" : 193,
+    "AXMenuButton" : 5,
+    "AXMenuItem" : 195,
     "AXOpaqueProviderGroup" : 4,
     "AXPopover" : 1,
     "AXPopUpButton" : 1,
@@ -56,7 +56,7 @@
     "AXRadioGroup" : 2,
     "AXScrollArea" : 9,
     "AXScrollBar" : 2,
-    "AXStaticText" : 17,
+    "AXStaticText" : 15,
     "AXTextArea" : 1,
     "AXTextField" : 4,
     "AXUnknown" : 2,
