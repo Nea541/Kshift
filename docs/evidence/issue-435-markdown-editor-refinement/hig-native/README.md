@@ -12,27 +12,28 @@ keywords:
   - Form
   - Task Editor
   - Accessibility
-description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、小时/天工时分组、详情模式大视口、共享控件左轴与固定标签列左对齐的最终证据。
+description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、单行日期与工时、小时/天工时分组、详情模式大视口、共享控件左轴与固定标签列左对齐的最终证据。
 ---
 
 # Issue #435 — HIG Native Task Editor Refactor
 
 ## 结论
 
-第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第八轮复核完成紧凑化、详情模式、popover 同步、共享控件左轴与固定标签列左对齐修正：
+第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第九轮复核完成紧凑化、详情模式、popover 同步、共享控件左轴、固定标签列左对齐与单行日期/工时修正：
 
 - 内容区不再使用渐变、`ultraThinMaterial`、`GlassEffectContainer` 或 `kshiftGlassCard`；分组表单使用系统圆角分组容器与内缩分隔线。
 - `ClassicTaskFormRowStyle` 与 `classicInlineField` 使用固定标签列宽并统一左对齐：macOS regular 主标签列基准 `52pt`、短标签列基准 `32pt`，iOS 基准 `76pt` / `40pt`，均通过 `@ScaledMetric(relativeTo: .callout)` 随 Dynamic Type 缩放；标签左缘与控件左缘各共用一条连续轴线，标签与控件间距统一 `8pt`。regular macOS sheet 使用紧凑合并行，compact 与 Accessibility 大字号回退垂直行。
 - 首行任务标题为无边框大号输入，不显示“任务名称”标签；描述行保持 shared Markdown workspace。
 - 描述占位符只在**空且未聚焦**时显示；获得焦点或输入后立即隐藏，不再与插入光标重叠。
 - 状态当前值与菜单选项使用逐项语义色圆点：待处理灰、进行中蓝、受阻橙、已完成绿；不再全部沿用同一 accent 色。
-- `优先级` + `状态` 在 regular sheet/popover 合并为一行；regular sheet 上 `开始日期` + `截止日期` + `工时` 合并为一行，regular popover 上 `开始日期` + `截止日期` 合并为一行、工时单列；`负责人` 保持独立行。
+- `优先级` + `状态` 在 regular sheet/popover 合并为一行；regular sheet 与 regular popover 上 `开始日期` + `截止日期` + `工时` 全部合并为同一行；`负责人` 保持独立行。
 - 工时提供原生 segmented 单位组 `小时 / 天`；在现有起止日期模型下按 `1 天 = 8 小时` 显示与换算，保存仍按整天边界写入起止日期。
 - 详情模式描述编辑视口增大到 `448pt`（compact 为 `360pt`），移除了“编辑基于任务版本”这类内部元数据行；validation/conflict 等可操作状态提示仍保留。
-- 新建任务与 quick-edit 的 anchored popover 已与 sheet 共用同一套 `Form(.grouped)` 和原生控件；旧三列卡片、自定义圆角输入壳与 `popoverFieldGroup` 已移除。regular popover 为 `560×660`，compact anchored popover 为 `320×420` 并在 Form 内滚动。
+- 新建任务与 quick-edit 的 anchored popover 已与 sheet 共用同一套 `Form(.grouped)` 和原生控件；旧三列卡片、自定义圆角输入壳与 `popoverFieldGroup` 已移除。regular popover 调整为 `640×620`，compact anchored popover 为 `320×420` 并在 Form 内滚动。
 - Footer 使用原生 bordered / borderedProminent 按钮；中性次要操作使用 `.tint(.primary)`，Save 使用唯一主 accent，Delete 保留语义红。
 - 第七轮对齐修正：保留原生状态 `Picker(.menu)` 与逐项语义色圆点，仅在 macOS regular 使用 `-16pt` leading compensation 抵消 AppKit 菜单的内部前导 inset；负责人 Menu 改为 `.buttonStyle(.plain)`，以 `24pt`（compact `44pt`）最小可点击高度与 3pt/13pt 垂直内边距保持可见头像与相邻控件共用同一左轴。
 - 第八轮对齐修正：将 `ClassicTaskFormRowStyle` 与 `classicInlineField` 的标签从尾部对齐改为固定标签列左对齐，所有主字段标签共用同一左缘、所有主控件共用同一控件左缘；同时将 macOS 标签列从 `88pt` 收窄到基准 `52pt`，减少标签与控件之间的空白，并避免四字标签截断。
+- 第九轮排期行合并：regular popover 与 regular sheet 共用 `scheduleDurationRow`，把 `开始日期` + `截止日期` + `工时` 放入同一行；常规 popover 参考尺寸调整为 `640×620`，完整保留原生 DatePicker、Stepper 与 `小时 / 天` segmented 单位组的固有宽度，不压缩、不截断；compact 与 Accessibility 大字号仍回退垂直行。
 
 ## Before
 
@@ -45,6 +46,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [第六轮反馈 · 新建任务仍为旧三列卡片布局](before-new-task-popover-round6.png)
 - [第七轮反馈 · 新建任务菜单控件可见左缘错位](before-alignment-round7.png)
 - [第八轮反馈 · 标签左缘参差](before-alignment-round8.png)
+- [第九轮反馈 · 工时独占一行](before-one-row-round9.png)
 
 ## After
 
@@ -70,18 +72,22 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [After · 第八轮详情 Sheet](after-alignment-sheet-round8.png)
 - [After · 第八轮 Dark](after-alignment-dark-round8.png)
 - [After · 第八轮 Accessibility 3](after-alignment-accessibility3-round8.png)
+- [After · 第九轮新建任务 Popover（日期与工时同一行）](after-one-row-new-task-round9.png)
+- [After · 第九轮字段裁剪（开始日期 / 截止日期 / 工时同一行）](after-one-row-fields-round9.png)
+- [After · 第九轮 Dark](after-one-row-dark-round9.png)
+- [After · 第九轮 Accessibility 3](after-one-row-accessibility3-round9.png)
 
 ## 实现
 
 - `TaskEditorView`
   - `compactSheetContent`、`detailSheetContent` 与 `popoverFormContent` 共用 `taskEditorForm(paneHeight:scheduleLayout:showsValidationMessage:)`；统一使用 SwiftUI 原生 `Form(.grouped)`、`ClassicTaskFormRowStyle` 与系统语义背景。详情模式编辑视口为 regular `448pt` / compact `360pt`，popover 为 `96pt`。
   - 删除旧 popover 的 `popoverFields`、`popoverFieldGroup`、`metadataFieldGroup`、`fieldGroup`、`TaskPopoverInputSurface`、`TaskMetadataControlLabel`，新建任务与 quick-edit 不再保留三列卡片或内层圆角输入框。
-  - `TaskEditorScheduleLayout` 统一调度字段：regular sheet 使用 `priorityStatusRow` + `scheduleDurationRow`；regular popover 使用 `priorityStatusRow` + `startDueDateRow` + `durationFormRow`；compact / Accessibility 大字号全部回退垂直行。
-  - `TaskEditorPresentation.anchoredPopover` 用于 quick-edit 锚定 popover；compact 下设 `320×420` 保留系统锚定呈现。新建任务继续使用 `.popover` 和系统默认 compact presentation，避免 Form 在无高度约束的 popover 中塌陷。
+  - `TaskEditorScheduleLayout` 简化为 `stacked` / `inline`：regular sheet 与 regular popover 共用 `priorityStatusRow` + `scheduleDurationRow`（`开始日期` + `截止日期` + `工时` 同一行）；compact / Accessibility 大字号回退 `startDateFormRow` / `dueDateFormRow` / `durationFormRow` 垂直行。`startDueDateRow` 已移除。
+  - `TaskEditorPresentation.anchoredPopover` 用于 quick-edit 锚定 popover；regular popover 固定 `640×620` 以容纳单行三字段，compact anchored popover 使用 `320×420` 并保留系统锚定呈现。新建任务继续使用 `.popover` 和系统默认 compact presentation，避免 Form 在无高度约束的 popover 中塌陷。
   - `ClassicTaskFormRowStyle(labelWidth:)` 使用固定标签列宽、`HStack(alignment: .center, spacing: 8)` 与 `.frame(width: labelWidth, alignment: .leading)`，使标签左对齐且控件紧跟其后；Accessibility 大字号下纵向堆叠并保持左对齐。
   - `classicInlineField` 使用显式 `labelWidth` 与 `.lineLimit(1)` + `.multilineTextAlignment(.leading)` + `.frame(width: labelWidth, alignment: .leading)`；macOS 主标签列基准 `52pt` / 短标签 `32pt`，iOS 为 `76pt` / `40pt`，并由 `@ScaledMetric(relativeTo: .callout)` 随动态字号缩放。
   - `priorityStatusRow`：`优先级` + `状态` 同一行。
-  - `scheduleDurationRow`：`开始日期` + `截止日期` + `工时` 同一行。
+  - `scheduleDurationRow`：`开始日期` + `截止日期` + `工时` 同一行，由 regular sheet 与 regular popover 共用；三组原生控件保持固有宽度，不使用 `.minimumScaleFactor`、截断或缩小 control size。
   - `assigneeFormRow`：原生 menu，包含头像、姓名和 chevron。
   - `statusDotImage(for:)` 使用 `ImageRenderer` 生成彩色圆点，状态当前值与菜单选项分别使用 `.secondary` / `.blue` / `.orange` / `.green` 语义色。
   - `statusPicker` 保持原生 `Picker(.menu)`；`statusPickerLeadingCompensation` 仅在 macOS regular 返回 `-16pt`，抵消 AppKit borderless menu 为 image + title 保留的内部前导 inset，使可见状态圆点与下方头像、日期控件、工时输入框的左轴一致；compact 与 iOS 返回 `0`，不改变系统默认布局。
@@ -94,7 +100,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
   - 工具栏 3 组紧凑左对齐；`MarkdownToolbarMetrics` 在 shared layer 以运行时分派 `.pointer`（32pt）与 `.touch`（44pt），不使用 `#if os`。
   - 占位符判断为 `text.isEmpty && !isFocused`；源码模式显示同高提示行，切换不产生布局跳动。
 - `docs/specs/ui.md`
-  - 更新 `UI-EDIT-001`、`UI-PPL-024/025/028/033/043/044/045/047/048`、`QA-UI-018/019`，要求新建任务与 quick-edit popover 复用 compact HIG grouped form。
+  - 更新 `UI-EDIT-001`、`UI-PPL-020/024/025/028/033/043/044/045/047/048`、`QA-UI-018/019`，要求新建任务与 quick-edit popover 复用 compact HIG grouped form；regular popover 使用 `640×620` 并将开始日期/截止日期/工时排在单行，禁止裁切或压缩原生控件。
 - `capabilities/ui-map.v1.json`
   - 更新 `swiftui.task.create` 与 `swiftui.task.update.editor` 的 surface 描述（ASCII），说明新建/quick-edit popover 共用 HIG grouped native form。
 
@@ -116,8 +122,9 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 435` | PASS — 0 errors / 0 warnings |
 | Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 22` | PASS — expected count match |
-| Manual interaction | 真实 Debug App | PASS — 新建任务 popover、编辑 popover 与详情 sheet 中，`优先级` / `负责人` / `开始日期` / `工时` 左缘一致，主控件左缘一致；状态圆点、头像、日期控件与工时输入框共用可见控件左轴；状态菜单保留逐项语义色圆点与当前 checkmark；Light/Dark/Accessibility 3 与 iOS compact anchored popover 均无塌陷 |
+| Manual interaction | 真实 Debug App | PASS — 新建任务 popover 与编辑 popover 中 `开始日期` / `截止日期` / `工时` 同处一行且无裁切；标签左缘与主控件左缘仍一致；Light/Dark/Accessibility 3、状态菜单与 iOS compact anchored popover 均正常 |
 | Pixel alignment | `after-alignment-fields-round8.png`（2x 裁剪） | PASS — 四行标签字形左缘 x=249–250；主控件可见左缘 x=366–368（≤2px 为圆角描边抗锯齿差异） |
+| One-row schedule crop | `after-one-row-fields-round9.png`（2x 裁剪） | PASS — `开始日期` / `截止日期` / `工时` 同处一行；首列标签左缘 x=21–22，主控件左缘 x=140（≤1px）；三组原生控件完整显示、无裁切 |
 
 原始输出：
 
@@ -149,4 +156,4 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 
 ## 回滚
 
-回滚到上一提交的 Task editor 表单与 popover 实现（恢复原标签列宽与尾部对齐）；不改动 `description_markdown`、任务保存合同或共享 Markdown parser。
+回滚到上一提交的 Task editor 表单与 popover 实现（恢复原标签列宽、尾部对齐与两行排期）；不改动 `description_markdown`、任务保存合同或共享 Markdown parser。

@@ -63,7 +63,6 @@ private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
 private enum TaskEditorScheduleLayout {
     case stacked
     case inline
-    case popover
 }
 
 struct TaskEditorView: View {
@@ -202,7 +201,7 @@ struct TaskEditorView: View {
     private var popoverFormContent: some View {
         taskEditorForm(
             paneHeight: 96,
-            scheduleLayout: usesStackedFormRows ? .stacked : .popover,
+            scheduleLayout: usesStackedFormRows ? .stacked : .inline,
             showsValidationMessage: false
         )
     }
@@ -236,11 +235,8 @@ struct TaskEditorView: View {
                     startDateFormRow
                     dueDateFormRow
                     durationFormRow
-                } else if scheduleLayout == .inline {
-                    scheduleDurationRow
                 } else {
-                    startDueDateRow
-                    durationFormRow
+                    scheduleDurationRow
                 }
             }
 
@@ -489,19 +485,6 @@ struct TaskEditorView: View {
             }
             classicInlineField("工时", labelWidth: formShortLabelWidth) {
                 durationControl
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var startDueDateRow: some View {
-        HStack(alignment: .center, spacing: 20) {
-            classicInlineField("开始日期", labelWidth: formPrimaryLabelWidth) {
-                startDatePickerControl
-            }
-            classicInlineField("截止日期", labelWidth: formPrimaryLabelWidth) {
-                dueDatePickerControl
             }
             Spacer(minLength: 0)
         }
@@ -899,8 +882,8 @@ struct TaskEditorView: View {
             maxHeight: isCompactWidth ? .infinity : nil
         )
         .frame(
-            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 560,
-            height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 660
+            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 640,
+            height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 620
         )
         .background(.background)
         .interactiveDismissDisabled(isSaving)

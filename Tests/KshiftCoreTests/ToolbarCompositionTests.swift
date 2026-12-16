@@ -205,13 +205,13 @@ final class ToolbarCompositionTests: XCTestCase {
     }
     XCTAssertEqual(
       taskEditor.components(separatedBy: "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
-      2,
-      "Both regular sheet and regular popover start-date fields must share the primary label column"
+      1,
+      "Regular sheet and regular popover must share the single scheduleDurationRow start-date label column"
     )
     XCTAssertEqual(
       taskEditor.components(separatedBy: "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
-      2,
-      "Both regular sheet and regular popover due-date fields must share the primary label column"
+      1,
+      "Regular sheet and regular popover must share the single scheduleDurationRow due-date label column"
     )
     XCTAssertEqual(
       taskEditor.components(separatedBy: ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))").count - 1,
@@ -227,18 +227,20 @@ final class ToolbarCompositionTests: XCTestCase {
       "private var popoverFormContent: some View",
       "taskEditorForm(",
       "paneHeight: 96",
-      "scheduleLayout: usesStackedFormRows ? .stacked : .popover",
+      "private enum TaskEditorScheduleLayout {\n    case stacked\n    case inline\n}",
+      "scheduleLayout: usesStackedFormRows ? .stacked : .inline",
       "showsValidationMessage: false",
       "private func taskEditorForm(",
       "scheduleLayout == .stacked",
       "priorityStatusRow",
-      "startDueDateRow",
+      "scheduleDurationRow",
       "durationFormRow",
       "presentation == .anchoredPopover ? 320 : nil",
       "presentation == .anchoredPopover ? 420 : nil",
       "presentation: .anchoredPopover",
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
-      "height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 660",
+      "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 640",
+      "height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 620",
       ".formStyle(.grouped)",
       ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
       ".accessibilityIdentifier(\"task-editor-popover\")",
@@ -253,6 +255,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "metadataFieldGroup",
       "fieldGroup(",
       "popoverMarkdownSection",
+      "startDueDateRow",
       "ScrollView {\n                popoverFields",
     ] {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor popover must not retain legacy card form marker: \(forbidden)")
