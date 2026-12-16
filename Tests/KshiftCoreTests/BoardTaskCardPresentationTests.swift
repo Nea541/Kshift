@@ -130,7 +130,9 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         XCTAssertFalse(taskCardPrefix.contains("minHeight: 104"))
 
         let board = try source("Sources/KshiftUI/BoardView.swift")
-        XCTAssertTrue(board.contains("assigneeContext: column.person"))
+        XCTAssertTrue(board.contains("PlannerBoardLayout.columns(from: model.filteredTasks)"))
+        XCTAssertTrue(board.contains("TaskCard("))
+        XCTAssertFalse(board.contains("PlannerBoardCard("))
 
         let theme = try source("Sources/KshiftUI/Theme.swift")
         XCTAssertTrue(theme.contains("kshiftBoardTaskCardSurface(isSelected:"))

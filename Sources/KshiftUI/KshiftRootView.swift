@@ -531,7 +531,11 @@ struct ProjectWorkspaceContentView: View {
                     identifier: "mac-workspace-navigation-group",
                     namespace: toolbarGlassNamespace
                 ) {
-                    macPlannerDateControls
+                    if model.viewMode == .calendar {
+                        macCalendarDateControls
+                    } else {
+                        macPlannerDateControls
+                    }
                 }
             }
 
@@ -616,6 +620,68 @@ struct ProjectWorkspaceContentView: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: model.viewMode)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mac-workspace-toolbar")
+    }
+
+    private var macCalendarDateControls: some View {
+        HStack(spacing: 0) {
+            Button {
+                shiftCalendarMonth(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("上个月")
+
+            Text(calendarMonthTitle)
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 112, minHeight: 28)
+                .contentTransition(.numericText())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("calendar-month-title")
+                .padding(.horizontal, 4)
+
+            Button {
+                shiftCalendarMonth(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("下个月")
+
+            Button {
+                model.selectToday()
+            } label: {
+                Text("今天")
+                    .frame(minHeight: 28)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("今天")
+            .accessibilityIdentifier("calendar-today")
+        }
+    }
+
+    private var calendarMonthTitle: String {
+        PlannerCalendarLayout.monthStart(
+            for: model.selectedDate,
+            calendar: model.projectCalendar
+        ).formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month(.wide)
+        )
+    }
+
+    private func shiftCalendarMonth(_ amount: Int) {
+        model.selectDate(
+            PlannerCalendarLayout.shiftMonth(
+                from: model.selectedDate,
+                by: amount,
+                calendar: model.projectCalendar
+            )
+        )
     }
 
     private var macPlannerDateControls: some View {

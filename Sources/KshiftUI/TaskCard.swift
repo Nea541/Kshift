@@ -111,6 +111,11 @@ struct TaskCard: View {
 
                     if presentation.hasMetadata {
                         metadataRow
+                    } else {
+                        HStack(spacing: 0) {
+                            scheduleLabel
+                            Spacer(minLength: 0)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -139,12 +144,20 @@ struct TaskCard: View {
             }
         }
         .onTapGesture {
-            editDraft = model.editDraft(for: task)
+            model.presentDetails(task)
         }
         .draggable(task.id)
         .contextMenu {
             Button("编辑") { editDraft = model.editDraft(for: task) }
             Button("查看历史和详情") { model.presentDetails(task) }
+            Menu("移动到") {
+                ForEach(TaskStatus.allCases) { status in
+                    Button(status.title) {
+                        Swift.Task { await model.setStatus(task, to: status) }
+                    }
+                    .disabled(task.status == status)
+                }
+            }
             Button(task.status == .done ? "标记为待处理" : "标记为已完成") {
                 Swift.Task { await model.toggleDone(task) }
             }
@@ -153,8 +166,8 @@ struct TaskCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)优先级")
-        .accessibilityValue("负责人 \(assigneeNames)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
-        .accessibilityHint("编辑任务")
+        .accessibilityValue("负责人 \(assigneeNames)，计划 \(planDateLabel)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
+        .accessibilityHint("打开任务详情")
         .accessibilityIdentifier("task-\(task.id)")
         .taskEditorPopover(model: model, draft: $editDraft)
         .sheet(isPresented: $showsNotes) {
@@ -222,6 +235,8 @@ struct TaskCard: View {
             if let status = presentation.status {
                 statusLabel(status)
             }
+
+            scheduleLabel
 
             if !presentation.sharedAssigneeNames.isEmpty {
                 Label(
@@ -341,6 +356,43 @@ struct TaskCard: View {
 
     private var completionTint: Color {
         colorScheme == .dark ? Color(hex: "#5FDD8B") : Color(hex: "#116B2C")
+    }
+
+    private var scheduleLabel: some View {
+        Label(
+            isOverdue ? "\(planDateLabel) 逾期" : planDateLabel,
+            systemImage: "calendar"
+        )
+        .font(.caption2.monospacedDigit())
+        .symbolRenderingMode(.monochrome)
+        .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .accessibilityHidden(true)
+    }
+
+    private var planDateLabel: String {
+        guard let startDate = KshiftDate.date(
+            from: task.scheduleStartDate,
+            calendar: model.projectCalendar
+        ), let dueDate = KshiftDate.date(
+            from: task.scheduleEndDate,
+            calendar: model.projectCalendar
+        ) else {
+            return task.scheduleEndDate
+        }
+
+        let style = Date.FormatStyle(timeZone: model.projectTimeZone)
+            .month(.abbreviated)
+            .day()
+        if model.projectCalendar.isDate(startDate, inSameDayAs: dueDate) {
+            return dueDate.formatted(style)
+        }
+        return "\(startDate.formatted(style))–\(dueDate.formatted(style))"
+    }
+
+    private var isOverdue: Bool {
+        task.status != .done && task.scheduleEndDate < model.workItemToday
     }
 
     private var assigneeNames: String {

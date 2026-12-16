@@ -1,276 +1,356 @@
 import KshiftCore
 import SwiftUI
 
-struct CalendarView: View {
-    @ObservedObject var model: AppModel
-    private var calendar: Calendar { model.projectCalendar }
+struct PlannerCalendarGridDay: Identifiable, Hashable {
+    let date: Date
+    let belongsToDisplayedMonth: Bool
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                monthHeader
-                weekdayHeader
-                TimelineView(.periodic(from: .now, by: 15)) { _ in
-                    monthGrid
-                }
-                selectedDaySection
-            }
-            .padding(20)
-        }
-        .accessibilityIdentifier("calendar-view")
+    var id: Date { date }
+}
+
+enum PlannerCalendarLayout {
+    static let rowCount = 6
+
+    static func monthStart(for date: Date, calendar: Calendar) -> Date {
+        calendar.dateInterval(of: .month, for: date)?.start
+            ?? calendar.startOfDay(for: date)
     }
 
-    private var monthHeader: some View {
-        HStack {
-            Button {
-                shiftMonth(-1)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.glass)
-            .accessibilityLabel("上个月")
+    static func shiftMonth(
+        from date: Date,
+        by value: Int,
+        calendar: Calendar
+    ) -> Date {
+        calendar.date(byAdding: .month, value: value, to: date) ?? date
+    }
 
-            Text(monthTitle)
-                .font(.title2.weight(.semibold))
-                .frame(maxWidth: .infinity)
+    static func displayedDays(for date: Date, calendar: Calendar) -> [PlannerCalendarGridDay] {
+        let start = monthStart(for: date, calendar: calendar)
+        let weekday = calendar.component(.weekday, from: start)
+        let leadingCount = (weekday - calendar.firstWeekday + 7) % 7
+        let gridStart = calendar.date(byAdding: .day, value: -leadingCount, to: start) ?? start
+        let displayedMonth = calendar.component(.month, from: start)
 
-            Button {
-                shiftMonth(1)
-            } label: {
-                Image(systemName: "chevron.right")
-                    .frame(width: 44, height: 44)
+        return (0..<(rowCount * 7)).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: gridStart) else {
+                return nil
             }
-            .buttonStyle(.glass)
-            .accessibilityLabel("下个月")
+            return PlannerCalendarGridDay(
+                date: day,
+                belongsToDisplayedMonth: calendar.component(.month, from: day) == displayedMonth
+            )
         }
     }
 
-    private var weekdayHeader: some View {
-        LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(weekdaySymbols, id: \.self) { symbol in
-                Text(symbol)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var monthGrid: some View {
-        LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(Array(0..<leadingBlankCount), id: \.self) { index in
-                Color.clear
-                    .frame(minHeight: 74)
-                    .accessibilityHidden(true)
-                    .id("blank-\(index)")
-            }
-            ForEach(1...daysInMonth, id: \.self) { day in
-                dayButton(day: day)
-            }
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.background)
-        )
-    }
-
-    private var selectedDaySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        model.selectedDate.formatted(
-                            Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).day()
-                        )
-                    )
-                        .font(.headline)
-                    Text("\(model.selectedDateTasks.count) 项任务")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                TaskCreationButton(
-                    model: model,
-                    assigneeIDs: [],
-                    date: model.selectedDate
-                ) {
-                    Label("添加任务", systemImage: "plus")
-                }
-                .buttonStyle(.glassProminent)
-                .accessibilityIdentifier("calendar-add-task")
-            }
-
-            if model.selectedDateTasks.isEmpty {
-                Text("这一天没有匹配任务。")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                ForEach(model.selectedDateTasks.sorted(by: calendarTaskSort)) { task in
-                    CompactCalendarTask(model: model, task: task)
-                    if task.id != model.selectedDateTasks.last?.id {
-                        Divider()
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(.thinMaterial)
-        )
-    }
-
-    private func dayButton(day: Int) -> some View {
-        let date = calendar.date(
-            byAdding: .day,
-            value: day - 1,
-            to: monthStart
-        ) ?? monthStart
-        let isSelected = calendar.isDate(date, inSameDayAs: model.selectedDate)
-        let isToday = model.isProjectToday(date)
-        let taskCount = model.taskCount(on: date)
-
-        return Group {
-            if isSelected {
-                Button {
-                    model.selectDate(date)
-                } label: {
-                    dayLabel(
-                        day: day,
-                        isSelected: true,
-                        isToday: isToday,
-                        taskCount: taskCount
-                    )
-                }
-                .buttonStyle(.glassProminent)
-            } else {
-                Button {
-                    model.selectDate(date)
-                } label: {
-                    dayLabel(
-                        day: day,
-                        isSelected: false,
-                        isToday: isToday,
-                        taskCount: taskCount
-                    )
-                }
-                .buttonStyle(.plain)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(.background)
-                )
-            }
-        }
-        .accessibilityLabel(
-            "\(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).year().month().day()))，\(taskCount) 项任务\(isToday ? "，今天" : "")"
-        )
-        .accessibilityValue(isSelected ? "已选择" : "未选择")
-        .accessibilityIdentifier("calendar-day-\(KshiftDate.isoString(from: date, calendar: calendar))")
-    }
-
-    private func dayLabel(
-        day: Int,
-        isSelected: Bool,
-        isToday: Bool,
-        taskCount: Int
-    ) -> some View {
-        VStack(spacing: 4) {
-            Text("\(day)")
-                .font(.callout.weight(isToday || isSelected ? .bold : .regular))
-            if isToday {
-                Text("今天")
-                    .font(.system(size: 8, weight: .semibold))
-            }
-            if taskCount > 0 {
-                Text("\(taskCount)")
-                    .font(.caption2.monospacedDigit().weight(.semibold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(
-                        Capsule().fill(isSelected ? Color.white.opacity(0.22) : Color.accentColor.opacity(0.14))
-                    )
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 68)
-        .contentShape(Rectangle())
-    }
-
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(minimum: 38), spacing: 6), count: 7)
-    }
-
-    private var monthStart: Date {
-        let components = calendar.dateComponents([.year, .month], from: model.selectedDate)
-        return calendar.date(from: components) ?? model.selectedDate
-    }
-
-    private var monthTitle: String {
-        monthStart.formatted(Date.FormatStyle(timeZone: calendar.timeZone).year().month(.wide))
-    }
-
-    private var leadingBlankCount: Int {
-        let weekday = calendar.component(.weekday, from: monthStart)
-        return (weekday - calendar.firstWeekday + 7) % 7
-    }
-
-    private var daysInMonth: Int {
-        calendar.range(of: .day, in: .month, for: monthStart)?.count ?? 30
-    }
-
-    private var weekdaySymbols: [String] {
+    static func weekdaySymbols(calendar: Calendar) -> [String] {
         let symbols = calendar.shortWeekdaySymbols
         let offset = calendar.firstWeekday - 1
         return Array(symbols[offset...] + symbols[..<offset])
     }
 
-    private func shiftMonth(_ amount: Int) {
-        let shifted = calendar.date(
-            byAdding: .month,
-            value: amount,
-            to: model.selectedDate
-        ) ?? model.selectedDate
-        model.selectDate(shifted)
-    }
-
-    private func calendarTaskSort(_ lhs: TaskItem, _ rhs: TaskItem) -> Bool {
-        if lhs.priority.sortOrder != rhs.priority.sortOrder {
-            return lhs.priority.sortOrder < rhs.priority.sortOrder
+    static func tasks(
+        on date: Date,
+        from tasks: [TaskItem],
+        calendar: Calendar
+    ) -> [TaskItem] {
+        let targetDay = calendar.startOfDay(for: date)
+        return tasks.filter { task in
+            guard let start = KshiftDate.date(from: task.scheduleStartDate, calendar: calendar),
+                  let end = KshiftDate.date(from: task.scheduleEndDate, calendar: calendar)
+            else { return false }
+            let firstDay = calendar.startOfDay(for: min(start, end))
+            let lastDay = calendar.startOfDay(for: max(start, end))
+            return targetDay >= firstDay && targetDay <= lastDay
         }
-        return lhs.position < rhs.position
     }
 }
 
-private struct CompactCalendarTask: View {
+struct CalendarView: View {
     @ObservedObject var model: AppModel
-    let task: TaskItem
+    var showsMonthNavigation = true
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+
+    private var calendar: Calendar { model.projectCalendar }
+    private var days: [PlannerCalendarGridDay] {
+        PlannerCalendarLayout.displayedDays(for: model.selectedDate, calendar: calendar)
+    }
 
     var body: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                if showsMonthNavigation {
+                    monthHeader
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        .padding(.bottom, 8)
+                }
+
+                calendarGrid(availableSize: proxy.size)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+            }
+        }
+        .accessibilityIdentifier("calendar-view")
+    }
+
+    private var monthHeader: some View {
+        HStack(spacing: 8) {
+            Button {
+                shiftMonth(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("上个月")
+
+            Text(monthTitle)
+                .font(.title3.weight(.semibold))
+                .contentTransition(.numericText())
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 8)
+
+            Button("今天") {
+                model.selectDate(model.projectToday)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityIdentifier("calendar-today")
+
+            Button {
+                shiftMonth(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .accessibilityLabel("下个月")
+        }
+    }
+
+    private func calendarGrid(availableSize: CGSize) -> some View {
+        let availableHeight = availableSize.height - (showsMonthNavigation ? 58 : 0)
+        let rowHeight = max(92, min(154, availableHeight / CGFloat(PlannerCalendarLayout.rowCount + 1)))
+        let minimumWidth: CGFloat = horizontalSizeClass == .compact ? 700 : max(availableSize.width - 24, 0)
+
+        return ScrollView(.horizontal) {
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible(minimum: 88), spacing: 1),
+                    count: 7
+                ),
+                spacing: 1
+            ) {
+                ForEach(PlannerCalendarLayout.weekdaySymbols(calendar: calendar), id: \.self) { symbol in
+                    Text(symbol)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .background(.bar)
+                        .accessibilityHidden(true)
+                }
+
+                ForEach(days) { day in
+                    dayCell(day, rowHeight: rowHeight)
+                }
+            }
+            .frame(minWidth: minimumWidth)
+            .background(.separator.opacity(0.75))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(.separator.opacity(0.55), lineWidth: 0.5)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("calendar-month-grid")
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func dayCell(
+        _ day: PlannerCalendarGridDay,
+        rowHeight: CGFloat
+    ) -> some View {
+        let tasks = PlannerCalendarLayout.tasks(
+            on: day.date,
+            from: model.filteredTasks,
+            calendar: calendar
+        )
+        let isSelected = calendar.isDate(day.date, inSameDayAs: model.selectedDate)
+        let isToday = calendar.isDate(day.date, inSameDayAs: model.projectToday)
+        let maximumVisibleTasks = max(1, min(3, Int((rowHeight - 42) / 25)))
+        let visibleTasks = Array(tasks.prefix(maximumVisibleTasks))
+        let hiddenCount = tasks.count - visibleTasks.count
+
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Button {
+                    model.selectDate(day.date)
+                } label: {
+                    Text("\(calendar.component(.day, from: day.date))")
+                        .font(.caption.monospacedDigit().weight(isToday || isSelected ? .bold : .medium))
+                        .foregroundStyle(dayNumberColor(day: day, isToday: isToday, isSelected: isSelected))
+                        .frame(width: 26, height: 26)
+                        .background {
+                            if isToday {
+                                Circle().fill(Color.accentColor)
+                            }
+                        }
+                        .frame(width: 36, height: 36, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(dayAccessibilityLabel(day.date, taskCount: tasks.count, isToday: isToday))
+                .accessibilityValue(isSelected ? "已选择" : "未选择")
+                .accessibilityIdentifier("calendar-day-\(KshiftDate.isoString(from: day.date, calendar: calendar))")
+
+                if isToday {
+                    Text("今天")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 2)
+
+                if hiddenCount > 0 {
+                    Text("+\(hiddenCount)")
+                        .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            ForEach(visibleTasks) { task in
+                taskChip(task)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 5)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .topLeading)
+        .background(cellBackground(day: day, isSelected: isSelected, isToday: isToday))
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.9), lineWidth: 1.5)
+                    .padding(1)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectDate(day.date) }
+        .dropDestination(for: String.self) { taskIDs, _ in
+            guard let taskID = taskIDs.first,
+                  let task = model.task(withID: taskID)
+            else { return false }
+            Swift.Task {
+                await model.moveTask(
+                    taskID: task.id,
+                    assigneeIDs: task.assigneeIDs,
+                    date: day.date,
+                    position: task.position
+                )
+            }
+            return true
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func taskChip(_ task: TaskItem) -> some View {
         Button {
             model.presentDetails(task)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 4) {
                 Image(systemName: task.status.symbol)
+                    .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(task.status.tint)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(task.title)
-                        .lineLimit(1)
-                    Text(task.priority.title + "优先级")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+
+                Text(task.title)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+
+                if task.priority == .urgent || task.priority == .high {
+                    Text(task.priority.code)
+                        .font(.system(size: 8, weight: .bold).monospaced())
+                        .foregroundStyle(task.priority.tint)
                 }
-                Spacer()
-                Text(task.status.title)
-                    .font(.caption)
-                    .foregroundStyle(task.status.tint)
+            }
+            .padding(.horizontal, 5)
+            .frame(maxWidth: .infinity, minHeight: 21, alignment: .leading)
+            .background(task.status.tint.opacity(task.status == .todo ? 0.09 : 0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(task.status.tint)
+                    .frame(width: 2)
+                    .padding(.vertical, 4)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .draggable(task.id)
+        .accessibilityLabel(
+            "\(task.title)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
+        )
+        .accessibilityHint("打开任务详情。拖拽到其他日期可改期。")
         .accessibilityIdentifier("calendar-task-\(task.id)")
+    }
+
+    private func cellBackground(
+        day: PlannerCalendarGridDay,
+        isSelected: Bool,
+        isToday: Bool
+    ) -> some ShapeStyle {
+        if isSelected {
+            return AnyShapeStyle(Color.accentColor.opacity(0.07))
+        }
+        if isToday {
+            return AnyShapeStyle(Color.accentColor.opacity(0.045))
+        }
+        if !day.belongsToDisplayedMonth {
+            return AnyShapeStyle(Color.primary.opacity(reduceTransparency || forceReduceTransparency ? 0.025 : 0.018))
+        }
+        return AnyShapeStyle(.background)
+    }
+
+    private func dayNumberColor(
+        day: PlannerCalendarGridDay,
+        isToday: Bool,
+        isSelected: Bool
+    ) -> Color {
+        if isToday { return .white }
+        if !day.belongsToDisplayedMonth { return .secondary.opacity(0.62) }
+        return isSelected ? .accentColor : .primary
+    }
+
+    private var monthTitle: String {
+        PlannerCalendarLayout.monthStart(for: model.selectedDate, calendar: calendar)
+            .formatted(Date.FormatStyle(timeZone: model.projectTimeZone).year().month(.wide))
+    }
+
+    private func shiftMonth(_ amount: Int) {
+        let shifted = PlannerCalendarLayout.shiftMonth(
+            from: model.selectedDate,
+            by: amount,
+            calendar: calendar
+        )
+        model.selectDate(shifted)
+    }
+
+    private func dayAccessibilityLabel(
+        _ date: Date,
+        taskCount: Int,
+        isToday: Bool
+    ) -> String {
+        let formatted = date.formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone).year().month().day()
+        )
+        return "\(formatted)，\(taskCount) 项任务\(isToday ? "，今天" : "")"
     }
 }

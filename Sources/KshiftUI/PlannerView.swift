@@ -58,15 +58,28 @@ struct PlannerView: View {
     }
 
     private var selectedDateTitle: String {
-        if model.viewMode == .workList {
+        switch model.viewMode {
+        case .workList:
             return "需求工作台"
+        case .board:
+            return "全部任务 · \(model.filteredTasks.count) 项"
+        case .calendar:
+            return PlannerCalendarLayout.monthStart(
+                for: model.selectedDate,
+                calendar: model.projectCalendar
+            ).formatted(
+                Date.FormatStyle(timeZone: model.projectTimeZone)
+                    .year()
+                    .month(.wide)
+            )
+        case .peopleSchedule, .table:
+            return model.selectedDate.formatted(
+                Date.FormatStyle(timeZone: model.projectTimeZone)
+                    .weekday(.wide)
+                    .month(.wide)
+                    .day()
+            )
         }
-        return model.selectedDate.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone)
-                .weekday(.wide)
-                .month(.wide)
-                .day()
-        )
     }
 
     var body: some View {
@@ -130,7 +143,10 @@ struct PlannerView: View {
                 case .board:
                     BoardView(model: model)
                 case .calendar:
-                    CalendarView(model: model)
+                    CalendarView(
+                        model: model,
+                        showsMonthNavigation: !hidesPlannerHeader
+                    )
                 case .table:
                     TaskTableView(model: model)
                 }
@@ -509,25 +525,49 @@ struct PlannerUtilityControls: View {
 struct SummaryStrip: View {
     @ObservedObject var model: AppModel
 
+    private var scopedTasks: [TaskItem] {
+        switch model.viewMode {
+        case .board, .calendar, .table:
+            model.filteredTasks
+        case .peopleSchedule, .workList:
+            model.selectedDateTasks
+        }
+    }
+
+    private var completedCount: Int {
+        scopedTasks.filter { $0.status == .done }.count
+    }
+
+    private var blockedCount: Int {
+        scopedTasks.filter { $0.status == .blocked }.count
+    }
+
+    private var scopeTitle: String {
+        switch model.viewMode {
+        case .board, .calendar, .table: "匹配任务"
+        case .peopleSchedule, .workList: "当日任务"
+        }
+    }
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 SummaryMetric(
-                    title: "当日任务",
-                    value: String(model.selectedDateTasks.count),
+                    title: scopeTitle,
+                    value: String(scopedTasks.count),
                     symbol: "checklist",
                     tint: .blue
                 )
                 .accessibilityIdentifier("daily-task-count")
                 SummaryMetric(
                     title: "已完成",
-                    value: String(model.completedToday),
+                    value: String(completedCount),
                     symbol: "checkmark.circle.fill",
                     tint: .green
                 )
                 SummaryMetric(
                     title: "受阻",
-                    value: String(model.blockedToday),
+                    value: String(blockedCount),
                     symbol: "exclamationmark.octagon.fill",
                     tint: .orange
                 )
@@ -543,9 +583,9 @@ struct SummaryStrip: View {
     }
 
     private var completionPercent: Int {
-        guard !model.selectedDateTasks.isEmpty else { return 0 }
+        guard !scopedTasks.isEmpty else { return 0 }
         return Int(
-            (Double(model.completedToday) / Double(model.selectedDateTasks.count) * 100)
+            (Double(completedCount) / Double(scopedTasks.count) * 100)
                 .rounded()
         )
     }

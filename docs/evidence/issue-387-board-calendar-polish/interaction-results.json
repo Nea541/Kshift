@@ -1,0 +1,51 @@
+{
+  "platform": "macOS",
+  "app": "Debug Kshift-macOS.app",
+  "fixture": "bundled DemoKshiftClient",
+  "window_sizes": [
+    "1440x1000",
+    "1180x800"
+  ],
+  "results": [
+    {
+      "interaction": "calendar.next-month",
+      "result": "PASS",
+      "observed": "December 2026 -> January 2027"
+    },
+    {
+      "interaction": "calendar.previous-month",
+      "result": "PASS",
+      "observed": "January 2027 -> December 2026"
+    },
+    {
+      "interaction": "calendar.task-open",
+      "result": "PASS",
+      "observed": "Clicking Ship brief opened the task detail sheet and retained task-title=Ship brief"
+    },
+    {
+      "interaction": "board.task-open",
+      "result": "PASS",
+      "observed": "Clicking the Ship brief card opened the task detail sheet"
+    },
+    {
+      "interaction": "board.status-move",
+      "result": "PASS",
+      "observed": "Moving Ship brief from 待处理 to 进行中 advanced revision 8->9 and re-rendered the card in the 进行中 column"
+    },
+    {
+      "interaction": "board.pointer-drag",
+      "result": "NOT RUN",
+      "observed": "The Computer Use drag primitive did not initiate a SwiftUI drag session; draggable/dropDestination remains covered by implementation and the status command succeeded through the card menu."
+    },
+    {
+      "interaction": "work-list.pipeline-detail",
+      "result": "PASS",
+      "observed": "Delivered and visually captured in #350 / PR #351; WorkItemPeek defaults to 交付链路 and retains 事项详情 as a secondary mode."
+    },
+    {
+      "interaction": "toolbar.grouped-glass-capsules",
+      "result": "PASS",
+      "observed": "Calendar navigation and Today share one Liquid Glass capsule; Filter, Refresh and New share a second capsule with one accent segment."
+    }
+  ]
+}
