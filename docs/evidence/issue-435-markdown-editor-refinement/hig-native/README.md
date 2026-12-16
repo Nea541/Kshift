@@ -12,20 +12,21 @@ keywords:
   - Form
   - Task Editor
   - Accessibility
-description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态语义色、紧凑行布局、单行日期与工时、小时/天工时分组、详情模式大视口、共享控件左轴与固定标签列左对齐的最终证据。
+description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布局重构为系统分组表单，以及后续占位符、状态与优先级语义色、紧凑行布局、单行日期与工时、小时/天工时分组、详情模式大视口、共享控件左轴与固定标签列左对齐的最终证据。
 ---
 
 # Issue #435 — HIG Native Task Editor Refactor
 
 ## 结论
 
-第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第九轮复核完成紧凑化、详情模式、popover 同步、共享控件左轴、固定标签列左对齐与单行日期/工时修正：
+第二次终态复验否决了玻璃卡片、渐变背景和多彩药丸方案。最终实现改为系统语义背景上的原生 `Form(.grouped)`，并根据第三至第十轮复核完成紧凑化、详情模式、popover 同步、共享控件左轴、固定标签列左对齐、单行日期/工时与优先级语义色修正：
 
 - 内容区不再使用渐变、`ultraThinMaterial`、`GlassEffectContainer` 或 `kshiftGlassCard`；分组表单使用系统圆角分组容器与内缩分隔线。
 - `ClassicTaskFormRowStyle` 与 `classicInlineField` 使用固定标签列宽并统一左对齐：macOS regular 主标签列基准 `52pt`、短标签列基准 `32pt`，iOS 基准 `76pt` / `40pt`，均通过 `@ScaledMetric(relativeTo: .callout)` 随 Dynamic Type 缩放；标签左缘与控件左缘各共用一条连续轴线，标签与控件间距统一 `8pt`。regular macOS sheet 使用紧凑合并行，compact 与 Accessibility 大字号回退垂直行。
 - 首行任务标题为无边框大号输入，不显示“任务名称”标签；描述行保持 shared Markdown workspace。
 - 描述占位符只在**空且未聚焦**时显示；获得焦点或输入后立即隐藏，不再与插入光标重叠。
 - 状态当前值与菜单选项使用逐项语义色圆点：待处理灰、进行中蓝、受阻橙、已完成绿；不再全部沿用同一 accent 色。
+- 优先级分段选择器逐项使用统一语义色：P0 红、P1 橙、P2 蓝、P3 中性灰；选中态使用当前优先级语义色的浅底与描边，不再把不同优先级都显示成系统蓝色。
 - `优先级` + `状态` 在 regular sheet/popover 合并为一行；regular sheet 与 regular popover 上 `开始日期` + `截止日期` + `工时` 全部合并为同一行；`负责人` 保持独立行。
 - 工时提供原生 segmented 单位组 `小时 / 天`；在现有起止日期模型下按 `1 天 = 8 小时` 显示与换算，保存仍按整天边界写入起止日期。
 - 详情模式描述编辑视口增大到 `448pt`（compact 为 `360pt`），移除了“编辑基于任务版本”这类内部元数据行；validation/conflict 等可操作状态提示仍保留。
@@ -34,6 +35,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - 第七轮对齐修正：保留原生状态 `Picker(.menu)` 与逐项语义色圆点，仅在 macOS regular 使用 `-16pt` leading compensation 抵消 AppKit 菜单的内部前导 inset；负责人 Menu 改为 `.buttonStyle(.plain)`，以 `24pt`（compact `44pt`）最小可点击高度与 3pt/13pt 垂直内边距保持可见头像与相邻控件共用同一左轴。
 - 第八轮对齐修正：将 `ClassicTaskFormRowStyle` 与 `classicInlineField` 的标签从尾部对齐改为固定标签列左对齐，所有主字段标签共用同一左缘、所有主控件共用同一控件左缘；同时将 macOS 标签列从 `88pt` 收窄到基准 `52pt`，减少标签与控件之间的空白，并避免四字标签截断。
 - 第九轮排期行合并：regular popover 与 regular sheet 共用 `scheduleDurationRow`，把 `开始日期` + `截止日期` + `工时` 放入同一行；常规 popover 参考尺寸调整为 `640×620`，完整保留原生 DatePicker、Stepper 与 `小时 / 天` segmented 单位组的固有宽度，不压缩、不截断；compact 与 Accessibility 大字号仍回退垂直行。
+- 第十轮优先级颜色修正：原原生 segmented Picker 的选中态统一使用系统 accent 蓝，导致 P0/P1/P2/P3 被选中时都显示蓝色；改为 `TaskPrioritySegmentedControl`，逐项使用 P0 红 / P1 橙 / P2 蓝 / P3 中性灰语义色，选中态使用当前优先级的浅底与描边；通过 `accessibilityRepresentation` 保留原生 segmented Picker 的 `task-priority` 组和 P0–P3 选项语义。
 
 ## Before
 
@@ -47,6 +49,7 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [第七轮反馈 · 新建任务菜单控件可见左缘错位](before-alignment-round7.png)
 - [第八轮反馈 · 标签左缘参差](before-alignment-round8.png)
 - [第九轮反馈 · 工时独占一行](before-one-row-round9.png)
+- [第十轮反馈 · 优先级无法区分颜色](before-priority-colors-round10.png)
 
 ## After
 
@@ -76,6 +79,11 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 - [After · 第九轮字段裁剪（开始日期 / 截止日期 / 工时同一行）](after-one-row-fields-round9.png)
 - [After · 第九轮 Dark](after-one-row-dark-round9.png)
 - [After · 第九轮 Accessibility 3](after-one-row-accessibility3-round9.png)
+- [After · 第十轮优先级语义色（默认 P2）](after-priority-colors-round10.png)
+- [After · 第十轮 P0 选中态（红色）](after-priority-p0-selected-round10.png)
+- [After · 第十轮新建任务 Popover](after-priority-new-task-round10.png)
+- [After · 第十轮 Dark](after-priority-dark-round10.png)
+- [After · 第十轮 Accessibility 3](after-priority-accessibility3-round10.png)
 
 ## 实现
 
@@ -87,6 +95,8 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
   - `ClassicTaskFormRowStyle(labelWidth:)` 使用固定标签列宽、`HStack(alignment: .center, spacing: 8)` 与 `.frame(width: labelWidth, alignment: .leading)`，使标签左对齐且控件紧跟其后；Accessibility 大字号下纵向堆叠并保持左对齐。
   - `classicInlineField` 使用显式 `labelWidth` 与 `.lineLimit(1)` + `.multilineTextAlignment(.leading)` + `.frame(width: labelWidth, alignment: .leading)`；macOS 主标签列基准 `52pt` / 短标签 `32pt`，iOS 为 `76pt` / `40pt`，并由 `@ScaledMetric(relativeTo: .callout)` 随动态字号缩放。
   - `priorityStatusRow`：`优先级` + `状态` 同一行。
+  - `priorityPicker` 使用 `TaskPrioritySegmentedControl` 并以 `usesExpandedTouchTarget` 在 macOS regular `40×24pt` 分段与 compact/touch `36×44pt` 分段之间切换；每项 `foregroundStyle(priority.tint)`：urgent 红、high 橙、medium 蓝、low 中性灰。
+  - `TaskPrioritySegmentedControl` 使用中性 `Color.primary.opacity(0.06)` 轨道、当前优先级 `tint` 的浅底与 0.75pt 描边（Dark `0.24/0.55`，Light `0.14/0.36`）、`matchedGeometryEffect` 选中滑块与 Reduce Motion 回退；`accessibilityRepresentation` 内嵌原生 segmented `Picker` 并显式匹配分组宽度，使 `task-priority` 下保留 P0–P3 可访问选项。
   - `scheduleDurationRow`：`开始日期` + `截止日期` + `工时` 同一行，由 regular sheet 与 regular popover 共用；三组原生控件保持固有宽度，不使用 `.minimumScaleFactor`、截断或缩小 control size。
   - `assigneeFormRow`：原生 menu，包含头像、姓名和 chevron。
   - `statusDotImage(for:)` 使用 `ImageRenderer` 生成彩色圆点，状态当前值与菜单选项分别使用 `.secondary` / `.blue` / `.orange` / `.green` 语义色。
@@ -100,16 +110,16 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
   - 工具栏 3 组紧凑左对齐；`MarkdownToolbarMetrics` 在 shared layer 以运行时分派 `.pointer`（32pt）与 `.touch`（44pt），不使用 `#if os`。
   - 占位符判断为 `text.isEmpty && !isFocused`；源码模式显示同高提示行，切换不产生布局跳动。
 - `docs/specs/ui.md`
-  - 更新 `UI-EDIT-001`、`UI-PPL-020/024/025/028/033/043/044/045/047/048`、`QA-UI-018/019`，要求新建任务与 quick-edit popover 复用 compact HIG grouped form；regular popover 使用 `640×620` 并将开始日期/截止日期/工时排在单行，禁止裁切或压缩原生控件。
+  - 更新 `UI-EDIT-001`、`UI-PPL-020/024/025/028/033/043/044/045/047/048`、`QA-UI-018/019`，要求新建任务与 quick-edit popover 复用 compact HIG grouped form；regular popover 使用 `640×620` 并将开始日期/截止日期/工时排在单行，禁止裁切或压缩原生控件；优先级分段必须逐项使用 P0 红 / P1 橙 / P2 蓝 / P3 中性灰语义色并保留 AX 组/单选语义。
 - `capabilities/ui-map.v1.json`
-  - 更新 `swiftui.task.create` 与 `swiftui.task.update.editor` 的 surface 描述（ASCII），说明新建/quick-edit popover 共用 HIG grouped native form。
+  - 更新 `swiftui.task.create` 与 `swiftui.task.update.editor` 的 surface 描述（ASCII），说明新建/quick-edit popover 共用 HIG grouped native form，并使用语义色优先级分段选择器。
 
 ## 实际验证
 
 | 检查 | 命令或来源 | 实际结果 |
 | --- | --- | --- |
-| Markdown / toolbar / platform isolation | `swift test --filter 'MarkdownEditorTests\|ToolbarCompositionTests\|KshiftPlatformIsolationTests'` | PASS — 27 KshiftCore tests + 3 platform isolation tests，0 failures |
-| Full Swift tests | `KSHIFT_CARGO_OFFLINE=1 make swift-test` | PASS — 200 KshiftCore tests, 11 skipped, 0 failures；6 adapter tests；7 Swift Testing tests |
+| Markdown / toolbar / platform isolation | `swift test --filter 'MarkdownEditorTests\|ToolbarCompositionTests\|KshiftPlatformIsolationTests'` | PASS — 28 KshiftCore tests + 3 platform isolation tests，0 failures |
+| Full Swift tests | `KSHIFT_CARGO_OFFLINE=1 make swift-test` | PASS — 201 KshiftCore tests, 11 skipped, 0 failures；6 adapter tests；7 Swift Testing tests |
 | macOS Debug build | `xcodebuild -scheme Kshift-macOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS Debug build | `xcodebuild -scheme Kshift-iOS ... build` | PASS — `BUILD SUCCEEDED` |
 | iOS UI tests | `testEditTaskUsesAnchoredPopover`、`testNewTaskPopoverUsesHIGGroupedForm`、`testTaskMarkdownEditorWritesAndPreviewsBlocks`、`testTaskDetailPanelShowsReferenceModesAndActions` | PASS — 4/4 |
@@ -122,7 +132,8 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 435` | PASS — 0 errors / 0 warnings |
 | Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 22` | PASS — expected count match |
-| Manual interaction | 真实 Debug App | PASS — 新建任务 popover 与编辑 popover 中 `开始日期` / `截止日期` / `工时` 同处一行且无裁切；标签左缘与主控件左缘仍一致；Light/Dark/Accessibility 3、状态菜单与 iOS compact anchored popover 均正常 |
+| Manual interaction | 真实 Debug App | PASS — 新建任务/编辑 popover 中 `开始日期` / `截止日期` / `工时` 同处一行；优先级 P0/P1/P2/P3 在 Light 与 Dark 下分别为红/橙/蓝/灰，默认 P2 蓝浅底、切换 P0 后红浅底，不再统一显示蓝色；AX `task-priority` 保留 P0–P3 选项与当前值，Light/Dark/Accessibility 3 与 iOS compact anchored popover 均正常 |
+| Priority semantic colors | `after-priority-colors-round10.png`、`after-priority-p0-selected-round10.png`（2x） | PASS — P0 红、P1 橙、P2 蓝、P3 中性灰；P2 与 P0 选中态分别使用对应语义色浅底/描边 |
 | Pixel alignment | `after-alignment-fields-round8.png`（2x 裁剪） | PASS — 四行标签字形左缘 x=249–250；主控件可见左缘 x=366–368（≤2px 为圆角描边抗锯齿差异） |
 | One-row schedule crop | `after-one-row-fields-round9.png`（2x 裁剪） | PASS — `开始日期` / `截止日期` / `工时` 同处一行；首列标签左缘 x=21–22，主控件左缘 x=140（≤1px）；三组原生控件完整显示、无裁切 |
 
@@ -156,4 +167,4 @@ description: 记录 Task editor sheet 与新建/quick-edit popover 从卡片布�
 
 ## 回滚
 
-回滚到上一提交的 Task editor 表单与 popover 实现（恢复原标签列宽、尾部对齐与两行排期）；不改动 `description_markdown`、任务保存合同或共享 Markdown parser。
+回滚到上一提交的 Task editor 表单与 popover 实现（恢复原标签列宽、尾部对齐与两行排期）；不改动 `description_markdown`、任务保存合同或共享 Markdown parser。优先级回滚时需同时恢复原生单色 segmented Picker 及其 AX 语义。

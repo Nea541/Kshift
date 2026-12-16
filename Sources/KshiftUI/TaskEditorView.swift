@@ -291,17 +291,12 @@ struct TaskEditorView: View {
     }
 
     private var priorityPicker: some View {
-        Picker("优先级", selection: $draft.priority) {
-            ForEach(orderedPriorities, id: \.self) { priority in
-                Text(priority.code).tag(priority)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        TaskPrioritySegmentedControl(
+            selection: $draft.priority,
+            priorities: orderedPriorities,
+            usesExpandedTouchTarget: model.platformCapabilities.platform == .iOS || isCompactWidth
+        )
         .fixedSize()
-        .accessibilityLabel("任务优先级")
-        .accessibilityValue(draft.priority.title)
-        .accessibilityIdentifier("task-priority")
     }
 
     private var statusFormRow: some View {
@@ -1027,6 +1022,85 @@ private struct ClassicTitlebarCloseButton: View {
         }
         .accessibilityLabel("关闭")
         .accessibilityHint("关闭任务详情面板")
+    }
+}
+
+private struct TaskPrioritySegmentedControl: View {
+    @Binding var selection: TaskPriority
+    let priorities: [TaskPriority]
+    let usesExpandedTouchTarget: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selectionNamespace
+
+    private var segmentWidth: CGFloat {
+        usesExpandedTouchTarget ? 36 : 40
+    }
+
+    private var segmentHeight: CGFloat {
+        usesExpandedTouchTarget ? 44 : 24
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(priorities, id: \.self) { priority in
+                let isSelected = priority == selection
+                Button {
+                    guard !isSelected else { return }
+                    if reduceMotion {
+                        selection = priority
+                    } else {
+                        withAnimation(.snappy(duration: 0.18)) {
+                            selection = priority
+                        }
+                    }
+                } label: {
+                    Text(priority.code)
+                        .font(.callout.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(priority.tint)
+                        .frame(width: segmentWidth, height: segmentHeight)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(priority.tint.opacity(colorScheme == .dark ? 0.24 : 0.14))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .strokeBorder(
+                                                priority.tint.opacity(colorScheme == .dark ? 0.55 : 0.36),
+                                                lineWidth: 0.75
+                                            )
+                                    }
+                                    .padding(2)
+                                    .matchedGeometryEffect(id: "priority-selection", in: selectionNamespace)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(.separator.opacity(0.45), lineWidth: 0.5)
+        }
+        .accessibilityRepresentation {
+            Picker("优先级", selection: $selection) {
+                ForEach(priorities, id: \.self) { priority in
+                    Text(priority.code).tag(priority)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: segmentWidth * CGFloat(priorities.count), height: segmentHeight)
+            .accessibilityLabel("任务优先级")
+            .accessibilityValue(selection.title)
+            .accessibilityIdentifier("task-priority")
+        }
     }
 }
 

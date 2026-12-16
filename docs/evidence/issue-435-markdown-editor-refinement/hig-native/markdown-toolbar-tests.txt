@@ -1,6 +1,6 @@
 Building for debugging...
 [Computing dependencies]
-[1 / 4] KshiftFFI
+[1 / 5]
 [2 / 6] KshiftCoreTests-product
 [4 / 8] KshiftCoreTests-product
 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/target/debug/libkshift_ffi.a[695](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
@@ -26,16 +26,16 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement/target/debug/libkshift_ffi.a[717](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.2) than being linked (26.0)
 [9 / 11] KshiftCoreTests-product
 [11 / 11] KshiftCoreTests-product
-Build complete! (2.42 sec)
-Test Suite 'Selected tests' started at 2026-12-16 10:04:55.049.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 10:04:55.050.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 10:04:55.050.
+Build complete! (2.60 sec)
+Test Suite 'Selected tests' started at 2026-12-16 10:22:07.231.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-16 10:22:07.232.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-16 10:22:07.232.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-16 10:04:55.050.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-16 10:04:55.189.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 10:04:55.191.
-Test Suite 'MarkdownEditorTests' started at 2026-12-16 10:04:55.191.
+Test Suite 'Selected tests' passed at 2026-12-16 10:22:07.232.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' started at 2026-12-16 10:22:07.377.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-16 10:22:07.378.
+Test Suite 'MarkdownEditorTests' started at 2026-12-16 10:22:07.378.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' started.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testBoldCommandWrapsSelectionAndTogglesOff]' started.
@@ -65,12 +65,12 @@ Test Case '-[KshiftCoreTests.MarkdownEditorTests testMarkerVisibilityFollowsCare
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testPlaceholderShowsOnlyForUnfocusedEmptyEditorAndHidesOnFocusOrText]' started.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testPlaceholderShowsOnlyForUnfocusedEmptyEditorAndHidesOnFocusOrText]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testStylerHidesInactiveMarkersAndRevealsActiveMarkers]' started.
-Test Case '-[KshiftCoreTests.MarkdownEditorTests testStylerHidesInactiveMarkersAndRevealsActiveMarkers]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.MarkdownEditorTests testStylerHidesInactiveMarkersAndRevealsActiveMarkers]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' started.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' passed (0.000 seconds).
-Test Suite 'MarkdownEditorTests' passed at 2026-12-16 10:04:55.200.
-	 Executed 16 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
-Test Suite 'ToolbarCompositionTests' started at 2026-12-16 10:04:55.200.
+Test Suite 'MarkdownEditorTests' passed at 2026-12-16 10:22:07.387.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
+Test Suite 'ToolbarCompositionTests' started at 2026-12-16 10:22:07.388.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' started.
@@ -86,31 +86,33 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesCompose
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.016 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.017 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.041 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.049 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.011 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' passed (0.002 seconds).
-Test Suite 'ToolbarCompositionTests' passed at 2026-12-16 10:04:55.309.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 0.108 (0.109) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 10:04:55.309.
-	 Executed 27 tests, with 0 failures (0 unexpected) in 0.116 (0.118) seconds
-Test Suite 'Selected tests' passed at 2026-12-16 10:04:55.309.
-	 Executed 27 tests, with 0 failures (0 unexpected) in 0.116 (0.119) seconds
-Test Suite 'Selected tests' started at 2026-12-16 10:04:55.428.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 10:04:55.429.
-Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-16 10:04:55.429.
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-16 10:22:07.515.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.126 (0.127) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-16 10:22:07.515.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 0.135 (0.137) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 10:22:07.515.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 0.135 (0.138) seconds
+Test Suite 'Selected tests' started at 2026-12-16 10:22:07.635.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-16 10:22:07.636.
+Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-16 10:22:07.636.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' started.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' passed (0.004 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.050 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.053 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.393 seconds).
-Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-16 10:04:55.876.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.446 (0.447) seconds
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 10:04:55.876.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.446 (0.447) seconds
-Test Suite 'Selected tests' passed at 2026-12-16 10:04:55.876.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.446 (0.448) seconds
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.363 seconds).
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-16 10:22:08.056.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.420 (0.421) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-16 10:22:08.056.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.420 (0.421) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 10:22:08.056.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.420 (0.422) seconds
