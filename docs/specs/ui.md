@@ -127,6 +127,17 @@ flowchart TB
 
 - `UI-WS-010`：Regular macOS Full-Height Sidebar 顶部 ProjectSwitcher 必须是 44pt 单行入口，只常驻显示项目色点、项目名和切换 chevron；项目 code、Repository 名称、binding/freshness 与授权状态不得长期占据第二行，必须通过原生 help、accessibility value 和项目切换 Popover 提供。项目色点必须占用与导航图标相同的 20pt column，项目名与下方导航标签使用相同的 10pt spacing、左内边距和水平基线；整行 hit target 不得小于 44pt。该紧凑样式不得应用到 iOS/iPad regular Sidebar。
 
+## 4.1.1 看板任务卡
+
+- `UI-CARD-001`：看板任务卡必须采用内容驱动的两层结构：主行承载完成控件与标题，元数据行仅在存在有效元数据时出现并紧随标题下方；不得使用固定三行或固定最小高度把操作分散到四角。
+- `UI-CARD-002`：主行完成控件必须与标题首行视觉垂直居中；标题是卡片的最高对比度主体。`.todo` 与 `.done` 的完成语义只能由主完成控件表达，元数据行不得再显示同心圆圈或第二个对勾；`.inProgress` / `.blocked` 使用文字或统一语义符号表达状态，不得复用完成控件图形。
+- `UI-CARD-003`：人员分组看板中，列头已表达负责人时，卡片不得重复显示与当前列负责人相同的头像；仅当任务存在其他共享负责人时，以单色 `person.2` 符号和去重后的次级文字提示其余负责人。未分配列不得显示占位头像。
+- `UI-CARD-004`：元数据行必须从标题文字起始线左对齐，将优先级、非默认状态文字、备注入口和必要的共享负责人提示紧凑排列；无元数据时不占行。正常优先级使用中性单色，只有 `urgent`、`blocked` 与完成态保留克制的系统语义色。
+- `UI-CARD-005`：卡片内交互图标必须使用统一 SF Symbols 光学重量与单色渲染，不得同时混用高饱和填充头像、彩色实心旗帜和小号状态圆圈。完成、备注与更多操作的可访问热区不得小于 `44×44pt`，视觉符号应小于热区且保持居中。
+- `UI-CARD-006`：看板交互卡片必须只使用一个原生 `Glass.regular.interactive()` 外表面，不得在玻璃下方叠加不透明内容底板、硬描边或投影。仅选中态或 Increase Contrast 允许轮廓；Reduce Transparency 必须回退到不透明系统背景。
+- `UI-CARD-007`：macOS 的 `...` 更多操作仅在指针 hover 或键盘 focus 时显现并淡入，离开后淡出；`contextMenu` 始终提供编辑、查看历史和详情、完成切换与删除。iOS 保持可见的 `任务操作` 入口，且不得依赖 hover 才能操作。
+- `UI-CARD-008`：卡片必须保留 `toggle-task-*`、`task-notes-*` 与 `任务操作` 稳定无障碍标识；VoiceOver 必须读出标题、状态、优先级、负责人和是否有备注。深色模式、Reduce Transparency、Increase Contrast、Reduce Motion 与 Accessibility Dynamic Type 下不得出现重叠、裁切或不可读文字。
+
 ## 4.2 R3 计划深度 UI
 
 - `UI-R3-001`：PlannerView 必须在 view mode 不是 PeopleSchedule 时提供 visible Plan Depth entry。PeopleSchedule 不得显示 legacy Plan Depth entry。
