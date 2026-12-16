@@ -78,6 +78,7 @@ description: 记录 Kshift 人员分组看板任务卡按 Apple HIG 重构的 Be
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS — 69 capabilities / 50 RPCs |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 442` | PASS — 0 errors / 0 warnings |
+| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 24` | PASS — 24 task worktrees; #442 active, clean, pushed |
 
 原始输出：
 
@@ -97,6 +98,7 @@ description: 记录 Kshift 人员分组看板任务卡按 Apple HIG 重构的 Be
 - [reverse-coverage.txt](reverse-coverage.txt)
 - [cli-contract.txt](cli-contract.txt)
 - [issue-relations.txt](issue-relations.txt)
+- [worktree-audit.txt](worktree-audit.txt)
 
 ## 证据边界
 
