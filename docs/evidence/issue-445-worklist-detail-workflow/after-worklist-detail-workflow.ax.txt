@@ -1,0 +1,92 @@
+Window: "", App: Kshift Dev.
+0 sheet Secondary Actions: Raise
+	1 container work-item-peek
+		2 image Description: Conversation, ID: bubble.left.and.bubble.right
+		3 text 需求单 #211 RFC：Kshift GitHub 项目中枢
+		4 button Description: 关闭 Peek, ID: work-item-peek-close
+		5 text 流程视图
+		6 Description: 详情模式, 详情模式, ID: work-item-peek-mode
+			7 radio button Description: 交付链路, Value: 1
+			8 radio button Description: 事项详情, Value: 0
+		9 scroll area ID: delivery-pipeline-view, Secondary Actions: Scroll Up, Scroll Down
+			10 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+				11 text Value: 裁决：已阻断。存在未豁免的硬性阻塞。 需求评审 存在未豁免的硬性阻塞。 只读裁决, ID: delivery-pipeline-summary
+				12 collection ID: delivery-pipeline-summary, Secondary Actions: AXScrollToTop, AXScrollToBottom
+					13 unknown 交付阶段
+					14 unknown 流转状态
+					15 unknown 下一步
+				16 container delivery-pipeline-summary
+					17 text 阻断：1 风险：1 待满足：2
+				18 disclosure triangle Description: 技术信息, Value: off, ID: delivery-pipeline-summary
+				19 heading Description: 交付链路, ID: delivery-pipeline-path
+				20 text Value: 1/11 已完成 · 当前第 2 阶段 已完成 当前 阻塞 等待 横向滚动, ID: delivery-pipeline-path
+				21 scroll area ID: delivery-pipeline-path, Secondary Actions: Scroll Left, Scroll Right
+					22 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+						23 button (selected) Description: 阶段 1，需求补充，已完成, ID: delivery-stage-requirements_intake
+						24 button Description: 阶段 2，需求评审，阻塞, ID: delivery-stage-requirements_review
+						25 button Description: 阶段 3，方案确认，等待, ID: delivery-stage-development_plan
+						26 button Description: 阶段 4，Issue 执行，等待, ID: delivery-stage-issue_work
+						27 button Description: 阶段 5，PR 验收，等待, ID: delivery-stage-pr_acceptance
+						28 button Description: 阶段 6，合并，等待, ID: delivery-stage-merge
+						29 button Description: 阶段 7，构建，等待, ID: delivery-stage-build
+						30 button Description: 阶段 8，构建验收，等待, ID: delivery-stage-build_acceptance
+						31 button Description: 阶段 9，交付，等待, ID: delivery-stage-delivery
+						32 button Description: 阶段 10，一致性复核，等待, ID: delivery-stage-consistency_review
+						33 button Description: 阶段 11，归档，等待, ID: delivery-stage-archive
+					34 scroll bar (settable, float) 0
+						35 value indicator (settable, float) 0
+						36 increment arrow button
+						37 decrement arrow button
+						38 increment page button
+						39 decrement page button
+				40 text Value: 核验步骤 15 项 · 按交付顺序 需求补充, ID: delivery-pipeline-path
+				41 scroll area ID: delivery-pipeline-path, Secondary Actions: Scroll Left, Scroll Right
+					42 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+						43 button (selected) Description: 节点 1，需求补充，已完成, ID: delivery-node-requirements_intake
+						44 button Description: 节点 2，自动建群，已完成, ID: delivery-node-auto_group
+						45 button Description: 节点 3，需求评审，阻塞, Value: 有效节点, ID: delivery-node-requirements_review
+						46 button Description: 节点 4，方案确认，等待, ID: delivery-node-solution_confirm
+						47 button Description: 节点 5，责任确认，等待, ID: delivery-node-responsibility_confirm
+						48 button Description: 节点 6，需求单与权限，等待, ID: delivery-node-permission_plan
+						49 button Description: 节点 7，Issue 工单，等待, ID: delivery-node-issue_ticket
+						50 button Description: 节点 8，修复及 Review，等待, ID: delivery-node-fix_review
+						51 button Description: 节点 9，PR 验收，等待, ID: delivery-node-pr_review
+						52 button Description: 节点 10，Merge，等待, ID: delivery-node-merge
+						53 button Description: 节点 11，构建，等待, ID: delivery-node-build
+					54 scroll bar (settable, float) 0
+						55 value indicator (settable, float) 0
+						56 increment arrow button
+						57 decrement arrow button
+						58 increment page button
+						59 decrement page button
+				60 heading Description: 需要先解决, ID: delivery-pipeline-current-blockers
+				61 text Value: 当前阻断会阻止需求单进入下一阶段 阻断 需求评审 REQUIREMENTS_REVIEW-01 核对 需求评审 的来源事实与可追溯证据。 补齐 需求评审 的证据后重新读取裁决。, ID: delivery-pipeline-current-blockers
+				62 button Description: 节点筛选：需求补充, ID: delivery-pipeline-node-filter
+				63 button Description: 结果筛选：全部结果, ID: delivery-pipeline-result-filter
+				64 text Value: 当前显示 2 项，共 30 项, ID: delivery-pipeline-filter-count
+				65 heading 核验明细
+				66 text 逐项查看字段来源、观测值、证据与下一步
+				67 list ID: delivery-pipeline-matrix, Secondary Actions: AXScrollToTop, AXScrollToBottom
+				68 heading 下一步条件
+				69 text 满足后进入下一交付阶段
+				70 unknown Description: 信息缺口, 需求评审, REQUIREMENTS_REVIEW-01, ID: delivery-condition-requirements_review:REQUIREMENTS_REVIEW-01
+				71 unknown Description: 前置缺口, 需求评审, REQUIREMENTS_REVIEW-02, ID: delivery-condition-requirements_review:REQUIREMENTS_REVIEW-02
+				72 collection Secondary Actions: AXScrollToTop, AXScrollToBottom
+				73 text Value: 同一裁决 · 界面与 MCP 读取同一份交付快照, 裁决时间 Dec 8, 2026 at 11:20:00, ID: delivery-pipeline-identity
+			74 scroll bar (settable, float) 0
+				75 value indicator (settable, float) 0
+				76 increment arrow button
+				77 decrement arrow button
+				78 increment page button
+				79 decrement page button
+80 menu bar
+	81 Kshift-macOS
+	82 File
+	83 Edit
+	84 View
+	85 规划
+	86 原文
+	87 Window
+	88 Help
+
+The focused UI element is 0 sheet Secondary Actions: Raise
