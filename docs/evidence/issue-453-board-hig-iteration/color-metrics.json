@@ -1,0 +1,34 @@
+{
+  "coordinate_space": "macOS screen points, 1142x845 window at x=120,y=50",
+  "detail_background_rgb": [
+    42,
+    40,
+    39
+  ],
+  "column_background_rgb": [
+    47,
+    45,
+    44
+  ],
+  "card_background_rgb": [
+    56,
+    54,
+    53
+  ],
+  "column_minus_detail_rgb_delta": [
+    5,
+    5,
+    5
+  ],
+  "card_minus_column_rgb_delta": [
+    9,
+    9,
+    9
+  ],
+  "previous_card_minus_column_rgb_delta": [
+    12,
+    12,
+    12
+  ],
+  "note": "Previous build card=(60,58,57), column=(48,46,45); final card=(56,54,53), column=(47,45,44)."
+}

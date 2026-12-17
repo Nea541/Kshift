@@ -10,6 +10,10 @@ struct PlannerBoardColumn: Identifiable {
 
 enum PlannerBoardLayout {
     static let statusOrder: [TaskStatus] = [.todo, .inProgress, .blocked, .done]
+    static let columnHorizontalPadding: CGFloat = 20
+    static let columnSpacing: CGFloat = 10
+    static let minimumColumnWidth: CGFloat = 280
+    static let maximumColumnWidth: CGFloat = 360
 
     static func columns(from tasks: [TaskItem]) -> [PlannerBoardColumn] {
         statusOrder.map { status in
@@ -22,12 +26,18 @@ enum PlannerBoardLayout {
 
     static func columnWidth(
         availableWidth: CGFloat,
-        horizontalPadding: CGFloat = 16,
-        spacing: CGFloat = 12
+        horizontalPadding: CGFloat = columnHorizontalPadding,
+        spacing: CGFloat = columnSpacing
     ) -> CGFloat {
-        let gaps = spacing * CGFloat(statusOrder.count - 1)
-        let contentWidth = max(availableWidth - horizontalPadding * 2 - gaps, 0)
-        return min(max(contentWidth / CGFloat(statusOrder.count), 220), 360)
+        let availableForColumns = max(availableWidth - horizontalPadding * 2, 0)
+        for visibleCount in stride(from: statusOrder.count, through: 1, by: -1) {
+            let gaps = spacing * CGFloat(visibleCount - 1)
+            let candidate = (availableForColumns - gaps) / CGFloat(visibleCount)
+            if candidate >= minimumColumnWidth {
+                return min(candidate, maximumColumnWidth)
+            }
+        }
+        return minimumColumnWidth
     }
 }
 
@@ -44,7 +54,7 @@ struct BoardView: View {
             let width = PlannerBoardLayout.columnWidth(availableWidth: proxy.size.width)
 
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) {
+                LazyHStack(alignment: .top, spacing: PlannerBoardLayout.columnSpacing) {
                     ForEach(columns) { column in
                         PlannerBoardColumnView(
                             model: model,
@@ -58,9 +68,10 @@ struct BoardView: View {
                         .accessibilityHidden(true)
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, 16)
                 .padding(.vertical, 14)
             }
+            .contentMargins(.horizontal, PlannerBoardLayout.columnHorizontalPadding, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.visible)
         }
         .accessibilityIdentifier("board-view")
@@ -75,6 +86,8 @@ private struct PlannerBoardColumnView: View {
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -95,16 +108,18 @@ private struct PlannerBoardColumnView: View {
         .frame(width: width)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
                     reduceTransparency || forceReduceTransparency
                         ? AnyShapeStyle(.background)
-                        : AnyShapeStyle(Color.primary.opacity(0.035))
+                        : AnyShapeStyle(Color.primary.opacity(colorScheme == .dark ? 0.03 : 0.02))
                 )
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(.separator.opacity(0.45), lineWidth: 0.5)
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(.primary, lineWidth: 1.5)
+            }
         }
         .dropDestination(for: String.self) { taskIDs, _ in
             guard let taskID = taskIDs.first,
@@ -126,15 +141,22 @@ private struct PlannerBoardColumnView: View {
 
             Text(column.status.title)
                 .font(.headline.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 4)
 
             Text("\(column.tasks.count)")
                 .font(.caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(.quaternary.opacity(0.55), in: Capsule())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05),
+                    in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                )
         }
         .padding(.horizontal, 2)
         .padding(.top, 1)

@@ -1,0 +1,222 @@
+AXButton | id= | label=今天 | value=
+AXButton | id= | label=前一天 | value=
+AXButton | id= | label=取消 | value=
+AXButton | id= | label=后一天 | value=
+AXButton | id=close-task-editor | label=关闭任务编辑 | value=
+AXButton | id=mac-sidebar-toggle | label=收起侧边栏 | value=已展开
+AXButton | id=mac-workspace-filter-button | label=筛选 | value=未启用
+AXButton | id=markdown-format-bold | label=粗体 | value=未应用
+AXButton | id=markdown-format-bulletList | label=无序列表 | value=未应用
+AXButton | id=markdown-format-heading | label=标题 | value=未应用
+AXButton | id=markdown-format-inlineCode | label=行内代码 | value=未应用
+AXButton | id=markdown-format-italic | label=斜体 | value=未应用
+AXButton | id=markdown-format-link | label=链接 | value=未应用
+AXButton | id=markdown-format-numberedList | label=有序列表 | value=未应用
+AXButton | id=markdown-format-orderedTodoList | label=有序待办 | value=未应用
+AXButton | id=markdown-format-quote | label=引用 | value=未应用
+AXButton | id=markdown-format-strikethrough | label=删除线 | value=未应用
+AXButton | id=markdown-format-todoList | label=待办事项 | value=未应用
+AXButton | id=new-project-tab | label=新建项目 Tab | value=
+AXButton | id=project-audit | label=项目审计 | value=
+AXButton | id=project-switcher | label=切换项目，当前 Launch Room | value=FOCUS · 本地项目
+AXButton | id=project-tab-project-focus | label=Launch Room，已加载 | value=已激活
+AXButton | id=save-task | label=保存 | value=
+AXButton | id=settings-button | label=设置 | value=
+AXButton | id=sidebar-plan-depth | label=计划深度 | value=
+AXButton | id=sidebar-view-mode-board | label=看板 | value=
+AXButton | id=sidebar-view-mode-calendar | label=日历 | value=
+AXButton | id=sidebar-view-mode-people_schedule | label=人员排期 | value=
+AXButton | id=sidebar-view-mode-table | label=表格 | value=
+AXButton | id=sidebar-view-mode-work_list | label=工作列表 | value=
+AXButton | id=sidebar-workflow | label=交付链路样例 | value=
+AXButton | id=task-notes-task-launch-brief | label=查看备注 | value=
+AXButton | id=toggle-task-task-done | label=标记为待处理 | value=
+AXButton | id=toggle-task-task-launch-brief | label=标记为已完成 | value=
+AXButton | id=toggle-task-task-review-window | label=标记为已完成 | value=
+AXButton | id=toggle-task-task-schedule | label=标记为已完成 | value=
+AXButton | id=toggle-task-task-tomorrow | label=标记为已完成 | value=
+AXButton | id=toggle-task-task-voiceover | label=标记为已完成 | value=
+AXButton | id=toolbar-add-task | label=新建任务 | value=当前项目
+AXButton | id=workspace-snapshot-status | label=当前快照 | value=Revision 8，今日完成 1/3
+AXButton | id=xmark | label=关闭 Launch Room Tab | value=
+AXMenuButton | id=mac-workspace-overflow | label=更多操作 | value=
+AXMenuButton | id=markdown-mode | label=Markdown 显示模式 | value=实时预览
+AXMenuButton | id=task-assignee | label=任务负责人 | value=未分配
+AXMenuItem | id= | label=Applications | value=
+AXMenuItem | id= | label=Arrange | value=
+AXMenuItem | id= | label=Documents | value=
+AXMenuItem | id= | label=Full Screen Tile | value=
+AXMenuItem | id= | label=Halves | value=
+AXMenuItem | id= | label=Move & Resize | value=
+AXMenuItem | id= | label=Quarters | value=
+AXMenuItem | id= | label=Servers | value=
+AXMenuItem | id= | label=Services | value=
+AXMenuItem | id= | label=删除选中任务 | value=
+AXMenuItem | id= | label=清除选择 | value=
+AXMenuItem | id=NSAlternateQuitMenuItem | label=Quit and Keep Windows | value=
+AXMenuItem | id=_NSMenuItemAutoFillIdentifier | label=AutoFill | value=
+AXMenuItem | id=_aboutThisMacRequested: | label=About This Mac | value=
+AXMenuItem | id=_appStoreRequested: | label=App Store | value=
+AXMenuItem | id=_clearRecentItemsRequested: | label=Clear Menu | value=
+AXMenuItem | id=_configureServicesMenu: | label=Services Settings… | value=
+AXMenuItem | id=_forceQuitPanelRequested: | label=Force Quit… | value=
+AXMenuItem | id=_forceQuitRequested: | label=Force Quit Kshift-macOS | value=
+AXMenuItem | id=_handleInsertFromContactsCommand: | label=Contact… | value=
+AXMenuItem | id=_handleInsertFromCreditCardsCommand: | label=Credit Card… | value=
+AXMenuItem | id=_handleInsertFromPasswordsCommand: | label=Passwords… | value=
+AXMenuItem | id=_lockScreenRequested: | label=Lock Screen | value=
+AXMenuItem | id=_logOutNowRequested: | label=Log Out wyz | value=
+AXMenuItem | id=_logOutRequested: | label=Log Out wyz… | value=
+AXMenuItem | id=_processRequest: | label=Activity Monitor | value=
+AXMenuItem | id=_processRequest: | label=Allocations & Leaks | value=
+AXMenuItem | id=_processRequest: | label=File Activity | value=
+AXMenuItem | id=_processRequest: | label=System Trace | value=
+AXMenuItem | id=_processRequest: | label=Time Profile Active Application | value=
+AXMenuItem | id=_processRequest: | label=Time Profile App Under Mouse | value=
+AXMenuItem | id=_processRequest: | label=Time Profile Entire System | value=
+AXMenuItem | id=_processRequest: | label=Toggle Instruments Recording | value=
+AXMenuItem | id=_recentItemRequested: | label=CODEOWNERS | value=
+AXMenuItem | id=_recentItemRequested: | label=Covio.app | value=
+AXMenuItem | id=_recentItemRequested: | label=EditorNavigatorModel.swift | value=
+AXMenuItem | id=_recentItemRequested: | label=Kite.app | value=
+AXMenuItem | id=_recentItemRequested: | label=Kocus.app | value=
+AXMenuItem | id=_recentItemRequested: | label=Kshift-macOS.app | value=
+AXMenuItem | id=_recentItemRequested: | label=ObsidianVault | value=
+AXMenuItem | id=_recentItemRequested: | label=OrbStack | value=
+AXMenuItem | id=_recentItemRequested: | label=PARA方法.md | value=
+AXMenuItem | id=_recentItemRequested: | label=README.md | value=
+AXMenuItem | id=_recentItemRequested: | label=Reminders.app | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “CODEOWNERS” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Covio.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “EditorNavigatorModel.swift” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Kite.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Kocus.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Kshift-macOS.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “ObsidianVault” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “PARA方法.md” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “README.md” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Reminders.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Stats-3.0.21-逆向工程报告.xmind” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “System Settings.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “TextEditorWindow.swift” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “ToolbarPreview” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “Usage.swift” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “WeChat.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “cmux.app” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “kite-advanced-objects-output.xmind” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “kite-mindmap-format-v1.xmind” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “kocus - #547.png” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “kshift-github-workbench.html” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “runtime-matrix-100x-report.md” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Show “世界与纪元结构.md” in Finder | value=
+AXMenuItem | id=_recentItemRequested: | label=Stats-3.0.21-逆向工程报告.xmind | value=
+AXMenuItem | id=_recentItemRequested: | label=System Settings.app | value=
+AXMenuItem | id=_recentItemRequested: | label=TextEditorWindow.swift | value=
+AXMenuItem | id=_recentItemRequested: | label=ToolbarPreview | value=
+AXMenuItem | id=_recentItemRequested: | label=Usage.swift | value=
+AXMenuItem | id=_recentItemRequested: | label=WeChat.app | value=
+AXMenuItem | id=_recentItemRequested: | label=cmux.app | value=
+AXMenuItem | id=_recentItemRequested: | label=kite-advanced-objects-output.xmind | value=
+AXMenuItem | id=_recentItemRequested: | label=kite-mindmap-format-v1.xmind | value=
+AXMenuItem | id=_recentItemRequested: | label=kocus - #547.png | value=
+AXMenuItem | id=_recentItemRequested: | label=kshift-github-workbench.html | value=
+AXMenuItem | id=_recentItemRequested: | label=runtime-matrix-100x-report.md | value=
+AXMenuItem | id=_recentItemRequested: | label=世界与纪元结构.md | value=
+AXMenuItem | id=_recentsRequested: | label=Recent Items | value=
+AXMenuItem | id=_removeWindowFromStageManagerSet: | label=Remove Window from Set | value=
+AXMenuItem | id=_restartNowRequested: | label=Restart | value=
+AXMenuItem | id=_restartRequested: | label=Restart… | value=
+AXMenuItem | id=_shutDownNowRequested: | label=Shut Down | value=
+AXMenuItem | id=_shutDownRequested: | label=Shut Down… | value=
+AXMenuItem | id=_sleepRequested: | label=Sleep | value=
+AXMenuItem | id=_systemInformationRequested: | label=System Information | value=
+AXMenuItem | id=_systemSettingsRequested: | label=System Settings… | value=
+AXMenuItem | id=_tileLeft: | label=Left of Screen | value=
+AXMenuItem | id=_tileRight: | label=Right of Screen | value=
+AXMenuItem | id=_zoomBottom: | label=Bottom | value=
+AXMenuItem | id=_zoomBottomAndTop: | label=Bottom & Top | value=
+AXMenuItem | id=_zoomBottomLeft: | label=Bottom Left | value=
+AXMenuItem | id=_zoomBottomRight: | label=Bottom Right | value=
+AXMenuItem | id=_zoomBottomThreeUp: | label=Bottom & Quarters | value=
+AXMenuItem | id=_zoomCenter: | label=Center | value=
+AXMenuItem | id=_zoomFill: | label=Fill | value=
+AXMenuItem | id=_zoomLeft: | label=Left | value=
+AXMenuItem | id=_zoomLeftAndRight: | label=Left & Right | value=
+AXMenuItem | id=_zoomLeftThreeUp: | label=Left & Quarters | value=
+AXMenuItem | id=_zoomQuarters: | label=Quarters | value=
+AXMenuItem | id=_zoomRight: | label=Right | value=
+AXMenuItem | id=_zoomRightAndLeft: | label=Right & Left | value=
+AXMenuItem | id=_zoomRightThreeUp: | label=Right & Quarters | value=
+AXMenuItem | id=_zoomTop: | label=Top | value=
+AXMenuItem | id=_zoomTopAndBottom: | label=Top & Bottom | value=
+AXMenuItem | id=_zoomTopLeft: | label=Top Left | value=
+AXMenuItem | id=_zoomTopRight: | label=Top Right | value=
+AXMenuItem | id=_zoomTopThreeUp: | label=Top & Quarters | value=
+AXMenuItem | id=_zoomUntile: | label=Return to Previous Size | value=
+AXMenuItem | id=alternateArrangeInFront: | label=Arrange in Front | value=
+AXMenuItem | id=arrangeInFront: | label=Bring All to Front | value=
+AXMenuItem | id=closeAll: | label=Close All | value=
+AXMenuItem | id=copy: | label=Copy | value=
+AXMenuItem | id=cut: | label=Cut | value=
+AXMenuItem | id=delete: | label=Delete | value=
+AXMenuItem | id=hide: | label=Hide Kshift Dev | value=
+AXMenuItem | id=hideOtherApplications: | label=Hide Others | value=
+AXMenuItem | id=makeKeyAndOrderFront: | label=Kshift Dev | value=
+AXMenuItem | id=menuAction: | label=人员排期 | value=
+AXMenuItem | id=menuAction: | label=刷新共享快照 | value=
+AXMenuItem | id=menuAction: | label=复制原文窗口 | value=
+AXMenuItem | id=menuAction: | label=工作列表 | value=
+AXMenuItem | id=menuAction: | label=工作流命令确认 | value=
+AXMenuItem | id=menuAction: | label=打开/聚焦原文窗口 | value=
+AXMenuItem | id=menuAction: | label=新建任务 | value=
+AXMenuItem | id=menuAction: | label=新建项目 Tab | value=
+AXMenuItem | id=menuAction: | label=日历 | value=
+AXMenuItem | id=menuAction: | label=看板 | value=
+AXMenuItem | id=menuAction: | label=表格 | value=
+AXMenuItem | id=mergeAllWindows: | label=Merge All Windows | value=
+AXMenuItem | id=miniaturizeAll: | label=Minimize All | value=
+AXMenuItem | id=moveTabToNewWindow: | label=Move Tab to New Window | value=
+AXMenuItem | id=orderFrontCharacterPalette: | label=Emoji & Symbols | value=
+AXMenuItem | id=orderFrontStandardAboutPanel: | label=About Kshift Dev | value=
+AXMenuItem | id=paste: | label=Paste | value=
+AXMenuItem | id=performClose: | label=Close | value=
+AXMenuItem | id=performMiniaturize: | label=Minimize | value=
+AXMenuItem | id=performZoom: | label=Zoom | value=
+AXMenuItem | id=redo: | label=Redo | value=
+AXMenuItem | id=selectAll: | label=Select All | value=
+AXMenuItem | id=selectNextTab: | label=Show Next Tab | value=
+AXMenuItem | id=selectPreviousTab: | label=Show Previous Tab | value=
+AXMenuItem | id=showHelp: | label=Kshift Dev Help | value=
+AXMenuItem | id=startDictation: | label=Start Dictation… | value=
+AXMenuItem | id=terminate: | label=Quit Kshift Dev | value=
+AXMenuItem | id=toggleFullScreen: | label=Enter Full Screen | value=
+AXMenuItem | id=toggleTabBar: | label=Show Tab Bar | value=
+AXMenuItem | id=toggleTabOverview: | label=Show All Tabs | value=
+AXMenuItem | id=undo: | label=Undo | value=
+AXMenuItem | id=unhideAllApplications: | label=Show All | value=
+AXMenuItem | id=zoomAll: | label=Zoom All | value=
+AXRadioButton | id= | label=P0 | value=
+AXRadioButton | id= | label=P1 | value=
+AXRadioButton | id= | label=P2 | value=
+AXRadioButton | id= | label=P3 | value=
+AXRadioButton | id= | label=受阻 | value=
+AXRadioButton | id= | label=天 | value=
+AXRadioButton | id= | label=小时 | value=
+AXRadioButton | id= | label=已完成 | value=
+AXRadioButton | id= | label=待处理 | value=
+AXRadioButton | id= | label=进行中 | value=
+AXStaticText | id= | label= | value=优先级
+AXStaticText | id= | label= | value=受阻, 1
+AXStaticText | id= | label= | value=工时
+AXStaticText | id= | label= | value=已完成, 1
+AXStaticText | id= | label= | value=开始日期
+AXStaticText | id= | label= | value=待处理, 2
+AXStaticText | id= | label= | value=截止日期
+AXStaticText | id= | label= | value=添加标签
+AXStaticText | id= | label= | value=状态
+AXStaticText | id= | label= | value=负责人
+AXStaticText | id= | label= | value=进行中, 2
+AXTextField | id= | label=工时, 工时 | value=2 天
+AXTextField | id=task-tag-input | label=添加任务标签 | value=
+AXTextField | id=task-title | label=任务标题, 任务标题 | value=
+AXTextField | id=workspace-search-field | label=搜索任务 | value=

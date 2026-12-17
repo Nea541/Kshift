@@ -6,20 +6,9 @@ enum BoardTaskCardPriorityTone: Equatable {
     case urgent
 }
 
-struct BoardTaskCardStatusPresentation: Equatable {
-    enum Tone: Equatable {
-        case progress
-        case blocked
-    }
-
-    let title: String
-    let tone: Tone
-}
-
 struct BoardTaskCardPresentation: Equatable {
     let priorityCode: String?
     let priorityTone: BoardTaskCardPriorityTone
-    let status: BoardTaskCardStatusPresentation?
     let showsNotes: Bool
     let sharedAssigneeNames: [String]
 
@@ -30,15 +19,6 @@ struct BoardTaskCardPresentation: Equatable {
         } else {
             priorityCode = task.priority.code
             priorityTone = task.priority == .urgent ? .urgent : .neutral
-        }
-
-        switch task.status {
-        case .inProgress:
-            status = BoardTaskCardStatusPresentation(title: task.status.title, tone: .progress)
-        case .blocked:
-            status = BoardTaskCardStatusPresentation(title: task.status.title, tone: .blocked)
-        case .todo, .done:
-            status = nil
         }
 
         showsNotes = !task.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -52,19 +32,28 @@ struct BoardTaskCardPresentation: Equatable {
     }
 
     var hasMetadata: Bool {
-        priorityCode != nil || status != nil || showsNotes || !sharedAssigneeNames.isEmpty
+        priorityCode != nil || showsNotes || !sharedAssigneeNames.isEmpty
     }
 }
 
 enum BoardTaskCardLayout {
-    static let hitTarget: CGFloat = 44
-    static let defaultTitleLineHeight: CGFloat = 22
+    static let touchHitTarget: CGFloat = 44
+    static let pointerHitTarget: CGFloat = 32
+    static let hitTarget: CGFloat = touchHitTarget
+    static let macOSHeadlineLineHeight: CGFloat = 16
+    static let iOSHeadlineLineHeight: CGFloat = 22
     static let horizontalPadding: CGFloat = 10
     static let verticalPadding: CGFloat = 8
-    static let trailingActionInset: CGFloat = 44
 
-    static func titleTopInset(forLineHeight lineHeight: CGFloat) -> CGFloat {
-        max(0, (hitTarget - lineHeight) / 2)
+    static func actionTarget(isMacOSPointer: Bool, isAccessibilitySize: Bool) -> CGFloat {
+        isMacOSPointer && !isAccessibilitySize ? pointerHitTarget : touchHitTarget
+    }
+
+    static func titleTopInset(
+        forLineHeight lineHeight: CGFloat,
+        actionTarget: CGFloat = touchHitTarget
+    ) -> CGFloat {
+        max(0, (actionTarget - lineHeight) / 2)
     }
 }
 
@@ -76,7 +65,9 @@ struct TaskCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .headline) private var titleLineHeight: CGFloat = BoardTaskCardLayout.defaultTitleLineHeight
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .headline) private var scaledMacOSHeadlineLineHeight: CGFloat = BoardTaskCardLayout.macOSHeadlineLineHeight
+    @ScaledMetric(relativeTo: .headline) private var scaledIOSHeadlineLineHeight: CGFloat = BoardTaskCardLayout.iOSHeadlineLineHeight
     @State private var editDraft: TaskDraft?
     @State private var showsNotes = false
     @State private var isHovering = false
@@ -102,11 +93,10 @@ struct TaskCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(task.title)
                         .font(.headline)
-                        .strikethrough(task.status == .done)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, titleTopInset)
-                        .padding(.trailing, BoardTaskCardLayout.trailingActionInset)
+                        .padding(.trailing, actionTarget)
                         .accessibilityHidden(true)
 
                     if presentation.hasMetadata {
@@ -168,6 +158,9 @@ struct TaskCard: View {
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)优先级")
         .accessibilityValue("负责人 \(assigneeNames)，计划 \(planDateLabel)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
         .accessibilityHint("打开任务详情")
+        .accessibilityAction {
+            model.presentDetails(task)
+        }
         .accessibilityIdentifier("task-\(task.id)")
         .taskEditorPopover(model: model, draft: $editDraft)
         .sheet(isPresented: $showsNotes) {
@@ -196,8 +189,20 @@ struct TaskCard: View {
         )
     }
 
+    private var actionTarget: CGFloat {
+        BoardTaskCardLayout.actionTarget(
+            isMacOSPointer: isMacOSPointerPresentation,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        )
+    }
+
     private var titleTopInset: CGFloat {
-        BoardTaskCardLayout.titleTopInset(forLineHeight: titleLineHeight)
+        BoardTaskCardLayout.titleTopInset(
+            forLineHeight: isMacOSPointerPresentation
+                ? scaledMacOSHeadlineLineHeight
+                : scaledIOSHeadlineLineHeight,
+            actionTarget: actionTarget
+        )
     }
 
     private var isMacOSPointerPresentation: Bool {
@@ -216,7 +221,7 @@ struct TaskCard: View {
                 .font(.system(size: 18, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(task.status == .done ? completionTint : .secondary)
-                .frame(width: BoardTaskCardLayout.hitTarget, height: BoardTaskCardLayout.hitTarget)
+                .frame(width: actionTarget, height: actionTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -227,37 +232,53 @@ struct TaskCard: View {
 
     @ViewBuilder
     private var metadataRow: some View {
-        HStack(spacing: 6) {
-            if let priorityCode = presentation.priorityCode {
-                priorityBadge(priorityCode)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                metadataPriority
+                scheduleLabel
+                metadataAssigneeFixed
+                metadataNotes
             }
+            .fixedSize(horizontal: true, vertical: false)
 
-            if let status = presentation.status {
-                statusLabel(status)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    metadataPriority
+                    scheduleLabel
+                    Spacer(minLength: 0)
+                }
+                if !presentation.sharedAssigneeNames.isEmpty || presentation.showsNotes {
+                    HStack(spacing: 6) {
+                        metadataAssigneeFixed
+                        metadataNotes
+                        Spacer(minLength: 0)
+                    }
+                }
             }
-
-            scheduleLabel
-
-            if !presentation.sharedAssigneeNames.isEmpty {
-                Label(
-                    presentation.sharedAssigneeNames.joined(separator: "、"),
-                    systemImage: "person.2"
-                )
-                .font(.caption2.weight(.medium))
-                .symbolRenderingMode(.monochrome)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .accessibilityHidden(true)
-            }
-
-            if presentation.showsNotes {
-                notesButton
-            }
-
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var metadataPriority: some View {
+        if let priorityCode = presentation.priorityCode {
+            priorityBadge(priorityCode)
+        }
+    }
+
+    @ViewBuilder
+    private var metadataAssigneeFixed: some View {
+        if !presentation.sharedAssigneeNames.isEmpty {
+            sharedAssigneeLabel
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    @ViewBuilder
+    private var metadataNotes: some View {
+        if presentation.showsNotes {
+            notesButton
+        }
     }
 
     private func priorityBadge(_ code: String) -> some View {
@@ -269,6 +290,8 @@ struct TaskCard: View {
 
             Text(code)
                 .font(.caption2.monospaced().weight(.semibold))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .foregroundStyle(urgent ? Color.red : Color.secondary)
         .padding(.horizontal, 7)
@@ -279,41 +302,43 @@ struct TaskCard: View {
                 : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.06),
             in: Capsule(style: .continuous)
         )
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityHidden(true)
     }
 
-    private func statusLabel(_ status: BoardTaskCardStatusPresentation) -> some View {
-        Text(status.title)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(status.tone == .blocked ? Color.orange : Color.secondary)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .background(
-                status.tone == .blocked
-                    ? Color.orange.opacity(colorScheme == .dark ? 0.16 : 0.10)
-                    : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.06),
-                in: Capsule(style: .continuous)
-            )
+    private var sharedAssigneeLabel: some View {
+        Label(sharedAssigneeSummary, systemImage: "person.2")
+            .font(.caption2.weight(.medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
             .accessibilityHidden(true)
     }
 
+    private var sharedAssigneeSummary: String {
+        let names = presentation.sharedAssigneeNames
+        if names.isEmpty { return "" }
+        if names.count <= 2 { return names.joined(separator: "、") }
+        return "\(names[0]) 等 \(names.count) 人"
+    }
+
     private var notesButton: some View {
-        Button {
+        let target = actionTarget
+        return Button {
             showsNotes = true
         } label: {
             Image(systemName: "note.text")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .medium))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.secondary)
-                .frame(
-                    width: BoardTaskCardLayout.hitTarget,
-                    height: BoardTaskCardLayout.hitTarget,
-                    alignment: .leading
-                )
+                .frame(width: target, height: target)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help("查看备注")
         .accessibilityLabel("查看备注")
+        .accessibilityHint("打开任务备注")
         .accessibilityIdentifier("task-notes-\(task.id)")
     }
 
@@ -337,13 +362,15 @@ struct TaskCard: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 14, weight: .medium))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.secondary)
-                .frame(width: BoardTaskCardLayout.hitTarget, height: BoardTaskCardLayout.hitTarget)
+                .frame(width: actionTarget, height: actionTarget)
                 .background {
                     if isMacOSPointerPresentation && isHovering {
-                        Circle().fill(Color.primary.opacity(0.07))
+                        Circle()
+                            .fill(Color.primary.opacity(0.07))
+                            .frame(width: 24, height: 24)
                     }
                 }
                 .contentShape(Rectangle())
@@ -368,6 +395,7 @@ struct TaskCard: View {
         .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
         .lineLimit(1)
         .truncationMode(.tail)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityHidden(true)
     }
 

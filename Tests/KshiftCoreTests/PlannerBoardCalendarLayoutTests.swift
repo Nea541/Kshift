@@ -34,10 +34,13 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
     func testBoardColumnWidthFillsRegularLayoutAndClampsNarrowLayout() {
         XCTAssertEqual(
             PlannerBoardLayout.columnWidth(availableWidth: 1_200),
-            283,
+            282.5,
             accuracy: 0.001
         )
-        XCTAssertEqual(PlannerBoardLayout.columnWidth(availableWidth: 500), 220)
+        XCTAssertEqual(PlannerBoardLayout.columnWidth(availableWidth: 906), 282, accuracy: 0.001)
+        XCTAssertEqual(PlannerBoardLayout.columnWidth(availableWidth: 704), 327, accuracy: 0.001)
+        XCTAssertEqual(PlannerBoardLayout.columnWidth(availableWidth: 500), 360, accuracy: 0.001)
+        XCTAssertEqual(PlannerBoardLayout.columnWidth(availableWidth: 1_440), 342.5, accuracy: 0.001)
     }
 
     func testCalendarBuildsSixWeekGridWithLeadingAndTrailingDays() throws {

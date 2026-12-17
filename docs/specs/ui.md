@@ -130,13 +130,13 @@ flowchart TB
 ## 4.1.1 看板任务卡
 
 - `UI-CARD-001`：看板任务卡必须采用内容驱动的两层结构：主行承载完成控件与标题，元数据行仅在存在有效元数据时出现并紧随标题下方；不得使用固定三行或固定最小高度把操作分散到四角。
-- `UI-CARD-002`：主行完成控件必须与标题首行视觉垂直居中；标题是卡片的最高对比度主体。`.todo` 与 `.done` 的完成语义只能由主完成控件表达，元数据行不得再显示同心圆圈或第二个对勾；`.inProgress` / `.blocked` 使用文字或统一语义符号表达状态，不得复用完成控件图形。
+- `UI-CARD-002`：主行完成控件必须与标题首行文字视觉中心精确对齐，不得因估算行高落到标题与元数据行之间；多行标题只对齐首行。标题是卡片的最高对比度主体。状态分列看板的状态只由列头表达，卡片内不得再显示 `进行中` / `受阻` 等重复状态徽标；`.todo` 与 `.done` 的完成语义只能由主完成控件表达，元数据行不得再显示同心圆圈或第二个对勾。
 - `UI-CARD-003`：人员分组看板中，列头已表达负责人时，卡片不得重复显示与当前列负责人相同的头像；仅当任务存在其他共享负责人时，以单色 `person.2` 符号和去重后的次级文字提示其余负责人。未分配列不得显示占位头像。
-- `UI-CARD-004`：元数据行必须从标题文字起始线左对齐，将优先级、非默认状态文字、备注入口和必要的共享负责人提示紧凑排列；无元数据时不占行。正常优先级使用中性单色，只有 `urgent`、`blocked` 与完成态保留克制的系统语义色。
-- `UI-CARD-005`：卡片内交互图标必须使用统一 SF Symbols 光学重量与单色渲染，不得同时混用高饱和填充头像、彩色实心旗帜和小号状态圆圈。完成、备注与更多操作的可访问热区不得小于 `44×44pt`，视觉符号应小于热区且保持居中。
-- `UI-CARD-006`：看板交互卡片必须只使用一个原生 `Glass.regular.interactive()` 外表面，不得在玻璃下方叠加不透明内容底板、硬描边或投影。仅选中态或 Increase Contrast 允许轮廓；Reduce Transparency 必须回退到不透明系统背景。
+- `UI-CARD-004`：元数据行必须从标题文字起始线左对齐；优先级徽标必须固定为单行 `P0/P1/P2/P3` 胶囊，不得把 `P2` 拆成两行；计划日期、负责人和备注不得截断成 `D…` / `M…` 等单字母。空间足够时元数据排列在一行；空间不足时使用 `ViewThatFits` 回退为两行（优先级 + 计划日期一行，负责人 + 备注一行），不得让任何短标签竖排、缩窄字符或压缩标题。备注入口必须紧跟负责人或元数据簇，不得被无限伸展的占位推到卡片右边缘，并保留 help 与 AX 标签。无元数据时不占行；正常优先级使用中性单色，只有 `urgent`、`blocked` 与完成态保留克制的系统语义色。
+- `UI-CARD-005`：卡片内交互图标必须使用统一 SF Symbols 光学重量与单色渲染，不得同时混用高饱和填充头像、彩色实心旗帜和小号状态圆圈。iOS 触控热区不得小于 `44×44pt`；macOS 标准字号的完成、备注与更多操作热区为 `32×32pt`，macOS Accessibility 字号仍保持 `44×44pt`。macOS 标准字号必须使用 `32×32pt` 动作热区释放标题横向空间，视觉符号应小于热区并保持居中。
+- `UI-CARD-006`：看板交互卡片必须使用单一平铺系统色调表面（`Color.primary` 的低透明度明度阶梯或系统背景），不得使用 `Glass.regular` 玻璃胶囊、亮灰描边、内高光或重投影；暗色模式只通过克制的明度阶梯与内容层级区分卡片和列背景。仅选中态或 Increase Contrast 允许轮廓；Reduce Transparency 必须回退到不透明系统背景。
 - `UI-CARD-007`：macOS 的 `...` 更多操作仅在指针 hover 或键盘 focus 时显现并淡入，离开后淡出；`contextMenu` 始终提供编辑、查看历史和详情、完成切换与删除。iOS 保持可见的 `任务操作` 入口，且不得依赖 hover 才能操作。
-- `UI-CARD-008`：卡片必须保留 `toggle-task-*`、`task-notes-*` 与 `任务操作` 稳定无障碍标识；VoiceOver 必须读出标题、状态、优先级、负责人和是否有备注。深色模式、Reduce Transparency、Increase Contrast、Reduce Motion 与 Accessibility Dynamic Type 下不得出现重叠、裁切或不可读文字。
+- `UI-CARD-008`：卡片必须保留 `toggle-task-*`、`task-notes-*` 与 `任务操作` 稳定无障碍标识；卡片默认无障碍动作必须打开任务详情，完成与备注保持独立子控件，不得把完成切换扩展成整卡唯一动作；VoiceOver 必须读出标题、状态、优先级、负责人和是否有备注。深色模式、Reduce Transparency、Increase Contrast、Reduce Motion 与 Accessibility Dynamic Type 下不得出现重叠、裁切或不可读文字。
 
 ## 4.2 R3 计划深度 UI
 
@@ -194,7 +194,7 @@ flowchart TB
 
 - `UI-GLS-001`：只使用 Apple 原生材质和 API。
 - `UI-GLS-002`：禁止自绘模糊、折射、噪点、渐变或高光来模拟玻璃。
-- `UI-GLS-003`：看板交互卡片使用 `Glass.regular`。人员排期任务条使用 SwiftUI 原生 `.glassEffect(.regular.tint(...).interactive(), in: Capsule(style: .continuous))`。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止自绘玻璃效果。文字和控件必须保持稳定对比度。
+- `UI-GLS-003`：看板交互卡片遵循 `UI-CARD-006` 使用平铺系统色调表面，不使用 Liquid Glass。人员排期任务条使用 SwiftUI 原生 `.glassEffect(.regular.tint(...).interactive(), in: Capsule(style: .continuous))`。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止自绘玻璃效果。文字和控件必须保持稳定对比度。
 - `UI-GLS-004`：纯展示和密集内容默认使用标准材质。玻璃可以只作为外层容器。
 - `UI-GLS-005`：同屏玻璃 effect 和 container 必须有性能上限。
 - `UI-GLS-006`：超过实测预算时，优先保留导航和当前操作卡片。
@@ -235,6 +235,7 @@ flowchart TB
 - `QA-UI-019`：Task editor HIG form audit 必须通过结构测试和真实 App 验证：Task editor sheet 与 anchored new-task/quick-edit popover 内容区均不得含渐变、glass card、`ultraThinMaterial` 或 `GlassEffectContainer` 表单底板；必须共用系统原生 `Form(.grouped)` 与固定列宽 label/control 表单；主标签列固定宽度且左对齐，所有行的首列标签共用同一左缘、控件共用同一控件左缘，次列标签左对齐并紧跟其控件，禁止尾部对齐造成标签左缘参差；标题为首行无边框输入，描述紧随其后；regular sheet 与 regular popover 上优先级与状态同一行、开始日期/截止日期/工时同一行；regular popover 使用 `640pt × 620pt` 参考尺寸，三个日期与工时原生控件必须完整容纳且不得裁切、截断或缩小；compact 或 Accessibility 大字号回退垂直 label/control 行；优先级与状态必须均为紧凑同口径平铺分段选择器，不得使用下拉菜单：优先级为 P0/P1/P2/P3 彩色语义分段（P0 红、P1 橙、P2 蓝、P3 中性灰），状态为待处理/进行中/受阻/已完成语义色分段（待处理灰、进行中蓝、受阻橙、已完成绿）；两者逐项以文字和语义色区分且不能只靠颜色，使用中性轨道与当前值语义色的浅底/描边，选中态必须对应当前值语义色且不得统一显示蓝色，并通过 `accessibilityRepresentation` 保留原生 segmented Picker 的 AX 组/单选语义；负责人为原生 menu，日期为 compact DatePicker，工时为数字输入 + Stepper + `小时 / 天` 单位组；popover 必须完整呈现标签编辑器；详情模式使用至少 `448pt`（regular）/ `360pt`（compact）大编辑视口，且不得显示“编辑基于任务版本”等内部元数据行；控件高度、行对齐和字段可读性一致；负责人菜单的可见内容（头像）必须与优先级/状态分段选择器、DatePicker、工时输入框共用同一可见控件左轴；覆盖 Light、Dark、Accessibility 3、AX audit 和 save/reopen round-trip。
 - `QA-UI-020`：Markdown TODO 与有序 TODO 必须通过 formatting-engine / parser / toolbar composition / Live Preview styler / read-only renderer 单元测试和真实 App Before/After 验证：工具栏包含 `待办事项` 与 `有序待办` 按钮及稳定 AX identifier；空行、单行、多行选区的插入、编号递增、重复切换与列表类型转换均正确；Light、Dark、Accessibility 3 下 checkbox 与标记无裁切，AX audit 0 issues；macOS / iOS Debug build、R0、catalog、platform/UI boundaries、CLI contract 与 reverse coverage 实际通过，未运行项必须写明原因。
 - `QA-UI-021`：交付链路详情 Apple HIG 审计必须通过结构测试和真实/渲染 fixture 验证：core List/Section 使用系统背景与原生行，不出现嵌套材质卡片、硬边框、圆角内容底板、胶囊状态装饰或横向阶段/节点卡片轨道；Light/Dark、Accessibility 3、regular 1180×1420、narrow 760×1260 与 WorkItemPeek 540×760 均无裁切或溢出；阶段/节点/规则筛选、DisclosureGroup、只读/截断/权限/加载/刷新失败状态和全部既有 AX identifier/label 保持可达。必须运行 DeliveryPipeline、WorkItemProjection、R0、macOS build；真实 AX/VoiceOver/性能未运行时逐项记录原因。
+- `QA-UI-023`：macOS 看板卡片与暗色顶部区域迭代必须通过结构测试、真实 App Before/After 与 AX 审计：看板列宽下限不低于 `280pt`，水平边距 `20pt`、列间距 `10pt`，1142pt 窗口使用 viewAligned 横向滚动且列头计数不被裁切；完成控件必须与标题首行精确对齐，备注入口必须紧邻负责人元数据；状态分列卡片内无重复状态徽标，优先级单行、负责人/计划日期不截断成单字母，元数据空间不足时两行回退；已完成卡片无删除线；暗色卡片与列底色保持克制明度阶差，无玻璃胶囊/亮描边/重投影；暗色项目 Tab、新建项目 Tab、Snapshot、日期组、搜索框、筛选、overflow 和唯一 `+ 新建任务` 均为平铺原生控件且 AX 标识唯一；1142pt、940pt 与 Accessibility 3 下无裁切。必须运行 BoardTaskCardPresentationTests、PlannerBoardCalendarLayoutTests、ToolbarCompositionTests、WorkspaceSnapshotToolbarTests、完整 Swift tests、macOS/iOS Debug build、R0、spec governance、platform/UI boundary 和真实 App Board 截图。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。负荷矩阵必须另行验证 macOS compact `48pt` 基础行高、每格最多 2 条任务摘要与原生 `+N` overflow Menu、相对旧固定 `84pt` 行高的可见人员行容量提升至少 25%，以及 Light、Dark、Accessibility 3 下无裁切。
@@ -351,8 +352,9 @@ flowchart TB
 ### 7.7 看板与月历
 
 - `UI-BRD-001`：macOS 看板必须消费当前搜索、筛选和排序后的全部任务，不得只显示选中自然日。固定使用 `待处理 / 进行中 / 受阻 / 已完成` 四个状态列，列顺序不得变化；人员排期继续承担按负责人查看职责。
-- `UI-BRD-002`：常规宽度下四列必须在可用内容区内等宽铺满，单列宽度限制在 `220pt` 至 `360pt`；宽度不足时整体横向滚动，每列内部独立纵向滚动。列标题必须同时显示状态图标、文字和任务数。
-- `UI-BRD-003`：看板卡片必须显示标题、优先级、负责人和计划日期，使用 `Glass.regular` 原生交互卡面。点击卡片打开任务详情；拖拽卡片到其他状态列必须调用既有 set-status command，失败时不得在本地伪装成功。
+- `UI-BRD-002`：看板水平内容边距固定为 `20pt`、列间距固定为 `10pt`。常规宽度下，当可用内容区能够容纳四列且每列不小于 `280pt` 时，四列等宽铺满，单列宽度限制在 `280pt` 至 `360pt`；可用宽度不足以容纳四列 `280pt` 时，列宽不得低于 `280pt`，并优先让视口内可容纳的最大整列数等宽铺满（1142pt 窗口显示三列、940pt 窗口显示两列、1440pt 窗口显示四列），剩余列整体横向滚动，禁止继续压缩导致卡片竖排或截断。横向滚动必须使用 `viewAligned` 吸附并保留系统滚动指示，避免列贴边或停留在零碎位置。每列内部独立纵向滚动；列标题必须同时完整显示状态图标、文字和任务数，计数徽标不得被视口右边界裁切。
+- `UI-BRD-003`：看板卡片必须显示标题、优先级、负责人和计划日期，使用 `UI-CARD-006` 的平铺系统色调卡面；状态由列头表达，卡片不再重复状态徽标。已完成卡片只保留主完成对勾，不得叠加删除线。点击卡片打开任务详情；拖拽卡片到其他状态列必须调用既有 set-status command，失败时不得在本地伪装成功。
+- `UI-BRD-004`：Full-height macOS 看板的暗色标题栏与工具栏必须使用系统 `.bar` 和 `KshiftToolbarGroup(surface: .plain)` 语义分组，不得把项目 Tab、日期组、搜索、工具或主操作包成 Liquid Glass 胶囊或绘制亮灰内高光。项目 Tab 在 `.windowTitle` 下使用无描边平面选中态，新建项目 Tab 为带 help 的 `28–32pt` 无边框 plus；Snapshot 入口为无边框文本/图标，不使用玻璃胶囊。看板工具栏按 Navigation → Search → Utility → Primary 排列：日期导航使用清晰 `6–8pt` 组内间距、`60×32` 的“今天”文本 + calendar、`32×32` 前后周期按钮和独立原生 `DatePicker`；搜索使用共享 `WorkspaceSearchField` 的 7pt 连续圆角、轻填充、细边框与 focus ring；筛选必须显示“筛选”文本（不得只有难以辨认的圆形图标）；刷新放入带文字说明的 `ellipsis` overflow 菜单；唯一 primary 为 `.borderedProminent` `+ 新建任务`，带文本、help 与 `toolbar-add-task` / `add-task` 标识，不能与左上角新建项目 Tab 混淆。1142pt 窗口标准字号保持单行；窄宽度或 Accessibility 3 使用 `ViewThatFits` 回退最多两行，无裁切、无重复 AX identifier。本规则覆盖 `UI-GLS-008` 对该看板工具栏的玻璃胶囊约束。
 - `UI-CAL-001`：月历必须使用按项目时区和系统首日偏好计算的七日列、六行网格，显示相邻月份日期但弱化其层级。任务按计划起止自然日投影为逐日事件 Chip，多日任务在覆盖的每一天可见。
 - `UI-CAL-002`：日期格必须直接显示事件 Chip，不得再以“日期数量徽标 + 下方重复选中日列表”作为主要信息结构。日期格最多展示受可用高度约束的事件数，溢出时显示 `+N`。
 - `UI-CAL-003`：桌面月历的月份切换和“今天”必须位于唯一 Workspace 工具栏；常规宽度不得在内容区重复绘制第二套月份工具栏。紧凑布局可使用同一组件的内置导航。

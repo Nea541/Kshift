@@ -1,0 +1,77 @@
+APP pid=96251 windows=1
+--- TRACKED AX ---
+board-column-blocked | n=1 | AXScrollArea | x=967 y=200 265x671 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage,AXScrollToVisible
+  child | AXOpaqueProviderGroup | 265x65 | id= | desc= | actions=AXScrollToVisible,AXScrollToTop,AXScrollToBottom
+board-column-done | n=1 | AXScrollArea | x=1262 y=200 265x671 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage,AXScrollToVisible
+  child | AXOpaqueProviderGroup | 265x65 | id= | desc= | actions=AXScrollToVisible,AXScrollToTop,AXScrollToBottom
+board-column-in_progress | n=1 | AXScrollArea | x=672 y=200 265x671 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage,AXScrollToVisible
+  child | AXOpaqueProviderGroup | 265x176 | id= | desc= | actions=AXScrollToVisible,AXScrollToTop,AXScrollToBottom
+board-column-todo | n=1 | AXScrollArea | x=377 y=200 265x671 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage,AXScrollToVisible
+  child | AXOpaqueProviderGroup | 265x178 | id= | desc= | actions=AXScrollToVisible,AXScrollToTop,AXScrollToBottom
+board-view | n=1 | AXScrollArea | x=367 y=148 875x747 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage
+  child | AXOpaqueProviderGroup | 1181x719 | id= | desc= | actions=AXScrollToTop,AXScrollToBottom
+  child | AXScrollBar | 917x19 | id= | desc= | actions=
+mac-workspace-filter-button | n=1 | AXButton | x=1052 y=107 58x28 | label=筛选 | value=未启用 | actions=AXPress
+mac-workspace-navigation-group | n=1 | AXGroup | x=361 y=105 235x32 | label= | value= | actions=
+  child | AXButton | 32x32 | id= | desc=前一天 | actions=AXPress
+  child | AXButton | 60x32 | id= | desc=今天 | actions=AXPress
+  child | AXButton | 32x32 | id= | desc=后一天 | actions=AXPress
+  child | AXDateTimeArea | 95x20 | id=planner-date-picker | desc=选择日期, 选择日期 | actions=AXIncrement,AXDecrement
+mac-workspace-overflow | n=1 | AXMenuButton | x=1117 y=107 28x28 | label=更多操作 | value= | actions=AXShowMenu,AXPress
+mac-workspace-primary-group | n=1 | AXGroup | x=1155 y=109 93x23 | label= | value= | actions=
+  child | AXButton | 93x23 | id=toolbar-add-task | desc=新建任务 | actions=AXPress
+mac-workspace-search-group | n=1 | AXGroup | x=742 y=106 300x30 | label=搜索任务 | value= | actions=
+  child | AXTextField | 300x30 | id=workspace-search-field | desc=搜索任务 | actions=AXShowMenu,AXConfirm
+mac-workspace-titlebar | n=1 | AXGroup | x=347 y=50 915x44 | label= | value= | actions=
+  child | AXScrollArea | 823x42 | id=project-tabs | desc= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage
+  child | AXButton | 67x28 | id=workspace-snapshot-status | desc=当前快照 | actions=AXPress
+mac-workspace-toolbar | n=1 | AXGroup | x=347 y=94 915x54 | label= | value= | actions=
+  child | AXGroup | 235x32 | id=mac-workspace-navigation-group | desc= | actions=
+  child | AXGroup | 300x30 | id=mac-workspace-search-group | desc=搜索任务 | actions=
+  child | AXGroup | 92x28 | id=mac-workspace-utility-group | desc= | actions=
+  child | AXGroup | 93x23 | id=mac-workspace-primary-group | desc= | actions=
+mac-workspace-utility-group | n=1 | AXGroup | x=1052 y=107 92x28 | label= | value= | actions=
+  child | AXButton | 58x28 | id=mac-workspace-filter-button | desc=筛选 | actions=AXPress
+  child | AXMenuButton | 28x28 | id=mac-workspace-overflow | desc= | actions=AXShowMenu,AXPress
+new-project-tab | n=1 | AXButton | x=494 y=58 28x28 | label=新建项目 Tab | value= | actions=AXPress
+planner-date-picker | n=1 | AXDateTimeArea | x=501 y=111 95x20 | label=选择日期, 选择日期 | value=December 17, 2026 | actions=AXIncrement,AXDecrement
+  child | AXIncrementor | 20x20 | id= | desc= | actions=AXIncrement,AXDecrement
+project-tab-project-focus | n=1 | AXButton | x=363 y=59 94x26 | label=Launch Room，已加载 | value=已激活 | actions=AXShowMenu,AXPress
+project-tabs | n=1 | AXScrollArea | x=355 y=51 823x42 | label= | value= | actions=AXScrollLeftByPage,AXScrollRightByPage,AXScrollUpByPage,AXScrollDownByPage
+  child | AXButton | 94x26 | id=project-tab-project-focus | desc=Launch Room，已加载 | actions=AXShowMenu,AXPress
+  child | AXButton | 22x22 | id=xmark | desc=关闭 Launch Room Tab | actions=AXPress
+  child | AXButton | 28x28 | id=new-project-tab | desc=新建项目 Tab | actions=AXPress
+task-notes-task-launch-brief | n=1 | AXButton | x=495 y=261 32x32 | label=查看备注 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-done | n=1 | AXGroup | x=1262 y=200 265x65 | label=Done item，已完成，中优先级 | value=负责人 Mia Chen，计划 Dec 17，版本 1 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 265x65 | id=toggle-task-task-done | desc=标记为待处理 | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-launch-brief | n=1 | AXGroup | x=377 y=200 265x101 | label=Ship brief，待处理，高优先级 | value=负责人 Mia Chen，计划 Dec 17，版本 1，有备注 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 32x32 | id=toggle-task-task-launch-brief | desc=标记为已完成 | actions=AXScrollToVisible,AXShowMenu,AXPress
+  child | AXButton | 32x32 | id=task-notes-task-launch-brief | desc=查看备注 | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-review-window | n=1 | AXGroup | x=672 y=294 265x82 | label=Review window，进行中，高优先级 | value=负责人 Noah Li，计划 Dec 14–Dec 16，版本 1 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 265x82 | id=toggle-task-task-review-window | desc=标记为已完成 | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-schedule | n=1 | AXGroup | x=672 y=200 265x82 | label=Schedule launch window，进行中，紧急优先级 | value=负责人 Mia Chen，计划 Dec 17–Dec 20，版本 1 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 265x82 | id=toggle-task-task-schedule | desc=标记为已完成 | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-tomorrow | n=1 | AXGroup | x=377 y=313 265x65 | label=Tomorrow，待处理，中优先级 | value=负责人 未分配，计划 Dec 18，版本 1 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 265x65 | id=toggle-task-task-tomorrow | desc=标记为已完成 | actions=AXScrollToVisible,AXShowMenu,AXPress
+task-task-voiceover | n=1 | AXGroup | x=967 y=200 265x65 | label=VoiceOver，受阻，中优先级 | value=负责人 Noah Li，计划 Dec 17，版本 1 | actions=AXScrollToVisible,AXPress
+  child | AXButton | 265x65 | id=toggle-task-task-voiceover | desc=标记为已完成 | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-done | n=1 | AXButton | x=1262 y=200 265x65 | label=标记为待处理 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-launch-brief | n=1 | AXButton | x=387 y=208 32x32 | label=标记为已完成 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-review-window | n=1 | AXButton | x=672 y=294 265x82 | label=标记为已完成 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-schedule | n=1 | AXButton | x=672 y=200 265x82 | label=标记为已完成 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-tomorrow | n=1 | AXButton | x=377 y=313 265x65 | label=标记为已完成 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toggle-task-task-voiceover | n=1 | AXButton | x=967 y=200 265x65 | label=标记为已完成 | value= | actions=AXScrollToVisible,AXShowMenu,AXPress
+toolbar-add-task | n=1 | AXButton | x=1155 y=109 93x23 | label=新建任务 | value=当前项目 | actions=AXPress
+workspace-search-field | n=1 | AXTextField | x=742 y=106 300x30 | label=搜索任务 | value= | actions=AXShowMenu,AXConfirm
+--- DUPLICATES ---
+none
+--- CARD READABILITY CHECK ---
+task-task-done | 265x65 | actions=AXScrollToVisible,AXPress | label=Done item，已完成，中优先级 | value=负责人 Mia Chen，计划 Dec 17，版本 1
+task-task-launch-brief | 265x101 | actions=AXScrollToVisible,AXPress | label=Ship brief，待处理，高优先级 | value=负责人 Mia Chen，计划 Dec 17，版本 1，有备注
+task-task-review-window | 265x82 | actions=AXScrollToVisible,AXPress | label=Review window，进行中，高优先级 | value=负责人 Noah Li，计划 Dec 14–Dec 16，版本 1
+task-task-schedule | 265x82 | actions=AXScrollToVisible,AXPress | label=Schedule launch window，进行中，紧急优先级 | value=负责人 Mia Chen，计划 Dec 17–Dec 20，版本 1
+task-task-tomorrow | 265x65 | actions=AXScrollToVisible,AXPress | label=Tomorrow，待处理，中优先级 | value=负责人 未分配，计划 Dec 18，版本 1
+task-task-voiceover | 265x65 | actions=AXScrollToVisible,AXPress | label=VoiceOver，受阻，中优先级 | value=负责人 Noah Li，计划 Dec 17，版本 1
+--- AUDIT RESULT ---
+cards=6 missing=none duplicates=none primaryActions=1 forbidden=0 cardValueFailures=0 cardActionFailures=0 undersized=none
+RESULT=PASS

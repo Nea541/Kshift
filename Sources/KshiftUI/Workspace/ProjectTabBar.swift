@@ -9,6 +9,7 @@ enum ProjectTabBarPresentation {
 struct ProjectTabBar: View {
     @ObservedObject var workspace: WorkspaceModel
     var presentation: ProjectTabBarPresentation = .standalone
+    @State private var isHoveringNewTab = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -25,16 +26,7 @@ struct ProjectTabBar: View {
                             .id(tab.id)
                         }
 
-                        Button {
-                            workspace.openLauncherInNewTab()
-                        } label: {
-                            Image(systemName: "plus")
-                                .frame(width: presentation == .windowTitle ? 28 : 30,
-                                       height: presentation == .windowTitle ? 28 : 30)
-                        }
-                        .buttonStyle(KshiftCompactGlassButtonStyle())
-                        .accessibilityLabel("新建项目 Tab")
-                        .accessibilityIdentifier("new-project-tab")
+                        newTabButton
                     }
                     .padding(.vertical, presentation == .windowTitle ? 6 : 6)
                 }
@@ -66,6 +58,40 @@ struct ProjectTabBar: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-tabs")
     }
+
+    @ViewBuilder
+    private var newTabButton: some View {
+        if presentation == .windowTitle {
+            Button {
+                workspace.openLauncherInNewTab()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 28, height: 28)
+                    .background(
+                        isHoveringNewTab ? Color.primary.opacity(0.08) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .onHover { isHoveringNewTab = $0 }
+            .help("新建项目 Tab")
+            .accessibilityLabel("新建项目 Tab")
+            .accessibilityIdentifier("new-project-tab")
+        } else {
+            Button {
+                workspace.openLauncherInNewTab()
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .help("新建项目 Tab")
+            .accessibilityLabel("新建项目 Tab")
+            .accessibilityIdentifier("new-project-tab")
+        }
+    }
 }
 
 private struct ProjectTabChip: View {
@@ -73,6 +99,7 @@ private struct ProjectTabChip: View {
     @ObservedObject var tab: ProjectTabSession
     let isActive: Bool
     let presentation: ProjectTabBarPresentation
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 4) {
@@ -85,6 +112,7 @@ private struct ProjectTabChip: View {
                         Text(tab.projectName)
                             .lineLimit(1)
                             .font(.callout.weight(isActive ? .semibold : .regular))
+                            .foregroundStyle(isActive ? Color.primary : Color.secondary)
                     } else {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(tab.projectName)
@@ -142,9 +170,16 @@ private struct ProjectTabChip: View {
         .padding(.leading, presentation == .windowTitle ? 8 : 10)
         .padding(.trailing, 5)
         .padding(.vertical, presentation == .windowTitle ? 2 : 3)
-        .background(
-            Capsule().fill(isActive ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08))
-        )
+        .background {
+            if presentation == .windowTitle {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.11 : 0.07))
+                }
+            } else {
+                Capsule().fill(isActive ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08))
+            }
+        }
         .overlay {
             if isActive, presentation == .standalone {
                 Capsule().stroke(Color.accentColor.opacity(0.42), lineWidth: 1)

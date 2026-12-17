@@ -85,14 +85,14 @@ struct PlannerView: View {
     var body: some View {
         GeometryReader { proxy in
             if usesAccessibilityLayout && model.viewMode == .board {
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if !hidesPlannerHeader {
-                            plannerHeader
-                        }
-                        BoardView(model: model, scrollsWithinColumns: false)
+                VStack(alignment: .leading, spacing: 0) {
+                    if !hidesPlannerHeader {
+                        plannerHeader
                     }
+                    BoardView(model: model)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
                 plannerLayout(in: proxy.size)
             }
