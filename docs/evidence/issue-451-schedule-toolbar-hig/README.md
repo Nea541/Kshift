@@ -92,6 +92,7 @@ Before 图来自 `origin/main` 的三层工具栏状态。`after-light/dark/acce
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS — 69 capabilities / 50 RPCs / 15 commands / 50 client methods / 57 FFI symbols / 21 utilities |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS — CLI contract checks passed |
 | Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 451` | PASS — 0 errors / 0 warnings |
+| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 10` | PASS — 10 task worktrees；#451 active、clean、pushed、unmerged；0 cleanup candidates |
 | Real App AX audit | `ax-audit.txt`（Debug App，1142×845，PeopleSchedule） | PASS — tracked toolbar IDs unique；`schedule-display-options count=0`；Today 60×32；utility 32×32 |
 
 原始输出：
@@ -109,6 +110,7 @@ Before 图来自 `origin/main` 的三层工具栏状态。`after-light/dark/acce
 - [reverse-coverage.txt](reverse-coverage.txt)
 - [cli-contract.txt](cli-contract.txt)
 - [issue-relations.txt](issue-relations.txt)
+- [worktree-audit.txt](worktree-audit.txt)
 - [ax-audit.txt](ax-audit.txt)
 
 ## 证据边界
