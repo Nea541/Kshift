@@ -509,7 +509,7 @@ struct ProjectWorkspaceContentView: View {
 
     private var macWorkspaceDetail: some View {
         VStack(spacing: 0) {
-            if model.viewMode != .workList {
+            if model.viewMode != .workList && model.viewMode != .peopleSchedule {
                 macWorkspaceToolbar
             }
 
@@ -585,28 +585,7 @@ struct ProjectWorkspaceContentView: View {
                 identifier: "mac-workspace-primary-group",
                 namespace: toolbarGlassNamespace
             ) {
-                Button {
-                    model.presentNewTask(assigneeIDs: [])
-                } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(KshiftCompactAccentGlassButtonStyle())
-                .popover(
-                    item: newTaskDraftBinding,
-                    attachmentAnchor: .rect(.bounds),
-                    arrowEdge: .top
-                ) { draft in
-                    TaskEditorView(
-                        model: model,
-                        initialDraft: draft,
-                        presentation: .popover
-                    )
-                }
-                .accessibilityLabel("新建任务")
-                .accessibilityIdentifier(
-                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-                )
+                WorkspacePrimaryNewTaskButton(model: model)
             }
         }
         .padding(.horizontal, 14)
@@ -794,9 +773,10 @@ private struct WorkspaceSearchModifier: ViewModifier {
     }
 }
 
-private struct WorkspaceSearchField: View {
+struct WorkspaceSearchField: View {
     @Binding var text: String
     @FocusState private var isFocused: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 7) {
@@ -816,7 +796,8 @@ private struct WorkspaceSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清除搜索")
@@ -824,12 +805,98 @@ private struct WorkspaceSearchField: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 30)
-        .background(Color.primary.opacity(0.055), in: Capsule(style: .continuous))
+        .background(
+            Color.primary.opacity(colorScheme == .dark ? 0.09 : 0.045),
+            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+        )
         .overlay {
-            Capsule(style: .continuous)
-                .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(
+                    isFocused
+                        ? Color.accentColor.opacity(0.78)
+                        : Color.primary.opacity(colorScheme == .dark ? 0.20 : 0.14),
+                    lineWidth: isFocused ? 1.5 : 0.5
+                )
         }
         .contentShape(Rectangle())
         .onTapGesture { isFocused = true }
+    }
+}
+
+enum WorkspacePrimaryNewTaskPresentation: Equatable {
+    case glass
+    case nativeProminent
+}
+
+struct WorkspacePrimaryNewTaskButton: View {
+    @ObservedObject var model: AppModel
+    var showsTitle = false
+    var presentation: WorkspacePrimaryNewTaskPresentation = .glass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        styledButton
+            .popover(
+                item: newTaskDraftBinding,
+                attachmentAnchor: .rect(.bounds),
+                arrowEdge: .top
+            ) { draft in
+                TaskEditorView(
+                    model: model,
+                    initialDraft: draft,
+                    presentation: .popover
+                )
+            }
+            .help("在当前项目中新建任务")
+            .accessibilityLabel("新建任务")
+            .accessibilityHint("在当前项目中创建任务")
+            .accessibilityIdentifier(
+                dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+            )
+    }
+
+    @ViewBuilder
+    private var styledButton: some View {
+        switch presentation {
+        case .glass:
+            button
+                .buttonStyle(KshiftCompactAccentGlassButtonStyle())
+        case .nativeProminent:
+            button
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                .accessibilityValue("当前项目")
+        }
+    }
+
+    private var button: some View {
+        Button {
+            model.presentNewTask(assigneeIDs: [])
+        } label: {
+            if showsTitle {
+                Label("新建", systemImage: "plus")
+                    .font(.callout.weight(.semibold))
+                    .padding(.horizontal, presentation == .glass ? 4 : 0)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minHeight: presentation == .glass ? 30 : nil)
+            } else {
+                Image(systemName: "plus")
+                    .frame(width: 30, height: 30)
+            }
+        }
+    }
+
+    private var newTaskDraftBinding: Binding<TaskDraft?> {
+        Binding(
+            get: {
+                guard let draft = model.editorDraft, draft.isNew else { return nil }
+                return draft
+            },
+            set: { draft in
+                if draft == nil {
+                    model.editorDraft = nil
+                }
+            }
+        )
     }
 }

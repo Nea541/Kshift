@@ -1,9 +1,17 @@
 import KshiftCore
 import SwiftUI
 
+enum PeopleScheduleToolbarLayoutMode: Equatable {
+    case regular
+    case compact
+    case narrow
+}
+
 struct PeopleScheduleView: View {
     @ObservedObject var model: AppModel
     let onOpenProjectAudit: (() -> Void)?
+    let integratesMacWorkspaceToolbar: Bool
+    let availableWidth: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorSchemeContrast) private var contrast
@@ -16,6 +24,35 @@ struct PeopleScheduleView: View {
     @State private var hasRestoredScroll = false
     @State private var weekScrollPosition: String?
     @Namespace private var toolbarGlassNamespace
+
+    init(
+        model: AppModel,
+        onOpenProjectAudit: (() -> Void)? = nil,
+        integratesMacWorkspaceToolbar: Bool = false,
+        availableWidth: CGFloat? = nil
+    ) {
+        self.model = model
+        self.onOpenProjectAudit = onOpenProjectAudit
+        self.integratesMacWorkspaceToolbar = integratesMacWorkspaceToolbar
+        self.availableWidth = availableWidth
+    }
+
+    static func unifiedToolbarLayout(
+        availableWidth: CGFloat?,
+        isAccessibilitySize: Bool
+    ) -> PeopleScheduleToolbarLayoutMode {
+        let width = availableWidth ?? .infinity
+        if isAccessibilitySize {
+            return width < 620 ? .narrow : .compact
+        }
+        if width >= 860 {
+            return .regular
+        }
+        if width >= 620 {
+            return .compact
+        }
+        return .narrow
+    }
 
     private var rows: [RuntimeScheduleRow] {
         model.runtimeScheduleRows()
@@ -199,8 +236,8 @@ struct PeopleScheduleView: View {
     private var compactTaskSummary: some View {
         let visibleTaskCount = Set(rows.flatMap { $0.tasks.map(\.id) }).count
         return Text("\(visibleTaskCount) 项任务 · \(rows.count) 人")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(strongTextColor)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
             .accessibilityIdentifier("schedule-task-summary")
     }
 
@@ -360,6 +397,8 @@ struct PeopleScheduleView: View {
     private var scheduleToolbar: some View {
         if horizontalSizeClass == .compact {
             compactScheduleToolbar
+        } else if integratesMacWorkspaceToolbar {
+            unifiedMacScheduleToolbar
         } else {
             regularScheduleToolbar
         }
@@ -454,7 +493,9 @@ struct PeopleScheduleView: View {
         }
         .menuStyle(.button)
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("排序任务")
         .accessibilityLabel("排序")
+        .accessibilityValue(model.sortOption.title)
         .accessibilityIdentifier("sort-menu")
     }
 
@@ -466,10 +507,13 @@ struct PeopleScheduleView: View {
                 ? "line.3.horizontal.decrease.circle.fill"
                 : "line.3.horizontal.decrease.circle")
                 .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(model.filter.isActive ? Color.accentColor : Color.primary)
                 .frame(width: 30, height: 30)
         }
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("筛选任务")
         .accessibilityLabel("筛选任务")
+        .accessibilityValue(model.filter.isActive ? "已启用" : "未启用")
         .accessibilityIdentifier("filter-button")
         .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
             FilterPopover(model: model)
@@ -533,7 +577,393 @@ struct PeopleScheduleView: View {
                 .frame(width: 30, height: 30)
         }
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help(label)
         .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var unifiedMacScheduleToolbar: some View {
+        Group {
+            switch Self.unifiedToolbarLayout(
+                availableWidth: availableWidth,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+            ) {
+            case .regular:
+                unifiedRegularScheduleToolbar
+            case .compact:
+                unifiedCompactScheduleToolbar
+            case .narrow:
+                unifiedNarrowScheduleToolbar
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .frame(minHeight: 44)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mac-workspace-toolbar")
+    }
+
+    private var unifiedRegularScheduleToolbar: some View {
+        HStack(spacing: 8) {
+            scheduleMacNavigationGroup
+            scheduleMacDivider
+            scheduleMacViewGroup
+            scheduleCountLabel
+            Spacer(minLength: 6)
+            scheduleUnifiedSearchField
+            scheduleMacDivider
+            scheduleUnifiedUtilityGroup
+            schedulePrimaryGroup
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var unifiedCompactScheduleToolbar: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                scheduleMacNavigationGroup
+                scheduleMacDivider
+                scheduleMacViewGroup
+                Spacer(minLength: 6)
+                schedulePrimaryGroup
+            }
+            HStack(spacing: 10) {
+                scheduleUnifiedSearchField
+                scheduleCountLabel
+                Spacer(minLength: 6)
+                scheduleMacDivider
+                scheduleUnifiedUtilityGroup
+            }
+        }
+    }
+
+    private var unifiedNarrowScheduleToolbar: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                scheduleMacNavigationGroup
+                scheduleCountLabel
+                Spacer(minLength: 6)
+                schedulePrimaryGroup
+            }
+            HStack(spacing: 8) {
+                KshiftToolbarGroup(
+                    role: .display,
+                    surface: .plain,
+                    identifier: "schedule-display-group"
+                ) {
+                    HStack(spacing: 6) {
+                        scheduleMacPresentationPicker
+                        scheduleMacPeriodPicker
+                    }
+                }
+                Spacer(minLength: 4)
+                scheduleUnifiedSearchField
+                KshiftToolbarGroup(
+                    role: .utility,
+                    surface: .plain,
+                    identifier: "schedule-utility-group"
+                ) {
+                    scheduleMoreMenu(includesSecondaryControls: true)
+                }
+            }
+        }
+    }
+
+    private var scheduleMacDivider: some View {
+        Divider()
+            .frame(height: 20)
+            .padding(.horizontal, 1)
+    }
+
+    private var scheduleUnifiedSearchField: some View {
+        ZStack {
+            WorkspaceSearchField(text: $model.searchText)
+        }
+        .frame(minWidth: 118, idealWidth: 156, maxWidth: 220)
+        .layoutPriority(1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("搜索任务")
+        .accessibilityIdentifier("mac-workspace-search-group")
+    }
+
+    private var scheduleMacNavigationGroup: some View {
+        KshiftToolbarGroup(
+            role: .navigation,
+            surface: .plain,
+            identifier: "schedule-navigation-group"
+        ) {
+            HStack(spacing: 2) {
+                scheduleMacToolbarButton(
+                    systemImage: "chevron.left",
+                    label: "上一周期",
+                    identifier: "schedule-previous"
+                ) {
+                    model.moveSchedulePeriod(-1)
+                }
+
+                ScheduleMacToolbarTextButton(
+                    title: "今天",
+                    systemImage: "calendar",
+                    help: "回到项目今天",
+                    hint: "将日期跳回项目今天",
+                    identifier: "schedule-today"
+                ) {
+                    model.selectScheduleToday()
+                }
+
+                scheduleMacToolbarButton(
+                    systemImage: "chevron.right",
+                    label: "下一周期",
+                    identifier: "schedule-next"
+                ) {
+                    model.moveSchedulePeriod(1)
+                }
+
+                DatePicker(
+                    "选择日期",
+                    selection: Binding(
+                        get: { model.selectedDate },
+                        set: { model.selectDate($0) }
+                    ),
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .controlSize(.regular)
+                .environment(\.timeZone, model.projectTimeZone)
+                .padding(.leading, 2)
+                .fixedSize()
+                .help("选择日期")
+                .accessibilityIdentifier("schedule-date-picker")
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .accessibilityLabel("日期导航")
+    }
+
+    private var scheduleMacViewGroup: some View {
+        KshiftToolbarGroup(
+            role: .display,
+            surface: .plain,
+            identifier: "schedule-display-group"
+        ) {
+            HStack(spacing: 6) {
+                scheduleMacPresentationPicker
+                scheduleMacPeriodPicker
+                scheduleMacDensityPicker
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .accessibilityLabel("视图选项")
+    }
+
+    private var scheduleMacPresentationPicker: some View {
+        Picker("展示方式", selection: $model.schedulePresentation) {
+            ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                Label(presentation.title, systemImage: presentation.symbol)
+                    .labelStyle(.iconOnly)
+                    .accessibilityLabel(presentation.title)
+                    .tag(presentation)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.regular)
+        .fixedSize()
+        .help("展示方式：\(model.schedulePresentation.title)")
+        .accessibilityValue(model.schedulePresentation.title)
+        .accessibilityIdentifier("schedule-presentation")
+    }
+
+    private var scheduleMacPeriodPicker: some View {
+        Picker("周期", selection: Binding(
+            get: { model.schedulePeriod },
+            set: { model.setSchedulePeriod($0) }
+        )) {
+            ForEach(SchedulePeriod.allCases) { period in
+                Text(period.title).tag(period)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.regular)
+        .fixedSize()
+        .help("周期")
+        .accessibilityValue(model.schedulePeriod.title)
+        .accessibilityIdentifier("schedule-period")
+    }
+
+    private var scheduleMacDensityPicker: some View {
+        HStack(spacing: 4) {
+            Text("密度")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Picker("显示密度", selection: $model.scheduleDensity) {
+                ForEach(ScheduleDensity.allCases) { density in
+                    Text(density.title).tag(density)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .controlSize(.regular)
+            .fixedSize()
+            .help("显示密度")
+            .accessibilityValue(model.scheduleDensity.title)
+            .accessibilityIdentifier("schedule-density")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var scheduleUnifiedUtilityGroup: some View {
+        KshiftToolbarGroup(
+            role: .utility,
+            surface: .plain,
+            identifier: "schedule-utility-group"
+        ) {
+            HStack(spacing: 2) {
+                scheduleMacSortMenu
+                scheduleMacFilterButton
+                scheduleMoreMenu(includesSecondaryControls: false)
+            }
+        }
+    }
+
+    private var scheduleMacSortMenu: some View {
+        ScheduleMacToolbarMenu(
+            systemImage: "arrow.up.arrow.down",
+            label: "排序",
+            help: "排序任务",
+            value: model.sortOption.title
+        ) {
+            ForEach(TaskSortOption.allCases) { option in
+                Toggle(option.title, isOn: Binding(
+                    get: { model.sortOption == option },
+                    set: { isSelected in
+                        if isSelected { model.sortOption = option }
+                    }
+                ))
+            }
+        }
+        .accessibilityIdentifier("sort-menu")
+    }
+
+    private var scheduleMacFilterButton: some View {
+        ScheduleMacToolbarIconButton(
+            systemImage: model.filter.isActive
+                ? "line.3.horizontal.decrease.circle.fill"
+                : "line.3.horizontal.decrease.circle",
+            label: "筛选任务",
+            help: "筛选任务",
+            value: model.filter.isActive ? "已启用" : "未启用",
+            isActive: model.filter.isActive
+        ) {
+            isShowingFilters.toggle()
+        }
+        .accessibilityIdentifier("filter-button")
+        .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+            FilterPopover(model: model)
+        }
+    }
+
+    private func scheduleMoreMenu(includesSecondaryControls: Bool) -> some View {
+        ScheduleMacToolbarMenu(
+            systemImage: "ellipsis",
+            label: "更多操作",
+            help: includesSecondaryControls
+                ? "排序、筛选、密度、刷新与排期布局设置"
+                : (onOpenProjectAudit == nil ? "刷新与排期布局设置" : "刷新、排期布局设置与项目审计"),
+            value: includesSecondaryControls ? "包含排序、筛选与密度" : "刷新与布局设置",
+            hint: onOpenProjectAudit == nil ? "包含刷新与排期布局设置" : "包含项目审计等操作"
+        ) {
+            if includesSecondaryControls {
+                Picker("排序", selection: $model.sortOption) {
+                    ForEach(TaskSortOption.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .accessibilityIdentifier("sort-menu")
+
+                Button {
+                    isShowingFilters = true
+                } label: {
+                    Label("筛选任务", systemImage: model.filter.isActive
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityLabel("筛选任务")
+                .accessibilityValue(model.filter.isActive ? "已启用" : "未启用")
+                .accessibilityIdentifier("filter-button")
+
+                Picker("显示密度", selection: $model.scheduleDensity) {
+                    ForEach(ScheduleDensity.allCases) { density in
+                        Text(density.title).tag(density)
+                    }
+                }
+                .accessibilityIdentifier("schedule-density")
+
+                Divider()
+            }
+
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Label("刷新共享快照", systemImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("mac-workspace-refresh-button")
+
+            Button {
+                isShowingSettings = true
+            } label: {
+                Label("排期布局设置", systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("schedule-settings")
+
+            if let onOpenProjectAudit {
+                Divider()
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+                    .accessibilityIdentifier("schedule-project-audit")
+            }
+        }
+        .accessibilityIdentifier("schedule-overflow")
+        .popover(isPresented: $isShowingSettings, arrowEdge: .bottom) {
+            PeopleScheduleSettingsPopover(model: model)
+        }
+        .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+            FilterPopover(model: model)
+        }
+    }
+
+    private var schedulePrimaryGroup: some View {
+        KshiftToolbarGroup(
+            role: .primary,
+            surface: .plain,
+            identifier: "schedule-primary-group"
+        ) {
+            WorkspacePrimaryNewTaskButton(
+                model: model,
+                showsTitle: true,
+                presentation: .nativeProminent
+            )
+        }
+    }
+
+    private func scheduleMacToolbarButton(
+        systemImage: String,
+        label: String,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        ScheduleMacToolbarIconButton(
+            systemImage: systemImage,
+            label: label,
+            help: label,
+            value: nil,
+            isActive: false,
+            action: action
+        )
         .accessibilityIdentifier(identifier)
     }
 
@@ -590,8 +1020,10 @@ struct PeopleScheduleView: View {
                     model.selectScheduleToday()
                 } label: {
                     if model.platformCapabilities.platform == .macOS {
-                        Image(systemName: "calendar.badge.clock")
-                            .frame(width: 30, height: 30)
+                        Text("今天")
+                            .font(.callout.weight(.medium))
+                            .lineLimit(1)
+                            .frame(minHeight: 28)
                     } else {
                         Label("今天", systemImage: "calendar.badge.clock")
                             .frame(minHeight: 34)
@@ -599,7 +1031,9 @@ struct PeopleScheduleView: View {
                 }
                 .buttonStyle(KshiftCompactGlassButtonStyle())
                 .foregroundStyle(strongTextColor)
+                .help("回到项目今天")
                 .accessibilityLabel("今天")
+                .accessibilityHint("将日期跳回项目今天")
                 .accessibilityIdentifier("schedule-today")
 
                 compactStepButton(
@@ -622,7 +1056,7 @@ struct PeopleScheduleView: View {
                 .environment(\.timeZone, model.projectTimeZone)
                 .padding(.horizontal, 6)
                 .fixedSize()
-                .accessibilityLabel("选择日期")
+                .help("选择日期")
                 .accessibilityIdentifier("schedule-date-picker")
             }
         }
@@ -779,12 +1213,13 @@ struct PeopleScheduleView: View {
 
     private var scheduleCountLabel: some View {
         Text("\(model.filteredTasks.count) 项任务 · \(rows.count) 人")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(strongTextColor)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
             .lineLimit(1)
-            .frame(minWidth: 108, alignment: .leading)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 2)
             .accessibilityLabel("\(model.filteredTasks.count) 项任务，\(rows.count) 人")
+            .accessibilityIdentifier("schedule-count-label")
     }
 
     private var scheduleUtilityGroup: some View {
@@ -2719,5 +3154,175 @@ private struct SchedulePriorityPalette {
         case .high: .black
         default: .white
         }
+    }
+}
+
+
+private struct ScheduleMacToolbarIconFace: View {
+    let systemImage: String
+    let isActive: Bool
+    let isHovered: Bool
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+            .frame(width: 28, height: 28)
+            .background(backgroundColor, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+
+    private var backgroundColor: Color {
+        if isActive {
+            return Color.accentColor.opacity(0.12)
+        }
+        if isHovered {
+            return Color.primary.opacity(0.07)
+        }
+        return .clear
+    }
+}
+
+private struct ScheduleMacToolbarTextButton: View {
+    let title: String
+    let systemImage: String
+    let help: String
+    let hint: String
+    let identifier: String
+    let action: () -> Void
+
+    @State private var hovered = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                Text(title)
+            }
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 6)
+            .frame(minWidth: 60, minHeight: 32)
+            .background(
+                hovered ? Color.primary.opacity(0.07) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .focused($focused)
+        .overlay {
+            if focused {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 2)
+                    .frame(width: 60, height: 32)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onHover { hovered = $0 }
+        .help(help)
+        .accessibilityLabel(title)
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct ScheduleMacToolbarIconButton: View {
+    let systemImage: String
+    let label: String
+    let help: String
+    let value: String?
+    let isActive: Bool
+    let action: () -> Void
+
+    @State private var hovered = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Button(action: action) {
+            ScheduleMacToolbarIconFace(
+                systemImage: systemImage,
+                isActive: isActive,
+                isHovered: hovered
+            )
+        }
+        .buttonStyle(.plain)
+        .focused($focused)
+        .frame(width: 32, height: 32)
+        .contentShape(Rectangle())
+        .overlay {
+            if focused {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 2)
+                    .frame(width: 28, height: 28)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onHover { hovered = $0 }
+        .help(help)
+        .accessibilityLabel(label)
+        .accessibilityValue(value ?? "")
+    }
+}
+
+private struct ScheduleMacToolbarMenu<Content: View>: View {
+    let systemImage: String
+    let label: String
+    let help: String
+    let value: String
+    let hint: String
+    let content: Content
+
+    @State private var hovered = false
+    @FocusState private var focused: Bool
+
+    init(
+        systemImage: String,
+        label: String,
+        help: String,
+        value: String,
+        hint: String = "",
+        @ViewBuilder content: () -> Content
+    ) {
+        self.systemImage = systemImage
+        self.label = label
+        self.help = help
+        self.value = value
+        self.hint = hint
+        self.content = content()
+    }
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            ScheduleMacToolbarIconFace(
+                systemImage: systemImage,
+                isActive: false,
+                isHovered: hovered
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focused($focused)
+        .frame(width: 32, height: 32)
+        .contentShape(Rectangle())
+        .overlay {
+            if focused {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 2)
+                    .frame(width: 28, height: 28)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onHover { hovered = $0 }
+        .help(help)
+        .accessibilityValue(value)
+        .accessibilityHint(hint)
     }
 }

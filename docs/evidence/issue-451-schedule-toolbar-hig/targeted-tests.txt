@@ -1,0 +1,176 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 4]
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[695](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[696](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[697](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[698](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[699](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[701](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[703](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[704](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[705](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[706](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[707](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[708](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[709](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[710](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[711](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[712](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[713](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[714](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[715](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[716](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[717](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[2 / 3] KshiftCoreTests-product
+[4 / 4] KshiftCoreTests-product
+[5 / 6] KshiftFFITests-product/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[695](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[696](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[697](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[698](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[699](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[701](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[703](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[704](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[705](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[706](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[707](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[708](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[709](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[710](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[711](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[712](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[713](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[714](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[715](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[716](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig/target/debug/libkshift_ffi.a[717](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+
+Build complete! (2.07 sec)
+Test Suite 'Selected tests' started at 2026-12-17 08:57:26.392.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-17 08:57:26.393.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-17 08:57:26.393.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 08:57:26.393.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-17 08:57:26.529.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-17 08:57:26.530.
+Test Suite 'PeopleScheduleTests' started at 2026-12-17 08:57:26.530.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testClippedTitleWidthStaysInsideTaskBounds]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testClippedTitleWidthStaysInsideTaskBounds]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testDistinctMatrixTasksIncludeEachIntersectingDayOnce]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testDistinctMatrixTasksIncludeEachIntersectingDayOnce]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testExplicitViewModeIsRestoredPerProject]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testExplicitViewModeIsRestoredPerProject]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testHiddenSuccessorMarkersAreAtMostOnePerLaneAndMutuallyExclusive]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testHiddenSuccessorMarkersAreAtMostOnePerLaneAndMutuallyExclusive]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' passed (0.023 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyPreferencesDefaultToTimelinePresentation]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyPreferencesDefaultToTimelinePresentation]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacPointerDensityIsCompactWithoutReducingTouchTargets]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMacPointerDensityIsCompactWithoutReducingTouchTargets]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMarkerFocusMovesPeriodAndScrollAnchorToTaskStart]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMarkerFocusMovesPeriodAndScrollAnchorToTaskStart]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMoveScheduleTaskUpdatesAssigneeAndPreservesDuration]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testMoveScheduleTaskUpdatesAssigneeAndPreservesDuration]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPeopleScheduleIsDefaultWithoutSavedViewMode]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPeopleScheduleIsDefaultWithoutSavedViewMode]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPriorityAndStatusOrderingWithinSameStartDay]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testPriorityAndStatusOrderingWithinSameStartDay]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testResizeScheduleTaskClampsCrossDayInvariant]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testResizeScheduleTaskClampsCrossDayInvariant]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleColumnWidthsClampToSpecifiedBounds]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleColumnWidthsClampToSpecifiedBounds]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' passed (0.030 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testSearchMatchesDescriptionAndTagsAndTagFilterNarrowsResults]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testSearchMatchesDescriptionAndTagsAndTagFilterNarrowsResults]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testStickyTitleMovesFromTaskStartToViewportEdge]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testStickyTitleMovesFromTaskStartToViewportEdge]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTasksAndKeepIncludedEmptyWeeks]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTasksAndKeepIncludedEmptyWeeks]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' passed (0.003 seconds).
+Test Suite 'PeopleScheduleTests' passed at 2026-12-17 08:57:26.618.
+	 Executed 23 tests, with 0 failures (0 unexpected) in 0.085 (0.087) seconds
+Test Suite 'PeopleScheduleToolbarVisualTests' started at 2026-12-17 08:57:26.618.
+Test Case '-[KshiftCoreTests.PeopleScheduleToolbarVisualTests testPeopleScheduleTopAreaRendersAcrossWidthsAndAppearances]' started.
+Test Case '-[KshiftCoreTests.PeopleScheduleToolbarVisualTests testPeopleScheduleTopAreaRendersAcrossWidthsAndAppearances]' passed (4.042 seconds).
+Test Suite 'PeopleScheduleToolbarVisualTests' passed at 2026-12-17 08:57:30.660.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.042 (4.042) seconds
+Test Suite 'ToolbarCompositionTests' started at 2026-12-17 08:57:30.660.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' passed (0.019 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl]' passed (0.014 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownToolbarExposesTodoAndOrderedTodoCommands]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownToolbarExposesTodoAndOrderedTodoCommands]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleUnifiedToolbarMergesGlobalChromeAndOverflow]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleUnifiedToolbarMergesGlobalChromeAndOverflow]' passed (0.060 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.017 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.058 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.015 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.016 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' passed (0.001 seconds).
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-17 08:57:30.898.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.237 (0.238) seconds
+Test Suite 'WorkspaceSnapshotToolbarTests' started at 2026-12-17 08:57:30.898.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testFullHeightPeopleScheduleOwnsTheOnlyWorkspaceToolbar]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testFullHeightPeopleScheduleOwnsTheOnlyWorkspaceToolbar]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testUnifiedPeopleScheduleToolbarUsesDeterministicWidthModes]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testUnifiedPeopleScheduleToolbarUsesDeterministicWidthModes]' passed (0.000 seconds).
+Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-17 08:57:30.910.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.011 (0.011) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-17 08:57:30.910.
+	 Executed 44 tests, with 0 failures (0 unexpected) in 4.375 (4.379) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 08:57:30.910.
+	 Executed 44 tests, with 0 failures (0 unexpected) in 4.375 (4.380) seconds
+Test Suite 'Selected tests' started at 2026-12-17 08:57:31.029.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-17 08:57:31.030.
+Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-17 08:57:31.030.
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' started.
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' passed (0.004 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' started.
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.050 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' started.
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.375 seconds).
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-17 08:57:31.460.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.429 (0.430) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-17 08:57:31.460.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.429 (0.430) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 08:57:31.460.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.429 (0.431) seconds
