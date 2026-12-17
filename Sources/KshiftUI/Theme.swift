@@ -138,37 +138,23 @@ struct BoardTaskCardSurface: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        Group {
-            if reduceTransparency || forceReduceTransparency {
-                content
-                    .padding(2)
-                    .background {
-                        shape
-                            .fill(.background)
-                            .overlay {
-                                shape.fill(
-                                    Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.03)
-                                )
-                            }
-                    }
-            } else {
-                content
-                    .padding(2)
-                    .background {
-                        shape
-                            .fill(.background)
-                            .opacity(colorScheme == .dark ? 0.0 : 0.62)
-                    }
-                    .glassEffect(.regular.interactive(), in: shape)
+        content
+            .background {
+                if reduceTransparency || forceReduceTransparency {
+                    shape.fill(.background)
+                } else {
+                    shape.fill(
+                        Color.primary.opacity(colorScheme == .dark ? 0.05 : 0.035)
+                    )
+                }
             }
-        }
-        .overlay {
-            if isSelected {
-                shape.strokeBorder(.tint, lineWidth: 1.5)
-            } else if contrast == .increased {
-                shape.strokeBorder(.primary, lineWidth: 2)
+            .overlay {
+                if isSelected {
+                    shape.strokeBorder(.tint, lineWidth: 1.5)
+                } else if contrast == .increased {
+                    shape.strokeBorder(.primary, lineWidth: 1.5)
+                }
             }
-        }
     }
 }
 

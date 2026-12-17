@@ -529,6 +529,78 @@ final class ToolbarCompositionTests: XCTestCase {
     }
   }
 
+  func testBoardCardsAndDarkChromeUseFlatNativeHIGStructure() throws {
+    let board = try source("Sources/KshiftUI/BoardView.swift")
+    for marker in [
+      "for visibleCount in stride(from: statusOrder.count, through: 1, by: -1)",
+      "candidate >= minimumColumnWidth",
+      "columnHorizontalPadding: CGFloat = 20",
+      "columnSpacing: CGFloat = 10",
+      "contentMargins(.horizontal, PlannerBoardLayout.columnHorizontalPadding, for: .scrollContent)",
+      "PlannerBoardLayout.columnSpacing",
+      "Color.primary.opacity(colorScheme == .dark ? 0.03 : 0.02)",
+      "RoundedRectangle(cornerRadius: 5, style: .continuous)",
+      ".fixedSize(horizontal: true, vertical: false)",
+      ".scrollTargetBehavior(.viewAligned)",
+    ] {
+      XCTAssertTrue(board.contains(marker), "BoardView is missing readable-column marker: \(marker)")
+    }
+    XCTAssertFalse(board.contains("strokeBorder(.separator.opacity(0.45)"))
+
+    let tabBar = try source("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+    for marker in [
+      "if presentation == .windowTitle",
+      "Color.primary.opacity(colorScheme == .dark ? 0.11 : 0.07)",
+      "isHoveringNewTab ? Color.primary.opacity(0.08) : Color.clear",
+      ".buttonStyle(.plain)",
+      "新建项目 Tab",
+    ] {
+      XCTAssertTrue(tabBar.contains(marker), "ProjectTabBar is missing flat title-tab marker: \(marker)")
+    }
+
+    let snapshot = try source("Sources/KshiftUI/Workspace/MacSnapshotStatusControl.swift")
+    XCTAssertTrue(snapshot.contains(".buttonStyle(.borderless)"))
+    XCTAssertFalse(snapshot.contains("KshiftCompactGlassButtonStyle"))
+
+    let planner = try source("Sources/KshiftUI/PlannerView.swift")
+    XCTAssertTrue(planner.contains("BoardView(model: model)"))
+    XCTAssertFalse(planner.contains("BoardView(model: model, scrollsWithinColumns: false)"))
+
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    let toolbarStart = try XCTUnwrap(root.range(of: "private var macWorkspaceToolbar")?.lowerBound)
+    let toolbarEnd = try XCTUnwrap(root.range(of: "private var usesCompactProjectAudit")?.lowerBound)
+    let toolbar = String(root[toolbarStart..<toolbarEnd])
+    for marker in [
+      "ViewThatFits(in: .horizontal)",
+      "macWorkspaceToolbarSingleRow",
+      "macWorkspaceToolbarTwoRow",
+      "surface: .plain",
+      ".background(.bar)",
+      "WorkspaceSearchField(text: $model.searchText)",
+      "mac-workspace-search-group",
+      "\"筛选\"",
+      "line.3.horizontal.decrease",
+      "刷新共享快照",
+      "mac-workspace-overflow",
+      "mac-workspace-refresh-button",
+      "Label(\"新建任务\", systemImage: \"plus\")",
+      ".buttonStyle(.borderedProminent)",
+      "Label(\"今天\", systemImage: \"calendar\")",
+      ".frame(width: 32, height: 32)",
+    ] {
+      XCTAssertTrue(toolbar.contains(marker), "macOS workspace toolbar is missing HIG marker: \(marker)")
+    }
+    XCTAssertFalse(toolbar.contains("KshiftToolbarGlassRow"))
+    XCTAssertFalse(toolbar.contains("KshiftCompactGlassButtonStyle()"))
+
+    let searchStart = try XCTUnwrap(root.range(of: "private struct WorkspaceSearchField")?.lowerBound)
+    let search = String(root[searchStart..<root.endIndex])
+    XCTAssertTrue(search.contains("RoundedRectangle(cornerRadius: 7, style: .continuous)"))
+    XCTAssertTrue(search.contains("isFocused"))
+    XCTAssertTrue(search.contains("workspace-search-field"))
+    XCTAssertFalse(search.contains("Capsule(style: .continuous)"))
+  }
+
   func testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions() throws {
     let root = try source("Sources/KshiftUI/KshiftRootView.swift")
     XCTAssertEqual(root.components(separatedBy: "ToolbarItemGroup(placement: .primaryAction)").count - 1, 2)

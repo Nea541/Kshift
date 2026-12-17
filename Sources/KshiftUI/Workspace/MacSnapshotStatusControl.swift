@@ -35,9 +35,11 @@ struct MacSnapshotStatusControl: View {
                 }
             }
             .font(.caption.weight(.semibold))
-            .frame(minHeight: 30)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .buttonStyle(.borderless)
         .help("当前快照")
         .accessibilityLabel("当前快照")
         .accessibilityValue("Revision \(revision)，今日完成 \(completedCount)/\(totalCount)")

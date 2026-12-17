@@ -1,0 +1,122 @@
+{
+  "capture_method": "macOS screencapture -l (window includes shadow padding); screenshots from final Debug build with KSHIFT_DEMO_MODE=1 KSHIFT_USE_FFI=0",
+  "before": {
+    "file": "before-user-board-dark.png",
+    "pixels": [
+      1145,
+      550
+    ]
+  },
+  "after": {
+    "board_1142_light": {
+      "window_points": [
+        1142,
+        845
+      ],
+      "file": "after-board-1142-light.png",
+      "pixels": [
+        2508,
+        1914
+      ]
+    },
+    "board_1142_dark": {
+      "window_points": [
+        1142,
+        845
+      ],
+      "file": "after-board-1142-dark.png",
+      "pixels": [
+        2508,
+        1914
+      ]
+    },
+    "board_1142_hover_light": {
+      "window_points": [
+        1142,
+        845
+      ],
+      "file": "after-board-1142-hover-light.png",
+      "pixels": [
+        2508,
+        1914
+      ]
+    },
+    "board_940_light": {
+      "window_points": [
+        940,
+        760
+      ],
+      "file": "after-board-940-light.png",
+      "pixels": [
+        2104,
+        1744
+      ]
+    },
+    "board_1440_light": {
+      "window_points": [
+        1440,
+        845
+      ],
+      "requested_height": 900,
+      "note": "macOS display usable height clamped the requested 900pt height to 845pt.",
+      "file": "after-board-1440-light.png",
+      "pixels": [
+        3104,
+        1914
+      ]
+    },
+    "board_1142_accessibility3": {
+      "window_points": [
+        1142,
+        845
+      ],
+      "dynamic_type": "accessibility3",
+      "file": "after-board-1142-accessibility3.png",
+      "pixels": [
+        2508,
+        1914
+      ]
+    }
+  },
+  "composite": {
+    "file": "before-after-board-dark.png",
+    "pixels": [
+      2300,
+      638
+    ]
+  },
+  "dark_surface_sampling": {
+    "coordinate_space": "macOS screen points, 1142x845 window at x=120,y=50",
+    "detail_background_rgb": [
+      42,
+      40,
+      39
+    ],
+    "column_background_rgb": [
+      47,
+      45,
+      44
+    ],
+    "card_background_rgb": [
+      56,
+      54,
+      53
+    ],
+    "column_minus_detail_rgb_delta": [
+      5,
+      5,
+      5
+    ],
+    "card_minus_column_rgb_delta": [
+      9,
+      9,
+      9
+    ],
+    "previous_card_minus_column_rgb_delta": [
+      12,
+      12,
+      12
+    ],
+    "note": "Previous build card=(60,58,57), column=(48,46,45); final card=(56,54,53), column=(47,45,44)."
+  }
+}

@@ -1,0 +1,4 @@
+PASS #453 [Task] 修复 macOS 看板卡片挤压与暗色工具栏 HIG 迭代
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/453
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

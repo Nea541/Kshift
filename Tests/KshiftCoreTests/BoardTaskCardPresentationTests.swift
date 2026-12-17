@@ -33,31 +33,15 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         XCTAssertTrue(presentation.sharedAssigneeNames.isEmpty)
     }
 
-    func testTodoAndDoneUsePrimaryCompletionOnly() {
-        for status in [TaskStatus.todo, .done] {
-            let presentation = BoardTaskCardPresentation(
-                task: makeTask(status: status),
-                columnAssigneeID: "person-mia",
-                people: [mia, noah]
-            )
-            XCTAssertNil(presentation.status, "\(status) must not repeat a secondary status control")
-        }
-
-        let progress = BoardTaskCardPresentation(
-            task: makeTask(status: .inProgress),
-            columnAssigneeID: "person-mia",
+    func testStatusColumnCanDisplayAssigneeWithoutRepeatingCardStatusBadge() {
+        let presentation = BoardTaskCardPresentation(
+            task: makeTask(status: .inProgress, assigneeIDs: ["person-mia"]),
+            columnAssigneeID: nil,
             people: [mia, noah]
         )
-        XCTAssertEqual(progress.status?.title, "进行中")
-        XCTAssertEqual(progress.status?.tone, .progress)
-
-        let blocked = BoardTaskCardPresentation(
-            task: makeTask(status: .blocked),
-            columnAssigneeID: "person-mia",
-            people: [mia, noah]
-        )
-        XCTAssertEqual(blocked.status?.title, "受阻")
-        XCTAssertEqual(blocked.status?.tone, .blocked)
+        XCTAssertEqual(presentation.priorityCode, "P2")
+        XCTAssertEqual(presentation.sharedAssigneeNames, ["Mia Chen"])
+        XCTAssertTrue(presentation.hasMetadata)
     }
 
     func testDefaultPriorityAndEmptyNotesCollapseMetadataRow() {
@@ -93,11 +77,39 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         XCTAssertTrue(urgent.hasMetadata)
     }
 
-    func testCompletionControlCentersWithFirstTitleLine() {
-        XCTAssertEqual(BoardTaskCardLayout.titleTopInset(forLineHeight: 22), 11)
-        XCTAssertEqual(BoardTaskCardLayout.titleTopInset(forLineHeight: 32), 6)
-        XCTAssertEqual(BoardTaskCardLayout.titleTopInset(forLineHeight: 56), 0)
-        XCTAssertEqual(BoardTaskCardLayout.hitTarget, 44)
+    func testActionControlsUsePlatformTargetsAndCenterWithFirstTitleLine() {
+        XCTAssertEqual(BoardTaskCardLayout.touchHitTarget, 44)
+        XCTAssertEqual(BoardTaskCardLayout.pointerHitTarget, 32)
+        XCTAssertEqual(BoardTaskCardLayout.macOSHeadlineLineHeight, 16)
+        XCTAssertEqual(BoardTaskCardLayout.iOSHeadlineLineHeight, 22)
+        XCTAssertEqual(
+            BoardTaskCardLayout.actionTarget(isMacOSPointer: true, isAccessibilitySize: false),
+            32
+        )
+        XCTAssertEqual(
+            BoardTaskCardLayout.actionTarget(isMacOSPointer: true, isAccessibilitySize: true),
+            44
+        )
+        XCTAssertEqual(
+            BoardTaskCardLayout.actionTarget(isMacOSPointer: false, isAccessibilitySize: false),
+            44
+        )
+
+        let macOSInset = BoardTaskCardLayout.titleTopInset(
+            forLineHeight: BoardTaskCardLayout.macOSHeadlineLineHeight,
+            actionTarget: BoardTaskCardLayout.pointerHitTarget
+        )
+        XCTAssertEqual(macOSInset, 8)
+        XCTAssertEqual(macOSInset + BoardTaskCardLayout.macOSHeadlineLineHeight / 2, 16)
+
+        let iOSInset = BoardTaskCardLayout.titleTopInset(
+            forLineHeight: BoardTaskCardLayout.iOSHeadlineLineHeight,
+            actionTarget: BoardTaskCardLayout.touchHitTarget
+        )
+        XCTAssertEqual(iOSInset, 11)
+        XCTAssertEqual(iOSInset + BoardTaskCardLayout.iOSHeadlineLineHeight / 2, 22)
+        XCTAssertEqual(BoardTaskCardLayout.titleTopInset(forLineHeight: 32, actionTarget: 44), 6)
+        XCTAssertEqual(BoardTaskCardLayout.titleTopInset(forLineHeight: 56, actionTarget: 44), 0)
     }
 
     func testTaskCardSourceUsesHIGStructureAndPreservesStableControls() throws {
@@ -107,9 +119,16 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         for marker in [
             "struct BoardTaskCardPresentation",
             "@ScaledMetric(relativeTo: .headline)",
+            "scaledMacOSHeadlineLineHeight",
+            "scaledIOSHeadlineLineHeight",
             ".padding(.top, titleTopInset)",
+            ".padding(.trailing, actionTarget)",
+            "BoardTaskCardLayout.actionTarget(",
             "if presentation.hasMetadata",
             "private var metadataRow",
+            "ViewThatFits(in: .horizontal)",
+            "private var sharedAssigneeSummary",
+            ".fixedSize(horizontal: true, vertical: false)",
             "kshiftBoardTaskCardSurface(isSelected: isSelected)",
             ".onHover",
             ".opacity(showsMoreActions ? 1 : 0)",
@@ -118,6 +137,8 @@ final class BoardTaskCardPresentationTests: XCTestCase {
             ".accessibilityIdentifier(\"toggle-task-\\(task.id)\")",
             ".accessibilityIdentifier(\"task-notes-\\(task.id)\")",
             ".accessibilityLabel(\"任务操作\")",
+            ".help(\"查看备注\")",
+            ".accessibilityAction {",
             "systemImage: \"person.2\"",
         ] {
             XCTAssertTrue(taskCard.contains(marker), "TaskCard is missing HIG marker: \(marker)")
@@ -125,9 +146,18 @@ final class BoardTaskCardPresentationTests: XCTestCase {
 
         XCTAssertFalse(taskCardPrefix.contains("kshiftGlassCard()"))
         XCTAssertFalse(taskCardPrefix.contains("kshiftContentBoard()"))
+        XCTAssertFalse(taskCardPrefix.contains("BoardTaskCardStatusPresentation"))
+        XCTAssertFalse(taskCardPrefix.contains("statusLabel"))
+        XCTAssertFalse(taskCardPrefix.contains("strikethrough"))
         XCTAssertFalse(taskCardPrefix.contains("task.status.symbol"))
         XCTAssertFalse(taskCardPrefix.contains("AssigneeAvatarStack("))
         XCTAssertFalse(taskCardPrefix.contains("minHeight: 104"))
+        XCTAssertFalse(taskCardPrefix.contains("private var metadataAssignee:"))
+        XCTAssertGreaterThanOrEqual(
+            taskCard.components(separatedBy: "metadataAssigneeFixed").count - 1,
+            2,
+            "Both single-row and two-row metadata layouts must keep notes adjacent to the assignee cluster"
+        )
 
         let board = try source("Sources/KshiftUI/BoardView.swift")
         XCTAssertTrue(board.contains("PlannerBoardLayout.columns(from: model.filteredTasks)"))
@@ -136,7 +166,8 @@ final class BoardTaskCardPresentationTests: XCTestCase {
 
         let theme = try source("Sources/KshiftUI/Theme.swift")
         XCTAssertTrue(theme.contains("kshiftBoardTaskCardSurface(isSelected:"))
-        XCTAssertTrue(theme.contains(".glassEffect(.regular.interactive(), in: shape)"))
+        XCTAssertTrue(theme.contains("Color.primary.opacity(colorScheme == .dark ? 0.05 : 0.035)"))
+        XCTAssertFalse(theme.contains(".glassEffect(.regular.interactive(), in: shape)"))
     }
 
     private func makeTask(

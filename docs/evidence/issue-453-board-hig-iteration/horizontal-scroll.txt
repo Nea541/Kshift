@@ -1,0 +1,11 @@
+[before] board x=367 right=1242 width=875
+  board-column-todo: outer x=367 right=652
+  board-column-in_progress: outer x=662 right=947
+  board-column-blocked: outer x=957 right=1242
+  board-column-done: outer x=1252 right=1537
+AXScrollRightByPage result=0
+[after] board x=367 right=1242 width=875
+  board-column-todo: outer x=61 right=346
+  board-column-in_progress: outer x=356 right=641
+  board-column-blocked: outer x=651 right=936
+  board-column-done: outer x=946 right=1231
