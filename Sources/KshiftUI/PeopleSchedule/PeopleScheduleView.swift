@@ -1,9 +1,17 @@
 import KshiftCore
 import SwiftUI
 
+enum PeopleScheduleToolbarLayoutMode: Equatable {
+    case regular
+    case compact
+    case narrow
+}
+
 struct PeopleScheduleView: View {
     @ObservedObject var model: AppModel
     let onOpenProjectAudit: (() -> Void)?
+    let integratesMacWorkspaceToolbar: Bool
+    let availableWidth: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorSchemeContrast) private var contrast
@@ -16,6 +24,35 @@ struct PeopleScheduleView: View {
     @State private var hasRestoredScroll = false
     @State private var weekScrollPosition: String?
     @Namespace private var toolbarGlassNamespace
+
+    init(
+        model: AppModel,
+        onOpenProjectAudit: (() -> Void)? = nil,
+        integratesMacWorkspaceToolbar: Bool = false,
+        availableWidth: CGFloat? = nil
+    ) {
+        self.model = model
+        self.onOpenProjectAudit = onOpenProjectAudit
+        self.integratesMacWorkspaceToolbar = integratesMacWorkspaceToolbar
+        self.availableWidth = availableWidth
+    }
+
+    static func unifiedToolbarLayout(
+        availableWidth: CGFloat?,
+        isAccessibilitySize: Bool
+    ) -> PeopleScheduleToolbarLayoutMode {
+        let width = availableWidth ?? .infinity
+        if isAccessibilitySize {
+            return width < 600 ? .narrow : .compact
+        }
+        if width >= 880 {
+            return .regular
+        }
+        if width >= 600 {
+            return .compact
+        }
+        return .narrow
+    }
 
     private var rows: [RuntimeScheduleRow] {
         model.runtimeScheduleRows()
@@ -199,8 +236,8 @@ struct PeopleScheduleView: View {
     private var compactTaskSummary: some View {
         let visibleTaskCount = Set(rows.flatMap { $0.tasks.map(\.id) }).count
         return Text("\(visibleTaskCount) 项任务 · \(rows.count) 人")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(strongTextColor)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
             .accessibilityIdentifier("schedule-task-summary")
     }
 
@@ -360,6 +397,8 @@ struct PeopleScheduleView: View {
     private var scheduleToolbar: some View {
         if horizontalSizeClass == .compact {
             compactScheduleToolbar
+        } else if integratesMacWorkspaceToolbar {
+            unifiedMacScheduleToolbar
         } else {
             regularScheduleToolbar
         }
@@ -454,7 +493,9 @@ struct PeopleScheduleView: View {
         }
         .menuStyle(.button)
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("排序任务")
         .accessibilityLabel("排序")
+        .accessibilityValue(model.sortOption.title)
         .accessibilityIdentifier("sort-menu")
     }
 
@@ -466,10 +507,13 @@ struct PeopleScheduleView: View {
                 ? "line.3.horizontal.decrease.circle.fill"
                 : "line.3.horizontal.decrease.circle")
                 .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(model.filter.isActive ? Color.accentColor : Color.primary)
                 .frame(width: 30, height: 30)
         }
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("筛选任务")
         .accessibilityLabel("筛选任务")
+        .accessibilityValue(model.filter.isActive ? "已启用" : "未启用")
         .accessibilityIdentifier("filter-button")
         .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
             FilterPopover(model: model)
@@ -533,8 +577,218 @@ struct PeopleScheduleView: View {
                 .frame(width: 30, height: 30)
         }
         .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help(label)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier)
+    }
+
+    private var unifiedMacScheduleToolbar: some View {
+        Group {
+            switch Self.unifiedToolbarLayout(
+                availableWidth: availableWidth,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+            ) {
+            case .regular:
+                unifiedRegularScheduleToolbar
+            case .compact:
+                unifiedCompactScheduleToolbar
+            case .narrow:
+                unifiedNarrowScheduleToolbar
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minHeight: 52)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mac-workspace-toolbar")
+    }
+
+    private var unifiedRegularScheduleToolbar: some View {
+        KshiftToolbarGlassRow(groupSpacing: 8) {
+            scheduleNavigationGroup
+            scheduleUnifiedDisplayGroup
+            scheduleCountLabel
+            Spacer(minLength: 6)
+            scheduleUnifiedSearchField
+            scheduleUnifiedUtilityGroup
+            schedulePrimaryGroup
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var unifiedCompactScheduleToolbar: some View {
+        VStack(spacing: 6) {
+            KshiftToolbarGlassRow(groupSpacing: 8) {
+                scheduleNavigationGroup
+                scheduleUnifiedDisplayGroup
+                Spacer(minLength: 6)
+                schedulePrimaryGroup
+            }
+            KshiftToolbarGlassRow(groupSpacing: 8) {
+                scheduleUnifiedSearchField
+                scheduleCountLabel
+                Spacer(minLength: 6)
+                scheduleUnifiedUtilityGroup
+            }
+        }
+    }
+
+    private var unifiedNarrowScheduleToolbar: some View {
+        VStack(spacing: 6) {
+            KshiftToolbarGlassRow(groupSpacing: 8) {
+                scheduleNavigationGroup
+                scheduleCountLabel
+                Spacer(minLength: 6)
+                schedulePrimaryGroup
+            }
+            KshiftToolbarGlassRow(groupSpacing: 8) {
+                scheduleUnifiedDisplayGroup
+                Spacer(minLength: 6)
+                WorkspaceSearchField(text: $model.searchText)
+                    .frame(minWidth: 96, idealWidth: 120, maxWidth: 180)
+                    .layoutPriority(1)
+                    .accessibilityIdentifier("mac-workspace-search-group")
+                scheduleUnifiedUtilityGroup
+            }
+        }
+    }
+
+    private var scheduleUnifiedSearchField: some View {
+        WorkspaceSearchField(text: $model.searchText)
+            .frame(minWidth: 112, idealWidth: 144, maxWidth: 220)
+            .layoutPriority(1)
+            .accessibilityIdentifier("mac-workspace-search-group")
+    }
+
+    private var scheduleUnifiedDisplayGroup: some View {
+        KshiftToolbarGroup(
+            role: .display,
+            identifier: "schedule-display-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            scheduleUnifiedDisplayMenu
+        }
+    }
+
+    private var scheduleUnifiedDisplayMenu: some View {
+        Menu {
+            Picker("展示方式", selection: $model.schedulePresentation) {
+                ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                    Label(presentation.title, systemImage: presentation.symbol)
+                        .tag(presentation)
+                }
+            }
+            .accessibilityIdentifier("schedule-presentation")
+
+            Divider()
+
+            Picker("周期", selection: Binding(
+                get: { model.schedulePeriod },
+                set: { model.setSchedulePeriod($0) }
+            )) {
+                ForEach(SchedulePeriod.allCases) { period in
+                    Text(period.title).tag(period)
+                }
+            }
+            .accessibilityIdentifier("schedule-period")
+
+            Divider()
+
+            Picker("显示密度", selection: $model.scheduleDensity) {
+                ForEach(ScheduleDensity.allCases) { density in
+                    Text(density.title).tag(density)
+                }
+            }
+            .accessibilityIdentifier("schedule-density")
+        } label: {
+            HStack(spacing: 6) {
+                Text(scheduleDisplaySummaryTitle)
+                    .font(.callout.weight(.medium))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("视图选项")
+            .accessibilityValue(scheduleDisplaySummaryTitle)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 34)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help("切换展示方式、周期与显示密度")
+        .accessibilityLabel("视图选项")
+        .accessibilityValue(scheduleDisplaySummaryTitle)
+        .accessibilityHint("选择展示方式、周期与显示密度")
+        .accessibilityIdentifier("schedule-display-options")
+    }
+
+    private var scheduleDisplaySummaryTitle: String {
+        "\(model.schedulePresentation.title) · \(model.schedulePeriod.title) · \(model.scheduleDensity.title)"
+    }
+
+    private var scheduleUnifiedUtilityGroup: some View {
+        KshiftToolbarGroup(
+            role: .utility,
+            identifier: "schedule-utility-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            HStack(spacing: 0) {
+                sortControl
+                filterControl
+                scheduleMoreMenu
+            }
+        }
+    }
+
+    private var scheduleMoreMenu: some View {
+        Menu {
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Label("刷新共享快照", systemImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("mac-workspace-refresh-button")
+
+            Button {
+                isShowingSettings = true
+            } label: {
+                Label("排期布局设置", systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("schedule-settings")
+
+            if let onOpenProjectAudit {
+                Divider()
+                Button("项目审计", systemImage: "clock.arrow.circlepath", action: onOpenProjectAudit)
+                    .accessibilityIdentifier("schedule-project-audit")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 30, height: 30)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .help(onOpenProjectAudit == nil ? "刷新与排期布局设置" : "刷新、排期布局设置与项目审计")
+        .accessibilityLabel("更多操作")
+        .accessibilityHint(onOpenProjectAudit == nil ? "包含刷新与排期布局设置" : "包含刷新、排期布局设置与项目审计")
+        .accessibilityIdentifier("schedule-overflow")
+        .popover(isPresented: $isShowingSettings, arrowEdge: .bottom) {
+            PeopleScheduleSettingsPopover(model: model)
+        }
+    }
+
+    private var schedulePrimaryGroup: some View {
+        KshiftToolbarGroup(
+            role: .primary,
+            identifier: "schedule-primary-group",
+            namespace: toolbarGlassNamespace
+        ) {
+            WorkspacePrimaryNewTaskButton(model: model, showsTitle: true)
+        }
     }
 
     private var regularScheduleToolbar: some View {
@@ -590,8 +844,10 @@ struct PeopleScheduleView: View {
                     model.selectScheduleToday()
                 } label: {
                     if model.platformCapabilities.platform == .macOS {
-                        Image(systemName: "calendar.badge.clock")
-                            .frame(width: 30, height: 30)
+                        Text("今天")
+                            .font(.callout.weight(.medium))
+                            .lineLimit(1)
+                            .frame(minHeight: 28)
                     } else {
                         Label("今天", systemImage: "calendar.badge.clock")
                             .frame(minHeight: 34)
@@ -599,7 +855,9 @@ struct PeopleScheduleView: View {
                 }
                 .buttonStyle(KshiftCompactGlassButtonStyle())
                 .foregroundStyle(strongTextColor)
+                .help("回到项目今天")
                 .accessibilityLabel("今天")
+                .accessibilityHint("将日期跳回项目今天")
                 .accessibilityIdentifier("schedule-today")
 
                 compactStepButton(
@@ -622,6 +880,7 @@ struct PeopleScheduleView: View {
                 .environment(\.timeZone, model.projectTimeZone)
                 .padding(.horizontal, 6)
                 .fixedSize()
+                .help("选择日期")
                 .accessibilityLabel("选择日期")
                 .accessibilityIdentifier("schedule-date-picker")
             }
@@ -779,12 +1038,13 @@ struct PeopleScheduleView: View {
 
     private var scheduleCountLabel: some View {
         Text("\(model.filteredTasks.count) 项任务 · \(rows.count) 人")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(strongTextColor)
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
             .lineLimit(1)
-            .frame(minWidth: 108, alignment: .leading)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 2)
             .accessibilityLabel("\(model.filteredTasks.count) 项任务，\(rows.count) 人")
+            .accessibilityIdentifier("schedule-count-label")
     }
 
     private var scheduleUtilityGroup: some View {

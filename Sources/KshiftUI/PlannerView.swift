@@ -130,7 +130,12 @@ struct PlannerView: View {
             Group {
                 switch model.viewMode {
                 case .peopleSchedule:
-                    PeopleScheduleView(model: model, onOpenProjectAudit: onOpenProjectAudit)
+                    PeopleScheduleView(
+                        model: model,
+                        onOpenProjectAudit: onOpenProjectAudit,
+                        integratesMacWorkspaceToolbar: hidesPlannerHeader,
+                        availableWidth: size.width
+                    )
                 case .workList:
                     WorkListView(
                         model: model,

@@ -66,6 +66,87 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testPeopleScheduleUnifiedToolbarMergesGlobalChromeAndOverflow() throws {
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    let planner = try source("Sources/KshiftUI/PlannerView.swift")
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+
+    XCTAssertTrue(root.contains("model.viewMode != .workList && model.viewMode != .peopleSchedule"))
+    XCTAssertTrue(root.contains("struct WorkspaceSearchField"))
+    XCTAssertTrue(root.contains("struct WorkspacePrimaryNewTaskButton"))
+    XCTAssertTrue(root.contains("RoundedRectangle(cornerRadius: 8, style: .continuous)"))
+    XCTAssertFalse(root.contains("Capsule(style: .continuous)"))
+    XCTAssertTrue(root.contains("Label(\"新建\", systemImage: \"plus\")"))
+    XCTAssertTrue(root.contains(".help(\"在当前项目中新建任务\")"))
+    XCTAssertTrue(planner.contains("integratesMacWorkspaceToolbar: hidesPlannerHeader"))
+
+    let requiredMarkers = [
+      "private var unifiedMacScheduleToolbar",
+      "private var unifiedRegularScheduleToolbar",
+      "private var unifiedCompactScheduleToolbar",
+      "private var unifiedNarrowScheduleToolbar",
+      "private var scheduleUnifiedSearchField",
+      "private var scheduleUnifiedDisplayGroup",
+      "private var scheduleUnifiedDisplayMenu",
+      "private var scheduleUnifiedUtilityGroup",
+      "private var scheduleMoreMenu",
+      "private var schedulePrimaryGroup",
+      "schedule-utility-group",
+      "schedule-primary-group",
+      "mac-workspace-toolbar",
+      "schedule-display-options",
+      "schedule-presentation",
+      "schedule-period",
+      "schedule-density",
+      "schedule-count-label",
+      "schedule-overflow",
+      "mac-workspace-refresh-button",
+      "schedule-settings",
+      "schedule-project-audit",
+      "WorkspacePrimaryNewTaskButton(model: model, showsTitle: true)",
+      "scheduleDisplaySummaryTitle",
+      "Text(\"今天\")",
+      ".help(\"回到项目今天\")",
+      ".help(\"排序任务\")",
+      ".help(\"筛选任务\")",
+      ".accessibilityValue(model.filter.isActive ? \"已启用\" : \"未启用\")",
+      ".foregroundStyle(.secondary)",
+      "ViewThatFits(in: .horizontal)",
+      ".accessibilityElement(children: .ignore)",
+    ]
+    for marker in requiredMarkers {
+      XCTAssertTrue(schedule.contains(marker), "Missing unified People Schedule toolbar marker: \(marker)")
+    }
+
+    guard let regularStart = schedule.range(of: "private var unifiedRegularScheduleToolbar")?.lowerBound,
+          let regularEnd = schedule.range(of: "private var unifiedCompactScheduleToolbar")?.lowerBound else {
+      return XCTFail("Missing unified regular/compact toolbar definitions")
+    }
+    let regular = String(schedule[regularStart..<regularEnd])
+    var cursor = regular.startIndex
+    for marker in [
+      "scheduleNavigationGroup",
+      "scheduleUnifiedDisplayGroup",
+      "scheduleCountLabel",
+      "scheduleUnifiedSearchField",
+      "scheduleUnifiedUtilityGroup",
+      "schedulePrimaryGroup",
+    ] {
+      guard let range = regular.range(of: marker) else {
+        return XCTFail("Missing unified toolbar group: \(marker)")
+      }
+      XCTAssertGreaterThanOrEqual(range.lowerBound, cursor, "\(marker) is out of HIG group order")
+      cursor = range.lowerBound
+    }
+
+    let moreStart = try XCTUnwrap(schedule.range(of: "private var scheduleMoreMenu")?.lowerBound)
+    let moreEnd = try XCTUnwrap(schedule.range(of: "private var schedulePrimaryGroup")?.lowerBound)
+    let more = String(schedule[moreStart..<moreEnd])
+    for marker in ["mac-workspace-refresh-button", "schedule-settings", "schedule-project-audit", "schedule-overflow"] {
+      XCTAssertTrue(more.contains(marker), "Overflow menu is missing \(marker)")
+    }
+  }
+
   func testScheduleMatrixUsesDensityMetricsAndOverflowAccess() throws {
     let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
     for marker in [
