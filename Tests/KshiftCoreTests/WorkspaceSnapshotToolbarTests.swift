@@ -34,6 +34,10 @@ final class WorkspaceSnapshotToolbarTests: XCTestCase {
   @MainActor
   func testUnifiedPeopleScheduleToolbarUsesDeterministicWidthModes() {
     XCTAssertEqual(
+      PeopleScheduleView.unifiedToolbarLayout(availableWidth: 906, isAccessibilitySize: false),
+      .regular
+    )
+    XCTAssertEqual(
       PeopleScheduleView.unifiedToolbarLayout(availableWidth: 915, isAccessibilitySize: false),
       .regular
     )

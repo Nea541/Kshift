@@ -26,12 +26,20 @@ final class PeopleScheduleToolbarVisualTests: XCTestCase {
             name: "schedule-toolbar-1142-light",
             appearance: .aqua
         )
-        let narrow = try await capture(
+        let compact = try await capture(
             KshiftRootView(model: workspace)
                 .environment(\.horizontalSizeClass, .regular)
                 .preferredColorScheme(.light),
             size: CGSize(width: 940, height: 760),
             name: "schedule-toolbar-940-light",
+            appearance: .aqua
+        )
+        let narrow = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 820, height: 760),
+            name: "schedule-toolbar-820-narrow",
             appearance: .aqua
         )
         let dark = try await capture(
@@ -53,10 +61,12 @@ final class PeopleScheduleToolbarVisualTests: XCTestCase {
         )
 
         XCTAssertGreaterThan(regular.count, 20_000)
+        XCTAssertGreaterThan(compact.count, 20_000)
         XCTAssertGreaterThan(narrow.count, 20_000)
         XCTAssertGreaterThan(dark.count, 20_000)
         XCTAssertGreaterThan(accessibility.count, 20_000)
-        XCTAssertNotEqual(regular, narrow)
+        XCTAssertNotEqual(regular, compact)
+        XCTAssertNotEqual(compact, narrow)
         XCTAssertNotEqual(regular, dark)
     }
 

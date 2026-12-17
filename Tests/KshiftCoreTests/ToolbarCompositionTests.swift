@@ -74,8 +74,9 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(root.contains("model.viewMode != .workList && model.viewMode != .peopleSchedule"))
     XCTAssertTrue(root.contains("struct WorkspaceSearchField"))
     XCTAssertTrue(root.contains("struct WorkspacePrimaryNewTaskButton"))
-    XCTAssertTrue(root.contains("RoundedRectangle(cornerRadius: 8, style: .continuous)"))
-    XCTAssertFalse(root.contains("Capsule(style: .continuous)"))
+    XCTAssertTrue(root.contains("case nativeProminent"))
+    XCTAssertTrue(root.contains("RoundedRectangle(cornerRadius: 7, style: .continuous)"))
+    XCTAssertTrue(root.contains("workspace-search-field"))
     XCTAssertTrue(root.contains("Label(\"新建\", systemImage: \"plus\")"))
     XCTAssertTrue(root.contains(".help(\"在当前项目中新建任务\")"))
     XCTAssertTrue(planner.contains("integratesMacWorkspaceToolbar: hidesPlannerHeader"))
@@ -85,16 +86,18 @@ final class ToolbarCompositionTests: XCTestCase {
       "private var unifiedRegularScheduleToolbar",
       "private var unifiedCompactScheduleToolbar",
       "private var unifiedNarrowScheduleToolbar",
+      "private var scheduleMacNavigationGroup",
+      "private var scheduleMacViewGroup",
+      "private var scheduleMacPresentationPicker",
+      "private var scheduleMacPeriodPicker",
+      "private var scheduleMacDensityPicker",
       "private var scheduleUnifiedSearchField",
-      "private var scheduleUnifiedDisplayGroup",
-      "private var scheduleUnifiedDisplayMenu",
       "private var scheduleUnifiedUtilityGroup",
-      "private var scheduleMoreMenu",
+      "private func scheduleMoreMenu",
       "private var schedulePrimaryGroup",
       "schedule-utility-group",
       "schedule-primary-group",
       "mac-workspace-toolbar",
-      "schedule-display-options",
       "schedule-presentation",
       "schedule-period",
       "schedule-density",
@@ -103,20 +106,44 @@ final class ToolbarCompositionTests: XCTestCase {
       "mac-workspace-refresh-button",
       "schedule-settings",
       "schedule-project-audit",
-      "WorkspacePrimaryNewTaskButton(model: model, showsTitle: true)",
-      "scheduleDisplaySummaryTitle",
-      "Text(\"今天\")",
+      "WorkspacePrimaryNewTaskButton(",
+      "presentation: .nativeProminent",
+      "Text(\"密度\")",
+      ".pickerStyle(.segmented)",
+      ".pickerStyle(.menu)",
+      ".labelStyle(.iconOnly)",
+      ".help(\"展示方式：\\(model.schedulePresentation.title)\")",
+      "WorkspaceSearchField(text: $model.searchText)",
+      "mac-workspace-search-group",
+      "surface: .plain",
+      ".background(.bar)",
       ".help(\"回到项目今天\")",
       ".help(\"排序任务\")",
       ".help(\"筛选任务\")",
       ".accessibilityValue(model.filter.isActive ? \"已启用\" : \"未启用\")",
+      "ScheduleMacToolbarTextButton(",
+      "systemImage: \"calendar\"",
       ".foregroundStyle(.secondary)",
-      "ViewThatFits(in: .horizontal)",
-      ".accessibilityElement(children: .ignore)",
     ]
     for marker in requiredMarkers {
       XCTAssertTrue(schedule.contains(marker), "Missing unified People Schedule toolbar marker: \(marker)")
     }
+    XCTAssertFalse(schedule.contains("schedule-display-options"))
+    XCTAssertFalse(schedule.contains("scheduleDisplaySummaryTitle"))
+    XCTAssertFalse(schedule.contains("scheduleUnifiedDisplayMenu"))
+    XCTAssertFalse(schedule.contains("#if os("), "Shared KshiftUI must not introduce platform conditionals")
+    XCTAssertFalse(schedule.contains("import AppKit"), "Shared KshiftUI must not import AppKit")
+    XCTAssertFalse(schedule.contains("scheduleDisplaySummaryTitle"))
+
+    guard let unifiedStart = schedule.range(of: "private var unifiedMacScheduleToolbar")?.lowerBound,
+          let unifiedEnd = schedule.range(of: "private var regularScheduleToolbar")?.lowerBound else {
+      return XCTFail("Missing unified macOS People Schedule toolbar")
+    }
+    let unified = String(schedule[unifiedStart..<unifiedEnd])
+    XCTAssertFalse(unified.contains("KshiftToolbarGlassRow"), "The unified toolbar must not merge groups into glass pills")
+    XCTAssertFalse(unified.contains("surface: .glass"), "The unified toolbar must use plain semantic groups")
+    XCTAssertFalse(unified.contains("KshiftCompactGlassButtonStyle"), "The unified toolbar must not use glass capsule buttons")
+    XCTAssertFalse(unified.contains("schedule-display-options"), "View dimensions must stay separate native controls")
 
     guard let regularStart = schedule.range(of: "private var unifiedRegularScheduleToolbar")?.lowerBound,
           let regularEnd = schedule.range(of: "private var unifiedCompactScheduleToolbar")?.lowerBound else {
@@ -125,8 +152,8 @@ final class ToolbarCompositionTests: XCTestCase {
     let regular = String(schedule[regularStart..<regularEnd])
     var cursor = regular.startIndex
     for marker in [
-      "scheduleNavigationGroup",
-      "scheduleUnifiedDisplayGroup",
+      "scheduleMacNavigationGroup",
+      "scheduleMacViewGroup",
       "scheduleCountLabel",
       "scheduleUnifiedSearchField",
       "scheduleUnifiedUtilityGroup",
@@ -139,10 +166,19 @@ final class ToolbarCompositionTests: XCTestCase {
       cursor = range.lowerBound
     }
 
-    let moreStart = try XCTUnwrap(schedule.range(of: "private var scheduleMoreMenu")?.lowerBound)
+    let moreStart = try XCTUnwrap(schedule.range(of: "private func scheduleMoreMenu")?.lowerBound)
     let moreEnd = try XCTUnwrap(schedule.range(of: "private var schedulePrimaryGroup")?.lowerBound)
     let more = String(schedule[moreStart..<moreEnd])
-    for marker in ["mac-workspace-refresh-button", "schedule-settings", "schedule-project-audit", "schedule-overflow"] {
+    for marker in [
+      "if includesSecondaryControls",
+      "Picker(\"排序\"",
+      "Button {\n                    isShowingFilters = true",
+      "Picker(\"显示密度\"",
+      "mac-workspace-refresh-button",
+      "schedule-settings",
+      "schedule-project-audit",
+      "schedule-overflow",
+    ] {
       XCTAssertTrue(more.contains(marker), "Overflow menu is missing \(marker)")
     }
   }

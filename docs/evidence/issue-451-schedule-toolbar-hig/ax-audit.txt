@@ -1,0 +1,21 @@
+filter-button | count=1 | role=AXButton | label=筛选任务 | value=未启用 | size=32x32
+mac-workspace-search-group | count=1 | role=AXGroup | label=搜索任务 | value= | size=121x30
+mac-workspace-toolbar | count=1 | role=AXGroup | label= | value= | size=915x54
+schedule-count-label | count=1 | role=AXStaticText | label= | value=6 项任务，3 人 | size=67x13
+schedule-date-picker | count=1 | role=AXDateTimeArea | label=选择日期 | value= | size=95x20
+schedule-density | count=1 | role=AXPopUpButton | label=显示密度 | value=紧凑 | size=73x24
+schedule-display-group | count=1 | role=AXGroup | label=视图选项 | value= | size=240x24
+schedule-navigation-group | count=1 | role=AXGroup | label=日期导航 | value= | size=227x32
+schedule-next | count=1 | role=AXButton | label=下一周期 | value= | size=32x32
+schedule-overflow | count=1 | role=AXMenuButton | label=更多操作 | value=刷新与布局设置 | size=32x32
+schedule-period | count=1 | role=AXRadioGroup | label=周期 | value=月 | size=74x24
+schedule-presentation | count=1 | role=AXRadioGroup | label=展示方式 | value=负荷矩阵 | size=57x24
+schedule-previous | count=1 | role=AXButton | label=上一周期 | value= | size=32x32
+schedule-primary-group | count=1 | role=AXGroup | label= | value= | size=55x23
+schedule-today | count=1 | role=AXButton | label=今天 | value= | size=60x32
+schedule-utility-group | count=1 | role=AXGroup | label= | value= | size=100x32
+sort-menu | count=1 | role=AXMenuButton | label=排序 | value=手动顺序 | size=32x32
+toolbar-add-task | count=1 | role=AXButton | label=新建任务 | value=当前项目 | size=55x23
+workspace-search-field | count=1 | role=AXTextField | label=搜索任务 | value= | size=121x30
+schedule-display-options count=0
+tracked duplicates=none
