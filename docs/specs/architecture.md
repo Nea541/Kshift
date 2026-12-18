@@ -85,6 +85,19 @@ flowchart LR
 - `ARC-020`：外部 GitHub Work Item 只能通过已授权的 bounded projection 注入 UI；UI 不得直接调用 GitHub，不得为 provider 同步、权限或 freshness 另建客户端状态机。
 
 - `ARC-021`：GitHub 导入、Repository 候选、binding 复用、sync status 和 reconcile 必须通过 `GitHubService` typed RPC 与 `kshift-ffi` JSON adapter 暴露。它们不得强制塞入本地 task `CommandEnvelope`，但必须继续经过 server 鉴权、project authorization、事务、幂等、deadline、取消和审计。
+
+### 2.3 Workspace 隔离架构
+
+- `ARC-027`：Workspace 是服务端持久化的租户边界。PostgreSQL 必须新增 `workspace`、`workspace_member`、`workspace_audit_log` 和 `workspace_command_result`，并给 `project` 增加非空 `workspace_id`；所有 project-scoped 业务表继续通过 `project_id` 归属 Workspace。Domain/Core/Server 是 Workspace 角色、成员与归属的唯一权威，客户端和 FFI 不得自行推断或补全权限。
+- `ARC-028`：所有 project-scoped RPC 必须先由服务端以 `project_id` 解析 `project.workspace_id`，再验证 active Workspace 成员身份与 active ProjectMember 角色；Workspace Owner/Admin 未加入 Project 时只能访问项目元数据和成员配置，不能读取 Task、Audit、附件或 GitHub 派生数据。跨 Workspace 请求必须返回 `PERMISSION_DENIED`，不能通过 `NOT_FOUND` 区分存在性。旧客户端 `ListProjects` 省略 `workspace_id` 时只返回调用者 ProjectMember 可访问项目；提供 `workspace_id` 时严格按 Workspace 过滤。
+- `ARC-029`：Workspace 写入通过 `ExecuteWorkspaceCommand` 进入 Core Runtime；每条命令必须使用 `(client_id, command_id)` 幂等键、规范化请求摘要和 `expected_workspace_version` 乐观并发，并在同一事务写入 Workspace 变更、版本递增、审计和命令结果。首次提交与成功重放返回同一结果；版本过期按冲突返回；最后 Owner 保护、成员移除活跃任务指派保护和角色约束必须在事务内再次校验。服务端有责任为缺失个人 Workspace 的 active 用户创建默认个人 Workspace，且该操作幂等。
+- `ARC-030`：Workspace 数据迁移必须是显式 migration、可审计、非破坏并经过 populated-database 测试：创建每个 active 用户的个人 Workspace 与迁移团队 Workspace，回填全部 `project.workspace_id`，按 `FR-WS-012` 映射成员角色，并保持既有 project ID、revision、Task、Audit、GitHub binding 不变。迁移不得在 server 启动时自动执行；失败必须回滚整个 migration；生产降级必须有迁移前备份。
+- `ARC-031`：客户端缓存必须按 `workspace_id + project_id` 隔离；Workspace 切换、Workspace 角色变化、成员移除、权限拒绝或 Workspace 不可访问时，必须立即隐藏并清除旧 Workspace 的 snapshot/任务投影，取消旧订阅/流，重新请求目标 Workspace 的项目列表和快照。不得跨 Workspace 复用同一 `AppModel`、snapshot、项目 Tab 数据或缓存条目。
+- `ARC-032`：`kshift.v1` 只做 additive 兼容扩展：`Project` 增加 `workspace_id`（field 7），`ListProjectsRequest` 增加 optional `workspace_id`（field 1），`ListProjectsResponse` 增加 repeated `ProjectAccess access`（field 2），`CreateProjectCommand` 增加 optional `workspace_id`（field 3），`ErrorDetail` 增加 optional `workspace_id`（field 9）与 `current_workspace_version`（field 10），新增 Workspace 消息、枚举与 RPC；所有既有字段编号、消息类型和旧客户端请求保持可解释。`ListProjectsRequest.workspace_id` 省略的兼容语义固定为所有 active ProjectMember 项目，不得改为仅个人 Workspace。Workspace additive 扩展不提升现有 snapshot/event `SCHEMA_VERSION`（当前 3），以免旧客户端严格版本检查失败；任何不兼容提升必须走独立 Decision。
+- `ARC-033`：新增 Workspace capabilities 必须按统一目录登记，至少包含 `workspace.list`、`workspace.snapshot`、`workspace.member_candidates.search`、`workspace.create`、`workspace.update`、`workspace.member.upsert`、`workspace.member.remove`、`workspace.projects.list`、`workspace.project.create`；保留既有 `project.list`、`project.create`、`project.snapshot`、`project.member.add` 的 ID 作为旧客户端兼容入口，并更新其描述、adapter schema 与测试。`project.list` 与 `project.create` 的 adapter schema 追加 optional `workspace_id`；`project.member.add` 不改变请求形状，但目标用户必须是项目所属 Workspace 的 active 成员且 Guest 不得获得 Project Admin。Capability catalog、schema、CLI dispatch、MCP read-only tools、FFI JSON/symbols、reverse coverage 与 UI mapping 必须一致；所有 Workspace 写入对 MCP exposure 为 `forbidden`；若首期暴露交互式 CLI 写命令，必须显式确认；候选用户搜索必须有界（默认/最大 50）。不得在任何 adapter 中复制 Workspace 角色裁决。
+- `ARC-034`：GitHub binding、connection、repository allowlist 与 automation policy 仍以 Project 为归属，但必须继承 Project 的 Workspace 边界；Workspace 成员移除或角色/项目成员变化导致失去 Project 权限时，必须立即失效该用户的 GitHub 权限缓存、取消相关订阅并隐藏 GitHub 派生 projection。服务端不得扫描/返回其他 Workspace 的 Repository、Issue、Discussion、PR 或 Workflow 对象。
+- `ARC-035`：Workspace 查询与授权路径必须有 `project(workspace_id)`、`workspace_member(user_id, workspace_id)`、`workspace_member(workspace_id, user_id)` 等索引与有界查询；`ListWorkspaces`、`GetWorkspaceSnapshot` 和项目列表不得产生无界成员/项目加载或 N+1 查询。Workspace 成员变更是低频管理操作，不得阻塞普通 project revision 写路径。
+
 ## 3. Rust workspace
 
 | Crate | 责任 | 禁止事项 |
@@ -179,6 +192,7 @@ sequenceDiagram
 - `CACHE-010`：附件缓存以 SHA-256 为键，并开启平台文件保护。
 - `CACHE-011`：退出账号、切换账号或失去权限时必须清除缓存。
 - `CACHE-012`：认证 token 只存 macOS/iOS Keychain。
+- `CACHE-013`：客户端 project/snapshot/Tab 缓存必须以 Workspace 为分区；Workspace 切换、Workspace 角色变化、成员移除或 Workspace 权限撤销时，旧分区的任务、快照和订阅必须立即清除/隐藏，禁止跨 Workspace 复用内存状态。
 
 ## 7. 合同与兼容
 
@@ -187,6 +201,7 @@ sequenceDiagram
 | gRPC/protobuf | [`kshift.proto`](../../proto/kshift/v1/kshift.proto) | `kshift.v1` |
 | GitHub integration | [GitHub Integration Contract](../contracts/github-integration-v1.md) | `1.0` |
 | Unified delivery pipeline | [Delivery Pipeline Contract](../contracts/pipeline-v1.md) | `1.0` |
+| Workspace boundary | [Workspace Contract](../contracts/workspace-v1.md) | `1.0` |
 | Capability catalog | [`catalog.v1.json`](../../capabilities/catalog.v1.json) | `catalog.v1` |
 
 - `CAPC-001`：`capabilities/catalog.v1.json` 是 Kshift capability 的 canonical manifest，同时是版本化机器可读 snapshot。禁止再生成内容重复的第二份 capability snapshot。
@@ -211,7 +226,7 @@ sequenceDiagram
 - `CTR-010`：单个 event 上限为 256 KiB。
 - `CTR-011`：附件缓存单项上限为 256 MiB。
 
-详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md)、[Delivery Pipeline Contract](../contracts/pipeline-v1.md) 和 [Capability Catalog](../capability-catalog.md)。
+详细规则见 [Protocol Contract](../contracts/protocol-v0.1.md)、[Workspace Contract](../contracts/workspace-v1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md)、[Delivery Pipeline Contract](../contracts/pipeline-v1.md) 和 [Capability Catalog](../capability-catalog.md)。
 
 ## 8. 验收入口
 

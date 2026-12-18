@@ -11,12 +11,12 @@ keywords:
   - 负责人
   - 时区
   - 历史
-description: 定义 Kshift 的项目隔离、任务、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
+description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
 ---
 
 # KS-DOMAIN Kshift 任务领域规范
 
-> 结论：项目是数据隔离边界。任务更新必须带版本前置条件。项目时区决定自然日期。负责人是无序成员集合。
+> 结论：Workspace 是组织、成员与权限的一级隔离边界，项目是任务数据的归属边界。任务更新必须带版本前置条件。项目时区决定自然日期。负责人是无序成员集合。
 
 ## 1. 适用范围
 
@@ -33,6 +33,23 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `FR-PRJ-005`：每个项目必须保存一个 IANA `time_zone`。
 - `FR-PRJ-006`：项目时区决定自然日期。用户时区只决定绝对时间戳的显示。
 
+### 2.1 Workspace 隔离与成员权限
+
+- `FR-WS-001`：Workspace 是 Project 之上的服务端一级隔离边界。每个 Project 必须归属且只能归属一个 Workspace；Task、审计、附件、自动化策略和 GitHub binding 通过 Project 继承 Workspace 边界，禁止跨 Workspace 关联。
+- `FR-WS-002`：Workspace 类型只有 `personal` 与 `team`。每个 active `app_user` 必须且只能拥有一个默认个人 Workspace；个人 Workspace 始终置顶，在没有有效持久化选择时作为默认入口。用户可拥有或加入多个团队 Workspace。
+- `FR-WS-003`：Workspace 成员角色为 `owner`、`admin`、`member`、`guest`。Workspace 成员身份是项目级操作的外层安全门；服务端必须同时验证 active Workspace 会员关系与项目级角色，客户端提交的 Workspace/Project 角色均不得作为授权依据。跨 Workspace 访问返回 `permission_denied`，不得泄露对象存在性。
+- `FR-WS-004`：团队 Workspace 的权限矩阵为：Owner 可命名/改色、创建/管理项目、添加/变更/移除任意成员与 Owner；Admin 可命名/改色、创建/管理项目、添加/变更/移除 `member` 与 `guest`，不得变更 Owner 或 Admin；Member 只能访问自己被显式加入的项目并按 ProjectRole 操作；Guest 只能访问被显式加入的项目，ProjectRole 只能为 Viewer/Editor，不得为 Project Admin。个人 Workspace 只有唯一 Owner，不允许添加其他成员。
+- `FR-WS-005`：项目必须归属一个 Workspace；创建项目时目标 Workspace 必须存在且目标角色为 Owner/Admin；创建者自动成为该项目 Admin。缺少 `workspace_id` 的旧客户端创建项目时，服务端在调用者个人 Workspace 创建。项目创建、添加项目成员与任务命令继续由服务端裁决。
+- `FR-WS-006`：Workspace 项目可见性：携带 `workspace_id` 的项目列表对 Owner/Admin 返回 Workspace 内全部项目元数据（但不授予任务/GitHub 内容读取），对 Member/Guest 只返回其显式 ProjectMember 项目；未携带 `workspace_id` 的旧客户端项目列表返回调用者以 active ProjectMember 身份可访问的全部项目，不得因为 Owner/Admin 身份扩大到未加入项目的任务数据。读取任务、审计、附件和 GitHub 派生数据始终要求 active Workspace 成员身份与 ProjectMember（Workspace Owner/Admin 不自动绕过项目角色）。
+- `FR-WS-007`：首期 Workspace 成员管理只针对已有 active `app_user`：Owner/Admin 可搜索候选用户、添加为 Workspace 成员、调整角色或移除成员；被添加用户必须仍是 active 账号，且 Guest 不得被授予 Project Admin。邮箱邀请、公开注册、SSO/SAML、外部门户与身份提供方不在首期范围。
+- `FR-WS-008`：每个 Workspace 必须始终至少有一个 Owner。最后一个 Owner 不得被移除或降级；个人 Workspace 的 Owner 不可移除、Workspace 不可被删除或转移。
+- `FR-WS-009`：移除 Workspace 成员时必须先检查该用户在 Workspace 内所有项目的活跃任务指派（活跃任务指状态不为 `done` 的任务）；存在活跃任务指派时服务端必须 fail closed 返回前置条件错误，不得静默丢失或改写任务负责人。检查通过后，移除 Workspace 成员与删除其在该 Workspace 下全部 ProjectMember 关系必须在同一事务提交；已完成任务可保留历史负责人显示，但不得再把该用户作为新指派目标；禁止遗留非 Workspace 成员的 ProjectMember。
+- `FR-WS-010`：Workspace 配置至少包含 `name`、`color_hex` 与不可变 `kind`。`name` 去除首尾空白后长度必须为 1–120；`color_hex` 必须是规范化 `#RRGGBB`；Owner/Admin 可修改团队 Workspace 配置，个人 Workspace 仅其 Owner 可修改。团队 Workspace 可创建；Workspace 删除、所有权转移、项目跨 Workspace 移动在首期不提供。
+- `FR-WS-011`：Workspace 写入必须使用 `(client_id, command_id)` 幂等键、规范化请求摘要与 `expected_workspace_version` 乐观并发；版本冲突返回结构化冲突，成功重放返回原结果，失败不得写入成功结果。Workspace 修改、成员变更与 Workspace 审计记录必须在同一事务提交。
+- `FR-WS-012`：现有安装迁移必须为全部 active `app_user` 创建唯一默认个人 Workspace（初始名“个人空间”）；若存在现有项目，再创建一个迁移团队 Workspace（初始名“默认工作区”）。全部现有项目、ProjectMember、Task、审计与 GitHub binding 保持原 ID/内容和项目 revision 语义，只新增 Workspace 归属。迁移角色映射：active `app_user.is_admin` 为 owner；有任意项目 `admin`/`editor` 角色的用户为 member；仅有 `viewer` 角色的用户为 guest；若没有 owner，按 `created_at ASC, id ASC` 选择最早 active 用户提升为 owner，存在项目但没有任何 active 用户时迁移必须 fail closed。迁移后不得存在无 Workspace 的 Project 或非 Workspace 成员的 ProjectMember。
+- `FR-WS-013`：GitHub-backed 项目访问的有效权限等于 active Workspace 成员身份、active ProjectMember 角色、用户 GitHub repository permission 与 App installation operation permission 四者交集。Workspace 移出成员、角色降级或 ProjectMember 失效必须立即使 GitHub 权限缓存/订阅失效，并隐藏对应 GitHub 派生数据。
+- `FR-WS-014`：Workspace 列表按个人 Workspace 优先、团队 Workspace 名称/ID 稳定排序；服务端返回调用者 Workspace 角色。项目、任务和审计在 Workspace 切换或权限撤销后不得继续出现在旧 Workspace 视图；旧客户端的项目列表与 project-scoped RPC 必须保持可用，但不得获得跨 Workspace 越权读取。
+
 ## 3. 任务与负责人
 
 - `FR-TSK-001`：任务必须包含项目、标题、状态、优先级、负责人和自然日期。
@@ -42,7 +59,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 - `FR-TSK-005`：批量处理必须原子提交；任一实体版本过期时整批拒绝。
 - `FR-TSK-006`：R3 的子任务、依赖、附件和 Markdown 描述必须使用 v1 合同扩展点。
 - `FR-TSK-007`：任务负责人是集合。集合包含 0 至 20 个唯一用户 ID。
-- `FR-TSK-008`：负责人必须是当前项目的活跃成员。空集合表示未分配。
+- `FR-TSK-008`：新指派或修改负责人时，目标必须是当前项目的活跃成员，并属于同一 active Workspace；已完成任务可以保留历史负责人显示，但该用户不得作为新指派目标。空集合表示未分配。
 - `FR-TSK-009`：负责人写入替换完整集合。列表顺序不表示主负责人或排序优先级。
 - `FR-TSK-010`：服务端输出负责人时按用户 ID 升序排列，保证相同 revision 的 snapshot 稳定。
 
@@ -182,6 +199,7 @@ description: 定义 Kshift 的项目隔离、任务、负责人、自然日期�
 
 - [KS-INT](integration.md)：GitHub 原生 sub-issue、外部对象身份和本地父子关系分型。
 - [Protocol Contract](../contracts/protocol-v0.1.md)：ID、负责人集合、时区、命令、快照和审计记录。
+- [Workspace Contract](../contracts/workspace-v1.md)：Workspace、成员角色、默认迁移、兼容读取和 Workspace 命令合同。
 - [Workflow Contract v1](../contracts/workflow-v1.md)：交付模型、模板和兼容边界。
 - [Unified Delivery Pipeline Contract v1](../contracts/pipeline-v1.md)：只读事实裁决、15 节点、criteria、图隔离和 UI/MCP 同源输出。
 - [kshift.proto](../../proto/kshift/v1/kshift.proto)：`kshift.v1` 类型定义。

@@ -104,6 +104,8 @@ flowchart TB
 
 ## 4. Workspace 与唯一规划 UI
 
+> 术语：本节中的 **Workspace（工作区）** 指服务端一级租户边界；`WorkspaceModel` 是现有 SwiftUI Shell 状态模型，负责加载 Workspace 列表、切换当前 Workspace 并隔离项目 Tab。实现中可以保留现有类型名，但不得把客户端 Shell 状态误当作服务端 Workspace 权限。
+
 - macOS 和 iOS app 只组合 `KshiftRootView`。
 - `WorkspaceModel` 是 `KshiftRootView` 的 Workspace 状态模型；每个 `ProjectTabSession` 持有一个独立 `AppModel`。
 - 禁止恢复 `KshiftDayPlanFeatureView` 或其专用模型、组件、映射和测试。
@@ -113,21 +115,33 @@ flowchart TB
 - 后续需要拆分 `KshiftRootView` 时，创建内部 feature slice。禁止恢复第二套 app 入口。
 - `UI-EDIT-001`：Click a schedule task bar, board task card or compact task row, or a table task title to open an anchored quick-edit Popover. Task-card and table-row edit menu actions use the same Popover. Quick edit does not set root `editorDraft` or open the task-detail Sheet. Use the explicit details menu action to open the full task-detail Sheet. New-task and quick-edit Popovers share the compact HIG grouped form: title and Markdown description first, followed by priority/status, assignee/schedule, and tags. Keep Cancel and Save in the fixed footer without a task-version label.
 
-### 4.1 Workspace 项目 Tab
+### 4.1 Workspace 上下文与成员管理
+
+- `UI-WS-012`：Workspace Switcher 必须在 macOS Full-Height Sidebar 顶部（titlebar/sidebar-toggle 行下方）以上下顺序 `WorkspaceSwitcher → ProjectSwitcher` 显示；iOS/iPadOS compact 与 regular 在项目入口/标题区域显示当前 Workspace；Windows gpui 在项目导航入口显示等价 Switcher。Switcher 必须是 44pt 单行可访问控件：色点 + Workspace 名称 + 角色/类型语义（personal/team，不用颜色单独表达）+ chevron；菜单中个人 Workspace 固定置顶，其后按名称稳定列出团队 Workspace，当前项带 checkmark 与 AX `已激活`。菜单底部提供“新建工作区…”与“管理工作区…”入口；identifier 为 `workspace-switcher`，菜单为 `workspace-switcher-menu`。
+- `UI-WS-013`：客户端启动/重连先调用服务端 Workspace 列表；若没有有效的已保存 Workspace 选择，或保存的 Workspace 不再可访问，则必须选中置顶的个人 Workspace。用户主动选择按已认证 `actorID` 持久化并恢复（本地偏好本身按设备隔离）；加载/切换期间显示当前 Workspace 作用域内的明确 loading 状态，不得短暂展示上一个 Workspace 的项目或任务。
+- `UI-WS-014`：切换 Workspace 必须原子替换可见项目列表、项目 Tab 集、当前项目、ProjectSwitcher、项目启动器搜索结果与筛选上下文；每个 Workspace 维护自己的项目 Tab/selected project/滚动与搜索恢复键（`workspaceID + tabID + projectID`），切换到目标 Workspace 时恢复其上下文而不是混用旧上下文。旧 Workspace 的 watch/subscription 必须取消；加载目标 Workspace 前旧任务/项目不得继续可见。存在未保存草稿时必须保留在原 Workspace 的 Tab 分区或显式确认，禁止静默丢失。
+- `UI-WS-015`：Workspace 管理界面必须使用 HIG 原生 grouped `List` / `Form` / `Section`，不得使用大圆角悬浮卡片、彩底毛玻璃或双层套壳。至少包含：General（命名 `workspace-name-field`、色点/颜色配置 `workspace-color-picker`、只读类型与当前角色）、Members（搜索已有 `app_user` 候选、添加/角色/移除，`workspace-members-list`、`workspace-member-add`、`workspace-member-role-*`、`workspace-member-remove-*`）、Permissions（只读角色能力矩阵与项目角色摘要，`workspace-permissions-matrix`）。不提供 Workspace 删除、所有权转移或跨 Workspace 项目移动控件。
+- `UI-WS-016`：Workspace 管理操作必须反映服务端权威角色：Owner 可编辑 General/Members 并在角色矩阵中管理 Owner/Admin/Member/Guest；Admin 可编辑 General、创建/管理项目并添加/变更/移除 Member/Guest，但不能修改 Owner/Admin；Member/Guest 进入只读状态，显示 `只读` 语义文本与 `workspace-readonly-banner`，只展示 General 元数据、当前角色和自身 Permissions 摘要，Members 目录必须显示“仅所有者/管理员可查看成员”而不是空列表，不得显示可执行但会被服务端拒绝的假入口；个人 Workspace 仅 Owner 可改名称/颜色，Members 区必须显示“个人工作区不支持添加成员”。角色标签使用中文“所有者 / 管理员 / 成员 / 访客”并以文字/SF Symbols 辅助，禁止仅用饱和色胶囊表达。移除成员必须先显示确认；最后 Owner、活跃任务指派阻止移除、权限不足与服务端冲突必须显示明确中文错误并保持界面未伪装成功。
+- `UI-WS-017`：新建团队 Workspace 通过 Switcher 的“新建工作区…”打开原生 sheet/sheet-size 紧凑表单，只包含名称、颜色与创建动作；提交前校验名称 1–120 与合法 `#RRGGBB`，提交调用服务端 typed command 并等待权威结果；成功后将新 Workspace 加入列表并切换为当前 Workspace，创建者成为 Owner；失败保留草稿并显示可恢复错误，不得先在本地伪造成功 Workspace。个人 Workspace 不可删除；团队 Workspace 不可在管理面删除。
+- `UI-WS-018`：ProjectSwitcher、Project Launcher、项目新建与 GitHub 导入必须显式绑定当前 Workspace：项目列表/搜索结果只包含当前 Workspace；新项目创建命令携带 `workspace_id`；GitHub 导入只展示当前 Workspace 可见项目并能绑定到当前 Workspace 的项目。Workspace Owner/Admin 未成为 ProjectMember 时，项目行只能显示“未加入项目”与由服务端允许的加入/成员配置入口，不得展示任务/GitHub 内容；成员配置入口以 Workspace 成员目录为候选并调用服务端 typed command；`GetProjectSnapshot` 权限失败必须显示服务端拒绝与恢复动作。个人 Workspace 可保存仅自己可见的项目。
+- `UI-WS-019`：macOS Sidebar、iOS 项目入口/标题与 Windows gpui Workspace Switcher/管理面必须在 Light、Dark、Accessibility 3 下可读、无裁切、可键盘操作；角色、成员状态、当前 Workspace 与读/写能力不得仅依赖颜色。删除/添加/角色变更、Workspace 切换、创建/管理入口必须保留唯一 AX identifier/label/value；macOS 标准指针热区不小于 `32×32pt`，iOS 触控热区不小于 `44×44pt`，命中区域与视觉符号居中。
+- `UI-WS-020`：服务端撤销 Workspace 访问、降级角色、返回 `permission_denied` 或移除成员后，客户端必须立即停止/清除旧 Workspace 的任务、项目、GitHub projection 与订阅，取消旧选择并把当前上下文退到仍可访问的个人 Workspace；无可用 Workspace 时显示非阻塞权限/恢复入口与 Workspace 切换器，不得继续渲染陈旧任务或把旧角色显示为可写。
+
+### 4.2 Workspace 项目 Tab
 
 - `UI-WS-001`：`KshiftRootView` 必须渲染项目级 Top Tabs；每个 Tab 固定绑定一个项目，不能把一个 Tab 当作跨项目页面导航。
 - `UI-WS-002`：同一项目默认最多存在一个项目 Tab。再次打开已打开项目必须激活已有 Tab，不得创建重复追踪上下文。
-- `UI-WS-003`：每个项目 Tab 必须以 versioned local preferences、按 `tabID + projectID` 独立保存当前视图、搜索、筛选、排序、选中事项、Peek、按布局的稳定滚动锚点和未提交编辑草稿。切换 Tab 或应用重启后必须恢复有效状态，并把真实 SwiftUI 滚动容器定位到保存锚点；仅保存模型字段不算恢复。状态不得写入另一个项目。
+- `UI-WS-003`：每个项目 Tab 必须以 versioned local preferences、按 `workspaceID + tabID + projectID` 独立保存当前视图、搜索、筛选、排序、选中事项、Peek、按布局的稳定滚动锚点和未提交编辑草稿。切换 Tab 或应用重启后必须恢复有效状态，并把真实 SwiftUI 滚动容器定位到保存锚点；仅保存模型字段不算恢复。状态不得写入另一个项目。
 - `UI-WS-004`：Sidebar 顶部和 compact 项目标题必须提供 ProjectSwitcher。ProjectSwitcher、Top Tabs 和新建 Tab 必须复用同一项目启动器，并显示已有项目、创建自定义项目、从 GitHub 导入三个入口。Regular macOS Full-Height Sidebar 的项目入口必须使用 `UI-WS-010` 的紧凑单行样式。
 - `UI-WS-005`：项目启动器必须明确 GitHub 是当前唯一外部导入源。GitHub 授权、稳定 binding 或回填未接通时只能显示 pending/unauthorized/error，不得创建伪造项目、伪造 binding 或显示成功。
-- `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。Workspace 重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
+- `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。应用重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
 - `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
 - `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
-- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；展开态 sidebar toggle 必须贴齐侧边栏右侧，并与内容区 8pt inset 对齐；折叠态恢复按钮保留在 workspace titlebar 左侧；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部使用 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
+- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；展开态 sidebar toggle 必须贴齐侧边栏右侧，并与内容区 8pt inset 对齐；折叠态恢复按钮保留在 workspace titlebar 左侧；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部先显示 WorkspaceSwitcher，再显示 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
 
 - `UI-WS-010`：Regular macOS Full-Height Sidebar 顶部 ProjectSwitcher 必须是 44pt 单行入口，只常驻显示项目色点、项目名和切换 chevron；项目 code、Repository 名称、binding/freshness 与授权状态不得长期占据第二行，必须通过原生 help、accessibility value 和项目切换 Popover 提供。项目色点必须占用与导航图标相同的 20pt column，项目名与下方导航标签使用相同的 10pt spacing、左内边距和水平基线；整行 hit target 不得小于 44pt。该紧凑样式不得应用到 iOS/iPad regular Sidebar。
 
-## 4.1.1 看板任务卡
+### 4.2.1 看板任务卡
 
 - `UI-CARD-001`：看板任务卡必须采用内容驱动的两层结构：主行承载完成控件与标题，元数据行仅在存在有效元数据时出现并紧随标题下方；不得使用固定三行或固定最小高度把操作分散到四角。
 - `UI-CARD-002`：主行完成控件必须与标题首行文字视觉中心精确对齐，不得因估算行高落到标题与元数据行之间；多行标题只对齐首行。标题是卡片的最高对比度主体。状态分列看板的状态只由列头表达，卡片内不得再显示 `进行中` / `受阻` 等重复状态徽标；`.todo` 与 `.done` 的完成语义只能由主完成控件表达，元数据行不得再显示同心圆圈或第二个对勾。
@@ -138,7 +152,7 @@ flowchart TB
 - `UI-CARD-007`：macOS 的 `...` 更多操作仅在指针 hover 或键盘 focus 时显现并淡入，离开后淡出；`contextMenu` 始终提供编辑、查看历史和详情、完成切换与删除。iOS 保持可见的 `任务操作` 入口，且不得依赖 hover 才能操作。
 - `UI-CARD-008`：卡片必须保留 `toggle-task-*`、`task-notes-*` 与 `任务操作` 稳定无障碍标识；卡片默认无障碍动作必须打开任务详情，完成与备注保持独立子控件，不得把完成切换扩展成整卡唯一动作；VoiceOver 必须读出标题、状态、优先级、负责人和是否有备注。深色模式、Reduce Transparency、Increase Contrast、Reduce Motion 与 Accessibility Dynamic Type 下不得出现重叠、裁切或不可读文字。
 
-## 4.2 R3 计划深度 UI
+### 4.3 R3 计划深度 UI
 
 - `UI-R3-001`：PlannerView 必须在 view mode 不是 PeopleSchedule 时提供 visible Plan Depth entry。PeopleSchedule 不得显示 legacy Plan Depth entry。
 - `UI-R3-002`：macOS 和 iOS 必须使用同一个 `KshiftPlanDepthFeatureView`。
@@ -155,7 +169,7 @@ flowchart TB
 - `UI-R3-013`：改期默认不联动。显式联动提交前，UI 必须展示服务端预览的任务数、受影响任务和日期前后差异，并提供确认/取消。失败不得把预览当作已保存结果；发生并发冲突时提示刷新及重新预览。
 - `UI-R3-014`：延期预测使用单独的 `预计延期 N 天`、`预计不延期` 或 `预计延期未知` 文案，不复用事实延期徽标、任务条延期段、原截止日 marker 或改期轨迹。任务详情可查看预计完成日、计算日期和依据，并说明下界按当前完整计划工期计算，不是剩余工时估算；未知时可查看原因。VoiceOver 必须独立读出“预计”或“未知”及相应天数/原因，不靠颜色、纹理或图标区分；`UI-R3-008` 至 `UI-R3-011` 的事实延期和无障碍表达保持不变。
 
-## 4.2 Work List UI
+### 4.4 Work List UI
 
 - `UI-WORK-001`：工作列表必须提供 List、Table、Board 和 Timeline 四种布局；四种布局必须消费同一 Work Item 筛选、排序、分组和展开结果。
 - `UI-WORK-002`：List 是 Work Item 的默认布局，必须支持父事项展开/折叠、原生 sub-issue 与本地父子关系的来源标识，并显示层级缩进。
@@ -236,6 +250,8 @@ flowchart TB
 - `QA-UI-020`：Markdown TODO 与有序 TODO 必须通过 formatting-engine / parser / toolbar composition / Live Preview styler / read-only renderer 单元测试和真实 App Before/After 验证：工具栏包含 `待办事项` 与 `有序待办` 按钮及稳定 AX identifier；空行、单行、多行选区的插入、编号递增、重复切换与列表类型转换均正确；Light、Dark、Accessibility 3 下 checkbox 与标记无裁切，AX audit 0 issues；macOS / iOS Debug build、R0、catalog、platform/UI boundaries、CLI contract 与 reverse coverage 实际通过，未运行项必须写明原因。
 - `QA-UI-021`：交付链路详情 Apple HIG 审计必须通过结构测试和真实/渲染 fixture 验证：core List/Section 使用系统背景与原生行，不出现嵌套材质卡片、硬边框、圆角内容底板、胶囊状态装饰或横向阶段/节点卡片轨道；Light/Dark、Accessibility 3、regular 1180×1420、narrow 760×1260 与 WorkItemPeek 540×760 均无裁切或溢出；阶段/节点/规则筛选、DisclosureGroup、只读/截断/权限/加载/刷新失败状态和全部既有 AX identifier/label 保持可达。必须运行 DeliveryPipeline、WorkItemProjection、R0、macOS build；真实 AX/VoiceOver/性能未运行时逐项记录原因。
 - `QA-UI-023`：macOS 看板卡片与暗色顶部区域迭代必须通过结构测试、真实 App Before/After 与 AX 审计：看板列宽下限不低于 `280pt`，水平边距 `20pt`、列间距 `10pt`，1142pt 窗口使用 viewAligned 横向滚动且列头计数不被裁切；完成控件必须与标题首行精确对齐，备注入口必须紧邻负责人元数据；状态分列卡片内无重复状态徽标，优先级单行、负责人/计划日期不截断成单字母，元数据空间不足时两行回退；已完成卡片无删除线；暗色卡片与列底色保持克制明度阶差，无玻璃胶囊/亮描边/重投影；暗色项目 Tab、新建项目 Tab、Snapshot、日期组、搜索框、筛选、overflow 和唯一 `+ 新建任务` 均为平铺原生控件且 AX 标识唯一；1142pt、940pt 与 Accessibility 3 下无裁切。必须运行 BoardTaskCardPresentationTests、PlannerBoardCalendarLayoutTests、ToolbarCompositionTests、WorkspaceSnapshotToolbarTests、完整 Swift tests、macOS/iOS Debug build、R0、spec governance、platform/UI boundary 和真实 App Board 截图。
+
+- `QA-UI-025`：Workspace Option A 必须通过领域/合同/服务端/数据库/SwiftUI/Windows 的跨层验收：默认个人 Workspace 始终置顶且首次进入默认；已有安装迁移后所有项目/成员/GitHub binding 完整进入迁移 Workspace；多 Workspace 切换只显示目标分区项目、Tab、搜索与筛选，跨 Workspace 读写由服务端拒绝；Owner/Admin/Member/Guest 权限矩阵和最后 Owner/成员移除保护通过；Workspace 命名/颜色、成员添加/变更/移除、个人 Workspace 限制与新团队 Workspace 创建可操作；旧客户端省略 `workspace_id` 兼容与新客户端严格过滤均验证。必须运行 migration integration、server/core/client/ffi tests、完整 Swift tests、macOS/iOS/Windows build、capability/platform/UI/reverse/CLI/R0/spec governance，以及真实 App Light/Dark/Accessibility 3 与 AX 审计；未运行的 Windows/设备运行项必须显式记录原因。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。负荷矩阵必须另行验证 macOS compact `48pt` 基础行高、每格最多 2 条任务摘要与原生 `+N` overflow Menu、相对旧固定 `84pt` 行高的可见人员行容量提升至少 25%，以及 Light、Dark、Accessibility 3 下无裁切。

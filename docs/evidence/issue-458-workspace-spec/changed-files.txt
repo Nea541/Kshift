@@ -1,0 +1,20 @@
+# Changed files
+
+## issue/458-workspace-spec...origin/issue/458-workspace-spec
+ M docs/contracts/workspace-v1.md
+ M docs/evidence/issue-458-workspace-spec/README.md
+ M docs/evidence/issue-458-workspace-spec/changed-files.txt
+ M docs/specs/architecture.md
+
+# Diff stat (tracked)
+ docs/contracts/workspace-v1.md                     |  1 +
+ docs/evidence/issue-458-workspace-spec/README.md   |  2 +-
+ .../issue-458-workspace-spec/changed-files.txt     | 23 ++++------------------
+ docs/specs/architecture.md                         |  2 +-
+ 4 files changed, 7 insertions(+), 21 deletions(-)
+
+# New contract / evidence files
+     359 docs/contracts/workspace-v1.md
+      75 docs/evidence/issue-458-workspace-spec/README.md
+      21 docs/evidence/issue-458-workspace-spec/rule-trace.txt
+     455 total
