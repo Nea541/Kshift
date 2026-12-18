@@ -1,0 +1,127 @@
+Window: "", App: Kshift Dev.
+0 sheet Secondary Actions: Raise
+	1 container work-item-peek
+		2 image Description: Conversation, ID: bubble.left.and.bubble.right
+		3 text 需求单 #211 RFC：Kshift GitHub 项目中枢
+		4 button Description: 关闭 Peek, ID: work-item-peek-close
+		5 Description: 详情模式, 详情模式, ID: work-item-peek-mode
+			6 radio button Description: 交付链路, Value: 1
+			7 radio button Description: 事项详情, Value: 0
+		8 container delivery-pipeline-view
+			9 scroll area Secondary Actions: Scroll Up, Scroll Down
+				10 list delivery-pipeline-main
+					11 row (selectable) 总体状态
+					12 row (selectable) 裁决：已阻断。存在未豁免的硬性阻塞。
+需求评审
+存在未豁免的硬性阻塞。
+当前查看：需求补充 · 需求补充
+只读裁决
+					13 row (selectable) Description: 需求评审
+1 项阻断待处理
+补齐 需求评审 的证据后重新读取裁决。, Value: 交付阶段
+流转状态
+下一步
+					14 row (selectable) 阻断：1
+风险：1
+待满足：2
+					15 row (selectable, collapsed) Description: 技术信息, Secondary Actions: Expand
+						16 disclosure triangle 0
+					17 row (selectable) Description: 交付链路, Value: 1/11 已完成 · 当前第 2 阶段
+					18 row (selectable) 阶段 1，需求补充，已完成
+					19 row (selectable) 阶段 2，需求评审，阻塞
+					20 row (selectable) 阶段 3，方案确认，等待
+					21 row (selectable) 阶段 4，Issue 执行，等待
+					22 row (selectable) 阶段 5，PR 验收，等待
+					23 row (selectable) 阶段 6，合并，等待
+					24 row (selectable) 阶段 7，构建，等待
+					25 row (selectable) 阶段 8，构建验收，等待
+					26 row (selectable) 阶段 9，交付，等待
+					27 row (selectable) 阶段 10，一致性复核，等待
+					28 row (selectable) 阶段 11，归档，等待
+					29 row (selectable) Description: 核验步骤, Value: 15 项 · 按交付顺序
+					30 row (selectable) 阶段 1，需求补充，已完成
+					31 row (selectable) 节点 2，自动建群，已完成
+					32 row (selectable) 阶段 2，需求评审，阻塞
+					33 row (selectable) 节点 4，方案确认，等待
+					34 row (selectable) 节点 5，责任确认，等待
+					35 row (selectable) 节点 6，需求单与权限，等待
+					36 row (selectable) 节点 7，Issue 工单，等待
+					37 row (selectable) 节点 8，修复及 Review，等待
+					38 row (selectable) 节点 9，PR 验收，等待
+					39 row (selectable) 阶段 6，合并，等待
+					40 row (selectable) 阶段 7，构建，等待
+					41 row (selectable) 节点 12，构建产物验收，等待
+					42 row (selectable) 节点 13，发布上传，等待
+					43 row (selectable) 阶段 10，一致性复核，等待
+					44 row (selectable) 节点 15，归档关闭，等待
+					45 row (selectable) Description: 核验明细, Value: 2 / 30 项
+					46 row (selectable) Description: 节点, 节点筛选：需求补充
+结果, 结果筛选：全部结果, Value: 1. 需求补充
+全部结果
+当前显示 2 项，共 30 项
+					47 row (selectable) Description: REQUIREMENTS_INTAKE-01，核对 需求补充 的来源事实与可追溯证据。，结果 通过，阻断
+demo.fixture · Kshift 事实
+Demo fixture：节点已完成。
+1 个来源 · demo-source-v1
+无
+无需操作。, Value: REQUIREMENTS_INTAKE-01
+字段
+阻断
+结果 通过
+需求补充 · 核对 需求补充 的来源事实与可追溯证据。
+来源
+观测值
+证据
+豁免
+下一步
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+					48 row (selectable) Description: REQUIREMENTS_INTAKE-02，确认 需求补充 的负责人和下一步条件。，结果 通过，风险
+demo.fixture · Kshift 事实
+Demo fixture：节点已完成。
+1 个来源 · demo-source-v1
+无
+无需操作。, Value: REQUIREMENTS_INTAKE-02
+Freshness
+风险
+结果 通过
+需求补充 · 确认 需求补充 的负责人和下一步条件。
+来源
+观测值
+证据
+豁免
+下一步
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+				49 scroll bar (settable, float) 0
+					50 value indicator (settable, float) 0
+					51 increment arrow button
+					52 decrement arrow button
+					53 increment page button
+					54 decrement page button
+			55 scroll area
+				56 list delivery-pipeline-status-sidebar
+					57 row (selectable) Description: 需要先解决, Value: 阻止进入下一交付阶段
+					58 row (selectable) 阻断
+需求评审
+REQUIREMENTS_REVIEW-01
+核对 需求评审 的来源事实与可追溯证据。
+补齐 需求评审 的证据后重新读取裁决。
+					59 row (selectable) Description: 下一步条件, Value: 满足后进入下一交付阶段
+					60 row (selectable) 前置缺口, 需求评审, REQUIREMENTS_REVIEW-02
+					61 row (selectable) 事实来源
+					62 row (selectable) Fresh, projection r1, 最近成功 Dec 8, 2026 at 11:20
+					63 row (selectable) Description: 主锚点图谱, Value: 1 个对象 · 0 条关系
+					64 row (selectable) Discussion, ANCHOR, RFC：Kshift GitHub 项目中枢
+					65 row (selectable, collapsed) Description: 查看完整对象与关系, Secondary Actions: Expand
+						66 disclosure triangle 0
+					67 row (selectable) 同一裁决 · 界面与 MCP 读取同一份交付快照, 裁决时间 Dec 8, 2026 at 11:20:00
+68 menu bar
+	69 Kshift-macOS
+	70 File
+	71 Edit
+	72 View
+	73 规划
+	74 原文
+	75 Window
+	76 Help
+
+The focused UI element is 0 sheet Secondary Actions: Raise

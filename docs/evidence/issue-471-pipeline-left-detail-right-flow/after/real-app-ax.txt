@@ -1,0 +1,146 @@
+Window: "", App: Kshift Dev.
+0 sheet Secondary Actions: Raise
+	1 container work-item-peek
+		2 image Description: Conversation, ID: bubble.left.and.bubble.right
+		3 text 需求单 #211 RFC：Kshift GitHub 项目中枢
+		4 button Description: 关闭 Peek, ID: work-item-peek-close
+		5 Description: 详情模式, 详情模式, ID: work-item-peek-mode
+			6 radio button Description: 交付链路, Value: 1
+			7 radio button Description: 事项详情, Value: 0
+		8 container delivery-pipeline-view
+			9 scroll area Secondary Actions: Scroll Up, Scroll Down
+				10 list delivery-pipeline-main
+					11 row (selectable) Description: 当前节点, Value: 需求补充 · 节点 1
+					12 row (selectable) 需求补充
+Demo 状态工作流节点：需求补充。
+已完成
+只读裁决
+					13 row (selectable) Description: 需求补充
+第 1 步
+非当前有效路径
+2 项, Value: 所属阶段
+节点序号
+路径定位
+核验条件
+					14 row (selectable) 阻断：0
+风险：0
+待满足：0
+					15 row (selectable) Description: 下一步条件, Value: 当前节点 · 满足后进入下一交付阶段
+					16 row (selectable) 当前节点没有待满足的下一步条件。
+					17 row (selectable) Description: 核验明细, Value: 2 / 2 项
+					18 row (selectable) Description: 结果, 结果筛选：全部结果, Value: 全部结果
+当前显示 2 项，共 2 项
+					19 row (selectable) Description: REQUIREMENTS_INTAKE-01，核对 需求补充 的来源事实与可追溯证据。，结果 通过，阻断
+demo.fixture · Kshift 事实
+Demo fixture：节点已完成。
+1 个来源 · demo-source-v1
+无
+无需操作。, Value: REQUIREMENTS_INTAKE-01
+字段
+阻断
+结果 通过
+需求补充 · 核对 需求补充 的来源事实与可追溯证据。
+需求补充 · 核对 需求补充 的来源事实与可追溯证据。
+来源
+观测值
+证据
+豁免
+下一步
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+					20 row (selectable) Description: REQUIREMENTS_INTAKE-02，确认 需求补充 的负责人和下一步条件。，结果 通过，风险
+demo.fixture · Kshift 事实
+Demo fixture：节点已完成。
+1 个来源 · demo-source-v1
+无
+无需操作。, Value: REQUIREMENTS_INTAKE-02
+Freshness
+风险
+结果 通过
+需求补充 · 确认 需求补充 的负责人和下一步条件。
+需求补充 · 确认 需求补充 的负责人和下一步条件。
+来源
+观测值
+证据
+豁免
+下一步
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+Discussion discussion-211 · demo-source-v1 · Fresh · 可见 · Kshift Fact
+					21 row (selectable) 事实来源
+					22 row (selectable) Fresh, projection r1, 最近成功 Dec 8, 2026 at 11:20
+					23 row (selectable) Description: 主锚点图谱, Value: 1 个对象 · 0 条关系
+					24 row (selectable) Discussion, ANCHOR, RFC：Kshift GitHub 项目中枢
+					25 row (selectable, collapsed) Description: 查看完整对象与关系, Secondary Actions: Expand
+						26 disclosure triangle 0
+				27 scroll bar (settable, float) 0
+					28 value indicator (settable, float) 0
+					29 increment arrow button
+					30 decrement arrow button
+					31 increment page button
+					32 decrement page button
+			33 scroll area Secondary Actions: Scroll Up, Scroll Down
+				34 list delivery-pipeline-status-sidebar
+					35 row (selectable) 总体状态
+					36 row (selectable) 裁决：已阻断。存在未豁免的硬性阻塞。
+只读裁决
+需求评审
+存在未豁免的硬性阻塞。
+当前查看：需求补充 · 需求补充
+					37 row (selectable) Description: 需求评审
+1 项阻断待处理
+补齐 需求评审 的证据后重新读取裁决。, Value: 交付阶段
+流转状态
+下一步
+					38 row (selectable) 阻断：1
+风险：1
+待满足：2
+					39 row (selectable, collapsed) Description: 技术信息, Secondary Actions: Expand
+						40 disclosure triangle 0
+					41 row (selectable) Description: 交付链路, Value: 1/11 已完成 · 当前第 2 阶段
+					42 row (selectable) 阶段 1，需求补充，已完成
+					43 row (selectable) 阶段 2，需求评审，阻塞
+					44 row (selectable) 阶段 3，方案确认，等待
+					45 row (selectable) 阶段 4，Issue 执行，等待
+					46 row (selectable) 阶段 5，PR 验收，等待
+					47 row (selectable) 阶段 6，合并，等待
+					48 row (selectable) 阶段 7，构建，等待
+					49 row (selectable) 阶段 8，构建验收，等待
+					50 row (selectable) 阶段 9，交付，等待
+					51 row (selectable) 阶段 10，一致性复核，等待
+					52 row (selectable) 阶段 11，归档，等待
+					53 row (selectable) Description: 核验步骤, Value: 15 项 · 按交付顺序
+					54 row (selectable) Description: 聚焦节点, 聚焦节点：需求补充, Value: 聚焦节点
+1. 需求补充
+					55 row (selectable) 阶段 1，需求补充，已完成
+					56 row (selectable) 节点 2，自动建群，已完成
+					57 row (selectable) 阶段 2，需求评审，阻塞
+					58 row (selectable) 节点 4，方案确认，等待
+					59 row (selectable) 节点 5，责任确认，等待
+					60 row (selectable) 节点 6，需求单与权限，等待
+					61 row (selectable) 节点 7，Issue 工单，等待
+					62 row (selectable) 节点 8，修复及 Review，等待
+					63 row (selectable) 节点 9，PR 验收，等待
+					64 row (selectable) 阶段 6，合并，等待
+					65 row (selectable) 阶段 7，构建，等待
+					66 row (selectable) 节点 12，构建产物验收，等待
+					67 row (selectable) 节点 13，发布上传，等待
+					68 row (selectable) 阶段 10，一致性复核，等待
+					69 row (selectable) 节点 15，归档关闭，等待
+					70 row (selectable) 同一裁决 · 界面与 MCP 读取同一份交付快照, 裁决时间 Dec 8, 2026 at 11:20:00
+				71 scroll bar (settable, float) 0
+					72 value indicator (settable, float) 0
+					73 increment arrow button
+					74 decrement arrow button
+					75 increment page button
+					76 decrement page button
+77 menu bar
+	78 Kshift-macOS
+	79 File
+	80 Edit
+	81 View
+	82 规划
+	83 原文
+	84 Window
+	85 Help
+
+The focused UI element is 0 sheet Secondary Actions: Raise

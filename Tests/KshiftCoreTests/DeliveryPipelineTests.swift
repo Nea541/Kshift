@@ -68,6 +68,25 @@ final class DeliveryPipelineTests: XCTestCase {
         )
     }
 
+    func testFocusedNodeConditionDisplayFiltersBySelectedNode() throws {
+        let snapshot = try fixture()
+
+        XCTAssertEqual(
+            DeliveryPipelineView.nextConditionsExcludingBlockers(in: snapshot, nodeID: "fix_review")
+                .map(\.ruleCode),
+            ["GRAPH-0803"]
+        )
+        XCTAssertTrue(
+            DeliveryPipelineView.nextConditionsExcludingBlockers(
+                in: snapshot,
+                nodeID: "requirements_intake"
+            ).isEmpty
+        )
+        XCTAssertTrue(
+            DeliveryPipelineView.nextConditionsExcludingBlockers(in: snapshot, nodeID: nil).isEmpty
+        )
+    }
+
     func testWireEnumsDecodeNumericAndProtoNames() throws {
         let numeric = Data(#"2"#.utf8)
         let named = Data(#""PIPELINE_RULE_RESULT_STALE""#.utf8)
@@ -386,6 +405,7 @@ final class DeliveryPipelineTests: XCTestCase {
             ".pickerStyle(.menu)",
             #"accessibilityIdentifier("delivery-pipeline-view")"#,
             #"accessibilityIdentifier("delivery-pipeline-summary")"#,
+            #"accessibilityIdentifier("delivery-pipeline-focused-node")"#,
             #"accessibilityIdentifier("delivery-pipeline-path")"#,
             #"accessibilityIdentifier("delivery-pipeline-main")"#,
             #"accessibilityIdentifier("delivery-pipeline-status-sidebar")"#,
@@ -411,9 +431,42 @@ final class DeliveryPipelineTests: XCTestCase {
             ".accessibilityAddTraits(isSelected ? .isSelected : [])",
             ".frame(minHeight: 44)",
             ".disabled(!model.canRefresh)",
+            "focusedNodeList",
+            "flowSidebar",
+            "focusedNodeSection",
+            "node.description",
+            "selectedNodeBlockerRules",
+            "selectedNodePendingConditionCount",
+            "focusedNodeRules",
+            "nodePathRoleTitle",
         ] {
             XCTAssertTrue(source.contains(marker), "Missing accessibility/layout marker: \(marker)")
         }
+
+        let focusedDetail = try sourceBlock(named: "focusedNodeList", in: source)
+        for marker in [
+            "focusedNodeSection",
+            "currentBlockersSection",
+            "nextConditionsSection",
+            "matrixSection",
+            "factsSection",
+            "graphSection",
+        ] {
+            XCTAssertTrue(focusedDetail.contains(marker), "Focused detail column is missing: \(marker)")
+        }
+        XCTAssertFalse(focusedDetail.contains("stageSection"))
+        XCTAssertFalse(focusedDetail.contains("nodeSection"))
+
+        let flowSidebar = try sourceBlock(named: "flowSidebar", in: source)
+        for marker in ["summarySection", "progressSections", "identityRow"] {
+            XCTAssertTrue(flowSidebar.contains(marker), "Flow sidebar is missing: \(marker)")
+        }
+        XCTAssertFalse(flowSidebar.contains("matrixSection"))
+
+        let focusedIndex = try XCTUnwrap(source.range(of: "focusedNodeList")).lowerBound
+        let flowIndex = try XCTUnwrap(source.range(of: "flowSidebar")).lowerBound
+        XCTAssertLessThan(focusedIndex, flowIndex, "Wide layout must place focused details left of the flow chain")
+        XCTAssertTrue(source.contains(".frame(width: 300)"))
         for forbidden in [
             "GitHubWrite", "Execute", "S3", "transition workItem", "advanceNode",
             "regularMaterial", "thinMaterial", "ultraThinMaterial", "GlassEffectContainer",
@@ -516,7 +569,7 @@ final class DeliveryPipelineTests: XCTestCase {
                     .preferredColorScheme(.light),
                 size: CGSize(width: 540, height: 760),
                 name: "pipeline-after-work-item-peek",
-                expectedVisibleText: ["总体状态"]
+                expectedVisibleText: ["当前节点"]
             )
             let afterDark = try await capture(
                 peek
@@ -524,7 +577,7 @@ final class DeliveryPipelineTests: XCTestCase {
                     .preferredColorScheme(.dark),
                 size: CGSize(width: 540, height: 760),
                 name: "pipeline-after-work-item-peek-dark",
-                expectedVisibleText: ["总体状态"],
+                expectedVisibleText: ["当前节点"],
                 appearance: .darkAqua
             )
             XCTAssertNotEqual(before, after)
@@ -759,6 +812,14 @@ final class DeliveryPipelineTests: XCTestCase {
         object["nodes"] = nodes
         let data = try JSONSerialization.data(withJSONObject: object)
         return try JSONDecoder().decode(DeliveryPipelineSnapshot.self, from: data)
+    }
+
+    private func sourceBlock(named name: String, in source: String) throws -> String {
+        let marker = "private var \(name): some View {"
+        let start = try XCTUnwrap(source.range(of: marker))
+        let tail = source[start.upperBound...]
+        let end = try XCTUnwrap(tail.range(of: "\n    }\n"))
+        return String(tail[..<end.lowerBound])
     }
 
     #if os(macOS)

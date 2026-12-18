@@ -259,17 +259,21 @@ struct DeliveryPipelineView: View {
             Group {
                 if proxy.size.width >= 860 {
                     HStack(spacing: 0) {
-                        mainList
+                        focusedNodeList
                         Divider()
-                        supportingList
+                        flowSidebar
                             .frame(width: 300)
                     }
                 } else {
                     List {
+                        focusedNodeSection
+                        currentBlockersSection
+                        nextConditionsSection
+                        matrixSection
+                        factsSection
+                        graphSection
                         summarySection
                         progressSections
-                        matrixSection
-                        supportingSections
                         identityRow
                     }
                     .listStyle(.inset)
@@ -285,19 +289,23 @@ struct DeliveryPipelineView: View {
         .accessibilityIdentifier("delivery-pipeline-view")
     }
 
-    private var mainList: some View {
+    private var focusedNodeList: some View {
         List {
-            summarySection
-            progressSections
+            focusedNodeSection
+            currentBlockersSection
+            nextConditionsSection
             matrixSection
+            factsSection
+            graphSection
         }
         .listStyle(.inset)
         .accessibilityIdentifier("delivery-pipeline-main")
     }
 
-    private var supportingList: some View {
+    private var flowSidebar: some View {
         List {
-            supportingSections
+            summarySection
+            progressSections
             identityRow
         }
         .listStyle(.inset)
@@ -317,24 +325,25 @@ struct DeliveryPipelineView: View {
     }
 
     private var statusOverviewRow: some View {
-        HStack(alignment: .top, spacing: 10) {
-            ComplianceBadge(compliance: snapshot.compliance)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title(forNode: snapshot.effectiveNodeID))
-                    .font(.title3.weight(.semibold))
-                Text(snapshot.compliance.explanation)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("当前查看：\(title(forStage: selectedStageID ?? snapshot.effectiveStageID)) · \(selectedNodeTitle)")
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                ComplianceBadge(compliance: snapshot.compliance)
+                Spacer(minLength: 8)
+                Text("只读裁决")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("delivery-pipeline-selection")
             }
-            Spacer(minLength: 8)
-            Text("只读裁决")
+            Text(title(forNode: snapshot.effectiveNodeID))
+                .font(.callout.weight(.semibold))
+            Text(snapshot.compliance.explanation)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("当前查看：\(title(forStage: selectedStageID ?? snapshot.effectiveStageID)) · \(selectedNodeTitle)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("delivery-pipeline-selection")
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
@@ -347,6 +356,7 @@ struct DeliveryPipelineView: View {
             summaryValue("下一步", nextActionSummary)
         }
         .padding(.vertical, 2)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
     }
 
@@ -358,7 +368,7 @@ struct DeliveryPipelineView: View {
                 .gridColumnAlignment(.trailing)
             Text(value)
                 .font(.callout.weight(.medium))
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .gridColumnAlignment(.leading)
         }
@@ -382,6 +392,106 @@ struct DeliveryPipelineView: View {
             PipelineCountLabel(
                 title: "待满足",
                 value: snapshot.nextConditions.count,
+                symbol: "checkmark.circle",
+                tint: .secondary
+            )
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var focusedNodeSection: some View {
+        Section {
+            if let node = selectedNode {
+                focusedNodeOverviewRow(node)
+                focusedNodeMetricsRow(node)
+                focusedNodeCountsRow
+            } else {
+                Text("当前没有可展示的核验节点。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            PipelineSectionHeader(
+                title: "当前节点",
+                subtitle: selectedNode.map { "\(title(forStage: $0.stageID)) · 节点 \($0.ordinal)" }
+            )
+        }
+        .accessibilityIdentifier("delivery-pipeline-focused-node")
+    }
+
+    private func focusedNodeOverviewRow(_ node: DeliveryPipelineNodeSnapshot) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: nodeStateSymbol(node.state))
+                .font(.title3)
+                .foregroundStyle(nodeStateTint(node.state))
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(node.title)
+                    .font(.title3.weight(.semibold))
+                Text(node.description)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Text(node.state.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(nodeStateTint(node.state))
+                    if snapshot.effectiveNodeID == node.nodeID {
+                        Label("有效节点", systemImage: "location.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    if snapshot.inferredNodeID == node.nodeID {
+                        Label("推断节点", systemImage: "sparkles")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Text("只读裁决")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func focusedNodeMetricsRow(_ node: DeliveryPipelineNodeSnapshot) -> some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            summaryValue("所属阶段", title(forStage: node.stageID))
+            summaryValue("节点序号", "第 \(node.ordinal) 步")
+            summaryValue("路径定位", nodePathRoleTitle(node))
+            summaryValue("核验条件", "\(node.rules.count) 项")
+        }
+        .padding(.vertical, 2)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var focusedNodeCountsRow: some View {
+        HStack(spacing: 16) {
+            PipelineCountLabel(
+                title: "阻断",
+                value: selectedNodeBlockerRules.count,
+                symbol: "octagon.fill",
+                tint: .red
+            )
+            PipelineCountLabel(
+                title: "风险",
+                value: selectedNodeWarningCount,
+                symbol: "exclamationmark.triangle.fill",
+                tint: .orange
+            )
+            PipelineCountLabel(
+                title: "待满足",
+                value: selectedNodePendingConditionCount,
                 symbol: "checkmark.circle",
                 tint: .secondary
             )
@@ -449,6 +559,16 @@ struct DeliveryPipelineView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
+                HStack(spacing: 8) {
+                    Text("聚焦节点")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    nodeFilterPicker
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .contain)
+
                 ForEach(nodes, id: \.id) { node in
                     NodeRow(
                         node: node,
@@ -477,9 +597,9 @@ struct DeliveryPipelineView: View {
             matrixFilterRow
             if filteredRules.isEmpty {
                 ContentUnavailableView {
-                    Label("当前筛选没有规则", systemImage: "line.3.horizontal.decrease.circle")
+                    Label("当前节点没有匹配规则", systemImage: "line.3.horizontal.decrease.circle")
                 } description: {
-                    Text("清除节点或结果筛选。不会在客户端生成 PASS。")
+                    Text("清除结果筛选。不会在客户端生成 PASS。")
                 }
                 .frame(maxWidth: .infinity, minHeight: 120)
                 .accessibilityIdentifier("delivery-pipeline-matrix-empty")
@@ -496,7 +616,7 @@ struct DeliveryPipelineView: View {
         } header: {
             PipelineSectionHeader(
                 title: "核验明细",
-                subtitle: "\(filteredRules.count) / \(snapshot.allRules.count) 项"
+                subtitle: "\(filteredRules.count) / \(focusedNodeRules.count) 项"
             )
         }
         .accessibilityIdentifier("delivery-pipeline-matrix")
@@ -505,13 +625,11 @@ struct DeliveryPipelineView: View {
     private var matrixFilterRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                nodeFilterPicker
                 resultFilterPicker
                 Spacer(minLength: 0)
                 filterCountLabel
             }
             VStack(alignment: .leading, spacing: 8) {
-                nodeFilterPicker
                 resultFilterPicker
                 filterCountLabel
             }
@@ -519,17 +637,25 @@ struct DeliveryPipelineView: View {
         .padding(.vertical, 2)
     }
 
+    @ViewBuilder
     private var nodeFilterPicker: some View {
-        Picker("节点", selection: nodeFilterBinding) {
-            Text("全部节点").tag(String?.none)
-            ForEach(snapshot.nodes.sorted(by: ordinalOrder), id: \.id) { node in
-                Text("\(node.ordinal). \(node.title)").tag(Optional(node.nodeID))
+        if let firstNode = orderedNodes.first {
+            Picker("聚焦节点", selection: focusedNodeSelectionBinding) {
+                ForEach(orderedNodes, id: \.id) { node in
+                    Text("\(node.ordinal). \(node.title)").tag(node.nodeID)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .accessibilityLabel("聚焦节点：\(selectedNodeTitle)")
+            .accessibilityIdentifier("delivery-pipeline-node-filter")
+            .onAppear {
+                if selectedNodeID == nil {
+                    selectedNodeID = firstNode.nodeID
+                    selectedStageID = firstNode.stageID
+                }
             }
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .accessibilityLabel("节点筛选：\(selectedNodeTitle)")
-        .accessibilityIdentifier("delivery-pipeline-node-filter")
     }
 
     private var resultFilterPicker: some View {
@@ -546,19 +672,19 @@ struct DeliveryPipelineView: View {
     }
 
     private var filterCountLabel: some View {
-        Text("\(filteredRules.count)/\(snapshot.allRules.count)")
+        Text("\(filteredRules.count)/\(focusedNodeRules.count)")
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
-            .accessibilityLabel("当前显示 \(filteredRules.count) 项，共 \(snapshot.allRules.count) 项")
+            .accessibilityLabel("当前显示 \(filteredRules.count) 项，共 \(focusedNodeRules.count) 项")
             .accessibilityIdentifier("delivery-pipeline-filter-count")
     }
 
-    private var nodeFilterBinding: Binding<String?> {
+    private var focusedNodeSelectionBinding: Binding<String> {
         Binding(
-            get: { selectedNodeID },
+            get: { selectedNodeID ?? orderedNodes.first?.nodeID ?? "" },
             set: { value in
                 selectedNodeID = value
-                if let value, let node = snapshot.node(id: value) {
+                if let node = snapshot.node(id: value) {
                     selectedStageID = node.stageID
                 }
             }
@@ -569,20 +695,11 @@ struct DeliveryPipelineView: View {
         Binding(get: { resultFilter }, set: { resultFilter = $0 })
     }
 
-    private var supportingSections: some View {
-        Group {
-            currentBlockersSection
-            nextConditionsSection
-            factsSection
-            graphSection
-        }
-    }
-
     @ViewBuilder
     private var currentBlockersSection: some View {
-        if !snapshot.blockers.isEmpty {
+        if !selectedNodeBlockerRules.isEmpty {
             Section {
-                ForEach(blockerRules.prefix(4), id: \.id) { blocker in
+                ForEach(selectedNodeBlockerRules.prefix(4), id: \.id) { blocker in
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Label("阻断", systemImage: "octagon.fill")
@@ -619,13 +736,13 @@ struct DeliveryPipelineView: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("delivery-blocker-\(blocker.ruleCode)")
                 }
-                if blockerRules.count > 4 {
-                    Text("另有 \(blockerRules.count - 4) 项阻断，可通过下方核验明细继续查看。")
+                if selectedNodeBlockerRules.count > 4 {
+                    Text("另有 \(selectedNodeBlockerRules.count - 4) 项阻断，可通过下方核验明细继续查看。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             } header: {
-                PipelineSectionHeader(title: "需要先解决", subtitle: "阻止进入下一交付阶段")
+                PipelineSectionHeader(title: "需要先解决", subtitle: "当前节点 · 阻止进入下一交付阶段")
             }
             .accessibilityIdentifier("delivery-pipeline-current-blockers")
         }
@@ -635,8 +752,8 @@ struct DeliveryPipelineView: View {
         let conditions = nextConditionsExcludingBlockers
         return Section {
             if conditions.isEmpty {
-                Text(snapshot.nextConditions.isEmpty
-                    ? "当前没有未满足的下一条件。"
+                Text(selectedNodePendingConditionCount == 0
+                    ? "当前节点没有待满足的下一步条件。"
                     : "未满足条件均为上方阻断项，已合并显示。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -673,7 +790,7 @@ struct DeliveryPipelineView: View {
                 }
             }
         } header: {
-            PipelineSectionHeader(title: "下一步条件", subtitle: "满足后进入下一交付阶段")
+            PipelineSectionHeader(title: "下一步条件", subtitle: "当前节点 · 满足后进入下一交付阶段")
         }
     }
 
@@ -812,8 +929,40 @@ struct DeliveryPipelineView: View {
         return (node?.stageID ?? snapshot.effectiveStageID, candidateID)
     }
 
+    private var selectedNode: DeliveryPipelineNodeSnapshot? {
+        selectedNodeID.flatMap { snapshot.node(id: $0) }
+    }
+
+    private var orderedNodes: [DeliveryPipelineNodeSnapshot] {
+        snapshot.nodes.sorted(by: ordinalOrder)
+    }
+
     private var selectedNodeTitle: String {
-        selectedNodeID.map { title(forNode: $0) } ?? "全部节点"
+        selectedNodeID.map { title(forNode: $0) } ?? "未选择节点"
+    }
+
+    private func nodePathRoleTitle(_ node: DeliveryPipelineNodeSnapshot) -> String {
+        if snapshot.effectiveNodeID == node.nodeID { return "当前有效节点" }
+        if snapshot.inferredNodeID == node.nodeID { return "推断节点" }
+        return "非当前有效路径"
+    }
+
+    private func nodeStateSymbol(_ state: DeliveryPipelineNodeState) -> String {
+        switch state {
+        case .completed: "checkmark.circle.fill"
+        case .current: "location.fill"
+        case .waiting: "clock"
+        case .blocked: "octagon.fill"
+        case .unspecified: "circle.dashed"
+        }
+    }
+
+    private func nodeStateTint(_ state: DeliveryPipelineNodeState) -> Color {
+        switch state {
+        case .blocked: .red
+        case .current: .accentColor
+        case .completed, .waiting, .unspecified: .secondary
+        }
     }
 
     private var selectedResultTitle: String {
@@ -856,10 +1005,14 @@ struct DeliveryPipelineView: View {
         return "\(title(forNode: condition.nodeID)) · \(condition.kind.title)"
     }
 
+    private var focusedNodeRules: [DeliveryPipelineRuleResultRecord] {
+        guard let selectedNodeID else { return [] }
+        return snapshot.allRules.filter { $0.nodeID == selectedNodeID }
+    }
+
     private var filteredRules: [DeliveryPipelineRuleResultRecord] {
-        snapshot.allRules.filter { rule in
-            (selectedNodeID == nil || selectedNodeID == rule.nodeID)
-                && (resultFilter == nil || resultFilter == rule.result)
+        focusedNodeRules.filter { rule in
+            resultFilter == nil || resultFilter == rule.result
         }
     }
 
@@ -877,8 +1030,23 @@ struct DeliveryPipelineView: View {
         }
     }
 
+    private var selectedNodeBlockerRules: [DeliveryPipelineRuleResultRecord] {
+        guard let selectedNodeID else { return [] }
+        return blockerRules.filter { $0.nodeID == selectedNodeID }
+    }
+
+    private var selectedNodeWarningCount: Int {
+        guard let selectedNodeID else { return 0 }
+        return snapshot.warnings.filter { $0.nodeID == selectedNodeID }.count
+    }
+
+    private var selectedNodePendingConditionCount: Int {
+        guard let selectedNodeID else { return 0 }
+        return snapshot.nextConditions.filter { $0.nodeID == selectedNodeID }.count
+    }
+
     private var nextConditionsExcludingBlockers: [DeliveryPipelineNextCondition] {
-        Self.nextConditionsExcludingBlockers(in: snapshot)
+        Self.nextConditionsExcludingBlockers(in: snapshot, nodeID: selectedNodeID)
     }
 
     private func nextCondition(for blocker: DeliveryPipelineRuleResultRecord) -> DeliveryPipelineNextCondition? {
@@ -892,6 +1060,14 @@ struct DeliveryPipelineView: View {
         return snapshot.nextConditions.filter {
             !blockedKeys.contains("\($0.nodeID)\u{1F}\($0.ruleCode)")
         }
+    }
+
+    static func nextConditionsExcludingBlockers(
+        in snapshot: DeliveryPipelineSnapshot,
+        nodeID: String?
+    ) -> [DeliveryPipelineNextCondition] {
+        guard let nodeID else { return [] }
+        return nextConditionsExcludingBlockers(in: snapshot).filter { $0.nodeID == nodeID }
     }
 
     static func nextCondition(
